@@ -384,6 +384,9 @@ public static class LifeText
     {
         LocalizedText? said = note.Success ? def.SuccessText : def.FailureText;
         string who = run.World.CharacterById(note.Other)?.Shown() ?? Loc.T("누군가");
+        if (def.Special == InteractionSpecial.AcceptFavorProvisions)
+            return Loc.F("{0}에게 길양식 {1}끼를 받았다.", who, note.Detail);
+
         if (def.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
         {
             string answer = Reply(run, def, note);
@@ -410,7 +413,8 @@ public static class LifeText
             return string.Empty;
         }
 
-        bool support = def.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport;
+        bool support = def.Special is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport
+            or InteractionSpecial.AcceptFavorProvisions;
         if (Replies.PickWithMemory(world, def.Id.Name, note.Success, speaker, hero, note.Tick, strict: support) is not { } pick)
         {
             return string.Empty;

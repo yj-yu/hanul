@@ -99,7 +99,8 @@
         "death_duel",
         "teach",
         "personal_support",
-        "decline_personal_support"
+        "decline_personal_support",
+        "accept_favor_provisions"
       ]
     },
     "success": {

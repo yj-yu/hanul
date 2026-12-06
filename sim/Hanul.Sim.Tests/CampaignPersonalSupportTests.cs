@@ -60,6 +60,54 @@ public sealed class CampaignPersonalSupportTests
     }
 
     [Theory]
+    [InlineData(59, true)]
+    [InlineData(63, true)]
+    [InlineData(71, false)]
+    public void FormerRecipientOffersOnlyWhatTheyCanSpareAndReturnsEachFavorOnce(int seed, bool helped)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(
+            ContentDatabase.LoadDirectory(RepoPaths.ContentRoot), ContentId.Parse("core:scenario/five_continents"), (ulong)seed);
+        var (world, _, resident, hero, stranger) = Town(setup);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id, Needs = true }]);
+        hero.Silver = 20;
+        resident.Silver = 12;
+        ContentId first = ContentId.Parse(helped ? "core:interaction/zzz_personal_support"
+            : "core:interaction/zzz_personal_support_decline");
+        ContentId repay = ContentId.Parse("core:interaction/zzz_personal_support_provisions");
+        world.Advance([new InteractCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Target = resident.Id, Interaction = first }]);
+        var clock = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        clock.SetValue(world, 10 * CampaignWorld.TicksPerDay);
+        var daily = world.DailyOf(hero.Id)!;
+        daily.Rations = 0;
+        resident.Silver = 19;
+        Assert.Equal(0, world.FavorProvisionsFrom(hero, resident));
+        hero.Silver = 2;
+        Assert.Equal(0, world.FavorProvisionsFrom(hero, stranger));
+        Assert.Equal(helped ? 1 : 0, world.FavorProvisionsFrom(hero, resident));
+        resident.Silver = 45;
+        daily.Rations = 1;
+        Assert.Equal(0, world.FavorProvisionsFrom(hero, resident));
+        daily.Rations = 0;
+        Assert.Equal(helped ? 2 : 0, world.FavorProvisionsFrom(hero, resident));
+
+        world.Advance([new InteractCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Target = resident.Id, Interaction = repay }]);
+        Assert.Equal(helped ? 2 : 0, daily.Rations);
+        Assert.Equal(helped ? 43 : 45, resident.Silver);
+        Assert.Equal(2, hero.Silver);
+
+        var save = new SimWriter();
+        world.Save(save);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(save.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        restored.DailyOf(hero.Id)!.Rations = 0;
+        Assert.Equal(0, restored.FavorProvisionsFrom(restored.CharacterById(hero.Id)!, restored.CharacterById(resident.Id)!));
+        Assert.Equal(helped, restored.SoulOf(resident.Id)!.Memories.Any(m => m.Kind == MemoryKind.ReturnedPersonalSupport
+            && m.Other == hero.Id && m.Value == 2));
+    }
+
+    [Theory]
     [InlineData(90, 50, true)]
     [InlineData(-100, 50, false)]
     [InlineData(90, 18, false)]
@@ -224,9 +272,9 @@ public sealed class CampaignPersonalSupportTests
             && m.Kind == MemoryKind.PersonalSupportReceived);
     }
 
-    private static (CampaignWorld World, int Region, Character Requester, Character Contact, Character Alternative) Town()
+    private static (CampaignWorld World, int Region, Character Requester, Character Contact, Character Alternative) Town(CampaignSetup? setup = null)
     {
-        CampaignWorld world = CampaignWorld.Create(Setup);
+        CampaignWorld world = CampaignWorld.Create(setup ?? Setup);
         int region = Enumerable.Range(0, world.RegionCount).First(r => r % 4 == 0 && world.CityAt(r) is not null);
         Character[] people = world.People.Where(p => p.Post == CharacterPost.Drifter && world.MayTravel(p)).Take(3).ToArray();
         foreach (Character person in people)

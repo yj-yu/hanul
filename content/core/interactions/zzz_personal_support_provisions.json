@@ -1,0 +1,9 @@
+{
+  "id": "core:interaction/zzz_personal_support_provisions",
+  "names": { "ko": "길양식 받기", "en": "Accept the provisions" },
+  "text": {
+    "ko": "{other}이 건네는 길양식을 받는다.",
+    "en": "Accept the food {other} packed for the road."
+  },
+  "special": "accept_favor_provisions"
+}

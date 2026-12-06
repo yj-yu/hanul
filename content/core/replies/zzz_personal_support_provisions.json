@@ -1,0 +1,10 @@
+{
+  "id": "core:reply/zzz_personal_support_provisions",
+  "on": ["zzz_personal_support_provisions"],
+  "lines": [
+    {
+      "ko": "이건 길에서 드시오. 그날 모른 척하지 않고 곁에 있어 준 게 내겐 큰 힘이었소.",
+      "en": "Take this for the road. It meant a great deal when you stopped to help me that day."
+    }
+  ]
+}

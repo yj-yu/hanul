@@ -296,6 +296,7 @@ public static class SoulText
                 : Loc.F("{0}에서 {1}의 이야기를 들어 주었다", where, other),
             MemoryKind.PersonalSupportTurnedDown => Loc.F("{0}에서 {1} 내 부탁을 받아들이지 않았다", where, PeopleText.Subject(other)),
             MemoryKind.PersonalSupportDeclined => Loc.F("{0}에서 {1}의 부탁을 받아들이지 않았다", where, other),
+            MemoryKind.ReturnedPersonalSupport => Loc.F("{0}에서 {1}에게 길양식을 건네 예전 도움에 보답했다", where, other),
             MemoryKind.SharedMarketShift => Loc.F("{0}에서 {1} 함께 짐을 날라 은 {2}냥을 벌었다", where, PeopleText.With(other), memory.Value),
             _ => string.Empty,
         };

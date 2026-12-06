@@ -542,6 +542,12 @@ public partial class ActionMenu : Control
                     }
 
                     if (_personContact == CampaignRun.PersonContact.Town
+                        && run.World.FavorProvisionsFrom(actor, other) > 0)
+                    {
+                        return Loc.T("“먼 길을 가시나 봅니다. 지난번에 도와주신 일이 마음에 걸려서요. 길에서 드실 걸 좀 챙겨 두었어요.”");
+                    }
+
+                    if (_personContact == CampaignRun.PersonContact.Town
                         && run.World.PersonalSupportAskedOf(actor, other) is { } request)
                     {
                         return request.Silver > 0
@@ -649,7 +655,7 @@ public partial class ActionMenu : Control
 
     private bool IsPersonalSupport(ActionEntry entry) =>
         entry.Kind == ActionKind.Interaction && _run!.World.InteractionList[entry.Index].Special
-            is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport;
+            is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions;
 
     private void Show(ActionCategory category, bool selectFirst = true, int requestedPage = 0)
     {
@@ -1044,6 +1050,9 @@ public partial class ActionMenu : Control
         bool recommended = _picks.Contains(option);
         string detail = option switch
         {
+            _ when IsPersonalSupport(option.Entry) && _context?.Person is { } benefactor
+                && _run!.World.InteractionList[option.Entry.Index].Special == InteractionSpecial.AcceptFavorProvisions
+                => Loc.F("길양식 {0}끼", _run.World.FavorProvisionsFrom(_context.Actor, benefactor)),
             _ when IsPersonalSupport(option.Entry) && _context?.Person is { } resident
                 && _run!.World.PersonalSupportAskedOf(_context.Actor, resident) is { } request
                 => _run.World.InteractionList[option.Entry.Index].Special == InteractionSpecial.DeclinePersonalSupport

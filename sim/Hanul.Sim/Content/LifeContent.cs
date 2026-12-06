@@ -409,6 +409,7 @@ public enum InteractionSpecial : byte
     Teach,
     PersonalSupport,
     DeclinePersonalSupport,
+    AcceptFavorProvisions,
 }
 
 /// <summary>

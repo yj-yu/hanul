@@ -384,6 +384,9 @@ public sealed class ActionAdvisor
             is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport)
             return context.Person is { } requester && context.World.PersonalSupportAskedOf(context.Actor, requester).HasValue;
 
+        if (entry.Kind == ActionKind.Interaction && context.World.InteractionList[entry.Index].Special == InteractionSpecial.AcceptFavorProvisions)
+            return context.Person is { } benefactor && context.World.FavorProvisionsFrom(context.Actor, benefactor) > 0;
+
         return context.Venue is null || entry.Venue is null || entry.Venue == context.Venue;
     }
 

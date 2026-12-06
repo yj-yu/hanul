@@ -171,6 +171,9 @@ public enum MemoryKind : byte
     PersonalSupportGiven,
     PersonalSupportTurnedDown,
     PersonalSupportDeclined,
+
+    /// <summary>Gave Other provisions in return for earlier personal support. Value is the number of meals.</summary>
+    ReturnedPersonalSupport,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
