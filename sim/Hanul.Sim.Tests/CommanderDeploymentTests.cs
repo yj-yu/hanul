@@ -126,17 +126,37 @@ public sealed class CommanderDeploymentTests
         var woods = charge with { Region = forest };
         Assert.Equal(ChargeBreak, CampaignBattles.RecommendTechnique(world, charge, army)?.SignaturePath);
         Assert.NotEqual(ChargeBreak, CampaignBattles.RecommendTechnique(world, woods, army)?.SignaturePath);
+        Assert.Equal(TechniqueFit.OpenGroundCavalry, CampaignBattles.BriefTechniques(world, charge, army)!
+            .Signatures.Single(option => option.Path == ChargeBreak).Fit);
+        Assert.Equal(TechniqueFit.RestrictedCavalry, CampaignBattles.BriefTechniques(world, woods, army)!
+            .Signatures.Single(option => option.Path == ChargeBreak).Fit);
         foreach (PendingBattle battle in new[] { charge, woods })
         {
             var direct = CampaignBattles.Setup(world, battle, (ulong)seed);
             var scaled = CampaignBattles.ScaledSetup(world, battle, (ulong)seed, 2);
             Assert.Equal(direct.Generals[0].Stats!.Skills, scaled.Generals[0].Stats!.Skills);
             Assert.Equal(battle.Region == open, direct.Generals[0].Stats!.Skills.Any(skill => skill.Kind == GeneralSkillKind.BreakCharge));
+            var briefing = CampaignBattles.BriefTechniques(world, battle, army)!;
+            ulong encounterSeed = CampaignBattles.SeedFor(world.Seed, battle);
+            foreach (SignatureDeployment option in briefing.Signatures)
+            {
+                var selection = new BattleTechniqueChoice(army.Id, true, option.Path);
+                var chosen = CampaignBattles.Setup(world, battle, encounterSeed, technique: selection);
+                Assert.Equal(briefing.Weather, chosen.Weather);
+                var slots = chosen.Generals[0].Stats!.Skills;
+                int slot = option.Training.Slot;
+                Assert.Equal(option.Training.Signature, slots[slot]);
+                Assert.Equal(slot < briefing.CultureSkills.Count ? briefing.CultureSkills[slot] : null, option.Training.Replaces);
+                Assert.Equal(briefing.CultureSkills.Where((_, index) => index != slot),
+                    slots.Where((_, index) => index != slot));
+            }
         }
         foe.Squads.Clear();
         foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 40));
         Assert.DoesNotContain(CampaignBattles.DeploymentStats(world, charge, army).Skills, skill => skill.Kind == GeneralSkillKind.BreakCharge);
         Assert.Contains(CampaignBattles.DeploymentStats(world, charge, army).Skills, skill => skill.Kind == GeneralSkillKind.Fog);
+        Assert.Equal(TechniqueFit.NoCavalry, CampaignBattles.BriefTechniques(world, charge, army)!
+            .Signatures.Single(option => option.Path == ChargeBreak).Fit);
     }
 
     [Theory]

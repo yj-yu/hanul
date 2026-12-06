@@ -133,10 +133,27 @@ F 은 {0} 보내기,F Send {0} silver
 이 상단을 기록,Record this house
 이 상단을 기록하면 이전 상단 기록을 바꾼다.,Recording this house replaces your previous record.
 이 상단을 기록해 두면 나중에 이 고을에서 비교할 수 있다.,Record this house to compare its ledger on a later visit.
-"지형 {0}\n확인된 적 병종 {1}","Terrain {0}\nConfirmed enemy troops {1}"
+"지형 {0}, 날씨 {1}\n확인된 적 병종 {2}","Terrain {0}, weather {1}\nConfirmed enemy troops {2}"
 "체력 회복 {0}","Health restored {0}"
 "출전 기술 고르기","Choose battle technique"
 "출전 전에 고르면 {0}번 칸에 장착된다.","Select before a battle to equip this in slot {0}."
+"{0} 대신 장착","Replaces {0}"
+빈 기술 칸에 장착,Fills an empty technique slot
+아군 사기가 낮아 전열을 붙들어 줄 기술이 필요하다.,Low morale makes it harder for your troops to hold the line.
+돌파구가 열렸을 때 아군의 후속 공격을 앞당긴다.,Lets your troops follow up faster once a breach opens.
+좁은 곳에서 적이 뭉치면 한 번에 여럿을 벨 수 있다.,Cuts through enemies when they bunch up in tight quarters.
+적 원거리 부대가 사격할 때 효과가 크다.,Most useful when enemy ranged troops are firing.
+확인된 적 원거리 부대가 없어 쓸 기회가 적다.,No confirmed enemy ranged troops to disrupt.
+날씨 때문에 사격이 이미 어려워 이 기술의 이점이 줄어든다.,Poor visibility already hampers enemy fire.
+공성 중 적의 공격에 노출되는 아군 전열을 보호한다.,Shields your exposed front line during a siege.
+성에서 버티는 부상병을 치료해 전열을 유지한다.,Treats wounded defenders so they can hold the line.
+탁 트인 곳에서 적 기병의 돌격을 끊기 좋다.,Good for breaking enemy cavalry charges on open ground.
+확인된 적 기병이 없어 쓸 기회가 적다.,No confirmed enemy cavalry to disrupt.
+이곳에서는 적 기병도 돌격할 공간을 잡기 어렵다.,Enemy cavalry has little room to charge here.
+다음 숙련까지 1점. 이번 전투에서 한 번 효과를 내면 도달한다.,1 point to the next rank. One effective use this battle will reach it.
+"다음 숙련까지 {0}점. 이번 전투에서 {1}회 효과를 내면 도달한다.","{0} points to the next rank. Use this technique effectively {1} times this battle to reach it."
+"다음 숙련까지 {0}점. 전투에서 효과를 내면 수련 점수를 얻는다.","{0} points to the next rank. Effective use in battle earns practice."
+"실전 수련 +{0}, 숙련 {1}단계 도달","Field practice +{0}, mastery rank {1} reached"
 "현재 장부, {0}","Current ledger, {0}"
 새로 선 건물 {0}채,New buildings {0}
 ", 선천 ",", inborn "

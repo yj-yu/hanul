@@ -38,7 +38,7 @@ public sealed partial class DoorCard : Panel
     public bool IsOpen => Visible;
 
     public bool SelectOnHover { get; init; } = true;
-    internal bool ShowSelectedHint { get; init; }
+    internal float SelectedHintHeight { get; init; }
 
     public override void _Ready()
     {
@@ -69,10 +69,10 @@ public sealed partial class DoorCard : Panel
             _rows.Add(row);
         }
 
-        if (ShowSelectedHint)
+        if (SelectedHintHeight > 0)
         {
             _selectedHint = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero,
-                new Vector2(CardWidth - 28, 28), UiPalette.CreamLo);
+                new Vector2(CardWidth - 28, SelectedHintHeight), UiPalette.CreamLo);
             _selectedHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             _selectedHint.ClipText = true;
             _selectedHint.MouseFilter = MouseFilterEnum.Pass;
@@ -234,7 +234,7 @@ public sealed partial class DoorCard : Panel
         Button row = _rows[index];
         string mark = index == _selected ? "▶" : " ";
         string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
-        row.Text = $"{mark}{index + 1}  {choice.Label}{(ShowSelectedHint ? string.Empty : reason)}";
+        row.Text = $"{mark}{index + 1}  {choice.Label}{(SelectedHintHeight > 0 ? string.Empty : reason)}";
         row.TooltipText = choice.Label + reason;
     }
 
