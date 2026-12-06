@@ -238,6 +238,9 @@ public partial class EventWindow : Panel
             _ => Loc.T("궁정 사건"),
         };
         _title!.Text = def.Names.Local();
+        if (world.HouseConnectionForMeeting(pending.Id) is { } tie)
+            _kind.Text = Loc.F("가문 사건, {0} {1} 사이에서 시작된 일",
+                PeopleText.With(run.PersonName(tie.WitnessA)), run.PersonName(tie.WitnessB));
         _text!.Text = run.EventWords(def.Text.Local(), pending);
         _verdict!.Text = string.Empty;
         _outcomeText!.Text = string.Empty;
@@ -373,6 +376,21 @@ public partial class EventWindow : Panel
         LocalizedText? told = passed == false ? option.FailureText : option.SuccessText;
         _outcomeText!.Text = told is null ? string.Empty : run.EventWords(told.Local(), pending);
         _outcomeEffects!.Text = run.EffectsLine(passed == false ? option.Failure : option.Effects, pending);
+        if (run.HouseOutcomeOf(pending.Id) is { HouseEcho: { } house } response)
+        {
+            _verdict.Text = Loc.T("두 집안의 회담");
+            _verdict.Modulate = house.Kind is HouseEcho.Pact or HouseEcho.Repayment or HouseEcho.Aid or HouseEcho.Reconciliation
+                ? UiPalette.Jade : UiPalette.GoldHi;
+            _outcomeText.Text = run.HouseEchoLine(response);
+            _outcomeEffects.Text = string.Empty;
+        }
+        else if (option.Effects.Any(effect => effect.Kind is CourtEffectKind.HousePact or CourtEffectKind.HouseRepayment
+            or CourtEffectKind.HouseAid or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation))
+        {
+            _verdict.Text = Loc.T("두 집안의 회담");
+            _outcomeText.Text = Loc.T("이야기가 끊겨 아무 약속도 맺지 못했다.");
+            _outcomeEffects.Text = string.Empty;
+        }
         _footer!.Text = Loc.T("Enter, 클릭으로 닫는다");
         GameAudio.Play(passed == false ? "error_004" : "confirmation_002", -6f, 200);
         if (!UiFx.Still)

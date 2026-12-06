@@ -1,4 +1,5 @@
 using System.Reflection;
+using Hanul.Shared.Actions;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -16,6 +17,55 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    [Theory]
+    [InlineData(51UL, true, true)]
+    [InlineData(79UL, false, true)]
+    [InlineData(173UL, false, false)]
+    public void ADescendantCanRaiseTheOldStoryInPersonAndReceiveTheActualAnswer(ulong seed, bool favor, bool consent)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        int heroId = hero.Id, otherId = other.Id;
+        ActionEntry entry = ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot))
+            .Entries.Single(option => option.Key == "core:action/discuss_house_tie");
+        bool Offered() => ActionAdvisor.Offered(new ActionContext { World = world, HeroMode = true, Actor = hero, Person = other }, entry);
+        void Ask() => world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = other.Id,
+        }]);
+
+        Assert.True(Offered());
+        other.TravelTo = world.LinksOf(other.Region).First();
+        other.ArriveTick = world.Tick + 200;
+        Assert.False(Offered());
+        Ask();
+        Assert.DoesNotContain(world.PendingCourtEvents, pending => pending.Subject == heroId);
+        other.TravelTo = other.ArriveTick = -1;
+
+        Assert.True(Offered());
+        Ask();
+        PendingCourtEvent meeting = Assert.Single(world.PendingCourtEvents, pending => pending.Subject == heroId);
+        Assert.Equal(otherId, meeting.Other);
+        Assert.Equal(favor ? "house_favor" : "house_feud", world.Content.GetCourtEvent(meeting.EventId).Other);
+        Assert.False(Offered());
+        Ask();
+        Assert.Equal(meeting, Assert.Single(world.PendingCourtEvents, pending => pending.Subject == heroId));
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        other = world.CharacterById(otherId)!;
+        Assert.Equal(hero.Mother, world.HouseConnectionForMeeting(meeting.Id) is { } tie
+            ? new[] { tie.WitnessA, tie.WitnessB }.Single(witness => witness != other.Id) : -1);
+        other.ChangeRelation(hero.Id, consent ? 100 : -100);
+        Answer(world, meeting, CircuitPlayer(hero), favor ? CourtEffectKind.HousePact : CourtEffectKind.HouseReconciliation);
+
+        HouseEcho expected = favor ? HouseEcho.Pact : consent ? HouseEcho.Reconciliation : HouseEcho.ReconciliationRefused;
+        Assert.Contains(world.Events, e => e.CharacterA == heroId && e.CharacterB == otherId
+            && e.HouseEcho is { } result && result.Kind == expected && result.CourtEvent == meeting.Id && result.ReachedAChild);
+        Assert.Equal(favor || !consent, world.HouseConnectionOf(hero, other).HasValue);
+        Assert.False(Offered());
+    }
 
     [Theory]
     [InlineData(51UL)]

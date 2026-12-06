@@ -89,7 +89,7 @@ public sealed partial class CampaignRun
             return true;
         }
         return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
-            && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books");
+            && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books" or "discuss_house_tie");
     }
 
     private ActionAdvisor? _advisor;
@@ -157,7 +157,7 @@ public sealed partial class CampaignRun
     }
 
     internal readonly record struct ActionExecution(string Message, string? Hotkey = null, bool Blocked = false,
-        bool AlreadyNoted = false, RetirementQuote? Retirement = null);
+        bool AlreadyNoted = false, RetirementQuote? Retirement = null, bool CloseMenu = false);
 
     /// <summary>Checks the selected offer against the current campaign before submitting a command or opening a screen.</summary>
     internal ActionExecution RunAction(ActionOption option)
@@ -211,6 +211,14 @@ public sealed partial class CampaignRun
         if (entry.Builtin is { Hotkey: { } key })
         {
             return new(name, key);
+        }
+
+        if (entry.Builtin?.Verb == "discuss_house_tie")
+        {
+            _simulation.Submit(new DiscussHouseTieCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Other = option.Person });
+            if (!Time.Running)
+                StepOnce(wait: false);
+            return new(name, AlreadyNoted: true, CloseMenu: true);
         }
 
         int silver = context.Actor.Silver;

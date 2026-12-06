@@ -46,6 +46,7 @@ public partial class CampaignScene
         // An event waits for an answer: the clock holds while the window is up (HoldClock).
         if (_eventWindow.Watch(_run))
         {
+            _explorePanel?.DismissArrival();
             _run.Time.Hold(ClockHold.Event);
         }
     }

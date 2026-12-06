@@ -2092,7 +2092,9 @@ public sealed partial class CampaignRun
         _ => Loc.T("둘러보았다"),
     };
 
-    private string HouseEchoText(CampaignEvent e, string when)
+    private string HouseEchoText(CampaignEvent e, string when) => $"{when} {HouseEchoLine(e, includeOrigins: true)}";
+
+    internal string HouseEchoLine(CampaignEvent e, bool includeOrigins = false)
     {
         string a = PersonName(e.CharacterA);
         string b = PersonName(e.CharacterB);
@@ -2119,13 +2121,13 @@ public sealed partial class CampaignRun
             _ => throw new ArgumentOutOfRangeException(nameof(e)),
         };
 
-        if (details.ReachedAChild)
+        if (includeOrigins && details.ReachedAChild)
         {
             line += " " + Loc.F("이야기의 시작은 {0} {1} 사이에 있었다.",
                 PeopleText.With(PersonName(details.Connection.WitnessA)), PersonName(details.Connection.WitnessB));
         }
 
-        return $"{when} {line}";
+        return line;
     }
 
     private string EventText(CampaignEvent e)

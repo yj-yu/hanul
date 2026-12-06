@@ -5,8 +5,8 @@
     "en": "When the Vow Comes Due"
   },
   "text": {
-    "ko": "{other:이} 장터 골목에서 오래 서 있었다. 얼마 전까지만 해도 두 집안이 어려울 때 서로 돕겠다는 말은 그저 좋은 인사처럼 들렸다. 오늘 그 사람이 찾아온 까닭을 두고는 모른 척하기 어려웠다.",
-    "en": "{other} has been standing in the market lane for a long time. Until recently the promise that your houses would stand by one another sounded like a courtesy. Today it is hard to pretend you do not know why they came."
+    "ko": "{other:이} 장터 골목에서 오래 서 있었다. 얼마 전까지만 해도 두 집안이 어려울 때 서로 돕겠다는 말은 그저 좋은 인사처럼 들렸다. 오늘 그 사람이 빈손으로 돌아가는 모습을 보고도 그렇게 생각할 수 있을까.",
+    "en": "{other} has been standing in the market lane for a long time. Until recently your promise to help each other sounded like a courtesy. Would it still feel that way if you watched them go home empty-handed?"
   },
   "subject": "anyone",
   "other": "house_aid",

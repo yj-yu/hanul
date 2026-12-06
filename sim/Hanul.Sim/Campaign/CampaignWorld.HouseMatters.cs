@@ -87,6 +87,70 @@ public sealed partial class CampaignWorld
 
     private static bool NeedsHouseAid(Character person) => person.Silver <= 12 || person.Stress >= 50;
 
+    public (HouseConnection Tie, string Kind)? HouseMeetingWith(Character subject, Character other)
+    {
+        if ((!IsHero(subject.Id) && (subject.Faction < 0 || RulerOf(subject.Faction)?.Id != subject.Id))
+            || !CanDiscussHouseMatter(subject) || !CanDiscussHouseMatter(other)
+            || LocationOf(subject) != LocationOf(other) || !HasTown(LocationOf(subject)) || AreKin(subject, other)
+            || HouseConnectionOf(subject, other) is not { } tie || Day - tie.Day < DaysPerYear / 12
+            || !DescendedFromHouseWitness(subject, tie) && !DescendedFromHouseWitness(other, tie))
+            return null;
+
+        var state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
+        if (state.ReviewDay > Day || HouseMatterKind(subject, other, tie, state) is not { } kind
+            || !HouseMatterDefinitions(kind).Any())
+            return null;
+
+        return (tie, kind);
+    }
+
+    public HouseConnection? HouseConnectionForMeeting(int pending)
+    {
+        foreach (var (key, state) in _houseSettlements)
+        {
+            if (state.Pending == pending && _houseConnections.TryGetValue(key, out HouseConnection tie))
+                return tie;
+        }
+
+        return null;
+    }
+
+    private IEnumerable<CourtEventDef> HouseMatterDefinitions(string kind)
+    {
+        _houseMatterDefs ??= CourtEventDefs.Where(IsHouseMatter).ToLookup(def => def.Other);
+        return _houseMatterDefs[kind];
+    }
+
+    private void DiscussHouseTie(DiscussHouseTieCommand command)
+    {
+        Character? subject = CharacterById(HeroOf(command.PlayerId)) ?? RulerOf(command.PlayerId);
+        if (subject is null || CharacterById(command.Other) is not { } other
+            || HouseMeetingWith(subject, other) is not { } meeting)
+            return;
+
+        BeginHouseMeeting(subject, other, meeting.Tie, meeting.Kind, waitForPlayer: true);
+    }
+
+    private bool BeginHouseMeeting(Character subject, Character other, HouseConnection tie, string kind, bool waitForPlayer)
+    {
+        CourtEventDef[] defs = HouseMatterDefinitions(kind).ToArray();
+        if (defs.Length == 0)
+            return false;
+
+        CourtEventDef def = defs[(Day + subject.Id + other.Id) % defs.Length];
+        int id = _nextCourtEventId++;
+        var pending = new PendingCourtEvent(id, def.Id, subject.Id, other.Id, subject.Faction, Day, Day + CourtEventDays);
+        var key = (tie.HouseA, tie.HouseB);
+        _houseSettlements[key] = _houseSettlements.GetValueOrDefault(key) with { ReviewDay = Day + DaysPerYear, Pending = id };
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventFired, LocationOf(subject), -1, -1,
+            pending.Court, subject.Id, other.Id, Value: IndexOfEvent(def.Id), Amount: id));
+        if (waitForPlayer)
+            _pendingCourtEvents.Add(pending);
+        else
+            Resolve(pending, NaturalChoice(def, subject));
+        return true;
+    }
+
     private void HouseMattersDaily()
     {
         if (_houseConnections.Count == 0)
@@ -102,7 +166,6 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        _houseMatterDefs ??= CourtEventDefs.Where(IsHouseMatter).ToLookup(def => def.Other);
         var byHouse = new Dictionary<int, List<Character>>();
         foreach (Character person in _people.Where(CanDiscussHouseMatter))
         {
@@ -131,29 +194,12 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            CourtEventDef[] defs = _houseMatterDefs[meeting.Kind].ToArray();
-            if (defs.Length == 0)
-            {
-                continue;
-            }
-
             Character subject = meeting.Subject;
             Character other = meeting.Other;
-            CourtEventDef def = defs[(Day + subject.Id + other.Id) % defs.Length];
-            int id = _nextCourtEventId++;
-            var pending = new PendingCourtEvent(id, def.Id, subject.Id, other.Id, subject.Faction, Day, Day + CourtEventDays);
-            _houseSettlements[key] = prior with { ReviewDay = Day + DaysPerYear, Pending = id };
-            seen.Add(subject.Id);
-            seen.Add(other.Id);
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventFired, LocationOf(subject), -1, -1,
-                pending.Court, subject.Id, other.Id, Value: IndexOfEvent(def.Id), Amount: id));
-            if (IsHero(subject.Id) || subject.Post == CharacterPost.Ruler)
+            if (BeginHouseMeeting(subject, other, tie, meeting.Kind, IsHero(subject.Id) || subject.Post == CharacterPost.Ruler))
             {
-                _pendingCourtEvents.Add(pending);
-            }
-            else
-            {
-                Resolve(pending, NaturalChoice(def, subject));
+                seen.Add(subject.Id);
+                seen.Add(other.Id);
             }
         }
     }
@@ -257,7 +303,7 @@ public sealed partial class CampaignWorld
             case CourtEffectKind.HousePact:
                 if (regard + tie.Regard * 2 + mercy / 4 < -5)
                 {
-                    NoteHouseEcho(subject, other, tie, HouseEcho.PactRefused, where);
+                    NoteHouseEcho(subject, other, tie, HouseEcho.PactRefused, where, courtEvent: pending.Id);
                     return;
                 }
 
@@ -280,7 +326,7 @@ public sealed partial class CampaignWorld
                 paid = Math.Min(effect.Amount, Math.Min(reserve, int.MaxValue - other.Silver));
                 if (paid <= 0)
                 {
-                    NoteHouseEcho(subject, other, tie, HouseEcho.AidDeferred, where);
+                    NoteHouseEcho(subject, other, tie, HouseEcho.AidDeferred, where, courtEvent: pending.Id);
                     return;
                 }
 
@@ -294,7 +340,7 @@ public sealed partial class CampaignWorld
             case CourtEffectKind.HouseReconciliation:
                 if (regard + (mercy + patience) / 4 + 27 + tie.Regard < 0)
                 {
-                    NoteHouseEcho(subject, other, tie, HouseEcho.ReconciliationRefused, where);
+                    NoteHouseEcho(subject, other, tie, HouseEcho.ReconciliationRefused, where, courtEvent: pending.Id);
                     return;
                 }
 
@@ -326,7 +372,7 @@ public sealed partial class CampaignWorld
                 return;
         }
 
-        NoteHouseEcho(subject, other, tie, echo, where, paid);
+        NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id);
     }
 
     private void StrengthenHouseTie(Character subject, Character other, HouseConnection tie, int personal, int house)
