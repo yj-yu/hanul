@@ -917,6 +917,7 @@ for (const [id, { file, courtEvent }] of events) {
         house_aid: ["house_aid"],
         house_retaliation: ["house_feud"],
         house_reconciliation: ["house_feud"],
+        house_truce: ["house_feud"],
       }[kind];
       const amountFits = kind === "house_repayment" || kind === "house_aid" ? effect.amount > 0 : (effect.amount ?? 0) === 0;
       if (expected ? !expected.includes(courtEvent.other) || !amountFits : house) {

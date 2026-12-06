@@ -798,9 +798,9 @@ public sealed partial class CampaignWorld
 
             HouseConnection? tie = HouseConnectionOf(single, other);
             int regard = tie?.Regard ?? 0;
-            if (FeudBarsMarriage(single, other, regard))
+            if (tie is { } feud && FeudBarsMarriage(single, other, feud))
             {
-                refused ??= (other, tie!.Value);
+                refused ??= (other, feud);
                 continue;
             }
 

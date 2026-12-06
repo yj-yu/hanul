@@ -1013,11 +1013,12 @@ public partial class CourtPanel : Panel
             text.Append(", ").Append(Loc.F("계승법 {0}", PeopleText.LawName(world.SuccessionLawOf(f))));
         }
 
-        foreach (var relation in world.HouseRelationsOf(house.Id).OrderByDescending(item => item.PactDays)
+        foreach (var relation in world.HouseRelationsOf(house.Id).OrderByDescending(item => Math.Max(item.PactDays, item.TruceDays))
                      .ThenByDescending(item => Math.Abs(item.Regard)).Take(3))
         {
             string name = world.HouseById(relation.OtherHouse)?.Shown() ?? "?";
             text.Append('\n').Append(relation.PactDays > 0 ? Loc.F("가문 동맹 {0}, {1}일 남음", name, relation.PactDays)
+                : relation.TruceDays > 0 ? Loc.F("{0} 가문과 휴전, {1}일 남음", name, relation.TruceDays)
                 : relation.Regard > 0 ? Loc.F("{0} 가문에 입은 은혜", name) : Loc.F("{0} 가문과 맺힌 원한", name));
         }
 

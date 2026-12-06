@@ -382,6 +382,8 @@ public partial class EventWindow : Panel
             {
                 HouseEcho.Reconciliation => (Loc.T("화해가 이루어졌다"), UiPalette.Jade),
                 HouseEcho.ReconciliationRefused => (Loc.T("화해를 거절했다"), UiPalette.Vermilion),
+                HouseEcho.Truce => (Loc.T("두 집안이 휴전했다"), UiPalette.Jade),
+                HouseEcho.TruceRefused => (Loc.T("휴전을 거절했다"), UiPalette.Vermilion),
                 HouseEcho.Pact or HouseEcho.Repayment or HouseEcho.Aid => (Loc.T("두 집안의 회담"), UiPalette.Jade),
                 _ => (Loc.T("두 집안의 회담"), UiPalette.GoldHi),
             };
@@ -389,7 +391,7 @@ public partial class EventWindow : Panel
             _outcomeEffects.Text = string.Empty;
         }
         else if (option.Effects.Any(effect => effect.Kind is CourtEffectKind.HousePact or CourtEffectKind.HouseRepayment
-            or CourtEffectKind.HouseAid or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation))
+            or CourtEffectKind.HouseAid or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce))
         {
             _verdict.Text = Loc.T("두 집안의 회담");
             _outcomeText.Text = Loc.T("이야기가 끊겨 아무 약속도 맺지 못했다.");

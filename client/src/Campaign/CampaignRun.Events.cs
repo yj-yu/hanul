@@ -155,6 +155,7 @@ public partial class CampaignRun
             CourtEffectKind.HousePact => Loc.T("성사되면 4년 동안 서로 돕는다"),
             CourtEffectKind.HouseAid or CourtEffectKind.HouseRepayment => Loc.F("보낼 은은 최대 {0}푼", effect.Amount),
             CourtEffectKind.HouseReconciliation => Loc.T("서로 동의하면 가문의 원한이 끝난다"),
+            CourtEffectKind.HouseTruce => Loc.T("서로 동의하면 1년간 보복과 집안의 혼담 반대가 멎는다"),
             CourtEffectKind.HouseRetaliation => Loc.T("상대가 받아들이면 공개 결투를 치른다"),
             CourtEffectKind.Treasury => Loc.F("금고 {0}", n),
             CourtEffectKind.Prestige => Loc.F("가문 위세 {0}", n),

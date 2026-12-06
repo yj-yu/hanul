@@ -1946,7 +1946,7 @@ public sealed partial class CampaignWorld
 
         if (CourtingPair(a, b) && ab >= 45 && ba >= 45 && (AimOf(a)?.Kind == AimKind.Love || AimOf(b)?.Kind == AimKind.Love))
         {
-            if (HouseConnectionOf(a, b) is { } tie && FeudBarsMarriage(a, b, tie.Regard))
+            if (HouseConnectionOf(a, b) is { } tie && FeudBarsMarriage(a, b, tie))
             {
                 RememberMarriageRefusal(a, b, tie, region);
             }
@@ -1972,7 +1972,7 @@ public sealed partial class CampaignWorld
         // Blades come out where someone is bold or cruel, quick to anger, or after this very foe; a temperate soul walks away.
         bool hot = (a.HasTrait(CharacterTrait.Brave) || a.HasTrait(CharacterTrait.Cruel) || sa.FacetOf(Facet.Courage) >= 60 || sa.FacetOf(Facet.Temperance) <= -50
             || AimOf(a)?.Kind == AimKind.Vengeance && sa.TargetPerson == b.Id) && sa.FacetOf(Facet.Temperance) < 60;
-        if (ab <= -60 && hot && _soulRandom.NextInt(2) == 0)
+        if (ab <= -60 && hot && HouseTruceEndOf(a, b) == 0 && _soulRandom.NextInt(2) == 0)
         {
             Duel(a, b, region);
         }

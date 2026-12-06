@@ -1679,7 +1679,7 @@ public sealed partial class ContentDatabase
                     CourtEffectKind.HousePact => def.Other is "house_favor" or "house_crown" && effect.Amount == 0,
                     CourtEffectKind.HouseRepayment => def.Other == "house_favor" && effect.Amount > 0,
                     CourtEffectKind.HouseAid => def.Other == "house_aid" && effect.Amount > 0,
-                    CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation => def.Other == "house_feud" && effect.Amount == 0,
+                    CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce => def.Other == "house_feud" && effect.Amount == 0,
                     _ => !houseMatter,
                 };
                 if (!validHouseEffect)
