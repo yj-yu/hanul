@@ -8,6 +8,10 @@ public static class PostcardArchive
     public sealed record Caption(string Place, string Date, string? Region);
     public sealed record Card(string ImagePath, Caption Caption);
 
+    /// <summary>Reselecting the displayed postcard should not rebuild the journal or decode its PNG again.</summary>
+    public static bool SelectionChanged(string? displayedPath, string? requestedPath) =>
+        !string.IsNullOrEmpty(requestedPath) && !string.Equals(displayedPath, requestedPath, StringComparison.Ordinal);
+
     public static IReadOnlyList<Card> Recent(string directory, Action<Exception>? onReadError = null)
     {
         var cards = new List<Card>();
