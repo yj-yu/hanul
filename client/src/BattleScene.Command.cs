@@ -102,6 +102,9 @@ public partial class BattleScene
         ClearMoveReceipt();
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
+        _interruptedAssaults.Clear();
+        _assaultFallback.Clear();
+        _assaultFallbackTick = int.MinValue / 2;
         _siegeReserves.Clear();
         _reliefDisplayTick = int.MinValue / 2;
         _siegeSector = SiegeSector.Gate;
@@ -563,6 +566,7 @@ public partial class BattleScene
         {
             _queue.Clear(id);
             _siegeManeuvers.Remove(id);
+            ForgetInterruptedAssault(id);
             ForgetReliefOrder(id);
         }
 
@@ -579,6 +583,7 @@ public partial class BattleScene
             _aide?.TakeBack(id);
             _queue.Clear(id);
             _siegeManeuvers.Remove(id);
+            ForgetInterruptedAssault(id);
             ForgetReliefOrder(id);
         }
     }
@@ -872,6 +877,7 @@ public partial class BattleScene
     {
         _aide?.TakeBack(squadId);
         ForgetReliefOrder(squadId);
+        ForgetInterruptedAssault(squadId);
         if (!append)
         {
             _siegeManeuvers.Remove(squadId);

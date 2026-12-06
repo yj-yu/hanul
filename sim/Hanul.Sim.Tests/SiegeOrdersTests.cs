@@ -641,6 +641,48 @@ public sealed class SiegeOrdersTests
         Assert.Null(SiegeOrders.PlanSplitRelief(world, first, second, pressure, _ => true, []));
     }
 
+    [Theory]
+    [InlineData(1, BattleWeather.Clear)]
+    [InlineData(3, BattleWeather.Rain)]
+    [InlineData(4, BattleWeather.Snow)]
+    public void AStrandedAssaultCanChooseADifferentConnectedCrossing(int thickness, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(110, 118), tower: true,
+            thickness: thickness, weather: weather);
+        SiegeEngine ladder = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Ladder);
+        ladder.Hp = 0;
+        SiegeEngine tower = Assert.Single(world.Engines, engine => engine.Kind == SiegeEngineKind.Tower);
+        Squad attackers = world.Squads[0];
+        var route = new List<FixVec2>();
+        tower.State = SiegeEngineState.Holding;
+        Assert.Null(SiegeOrders.FindAssaultFallback(world, attackers, route));
+
+        tower.State = SiegeEngineState.Docked;
+        tower.Position = tower.Dock;
+        var choice = Assert.IsType<SiegeAssaultFallback>(SiegeOrders.FindAssaultFallback(world, attackers, route));
+        Assert.Same(tower, choice.Engine);
+        Assert.Equal(SiegeOrders.SectorOf(world, tower.Dock), choice.Sector);
+        Assert.True(choice.ApproachSeconds > Fix64.Zero);
+        Assert.Equal(SquadOrderKind.Hold, attackers.Order);
+
+        attackers.Anchor = SiegeOrders.Landing(world, tower);
+        Assert.True(world.InsideWalls(attackers.Anchor));
+        Assert.Null(SiegeOrders.FindAssaultFallback(world, attackers, route));
+    }
+
+    [Fact]
+    public void AnOpenedGateRemainsAFallbackWhenTheLastBridgeIsLost()
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(121, 86), tower: true);
+        foreach (SiegeEngine engine in world.Engines)
+            engine.Hp = 0;
+
+        var choice = Assert.IsType<SiegeAssaultFallback>(SiegeOrders.FindAssaultFallback(world, world.Squads[0], []));
+        Assert.Equal(SiegeSector.Gate, choice.Sector);
+        Assert.Null(choice.Engine);
+        Assert.True(choice.ApproachSeconds > Fix64.Zero);
+    }
+
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
         Battlefield? field = null, FixVec2? secondAttacker = null)
