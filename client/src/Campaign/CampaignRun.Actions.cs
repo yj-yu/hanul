@@ -90,7 +90,8 @@ public sealed partial class CampaignRun
         }
         return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
             && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books"
-                or "discuss_house_tie" or "request_house_aid");
+                or "discuss_house_tie" or "request_house_aid"
+                or "take_homecoming_provisions" or "accept_homecoming_good_word");
     }
 
     private ActionAdvisor? _advisor;
@@ -195,6 +196,11 @@ public sealed partial class CampaignRun
         if (entry.Builtin?.Verb == "show_market_home_road" && option.Open)
         {
             return RunMarketHomeRoad(option.HomeRoad);
+        }
+
+        if (option.Welcome is { } welcome)
+        {
+            return RunMarketWelcome(welcome);
         }
 
         string? obstacle = ActionAdvisor.Obstacle(context, entry) ?? option.Obstacle;

@@ -153,6 +153,9 @@ public enum MemoryKind : byte
     /// <summary>The shipment paid for or escorted by Other made this market able to feed returnees.</summary>
     WitnessedSponsoredRelief,
     WitnessedEscortedRelief,
+
+    /// <summary>Other chose a thank-you for the homecoming on the day in Value.</summary>
+    MarketWelcomeSettled,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
