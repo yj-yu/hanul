@@ -55,7 +55,8 @@ public sealed partial class BattleWorld : SimWorld
     private static readonly Fix64 ArrivalTolerance = Fix64.FromFraction(1, 4);
     private static readonly Fix64 SlotTolerance = Fix64.FromFraction(1, 10);
     private static readonly Fix64 SlotToleranceSquared = SlotTolerance * SlotTolerance;
-    private static readonly Fix64 RoutMorale = Fix64.FromInt(20);
+    internal const int RoutingMorale = 20;
+    private static readonly Fix64 RoutMorale = Fix64.FromInt(RoutingMorale);
     internal const int WaveringMorale = 40;
     private static readonly Fix64 WaverMorale = Fix64.FromInt(WaveringMorale);
     private static readonly Fix64 RoutSpeedMultiplier = Fix64.FromFraction(3, 2);

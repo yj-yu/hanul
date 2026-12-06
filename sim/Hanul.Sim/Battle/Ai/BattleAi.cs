@@ -17,7 +17,7 @@ public sealed partial class BattleAi
     private static readonly Fix64 BlockHpFraction = Fix64.FromFraction(3, 10);
     private static readonly Fix64 RescueRadiusSquared = Fix64.FromInt(12 * 12);
     private static readonly Fix64 ShoutRadiusSquared = Fix64.FromInt(64);
-    private static readonly Fix64 ShoutStamina = Fix64.FromInt(30);
+    private static readonly Fix64 ShoutStamina = Fix64.FromInt(General.RallyStaminaCost);
     private static readonly Fix64 MeleeLockRadiusSquared = Fix64.FromInt(9);
     private static readonly Fix64 HorseThreatSquared = Fix64.FromInt(15 * 15);
     private static readonly Fix64 PinRadiusSquared = Fix64.FromInt(7 * 7);
@@ -698,7 +698,7 @@ public sealed partial class BattleAi
             }
         }
 
-        buttons |= SkillButtons(world, general);
+        buttons |= SkillButtons(world, general, rallying: (buttons & GeneralButtons.Rally) != 0);
         if (WorthChallenging(world, general))
         {
             buttons |= GeneralButtons.Duel;
