@@ -9,6 +9,7 @@ public partial class ExplorePanel
 {
     public event Action<int>? JournalMapRequested;
     public event Action<int>? JournalMarketRequested;
+    public event Action<int>? JournalReliefRequested;
     public event Action<int>? JournalStoryRequested;
     internal Func<int, bool>? PlanJournalRoute { get; set; }
     private IReadOnlyList<int>? _journalFirstStops;
@@ -86,5 +87,27 @@ public partial class ExplorePanel
             JournalMarketRequested?.Invoke(entry.Region);
         };
         actions.AddChild(market);
+
+        if (run.Hero is not { } hero || run.World.QuoteFrontierReliefWagon(hero, entry.Region) is not { } quote)
+            return;
+
+        var relief = new HBoxContainer();
+        row.AddChild(relief);
+        Button send = HotkeyButtons.Make(Loc.T("이 고을에 보낼 구호 살펴보기"), "coin");
+        send.TooltipText = Loc.F("{0} 장터에서 여유 식량을 실어 보낼 수 있다.", run.RegionName(quote.From));
+        send.Pressed += () =>
+        {
+            if (run.Hero is { } traveller && run.World.QuoteFrontierReliefWagon(traveller, entry.Region) is not null)
+            {
+                Close();
+                JournalReliefRequested?.Invoke(entry.Region);
+            }
+            else
+            {
+                Rebuild();
+                Notice(Loc.T("구호 수레의 출발 조건이 바뀌었다."));
+            }
+        };
+        relief.AddChild(send);
     }
 }

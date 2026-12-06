@@ -530,7 +530,8 @@ public partial class FieldView
                 });
                 break;
             case CampaignEventKind.PasserNews:
-                Toast(RoadText.News(_run, e.Amount, e.Value));
+                string news = RoadText.News(_run, e.Amount, e.Value);
+                _fieldReceipt = _fieldReceipt is { } earlier ? $"{earlier}\n{news}" : news;
                 break;
             case CampaignEventKind.BanditsPaid when e.Value == _way:
                 Toast(Loc.F("길세 은 {0}을 냈다. 산적들이 길을 비킨다", e.Amount));

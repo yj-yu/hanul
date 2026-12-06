@@ -736,7 +736,7 @@ public sealed partial class CampaignWorld
             ReliefCargo: command.Act == PasserAct.Escort ? ReliefCargoOf(passer) : null));
     }
 
-    /// <summary>Warnings come before opportunities: bandits first, then market shortages, then news of the ways around.</summary>
+    /// <summary>Travelers share a road warning and, when they know of one, their market's shortage.</summary>
     private void News(Character hero, Passer passer)
     {
         int camp = -1;
@@ -792,9 +792,12 @@ public sealed partial class CampaignWorld
                 AddJournal(explorer, JournalKind.BanditReport, where, value: camp);
             }
         }
-        else if (_passerDefs[passer.Kind].Role is "peddler" or "caravan" or "refugee"
+        if (_passerDefs[passer.Kind].Role is "peddler" or "caravan" or "refugee"
             && MarketFoodAt(passer.From) is { InCrisis: true } food)
         {
+            if (camp >= 0)
+                Report(kind, about);
+
             kind = food.BlockedRoads > 0 ? PasserNewsKind.MarketShortageWithClosures : PasserNewsKind.MarketShortage;
             about = passer.From;
             if (ExplorerOf(hero.Id) is { } explorer)
@@ -803,7 +806,11 @@ public sealed partial class CampaignWorld
             }
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, where, -1, -1, -1, hero.Id, passer.Id, Value: about, Amount: (int)kind));
+        Report(kind, about);
+
+        void Report(PasserNewsKind report, int location) =>
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, where, -1, -1, -1, hero.Id, passer.Id,
+                Value: location, Amount: (int)report));
     }
 
     // A road is bidirectional. An old escort assignment alone does not put the two travellers together.
