@@ -117,7 +117,8 @@ public partial class TownView
             }
 
             Vector2 toward = target - c.Position;
-            if (toward.Length() < 1f)
+            float remaining = toward.Length();
+            if (remaining < 1f)
             {
                 c.Target = null;
                 c.Wait = c.Kind switch
@@ -130,10 +131,11 @@ public partial class TownView
             }
 
             float speed = c.WalkSpeed;
-            Vector2 step = toward.Normalized() * Math.Min(speed * delta, toward.Length());
-            if (Math.Abs(step.X) > 0.01f)
+            float travel = Math.Min(speed * delta, remaining);
+            Vector2 step = toward * (travel / remaining);
+            if (travel > 0f)
             {
-                c.FaceLeft = step.X < 0;
+                c.FaceLeft = SceneryGait.FaceLeftAlong(toward.X, remaining, c.FaceLeft);
             }
 
             c.Position += step;
@@ -185,10 +187,7 @@ public partial class TownView
             if (travel > 0f)
             {
                 Vector2 step = reached ? toward : toward * (travel / distance);
-                if (Math.Abs(step.X) > 0.05f)
-                {
-                    c.FaceLeft = step.X < 0;
-                }
+                c.FaceLeft = SceneryGait.FaceLeftAlong(toward.X, distance, c.FaceLeft);
 
                 c.Position = reached ? target : c.Position + step;
                 c.RecordStep(step.Length());
