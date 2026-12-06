@@ -201,6 +201,21 @@ public sealed class CampaignCheonghaRefugeTests
             SagaVisit work = Assert.Single(world.PromisedSagaVisits(id), item => item.SourceEntry == invitation);
             Assert.Equal(yard, work.Region);
             Assert.Equal(activity, work.Activity);
+            if (world.EncounterOf(id) is { } roadside
+                && world.EncounterList[roadside.Def].Id == ContentId.Parse("core:encounter/fox_maiden"))
+            {
+                // Leave the well before continuing to the appointment, as the player can in town.
+                Assert.Equal("encounter", world.ActivityObstacle(hero, task));
+                IReadOnlyList<EncounterOption> choices = world.SceneOf(roadside).Options;
+                int leave = Enumerable.Range(0, choices.Count).Single(i => choices[i] is
+                    { Requires: null, Check: null, Next: null, Cost: 0, Tide: null });
+                world.Advance(new SimCommand[]
+                {
+                    new AnswerEncounterCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Option = leave },
+                });
+                Assert.Null(world.EncounterOf(id));
+            }
+
             Assert.True(world.CanPerformSagaActivity(id, work), world.ActivityObstacle(hero, task));
             Assert.Contains(task, world.ActivitiesFor(hero));
             int reputation = world.ReputeIn(id, yard);
