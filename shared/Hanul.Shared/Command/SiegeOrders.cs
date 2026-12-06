@@ -378,16 +378,8 @@ public static class SiegeOrders
         int row = squad.Anchor.Y.FloorToInt();
         int inner = world.WallInsideX(row);
         int depth = squad.Anchor.X.FloorToInt() - inner;
-        if (!world.IsSiege || squad.Side != 0 || !squad.IsFighting || inner < 0
-            || depth is < 1 or > 9 || SectorOf(world, squad.Anchor) != sector)
-            return false;
-
-        foreach (ref readonly Soldier soldier in world.Soldiers.Slice(squad.FirstSoldier, squad.SoldierCount))
-        {
-            if (soldier.State == SoldierState.Fighting && !world.InsideWalls(soldier.Position))
-                return false;
-        }
-        return true;
+        return world.IsSiege && squad.Side == 0 && inner >= 0 && depth is >= 1 and <= 9
+            && SectorOf(world, squad.Anchor) == sector && world.SquadFullyInsideWalls(squad);
     }
 
     /// <summary>Move fully landed formations clear of the crossing without sending them back out through the gate.</summary>
