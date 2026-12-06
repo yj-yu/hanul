@@ -9,6 +9,7 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
 public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour }
+public readonly record struct ReportedBanditLeg(int Way, int From, int To, int Day);
 public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter, int Silver, int? TravelTicks,
     RoadCampForecast? NextLegCamp);
 
@@ -298,7 +299,7 @@ public sealed partial class CampaignWorld
 
         var routes = new List<RoadItinerary>(3) { fastest };
         if (RecentBanditRetreat(hero) is { } retreat && _ways[retreat.Value].Other(here) == fastest.Regions[0]
-            && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.BanditDetour, fastest.Regions[0]) is { } detour)
+            && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.BanditDetour, excludedWay: retreat.Value) is { } detour)
         {
             routes.Add(detour);
         }
@@ -325,6 +326,44 @@ public sealed partial class CampaignWorld
             routes.Add(alternate);
         }
         return routes;
+    }
+
+    /// <summary>The first still-current report on the remaining itinerary, based on the traveller's journal.</summary>
+    public ReportedBanditLeg? FirstReportedBanditLeg(Character hero, IReadOnlyList<int> stops, int firstLeg)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        int from = LocationOf(hero);
+        if ((uint)from >= (uint)RegionCount || hero.TravelTo >= 0 && stops[firstLeg] != hero.TravelTo)
+            return null;
+
+        Dictionary<int, int> reports = KnownBanditReports(explorer);
+        for (int leg = firstLeg; leg < stops.Count; leg++)
+        {
+            int to = stops[leg];
+            if ((uint)to >= (uint)RegionCount)
+                return null;
+
+            int way = WayBetween(from, to);
+            if (reports.TryGetValue(way, out int day))
+                return new(way, from, to, day);
+            from = to;
+        }
+
+        return null;
+    }
+
+    /// <summary>Replan from the current stop without using the reported way in either direction.</summary>
+    public RoadItinerary? RoadDetourAround(Character hero, int destination, int reportedWay)
+    {
+        if (hero.TravelTo >= 0 || !IsHero(hero.Id) || !MayTravel(hero) || hero.Region == destination
+            || (uint)destination >= (uint)RegionCount || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        Dictionary<int, int> reports = KnownBanditReports(explorer);
+        return reports.ContainsKey(reportedWay) ? BuildRoadItinerary(hero, hero.Region, destination, explorer,
+            reports, RoadItineraryKind.BanditDetour, excludedWay: reportedWay) : null;
     }
 
     /// <summary>A recent return from a blocked road that the traveller can still reconsider from the same stop.</summary>
@@ -413,12 +452,12 @@ public sealed partial class CampaignWorld
     }
 
     private RoadItinerary? BuildRoadItinerary(Character hero, int from, int destination, Explorer explorer,
-        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind, int excludedFirst = -1)
+        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind, int excludedFirst = -1, int excludedWay = -1)
     {
         bool compareWarnings = kind is RoadItineraryKind.FewerBanditReports or RoadItineraryKind.BanditDetour;
         bool compareTolls = kind is RoadItineraryKind.LowestToll or RoadItineraryKind.Alternate;
         (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, from, explorer, excludedFirst, compareTolls,
-            compareWarnings ? reports : null);
+            compareWarnings ? reports : null, excludedWay: excludedWay);
         if (first[destination] < 0)
         {
             return null;
@@ -456,7 +495,8 @@ public sealed partial class CampaignWorld
     }
 
     private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer,
-        int excludedFirst = -1, bool tollFirst = false, IReadOnlyDictionary<int, int>? reports = null, bool seaOnly = false)
+        int excludedFirst = -1, bool tollFirst = false, IReadOnlyDictionary<int, int>? reports = null, bool seaOnly = false,
+        int excludedWay = -1)
     {
         int[] ticks = new int[_regions.Length];
         int[] first = new int[_regions.Length];
@@ -492,7 +532,8 @@ public sealed partial class CampaignWorld
             foreach (int next in TravelLinksOf(from))
             {
                 if (explorer.Regions[next] == RegionKnowledge.Unknown || from == here && next == excludedFirst
-                    || seaOnly && from == here && !_sea[next])
+                    || seaOnly && from == here && !_sea[next]
+                    || excludedWay >= 0 && WayBetween(from, next) == excludedWay)
                 {
                     continue;
                 }

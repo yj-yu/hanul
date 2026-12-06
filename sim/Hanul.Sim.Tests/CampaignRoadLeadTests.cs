@@ -130,6 +130,44 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void AReportOnALaterLegCanBeAvoidedWithoutCancellingTheTrip()
+    {
+        var (world, hero, explorer) = Start();
+        int home = hero.Region;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int first = world.LinksOf(home).First(next => !world.IsSea(next) && world.WayBetween(home, next) >= 0);
+        hero.Region = first;
+        int goal = world.LinksOf(first).First(next => next != home && !world.IsSea(next) && world.WayBetween(first, next) >= 0
+            && world.RoadItineraries(hero, next) is [var direct, ..] and { Count: > 1 } && direct.Regions.Count == 1);
+        hero.Region = home;
+        int way = world.WayBetween(first, goal);
+        int[] stops = [first, goal];
+
+        Assert.Null(world.FirstReportedBanditLeg(hero, stops, 0));
+        Assert.Null(world.RoadDetourAround(hero, goal, way));
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditReport, first, -1, way));
+        var warning = new ReportedBanditLeg(way, first, goal, world.Day);
+        Assert.Equal(warning, world.FirstReportedBanditLeg(hero, stops, 0));
+        hero.TravelTo = first;
+        Assert.Equal(warning, world.FirstReportedBanditLeg(hero, stops, 0));
+        Assert.Null(world.RoadDetourAround(hero, goal, way));
+
+        hero.TravelTo = -1;
+        hero.Region = first;
+        Assert.Equal(warning, world.FirstReportedBanditLeg(hero, stops, 1));
+        var detour = Assert.IsType<RoadItinerary>(world.RoadDetourAround(hero, goal, way));
+        Assert.Equal(RoadItineraryKind.BanditDetour, detour.Kind);
+        Assert.Equal(goal, detour.Regions[^1]);
+        Assert.DoesNotContain(way, detour.Regions.Prepend(first).Zip(detour.Regions, world.WayBetween));
+        Assert.Equal(first, hero.Region);
+        Assert.Equal(-1, hero.TravelTo);
+
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditCampCleared, first, -1, way));
+        Assert.Null(world.FirstReportedBanditLeg(hero, stops, 1));
+        Assert.Null(world.RoadDetourAround(hero, goal, way));
+    }
+
+    [Fact]
     public void JournalReachabilityMatchesTheFastestKnownRoute()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();

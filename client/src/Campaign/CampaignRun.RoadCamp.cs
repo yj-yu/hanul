@@ -5,6 +5,22 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
+    internal ReportedBanditLeg? PinnedRoadBandits(Character hero)
+    {
+        if (RoadPlan is not { Stops.Count: > 0 } plan || plan.Hero != hero.Id)
+            return null;
+
+        int here = World.LocationOf(hero);
+        if (here == plan.Origin)
+            return World.FirstReportedBanditLeg(hero, plan.Stops, 0);
+
+        for (int i = 0; i < plan.Stops.Count - 1; i++)
+            if (plan.Stops[i] == here)
+                return World.FirstReportedBanditLeg(hero, plan.Stops, i + 1);
+
+        return null;
+    }
+
     internal string RoadCampSupplyLine(RoadCampSupplies supplies)
     {
         string line = supplies.RationsAtBedtime > 0
