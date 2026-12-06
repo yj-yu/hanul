@@ -49,7 +49,7 @@ public partial class CampaignScene
     {
         CampaignRun run = _run!;
         DoorCard card = _supplyLineCard!;
-        string title = _supplyLineBattle is null ? Loc.T("군량과 휴식") : Loc.T("전투 뒤 부대 정비");
+        string title = _supplyLineBattle is null ? Loc.T("군량과 휴식") : Loc.T("전투 뒤 부대 명령");
         var close = new DoorChoice(Loc.T("닫기"), null, card.Close);
         string? receiptStatus = run.ArmyCampReceipt(_supplyLineArmy) is { } receipt
             ? receipt.Rested
@@ -151,6 +151,23 @@ public partial class CampaignScene
             {
                 notice ??= Loc.T("남은 경로로 행군할 수 없습니다.");
             }
+        }
+
+        if (_supplyLineBattle is { } pursuit && run.QuoteBattlePursuit(pursuit) is { } chase)
+        {
+            string arrival = Loc.F("{0} 도착 예상 {1}", run.RegionName(pursuit.RetreatTo), run.Clock(chase.March.ArrivalTick));
+            string timing = Loc.F("{0}부터 재교전 가능", run.Clock(chase.EngageFrom));
+            string hint = $"{arrival}\n{timing}";
+            if (chase.March.FirstShortfallTick is not null)
+                hint += " / " + Loc.T("가는 길에 군량이 떨어질 수 있습니다.");
+
+            choices.Insert(0, new DoorChoice(Loc.F("{0} 추격", run.ArmyLabel(pursuit.PursuitArmy)), null, () =>
+            {
+                if (run.PursueBattleRetreat(pursuit))
+                    card.Close();
+                else
+                    card.Notice(Loc.T("지금은 이 부대를 추격할 수 없습니다."));
+            }, Hint: hint, KeepOpen: true));
         }
 
         choices.Add(close);

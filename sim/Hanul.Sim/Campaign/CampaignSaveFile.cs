@@ -143,7 +143,7 @@ public enum BattleReviewCommanderStatus : byte { None, Killed, Captured, Escaped
 
 /// <summary>The player's report of a resolved battle, kept outside the simulation snapshot.</summary>
 public sealed record SavedBattleReview(int BattleId, int Tick, int Region, int Army, int Commander, int Deployed,
-    int Remaining, int WinningArmy, int RetreatTo, BattleReviewCommanderStatus CommanderStatus, int EscapeRegion)
+    int Remaining, int WinningArmy, int RetreatTo, BattleReviewCommanderStatus CommanderStatus, int EscapeRegion, int PursuitArmy = -1)
 {
     public const int Limit = 6;
     public const int Lifetime = 2 * CampaignWorld.TicksPerDay;
@@ -195,7 +195,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = RumourNotesVersion;
+    public const int Version = BattlePursuitVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -216,6 +216,7 @@ public static class CampaignSaveFile
     private const int RumourVisitVersion = 18;
     private const int BattleWoundsVersion = 19;
     private const int RumourNotesVersion = 20;
+    private const int BattlePursuitVersion = 21;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -235,7 +236,8 @@ public static class CampaignSaveFile
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
         SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
-        int version = notes is { Length: > 0 } ? RumourNotesVersion
+        int version = extras.BattleReviews?.Any(report => report.PursuitArmy >= 0) == true ? BattlePursuitVersion
+            : notes is { Length: > 0 } ? RumourNotesVersion
             : extras.BattleResults?.Any(result => result.SevereWoundsA.Count > 0 || result.SevereWoundsB.Count > 0) == true ? BattleWoundsVersion
             : extras.RumourVisit.HasValue ? RumourVisitVersion
             : extras.BattleResults?.Any(result => result.TechniquePractice.Count > 0) == true ? BattlePracticeVersion
@@ -313,7 +315,7 @@ public static class CampaignSaveFile
         }
         if (version >= BattleReviewsVersion)
         {
-            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>());
+            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>(), version >= BattlePursuitVersion);
         }
         if (version >= ArmyManeuversVersion)
         {
@@ -383,8 +385,8 @@ public static class CampaignSaveFile
         }
         if (version >= RumourNotesVersion)
         {
-            writer.WriteInt32(notes!.Length);
-            foreach (SavedRumourNote note in notes)
+            writer.WriteInt32(notes?.Length ?? 0);
+            foreach (SavedRumourNote note in notes ?? [])
             {
                 writer.WriteInt32(note.Rumour);
                 writer.WriteInt32(note.HeardAt);
@@ -482,7 +484,7 @@ public static class CampaignSaveFile
             }
             if (header.Version >= BattleReviewsVersion)
             {
-                battleReviews = ReadBattleReviews(reader);
+                battleReviews = ReadBattleReviews(reader, header.Version >= BattlePursuitVersion);
             }
             if (header.Version >= ArmyManeuversVersion)
             {
@@ -937,7 +939,7 @@ public static class CampaignSaveFile
     private static bool ValidMarchPath(CampaignWorld world, IReadOnlyList<int> path) =>
         path.Count > 0 && path.Count <= 2 * world.RegionCount && path.All(region => (uint)region < (uint)world.RegionCount);
 
-    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports)
+    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports, bool hasPursuitArmy)
     {
         if (reports.Count > SavedBattleReview.Limit)
             throw new ArgumentException("Too many saved battle reviews.", nameof(reports));
@@ -956,10 +958,12 @@ public static class CampaignSaveFile
             writer.WriteInt32(report.RetreatTo);
             writer.WriteByte((byte)report.CommanderStatus);
             writer.WriteInt32(report.EscapeRegion);
+            if (hasPursuitArmy)
+                writer.WriteInt32(report.PursuitArmy);
         }
     }
 
-    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader)
+    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader, bool hasPursuitArmy)
     {
         int count = ReadCount(reader);
         if (count > SavedBattleReview.Limit)
@@ -970,7 +974,8 @@ public static class CampaignSaveFile
         {
             reports.Add(new SavedBattleReview(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
                 reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
-                (BattleReviewCommanderStatus)reader.ReadByte(), reader.ReadInt32()));
+                (BattleReviewCommanderStatus)reader.ReadByte(), reader.ReadInt32(),
+                hasPursuitArmy ? reader.ReadInt32() : -1));
         }
         return reports;
     }
@@ -982,6 +987,8 @@ public static class CampaignSaveFile
         && report.Deployed >= 0 && report.Remaining >= 0
         && (report.WinningArmy == -1 || world.ArmyById(report.WinningArmy) is not null)
         && (report.RetreatTo == -1 || (uint)report.RetreatTo < (uint)world.RegionCount)
+        && (report.PursuitArmy == -1 || (report.WinningArmy == report.Army && report.RetreatTo >= 0
+            && report.PursuitArmy != report.Army && world.ArmyById(report.PursuitArmy) is not null))
         && report.CommanderStatus is >= BattleReviewCommanderStatus.None and <= BattleReviewCommanderStatus.Escaped
         && (report.EscapeRegion == -1 || (uint)report.EscapeRegion < (uint)world.RegionCount);
 
