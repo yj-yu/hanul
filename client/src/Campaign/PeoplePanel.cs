@@ -358,7 +358,7 @@ public partial class PeoplePanel : Control
         List<Rumour> heard = world.RumoursHeardAt(here, 40);
         Character? hero = _run!.Hero;
         Rumour? focused = _focusedRumour < 0 ? null
-            : world.Rumours.FirstOrDefault(rumour => rumour.Id == _focusedRumour && rumour.Region == here);
+            : world.Rumours.FirstOrDefault(rumour => rumour.Id == _focusedRumour && !rumour.Debunked && world.RumourKnownAt(rumour, here));
         if (focused is not null)
         {
             heard = [focused];
@@ -435,11 +435,11 @@ public partial class PeoplePanel : Control
         _rows!.AddChild(follow);
     }
 
-    internal bool OpenRumourAtSource(CampaignRun run, int id)
+    internal bool OpenRumourDossier(CampaignRun run, int id)
     {
         if (run.Hero is not { IsAlive: true } hero || run.InFields?.Invoke() == true
             || run.World.Rumours.FirstOrDefault(rumour => rumour.Id == id) is not { } rumour
-            || run.StationaryTownOf(hero) != rumour.Region)
+            || rumour.Debunked || !run.World.RumourKnownAt(rumour, run.StationaryTownOf(hero)))
             return false;
 
         Open(run, prepare: () =>
@@ -460,18 +460,13 @@ public partial class PeoplePanel : Control
             Add(RumourFinding(documented), UiPalette.Jade, wrap: true);
         }
 
-        if (here != rumour.Region)
-        {
-            return;
-        }
-
         var row = new HBoxContainer();
-        if (report is null)
+        if (report is null && here == rumour.Region)
         {
             row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.Investigate,
                 Loc.T("증언을 대조한다"), Loc.F("은 {0}, {1}시간", CampaignWorld.RumourInquiryFee, CampaignWorld.RumourInquiryHours)));
         }
-        else if (report is { Kind: MemoryKind.RumourFabricated } proof)
+        else if (report is { Kind: MemoryKind.RumourFabricated } proof && (here == rumour.Region || here == proof.Region))
         {
             row.AddChild(InquiryButton(world, hero, rumour, RumourInquiryAction.CorrectQuietly, Loc.T("조용히 정정한다"),
                 Loc.T("증거를 공개해 소문의 확산을 막는다. 증언에 나온 이름은 숨긴다.")));
@@ -490,9 +485,76 @@ public partial class PeoplePanel : Control
         {
             row.Free();
         }
+
+        if (world.CanSeekRumourWitness(hero, rumour))
+            AddRumourWitnesses(world, hero, rumour, here);
     }
 
-    private Button InquiryButton(CampaignWorld world, Character hero, Rumour rumour, RumourInquiryAction action, string label, string hint)
+    private void AddRumourWitnesses(CampaignWorld world, Character hero, Rumour rumour, int here)
+    {
+        CampaignRun run = _run!;
+        int[] towns = rumour.Regions.Where(town => world.IsRumourWitnessTown(rumour, town)).ToArray();
+        if (towns.Length == 0)
+            return;
+
+        var roads = world.KnownRoadTravelTicks(hero);
+        var options = towns.Where(town => town == here
+            || (uint)town < (uint)roads.Count && roads[town] != int.MaxValue
+                && world.RoadDeadlineMargin(CampaignWorld.RumourWitnessLead(rumour, town), roads[town]) is > 0
+            || world.TravelObstacle(hero, town) == "seasonal_crossing"
+                && world.ForecastSeasonalDeparture(hero, town) is int departure
+                && world.EstimateRoadLegTicks(hero, here, town, departure) is int crossing
+                && world.RoadDeadlineMargin(CampaignWorld.RumourWitnessLead(rumour, town),
+                    departure - world.Tick + crossing) is > 0)
+            .OrderBy(town => town == here ? 0 : 1)
+            .ThenByDescending(town => world.RumourWitnessTrust(hero, town))
+            .ThenBy(town => (uint)town < (uint)roads.Count ? roads[town] : int.MaxValue)
+            .ThenBy(town => town).ToArray();
+        if (options.Length == 0)
+            return;
+
+        Add(Loc.T("다른 고을에도 말이 돌았다. 한 곳에서 따로 증언을 들을 수 있다."), UiPalette.CreamLo, wrap: true);
+        foreach (int town in options)
+        {
+            int trust = world.RumourWitnessTrust(hero, town);
+            string name = run.RegionName(town);
+            string openness = trust switch
+            {
+                >= 4 => Loc.T("주민들이 말을 잘 해 줌"),
+                < 0 => Loc.T("주민들이 말을 아낌"),
+                _ => Loc.T("평판 보통"),
+            };
+            Button button;
+            if (town == here)
+            {
+                button = InquiryButton(world, hero, rumour, RumourInquiryAction.CheckWitness,
+                    Loc.T("이곳에서 따로 증언 듣기"), Loc.F("은 {0}, {1}시간", CampaignWorld.RumourInquiryFee, CampaignWorld.RumourInquiryHours),
+                    town);
+                button.Name = $"CheckRumourWitness{rumour.Id}";
+            }
+            else
+            {
+                button = HotkeyButtons.Make(Loc.F("{0}의 증언을 들으러 가기", name), "map");
+                button.Name = $"FollowRumourWitness{rumour.Id}Town{town}";
+                button.Pressed += () =>
+                {
+                    if (_run != run || !BookOpen || _page != 0 || run.Hero != hero
+                        || !world.CanFollowRumourLead(hero, rumour, town)
+                        || !OpenRoadDestination(run, town, reason: Loc.F("다른 증언 확인, {0}", name),
+                            rumour: CampaignWorld.RumourWitnessLead(rumour, town)))
+                        Rebuild();
+                };
+            }
+
+            var option = new HBoxContainer();
+            option.AddChild(button);
+            option.AddChild(new Label { Text = openness, Modulate = UiPalette.CreamLo });
+            _rows!.AddChild(option);
+        }
+    }
+
+    private Button InquiryButton(CampaignWorld world, Character hero, Rumour rumour, RumourInquiryAction action, string label, string hint,
+        int witnessRegion = -1)
     {
         string? obstacle = world.RumourInquiryObstacle(hero, rumour, action);
         var button = Widgets.Button(label, Vector2.Zero, new Vector2(138, 16), small: true);
@@ -506,7 +568,7 @@ public partial class PeoplePanel : Control
         };
         button.Pressed += () =>
         {
-            _run!.InquireRumour(rumour.Id, action);
+            _run!.InquireRumour(rumour.Id, action, witnessRegion);
             _run.StepOnce();
             _builtTick = -1;
         };

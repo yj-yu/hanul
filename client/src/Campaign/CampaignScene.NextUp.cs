@@ -171,13 +171,17 @@ public partial class CampaignScene
         {
             var lead = CampaignWorld.RumourSourceLead(rumour);
             bool urgent = World.RoadDeadlineMargin(lead, 0) is long margin && margin < CampaignWorld.TicksPerDay;
-            bool proof = World.RumourReportOf(hero.Id, rumour.Id) is { Kind: MemoryKind.RumourFabricated };
-            string text = proof ? Loc.T("소문을 어떻게 정정할지 결정") : Loc.T("예정한 소문 조사");
+            var report = World.RumourReportOf(hero.Id, rumour.Id);
+            int town = run.StationaryTownOf(hero);
+            bool canCorrectHere = report is { Kind: MemoryKind.RumourFabricated } proof
+                && (town == rumour.Region || town == proof.Region);
+            string text = canCorrectHere ? Loc.T("소문을 어떻게 정정할지 결정")
+                : report.HasValue ? Loc.T("소문의 다른 증언 확인") : Loc.T("예정한 소문 조사");
             _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
             {
                 if (_run == run && !CampaignOverlayOpen && !WalkingField && run.RumourVisitHere()?.Id == rumour.Id)
-                    _peoplePanel?.OpenRumourAtSource(run, rumour.Id);
-            }, urgent, Identity: $"rumour-visit:{hero.Id}:{rumour.Id}"));
+                    _peoplePanel?.OpenRumourDossier(run, rumour.Id);
+            }, urgent, Identity: $"rumour-visit:{hero.Id}:{rumour.Id}:{town}"));
         }
         DailyNeedsNextUp(run, hero, group);
     }

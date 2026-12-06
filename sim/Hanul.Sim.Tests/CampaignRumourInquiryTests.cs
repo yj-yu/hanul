@@ -162,6 +162,71 @@ public sealed class CampaignRumourInquiryTests
     }
 
     [Theory]
+    [InlineData(701, -60, MemoryKind.RumourUnclear, false)]
+    [InlineData(702, 0, MemoryKind.RumourFabricated, false)]
+    [InlineData(703, 80, MemoryKind.RumourFabricated, true)]
+    public void ASecondTownsTrustCanBreakTheCaseOrLeaveItUnsolved(int seed, int repute, MemoryKind expected, bool named)
+    {
+        (CampaignWorld world, Character hero, Character planter, int source) = OpenWorld(seed);
+        hero.Set(Ability.Wisdom, 30);
+        hero.Set(Ability.Charm, 30);
+        int concealment = world.CunningOf(hero) + 30;
+        while (world.CunningOf(planter) < concealment)
+        {
+            planter.Raise(Ability.Wisdom, 1);
+            planter.Raise(Ability.Charm, 1);
+        }
+        Assert.Equal(concealment, world.CunningOf(planter));
+        int[] towns = Enumerable.Range(0, world.RegionCount).Where(town => town != source && world.HasTown(town)).Take(2).ToArray();
+        int witness = towns[0], other = towns[1];
+        Rumour rumour = world.StartRumour(RumourKind.Slander, hero.Id, -1, source, 0, 3, planter.Id)!;
+        Assert.True(rumour.Tell(witness));
+        Assert.False(world.CanCheckRumourWitness(hero, rumour, witness));
+        Apply(world, hero, rumour, RumourInquiryAction.Investigate);
+        Assert.Equal(MemoryKind.RumourUnclear, world.RumourReportOf(hero.Id, rumour.Id)?.Kind);
+        PassInquiryTime(world);
+        Assert.True(world.CanFollowRumourLead(hero, rumour, witness));
+        Assert.False(world.CanFollowRumourLead(hero, rumour, other));
+        Assert.True(rumour.Tell(other));
+
+        var visit = new SavedRumourVisit(hero.Id, witness, rumour.Id);
+        Assert.True(visit.Fits(world, hero.Id));
+        hero.Region = witness;
+        world.AddRepute(hero, witness, repute);
+        int silver = hero.Silver;
+        Assert.Null(world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.CheckWitness));
+        world.Advance(new SimCommand[] { Command(world, hero, rumour, RumourInquiryAction.CheckWitness, sequence: 1) with { WitnessRegion = other } });
+        Assert.Equal(silver, hero.Silver);
+        Assert.Equal(source, world.RumourReportOf(hero.Id, rumour.Id)?.Region);
+        world.Advance(new SimCommand[] { Command(world, hero, rumour, RumourInquiryAction.CheckWitness, sequence: 1) with { WitnessRegion = witness } });
+        Assert.Equal(silver - CampaignWorld.RumourInquiryFee, hero.Silver);
+        Memory report = Assert.IsType<Memory>(world.RumourReportOf(hero.Id, rumour.Id));
+        Assert.Equal(witness, report.Region);
+        Assert.Equal(expected, report.Kind);
+        Assert.Equal(named ? planter.Id : -1, report.Other);
+
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var restored = CampaignSaveFile.Restore(Content.Value,
+            CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RumourVisit: visit), world));
+        Assert.Equal(report, restored.World.RumourReportOf(hero.Id, rumour.Id));
+        Assert.Equal(expected == MemoryKind.RumourFabricated ? visit : null, restored.Extras.RumourVisit);
+        PassInquiryTime(world);
+        Assert.False(world.CanCheckRumourWitness(hero, rumour, other));
+        Assert.Equal("rumour_witness", world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.CheckWitness));
+        Assert.Equal(named ? null : expected == MemoryKind.RumourFabricated ? "rumour_identity" : "rumour_proof",
+            world.RumourInquiryObstacle(hero, rumour, RumourInquiryAction.NamePlanter));
+
+        Apply(world, hero, rumour, named ? RumourInquiryAction.NamePlanter : RumourInquiryAction.CorrectQuietly);
+        Assert.Equal(expected == MemoryKind.RumourFabricated, rumour.Debunked);
+        if (rumour.Debunked)
+        {
+            Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RumourCorrectedByHero
+                && e.Region == witness && e.CharacterB == (named ? planter.Id : -1));
+        }
+    }
+
+    [Theory]
     [InlineData(true, true, true)]
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]
@@ -239,9 +304,9 @@ public sealed class CampaignRumourInquiryTests
         }
     }
 
-    private static (CampaignWorld, Character, Character, int) OpenWorld()
+    private static (CampaignWorld, Character, Character, int) OpenWorld(int seed = 701)
     {
-        CampaignWorld world = CampaignWorld.Create(Setup());
+        CampaignWorld world = CampaignWorld.Create(Setup((ulong)seed));
         Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0
             && p.IsAdultAt(world.Day, world.DaysPerYear));
         world.Advance(new SimCommand[] { new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id } });
@@ -256,7 +321,7 @@ public sealed class CampaignRumourInquiryTests
         return (world, hero, planter, source);
     }
 
-    private static CampaignSetup Setup() => CampaignSetup.BorderWar(Content.Value, 701,
+    private static CampaignSetup Setup(ulong seed = 701) => CampaignSetup.BorderWar(Content.Value, seed,
         ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
 
     private static RumourInquiryCommand Command(CampaignWorld world, Character hero, Rumour rumour, RumourInquiryAction action, int sequence) =>

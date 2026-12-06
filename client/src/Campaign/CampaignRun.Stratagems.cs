@@ -16,12 +16,12 @@ public sealed partial class CampaignRun
     public void TryStratagem(int ownerId, WileKind kind, int target, int other = -1) =>
         _simulation.Submit(new StratagemCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, OwnerId = ownerId, Kind = kind, Target = target, Other = other });
 
-    public void InquireRumour(int rumourId, RumourInquiryAction action)
+    public void InquireRumour(int rumourId, RumourInquiryAction action, int witnessRegion = -1)
     {
         if (HeroId >= 0)
         {
             _simulation.Submit(new RumourInquiryCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId),
-                Sequence = _sequence++, RumourId = rumourId, Action = action });
+                Sequence = _sequence++, RumourId = rumourId, Action = action, WitnessRegion = witnessRegion });
         }
     }
 

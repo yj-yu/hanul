@@ -7,6 +7,8 @@ public sealed partial class CampaignWorld
 {
     public const int RumourInquiryFee = 1;
     public const int RumourInquiryHours = 2;
+    private const int SourceEvidenceBonus = 14;
+    private const int IndependentAccountBonus = 22;
     private const int WitnessHeadStartDays = 2;
     private const int WitnessInquiryWindowDays = 10;
 
@@ -45,6 +47,27 @@ public sealed partial class CampaignWorld
     public static RoadLead RumourSourceLead(Rumour rumour) =>
         new(RoadLeadKind.Rumour, rumour.Id, rumour.Region, null, -1, rumour.Day + RumourDays);
 
+    public static RoadLead RumourWitnessLead(Rumour rumour, int region) => RumourSourceLead(rumour) with { Region = region };
+
+    public bool IsRumourWitnessTown(Rumour rumour, int region) =>
+        region != rumour.Region && HasTown(region) && RumourKnownAt(rumour, region);
+
+    public bool CanCheckRumourWitness(Character hero, Rumour rumour, int region) =>
+        IsRumourWitnessTown(rumour, region) && CanSeekRumourWitness(hero, rumour);
+
+    public bool CanSeekRumourWitness(Character hero, Rumour rumour) =>
+        IsHero(hero.Id) && !rumour.Debunked && Day - rumour.Day <= RumourDays && rumour.Planter != hero.Id
+        && RumourReportOf(hero.Id, rumour.Id) is { Region: var source, Other: < 0,
+            Kind: MemoryKind.RumourUnclear or MemoryKind.RumourFabricated } && source == rumour.Region;
+
+    public bool CanFollowRumourLead(Character hero, Rumour rumour, int destination) => destination == rumour.Region
+        ? CanFollowRumour(hero, rumour)
+        : destination != LocationOf(hero) && CanCheckRumourWitness(hero, rumour, destination)
+            && LifeStateObstacle(hero) is null or "busy"
+            && ArmyById(hero.Army) is not { State: ArmyState.Marching or ArmyState.InBattle };
+
+    public int RumourWitnessTrust(Character hero, int region) => Math.Clamp(ReputeIn(hero.Id, region) / 5, -10, 14);
+
     public string? RumourInquiryObstacle(Character hero, Rumour rumour, RumourInquiryAction action)
     {
         if (!IsHero(hero.Id) || !Enum.IsDefined(action))
@@ -75,28 +98,28 @@ public sealed partial class CampaignWorld
         }
 
         int here = army is { IsAlive: true } ? army.Node : hero.Region;
-        if (here != rumour.Region || !rumour.Knows(here))
-        {
-            return "rumour_origin";
-        }
-
         if (rumour.Planter == hero.Id)
         {
             return "rumour_own";
         }
 
         Memory? report = RumourReportOf(hero.Id, rumour.Id);
-        if (action == RumourInquiryAction.Investigate)
+        if (action is RumourInquiryAction.Investigate or RumourInquiryAction.CheckWitness)
         {
-            if (report.HasValue)
-            {
+            if (action == RumourInquiryAction.Investigate && (here != rumour.Region || !rumour.Knows(here)))
+                return "rumour_origin";
+            if (action == RumourInquiryAction.CheckWitness && !CanCheckRumourWitness(hero, rumour, here))
+                return "rumour_witness";
+            if (action == RumourInquiryAction.Investigate && report.HasValue)
                 return "rumour_read";
-            }
 
             if (RoadDeadlineMargin(RumourSourceLead(rumour), 0) is <= 0)
                 return "rumour_time";
             return hero.Silver < RumourInquiryFee ? "silver" : null;
         }
+
+        if (here != rumour.Region && (report is not { Region: var reportedAt } || reportedAt != here))
+            return "rumour_origin";
 
         if (report is not { Kind: MemoryKind.RumourFabricated } proof || !rumour.Planted)
         {
@@ -117,33 +140,42 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (command.Action == RumourInquiryAction.Investigate)
+        if (command.Action is RumourInquiryAction.Investigate or RumourInquiryAction.CheckWitness)
         {
+            int here = LocationOf(hero);
+            bool checkWitness = command.Action == RumourInquiryAction.CheckWitness;
+            if (checkWitness && command.WitnessRegion != here)
+                return;
+
             hero.Silver -= RumourInquiryFee;
             Life(hero).BusyUntil = Tick + RumourInquiryHours * TicksPerHour;
-            soul.Remember(InvestigateAtSource(hero, rumour));
+            soul.Remember(checkWitness
+                ? AssessRumourEvidence(rumour, here, CunningOf(hero) + SourceEvidenceBonus + IndependentAccountBonus + RumourWitnessTrust(hero, here),
+                    alreadyProven: RumourReportOf(hero.Id, rumour.Id) is { Kind: MemoryKind.RumourFabricated })
+                : InvestigateAtSource(hero, rumour));
             return;
         }
 
-        CorrectAtSource(hero, soul, rumour, command.Action == RumourInquiryAction.NamePlanter);
+        CorrectRumour(hero, soul, rumour, command.Action == RumourInquiryAction.NamePlanter);
     }
 
-    private void CorrectAtSource(Character investigator, Soul soul, Rumour rumour, bool publicName)
+    private void CorrectRumour(Character investigator, Soul soul, Rumour rumour, bool publicName)
     {
+        int here = LocationOf(investigator);
         rumour.Debunked = true;
         int named = publicName ? rumour.Planter : -1;
-        soul.Remember(new Memory(Day, publicName ? MemoryKind.RumourNamed : MemoryKind.RumourCorrected, named, rumour.Region, rumour.Id));
-        AddRepute(investigator, rumour.Region, publicName ? 10 : 6);
+        soul.Remember(new Memory(Day, publicName ? MemoryKind.RumourNamed : MemoryKind.RumourCorrected, named, here, rumour.Id));
+        AddRepute(investigator, here, publicName ? 10 : 6);
 
         if (rumour.Kind == RumourKind.Slander && CharacterById(rumour.Subject) is { IsAlive: true } subject && subject.Id != investigator.Id)
         {
             subject.ChangeRelation(investigator.Id, publicName ? 10 : 6);
-            SoulOf(subject.Id)?.Remember(new Memory(Day, MemoryKind.ReputationDefended, investigator.Id, rumour.Region, rumour.Id));
-            soul.Remember(new Memory(Day, MemoryKind.DefendedReputation, subject.Id, rumour.Region, rumour.Id));
+            SoulOf(subject.Id)?.Remember(new Memory(Day, MemoryKind.ReputationDefended, investigator.Id, here, rumour.Id));
+            soul.Remember(new Memory(Day, MemoryKind.DefendedReputation, subject.Id, here, rumour.Id));
         }
 
         CampaignEventKind kind = IsHero(investigator.Id) ? CampaignEventKind.RumourCorrectedByHero : CampaignEventKind.RumourCorrectedByWitness;
-        _events.Add(new CampaignEvent(Tick, kind, rumour.Region, -1, -1, investigator.Faction,
+        _events.Add(new CampaignEvent(Tick, kind, here, -1, -1, investigator.Faction,
             investigator.Id, named, Value: rumour.Subject, Amount: rumour.Id));
         if (publicName && CharacterById(named) is { IsAlive: true } planter)
         {
@@ -193,7 +225,7 @@ public sealed partial class CampaignWorld
                         && CharacterById(proof.Other) is { IsAlive: true } planter
                         && nature.Boldness + nature.Honor / 2 >= 20 && FearOf(witness, planter) < 40
                         && OpinionOf(witness, planter) < 40;
-                    CorrectAtSource(witness, soul, rumour, named);
+                    CorrectRumour(witness, soul, rumour, named);
                     acted.Add(witness.Id);
                     break;
                 }
@@ -215,17 +247,19 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private Memory InvestigateAtSource(Character investigator, Rumour rumour)
+    private Memory InvestigateAtSource(Character investigator, Rumour rumour) =>
+        AssessRumourEvidence(rumour, rumour.Region, CunningOf(investigator) + SourceEvidenceBonus + RumourWitnessTrust(investigator, rumour.Region));
+
+    private Memory AssessRumourEvidence(Rumour rumour, int region, int evidence, bool alreadyProven = false)
     {
         if (!rumour.Planted)
         {
-            return new Memory(Day, MemoryKind.RumourCorroborated, -1, rumour.Region, rumour.Id);
+            return new Memory(Day, MemoryKind.RumourCorroborated, -1, region, rumour.Id);
         }
 
         int concealment = CharacterById(rumour.Planter) is { } planter ? CunningOf(planter) : 30;
-        int evidence = CunningOf(investigator) + 14 + Math.Clamp(ReputeIn(investigator.Id, rumour.Region) / 5, -10, 14);
-        MemoryKind finding = evidence >= concealment ? MemoryKind.RumourFabricated : MemoryKind.RumourUnclear;
+        MemoryKind finding = alreadyProven || evidence >= concealment ? MemoryKind.RumourFabricated : MemoryKind.RumourUnclear;
         int named = evidence >= concealment + 18 ? rumour.Planter : -1;
-        return new Memory(Day, finding, named, rumour.Region, rumour.Id);
+        return new Memory(Day, finding, named, region, rumour.Id);
     }
 }
