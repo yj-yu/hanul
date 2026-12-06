@@ -18,8 +18,6 @@ public sealed partial class BattleAi
     private static readonly Fix64 RescueRadiusSquared = Fix64.FromInt(12 * 12);
     private static readonly Fix64 ShoutRadiusSquared = Fix64.FromInt(64);
     private static readonly Fix64 ShoutStamina = Fix64.FromInt(30);
-    private static readonly Fix64 ShakenMorale = Fix64.FromInt(50);
-    private const int SkillStaminaReserve = 10;
     private static readonly Fix64 MeleeLockRadiusSquared = Fix64.FromInt(9);
     private static readonly Fix64 HorseThreatSquared = Fix64.FromInt(15 * 15);
     private static readonly Fix64 PinRadiusSquared = Fix64.FromInt(7 * 7);
@@ -33,7 +31,6 @@ public sealed partial class BattleAi
     private static readonly Fix64 SquareAlarmSquared = Fix64.FromInt(12 * 12);
     private static readonly Fix64 SquareAllClearSquared = Fix64.FromInt(18 * 18);
     private static readonly Fix64 SquareBusySquared = Fix64.FromInt(5 * 5);
-    private const int SweepWorthwhileTargets = 3;
     private static readonly Fix64 CraneDeploySquared = Fix64.FromInt(10 * 10);
 
     /// <summary>How long riders fall back in a feigned retreat before they wheel about.</summary>
@@ -769,117 +766,12 @@ public sealed partial class BattleAi
         return false;
     }
 
-    /// <summary>Uses a culture skill as soon as it is ready, affordable and has something worth reaching.</summary>
-    private GeneralButtons SkillButtons(BattleWorld world, General general)
-    {
-        var buttons = GeneralButtons.None;
-        int priority = 0;
-        for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
-        {
-            GeneralSkill skill = general.Stats.Skills[k];
-            GeneralAbilityStatus status = general.SkillStatus(k);
-            if (!status.Ready || general.Stamina < Fix64.FromInt(status.StaminaCost + SkillStaminaReserve))
-            {
-                continue;
-            }
-
-            Fix64 radiusSquared = skill.Radius * skill.Radius;
-            int urgency = skill.Kind switch
-            {
-                GeneralSkillKind.Bind when FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: true) >= 1 => 70,
-                GeneralSkillKind.Fervour when FriendlySquadsWithin(world, general, radiusSquared, shakenOnly: false) >= 2
-                    && EnemyWithin(world, general.Position, radiusSquared) => 30,
-                GeneralSkillKind.Terror when EnemySquadsWithin(world, general, radiusSquared, rangedOnly: false) >= 2 => 40,
-                GeneralSkillKind.Fog when EnemySquadsWithin(world, general, radiusSquared, rangedOnly: true) >= 1 => 65,
-                GeneralSkillKind.Sweep when EnemySoldiersWithin(world, general.Position, radiusSquared) >= SweepWorthwhileTargets => 60,
-                GeneralSkillKind.Bulwark when EnemyWithin(world, general.Position, radiusSquared * 2)
-                    && world.Squads.Any(squad => world.PreviewFormationSkill(general, skill, squad).Primary) => 50,
-                GeneralSkillKind.FieldAid when world.Squads.Any(squad => world.IsGeneralSkillSquadTarget(general, skill, squad)
-                    && world.WoundsOf(squad) >= skill.Power * 3) => 55,
-                GeneralSkillKind.BreakCharge when world.Squads.Any(squad => !squad.Hidden
-                    && world.PreviewFormationSkill(general, skill, squad).Primary
-                    && ChargeThreatensFriend(world, general, squad)) => 80,
-                _ => 0,
-            };
-
-            if (urgency > priority)
-            {
-                priority = urgency;
-                buttons = k == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
-            }
-        }
-
-        return buttons;
-    }
-
-    private static bool ChargeThreatensFriend(BattleWorld world, General general, Squad cavalry)
-    {
-        if (cavalry.Order is SquadOrderKind.Hold or SquadOrderKind.Retreat)
-            return false;
-
-        Fix64 approach = Fix64.FromInt(64);
-        return FixVec2.DistanceSquared(cavalry.Anchor, general.Position) <= Fix64.FromInt(16)
-            || world.Squads.Any(squad => squad.Side == general.Side && squad.IsFighting
-                && FixVec2.DistanceSquared(cavalry.Anchor, squad.Anchor) <= approach);
-    }
-
-    private int FriendlySquadsWithin(BattleWorld world, General general, Fix64 radiusSquared, bool shakenOnly)
-    {
-        int count = 0;
-        foreach (Squad squad in world.Squads)
-        {
-            if (squad.Side != _side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, general.Position) > radiusSquared)
-            {
-                continue;
-            }
-
-            if (!shakenOnly || squad.Morale < ShakenMorale)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
-    private int EnemySquadsWithin(BattleWorld world, General general, Fix64 radiusSquared, bool rangedOnly)
-    {
-        int count = 0;
-        foreach (Squad squad in world.Squads)
-        {
-            if (squad.Side == _side || !squad.IsFighting || FixVec2.DistanceSquared(squad.Anchor, general.Position) > radiusSquared)
-            {
-                continue;
-            }
-
-            if (!rangedOnly || world.UnitTypeOf(squad).Stats.IsRanged)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
-    private int EnemySoldiersWithin(BattleWorld world, FixVec2 position, Fix64 radiusSquared)
-    {
-        int count = 0;
-        foreach (Soldier soldier in world.Soldiers)
-        {
-            if (soldier.Side != _side && soldier.IsAlive && FixVec2.DistanceSquared(soldier.Position, position) <= radiusSquared)
-            {
-                count++;
-            }
-        }
-
-        return count;
-    }
-
-    private bool EnemyWithin(BattleWorld world, FixVec2 position, Fix64 radiusSquared)
+    private bool EnemyWithin(BattleWorld world, FixVec2 position, Fix64 radiusSquared, bool visibleOnly = false)
     {
         foreach (Soldier soldier in world.Soldiers)
         {
-            if (soldier.Side != _side && soldier.IsAlive && FixVec2.DistanceSquared(soldier.Position, position) <= radiusSquared)
+            if (soldier.Side != _side && soldier.IsAlive && (!visibleOnly || !world.Squads[soldier.SquadId].Hidden)
+                && FixVec2.DistanceSquared(soldier.Position, position) <= radiusSquared)
             {
                 return true;
             }
