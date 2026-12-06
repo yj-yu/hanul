@@ -566,6 +566,7 @@ public partial class BattleTopHud : Control
     private TextureRect? _staminaIcon;
     private ColorRect? _hp;
     private ColorRect? _stamina;
+    private ColorRect? _staminaNeeded;
     private Label? _hpText;
     private Label? _kills;
     private Label? _commanderDown;
@@ -616,6 +617,14 @@ public partial class BattleTopHud : Control
         (Panel staminaTrack, ColorRect stamina) = Widgets.Bar(new Vector2(PanelX + 11, 17), new Vector2(BarWidth, 5), StaminaColor);
         AddChild(staminaTrack);
         _stamina = stamina;
+        _staminaNeeded = new ColorRect
+        {
+            Name = "AbilityStaminaThreshold",
+            Size = new Vector2(1, 7),
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_staminaNeeded);
         _hpText = SmallLabel(new Vector2(PanelX + BarWidth + 14, 4), 30, HorizontalAlignment.Left, UiPalette.Cream);
         _kills = SmallLabel(new Vector2(PanelX + BarWidth + 14, 14), 30, HorizontalAlignment.Left, UiPalette.GoldHi);
         _commanderDown = SmallLabel(new Vector2(PanelX, 18), 126, HorizontalAlignment.Left, UiPalette.Vermilion.Lightened(0.3f));
@@ -661,10 +670,22 @@ public partial class BattleTopHud : Control
         _abilityPreview.AddChild(_abilityPreviewLabel);
     }
 
-    internal void PresentAbilityPreview(string title, string targets)
+    internal void PresentAbilityPreview(string title, string targets, GeneralAbilityStatus? status = null, int stamina = 0, int maxStamina = 0)
     {
         if (_abilityPreview is null || _abilityPreviewLabel is null)
             return;
+
+        if (_staminaNeeded is { } marker)
+        {
+            marker.Visible = status is { StaminaCost: > 0 } && maxStamina > 0;
+            if (marker.Visible && status is { } selected)
+            {
+                float target = Mathf.Clamp((float)selected.StaminaCost / maxStamina, 0f, 1f);
+                marker.Position = new Vector2(PanelX + 12 + MathF.Round((BarWidth - 2) * target), 16);
+                marker.Color = GeneralSkillText.StaminaShortfall(selected, stamina) > 0
+                    ? UiPalette.Vermilion.Lightened(0.32f) : UiPalette.Cream;
+            }
+        }
 
         _abilityPreview.Visible = title.Length > 0;
         if (!_abilityPreview.Visible)
@@ -820,13 +841,8 @@ public partial class BattleTopHud : Control
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
         int seconds = SecondsRemaining(status.CooldownTicks);
-        string state = status.Blocker switch
-        {
-            GeneralAbilityBlocker.Cooldown => Loc.F("재사용까지 {0}초", seconds),
-            GeneralAbilityBlocker.Stamina => Loc.F("기력 부족 ({0}/{1})", stamina, status.StaminaCost),
-            GeneralAbilityBlocker.None => Loc.T("사용 가능"),
-            _ => Loc.T("사용할 수 없음"),
-        };
+        int shortfall = GeneralSkillText.StaminaShortfall(status, stamina);
+        string state = GeneralSkillText.Readiness(status, stamina);
         string previewHelp = _clockPaused ? Loc.T("일시정지 중 클릭하면 범위를 고정한다") : Loc.T("Ctrl+P로 범위 미리보기");
         slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
         slot.Icon.SetKind(kind);
@@ -834,7 +850,7 @@ public partial class BattleTopHud : Control
         slot.Status.Text = status.Blocker switch
         {
             GeneralAbilityBlocker.Cooldown => $"{key}  {Loc.F("{0}초", seconds)}",
-            GeneralAbilityBlocker.Stamina => $"{key}  {Loc.T("기력 부족")}",
+            GeneralAbilityBlocker.Stamina => $"{key} −{shortfall}",
             _ => key,
         };
         slot.Status.Modulate = status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
