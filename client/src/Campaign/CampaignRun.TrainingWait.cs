@@ -40,8 +40,7 @@ public sealed partial class CampaignRun
     internal int TrainingVisitHere() =>
         TrainingVisit is { } visit && Hero is { IsAlive: true } hero && hero.Id == visit.Hero
         && AwaitingBattle is null && AutoResolvingBattle is null && StationaryTownOf(hero) == visit.Region
-        && TrainingVisitLesson(visit) is >= 0 and var lesson && PracticeSkillOf(hero, lesson) is not null
-        && World.ActivityOffered(hero, World.ActivityList[lesson]) ? lesson : -1;
+        && TrainingVisitLesson(visit) is >= 0 and var lesson && PracticeSkillOf(hero, lesson) is not null ? lesson : -1;
 
     private void CheckTrainingVisit()
     {

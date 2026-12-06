@@ -5694,6 +5694,7 @@ Esc 일과로 돌아가기,Esc Return to monthly plan
 지금 알려진 길로 갈 수 있는 수련처가 없다.,No training can be reached by the known routes.
 G 다른 고을 수련 찾기,G Find training in other towns
 "예정한 수련 보기, {0}","View planned training, {0}"
+"예정한 수련 ({0}), {1}","Planned training ({0}), {1}"
 "{0}, 마치기까지 약 {1}","{0}, about {1} to finish"
 "{0}, 이동 {1}, 수련 {2}","{0}, travel {1}, train {2}"
 지금 소지금으로 가능한 수련을 먼저 보여 줍니다.,Lessons you can afford are shown first.

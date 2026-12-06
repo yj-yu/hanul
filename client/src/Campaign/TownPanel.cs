@@ -986,6 +986,14 @@ public partial class TownPanel : Panel
         _ => StateText(why),
     };
 
+    internal static string PlannedTrainingStatus(CampaignWorld world, Character hero, ActivityDef activity, string? obstacle)
+    {
+        string status = ActivityStatus(world, hero, activity, obstacle);
+        if (obstacle == "busy" && world.RequireObstacle(hero, activity.Requires, activity.Cost) is { } requirement)
+            status += ", " + ActivityStatus(world, hero, activity, requirement);
+        return status;
+    }
+
     private void CollectDeeds(CampaignWorld world, Character hero)
     {
         IReadOnlyList<ActivityDef> all = world.ActivityList;
@@ -993,7 +1001,12 @@ public partial class TownPanel : Panel
         GeneralTraining? training = practice is not null && world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } technique
             && technique.PracticeSkill.Id == practice.Id ? technique : null;
         _trainingComparison = training;
-        var choices = world.ActivitiesFor(hero)
+        int planned = practice is not null ? _run!.TrainingVisitHere() : -1;
+        List<ActivityDef> offered = world.ActivitiesFor(hero);
+        if (planned >= 0 && !offered.Contains(all[planned]))
+            offered.Add(all[planned]);
+
+        var choices = offered
             .Where(def => practice is not null ? def.PracticeGain(practice.Id).Max > 0 : VenueFilter is null || def.Venue == VenueFilter)
             .Select(def => (Def: def, Obstacle: world.ActivityObstacle(hero, def), Practice: training?.PreviewPractice(def)));
         var ranked = choices.OrderBy(choice => practice is not null && choice.Obstacle is not null)
@@ -1009,7 +1022,8 @@ public partial class TownPanel : Panel
             string chance = def.Check is { } check ? $"{world.CheckChance(hero, check)}%" : "-";
             string gains = practice is not null ? LifeText.TrainingGains(world, def, practice) : LifeText.Effects(world, def.Success);
             string result = why is null && training is not null && preview is { } resultPreview
-                ? GeneralSkillText.PracticeResult(training, resultPreview) : ActivityStatus(world, hero, def, why);
+                ? GeneralSkillText.PracticeResult(training, resultPreview)
+                : index == planned ? PlannedTrainingStatus(world, hero, def, why) : ActivityStatus(world, hero, def, why);
             Color tint = why is not null ? StateTint(why)
                 : def.Crime ? UiPalette.Plum
                 : preview is { Milestone: TechniqueMilestone.Guaranteed } ? UiPalette.Jade : UiPalette.Cream;
@@ -1344,7 +1358,9 @@ public partial class TownPanel : Panel
                 {
                     string forecast = GeneralSkillText.PracticeForecast(training, def);
                     string? obstacle = world.ActivityObstacle(hero, def);
-                    string status = obstacle is null ? string.Empty : ActivityStatus(world, hero, def, obstacle) + "\n";
+                    string status = obstacle is null ? string.Empty
+                        : (row == _run!.TrainingVisitHere() ? PlannedTrainingStatus(world, hero, def, obstacle)
+                            : ActivityStatus(world, hero, def, obstacle)) + "\n";
                     return $"{status}{forecast}\n{details}";
                 }
 
