@@ -31,11 +31,12 @@ public sealed partial class CampaignWorld
         return CanCompleteSeasonalCrossing(from, to, departure, ticks) ? ticks : null;
     }
 
-    /// <summary>Estimate the remaining pinned journey from the given departure, including time spent waiting.</summary>
+    /// <summary>Estimate the remaining pinned journey. An alternate arrival can replace the timing of the leg in progress.</summary>
     public (int Ticks, int GateToll, RoadCampForecast? FirstCamp)? ForecastPinnedRoad(
-        Character hero, IReadOnlyList<int> stops, int firstLeg, int departure)
+        Character hero, IReadOnlyList<int> stops, int firstLeg, int departure, int? currentLegArrival = null)
     {
         if ((uint)firstLeg >= (uint)stops.Count || departure < Tick
+            || currentLegArrival.HasValue && (hero.TravelTo < 0 || currentLegArrival < Tick)
             || hero.TravelTo >= 0 && (hero.TravelTo != stops[firstLeg] || departure != Tick))
         {
             return null;
@@ -47,7 +48,7 @@ public sealed partial class CampaignWorld
 
         long arrives = departure;
         int toll = 0;
-        RoadCampForecast? firstCamp = departure != Tick ? null
+        RoadCampForecast? firstCamp = departure != Tick || currentLegArrival.HasValue ? null
             : hero.TravelTo < 0 ? ForecastRoadCamp(hero, stops[firstLeg]) : ForecastRoadCamp(hero);
         for (int leg = firstLeg; leg < stops.Count; leg++)
         {
@@ -57,11 +58,14 @@ public sealed partial class CampaignWorld
 
             if (leg == firstLeg && hero.TravelTo == to)
             {
-                arrives = Math.Max(Tick, hero.ArriveTick);
-                if (RoadRestUntil(hero) is int wake)
-                    arrives += Math.Max(0, wake - Tick - 1);
-                else if (firstCamp is { } ahead)
-                    arrives += ahead.RestTicks;
+                arrives = currentLegArrival ?? Math.Max(Tick, hero.ArriveTick);
+                if (!currentLegArrival.HasValue)
+                {
+                    if (RoadRestUntil(hero) is int wake)
+                        arrives += Math.Max(0, wake - Tick - 1);
+                    else if (firstCamp is { } ahead)
+                        arrives += ahead.RestTicks;
+                }
             }
             else
             {

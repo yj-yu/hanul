@@ -94,6 +94,26 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal(-1, hero.TravelTo);
 
         int closing = opening + CampaignWorld.SeasonalEbbDays * CampaignWorld.TicksPerDay;
+        // A camp on the previous road can make the rider miss the remaining seasonal crossing.
+        JumpTo(world, opening);
+        int lastPossibleArrival = Enumerable.Range(opening, closing - opening)
+            .Last(departure => world.EstimateRoadLegTicks(hero, to, from, departure).HasValue);
+        Assert.True(lastPossibleArrival > world.Tick);
+        Assert.Null(world.ForecastPinnedRoad(hero, [from], 0, world.Tick, lastPossibleArrival));
+        hero.Region = onward;
+        hero.TravelTo = to;
+        hero.ArriveTick = lastPossibleArrival;
+        int? finalLeg = world.EstimateRoadLegTicks(hero, to, from, lastPossibleArrival);
+        var beforeClosure = world.ForecastPinnedRoad(hero, [to, from], 0, world.Tick, lastPossibleArrival);
+        Assert.NotNull(beforeClosure);
+        Assert.Equal(lastPossibleArrival - world.Tick + finalLeg, beforeClosure.Value.Ticks);
+        Assert.Null(beforeClosure.Value.FirstCamp);
+        Assert.Null(world.ForecastPinnedRoad(hero, [to, from], 0, world.Tick, closing));
+        var rumour = new RoadLead(RoadLeadKind.Rumour, 0, from, null, to, closing / CampaignWorld.TicksPerDay - 1);
+        Assert.Equal((long)closing - lastPossibleArrival - finalLeg - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour,
+            world.RoadDeadlineMargin(rumour, beforeClosure.Value.Ticks));
+        hero.Region = to;
+        hero.TravelTo = -1;
         JumpTo(world, closing - 1);
         Assert.True(world.CanCompleteSeasonalCrossing(to, from, world.Tick, 1));
         Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));

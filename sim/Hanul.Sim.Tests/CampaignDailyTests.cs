@@ -464,7 +464,9 @@ public sealed class CampaignDailyTests
         second.World.Load(new SimReader(snapshot.WrittenMemory));
         Character restored = second.World.CharacterById(hero.Id)!;
         Assert.Equal(Hash(world), Hash(second.World));
-        Assert.Equal(forecast.Bedtime, second.World.QuoteRoadCampChoices(restored)!.Value.DeferredBedtime);
+        RoadCampChoices afterReload = Assert.IsType<RoadCampChoices>(second.World.QuoteRoadCampChoices(restored));
+        Assert.Equal(forecast.Bedtime, afterReload.DeferredBedtime);
+        Assert.Equal(forecast, afterReload.RestoredCamp);
         Submit(second, restored, ref sequence, (tick, player, order) => new ChooseRoadCampCommand
         {
             Tick = tick, PlayerId = player, Sequence = order, Way = original.Way,

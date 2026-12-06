@@ -18,7 +18,7 @@ public sealed partial class DoorCard : Panel
     internal float CardWidth { get; init; } = 320f;
     private const float RowHeight = 17f;
     private const float BodyTop = 25f;
-    private const float BodyMaxHeight = 42f;
+    internal float BodyMaxHeight { get; init; } = 42f;
 
     private readonly List<Button> _rows = new();
     private Label? _title;

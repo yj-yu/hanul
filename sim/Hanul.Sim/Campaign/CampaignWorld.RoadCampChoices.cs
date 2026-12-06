@@ -4,7 +4,10 @@ namespace Hanul.Sim.Campaign;
 
 public readonly record struct ShortRoadCamp(int Wake, int Arrive, int FatigueAfter, bool Rough);
 public readonly record struct RoadCampChoices(int Way, int Departure, RoadCampForecast? RegularCamp, ShortRoadCamp? ShortCamp,
-    int? FatigueIfPressingOn, int? DeferredBedtime);
+    int? FatigueIfPressingOn, int? DeferredBedtime)
+{
+    public RoadCampForecast? RestoredCamp { get; init; }
+}
 
 public sealed partial class CampaignWorld
 {
@@ -51,7 +54,11 @@ public sealed partial class CampaignWorld
 
         int? deferred = leg.CampDeferredAt > Tick ? leg.CampDeferredAt : null;
         return shortCamp.HasValue || fatigueIfPressingOn.HasValue || deferred.HasValue
-            ? new RoadCampChoices(way, leg.Departure, overnight, shortCamp, fatigueIfPressingOn, deferred) : null;
+            ? new RoadCampChoices(way, leg.Departure, overnight, shortCamp, fatigueIfPressingOn, deferred)
+            {
+                RestoredCamp = deferred.HasValue ? ForecastRoadCamp(hero, restoreBedtime: true) : null,
+            }
+            : null;
     }
 
     public bool RoadCampDeferred(Character hero) =>

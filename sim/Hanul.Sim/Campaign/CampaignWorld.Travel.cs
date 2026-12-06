@@ -150,7 +150,10 @@ public sealed partial class CampaignWorld
             : null;
 
     /// <summary>Forecasts the next regular camp while the traveller continues along the current land route.</summary>
-    public RoadCampForecast? ForecastRoadCamp(Character traveller)
+    public RoadCampForecast? ForecastRoadCamp(Character traveller) =>
+        ForecastRoadCamp(traveller, restoreBedtime: false);
+
+    private RoadCampForecast? ForecastRoadCamp(Character traveller, bool restoreBedtime)
     {
         int way = WayOfTraveller(traveller);
         if (way < 0 || IsAfloat(traveller) || IsBusy(traveller)
@@ -161,8 +164,8 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        int deferred = _roadDepartures.TryGetValue(traveller.Id, out RoadLeg leg) && OnRecordedLeg(traveller, leg)
-            ? leg.CampDeferredAt : -1;
+        int deferred = !restoreBedtime && _roadDepartures.TryGetValue(traveller.Id, out RoadLeg leg)
+            && OnRecordedLeg(traveller, leg) ? leg.CampDeferredAt : -1;
         return ForecastRoadCampAt(daily.Fatigue, Tick, traveller.ArriveTick, deferred);
     }
 
