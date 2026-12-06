@@ -1186,6 +1186,12 @@ public partial class CityPanel : Panel
         _actionsFor = footer;
         PanelChrome.FillActions(_actions!, footer, (key, shift) =>
         {
+            if (_page == Page.Market && _foodPurchase is not null && key is Key.Enter or Key.B)
+            {
+                OpenMarketPurchase(fill: shift);
+                return;
+            }
+
             if ((key == Key.G && _page == Page.Build) || key == Key.M)
                 _filter?.ReleaseFocus();
             HotkeyButtons.Send(key, shift);

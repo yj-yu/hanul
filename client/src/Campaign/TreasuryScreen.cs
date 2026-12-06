@@ -472,6 +472,7 @@ public partial class TreasuryScreen : Panel
             return;
         }
 
+        _search?.ReleaseFocus();
         run.EquipItem(item.Id, !item.Equipped);
         run.StepOnce();
         _built = string.Empty;
