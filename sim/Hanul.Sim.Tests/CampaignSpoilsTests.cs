@@ -1,4 +1,5 @@
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.Ai;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -291,6 +292,138 @@ public sealed class CampaignSpoilsTests
         world.ShareSpoils(general, custom);
         Assert.Equal(purse + world.SpoilsKept(held - offer.Silver, custom), general.Silver);
         WorldInvariants.Check(world, world.Day);
+    }
+
+    [Theory]
+    [InlineData(200UL, 100, 99, 0, 90)]
+    [InlineData(201UL, -100, 99, 0, 0)]
+    [InlineData(202UL, 100, 24, 70, 0)]
+    public void NpcCourtChoosesByTemperamentAndTheArmiesCondition(
+        ulong seed, int ambition, int morale, int fatigue, int expectedKeep)
+    {
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        Army army = NpcCamp(world);
+        Character general = world.CharacterById(army.General)!;
+        Soul soul = world.SoulOf(general.Id)!;
+        soul.Tempered = true;
+        soul.Facets[(int)Facet.Ambition] = (sbyte)ambition;
+        soul.Facets[(int)Facet.Compassion] = (sbyte)-ambition;
+        soul.Facets[(int)Facet.Honor] = (sbyte)-ambition;
+        soul.Facets[(int)Facet.Temperance] = (sbyte)-ambition;
+        army.Food = Fix64.FromInt(3);
+        army.Morale = Fix64.FromInt(morale);
+        army.Fatigue = Fix64.FromInt(fatigue);
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+
+        var court = new CampaignAi(army.Faction, army.Faction);
+        Assert.DoesNotContain(CampaignAi.ForDelegated(army.Faction, army.Faction).Think(world),
+            e => e is SettleNpcSpoilsCommand order && order.ArmyId == army.Id);
+        RunNpcOrder(simulation, court, army);
+        CampaignEvent sharing = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+        Assert.Equal(expectedKeep, world.RevelDefs[sharing.Value].Keep);
+        Assert.Null(world.SpoilsOf(army.Id));
+    }
+
+    [Fact]
+    public void HungryNpcKeepsItsLootUntilItCanBuyRationsThenSharesTheRemainder()
+    {
+        Simulation<CampaignWorld> simulation = Border(203);
+        CampaignWorld world = simulation.World;
+        Army army = NpcCamp(world);
+        City market = world.CityAt(army.Node)!;
+        var court = new CampaignAi(army.Faction, army.Faction);
+        army.Food = Fix64.FromFraction(1, 10);
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+        int spoils = world.SpoilsOf(army.Id)!.Silver;
+        int staple = Enumerable.Range(0, world.CommodityList.Count)
+            .First(index => world.CommodityList[index].Kind == CommodityKind.Staple);
+        for (int i = 0; i < world.CommodityList.Count; i++)
+        {
+            if (world.CommodityList[i].Kind is CommodityKind.Staple or CommodityKind.Food)
+                market.Stock[i] = market.Desired[i];
+        }
+
+        Assert.DoesNotContain(court.Think(world), e => e is SettleNpcSpoilsCommand order && order.ArmyId == army.Id);
+        market.Stock[staple] += (long)army.Strength * CampaignWorld.SoldierGrain * 3;
+        RunNpcOrder(simulation, court, army);
+
+        CampaignEvent purchase = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.ArmyRationsBoughtWithSpoils);
+        Assert.Equal(market.Region, purchase.Region);
+        Assert.Equal(Fix64.Two, army.Food);
+        Assert.Equal(spoils - purchase.Amount, world.SpoilsOf(army.Id)!.Silver);
+        Assert.True(market.Stock[staple] >= market.Desired[staple]);
+
+        RunNpcOrder(simulation, CampaignAi.ForDelegated(army.Faction, army.Faction), army, delegated: true);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+        Assert.Null(world.SpoilsOf(army.Id));
+    }
+
+    [Fact]
+    public void ClaimedGeneralsKeepControlOfTheirOwnSpoils()
+    {
+        Simulation<CampaignWorld> simulation = Border(204);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        army.Food = Fix64.FromInt(3);
+        army.State = ArmyState.Idle;
+        world.SpoilsAfterBattle(army, Foe(world, army), army.Node);
+        var court = new CampaignAi(army.Faction, army.Faction);
+        Assert.DoesNotContain(court.Think(world), e => e is SettleNpcSpoilsCommand order && order.ArmyId == army.Id);
+
+        simulation.Submit(new SettleNpcSpoilsCommand
+        {
+            Tick = world.Tick, PlayerId = army.Faction, Sequence = 1, ArmyId = army.Id,
+        });
+        simulation.Step();
+        Assert.NotNull(world.SpoilsOf(army.Id));
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+    }
+
+    [Fact]
+    public void IndependentNpcCaptainsAlsoSettleTheirSpoils()
+    {
+        Simulation<CampaignWorld> simulation = Border(205);
+        CampaignWorld world = simulation.World;
+        Army band = NpcCamp(world);
+        Character captain = world.CharacterById(band.General)!;
+        band.Faction = -1;
+        band.Food = Fix64.FromInt(3);
+        captain.Post = CharacterPost.Captain;
+        captain.Faction = -1;
+        captain.Army = band.Id;
+        world.SpoilsAfterBattle(band, Foe(world, band), band.Node);
+
+        int dawn = BandsAi.Hour * CampaignWorld.TicksPerHour;
+        while (world.Tick < dawn)
+            simulation.Step();
+
+        Assert.DoesNotContain(new BandsAi(captain.Id).Think(world),
+            e => e is SettleNpcSpoilsCommand order && order.ArmyId == band.Id);
+        SettleNpcSpoilsCommand settle = Assert.Single(new BandsAi().Think(world).OfType<SettleNpcSpoilsCommand>(),
+            order => order.ArmyId == band.Id);
+        simulation.Submit(settle);
+        simulation.Step();
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == band.Id);
+        Assert.Null(world.SpoilsOf(band.Id));
+    }
+
+    private static Army NpcCamp(CampaignWorld world)
+    {
+        Army army = world.Armies.First(item => item.IsAlive && item.Faction >= 0 && item.General >= 0 && !item.Militia
+            && world.CityAt(item.Node) is { Peril: < 2 } && world.Regions[item.Node].Owner == item.Faction);
+        army.State = ArmyState.Idle;
+        return army;
+    }
+
+    private static void RunNpcOrder(Simulation<CampaignWorld> simulation, CampaignAi court, Army army, bool delegated = false)
+    {
+        army.Delegated = delegated;
+        SettleNpcSpoilsCommand order = Assert.Single(court.Think(simulation.World).OfType<SettleNpcSpoilsCommand>(),
+            command => command.ArmyId == army.Id);
+        simulation.Submit(order);
+        simulation.Step();
     }
 
     private static Army Foe(CampaignWorld world, Army army) =>
