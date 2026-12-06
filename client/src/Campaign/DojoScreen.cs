@@ -188,8 +188,8 @@ internal sealed partial class DojoScreen : Panel
         }
         else if (entry.Kind == CampaignEventKind.TrainingCompleted && (uint)entry.Value < (uint)run.World.DojoDefs.Count)
         {
-            string ability = PeopleText.Ability(CampaignWorld.DojoAbility(run.World.DojoDefs[entry.Value]));
-            _courseResult = Loc.F("수련 완료, {0} +{1}", ability, entry.Amount);
+            string gains = run.DojoCourseGains(entry);
+            _courseResult = gains.Length > 0 ? Loc.F("수련 완료, {0}", gains) : Loc.T("수련을 마쳤다");
         }
         else if (entry.Kind == CampaignEventKind.TrainingAbandoned)
         {
@@ -277,6 +277,8 @@ internal sealed partial class DojoScreen : Panel
             gain > 0 ? Loc.F("{0} → {1}", score, score + gain) : score.ToString(), gain > 0 ? UiPalette.Jade : UiPalette.Cream);
         Metric(measures, Loc.T("수련비"), Loc.F("은 {0}", fee), UiPalette.Cream);
         Metric(measures, Loc.T("기간"), Loc.F("{0}일", days), UiPalette.Cream);
+        if (CurriculumText(world, hero, hall) is { } curriculum)
+            AddLine(_detail, curriculum, TextStyle.Body, UiPalette.Jade);
         AddLine(_detail, hall.Text.Local(), TextStyle.Body, UiPalette.Cream);
 
         string? blocked = world.DojoObstacle(hero, dojo);
@@ -310,6 +312,21 @@ internal sealed partial class DojoScreen : Panel
             AddLine(_detail, Loc.F("지난 겨루기, {0}", Loc.T(last.Won ? "승리" : "패배")),
                 TextStyle.Small, last.Won ? UiPalette.Jade : UiPalette.GoldHi);
         }
+    }
+
+    private static string? CurriculumText(CampaignWorld world, Character hero, DojoDef hall)
+    {
+        if (world.DojoPracticeOf(hero, hall) is not { } practice)
+            return null;
+
+        SkillDef skill = world.SkillList[practice.Skill];
+        string line = Loc.F("{0} 수련 +{1}", skill.Names.Local(), practice.Points);
+        if (world.GeneralTrainingForPractice(hero, skill.Id) is { NextPracticeLevel: > 0 } training)
+        {
+            var preview = new TechniquePracticePreview(training.Practice, training.NextPractice, practice.Points, practice.Points);
+            line += $"\n{training.Signature.Names.Local()} {GeneralSkillText.PracticeResult(training, preview)}";
+        }
+        return line;
     }
 
     private void PrimaryAction()

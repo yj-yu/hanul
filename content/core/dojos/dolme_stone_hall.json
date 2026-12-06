@@ -20,5 +20,9 @@
   "days": 8,
   "gain": 3,
   "cap": 90,
-  "stress": 3
+  "stress": 3,
+  "curriculum": {
+    "skill": "core:skill/smithing",
+    "points": 9
+  }
 }

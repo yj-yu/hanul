@@ -225,7 +225,10 @@ public sealed class CampaignDojoTests
         Assert.Equal(before, Hash(world));
         Assert.Empty(world.DojosByRoad(hero, Ability.Valour)); // The ordinary local halls need no journey.
 
-        hero.Set(Ability.Command, world.DojoDefs[offer.Dojo].Cap);
+        DojoDef hall = world.DojoDefs[offer.Dojo];
+        hero.Set(Ability.Command, hall.Cap);
+        Assert.Contains(world.DojosByRoad(hero, Ability.Command), entry => entry.Dojo == offer.Dojo);
+        HeroLife(world, hero).Practice[world.SkillIndex(hall.Curriculum!.Skill)] = LifeRecord.LevelPractice[LifeRecord.MaxLevel];
         Assert.Empty(world.DojosByRoad(hero, Ability.Command));
     }
 
@@ -256,6 +259,91 @@ public sealed class CampaignDojoTests
         Assert.Equal(one.World.CourseOf(heroId), restored.CourseOf(heroId));
         WorldInvariants.Check(one.World, one.World.Day);
     }
+
+    [Theory]
+    [InlineData(201UL, "hanmoe_mountain_hall", "fierce", 0, false)]
+    [InlineData(377UL, "cheonwon_war_college", "bannerwise", 1, false)]
+    [InlineData(509UL, "hanmoe_mountain_hall", "fierce", 0, true)]
+    public void ACompletedCurriculumCanTeachATechniqueThroughAnExistingSavedCourse(
+        ulong seed, string school, string signature, int faction, bool abandon)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        hero.Region = world.CapitalOf(faction);
+        int index = world.DojoIndexOf(ContentId.Parse($"core:dojo/{school}"));
+        DojoDef hall = world.DojoDefs[index];
+        Assert.Contains(index, world.DojosAt(hero.Region));
+        DojoCurriculum curriculum = hall.Curriculum!;
+        SkillPathDef path = Content.Value.SkillPathList.Single(option => option.Id.Name == signature);
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)path.Facet] = 95;
+        int skill = world.SkillIndex(curriculum.Skill);
+        int requirement = LifeRecord.LevelPractice[path.Technique!.RequiredLevel];
+        HeroLife(world, hero).Practice[skill] = requirement - curriculum.Points;
+        int before = HeroLife(world, hero).Practice[skill];
+        Assert.False(world.KnowsTechnique(hero, path.Id));
+
+        Ability ability = CampaignWorld.DojoAbility(hall);
+        hero.Set(ability, hall.Cap);
+        hero.Silver = 1_000;
+        Assert.Equal(0, CampaignWorld.DojoGain(hero, hall));
+        Assert.Equal(new DojoPractice(skill, curriculum.Points), world.DojoPracticeOf(hero, hall));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        simulation.Submit(new TrainAtDojoCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Dojo = index });
+        simulation.Step();
+        DojoCourse course = Assert.IsType<DojoCourse>(world.CourseOf(hero.Id));
+        Assert.Equal(before, HeroLife(world, hero).Practice[skill]);
+
+        var save = new SimWriter();
+        world.Save(save);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(save.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        simulation = new Simulation<CampaignWorld>(restored);
+        hero = restored.CharacterById(hero.Id)!;
+        if (abandon)
+        {
+            hero.Region = restored.LinksOf(course.Region).First(region => !restored.IsSea(region));
+            StepDays(simulation, 1);
+            Assert.Equal(before, HeroLife(restored, hero).Practice[skill]);
+            Assert.False(restored.KnowsTechnique(hero, path.Id));
+            Assert.Null(restored.CourseOf(hero.Id));
+            return;
+        }
+
+        int end = course.DueDay * CampaignWorld.TicksPerDay;
+        while (restored.Tick < end)
+            simulation.Step();
+        Assert.Equal(hall.Cap, hero.Get(ability));
+        Assert.Equal(requirement, HeroLife(restored, hero).Practice[skill]);
+        Assert.True(restored.KnowsTechnique(hero, path.Id));
+        CampaignEvent receipt = Assert.Single(restored.Events, entry => entry.Kind == CampaignEventKind.TrainingCompleted);
+        Assert.Equal(new DojoPractice(skill, curriculum.Points), receipt.DojoPractice);
+        Assert.Equal(0, receipt.Amount);
+        Assert.Contains(restored.Events, entry => entry.Kind == CampaignEventKind.GeneralTechniqueLearned
+            && entry.TechniqueName == path.Technique.Skill.Names);
+        Assert.Equal(0, HeroLife(restored, hero).Practice.Where((_, i) => i != skill).Sum());
+
+        GeneralTraining learned = restored.GeneralTrainingForPractice(hero, curriculum.Skill)!;
+        HeroLife(restored, hero).Practice[skill] = learned.NextPractice - 1;
+        simulation.Submit(new TrainAtDojoCommand { Tick = restored.Tick, PlayerId = player, Sequence = 2, Dojo = index });
+        simulation.Step();
+        DojoCourse second = Assert.IsType<DojoCourse>(restored.CourseOf(hero.Id));
+        while (restored.Day < second.DueDay)
+            simulation.Step();
+        GeneralTraining advanced = restored.GeneralTrainingForPractice(hero, curriculum.Skill)!;
+        Assert.True(advanced.Signature.Rank > learned.Signature.Rank);
+        Assert.Contains(restored.Events, entry => entry.Kind == CampaignEventKind.GeneralTechniqueAdvanced
+            && entry.TechniqueAdvance?.Current.Rank == advanced.Signature.Rank);
+        WorldInvariants.Check(restored, restored.Day);
+    }
+
+    private static LifeRecord HeroLife(CampaignWorld world, Character hero) =>
+        world.LifeOf(hero.Id) ?? (LifeRecord)typeof(CampaignWorld).GetMethod("Life",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(world, [hero])!;
 
     private static Character Claim(Simulation<CampaignWorld> simulation)
     {

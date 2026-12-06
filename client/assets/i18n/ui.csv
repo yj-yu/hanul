@@ -528,7 +528,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} {1} {2}의 {3}에 들어 {4}일 수련을 시작했다,{0} {1} enrolled at {3} in {2} for {4} days of training
 {0} {1} {2}의 {3}에 올랐다,{0} {1} rose to {3} of {2}
 {0} {1} {2}의 {3}에서 수련을 다 마치지 못하고 떠났다,{0} {1} left {3} in {2} before the course was done
-{0} {1} {2}의 {3}에서 수련을 마쳤다 ({4} +{5}),{0} {1} finished a course at {3} in {2} ({4} +{5})
 {0} {1} {2}의 객방에서 잠들었다,{0} {1} slept in a room in {2}
 {0} {1} {2}의 곁을 떠났다 ({3}),{0} {1} left the side of {2} ({3})
 {0} {1} {2}의 관문을 걷었다,{0} {1} took down the toll gate on the {2}
@@ -2833,7 +2832,6 @@ E {0} 사냥터,E {0} hunting ground
 다른 고을에서 배우기,Learn in another town
 이 고을 도장 보기,Show local halls
 알려진 길에 {0} 수련을 받을 다른 도장이 없다.,No other hall for {0} along the roads you know.
-"이동 약 {0}시간, 수련 {1}일, 은 {2}, 능력 +{3}","About {0}h away, {1} training days, {2} silver, +{3} ability"
 수련하러 가는 길,Plan this training trip
 "수련, {0}","Training, {0}"
 {0} 수련 살펴보기,View training at {0}
@@ -4042,7 +4040,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 지금은 손쓸 수 없다,Nothing can be done right now
 지금은 수련할 수 없다,Cannot train now
 수련 끝까지 대기,Wait for course to end
-"수련 완료, {0} +{1}","Course complete, {0} +{1}"
 수련이 중단되었다,Your course ended early
 지금은 시를 읊을 수 없다,You cannot recite now
 지금은 싸움닭을 살 수 없다,You cannot buy a fighting cock now
@@ -5937,3 +5934,10 @@ X 수련 계획 취소,X cancel training plan
 {0}번 부대가 교대를 기다린다.,Unit {0} is waiting for relief.
 교대를 마친 {0}번 부대가 {1}으로 출발한다.,"Relieved on the wall, unit {0} is heading to {1}."
 {0}번 부대는 교대가 무산되어 자리를 지킨다.,Relief fell through. Unit {0} is holding its post.
+{0} {1} {2}의 {3}에서 수련을 마쳤다.,{0} {1} completed training at {3} in {2}.
+"수련 완료, {0}","Training complete, {0}"
+수련을 마쳤다,Training complete
+{0} 수련 +{1},{0} practice +{1}
+"이동 약 {0}시간, 수련 {1}일, 은 {2}","About {0}h away, {1} days of training, {2} silver"
+H 도장 수련 보기,H view the training hall
+{0}에서도 수련할 수 있다.,You can also practise at {0}.

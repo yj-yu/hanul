@@ -21,5 +21,9 @@
   "days": 8,
   "gain": 3,
   "cap": 88,
-  "stress": 2
+  "stress": 2,
+  "curriculum": {
+    "skill": "core:skill/letters",
+    "points": 8
+  }
 }

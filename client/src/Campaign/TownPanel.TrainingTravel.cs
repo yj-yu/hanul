@@ -21,6 +21,7 @@ public partial class TownPanel
     private TrainingJourney[] _trainingJourneys = [];
 
     internal event Func<int, ContentId, string, bool>? TrainingRoadRequested;
+    internal event Action<ContentId>? TrainingDojoRequested;
 
     private GeneralTraining? BlockedPlannedTraining(CampaignRun run, Character hero, int activity)
     {

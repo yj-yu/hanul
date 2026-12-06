@@ -951,6 +951,8 @@ public partial class TownPanel : Panel
             ? $"{_footer.Text}  /  {Loc.T("Esc 일과로 돌아가기")}" : _footer.Text;
         if (travelTraining)
             actions += $"  /  {Loc.T("G 다른 고을 수련 찾기")}";
+        if (training is not null && TrainingDojo(world, hero, training) is not null)
+            actions += $"  /  {Loc.T("H 도장 수련 보기")}";
         if (_page == Page.Deeds && _trainingFilter is not null && hasRow && selectedRow == _run.TrainingVisitHere())
             actions += $"  /  {Loc.T("X 수련 계획 취소")}";
         if (actions != _actionsFor)
@@ -1207,11 +1209,16 @@ public partial class TownPanel : Panel
 
     private bool SkillsKey(InputEventKey key, CampaignWorld world, Character hero)
     {
-        if ((Enter(key) || key.Keycode is Key.R or Key.G) && Picked(out int row)
+        if ((Enter(key) || key.Keycode is Key.R or Key.G or Key.H) && Picked(out int row)
             && TrainingAtRow(row) is { } training)
         {
             SkillDef? local = TrainingToFind(world, hero, training);
-            if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && local is { } practice)
+            if (key.Keycode == Key.H && TrainingDojo(world, hero, training) is { } dojo)
+            {
+                Close();
+                TrainingDojoRequested?.Invoke(dojo.Id);
+            }
+            else if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && local is { } practice)
             {
                 ShowTechniquePractice(practice);
             }
@@ -1301,6 +1308,11 @@ public partial class TownPanel : Panel
         && world.ActivityList.Any(a => a.PracticeGain(candidate.PracticeSkill.Id).Max > 0
             && world.ActivityOffered(hero, a))
             ? candidate.PracticeSkill : null;
+
+    private static DojoDef? TrainingDojo(CampaignWorld world, Character hero, GeneralTraining training) =>
+        training.NextPracticeLevel <= 0 || hero.TravelTo >= 0 ? null
+            : world.DojosAt(world.LocationOf(hero)).Select(index => world.DojoDefs[index])
+                .FirstOrDefault(dojo => dojo.Curriculum?.Skill == training.PracticeSkill.Id && world.DojoPracticeOf(hero, dojo).HasValue);
 
     private void CollectSkills(CampaignWorld world, Character hero)
     {
@@ -1502,7 +1514,9 @@ public partial class TownPanel : Panel
                 ? Loc.F("{0} 성향과 어울리는 기술이다.", facet.Names.Local())
                 : string.Empty;
             string progress = GeneralSkillText.PracticeProgress(training);
-            string availability = TrainingToFind(world, hero, training) is null ? Loc.T("이 고을에는 지금 맞는 수련이 없다.") + " " : string.Empty;
+            string availability = TrainingDojo(world, hero, training) is { } dojo
+                ? Loc.F("{0}에서도 수련할 수 있다.", dojo.Names.Local()) + " "
+                : TrainingToFind(world, hero, training) is null ? Loc.T("이 고을에는 지금 맞는 수련이 없다.") + " " : string.Empty;
             string incumbent = training.Replaces is { } existing
                 ? "\n" + Loc.F("현재 전투 {0}번 칸", training.Slot + 1) + "  /  " + LoadoutLine(existing)
                 : string.Empty;

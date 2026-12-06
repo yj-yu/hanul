@@ -21,5 +21,9 @@
   "days": 7,
   "gain": 3,
   "cap": 86,
-  "stress": 3
+  "stress": 3,
+  "curriculum": {
+    "skill": "core:skill/divination",
+    "points": 10
+  }
 }

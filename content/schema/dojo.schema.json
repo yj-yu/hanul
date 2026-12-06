@@ -67,6 +67,15 @@
       "type": "integer",
       "minimum": -20,
       "maximum": 20
+    },
+    "curriculum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill", "points"],
+      "properties": {
+        "skill": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:skill/[a-z][a-z0-9_-]*$" },
+        "points": { "type": "integer", "minimum": 1, "maximum": 30 }
+      }
     }
   },
   "$defs": {

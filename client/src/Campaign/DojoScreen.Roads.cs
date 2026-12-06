@@ -83,9 +83,14 @@ internal sealed partial class DojoScreen
             rows.AddThemeConstantOverride("separation", 2);
             card.AddChild(rows);
             AddLine(rows, Loc.F("{0}, {1}", run.RegionName(school.Region), hall.Names.Local()), TextStyle.Body, UiPalette.GoldHi);
-            AddLine(rows, Loc.F("이동 약 {0}시간, 수련 {1}일, 은 {2}, 능력 +{3}", school.TravelHours,
-                CampaignWorld.DojoDays(hero, hall), CampaignWorld.DojoFee(hero, hall), CampaignWorld.DojoGain(hero, hall)),
-                TextStyle.Small, UiPalette.Cream);
+            string terms = Loc.F("이동 약 {0}시간, 수련 {1}일, 은 {2}", school.TravelHours,
+                CampaignWorld.DojoDays(hero, hall), CampaignWorld.DojoFee(hero, hall));
+            int abilityGain = CampaignWorld.DojoGain(hero, hall);
+            if (abilityGain > 0)
+                terms += ", " + Loc.F("{0} +{1}", PeopleText.Ability(CampaignWorld.DojoAbility(hall)), abilityGain);
+            AddLine(rows, terms, TextStyle.Small, UiPalette.Cream);
+            if (CurriculumText(world, hero, hall) is { } curriculum)
+                AddLine(rows, curriculum, TextStyle.Small, UiPalette.Jade);
             Button route = HotkeyButtons.Make(Loc.T("수련하러 가는 길"), "map");
             route.FocusMode = FocusModeEnum.All;
             route.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;

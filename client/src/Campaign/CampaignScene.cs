@@ -3955,6 +3955,7 @@ public partial class CampaignScene : Node2D
         _town = new TownPanel();
         _town.TrainingRoadRequested += (region, activity, purpose) => _run is { } run
             && _peoplePanel?.OpenRoadDestination(run, region, reason: purpose, trainingActivity: activity) == true;
+        _town.TrainingDojoRequested += school => OpenDojos(preferred: null, school: school);
         layer.AddChild(_town);
         if (_run.HeroMode)
         {
