@@ -15,7 +15,7 @@ public readonly record struct HouseConnection(int HouseA, int HouseB, int Witnes
 public enum HouseEcho : byte
 {
     Marriage, MarriageRefused, Inheritance, Faith, Pact, PactRefused, Repayment, Aid, AidDeferred,
-    Reconciliation, ReconciliationRefused, RetaliationWon, RetaliationLost, Reproach,
+    Reconciliation, ReconciliationRefused, RetaliationWon, RetaliationLost, Reproach, AidRefused,
 }
 
 public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild, int Silver = 0,

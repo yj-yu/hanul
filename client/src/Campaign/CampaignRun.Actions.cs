@@ -89,7 +89,8 @@ public sealed partial class CampaignRun
             return true;
         }
         return entry.Kind != ActionKind.Venture && (entry.Venue is null or "wilds")
-            && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books" or "discuss_house_tie");
+            && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books"
+                or "discuss_house_tie" or "request_house_aid");
     }
 
     private ActionAdvisor? _advisor;
@@ -221,6 +222,9 @@ public sealed partial class CampaignRun
             return new(name, AlreadyNoted: true, CloseMenu: true);
         }
 
+        if (entry.Builtin?.Verb == "request_house_aid")
+            return RunHouseAidRequest(context.Actor, option.Person);
+
         int silver = context.Actor.Silver;
         switch (entry.Kind)
         {
@@ -302,6 +306,29 @@ public sealed partial class CampaignRun
 
         Note(Loc.F("행동: {0}", name));
         return new(Loc.F("{0} 한다.", name), AlreadyNoted: true);
+    }
+
+    private ActionExecution RunHouseAidRequest(Character asker, int donor)
+    {
+        int first = _fresh.Count;
+        _simulation.Submit(new RequestHouseAidCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Donor = donor });
+        if (Time.Running || !StepOnce(wait: false))
+            return new(Loc.T("도움을 청했다. 답은 연대기에서 확인할 수 있다."));
+
+        CampaignEvent? reply = _fresh.Skip(first).FirstOrDefault(e => e.CharacterA == donor && e.CharacterB == asker.Id
+            && e.HouseEcho is { Kind: HouseEcho.Aid or HouseEcho.AidRefused or HouseEcho.AidDeferred });
+        string? words = reply?.HouseEcho switch
+        {
+            { Kind: HouseEcho.Aid } aid => Loc.F("“은 {0}푼을 마련했습니다. 우선 급한 데 쓰세요.”", aid.Silver),
+            { Kind: HouseEcho.AidDeferred } => Loc.T("“약속은 기억합니다. 하지만 지금 내어 드릴 은이 없습니다.”"),
+            { Kind: HouseEcho.AidRefused } => Loc.T("“그 약속을 잊지는 않았습니다. 그래도 지금은 제 식구들부터 챙기겠습니다.”"),
+            _ => null,
+        };
+        if (words is null)
+            return new(Loc.T("지금은 도움을 청할 수 없다."), Blocked: true);
+
+        RememberConversation(asker.Id, donor, PersonName(donor), Loc.T("가문 서약을 들어 도움을 청했다."), words);
+        return new(words, AlreadyNoted: true);
     }
 
     private static ActionContent LoadActionContent() =>

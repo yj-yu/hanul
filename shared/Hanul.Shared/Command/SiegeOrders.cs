@@ -1,10 +1,30 @@
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 
 namespace Hanul.Shared.Command;
 
 public enum SiegeSector { North, Gate, South }
+
+public enum SiegeOpeningKind { GateBreach, TowerDocking }
+
+public enum SiegeReliefTiming { Unknown, BeforeOpening, NearOpening, AfterOpening }
+
+public readonly record struct SiegeOpening(SiegeOpeningKind Kind, int Ticks)
+{
+    public int Seconds => Math.Max(1, (Ticks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond);
+
+    public SiegeReliefTiming Compare(int reliefSeconds)
+    {
+        if (reliefSeconds <= 0)
+            return SiegeReliefTiming.Unknown;
+
+        long margin = (long)Ticks - (long)reliefSeconds * SimClock.BattleTicksPerSecond;
+        return margin > SimClock.BattleTicksPerSecond ? SiegeReliefTiming.BeforeOpening
+            : margin < -SimClock.BattleTicksPerSecond ? SiegeReliefTiming.AfterOpening : SiegeReliefTiming.NearOpening;
+    }
+}
 
 public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
 {
@@ -20,6 +40,44 @@ public readonly record struct SiegePressure(int Attackers, int Defenders, int In
 /// <summary>Projects visible forces onto the wall and provides destinations for the player's siege orders.</summary>
 public static class SiegeOrders
 {
+    /// <summary>When the main visible engine will open its passage if it keeps working unopposed.</summary>
+    public static SiegeOpening? EstimateOpening(BattleWorld world, SiegePressure pressure, List<FixVec2> route)
+    {
+        // A ladder elsewhere in the sector does not mean this tower is already connected.
+        if (pressure.Intruders > 0 || pressure.ThreateningEngine is not { } engine)
+            return null;
+
+        if (engine.Kind == SiegeEngineKind.Ram && engine.State == SiegeEngineState.Docked)
+            return world.PreviewRamBreachTicks(engine) is int ticks ? new(SiegeOpeningKind.GateBreach, ticks) : null;
+
+        if (engine.State != SiegeEngineState.Moving || world.IsEngineContested(engine)
+            || !world.PreviewEngineTravel(engine, engine.Dock.Y.FloorToInt(), route, out Fix64 seconds))
+            return null;
+
+        int approach = Fix64.Ceiling(seconds * SimClock.BattleTicksPerSecond).FloorToInt();
+        return engine.Kind switch
+        {
+            SiegeEngineKind.Ram when world.PreviewRamBreachTicks(engine, approach) is int breach =>
+                new(SiegeOpeningKind.GateBreach, breach),
+            SiegeEngineKind.Tower => new(SiegeOpeningKind.TowerDocking, Math.Max(1, approach)),
+            _ => null,
+        };
+    }
+
+    public static int DefencePriority(SiegePressure pressure, SiegeOpening? opening, int scheduledSeconds, bool posted)
+    {
+        const int urgentWindow = 12;
+        return !posted && opening is { Seconds: <= urgentWindow } deadline
+            && deadline.Compare(scheduledSeconds) != SiegeReliefTiming.BeforeOpening
+            ? pressure.Urgency + 4 + (urgentWindow - deadline.Seconds) / 2
+            : pressure.Urgency;
+    }
+
+    /// <summary>Allow a reserve to follow a new crossing in the same broad section of wall.</summary>
+    public static bool CanShiftReliefPost(BattleWorld world, SiegeSector sector, FixVec2 from, FixVec2 to) =>
+        Fix64.Abs(to.Y - from.Y) >= Fix64.FromInt(6)
+        && (ThreateningEngine(world, sector) is not null || world.Squads.Any(enemy => ThreatIn(world, enemy, sector)));
+
     public static SiegeSector SectorOf(BattleWorld world, FixVec2 point)
     {
         int row = point.Y.FloorToInt();

@@ -68,6 +68,72 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, 15, 100, HouseEcho.Aid, 7)]
+    [InlineData(79UL, 8, 100, HouseEcho.AidDeferred, 0)]
+    [InlineData(173UL, 100, -100, HouseEcho.AidRefused, 0)]
+    [InlineData(239UL, 100, 100, HouseEcho.Aid, CampaignWorld.HouseAidRequestLimit)]
+    public void ANewPactCanBeCalledInAndTheSharedCooldownSurvivesLoading(ulong seed, int purse, int willingness,
+        HouseEcho expected, int silver)
+    {
+        var (setup, world, hero, _) = LocalStory(seed, favor: true);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_favor");
+        Character donor = world.CharacterById(meeting.Other)!;
+        donor.ChangeRelation(hero.Id, 100);
+        Answer(world, meeting, CircuitPlayer(hero), CourtEffectKind.HousePact);
+        int heroId = hero.Id, donorId = donor.Id;
+        int pactEnd = world.HousePactEndOf(hero, donor);
+        Assert.True(pactEnd > world.Day);
+        hero.Silver = 40;
+        hero.Stress = 0;
+        Assert.False(world.CanRequestHouseAid(hero, donor));
+        hero.Silver = 4;
+        hero.Stress = 55;
+        donor.Silver = purse;
+        donor.ChangeRelation(heroId, willingness > 0 ? 100 : -200);
+        var donorSoul = world.SoulOf(donorId)!;
+        donorSoul.Facets[(int)Facet.Honor] = donorSoul.Facets[(int)Facet.Compassion] = 0;
+        int personal = hero.RelationWith(donorId);
+        Character alternate = world.People.First(person => person.IsAlive && person.Id != donorId && person.Id != heroId
+            && person.Id != hero.Mother && person.Id != hero.Father
+            && person.IsAdultAt(world.Day, world.DaysPerYear) && person.Army < 0 && person.Follows < 0
+            && person.House != hero.House && person.TravelTo < 0);
+        alternate.House = donor.House;
+        alternate.Faction = donor.Faction;
+        alternate.Region = donor.Region;
+        Assert.True(world.CanRequestHouseAid(hero, donor));
+        Assert.True(world.CanRequestHouseAid(hero, alternate));
+        int firstDay = world.Day;
+        world.Advance([
+            new RequestHouseAidCommand { Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = 0, Donor = donorId },
+            new RequestHouseAidCommand { Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = 1, Donor = alternate.Id },
+        ]);
+
+        Assert.Equal(4 + silver, hero.Silver);
+        Assert.Equal(purse - silver, donor.Silver);
+        Assert.Equal(55 - Math.Min(10, silver), hero.Stress);
+        Assert.Equal(expected == HouseEcho.AidRefused ? personal - 5 : expected == HouseEcho.Aid ? personal + 5 : personal,
+            hero.RelationWith(donorId));
+        CampaignEvent received = Assert.Single(world.Events, e => e.CharacterB == heroId
+            && e.HouseEcho?.Kind is HouseEcho.Aid or HouseEcho.AidDeferred or HouseEcho.AidRefused);
+        Assert.Equal(donorId, received.CharacterA);
+        Assert.Equal(expected, received.HouseEcho!.Value.Kind);
+        Assert.Equal(silver, received.HouseEcho.Value.Silver);
+        Assert.Equal(pactEnd, world.HousePactEndOf(hero, donor));
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        donor = world.CharacterById(donorId)!;
+        hero.Stress = 60;
+        int retry = firstDay + Math.Max(1, silver > 0 ? world.DaysPerYear / 2 : world.DaysPerYear / 12);
+        SetDay(world, retry - 1);
+        Assert.False(world.CanRequestHouseAid(hero, donor));
+        SetDay(world, retry);
+        Assert.True(world.CanRequestHouseAid(hero, donor));
+        SetDay(world, pactEnd);
+        Assert.False(world.CanRequestHouseAid(hero, donor));
+    }
+
+    [Theory]
     [InlineData(51UL)]
     [InlineData(79UL)]
     public void APlayersHouseCanPledgeAndGiveRealAidAfterLoading(ulong seed)
@@ -246,8 +312,9 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Character other = world.RulerOf(0)!;
         Character ancestor = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
             && p.Sex == Sex.Female && p.House != other.House);
-        Character father = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
-            && p.Sex == Sex.Male && p.House != other.House && p.House != ancestor.House);
+        Character father = world.People.Where(p => p.IsAlive && p.Post == CharacterPost.Courtier
+            && p.Sex == Sex.Male && p.House != other.House && p.House != ancestor.House)
+            .OrderByDescending(p => p.Faction == 0).First();
         RememberChoice(world, ancestor, other, favor);
         Character hero = Child(world, father, ancestor);
         hero.Post = CharacterPost.Drifter;

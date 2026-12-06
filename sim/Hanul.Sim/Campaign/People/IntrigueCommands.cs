@@ -85,3 +85,9 @@ public sealed record DiscussHouseTieCommand : SimCommand
 {
     public required int Other { get; init; }
 }
+
+/// <summary>Ask a local representative to provide help promised by their house.</summary>
+public sealed record RequestHouseAidCommand : SimCommand
+{
+    public required int Donor { get; init; }
+}
