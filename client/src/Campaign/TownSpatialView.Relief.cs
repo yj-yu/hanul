@@ -441,9 +441,9 @@ internal sealed partial class TownSpatialView
         }
 
         ArrayMesh mesh = ReliefSurface(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
-        if (relief.MountainPass)
+        if (relief.MountainPass || relief.TravelBank is not null)
         {
-            AddMountainApron(mesh, material, relief, start, end, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+            AddReliefApron(mesh, material, relief, start, end, meshColumns, meshRows, meshPositions, normals, uvs, cover);
         }
         _ground.Mesh = mesh;
 
@@ -462,13 +462,15 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static void AddMountainApron(ArrayMesh mesh, Material material, FieldRelief relief,
+    private static void AddReliefApron(ArrayMesh mesh, Material material, FieldRelief relief,
         Vector2 start, Vector2 end, int columns, int rows, Vector3[] inner, Vector3[] innerNormals,
         Vector2[] innerUv, Color[]? innerCover)
     {
         // Continue the same height field with coarse, widening bands. The first band shares the exact terrain edge.
-        ReadOnlySpan<float> bands = [0f, 24f, 48f, 74f, 103f, 136f, 174f, 218f, 269f, 329f,
-            399f, 481f, 577f, 687f, 814f, 960f];
+        bool mountain = relief.MountainPass;
+        ReadOnlySpan<float> bands = mountain
+            ? [0f, 24f, 48f, 74f, 103f, 136f, 174f, 218f, 269f, 329f, 399f, 481f, 577f, 687f, 814f, 960f]
+            : [0f, 58f, 145f, 270f, 435f, 680f];
         int rimWidth = 2 * (columns + rows - 2) + 1;
         var edge = new int[rimWidth];
         int cursor = 0;
@@ -499,10 +501,13 @@ internal sealed partial class TownSpatialView
         {
             int source = edge[col];
             Vector2 point = innerUv[source];
-            float across = point.Y - relief.TrailY(point.X) + MountainTrailRow;
+            float across = mountain ? point.Y - relief.TrailY(point.X) + MountainTrailRow : point.Y;
             Vector2 direction = (new Vector2(point.X, across) - centre) / half;
-            // Stretch the walls around the valley, retaining the across-stream sample positions in its floor.
-            direction.Y *= Mathf.SmoothStep(254f, half.Y, Mathf.Abs(across - centre.Y));
+            if (mountain)
+            {
+                // Stretch the walls around the valley while retaining the sample positions in its floor.
+                direction.Y *= Mathf.SmoothStep(254f, half.Y, Mathf.Abs(across - centre.Y));
+            }
             positions[col] = inner[source];
             normals[col] = innerNormals[source];
             uvs[col] = point;
@@ -515,11 +520,14 @@ internal sealed partial class TownSpatialView
             {
                 int index = row * rimWidth + col;
                 Vector2 at = new Vector2(point.X, across) + direction * bands[row];
-                at.Y += relief.TrailY(at.X) - MountainTrailRow;
-                positions[index] = Spatial(at, relief.Height(at));
+                if (mountain)
+                {
+                    at.Y += relief.TrailY(at.X) - MountainTrailRow;
+                }
+                positions[index] = Spatial(at, ApronHeight(at));
                 uvs[index] = at;
-                float slopeX = relief.Height(at + Vector2.Right * 7f) - relief.Height(at - Vector2.Right * 7f);
-                float slopeZ = relief.Height(at + Vector2.Down * 7f) - relief.Height(at - Vector2.Down * 7f);
+                float slopeX = ApronHeight(at + Vector2.Right * 7f) - ApronHeight(at - Vector2.Right * 7f);
+                float slopeZ = ApronHeight(at + Vector2.Down * 7f) - ApronHeight(at - Vector2.Down * 7f);
                 normals[index] = new Vector3(-slopeX, 14f, -slopeZ / DepthScale).Normalized();
                 if (cover is not null)
                 {
@@ -528,6 +536,22 @@ internal sealed partial class TownSpatialView
             }
         }
         ReliefSurface(material, rimWidth, bands.Length, positions, normals, uvs, cover, mesh);
+
+        float ApronHeight(Vector2 at)
+        {
+            float height = relief.Height(at);
+            if (mountain)
+            {
+                return height;
+            }
+
+            // Distant alluvial ridges rise outside the rendered road and banks, with no step at the shared edge.
+            float distance = at.DistanceTo(at.Clamp(start, end));
+            float rise = Mathf.SmoothStep(0f, 345f, distance);
+            float roll = 0.57f + 0.30f * Mathf.Sin(at.X * 0.009f + at.Y * 0.005f)
+                + 0.13f * Mathf.Sin(at.X * 0.021f - at.Y * 0.013f);
+            return height + rise * (29f + 68f * roll * roll);
+        }
     }
 
     private static List<int> FieldSurfaceSamples(float start, float end, float playableEnd, int count)
