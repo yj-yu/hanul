@@ -372,5 +372,53 @@ public sealed class SkillPathTests
         Assert.True(world.GeneralTrainingOf(general)!.Equipped);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PendingBattleTechniqueSurvivesSavingOnlyForItsOwnArmy(bool withTrainingVisit)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Army mine = world.Armies.First(army => army.Faction == 0 && army.General >= 0);
+        Army enemy = world.Armies.First(army => army.Faction == 1 && army.General >= 0);
+        Character hero = world.CharacterById(mine.General)!;
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        }]);
+        var soul = world.SoulOf(hero.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)Facet.Compassion] = 85;
+        int cooking = world.SkillIndex(ContentId.Parse("core:skill/cooking"));
+        world.LifeOrNew(hero).Practice[cooking] = LifeRecord.LevelPractice[2] - 1;
+        ActivityDef lesson = world.ActivityList.Single(activity => activity.Id.Name == "tavern_chores");
+        world.PerformActivity(hero, lesson);
+        GeneralTraining training = Assert.IsType<GeneralTraining>(world.GeneralTrainingOf(hero));
+        Assert.True(training.Equipped);
+        int town = world.LocationOf(hero);
+        var battle = new PendingBattle(90, mine.Id, enemy.Id, town, world.Tick);
+        ((List<PendingBattle>)world.PendingBattles).Add(battle);
+
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), Hanmoe.ToString(), Cheonwon.ToString(),
+            world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var choice = new SavedBattleTechnique(battle.Id, new BattleTechniqueChoice(mine.Id, EquipSignature: false));
+        SavedTrainingVisit? visit = withTrainingVisit ? new(hero.Id, town, lesson.Id) : null;
+        var extras = new CampaignSaveExtras([], [], TrainingVisit: visit, BattleTechnique: choice);
+
+        byte[] bytes = CampaignSaveFile.Write(header, extras, world);
+        var loaded = CampaignSaveFile.Restore(Content.Value, bytes);
+        Assert.Equal(15, loaded.Header.Version);
+        Assert.Equal(choice, loaded.Extras.BattleTechnique);
+        Assert.Equal(visit, loaded.Extras.TrainingVisit);
+        Assert.True(loaded.World.GeneralTrainingOf(loaded.World.CharacterById(hero.Id)!)!.Equipped);
+        Assert.Equal(bytes, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
+        Assert.Null(Restore(extras with { BattleTechnique = choice with { Battle = battle.Id + 1 } }));
+        Assert.Null(Restore(extras with { BattleTechnique = choice with { Choice = choice.Choice with { ArmyId = enemy.Id } } }));
+        Assert.Null(Restore(extras with { AnsweredBattles = [battle.Id] }));
+
+        SavedBattleTechnique? Restore(CampaignSaveExtras candidate) =>
+            CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, candidate, world)).Extras.BattleTechnique;
+    }
+
     private static SkillPathDef Path(string name) => Content.Value.SkillPathList.Single(p => p.Id.Name == name);
 }

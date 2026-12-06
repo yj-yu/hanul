@@ -95,6 +95,7 @@ public sealed partial class CampaignRun
         DojoVisit = extras.DojoVisit;
         FamilyVisit = extras.FamilyVisit;
         TrainingVisit = extras.TrainingVisit;
+        BattleTechnique = extras.BattleTechnique;
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
         if (extras.Conversations is { } conversations)
@@ -154,6 +155,22 @@ public sealed partial class CampaignRun
     internal SavedDojoVisit? DojoVisit { get; set; }
     internal SavedFamilyVisit? FamilyVisit { get; set; }
     internal SavedTrainingVisit? TrainingVisit { get; set; }
+    private SavedBattleTechnique? BattleTechnique { get; set; }
+
+    internal BattleTechniqueChoice? TechniqueFor(PendingBattle battle) =>
+        BattleTechnique is { } saved && saved.Battle == battle.Id ? saved.Choice : null;
+
+    internal void ChooseTechnique(PendingBattle battle, BattleTechniqueChoice? choice)
+    {
+        if (AwaitingBattle?.Id == battle.Id)
+            BattleTechnique = choice is { } selected ? new SavedBattleTechnique(battle.Id, selected) : null;
+    }
+
+    private void ClearBattleTechnique(PendingBattle battle)
+    {
+        if (BattleTechnique?.Battle == battle.Id)
+            BattleTechnique = null;
+    }
 
     internal Guid? AnnalsRunId { get; }
 
@@ -175,7 +192,7 @@ public sealed partial class CampaignRun
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
-            FamilyVisit, TrainingVisit), World);
+            FamilyVisit, TrainingVisit, BattleTechnique), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -669,6 +686,7 @@ public sealed partial class CampaignRun
             }
 
             _answeredBattles.Add(battle.Id);
+            ClearBattleTechnique(battle);
             RequestPlayerBattleReview(battle);
             AwaitingBattle = null;
         }
@@ -687,6 +705,7 @@ public sealed partial class CampaignRun
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(outcome);
         _answeredBattles.Add(battle.Id);
+        ClearBattleTechnique(battle);
         RequestPlayerBattleReview(battle);
         _simulation.Submit(new BattleResultCommand
         {
