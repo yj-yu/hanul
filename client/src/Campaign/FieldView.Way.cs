@@ -580,7 +580,11 @@ public partial class FieldView
         else
         {
             Vector2 target = RoadAt(WayProgress());
-            Vector2 step = _hero.MoveToward(target, HeroSpeed * 3f * delta) - _hero;
+            // Keep the usual smoothing at normal speed. During fast-forward the road follows
+            // the simulated progress so a short journey cannot end while the figure is far behind.
+            Vector2 visualPosition = _run.Time.LocalWalkMultiplier > 1
+                ? target : _hero.MoveToward(target, HeroSpeed * 3f * delta);
+            Vector2 step = visualPosition - _hero;
             _hero += step;
             _moving = step.LengthSquared() > 0.0004f;
             if (_moving)
