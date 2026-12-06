@@ -30,6 +30,11 @@ public readonly record struct SiegeReliefRisk(SiegeSector Sector, int DefendersL
 public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? Opening);
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
+public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Sector, FixVec2 Post)
+{
+    public bool HasMoved(SiegeSector sector, FixVec2 previousPost) =>
+        Sector != sector || FixVec2.DistanceSquared(previousPost, Post) > Fix64.FromInt(36);
+}
 
 /// <summary>A usable entry for an assault formation waiting outside, and its march time to the approach.</summary>
 public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, Fix64 ApproachSeconds);
@@ -162,26 +167,37 @@ public static class SiegeOrders
     }
 
     /// <summary>A line ahead of visible enemies already well past the wall, separate from the crossing guard.</summary>
-    public static FixVec2? InteriorReliefPost(BattleWorld world, SiegeSector sector)
+    public static SiegeInteriorThreat? InteriorThreatIn(BattleWorld world, SiegeSector sector)
     {
-        foreach (Squad enemy in world.Squads.Where(enemy => enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden
-            && world.InsideWalls(enemy.Anchor) && SectorOf(world, enemy.Anchor) == sector
-            && enemy.Anchor.X >= Fix64.FromInt(world.WallInsideX(enemy.Anchor.Y.FloorToInt()) + 12))
-            .OrderByDescending(enemy => enemy.Alive).ThenByDescending(enemy => enemy.Anchor.X).ThenBy(enemy => enemy.Id))
+        foreach (Squad enemy in world.Squads.Where(enemy => enemy.Side == 0 && !enemy.Hidden && enemy.IsFighting
+            && SectorOf(world, enemy.Anchor) == sector).OrderByDescending(enemy => enemy.Alive)
+            .ThenByDescending(enemy => enemy.Anchor.X).ThenBy(enemy => enemy.Id))
         {
-            int x = Math.Min(world.FieldSize - 2, Math.Max(enemy.Anchor.X.FloorToInt() + 4, world.GateCentre.X.FloorToInt() + 21));
-            FixVec2 post = new(Fix64.FromInt(x), enemy.Anchor.Y);
-            if (post.X > enemy.Anchor.X && world.InsideWalls(post) && world.GroundAt(post) != Ground.Cliff)
-                return post;
+            if (InteriorThreat(world, enemy.Id) is { } threat)
+                return threat;
         }
         return null;
     }
 
+    public static SiegeInteriorThreat? InteriorThreat(BattleWorld world, int squadId)
+    {
+        if ((uint)squadId >= (uint)world.Squads.Count || world.Squads[squadId] is not { Side: 0, IsFighting: true, Hidden: false } enemy
+            || !world.InsideWalls(enemy.Anchor)
+            || enemy.Anchor.X < Fix64.FromInt(world.WallInsideX(enemy.Anchor.Y.FloorToInt()) + 12))
+            return null;
+
+        int x = Math.Min(world.FieldSize - 2, Math.Max(enemy.Anchor.X.FloorToInt() + 4, world.GateCentre.X.FloorToInt() + 21));
+        FixVec2 post = new(Fix64.FromInt(x), enemy.Anchor.Y);
+        return post.X > enemy.Anchor.X && world.InsideWalls(post) && world.GroundAt(post) != Ground.Cliff
+            ? new SiegeInteriorThreat(squadId, SectorOf(world, post), post) : null;
+    }
+
     /// <summary>Finds the first squad that can cover the interior without opening a crossing behind it.</summary>
     public static SiegeReliefDispatch? PlanInteriorRelief(BattleWorld world, SiegeSector sector, FixVec2 post,
-        IReadOnlyList<SiegePressure> pressure, IEnumerable<Squad> candidates, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+        IReadOnlyList<SiegePressure> pressure, IEnumerable<Squad> candidates, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving,
+        bool reposition = false)
     {
-        foreach (var (squad, travel) in RankedReserves(world, post, counter: false, candidates.Where(squad => InGarrison(world, squad))))
+        foreach (var (squad, travel) in RankedReserves(world, post, counter: reposition, candidates.Where(squad => InGarrison(world, squad))))
         {
             if (!ReserveDepartureRisk(world, squad, post, pressure, leaving).HasValue
                 && !NeededAtOpenCrossing(world, squad, post, leaving))

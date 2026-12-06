@@ -697,10 +697,12 @@ public sealed class SiegeOrdersTests
         Squad reserve = world.Squads.Last(squad => squad.Side == 1);
         world.Squads.Single(squad => squad.Side == 1 && world.UnitTypeOf(squad).Stats.IsRanged).Anchor = FixVec2.FromInts(165, 119);
 
-        var post = Assert.IsType<FixVec2>(SiegeOrders.InteriorReliefPost(world, SiegeSector.North));
+        var threat = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreatIn(world, SiegeSector.North));
+        Assert.Equal(intruder.Id, threat.SquadId);
+        FixVec2 post = threat.Post;
         Assert.True(post.X > intruder.Anchor.X);
         Assert.True(world.InsideWalls(post));
-        Assert.Null(SiegeOrders.InteriorReliefPost(world, SiegeSector.Gate));
+        Assert.Null(SiegeOrders.InteriorThreatIn(world, SiegeSector.Gate));
         var pressure = SiegeOrders.Inspect(world);
         Assert.Null(SiegeOrders.PlanInteriorRelief(world, SiegeSector.North, post, pressure, [guard], []));
         var plan = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanInteriorRelief(world, SiegeSector.North, post, pressure, [guard, reserve], []));
@@ -710,10 +712,10 @@ public sealed class SiegeOrdersTests
         Assert.Equal(SquadOrderKind.Hold, guard.Order);
 
         intruder.Hidden = true;
-        Assert.Null(SiegeOrders.InteriorReliefPost(world, SiegeSector.North));
+        Assert.Null(SiegeOrders.InteriorThreatIn(world, SiegeSector.North));
         intruder.Hidden = false;
         intruder.Anchor = FixVec2.FromInts(world.WallInsideX(77) + 4, 77);
-        Assert.Null(SiegeOrders.InteriorReliefPost(world, SiegeSector.North));
+        Assert.Null(SiegeOrders.InteriorThreatIn(world, SiegeSector.North));
 
         intruder.Anchor = FixVec2.FromInts(170, 77);
         Fix64 startDistance = FixVec2.DistanceSquared(reserve.Anchor, post);
@@ -723,6 +725,38 @@ public sealed class SiegeOrdersTests
             world.Advance([]);
         Assert.True(FixVec2.DistanceSquared(reserve.Anchor, post) < startDistance);
         Assert.NotEqual(SquadOrderKind.MoveTo, guard.Order);
+    }
+
+    [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 4, BattleWeather.Rain)]
+    [InlineData(5, 0, BattleWeather.Fog)]
+    public void AnInteriorReserveCanFollowItsVisibleThreatToAnotherSector(int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(170, 89),
+            secondAttacker: FixVec2.FromInts(171, 71), defender: FixVec2.FromInts(181, 90),
+            thickness: thickness, bastions: bastions, weather: weather);
+        Squad intruder = world.Squads[0];
+        Squad decoy = world.Squads[1];
+        Squad reserve = world.Squads.First(squad => squad.Side == 1);
+        var initial = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreat(world, intruder.Id));
+        intruder.Anchor += FixVec2.FromInts(2, 2);
+        var drift = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreat(world, intruder.Id));
+        Assert.False(drift.HasMoved(initial.Sector, initial.Post));
+
+        intruder.Anchor = FixVec2.FromInts(172, 119);
+        Assert.Equal(decoy.Id, SiegeOrders.InteriorThreatIn(world, SiegeSector.North)?.SquadId);
+        var changed = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreat(world, intruder.Id));
+        Assert.True(changed.HasMoved(initial.Sector, initial.Post));
+        Assert.Equal(SiegeSector.South, changed.Sector);
+        var plan = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanInteriorRelief(world, changed.Sector, changed.Post,
+            SiegeOrders.Inspect(world), [reserve], [(reserve, initial.Post)], reposition: true));
+        Assert.Same(reserve, plan.Squad);
+        Assert.Equal(changed.Post, plan.Post);
+
+        intruder.Hidden = true;
+        Assert.Null(SiegeOrders.InteriorThreat(world, intruder.Id));
+        Assert.Null(SiegeOrders.InteriorThreatIn(world, SiegeSector.South));
     }
 
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
