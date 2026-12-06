@@ -609,7 +609,7 @@ public partial class BattleScene : Node2D
         UpdateCommanderCamera(alpha);
         UpdateLights();
         UpdateBattleOverview();
-        UpdateHud();
+        UpdateHud(delta);
         PlayBattleSounds();
         if (World.IsOver && !_resultShown)
         {
@@ -2788,7 +2788,7 @@ public partial class BattleScene : Node2D
         _hudLayer!.AddChild(PortraitArt.BattleFrame(LocalSide, culture, BattleTopHud.PortraitSize, accent, BattleTopHud.PortraitAt));
     }
 
-    private void UpdateHud()
+    private void UpdateHud(double elapsed)
     {
         ShowPortrait();
         string outcome = World.IsOver ? (World.Winner == LocalSide ? "VICTORY" : World.Winner == 2 ? "DRAW" : "DEFEAT") : string.Empty;
@@ -2829,7 +2829,7 @@ public partial class BattleScene : Node2D
         }
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
             _session?.Paused == true, _session?.Speed ?? 1.0);
-        PresentAbilityPreview();
+        PresentAbilityPreview(elapsed);
         UpdateTerrainInspector();
         PlaceTorches();
         _hud!.Text = string.Join('\n', lines);

@@ -11,11 +11,12 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private const int AbilityOutlineSegments = 64;
-    private const int AbilityImpactTicks = 2 * SimClock.BattleTicksPerSecond;
+    private const double AbilityImpactSeconds = 2.5;
     private readonly Vector2[] _abilityOutline = new Vector2[AbilityOutlineSegments + 1];
     private int _pinnedAbilitySlot = -1;
     private int _abilityFocusSlot = -1;
-    private int _abilityFocusTick = -1;
+    private BattleAbilityImpact? _latestAbilityImpact;
+    private double _abilityImpactAge;
     private readonly List<AbilityTargetMark> _abilityTargets = new();
     private readonly List<Rect2> _abilityMarkBounds = new();
     private (BattleWorld World, int Tick, int Slot, int Caster)? _abilityTargetsFor;
@@ -64,6 +65,7 @@ public partial class BattleScene
         }
 
         _pinnedAbilitySlot = slot;
+        _abilityImpactAge = AbilityImpactSeconds;
     }
 
     private AbilityPreview? PreviewedAbility()
@@ -94,7 +96,7 @@ public partial class BattleScene
 
     private void DrawAbilityRangePreview()
     {
-        if (PreviewedAbility() is not { } ability || RecentAbilityImpact(ability) is not null)
+        if (PreviewedAbility() is not { } ability || VisibleAbilityImpact() is not null)
             return;
 
         float opacity = ability.Status.Ready ? 0.90f : 0.52f;
@@ -214,29 +216,45 @@ public partial class BattleScene
         }
     }
 
-    private BattleAbilityImpact? RecentAbilityImpact(AbilityPreview? preview)
+    private void ResetAbilityFeedback()
     {
-        if (PreviewCaster() is not { } caster)
-            return null;
-
-        BattleAbilityImpact? latest = null;
-        for (int slot = 0; slot <= General.MaxSkills; slot++)
-        {
-            BattleAbilityImpact? impact = caster.AbilityImpactAt(slot);
-            if (impact is not null && IsRecent(impact) && (latest is null || impact.Tick >= latest.Tick))
-                latest = impact;
-        }
-        if (preview is { } selected && latest is not null && latest.Tick < _abilityFocusTick)
-        {
-            // A preview opened after the cast takes priority over the previous result.
-            BattleAbilityImpact? selectedImpact = caster.AbilityImpactAt(selected.Slot);
-            return IsRecent(selectedImpact) ? selectedImpact : null;
-        }
-        return latest;
-
-        bool IsRecent(BattleAbilityImpact? impact) =>
-            impact is not null && World.Tick - impact.Tick is > 0 and <= AbilityImpactTicks;
+        _pinnedAbilitySlot = -1;
+        _abilityFocusSlot = -1;
+        _latestAbilityImpact = null;
+        _abilityImpactAge = 0;
     }
+
+    private void UpdateAbilityFeedback(AbilityPreview? preview, double elapsed)
+    {
+        int focus = preview?.Slot ?? -1;
+        if (focus != _abilityFocusSlot && focus >= 0)
+            _abilityImpactAge = AbilityImpactSeconds;
+        _abilityFocusSlot = focus;
+
+        BattleAbilityImpact? latest = _latestAbilityImpact;
+        if (_session is { AcceptsInput: true } && LivingPlayerCommander() is { } caster)
+        {
+            for (int slot = 0; slot <= General.MaxSkills; slot++)
+            {
+                BattleAbilityImpact? impact = caster.AbilityImpactAt(slot);
+                if (impact is not null && impact.Tick < World.Tick && (latest is null || impact.Tick >= latest.Tick))
+                    latest = impact;
+            }
+        }
+
+        if (_latestAbilityImpact != latest)
+        {
+            _latestAbilityImpact = latest;
+            _abilityImpactAge = 0;
+        }
+        else if (_session is { Paused: false })
+        {
+            _abilityImpactAge = Math.Min(AbilityImpactSeconds, _abilityImpactAge + elapsed);
+        }
+    }
+
+    private BattleAbilityImpact? VisibleAbilityImpact() =>
+        _abilityImpactAge < AbilityImpactSeconds && PreviewCaster() is not null ? _latestAbilityImpact : null;
 
     private void PrepareAbilityImpact(BattleAbilityImpact impact)
     {
@@ -287,19 +305,14 @@ public partial class BattleScene
         _preparedImpactCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported);
     }
 
-    private void PresentAbilityPreview()
+    private void PresentAbilityPreview(double elapsed)
     {
         if (_topHud is null)
             return;
 
         AbilityPreview? preview = PreviewedAbility();
-        int slot = preview?.Slot ?? -1;
-        if (slot != _abilityFocusSlot)
-        {
-            _abilityFocusSlot = slot;
-            _abilityFocusTick = World.Tick;
-        }
-        if (RecentAbilityImpact(preview) is { } impact)
+        UpdateAbilityFeedback(preview, elapsed);
+        if (VisibleAbilityImpact() is { } impact)
         {
             var displayImpact = (impact, Loc.Language);
             if (_shownAbilityImpact != displayImpact)
@@ -368,11 +381,11 @@ public partial class BattleScene
         AbilityPreview? preview = PreviewedAbility();
         IReadOnlyList<AbilityTargetMark> marks;
         float opacity;
-        if (RecentAbilityImpact(preview) is { } impact)
+        if (VisibleAbilityImpact() is { } impact)
         {
             PrepareAbilityImpact(impact);
             marks = _abilityImpactMarks;
-            opacity = Mathf.Clamp((AbilityImpactTicks - (World.Tick - impact.Tick)) / 12f, 0.4f, 1f);
+            opacity = Mathf.Clamp((float)((AbilityImpactSeconds - _abilityImpactAge) / 0.5), 0.4f, 1f);
         }
         else if (preview is { } ability)
         {
