@@ -343,6 +343,11 @@ public partial class EventWindow : Panel
         if (response.Length > 0)
             lines.Add(response);
 
+        if (option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseReconciliation
+            && run.World.HouseProposalMood(pending, effect.Kind) == HouseNegotiationMood.Hesitant)
+            && run.World.Content.GetCourtEvent(pending.EventId).Other == "house_feud")
+            lines.Add(Loc.T("상대가 망설이다 거절하면 다시 이야기할 기회가 앞당겨진다."));
+
         if (option.Against.Count > 0 && run.NatureWords(option, subject).Contains('✕'))
         {
             lines.Add(Loc.T("성품에 맞지 않아 근심이 늘어난다"));
@@ -409,7 +414,9 @@ public partial class EventWindow : Panel
                 _ => (Loc.T("두 집안의 회담"), UiPalette.GoldHi),
             };
             _outcomeText.Text = run.HouseEchoLine(response);
-            _outcomeEffects.Text = string.Empty;
+            _outcomeEffects.Text = house.Kind is HouseEcho.ReconciliationRefused or HouseEcho.TruceRefused or HouseEcho.PactRefused
+                && run.World.HouseDiscussionResume(house.Connection) is > 0 and var reopen
+                ? run.HouseDiscussionWait(reopen) : string.Empty;
         }
         else if (option.Effects.Any(effect => effect.Kind is CourtEffectKind.HousePact or CourtEffectKind.HouseRepayment
             or CourtEffectKind.HouseAid or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce))
