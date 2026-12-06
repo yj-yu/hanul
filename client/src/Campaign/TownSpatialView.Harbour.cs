@@ -20,9 +20,12 @@ internal sealed partial class TownSpatialView
             float phase = across * 1.54 - TIME * water_motion * 0.83 + COLOR.r * 0.27;
             float wave = sin(phase * 6.283185 + sin(along * 13.0 + COLOR.r * 4.0) * 0.52);
             float crest = smoothstep(0.25, 0.86, wave);
-            float reach = smoothstep(0.0, 0.13, across) * (1.0 - smoothstep(0.46, 1.0, across));
-            ALBEDO = vec3(0.66, 0.85, 0.78);
-            ALPHA = crest * edge * reach * 0.37;
+            float reach = smoothstep(0.13, 0.35, across) * (1.0 - smoothstep(0.68, 1.0, across));
+            float glint = crest * reach * 0.33 * COLOR.g;
+            float contact = (1.0 - smoothstep(0.03, 0.50, across)) * 0.58;
+            float opacity = contact + glint * (1.0 - contact);
+            ALBEDO = mix(vec3(0.095, 0.18, 0.17), vec3(0.66, 0.85, 0.78), glint / max(0.001, contact + glint));
+            ALPHA = edge * opacity;
         }
         """;
 
@@ -37,17 +40,25 @@ internal sealed partial class TownSpatialView
 
         using var surface = FieldSurface();
         const int segments = 8;
+        int vertices = 0;
         for (int berth = first; berth < moorings.Count; berth++)
         {
             (Transform3D boat, Vector3 bank) = moorings[berth];
             float seaward = (bank - boat.Origin).Dot(boat.Basis.Z) > 0f ? -1f : 1f;
             float phase = (TownGround.Hash((int)boat.Origin.X, (int)boat.Origin.Z, 5843) % 101) / 100f;
-            int firstVertex = (berth - first) * (segments + 1) * 2;
+            AddStrip(boat, seaward, phase, 1f);
+            AddStrip(boat, -seaward, (phase + 0.38f) % 1f, 0.62f);
+        }
+
+        void AddStrip(Transform3D boat, float side, float phase, float exposure)
+        {
+            int firstVertex = vertices;
+            vertices += (segments + 1) * 2;
             for (int i = 0; i <= segments; i++)
             {
                 float along = i / (float)segments;
                 float hull = 4.7f - 2.6f * Mathf.Pow(Mathf.Abs(along * 2f - 1f), 1.65f);
-                Vertex(along, 0f, hull + 0.6f);
+                Vertex(along, 0f, hull - 0.65f);
                 Vertex(along, 1f, hull + 5.8f);
             }
 
@@ -66,8 +77,8 @@ internal sealed partial class TownSpatialView
             {
                 surface.SetUV(new Vector2(along, across));
                 surface.SetNormal(Vector3.Up);
-                surface.SetColor(new Color(phase, 0f, 0f));
-                surface.AddVertex(boat * new Vector3((along - 0.5f) * 32f, 0.09f, offset * seaward));
+                surface.SetColor(new Color(phase, exposure, 0f));
+                surface.AddVertex(boat * new Vector3((along - 0.5f) * 32f, 0.09f, offset * side));
             }
         }
 
