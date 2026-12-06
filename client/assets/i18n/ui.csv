@@ -136,7 +136,6 @@ F 은 {0} 보내기,F Send {0} silver
 "체력 회복 {0}","Health restored {0}"
 "출전 기술 고르기","Choose battle technique"
 "출전 전에 고르면 {0}번 칸에 장착된다.","Select before a battle to equip this in slot {0}."
-"{0} 대신 장착","Replaces {0}"
 빈 기술 칸에 장착,Fills an empty technique slot
 아군 사기가 낮아 전열을 붙들어 줄 기술이 필요하다.,Low morale makes it harder for your troops to hold the line.
 돌파구가 열렸을 때 아군의 후속 공격을 앞당긴다.,Lets your troops follow up faster once a breach opens.
@@ -6101,3 +6100,9 @@ H 도장 수련 보기,H view the training hall
 지금 경로보다 {0} 더 걸림,{0} longer than your current route
 지금 경로와 소요 시간이 같다.,Takes the same time as your current route.
 "산적 제보, {0}에서 {1}로 가는 길 ({2})",Bandits reported between {0} and {1} ({2})
+{0} 대신 장착. 빠지는 효과는 {1},Replaces {0}. You give up this effect: {1}
+"사기가 낮은 적 부대가 많아, 함성으로 전열을 흔들기 좋다.",Many enemy troops have low morale. A battle cry can make their line waver.
+사기가 낮은 아군을 붙들 수단 하나를 잃는다.,You lose a way to steady your shaken troops.
+사기가 낮은 적의 전열을 흔들 수단 하나를 잃는다.,You lose a way to unsettle the enemy’s shaken line.
+이번 전투에서 위협적인 적의 사격을 막을 수단 하나를 잃는다.,You lose a way to suppress enemy archers in this battle.
+적 기병의 돌격을 끊을 수단 하나를 잃는다.,You lose a way to stop enemy cavalry charges.

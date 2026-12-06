@@ -16,6 +16,8 @@ public sealed class CommanderDeploymentTests
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
     private static readonly ContentId ChargeBreak = ContentId.Parse("core:skillpath/rein_reader");
     private static readonly ContentId Medic = ContentId.Parse("core:skillpath/line_medic");
+    private static readonly ContentId Banner = ContentId.Parse("core:skillpath/bannerwise");
+    private static readonly ContentId Echo = ContentId.Parse("core:skillpath/wide");
 
     [Fact]
     public void MultipleSignaturesAndTheSelectedDeploymentSurviveAResume()
@@ -197,6 +199,61 @@ public sealed class CommanderDeploymentTests
         Assert.Equal(TechniqueFit.OpenGroundCavalry, sparse.Signatures.Single(option => option.Path == ChargeBreak).Fit);
         Assert.DoesNotContain(sparse.Signatures, option => option.Training.Signature.Kind == GeneralSkillKind.Fog && option.Fit == TechniqueFit.NoArchers);
         Assert.NotEqual(ChargeBreak, sparse.Recommended.SignaturePath);
+    }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void OpeningMoraleFavorsEitherRallyingOrBreakingTheOtherLineAndShowsWhatItReplaces(int seed)
+    {
+        var (world, army, foe, commander) = Fixture(seed);
+        Soul soul = world.SoulOf(commander.Id)!;
+        soul.Facets[(int)Facet.Honor] = 99;
+        soul.Facets[(int)Facet.Sociability] = 95;
+        foreach ((string name, string lesson) in new[] { ("letters", "copy_scrolls"), ("performance", "busk") })
+        {
+            int skill = world.SkillIndex(ContentId.Parse($"core:skill/{name}"));
+            world.LifeOrNew(commander).Practice[skill] = LifeRecord.LevelPractice[2];
+            world.PerformActivity(commander, world.ActivityList.Single(activity => activity.Id.Name == lesson));
+        }
+
+        var infantry = ContentId.Parse("core:unit/dueok_fireisles_infantry");
+        army.Squads.Clear();
+        army.Squads.Add(new ArmySquad(infantry, 56));
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(infantry, 56));
+        int region = world.LandRegions.First(where => world.RegionData(where).Terrain == Terrain.Plain);
+        var battle = Enumerable.Range(1, 256).Select(id => new PendingBattle(id, army.Id, foe.Id, region, world.Tick))
+            .First(pending => WeatherRules.Draw(CampaignBattles.SeedFor(world.Seed, pending), world.CurrentSeason?.Weather) == BattleWeather.Clear);
+        ulong encounterSeed = CampaignBattles.SeedFor(world.Seed, battle);
+
+        army.Morale = Fix64.FromInt(10);
+        foe.Morale = Fix64.FromInt(95);
+        TechniqueBriefing rally = CampaignBattles.BriefTechniques(world, battle, army)!;
+        Assert.Equal(TechniqueFit.RallyShakenTroops, rally.Signatures.Single(entry => entry.Path == Banner).Fit);
+        Assert.Equal(TechniqueFit.GeneralUse, rally.Signatures.Single(entry => entry.Path == Echo).Fit);
+        Assert.Equal(Banner, rally.Recommended.SignaturePath);
+        BattleWorld rallyField = BattleWorld.Create(CampaignBattles.Setup(world, battle, encounterSeed));
+        Assert.All(rallyField.Squads.Where(squad => squad.Side == 0), squad => Assert.True(squad.Morale.FloorToInt() < 50));
+        Assert.Contains(rallyField.Generals[0].Stats.Skills, skill => skill.Kind == GeneralSkillKind.Bind);
+
+        army.Morale = Fix64.FromInt(95);
+        foe.Morale = Fix64.FromInt(10);
+        TechniqueBriefing pressure = CampaignBattles.BriefTechniques(world, battle, army)!;
+        Assert.Equal(TechniqueFit.GeneralUse, pressure.Signatures.Single(entry => entry.Path == Banner).Fit);
+        Assert.Equal(TechniqueFit.BreakUnsteadyLine, pressure.Signatures.Single(entry => entry.Path == Echo).Fit);
+        Assert.Equal(Echo, pressure.Recommended.SignaturePath);
+        BattleSetup pressured = CampaignBattles.ScaledSetup(world, battle, encounterSeed, 2);
+        Assert.Contains(pressured.Generals[0].Stats!.Skills, skill => skill.Kind == GeneralSkillKind.Terror);
+
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/dueok_fireisles_archer"), 56));
+        TechniqueBriefing ranged = CampaignBattles.BriefTechniques(world, battle, army)!;
+        SignatureDeployment echo = ranged.Signatures.Single(entry => entry.Path == Echo);
+        Assert.Equal(GeneralSkillKind.Fog, echo.Training.Replaces?.Kind);
+        Assert.Equal(TechniqueFit.ExposedArchers, echo.ReplacedFit);
+        Assert.False(ranged.Recommended.EquipSignature);
     }
 
     private static PendingBattle BattleWithChargeDivisor(CampaignWorld world, Army army, Army foe, int region, int divisor) =>

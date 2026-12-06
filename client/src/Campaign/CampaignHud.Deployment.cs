@@ -24,9 +24,9 @@ public sealed partial class CampaignHud
             _deploymentCard = new DoorCard
             {
                 Name = "BattleDeployment", CardWidth = width,
-                Position = new Vector2((ViewWidth - width) / 2f, 104f),
+                Position = new Vector2((ViewWidth - width) / 2f, 48f),
                 BodyMaxHeight = 70f,
-                SelectedHintHeight = 72f,
+                SelectedHintHeight = 96f,
             };
             shade.AddChild(_deploymentCard);
             _deploymentCard.Closed += shade.Hide;

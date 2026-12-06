@@ -8,14 +8,19 @@ public enum TechniqueFit
     GeneralUse, RallyShakenTroops, FollowThroughBreach, CrowdedGround, ExposedArchers,
     NoArchers, PoorVisibility, ProtectSiegeLine, TreatDefenders, OpenGroundCavalry, NoCavalry, RestrictedCavalry,
     WeatherDampenedCharge, ProtectArchersFromCharge,
+    BreakUnsteadyLine,
 }
 
-public readonly record struct SignatureDeployment(ContentId Path, GeneralTraining Training, TechniqueFit Fit);
+public readonly record struct SignatureDeployment(ContentId Path, GeneralTraining Training, TechniqueFit Fit, TechniqueFit ReplacedFit);
 public sealed record DeploymentForce(IReadOnlyList<(ContentId Unit, int Count)> Units,
     int Total, int Ranged, int Charging, int Garrison)
 {
     internal int RangedPercent => Total > 0 ? Ranged * 100 / Total : 0;
     internal int ChargingPercent => Total > 0 ? Charging * 100 / Total : 0;
+    internal IReadOnlyList<(int Morale, int Count)> StartingMorale { get; init; } = [];
+    internal int BelowMoralePercent(int threshold) => Total > 0
+        ? (int)(StartingMorale.Where(entry => entry.Morale < threshold).Sum(entry => (long)entry.Count) * 100 / Total)
+        : 0;
 }
 
 public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, TechniqueFit CultureFit,
@@ -59,8 +64,9 @@ public static partial class CampaignBattles
         Assault? assault = AssaultOf(world, battle);
         var context = new TechniqueContext(world.RegionData(battle.Region).Terrain,
             WeatherRules.Draw(SeedFor(world.Seed, battle), world.CurrentSeason?.Weather),
-            assault is not null, assault?.Defender == army.Id, army.Morale.FloorToInt(),
-            DeploymentForceOf(world, army, assault), DeploymentForceOf(world, enemy, assault));
+            assault is not null, assault?.Defender == army.Id,
+            DeploymentForceOf(world, army, assault, SpiritIn(world, battle, army).Total),
+            DeploymentForceOf(world, enemy, assault, SpiritIn(world, battle, enemy).Total));
         var culture = world.GeneralStatsFor(army, equipSignature: false).Skills;
         var standard = culture.Select(skill => AssessTechnique(skill, context)).ToArray();
         TechniqueFit cultureFit = standard.Where(item => item.Fit is not (TechniqueFit.NoArchers or TechniqueFit.NoCavalry
@@ -73,7 +79,8 @@ public static partial class CampaignBattles
         foreach (var (path, training) in learned)
         {
             var signature = AssessTechnique(training.Signature, context);
-            signatures.Add(new SignatureDeployment(path, training, signature.Fit));
+            TechniqueFit replacedFit = training.Slot < standard.Length ? standard[training.Slot].Fit : TechniqueFit.GeneralUse;
+            signatures.Add(new SignatureDeployment(path, training, signature.Fit, replacedFit));
             int score = cultureScore + signature.Score
                 - (training.Slot < standard.Length ? standard[training.Slot].Score : 0);
             if (score > best)
@@ -86,9 +93,9 @@ public static partial class CampaignBattles
     }
 
     private readonly record struct TechniqueContext(Terrain Terrain, BattleWeather Weather, bool Siege, bool Defending,
-        int Morale, DeploymentForce Ally, DeploymentForce Enemy);
+        DeploymentForce Ally, DeploymentForce Enemy);
 
-    internal static DeploymentForce DeploymentForceOf(CampaignWorld world, Army army, Assault? assault)
+    internal static DeploymentForce DeploymentForceOf(CampaignWorld world, Army army, Assault? assault, int moraleShift = 0)
     {
         List<(ContentId Unit, int Count)> blocks = Blocks(army);
         IReadOnlyList<(ContentId Unit, int Count)> garrison = AssaultGarrison(world, assault, army);
@@ -96,18 +103,20 @@ public static partial class CampaignBattles
         int total = 0;
         int ranged = 0;
         int charging = 0;
+        var morale = new List<(int Morale, int Count)>(blocks.Count);
         foreach (var (id, count) in blocks)
         {
             if (count <= 0)
                 continue;
             UnitType unit = world.Content.GetUnit(id);
             total += count;
+            morale.Add((BattleWorld.StartingSquadMorale(unit.Stats.Morale, moraleShift), count));
             if (unit.Stats.IsRanged)
                 ranged += count;
             if (unit.Stats.Charge > 0)
                 charging += count;
         }
-        return new DeploymentForce(blocks, total, ranged, charging, garrison.Sum(block => block.Count));
+        return new DeploymentForce(blocks, total, ranged, charging, garrison.Sum(block => block.Count)) { StartingMorale = morale };
     }
 
     private static (int Score, TechniqueFit Fit) AssessTechnique(GeneralSkill skill, TechniqueContext context)
@@ -121,13 +130,17 @@ public static partial class CampaignBattles
         int chargeDivisor = WeatherRules.ChargeDivisor(context.Weather);
         bool chargeRestricted = context.Siege || brokenGround;
         bool defendArchers = cavalry >= 20 && alliedArchers >= 30 && !chargeRestricted && chargeDivisor == 1;
+        int shaken = skill.Kind == GeneralSkillKind.Bind ? context.Ally.BelowMoralePercent(50) : 0;
+        int unsettled = skill.Kind == GeneralSkillKind.Terror
+            ? context.Enemy.BelowMoralePercent(BattleWorld.WaveringMorale + skill.Power) : 0;
         var (weight, fit) = skill.Kind switch
         {
-            GeneralSkillKind.Bind => (12 + Math.Max(0, 62 - context.Morale) + (context.Defending ? 8 : 0),
-                context.Morale < 62 ? TechniqueFit.RallyShakenTroops : TechniqueFit.GeneralUse),
+            GeneralSkillKind.Bind => (12 + shaken / 3 + (context.Defending ? 8 : 0),
+                shaken >= 20 ? TechniqueFit.RallyShakenTroops : TechniqueFit.GeneralUse),
             GeneralSkillKind.Fervour => (18 + (100 - alliedArchers) / 7 + (inAssault ? 5 : 0),
                 inAssault ? TechniqueFit.FollowThroughBreach : TechniqueFit.GeneralUse),
-            GeneralSkillKind.Terror => (23 + (context.Siege && context.Defending ? 7 : 0), TechniqueFit.GeneralUse),
+            GeneralSkillKind.Terror => (23 + unsettled / 4 + (context.Siege && context.Defending ? 7 : 0),
+                unsettled >= 20 ? TechniqueFit.BreakUnsteadyLine : TechniqueFit.GeneralUse),
             GeneralSkillKind.Sweep => (26 + (brokenGround || context.Siege ? 12 : 0) - archers / 6,
                 brokenGround || context.Siege ? TechniqueFit.CrowdedGround : TechniqueFit.GeneralUse),
             GeneralSkillKind.Fog => (context.Enemy.Ranged == 0 ? -18 : 9 + archers * 2 / 3 + (context.Siege ? 9 : 0) - (poorVisibility ? 5 : 0),
