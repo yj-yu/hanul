@@ -329,7 +329,7 @@ public partial class TownView
                     }
                 }
 
-                (bool left, bool rear) = FacingAlong(view.FieldDirection(npc.Heading), npc.FaceLeft, rear: false);
+                (bool left, bool rear) = npc.ProjectFacing(view.FieldDirection(npc.Heading));
                 var (sheet, source) = SpatialStreetArt(npc, rear);
                 StageSpatialPerson(view, sheet, source, npc.Position, left, actorTint);
             }
@@ -421,7 +421,7 @@ public partial class TownView
 
     private void AddSpatialHero(TownSpatialView view, Character hero, Color tint)
     {
-        (bool left, bool rear) = FacingAlong(view.FieldDirection(_heroHeading), _faceLeft, rear: false);
+        (bool left, bool rear) = ProjectedFacing(view.FieldDirection(_heroHeading), _faceLeft, ref _heroScreenFacing);
         AddSpatialPerson(view, hero.Culture, _hero, left, _walked, _moving, tint, -1, hero, rear, markOcclusion: true);
     }
 

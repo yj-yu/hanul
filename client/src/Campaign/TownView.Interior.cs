@@ -99,6 +99,7 @@ public partial class TownView
         _faceLeft = false;
         _faceRear = false;
         _heroHeading = Vector2.Down;
+        _heroScreenFacing = null;
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
         _roomPresented = false;
@@ -120,6 +121,7 @@ public partial class TownView
         }
 
         _inside = null;
+        _heroScreenFacing = null;
         ClearWalk();
         _moving = false;
         ZoomTo(_streetZoom);

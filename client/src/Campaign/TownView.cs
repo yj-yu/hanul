@@ -62,6 +62,7 @@ public partial class TownView : Node2D
     private bool _faceLeft;
     private bool _faceRear;
     private Vector2 _heroHeading = Vector2.Down;
+    private (bool Left, bool Rear)? _heroScreenFacing;
     private float _walked;
     private bool _moving;
     private Placed? _atDoor;
@@ -184,6 +185,7 @@ public partial class TownView : Node2D
         _faceLeft = false;
         _faceRear = false;
         _heroHeading = Vector2.Down;
+        _heroScreenFacing = null;
         _walked = 0;
         _moving = false;
         Active = true;
@@ -1292,6 +1294,16 @@ public partial class TownView : Node2D
         float y = Mathf.Abs(direction.Y);
         return (x > Mathf.Max(0.001f, y * 0.22f) ? direction.X < 0f : left,
             y > Mathf.Max(0.001f, x * 0.20f) ? direction.Y < 0f : rear);
+    }
+
+    private static (bool Left, bool Rear) ProjectedFacing(Vector2 direction, bool initialLeft,
+        ref (bool Left, bool Rear)? facing)
+    {
+        // Hold the last sprite row and mirror around the projected axes.
+        (bool left, bool rear) = facing ?? (initialLeft, false);
+        var next = FacingAlong(direction, left, rear);
+        facing = next;
+        return next;
     }
 
     private void FaceHero(Vector2 direction)
@@ -2499,6 +2511,11 @@ public partial class TownView : Node2D
         public bool FaceLeft { get; private set; }
 
         public bool FaceRear { get; private set; }
+
+        private (bool Left, bool Rear)? _screenFacing;
+
+        public (bool Left, bool Rear) ProjectFacing(Vector2 direction) =>
+            ProjectedFacing(direction, FaceLeft, ref _screenFacing);
 
         public float Walked { get; set; }
 
