@@ -172,7 +172,7 @@ public partial class PeoplePanel
             bool CurrentDestination() => _run == run && BookOpen && _page == RoadPage && _mapRoadDestination == destination
                 && _mapRoadVisitPerson == visitPerson && (visitPerson < 0 || FamilyVisitTown(run) == destination)
                 && _mapRoadRumour == rumour && (rumour is not { } source
-                    || world.Rumours.Any(item => item.Id == source.Id && world.CanFollowRumourLead(hero, item, destination)))
+                    || world.Rumours.Any(item => item.Id == source.Id && world.CanFollowRumourLead(hero, item, destination, run.RumourNoteOf(item.Id))))
                 && _mapRoadTraining == training && (training is not { } lesson
                     || run.Content.TryGetActivity(lesson, out ActivityDef? activity) && activity is not null
                     && world.ActivityOfferedAt(hero, activity, destination));
@@ -230,7 +230,7 @@ public partial class PeoplePanel
 
             entry.AddChild(new HSeparator());
         }
-        RoadLead[] leads = world.RoadLeads(hero, _roadIntent).ToArray();
+        RoadLead[] leads = world.RoadLeads(hero, _roadIntent, run.RumourNotes).ToArray();
         var aims = new HBoxContainer();
         _rows!.AddChild(aims);
         foreach (RoadIntent intent in Enum.GetValues<RoadIntent>())
@@ -267,7 +267,7 @@ public partial class PeoplePanel
                     return;
                 }
 
-                RoadLead[] current = world.RoadLeads(currentHero, _roadIntent).ToArray();
+                RoadLead[] current = world.RoadLeads(currentHero, _roadIntent, run.RumourNotes).ToArray();
                 if (current.Length < 2)
                 {
                     Rebuild();
@@ -490,7 +490,7 @@ public partial class PeoplePanel
         }
 
         AddRouteChoices(entry, run, hero, lead.Region, lead, () =>
-            run.World.RoadLeads(hero, _roadIntent).Any(current =>
+            run.World.RoadLeads(hero, _roadIntent, run.RumourNotes).Any(current =>
                 current.Kind == lead.Kind && current.Id == lead.Id && current.Region == lead.Region));
     }
 
@@ -790,7 +790,7 @@ public partial class PeoplePanel
         if (lead is { Kind: RoadLeadKind.Rumour } source)
         {
             if (run.World.Rumours.FirstOrDefault(rumour => rumour.Id == source.Id) is { } watched && !watched.Debunked)
-                Add(Loc.F("소문 확인, {0}", SoulText.RumourAt(run, watched, here)), UiPalette.Sky, wrap: true, entry: entry);
+                Add(Loc.F("소문 확인, {0}", SoulText.RumourAt(run, watched, run.RumourAccountRegion(watched, here))), UiPalette.Sky, wrap: true, entry: entry);
             else
                 Add(Loc.T("이 소문은 더 이상 조사할 수 없다."), UiPalette.CreamLo, wrap: true, entry: entry);
         }
@@ -1300,7 +1300,7 @@ public partial class PeoplePanel
         else if (lead.Kind == RoadLeadKind.Rumour)
         {
             Rumour rumour = world.Rumours.First(r => r.Id == lead.Id);
-            title = Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, world.LocationOf(run.Hero!)));
+            title = Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, run.RumourAccountRegion(rumour, world.LocationOf(run.Hero!))));
         }
         else if (lead.Kind == RoadLeadKind.Pilgrim)
         {
@@ -1360,7 +1360,7 @@ public partial class PeoplePanel
             go = () =>
             {
                 // Only react to the same lead if it is still available after the player opened the list.
-                if (world.RoadLeads(hero, _roadIntent).Any(current => current.Kind == lead.Kind && current.Id == lead.Id
+                if (world.RoadLeads(hero, _roadIntent, _run!.RumourNotes).Any(current => current.Kind == lead.Kind && current.Id == lead.Id
                     && current.Region == lead.Region && current.NextRegion == lead.NextRegion))
                 {
                     Close();
@@ -1390,7 +1390,7 @@ public partial class PeoplePanel
         if (BookOpen && _page == RoadPage && run?.Hero is { IsAlive: true } hero
             && _adviceSnapshot is { } snapshot && answer.IsCompletedSuccessfully && answer.Result is int index)
         {
-            RoadLead[] current = run.World.RoadLeads(hero, _roadIntent).ToArray();
+            RoadLead[] current = run.World.RoadLeads(hero, _roadIntent, run.RumourNotes).ToArray();
             string[] facts = current.Select(lead => LeadText(run, lead)).ToArray();
             if (snapshot.Resolve(run, hero.Id, run.World.LocationOf(hero), _roadIntent, Loc.IsEnglish,
                 current, facts, index) is not null)

@@ -5971,3 +5971,9 @@ H 도장 수련 보기,H view the training hall
 새 보급이 없으면 쉬는 동안 군량이 떨어집니다.,Rations will run out during the rest without resupply.
 지금은 이곳에서 쉴 수 없습니다.,The army cannot rest here right now.
 피로 {0} → 도착 시 {1},Fatigue {0} → {1} on arrival
+수첩에 적은 소문,Rumours in your notebook
+{0}에서 들은 기록 보기,Read note from {0}
+수첩에서 지우기,Remove from notebook
+수첩에 적기,Write in notebook
+수첩이 가득 찼습니다. 적어 둔 소문을 하나 지우세요.,Your notebook is full. Remove a rumour to make room.
+{0}에서 들은 말,Heard in {0}

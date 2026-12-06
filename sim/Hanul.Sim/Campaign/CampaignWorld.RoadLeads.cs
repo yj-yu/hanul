@@ -100,7 +100,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Local offers, promises already made, talk heard here, and sites on the traveller's map.</summary>
-    public IReadOnlyList<RoadLead> RoadLeads(Character hero, RoadIntent intent)
+    public IReadOnlyList<RoadLead> RoadLeads(Character hero, RoadIntent intent, IReadOnlyList<SavedRumourNote>? notes = null)
     {
         ArgumentNullException.ThrowIfNull(hero);
         int here = LocationOf(hero);
@@ -166,17 +166,22 @@ public sealed partial class CampaignWorld
             Add(RoadLeadKind.Mission, mission.Id, destination, mission.DueDay, priority, active: active);
         }
 
-        foreach (Rumour rumour in RumoursHeardAt(here, 40))
+        var noted = notes is { Count: > 0 }
+            ? _rumours.Where(rumour => notes.Any(note => note.Fits(this, hero, rumour))).ToArray()
+            : Array.Empty<Rumour>();
+        var notedIds = noted.Select(rumour => rumour.Id).ToHashSet();
+        foreach (Rumour rumour in noted.Concat(RumoursHeardAt(here, 40)).DistinctBy(rumour => rumour.Id))
         {
-            if (RumourTone(rumour.Kind) >= 0 || rumour.Planter == hero.Id || RumourReportOf(hero.Id, rumour.Id).HasValue
-                || hero.Silver < RumourInquiryFee
+            bool writtenDown = notedIds.Contains(rumour.Id);
+            if ((!writtenDown && RumourTone(rumour.Kind) >= 0) || !HasTown(rumour.Region) || rumour.Planter == hero.Id
+                || RumourReportOf(hero.Id, rumour.Id).HasValue || hero.Silver < RumourInquiryFee
                 || (here == rumour.Region && RumourInquiryObstacle(hero, rumour, RumourInquiryAction.Investigate) is not (null or "busy")))
             {
                 continue;
             }
 
             int priority = intent == RoadIntent.HelpPeople ? 63 : 22;
-            Add(RoadLeadKind.Rumour, rumour.Id, rumour.Region, rumour.Day + RumourDays, priority);
+            Add(RoadLeadKind.Rumour, rumour.Id, rumour.Region, rumour.Day + RumourDays, priority + (writtenDown ? 20 : 0));
         }
 
         foreach (Character pilgrim in _people)

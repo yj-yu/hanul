@@ -97,6 +97,8 @@ public sealed partial class CampaignRun
         TrainingVisit = extras.TrainingVisit;
         BattleTechnique = extras.BattleTechnique;
         RumourVisit = extras.RumourVisit;
+        if (extras.RumourNotes is { } notes)
+            _rumourNotes.AddRange(notes);
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
         if (extras.Conversations is { } conversations)
@@ -198,7 +200,7 @@ public sealed partial class CampaignRun
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
-            FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit), World);
+            FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -1415,6 +1417,8 @@ public sealed partial class CampaignRun
         if (e.Kind is CampaignEventKind.HeirSucceeded or CampaignEventKind.HeroRetired && e.CharacterB == HeroId)
         {
             HeroId = e.CharacterA;
+            _rumourNotes.Clear();
+            RumourVisit = null;
             _bands = new BandsAi(HeroId);
             PlannedAgenda = null;
             RoadPlan = null;

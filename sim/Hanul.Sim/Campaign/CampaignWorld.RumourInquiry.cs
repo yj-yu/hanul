@@ -34,11 +34,12 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    /// <summary>A rumour can be pursued only while it is still told where the investigator stands.</summary>
-    public bool CanFollowRumour(Character hero, Rumour rumour)
+    /// <summary>A traveller can follow current talk or an account previously written down in a town.</summary>
+    public bool CanFollowRumour(Character hero, Rumour rumour, SavedRumourNote? note = null)
     {
         int here = LocationOf(hero);
-        return IsHero(hero.Id) && hero.TravelTo < 0 && here != rumour.Region && RumourKnownAt(rumour, here)
+        return IsHero(hero.Id) && hero.TravelTo < 0 && here != rumour.Region
+            && (RumourKnownAt(rumour, here) || note is { } account && account.Fits(this, hero, rumour))
             && !rumour.Debunked && Day - rumour.Day <= RumourDays && rumour.Planter != hero.Id
             && RumourReportOf(hero.Id, rumour.Id) is null && LifeStateObstacle(hero) is null or "busy"
             && ArmyById(hero.Army) is not { State: ArmyState.Marching or ArmyState.InBattle };
@@ -60,8 +61,8 @@ public sealed partial class CampaignWorld
         && RumourReportOf(hero.Id, rumour.Id) is { Region: var source, Other: < 0,
             Kind: MemoryKind.RumourUnclear or MemoryKind.RumourFabricated } && source == rumour.Region;
 
-    public bool CanFollowRumourLead(Character hero, Rumour rumour, int destination) => destination == rumour.Region
-        ? CanFollowRumour(hero, rumour)
+    public bool CanFollowRumourLead(Character hero, Rumour rumour, int destination, SavedRumourNote? note = null) => destination == rumour.Region
+        ? CanFollowRumour(hero, rumour, note)
         : destination != LocationOf(hero) && CanCheckRumourWitness(hero, rumour, destination)
             && LifeStateObstacle(hero) is null or "busy"
             && ArmyById(hero.Army) is not { State: ArmyState.Marching or ArmyState.InBattle };
