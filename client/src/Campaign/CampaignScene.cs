@@ -3919,18 +3919,28 @@ public partial class CampaignScene : Node2D
     {
         if (_town is null || _run is not { } run || !CommandApplies("hero.market"))
             return;
+        Action? resumePlan = null;
         if (technique)
         {
-            if (run.AwaitingBattle is not null || run.Hero is not { } hero || run.World.GeneralTrainingOf(hero) is null)
+            if (_heroScreen is not { Visible: true } sheet || run.AwaitingBattle is not null
+                || run.Hero is not { } hero || run.World.GeneralTrainingOf(hero) is null)
                 return;
-            _heroScreen?.Close();
+
+            bool newMonth = sheet.NewMonth;
+            run.Time.Pause();
+            sheet.Close();
+            resumePlan = () =>
+            {
+                if (_run == run && run.Hero == hero && run.AwaitingBattle is null && !CampaignOverlayOpen)
+                    OpenHeroScreen(newMonth);
+            };
         }
 
         _court?.Close();
         _realm?.Close();
         _city?.Close();
-        if (technique)
-            _town.OpenGeneralTechnique(run);
+        if (resumePlan is not null)
+            _town.OpenGeneralTechnique(run, resumePlan);
         else
             _town.Open(run);
         _encounterCard?.Recall(run);

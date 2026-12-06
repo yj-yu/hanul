@@ -87,6 +87,7 @@ public partial class TownPanel : Panel
     private LineEdit? _filter;
     private readonly List<Color> _tint = new();
     private double _noticeLeft;
+    private Action? _returnToHero;
 
     public override void _Ready()
     {
@@ -182,7 +183,7 @@ public partial class TownPanel : Panel
         PanelChrome.MakeDraggable(this, "town");
         AddChild(PanelChrome.CloseButton(PanelWidth, "T / Esc", () =>
         {
-            Close();
+            CloseFromPlayer();
             GameAudio.Play("bookClose", -8f, 100);
         }));
         _acceptMarketWork = HotkeyButtons.Make(Loc.T("공동 근무 시작"), keyCaption: "Enter");
@@ -221,6 +222,7 @@ public partial class TownPanel : Panel
 
     public void Open(CampaignRun run, int page = -1)
     {
+        _returnToHero = null;
         if (_run != run)
         {
             _run?.StopPracticeWait();
@@ -253,8 +255,18 @@ public partial class TownPanel : Panel
     /// <summary>Keeps a technique milestone beside the activity result until the player closes the town panel.</summary>
     public void ShowTechniqueProgress(string message) => _techniqueNotice = message;
 
-    public void Close()
+    public void Close() => Close(animate: true);
+
+    private void CloseFromPlayer()
     {
+        Action? returnToHero = _returnToHero;
+        Close(animate: returnToHero is null);
+        returnToHero?.Invoke();
+    }
+
+    private void Close(bool animate)
+    {
+        _returnToHero = null;
         _run?.StopPracticeWait();
         _techniqueNotice = null;
         _marketLedger?.Hide();
@@ -267,17 +279,25 @@ public partial class TownPanel : Panel
         }
 
         _tween?.Kill();
+        if (!animate)
+        {
+            HideTown();
+            return;
+        }
+
         PivotOffset = Size / 2;
         _tween = CreateTween().SetParallel();
         _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
         _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
-        _tween.Chain().TweenCallback(Callable.From(() =>
-        {
-            Visible = false;
-            Modulate = Colors.White;
-            Scale = Vector2.One;
-            _tween = null;
-        }));
+        _tween.Chain().TweenCallback(Callable.From(HideTown));
+    }
+
+    private void HideTown()
+    {
+        Visible = false;
+        Modulate = Colors.White;
+        Scale = Vector2.One;
+        _tween = null;
     }
 
     private void Turn(Page page)
@@ -344,7 +364,7 @@ public partial class TownPanel : Panel
                 Refresh();
                 return true;
             case Key.T or Key.Escape:
-                Close();
+                CloseFromPlayer();
                 GameAudio.Play("bookClose", -8f, 100);
                 return true;
             case Key.Tab:
@@ -901,10 +921,12 @@ public partial class TownPanel : Panel
                 && _teaHouseOffer.HasValue => Loc.T("Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기"),
             _ => Loc.T("솜씨는 일을 할수록 오른다  /  단이 오르면 같은 일의 가망이 커지고 새 일이 열린다  /  Tab 다음 쪽  /  T/Esc 닫기"),
         };
-        if (_footer.Text != _actionsFor)
+        string actions = _returnToHero is not null && _trainingFilter is null && _page != Page.Dealings
+            ? $"{_footer.Text}  /  {Loc.T("Esc 일과로 돌아가기")}" : _footer.Text;
+        if (actions != _actionsFor)
         {
-            _actionsFor = _footer.Text;
-            PanelChrome.FillActions(_actions!, _footer.Text, (key, shift) =>
+            _actionsFor = actions;
+            PanelChrome.FillActions(_actions!, actions, (key, shift) =>
             {
                 if (key == Key.W && !shift)
                     TogglePracticeWait();
@@ -1159,7 +1181,7 @@ public partial class TownPanel : Panel
         return TeaHouseLessonKey(key, world, hero);
     }
 
-    internal void OpenGeneralTechnique(CampaignRun run)
+    internal void OpenGeneralTechnique(CampaignRun run, Action returnToHero)
     {
         if (_filter is { } search)
         {
@@ -1167,12 +1189,11 @@ public partial class TownPanel : Panel
             search.ReleaseFocus();
         }
         Open(run, (int)Page.Skills);
+        _returnToHero = returnToHero;
         int row = _rows.IndexOf(GeneralTechniqueRow);
-        if (row >= 0 && _selected != row)
-        {
+        if (row >= 0)
             _selected = row;
-            Refresh();
-        }
+        Refresh();
     }
 
     internal bool OpenReadyPractice(CampaignRun run, CampaignRun.PracticeAppointment ready)
