@@ -8,7 +8,7 @@ internal sealed partial class TownSpatialView
     private void AddQuays(TownPlan plan, int tile, IReadOnlyList<Building> buildings, Material stone, Material timber)
     {
         Material boards = WeatheredTimber() ?? timber;
-        Material sailcloth = FieldMaterial(new Color("#a38153"));
+        Material sailcloth = AwningCloth(new Color("#a48153"), new Color("#594b39"), archedCover: true);
         Material binding = FieldMaterial(new Color("#614b32"));
         Material gunwale = FieldMaterial(new Color("#99724b"));
         var caps = new List<Transform3D>();
@@ -245,11 +245,28 @@ internal sealed partial class TownSpatialView
                 Strip(-5.2f, 5.2f);
             }
 
-            void Strip(float left, float right) => AddQuad(roof, end + Vector3.Right * left, end + Vector3.Right * right,
-                at + Vector3.Right * left, at + Vector3.Right * right, flip: false);
+            void Strip(float left, float right)
+            {
+                float u0 = (left + 5.2f) / 10.4f;
+                float u1 = (right + 5.2f) / 10.4f;
+                float v0 = (i + 1) / 8f;
+                float v1 = i / 8f;
+                Vertex(end + Vector3.Right * left, u0, v0);
+                Vertex(end + Vector3.Right * right, u1, v0);
+                Vertex(at + Vector3.Right * left, u0, v1);
+                Vertex(at + Vector3.Right * left, u0, v1);
+                Vertex(end + Vector3.Right * right, u1, v0);
+                Vertex(at + Vector3.Right * right, u1, v1);
+            }
         }
         roof.GenerateNormals();
         return roof.Commit();
+
+        void Vertex(Vector3 point, float u, float v)
+        {
+            roof.SetUV(new Vector2(u, v));
+            roof.AddVertex(point);
+        }
     }
 
     private static void AddQuad(SurfaceTool surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool flip)

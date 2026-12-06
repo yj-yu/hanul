@@ -9,17 +9,25 @@ internal sealed partial class TownSpatialView
         render_mode cull_disabled, diffuse_toon, specular_disabled;
         uniform vec4 cloth_color : source_color;
         uniform vec4 trim_color : source_color;
+        uniform bool arched_cover = false;
 
         void vertex() {
-            float hem = smoothstep(0.81, 1.0, UV.y);
-            float gust = sin(TIME * 1.27 + MODEL_MATRIX[3].x * 0.11 + UV.x * 4.6);
-            VERTEX.z += hem * gust * 0.28;
+            if (!arched_cover) {
+                float hem = smoothstep(0.81, 1.0, UV.y);
+                float gust = sin(TIME * 1.27 + MODEL_MATRIX[3].x * 0.11 + UV.x * 4.6);
+                VERTEX.z += hem * gust * 0.28;
+            }
         }
 
         void fragment() {
             vec2 at = UV;
+            vec2 thread_count = vec2(58.0, 44.0);
+            if (arched_cover) {
+                at.y = abs(at.y * 2.0 - 1.0);
+                thread_count = vec2(15.0, 11.0);
+            }
             float bands = 0.94 + 0.06 * sin(at.x * 50.265 + 0.78);
-            vec2 fibre = at * vec2(58.0, 44.0);
+            vec2 fibre = at * thread_count;
             float detail = 1.0 - smoothstep(0.25, 0.83, max(fwidth(fibre.x), fwidth(fibre.y)));
             float weave = sin(fibre.x * 6.283) * sin(fibre.y * 6.283);
             float seam = 1.0 - smoothstep(0.005, 0.021, abs(fract(at.x * 4.0) - 0.5));
@@ -35,12 +43,18 @@ internal sealed partial class TownSpatialView
 
     private Shader? _awningShader;
 
-    private ArrayMesh StallAwning(Color color, Color trim)
+    private ShaderMaterial AwningCloth(Color color, Color trim, bool archedCover = false)
     {
         _awningShader ??= new Shader { Code = AwningShader };
         var cloth = new ShaderMaterial { Shader = _awningShader };
         cloth.SetShaderParameter("cloth_color", color);
         cloth.SetShaderParameter("trim_color", trim);
+        cloth.SetShaderParameter("arched_cover", archedCover);
+        return cloth;
+    }
+
+    private ArrayMesh StallAwning(Color color, Color trim)
+    {
         var mesh = FieldSurface();
         const int columns = 12;
         for (int i = 0; i < columns; i++)
@@ -57,7 +71,7 @@ internal sealed partial class TownSpatialView
             Strip(first, last, 0.85f, 1f);
         }
         mesh.GenerateNormals();
-        return FinishFieldSurface(mesh, cloth);
+        return FinishFieldSurface(mesh, AwningCloth(color, trim));
 
         void Strip(float x0, float x1, float v0, float v1)
         {
