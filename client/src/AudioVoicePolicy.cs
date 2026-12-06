@@ -21,6 +21,9 @@ internal static class AudioVoicePolicy
     // Refused actions and invalid menu choices should be audible without drowning out other sounds.
     internal const string RefusalGroup = "interface:error";
 
+    // Successful actions should remain distinct from routine clicks without interrupting other feedback.
+    internal const string SuccessGroup = "interface:confirmation";
+
     // Named page turns and random campaign notices use the same three book clips.
     internal const string PageTurnGroup = "one:bookFlip";
 
@@ -31,6 +34,11 @@ internal static class AudioVoicePolicy
         if (name.StartsWith("click_", StringComparison.Ordinal))
         {
             return (ClickVolume(volumeDb), ClickGap(gapMs), false, ClickGroup);
+        }
+
+        if (name is "confirmation_001" or "confirmation_002")
+        {
+            return (Math.Min(-18f, volumeDb), Math.Max(240, gapMs), false, SuccessGroup);
         }
 
         if (name.StartsWith("error_", StringComparison.Ordinal))

@@ -138,7 +138,6 @@ public sealed class AudioVoicePolicyTests
 
     [Theory]
     [InlineData("knifeSlice1")]
-    [InlineData("confirmation_002")]
     [InlineData("bookOpen")]
     [InlineData("bookClose")]
     [InlineData("bookFlip4")]
@@ -243,6 +242,39 @@ public sealed class AudioVoicePolicyTests
         AudioVoicePolicy.RecordPlayed(played, "bookFlip2", random.Group, 1900);
         Assert.False(AudioVoicePolicy.CanPlay(played, "bookFlip1", named.Group, 2139, named.GapMs));
         Assert.True(AudioVoicePolicy.CanPlay(played, "bookFlip1", named.Group, 2140, named.GapMs));
+    }
+
+    [Theory]
+    [InlineData("confirmation_001", -6f, 80, -18f, 240)]
+    [InlineData("confirmation_002", -6f, 200, -18f, 240)]
+    [InlineData("confirmation_002", -24f, 300, -24f, 300)]
+    public void SuccessfulActionsStayQuietAndDoNotInterrupt(string name, float volume, int gap,
+        float expectedVolume, int expectedGap)
+    {
+        var policy = AudioVoicePolicy.ForClip(name, volume, gap, true, null);
+        Assert.Equal((expectedVolume, expectedGap, false, AudioVoicePolicy.SuccessGroup), policy);
+        Assert.Equal(-1, AudioVoicePolicy.Select(0, new[] { Voice.Busy }, policy.MayInterrupt));
+        Assert.Equal(1, AudioVoicePolicy.Select(0, new[] { Voice.Busy, Voice.Free }, policy.MayInterrupt));
+    }
+
+    [Fact]
+    public void SuccessVariantsShareCooldownButNotOtherFeedback()
+    {
+        var played = new Dictionary<string, ulong>();
+        var first = AudioVoicePolicy.ForClip("confirmation_001", -6f, 80, true, null);
+        var second = AudioVoicePolicy.ForClip("confirmation_002", -6f, 200, true, "interface:confirmation");
+        AudioVoicePolicy.RecordPlayed(played, "confirmation_001", first.Group, 1000);
+
+        Assert.False(AudioVoicePolicy.CanPlay(played, "confirmation_002", second.Group, 1239, second.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "confirmation_002", second.Group, 1240, second.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "click_003", AudioVoicePolicy.ClickGroup, 1001, 180));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "error_004", AudioVoicePolicy.RefusalGroup, 1001, 300));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "footstep00", AudioVoicePolicy.FootstepGroup, 1001, 180));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "bookFlip1", AudioVoicePolicy.PageTurnGroup, 1001, 240));
+
+        AudioVoicePolicy.RecordPlayed(played, "confirmation_002", second.Group, 1240);
+        Assert.False(AudioVoicePolicy.CanPlay(played, "confirmation_001", first.Group, 1479, first.GapMs));
+        Assert.True(AudioVoicePolicy.CanPlay(played, "confirmation_001", first.Group, 1480, first.GapMs));
     }
 
     [Fact]
