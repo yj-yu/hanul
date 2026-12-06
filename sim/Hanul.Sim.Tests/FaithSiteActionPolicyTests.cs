@@ -5,6 +5,30 @@ namespace Hanul.Sim.Tests;
 
 public sealed class FaithSiteActionPolicyTests
 {
+    [Fact]
+    public void ClosingAnEarlierGuestShrineKeepsTheSelectedRegion()
+    {
+        int[] before = [2, 8, 13, 19];
+        int[] after = [2, 8, 19];
+        Assert.Equal(3, FaithSiteActionPolicy.SiteIndex(before, 19));
+        Assert.Equal(2, FaithSiteActionPolicy.SiteIndex(after, 19));
+        Assert.Equal(-1, FaithSiteActionPolicy.SiteIndex(after, 13));
+        Assert.Equal(-1, FaithSiteActionPolicy.SiteIndex(Array.Empty<int>(), 19));
+    }
+
+    [Theory]
+    [InlineData(19, 1, 2)]
+    [InlineData(2, -1, 19)]
+    [InlineData(8, 1, 19)]
+    [InlineData(19, -1, 8)]
+    [InlineData(13, 1, 2)]
+    [InlineData(13, -1, 2)]
+    public void NavigationUsesRegionIdentityAfterTheSiteListChanges(int region, int direction, int expected)
+    {
+        Assert.Equal(expected, FaithSiteActionPolicy.StepSite(new[] { 2, 8, 19 }, region, direction));
+        Assert.Equal(-1, FaithSiteActionPolicy.StepSite(Array.Empty<int>(), region, direction));
+    }
+
     [Theory]
     [InlineData(true, false, false, "there", null, FaithSiteAction.Route)]
     [InlineData(true, true, false, "there", null, FaithSiteAction.None)]
