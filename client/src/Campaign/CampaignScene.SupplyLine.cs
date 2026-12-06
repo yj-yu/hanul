@@ -8,15 +8,19 @@ public partial class CampaignScene
 {
     private DoorCard? _supplyLineCard;
     private int _supplyLineArmy;
+    private SavedBattleReview? _supplyLineBattle;
 
-    private void OpenSupplyLine()
+    private void OpenSupplyLine() => OpenSupplyLine(null);
+
+    private void OpenSupplyLine(SavedBattleReview? battle)
     {
         if (CampaignOverlayOpen || _run is not { AwaitingBattle: null, AutoResolvingBattle: null } run || _hudLayer is null)
         {
             return;
         }
 
-        int armyId = _selectedArmy >= 0 ? _selectedArmy : run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1;
+        int armyId = battle?.Army ?? (_selectedArmy >= 0 ? _selectedArmy
+            : run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1);
         if (World.ArmyById(armyId) is not { } army || !run.CanReadArmySupplyLine(army))
             return;
 
@@ -36,6 +40,7 @@ public partial class CampaignScene
 
         _supplyLineCard.Close();
         _supplyLineArmy = armyId;
+        _supplyLineBattle = battle;
         _explorePanel?.DismissArrival();
         _supplyLineCard.Open(SupplyLineChoices);
     }
@@ -44,7 +49,7 @@ public partial class CampaignScene
     {
         CampaignRun run = _run!;
         DoorCard card = _supplyLineCard!;
-        string title = Loc.T("군량과 휴식");
+        string title = _supplyLineBattle is null ? Loc.T("군량과 휴식") : Loc.T("전투 뒤 부대 정비");
         var close = new DoorChoice(Loc.T("닫기"), null, card.Close);
         string? receiptStatus = run.ArmyCampReceipt(_supplyLineArmy) is { } receipt
             ? receipt.Rested
@@ -111,6 +116,11 @@ public partial class CampaignScene
         {
             notice ??= Loc.T("대기 중인 명령에 따라 다음 정차지가 달라질 수 있습니다.");
         }
+        else if (CanHaltForBattleRecovery(run, army))
+        {
+            choices.Add(new DoorChoice(Loc.F("{0}에서 쉬기 위해 정지", campName), null,
+                () => HaltAtSupplyCamp(run, army.Id, camp), KeepOpen: true));
+        }
         else if (source is { RationsAvailable.Sign: > 0 })
         {
             choices.Add(new DoorChoice(Loc.F("{0}에서 보급을 위해 정지", campName), null,
@@ -146,6 +156,8 @@ public partial class CampaignScene
         choices.Add(close);
         string fatigue = Loc.F("피로 {0}", army.Fatigue.FloorToInt());
         string body = $"{position}, {fatigue}\n{sourceStatus}";
+        if (_supplyLineBattle is { } battle)
+            body = $"{BattleReviewSummary(run, battle)}\n{body}";
         return (title, notice is null ? body : $"{body}\n{notice}", choices);
     }
 
@@ -175,12 +187,17 @@ public partial class CampaignScene
         }
     }
 
+    private bool CanHaltForBattleRecovery(CampaignRun run, Army army) =>
+        _supplyLineBattle?.Army == army.Id && army.State == ArmyState.Marching && army.Fatigue.Sign > 0
+        && (army.Node >= 0 || run.PendingArmyManeuver(army.Id) is null);
+
     private void HaltAtSupplyCamp(CampaignRun run, int armyId, int camp)
     {
         if (_run == run && run.AwaitingBattle is null && run.AutoResolvingBattle is null
             && World.ArmyById(armyId) is { } army && run.CanReadArmySupplyLine(army)
             && (army.Node >= 0 || run.PendingArmyManeuver(army.Id) is null)
-            && CampaignRun.ArmySupplyCamp(army) == camp && World.SupplyAtArmyCamp(army, camp) is { RationsAvailable.Sign: > 0 })
+            && CampaignRun.ArmySupplyCamp(army) == camp
+            && (CanHaltForBattleRecovery(run, army) || World.SupplyAtArmyCamp(army, camp) is { RationsAvailable.Sign: > 0 }))
         {
             run.HaltForSupplyCamp(army, camp);
             _supplyLineCard!.Close();
