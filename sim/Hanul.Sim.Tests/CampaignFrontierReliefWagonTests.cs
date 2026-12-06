@@ -187,6 +187,90 @@ public sealed class CampaignFrontierReliefWagonTests
         Assert.Equal(new FrontierReliefCargo(route.A, rice), returned.ReliefCargo);
     }
 
+    [Theory]
+    [InlineData(8, false, false, true)]
+    [InlineData(8, false, true, true)]
+    [InlineData(8, false, false, false)]
+    [InlineData(8, true, false, true)]
+    [InlineData(7, false, false, true)]
+    public void ReliefRecognitionFollowsTheActualDeliveryAndSurvivesASave(
+        int units, bool turnedBack, bool sponsorEscorts, bool hasEscort)
+    {
+        var (setup, world, route, sponsor, _) = Border();
+        Character escort = sponsorEscorts ? sponsor : world.People.First(person =>
+            person.Post == CharacterPost.Drifter && person.Id != sponsor.Id && world.MayTravel(person));
+        int sponsorId = sponsor.Id;
+        int escortId = escort.Id;
+        int destination = route.B;
+        Character witness = world.People.First(person => person.Id != sponsorId && person.Id != escortId
+            && world.MayTravel(person) && !world.IsAsleep(person) && world.SoulOf(person.Id) is not null);
+        witness.Region = destination;
+        witness.TravelTo = -1;
+        Send(world, sponsor, Assert.IsType<FrontierReliefWagonQuote>(world.QuoteFrontierReliefWagon(sponsor, destination, units)));
+        Passer wagon = Assert.Single(world.Passers, passer => world.PasserKindOf(passer).Role == "relief");
+        Assert.Equal(sponsorId, wagon.ReliefSponsor);
+        Assert.Equal(0, world.GratitudeOf(sponsorId, destination));
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.SponsoredReliefRecognized);
+        if (hasEscort)
+        {
+            // The shipping tests separately exercise joining, travelling, and arriving with the wagon.
+            wagon.Escort = escortId;
+            escort.TravelTo = -1;
+            escort.Region = destination;
+        }
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Passer shipment = restored.PasserById(wagon.Id)!;
+        Assert.Equal(sponsorId, shipment.ReliefSponsor);
+        if (turnedBack)
+        {
+            restored.CityAt(destination)!.Peril = 2;
+        }
+
+        shipment.Arrive = restored.Tick;
+        Arrive(restored);
+        bool recovered = units >= 8 && !turnedBack;
+        Assert.Equal(recovered, restored.MarketFoodAt(destination).HasRoomToFeedReturnees);
+        Assert.Equal(turnedBack ? 0 : sponsorEscorts ? 6 : recovered ? 3 : 0, restored.GratitudeOf(sponsorId, destination));
+        if (hasEscort && !sponsorEscorts)
+        {
+            Assert.Equal(turnedBack ? 0 : 6, restored.GratitudeOf(escortId, destination));
+        }
+
+        CampaignEvent[] receipts = restored.Events.Where(item => item.Kind == CampaignEventKind.SponsoredReliefRecognized).ToArray();
+        if (!recovered)
+        {
+            Assert.Empty(receipts);
+            Assert.DoesNotContain(restored.People, person => restored.RecentMarketReliefWitness(person.Id, destination).HasValue);
+            return;
+        }
+
+        CampaignEvent receipt = Assert.Single(receipts);
+        Assert.Equal(sponsorId, receipt.CharacterA);
+        Assert.Equal(sponsorEscorts ? 0 : 3, receipt.Amount);
+        Assert.Equal(MemoryKind.WitnessedSponsoredRelief,
+            restored.RecentMarketReliefWitness(receipt.CharacterB, destination, sponsorId)?.Kind);
+        if (hasEscort && !sponsorEscorts)
+        {
+            Assert.Equal(MemoryKind.WitnessedEscortedRelief,
+                restored.RecentMarketReliefWitness(receipt.CharacterB, destination, escortId)?.Kind);
+        }
+
+        saved = new SimWriter();
+        restored.Save(saved);
+        world = CampaignWorld.Create(setup);
+        world.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(restored), Hash(world));
+        Assert.Equal(MemoryKind.WitnessedSponsoredRelief,
+            world.RecentMarketReliefWitness(receipt.CharacterB, destination, sponsorId)?.Kind);
+        Assert.Equal(restored.RecentMarketReliefWitness(receipt.CharacterB, destination, escortId),
+            world.RecentMarketReliefWitness(receipt.CharacterB, destination, escortId));
+    }
+
     [Fact]
     public void APartialReliefShipmentChargesAndMovesOnlyTheChosenLoads()
     {

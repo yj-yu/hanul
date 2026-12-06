@@ -5838,3 +5838,11 @@ X 수련 계획 취소,X cancel training plan
 "수레와 함께 도착 예정, {0}","Expected arrival with the wagon, {0}"
 {0} {1}행 구호 수레와 헤어졌다. 수레는 호위 없이 길을 간다.,{0} You parted with the relief wagon bound for {1}. It continued without your escort.
 {0}행 구호 수레가 호위 없이 길을 간다.,The relief wagon to {0} is continuing without your escort.
+{0} 보낸 식량이 {1}에 닿아 장터에 다시 먹을 것이 돌았다,{0} Your food reached {1} and the market could feed the town again
+{0} 보낸 식량이 {1}에 닿아 장터에 다시 먹을 것이 돌았다. 마을 은혜 +{2},{0} Your food reached {1} and the market could feed the town again. Local gratitude +{2}
+{0}에 {1} 보낸 식량 수레가 도착해 장터 식량 재고가 {2}%에 이르렀다.,"When the wagon sent by {1} reached {0}, the market had {2}% of the food it needed."
+{0}의 장터를 살린 구호 수레를 {1} 성문까지 지켰다.,{1} guarded the relief wagon that saved the market in {0} all the way to the gate.
+그 험한 길을 누가 지켜 준 덕에 식량 수레가 여기까지 왔어요. 성문에서들 한참 기다렸지요.,Someone guarded the food wagon all the way here. We'd been waiting at the gate for hours.
+그날 수레 옆에서 성문을 들어오시던 모습이 아직 선해요. 덕분에 그날 저녁은 다들 밥을 지었지요.,"I still remember you coming through the gate beside the wagon. Thanks to you, everyone had something to cook that night."
+누군가 먼 고을에서 식량 수레를 보내 줬어요. 그날부터 장터에 다시 사람이 모였지요.,Someone sent us a wagon of food from a distant town. The market began filling up again that day.
+보내 주신 수레가 들어오고 나서야 장터에 곡식 사러 나온 사람이 다시 보였어요. 잊지 않고 있습니다.,People only started coming back to buy grain after your wagon arrived. We still remember.

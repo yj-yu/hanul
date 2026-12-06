@@ -540,6 +540,11 @@ public partial class ActionMenu : Control
                         return $"“{greeting.Local()}”";
                     }
 
+                    if (run.World.RecentMarketReliefWitness(other.Id, town, actor.Id) is { } relief)
+                    {
+                        return $"“{SoulText.MarketReliefGreeting(relief, actor.Id)}”";
+                    }
+
                     if (run.World.RemembersRoadGreeting(other.Id, actor.Id))
                     {
                         return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());

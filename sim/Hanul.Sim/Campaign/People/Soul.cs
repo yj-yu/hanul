@@ -149,6 +149,10 @@ public enum MemoryKind : byte
 
     /// <summary>A feud was brought up when Other was considered for a match.</summary>
     HouseMatchRemembered,
+
+    /// <summary>The shipment paid for or escorted by Other made this market able to feed returnees.</summary>
+    WitnessedSponsoredRelief,
+    WitnessedEscortedRelief,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
