@@ -320,6 +320,7 @@ internal sealed partial class TownSpatialView : Node2D
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
+        _townCrests = null;
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);

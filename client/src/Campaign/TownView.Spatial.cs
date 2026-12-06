@@ -201,6 +201,23 @@ public partial class TownView
         view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
+        if (_gateFlags.Count > 0)
+        {
+            var buildings = new List<TownSpatialView.Building>();
+            var gates = new List<Vector2>();
+            foreach (GateFlag flag in _gateFlags)
+            {
+                if (_spatialBuildings.TryGetValue(flag.Lot, out TownSpatialView.Building building))
+                {
+                    buildings.Add(building);
+                }
+                else if (flag.Gate is { } gate)
+                {
+                    gates.Add(gate);
+                }
+            }
+            view.PresentTownCrests(TownHeraldry(), buildings, gates, style?.Wall == "wagon");
+        }
         // Live work-yard and relief props have spatial meshes. The sprite-only set changes with the town layout.
         _townBillboards.Clear();
         foreach (Placed placed in _placed)
@@ -352,29 +369,6 @@ public partial class TownView
         }
 
         Rect2 visible = _spatial!.VisibleGround(36f);
-        foreach (GateFlag flag in _gateFlags)
-        {
-            if (_spatialBuildings.TryGetValue(flag.Lot, out TownSpatialView.Building building))
-            {
-                Vector2 ridge = building.Bounds.GetCenter();
-                if (visible.HasPoint(ridge))
-                {
-                    Vector2 foot = (_spatial!.ProjectHeight(ridge, building.RoofHeight) - canvas.Position) / _zoom;
-                    DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
-                }
-            }
-            else if (flag.Roof is { } roof && visible.HasPoint(roof))
-            {
-                Vector2 foot = (_spatial!.ProjectRoof(roof) - canvas.Position) / _zoom;
-                DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
-            }
-            else if (flag.Roof is null && visible.HasPoint(flag.Foot))
-            {
-                Vector2 foot = VisualPoint(new Vector2(flag.Foot.X, flag.FeetY), new Vector2(0f, flag.Foot.Y - flag.FeetY));
-                DrawGateFlag(canvas, foot.Round(), flag.ToLeft);
-            }
-        }
-
         foreach (Npc npc in _npcs)
         {
             if (npc.Role == NpcRole.Watch && !npc.Indoors && visible.HasPoint(npc.Position))
