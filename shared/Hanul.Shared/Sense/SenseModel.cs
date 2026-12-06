@@ -113,8 +113,10 @@ public sealed class SenseModel : ISentenceEncoder
         }
 
         var builder = new StringBuilder(folded.Length);
-        foreach (char c in folded)
+        foreach (char value in folded)
         {
+            // In invariant globalization, compatibility normalization may leave full-width ASCII unchanged.
+            char c = value is >= '\uFF01' and <= '\uFF5E' ? (char)(value - 0xFEE0) : value;
             builder.Append(char.IsLetterOrDigit(c) || c is '\'' or '-' ? char.ToLowerInvariant(c) : ' ');
         }
 

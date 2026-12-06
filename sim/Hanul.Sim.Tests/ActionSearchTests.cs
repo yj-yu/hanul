@@ -75,7 +75,15 @@ public sealed class ActionSearchTests
     [InlineData("🎮✨")]
     [InlineData("--''")]
     [InlineData("！？")]
-    public void SymbolOnlyInputCannotSuggestActionsOrIntents(string query)
+    [InlineData("I want to")]
+    [InlineData("PLEASE!")]
+    [InlineData("Can I please ...")]
+    [InlineData("하고 싶어요")]
+    [InlineData("그냥 좀")]
+    [InlineData("제가 좀 --")]
+    [InlineData("하고 싶어요?!")]
+    [InlineData("Ｉ　ｗａｎｔ　ｔｏ")]
+    public void InputWithoutMeaningfulWordsCannotSuggestActionsOrIntents(string query)
     {
         ContentDatabase content = ContentDatabase.LoadDirectory(RepoPaths.ContentRoot);
         CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(content, 3,
@@ -84,7 +92,7 @@ public sealed class ActionSearchTests
         ActionEntry drink = catalog.Find("core:activity/drink")!;
         var options = new[] { new ActionOption { Entry = drink, Score = 100 } };
 
-        // Mimic a transformer returning a strong vector even for empty or symbolic input.
+        // Mimic a transformer returning a strong vector even for empty, symbolic or filler-only input.
         var encoder = new CountingEncoder();
         var search = new ActionSearch(catalog, encoder);
         int calls = encoder.Calls;
@@ -101,6 +109,8 @@ public sealed class ActionSearchTests
         // Punctuation alongside a genuine Korean or English label still works.
         Assert.Same(drink, Assert.Single(search.Search(drink.Names.Ko + "!", options)).Option.Entry);
         Assert.Same(drink, Assert.Single(search.Search(drink.Names.En + "?", options)).Option.Entry);
+        Assert.Same(drink, Assert.Single(search.Search("I want to " + drink.Names.En, options)).Option.Entry);
+        Assert.Same(drink, Assert.Single(search.Search(drink.Names.Ko + " 하고 싶어요", options)).Option.Entry);
     }
 
     [Theory]
