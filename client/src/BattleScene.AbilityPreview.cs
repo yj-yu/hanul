@@ -32,13 +32,13 @@ public partial class BattleScene
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge;
     }
 
-    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged }
+    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment }
 
     private readonly record struct AbilityTargetMark(AbilityMarkKind Kind, int Subject,
         Vector2 Previous, Vector2 Current, string Count = "", bool Mastered = false);
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
-        int StruckSquads, int Generals, int Supported, int Unchanged = 0);
+        int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0);
 
     private General? PreviewCaster() =>
         !_resultShown && _battleControls is not { Visible: true } && _overview is not { Visible: true }
@@ -137,7 +137,7 @@ public partial class BattleScene
         _abilityTargetsFor = key;
         _abilityTargets.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
-        int unchanged = 0;
+        int unchanged = 0, treated = 0, health = 0;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
         foreach (Squad squad in World.Squads)
@@ -177,7 +177,18 @@ public partial class BattleScene
             if (primary || bonus)
             {
                 AbilityMarkKind kind = !primary ? AbilityMarkKind.Mastery : enemy ? AbilityMarkKind.Enemy : AbilityMarkKind.Ally;
-                MarkSquad(squad, kind, squad.Anchor, mastered: primary && bonus);
+                if (primary && skill.Kind == GeneralSkillKind.FieldAid)
+                {
+                    var recovery = World.PreviewFieldAid(ability.Caster, skill, squad);
+                    treated += recovery.Soldiers;
+                    health += recovery.Health;
+                    MarkSquad(squad, AbilityMarkKind.Treatment, squad.Anchor, primary && bonus,
+                        "+" + recovery.Soldiers.ToString(CultureInfo.InvariantCulture));
+                }
+                else
+                {
+                    MarkSquad(squad, kind, squad.Anchor, mastered: primary && bonus);
+                }
             }
 
             else if (eligible)
@@ -225,12 +236,12 @@ public partial class BattleScene
             }
         }
 
-        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported, unchanged);
+        _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported, unchanged, treated, health);
 
-        void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false)
+        void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
             Vector2 position = ToPixels(fallback);
-            _abilityTargets.Add(new AbilityTargetMark(kind, squad.Id, position, position, Mastered: mastered));
+            _abilityTargets.Add(new AbilityTargetMark(kind, squad.Id, position, position, count, mastered));
         }
     }
 
@@ -320,7 +331,8 @@ public partial class BattleScene
             string count = kind == AbilityMarkKind.Strike ? target.Soldiers.ToString(CultureInfo.InvariantCulture) : string.Empty;
             _abilityImpactMarks.Add(new AbilityTargetMark(kind, target.Subject, position, position, count, mastered && kind == AbilityMarkKind.Ally));
         }
-        _preparedImpactCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported);
+        _preparedImpactCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
+            Treated: impact.SoldiersTreated, HealthRestored: impact.RestoredHealth);
     }
 
     private void PresentAbilityPreview(double elapsed)
@@ -370,6 +382,11 @@ public partial class BattleScene
 
         string name = ability.Skill is { } skill ? Loc.Of(skill.Names) : Loc.T("집결");
         string targets = AbilityTargetsText(count, selfRecovery);
+        if (ability.Skill?.Kind == GeneralSkillKind.FieldAid && count.Treated == 0)
+        {
+            string noWounds = Loc.T("범위 안에 치료할 부상병 없음");
+            targets = targets.Length > 0 && (count.Supported > 0 || selfRecovery) ? $"{noWounds}, {targets}" : noWounds;
+        }
         _topHud.PresentAbilityPreview(status.Length > 0 ? $"{name}  |  {status}" : name,
             targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina);
     }
@@ -403,7 +420,10 @@ public partial class BattleScene
     private static string AbilityTargetsText(AbilityTargetCounts count, bool selfRecovery, bool resolved = false)
     {
         var targets = new List<string>(8);
-        if (count.Allies > 0)
+        if (count.Treated > 0)
+            targets.Add(resolved ? Loc.F("부상병 {0}명 치료, 체력 {1} 회복", count.Treated, count.HealthRestored)
+                : Loc.F("치료 예상, 부상병 {0}명, 체력 {1} 회복", count.Treated, count.HealthRestored));
+        else if (count.Allies > 0)
             targets.Add(resolved ? Loc.F("지원받은 아군 {0}개 부대", count.Allies) : Loc.F("아군 {0}개 부대", count.Allies));
         if (count.Recovering > 0)
             targets.Add(resolved ? Loc.F("재집결한 부대 {0}개", count.Recovering) : Loc.F("재집결 {0}개 부대", count.Recovering));
@@ -468,7 +488,7 @@ public partial class BattleScene
 
             if (view.HasPoint(anchor))
             {
-                float width = mark.Kind == AbilityMarkKind.Strike ? Math.Max(16, mark.Count.Length * 6 + 7) : 14f;
+                float width = mark.Kind is AbilityMarkKind.Strike or AbilityMarkKind.Treatment ? Math.Max(16, mark.Count.Length * 6 + 7) : 14f;
                 offset = PlaceAbilityMark(anchor, offset, width);
                 DrawSetTransform(anchor, _viewYawRadians, Vector2.One / _zoom);
                 DrawAbilityMark(mark, offset, width, opacity);
@@ -547,6 +567,7 @@ public partial class BattleScene
                 Stroke(-4, 0, 4, 0);
                 break;
             case AbilityMarkKind.Strike:
+            case AbilityMarkKind.Treatment:
                 DrawString(PixelFont.Small, plate.Position + new Vector2(0, 9f), mark.Count,
                     HorizontalAlignment.Center, width, 9, new Color(UiPalette.Cream, opacity));
                 break;

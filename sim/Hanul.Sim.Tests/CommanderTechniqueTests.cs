@@ -29,12 +29,17 @@ public sealed class CommanderTechniqueTests
         int full = sim.World.UnitTypeOf(near).Stats.Hp;
         GeneralSkill skill = general.Stats.Skills[0];
         Assert.Equal((false, false, true), sim.World.PreviewFormationSkill(general, skill, near));
+        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, near));
         sim.World.SetHpForTests(near.FirstSoldier, full - skill.Power - 2);
         sim.World.SetHpForTests(near.FirstSoldier + 1, full - 1);
         sim.World.SetHpForTests(far.FirstSoldier, full - skill.Power);
         int enemyHp = sim.World.UnitTypeOf(enemy).Stats.Hp - skill.Power;
         sim.World.SetHpForTests(enemy.FirstSoldier, enemyHp);
         Assert.Equal((true, false, true), sim.World.PreviewFormationSkill(general, skill, near));
+        Assert.Equal((skill.Power + 1, 2), sim.World.PreviewFieldAid(general, skill, near));
+        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, far));
+        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, enemy));
+        Assert.Equal(full - skill.Power - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
         Cast(sim);
         Assert.Equal(full - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
         Assert.Equal(full, sim.World.Soldiers[near.FirstSoldier + 1].Hp);
