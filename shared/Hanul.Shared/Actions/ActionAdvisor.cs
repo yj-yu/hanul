@@ -227,13 +227,20 @@ public sealed class ActionAdvisor
     public List<ActionOption> Recommended(ActionContext context, int count = 3)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return count <= 0 ? new List<ActionOption>() : Recommended(context, Options(context), count);
+    }
+
+    /// <summary>Rank a current, already-filtered subset of Options in its original order.</summary>
+    public List<ActionOption> Recommended(ActionContext context, IReadOnlyList<ActionOption> options, int count = 3)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(options);
         var picked = new List<ActionOption>();
         if (count <= 0)
         {
             return picked;
         }
 
-        List<ActionOption> options = Options(context);
         var reasons = new HashSet<int>();
         bool hungry = Stat(context, "hunger") is >= CampaignWorld.HungryHunger;
         bool weary = Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue;

@@ -655,9 +655,9 @@ public partial class ActionMenu : Control
         }
         else
         {
-            // A positive contextual score is not itself a recommendation. Do not refill
-            // spare slots with actions the advisor deliberately left out.
-            picks = ActionRecommendationView.Visible(_run.Advisor.Recommended(_context, 4), _options, 4);
+            // Rank only currently offered actions, without filling spare slots with
+            // actions the advisor would not recommend.
+            picks = _run.Advisor.Recommended(_context, _options, 4);
         }
         _picks = _context.Person is null ? picks.ToHashSet() : new();
         string heading = _personContact == CampaignRun.PersonContact.Away && _context.Person is not null
@@ -674,7 +674,7 @@ public partial class ActionMenu : Control
     {
         _orderRequest++;
         _category = category;
-        _picks = new HashSet<ActionOption>(_run!.Advisor.Recommended(_context!, 4));
+        _picks = _context!.Person is null ? _run!.Advisor.Recommended(_context, _options, 4).ToHashSet() : new();
         Fill(ActionText.Category(category), _options.Where(o => o.Entry.Category == category).ToList(),
             selectFirst, requestedPage: requestedPage);
     }
@@ -1179,7 +1179,7 @@ public partial class ActionMenu : Control
             Dictionary<ActionEntry, ActionOption> current = _options.ToDictionary(o => o.Entry);
             _pageOptions = _pageOptions.Where(o => current.ContainsKey(o.Entry)).Select(o => current[o.Entry]).ToList();
         }
-        _picks = new HashSet<ActionOption>(_run!.Advisor.Recommended(_context!, 4));
+        _picks = _context!.Person is null ? _run!.Advisor.Recommended(_context, _options, 4).ToHashSet() : new();
         RenderPage(page, selectFirst: false);
     }
 
