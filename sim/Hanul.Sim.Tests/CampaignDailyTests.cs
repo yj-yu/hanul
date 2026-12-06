@@ -430,6 +430,137 @@ public sealed class CampaignDailyTests
     }
 
     [Theory]
+    [InlineData(19UL)]
+    [InlineData(71UL)]
+    public void TravellersCanKeepRidingOrRestoreTheCampAfterReload(ulong seed)
+    {
+        var (setup, simulation, hero) = BeforeARoadCamp(seed);
+        CampaignWorld world = simulation.World;
+        int sequence = 10;
+        RoadCampChoices original = Assert.IsType<RoadCampChoices>(world.QuoteRoadCampChoices(hero));
+        RoadCampForecast forecast = Assert.IsType<RoadCampForecast>(original.RegularCamp);
+        Assert.NotNull(original.FatigueIfPressingOn);
+        int destination = hero.TravelTo;
+        int direct = hero.ArriveTick;
+        Assert.Equal(direct - world.Tick + forecast.RestTicks, world.ForecastPinnedRoad(hero, [destination], 0, world.Tick)!.Value.Ticks);
+
+        Submit(simulation, hero, ref sequence, (tick, player, order) => new ChooseRoadCampCommand
+        {
+            Tick = tick, PlayerId = player, Sequence = order, Way = original.Way,
+            Departure = original.Departure - 1, Choice = RoadCampChoice.RidePastBedtime, Bedtime = forecast.Bedtime,
+        });
+        Assert.False(world.RoadCampDeferred(hero));
+        Submit(simulation, hero, ref sequence, (tick, player, order) => new ChooseRoadCampCommand
+        {
+            Tick = tick, PlayerId = player, Sequence = order, Way = original.Way,
+            Departure = original.Departure, Choice = RoadCampChoice.RidePastBedtime, Bedtime = forecast.Bedtime,
+        });
+        Assert.True(world.RoadCampDeferred(hero));
+        Assert.Equal(direct - world.Tick, world.ForecastPinnedRoad(hero, [destination], 0, world.Tick)!.Value.Ticks);
+
+        var snapshot = new SimWriter();
+        world.Save(snapshot);
+        var second = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        second.World.Load(new SimReader(snapshot.WrittenMemory));
+        Character restored = second.World.CharacterById(hero.Id)!;
+        Assert.Equal(Hash(world), Hash(second.World));
+        Assert.Equal(forecast.Bedtime, second.World.QuoteRoadCampChoices(restored)!.Value.DeferredBedtime);
+        Submit(second, restored, ref sequence, (tick, player, order) => new ChooseRoadCampCommand
+        {
+            Tick = tick, PlayerId = player, Sequence = order, Way = original.Way,
+            Departure = original.Departure, Choice = RoadCampChoice.RestoreBedtime, Bedtime = forecast.Bedtime,
+        });
+        Assert.Equal(forecast, second.World.ForecastRoadCamp(restored));
+
+        while (world.Tick < forecast.Bedtime)
+            simulation.Step();
+        while (second.World.Tick < forecast.Bedtime)
+            second.Step();
+        Assert.Null(world.RoadRestUntil(hero));
+        Assert.Equal(forecast.Wake, second.World.RoadRestUntil(restored));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RodePastBedtime && e.CharacterA == hero.Id
+            && e.Amount == CampaignWorld.RoadPressOnStress);
+        Assert.DoesNotContain(second.World.Events, e => e.Kind == CampaignEventKind.RodePastBedtime && e.CharacterA == hero.Id);
+        while (world.Tick <= direct)
+            simulation.Step();
+        Assert.Equal(destination, hero.Region);
+        Assert.False(world.RoadCampDeferred(hero));
+        Assert.Equal(0, world.RecentRoadLegs(hero.Id).First().HaltedTicks);
+    }
+
+    [Theory]
+    [InlineData(21UL, true)]
+    [InlineData(73UL, false)]
+    public void AShortCampKeepsTheTravelProgressWhileFatigueFalls(ulong seed, bool packed)
+    {
+        var (setup, simulation, hero) = BeforeARoadCamp(seed);
+        CampaignWorld world = simulation.World;
+        DailyRecord needs = world.DailyOf(hero.Id)!;
+        needs.Rations = packed ? 2 : 0;
+        needs.Hunger = 0;
+        needs.Fatigue = 64;
+        RoadCampChoices choices = Assert.IsType<RoadCampChoices>(world.QuoteRoadCampChoices(hero));
+        ShortRoadCamp plan = Assert.IsType<ShortRoadCamp>(choices.ShortCamp);
+        Assert.Equal(!packed, plan.Rough);
+        Assert.Equal(needs.Fatigue - 4 * (packed ? CampaignWorld.RestPerHour : CampaignWorld.RoughRestPerHour), plan.FatigueAfter);
+        int progress = world.RecordedRoadProgress(hero)!.Value;
+        int sequence = 10;
+        Submit(simulation, hero, ref sequence, (tick, player, order) => new ChooseRoadCampCommand
+        {
+            Tick = tick, PlayerId = player, Sequence = order, Way = choices.Way,
+            Departure = choices.Departure, Choice = RoadCampChoice.RestNow,
+        });
+        Assert.Equal(plan.Wake, world.RoadRestUntil(hero));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ShortRoadCamp && e.CharacterA == hero.Id);
+        Assert.Null(world.QuoteRoadCampChoices(hero));
+
+        var snapshot = new SimWriter();
+        world.Save(snapshot);
+        var replay = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        replay.World.Load(new SimReader(snapshot.WrittenMemory));
+        Character restored = replay.World.CharacterById(hero.Id)!;
+        while (world.Tick < plan.Wake)
+        {
+            simulation.Step();
+            replay.Step();
+            if (world.Tick < plan.Wake)
+                Assert.Equal(progress, world.RecordedRoadProgress(hero));
+        }
+        Assert.Equal(plan.FatigueAfter, needs.Fatigue);
+        Assert.Null(world.RoadRestUntil(hero));
+        Assert.Equal(plan.Arrive, hero.ArriveTick + (world.ForecastRoadCamp(hero)?.RestTicks ?? 0));
+        Assert.Equal(Hash(world), Hash(replay.World));
+        Assert.Equal(restored.ArriveTick, hero.ArriveTick);
+    }
+
+    private static (CampaignSetup Setup, Simulation<CampaignWorld> Simulation, Character Hero) BeforeARoadCamp(ulong seed)
+    {
+        CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, CampaignSetup.DefaultScenario, seed).WithHero(Setup());
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        while (world.Tick < (CampaignWorld.BedHour - 4) * CampaignWorld.TicksPerHour + 2)
+            simulation.Step();
+
+        var leg = (from origin in world.LandRegions
+                   from destination in world.LinksOf(origin)
+                   let way = world.WayBetween(origin, destination)
+                   where way >= 0 && !world.IsSea(destination) && !world.WildOf(world.Ways[way]).Tidal
+                       && world.EstimateRoadLegTicks(hero, origin, destination, world.Tick) is int ticks
+                       && ticks >= 10 * CampaignWorld.TicksPerHour && ticks <= 18 * CampaignWorld.TicksPerHour
+                   select (Origin: origin, Destination: destination, Way: way)).First();
+        hero.Region = leg.Origin;
+        world.Ways[leg.Way].Camp = 0;
+        world.DailyOf(hero.Id)!.Fatigue = 41;
+        Submit(simulation, hero, ref sequence, (tick, player, order) =>
+            new TravelCommand { Tick = tick, PlayerId = player, Sequence = order, Region = leg.Destination });
+        Assert.Equal(leg.Destination, hero.TravelTo);
+        return (setup, simulation, hero);
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]

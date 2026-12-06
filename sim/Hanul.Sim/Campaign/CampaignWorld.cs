@@ -1526,6 +1526,9 @@ public sealed partial class CampaignWorld : SimWorld
             case HaltOnWayCommand halt:
                 HaltOnWay(halt);
                 break;
+            case ChooseRoadCampCommand camp:
+                ChooseRoadCamp(camp);
+                break;
             case HuntWildCommand hunt:
                 HuntWild(hunt);
                 break;

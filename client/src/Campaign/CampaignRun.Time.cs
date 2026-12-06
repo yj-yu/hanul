@@ -1,5 +1,6 @@
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -22,6 +23,20 @@ public sealed partial class CampaignRun
         && World.Tick == rest.Wake && StillOnWakeLeg(rest) && World.RoadRestUntil(Hero!) is null;
     internal bool CanContinueAfterRoadWake => ReadyAfterRoadWake && !World.IsBusy(Hero!)
         && World.WayfarerOf(HeroId) is not { Held: true } && AwaitingBattle is null;
+
+    internal void ChooseRoadCamp(RoadCampChoices quote, RoadCampChoice choice, int bedtime = -1)
+    {
+        if (!HeroMode)
+            return;
+
+        _simulation.Submit(new ChooseRoadCampCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Way = quote.Way, Departure = quote.Departure,
+            Choice = choice, Bedtime = bedtime,
+        });
+        if (!Time.Running)
+            StepOnce(wait: false);
+    }
 
     internal void WaitForRoadWake()
     {

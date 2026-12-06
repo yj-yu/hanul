@@ -1730,7 +1730,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "기획과 감독, Youngjae","Design and direction, Youngjae"
 긴장,tense
 길,Road
-기상까지 대기,Wait until morning
+기상까지 대기,Wait until rested
 길 걷어내기 (우클릭),Take up the lane (right click)
 "길 닦기, 한 칸 은 {0}","Lay a lane, {0} silver a tile"
 길 닦기: 빈 땅을 좌클릭하면 골목을 낸다. 문은 길에 닿아야 한다.,Lanes: left click open ground to lay a lane. Every door must open on a street.
@@ -5791,3 +5791,19 @@ X 수련 계획 취소,X cancel training plan
 예비대 도착이 늦음,Reserves arrive too late
 새 방어 위치로,Shift to new position
 "재배치 시 약 {0}초","~{0}s if redirected"
+야영 계획,Camping plan
+지금은 야영 계획을 바꿀 수 없다.,You cannot change the camping plan right now.
+{0} 야영 예정,Camp scheduled for {0}
+이번 밤에는 야영을 미루기로 했다.,You plan to ride through tonight.
+현재 예정된 야영 없음,No camp is currently planned
+"{0}\n예상 도착 {1}, 현재 피로 {2}","{0}\nExpected arrival {1}, current fatigue {2}"
+"{0} 기상, 피로 {1}. 다시 출발하면 약 {2} 도착.","Wake at {0} with {1} fatigue. If you set off then, expect to arrive at {2}."
+"길양식이 없으면 피로가 더디게 풀리고, 혼자 잘 때는 도둑을 조심해야 한다.",Without rations you recover slowly. Camping alone risks theft.
+지금 짧게 야영한다,Stop for a short camp
+"약 {0} 도착, 피로 {1} 예상. 잠을 미루면 시름 +{2}.","Expected arrival {0}, with {1} fatigue. Riding past bedtime adds {2} stress."
+야영을 미루고 계속 간다,Ride on past bedtime
+원래 야영 계획으로 돌아간다,Restore the planned camp
+계획을 그대로 둔다,Keep the current plan
+"야영 미룸, 이동 {0}시간 남음","Camp deferred, {0}h left to travel"
+{0} {1} 길가에 불을 피우고 잠깐 쉬었다,{0} {1} lit a fire beside the road and rested a while.
+{0} {1} 야영을 미루고 밤길을 이어 갔다,{0} {1} kept riding into the night instead of making camp.

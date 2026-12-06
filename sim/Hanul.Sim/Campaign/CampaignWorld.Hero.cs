@@ -284,7 +284,8 @@ public sealed partial class CampaignWorld
             else if (hourNext == BedHour && hero.TravelTo >= 0 && NeedsRoadCamp(record.Fatigue, Tick, hero.ArriveTick))
             {
                 // A night still on the road: make camp rather than ride until they drop.
-                MakeCamp(hero, record);
+                if (!RideThroughBedtime(hero))
+                    MakeCamp(hero, record);
             }
         }
     }
@@ -359,11 +360,11 @@ public sealed partial class CampaignWorld
     /// A night under the sky on the road: the hero sleeps the night hours rough, but a camp with food in the bag is a fair
     /// night (a full rest, nobody goes through their things), while an empty one is a cold ditch like any rough sleep.
     /// </summary>
-    private void MakeCamp(Character hero, DailyRecord record)
+    private void MakeCamp(Character hero, DailyRecord record, int? wake = null)
     {
         bool fair = record.Rations > 0;
         record.RoughSleep = !fair;
-        record.SleepUntil = Tick + 1 + NightHours * TicksPerHour;
+        record.SleepUntil = wake ?? Tick + 1 + NightHours * TicksPerHour;
         LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, record.SleepUntil);
         if (fair)
         {
@@ -396,7 +397,8 @@ public sealed partial class CampaignWorld
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.Robbed, LocationOf(hero), -1, -1, -1, hero.Id, Amount: taken));
         }
 
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.Camped, LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: fellows));
+        _events.Add(new CampaignEvent(Tick, wake.HasValue ? CampaignEventKind.ShortRoadCamp : CampaignEventKind.Camped,
+            LocationOf(hero), -1, -1, -1, hero.Id, Value: fair ? 1 : 0, Amount: fellows));
     }
 
     /// <summary>

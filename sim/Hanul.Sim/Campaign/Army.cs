@@ -1347,6 +1347,8 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA earned practice in TechniqueName through effective use in a battle.</summary>
     GeneralTechniquePractised,
+    ShortRoadCamp,
+    RodePastBedtime,
 }
 
 /// <summary>Why a band's contract ended.</summary>

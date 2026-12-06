@@ -8,6 +8,17 @@ public sealed record HaltOnWayCommand : SimCommand
     public bool Halt { get; init; } = true;
 }
 
+public enum RoadCampChoice { RestNow, RidePastBedtime, RestoreBedtime }
+
+/// <summary>A decision on the current departure, made while still on the road and awake.</summary>
+public sealed record ChooseRoadCampCommand : SimCommand
+{
+    public required int Way { get; init; }
+    public required int Departure { get; init; }
+    public required RoadCampChoice Choice { get; init; }
+    public int Bedtime { get; init; } = -1;
+}
+
 /// <summary>
 /// The hero hunts a beast of the way they are on (or of a way that starts where they stand). With <see cref="Spare"/>
 /// they try to approach a spirit beast and let it go instead of bringing it down.
