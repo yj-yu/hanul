@@ -33,6 +33,9 @@ internal sealed partial class GeneralSkillIcon : Control
         GeneralSkillKind.Terror => new Color(0.76f, 0.46f, 0.93f),
         GeneralSkillKind.Fog => new Color(0.72f, 0.86f, 1f),
         GeneralSkillKind.Sweep => new Color(1f, 0.50f, 0.35f),
+        GeneralSkillKind.Bulwark => new Color("#efd38c"),
+        GeneralSkillKind.FieldAid => new Color("#99edcb"),
+        GeneralSkillKind.BreakCharge => new Color("#f2a9f0"),
         _ => UiPalette.Cream,
     };
 
@@ -79,6 +82,19 @@ internal sealed partial class GeneralSkillIcon : Control
                 Stroke(new(4, 12), new(13, 3), new(11, 8));
                 Stroke(new(3, 8), new(8, 13));
                 Stroke(new(9, 13), new(12, 12), new(14, 10));
+                break;
+            case GeneralSkillKind.Bulwark:
+                Stroke(new(2, 5), new(5, 3), new(8, 5), new(8, 10), new(5, 13), new(2, 10), new(2, 5));
+                Stroke(new(8, 5), new(11, 3), new(14, 5), new(14, 10), new(11, 13), new(8, 10));
+                break;
+            case GeneralSkillKind.FieldAid:
+                Stroke(new(6, 2), new(10, 2), new(10, 6), new(14, 6), new(14, 10), new(10, 10),
+                    new(10, 14), new(6, 14), new(6, 10), new(2, 10), new(2, 6), new(6, 6), new(6, 2));
+                break;
+            case GeneralSkillKind.BreakCharge:
+                Stroke(new(2, 4), new(6, 8), new(2, 12));
+                Stroke(new(8, 3), new(10, 6), new(8, 9), new(11, 10), new(10, 13));
+                Stroke(new(13, 4), new(15, 8), new(13, 12));
                 break;
             default: // Rally banner.
                 Stroke(new(4, 14), new(4, 2), new(13, 4), new(11, 6), new(13, 8), new(4, 7));

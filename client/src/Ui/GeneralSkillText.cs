@@ -16,6 +16,9 @@ internal static class GeneralSkillText
             GeneralSkillKind.Terror => Loc.F("적 부대의 사기 −{0}", skill.Power),
             GeneralSkillKind.Fog => Loc.F("적 원거리 부대의 사격을 {0}초 동안 방해", skill.Duration),
             GeneralSkillKind.Sweep => Loc.F("주위의 적 병사와 장수를 공격, 위력 {0}", skill.Power),
+            GeneralSkillKind.Bulwark => Loc.F("아군 병사가 {0}초 동안 받는 피해를 3분의 1 줄인다.", skill.Duration),
+            GeneralSkillKind.FieldAid => Loc.F("아군 전열의 부상병이 체력을 최대 {0}씩 회복한다.", skill.Power),
+            GeneralSkillKind.BreakCharge => Loc.F("적 부대의 돌격 보너스를 {0}초 동안 막는다.", skill.Duration),
             _ => string.Empty,
         };
 
@@ -115,9 +118,10 @@ internal static class GeneralSkillText
     private static List<string> EffectChanges(GeneralSkill before, GeneralSkill after)
     {
         var changes = new List<string>(5);
-        if (before.Power != after.Power && after.Kind != GeneralSkillKind.Fog)
+        if (before.Power != after.Power && after.Kind is not (GeneralSkillKind.Fog or GeneralSkillKind.Bulwark or GeneralSkillKind.BreakCharge))
             changes.Add(Loc.F("위력 {0} → {1}", before.Power, after.Power));
-        if (before.Duration != after.Duration && after.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fog)
+        if (before.Duration != after.Duration && after.Kind is GeneralSkillKind.Bind or GeneralSkillKind.Fog
+            or GeneralSkillKind.Bulwark or GeneralSkillKind.BreakCharge)
             changes.Add(Loc.F("지속 {0}초 → {1}초", before.Duration, after.Duration));
         if (before.Radius != after.Radius)
             changes.Add(Loc.F("반경 {0:0.#}칸 → {1:0.#}칸", before.Radius.ToDouble(), after.Radius.ToDouble()));

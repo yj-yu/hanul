@@ -315,7 +315,7 @@ public sealed partial class BattleWorld
         return false;
     }
 
-    private long WoundsOf(Squad squad)
+    internal long WoundsOf(Squad squad)
     {
         int full = _unitTypes[squad.UnitIndex].Stats.Hp;
         long wounds = 0;

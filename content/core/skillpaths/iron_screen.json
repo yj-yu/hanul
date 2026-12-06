@@ -1,0 +1,31 @@
+{
+  "id": "core:skillpath/iron_screen",
+  "names": { "ko": "장갑 맞추기", "en": "Armourcraft" },
+  "facet": "temperance",
+  "techniqueOnly": true,
+  "practiceAlternative": true,
+  "perRank": { "duration": 9, "radius": 6, "stamina": -3 },
+  "flourish": "secondWind",
+  "technique": {
+    "practiceSkill": "core:skill/smithing",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "iron_canopy",
+      "kind": "bulwark",
+      "names": { "ko": "겹방패", "en": "Iron Canopy" },
+      "description": {
+        "ko": "갑옷의 빈틈을 서로 가리도록 방패를 겹쳐, 곧 닥칠 타격을 견딘다.",
+        "en": "Overlap shields to cover gaps in the line and absorb the blows about to land."
+      },
+      "cooldown": 38,
+      "stamina": 44,
+      "radius": "7",
+      "power": 1,
+      "duration": 4
+    },
+    "trainingHint": {
+      "ko": "대장간에서 풀무질을 하고 갑옷을 벼리며 쇠가 충격을 버티는 법을 익힌다.",
+      "en": "Work the bellows and forge armour to learn how iron bears a blow."
+    }
+  }
+}

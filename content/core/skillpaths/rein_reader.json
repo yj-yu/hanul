@@ -1,0 +1,31 @@
+{
+  "id": "core:skillpath/rein_reader",
+  "names": { "ko": "몰이와 말 다루기", "en": "Herdcraft" },
+  "facet": "courage",
+  "techniqueOnly": true,
+  "practiceAlternative": true,
+  "perRank": { "radius": 8, "cooldown": -5, "stamina": -4 },
+  "flourish": "ward",
+  "technique": {
+    "practiceSkill": "core:skill/hunting",
+    "requiredLevel": 2,
+    "skill": {
+      "id": "break_the_charge",
+      "kind": "breakCharge",
+      "names": { "ko": "고삐 꺾기", "en": "Break the Charge" },
+      "description": {
+        "ko": "말이 움찔하는 순간을 노려 돌격대의 박자를 흐트러뜨린다.",
+        "en": "Exploit the horses’ moment of hesitation to spoil the charge."
+      },
+      "cooldown": 24,
+      "stamina": 24,
+      "radius": "10",
+      "power": 1,
+      "duration": 5
+    },
+    "trainingHint": {
+      "ko": "몰이사냥과 야생마 길들이기를 하며 짐승이 방향을 트는 순간을 배운다.",
+      "en": "Hunt and break wild horses to learn when an animal will turn."
+    }
+  }
+}

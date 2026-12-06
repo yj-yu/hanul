@@ -9,7 +9,8 @@ internal sealed partial class TownSpatialView
     private const float Deck = -0.25f;
     private const float Canal = -7.6f;
 
-    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial, Terrain terrain, int region,
+    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial,
+        Material? horizonWater, Terrain terrain, int region,
         bool stonePaving)
     {
         var surface = new SurfaceTool();
@@ -111,7 +112,7 @@ internal sealed partial class TownSpatialView
         {
             waterSurface.Commit(mesh);
         }
-        AddOutskirts(mesh, plan, tile, outskirts, waterMaterial, terrain, region);
+        AddOutskirts(mesh, plan, tile, outskirts, waterMaterial, horizonWater, terrain, region);
         return mesh;
 
         bool ChannelTile(int x, int y) => plan[x, y] is TownTile.Water or TownTile.Bridge;
@@ -157,7 +158,8 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static void AddOutskirts(ArrayMesh mesh, TownPlan plan, int tile, Material material, Material water, Terrain terrain, int region)
+    private static void AddOutskirts(ArrayMesh mesh, TownPlan plan, int tile, Material material, Material water,
+        Material? horizonWater, Terrain terrain, int region)
     {
         // A decorative margin fills the corners of the oblique view, without adding walkable tiles.
         const float margin = 700f;
@@ -172,13 +174,13 @@ internal sealed partial class TownSpatialView
         {
             GroundStrip(-margin, -margin, width + margin, 0f);
         }
-        if (HasOpenHarbour(plan))
+        if (horizonWater is not null)
         {
             float west = HarbourShore(plan, 0, tile);
             float east = HarbourShore(plan, plan.Width - 1, tile);
             GroundStrip(-margin, 0f, 0f, west, (x, y) => new Vector2(x, y * HarbourShoreAt(x, 0f, west, region) / west));
             GroundStrip(width, 0f, width + margin, east, (x, y) => new Vector2(x, y * HarbourShoreAt(x, width, east, region) / east));
-            AddHarbourOutskirts(mesh, size, margin, water, west, east, terrain, region);
+            AddHarbourOutskirts(mesh, size, margin, water, horizonWater, west, east, terrain, region);
         }
         else
         {

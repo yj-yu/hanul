@@ -24,8 +24,7 @@ public sealed partial class CampaignRun
     internal SkillDef? PracticeSkillOf(Character hero, int lesson) => PracticeSkillOf(hero, World.ActivityList[lesson]);
 
     private SkillDef? PracticeSkillOf(Character hero, ActivityDef lesson) =>
-        World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } technique
-        && lesson.PracticeGain(technique.PracticeSkill.Id).Max > 0 ? technique.PracticeSkill : null;
+        World.GeneralTrainingForLesson(hero, lesson)?.PracticeSkill;
 
     internal int TrainingVisitLesson(SavedTrainingVisit visit)
     {

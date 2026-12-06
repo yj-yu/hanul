@@ -10,7 +10,8 @@ internal sealed partial class TownSpatialView
     {
         var outside = new Vector2(Mathf.Max(0f, Mathf.Max(-point.X, point.X - size.X)),
             Mathf.Max(0f, Mathf.Max(-point.Y, point.Y - size.Y)));
-        float fade = Mathf.SmoothStep(0f, 148f, outside.Length());
+        float distance = outside.Length();
+        float fade = Mathf.SmoothStep(0f, 148f, distance);
         float relief = terrain switch
         {
             Terrain.Coast or Terrain.River => 5f,
@@ -22,6 +23,14 @@ internal sealed partial class TownSpatialView
         float rolling = Mathf.Sin(point.X * 0.022f + phase) * Mathf.Cos(point.Y * 0.018f - phase) * 0.65f
             + Mathf.Sin((point.X + point.Y) * 0.012f - phase) * 0.35f;
         float height = Deck + fade * rolling * relief;
+        if (terrain == Terrain.River)
+        {
+            // Low floodplain near town, with broader hills behind it to break up the outer silhouette.
+            float farBank = Mathf.SmoothStep(155f, 610f, distance);
+            float ridge = 0.5f + 0.5f * Mathf.Sin(point.X * 0.011f + phase)
+                * Mathf.Cos(point.Y * 0.0085f - phase);
+            return height + farBank * (5f + 34f * ridge * ridge);
+        }
         if (terrain != Terrain.Coast)
         {
             return height;

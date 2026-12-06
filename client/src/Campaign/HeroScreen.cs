@@ -919,8 +919,7 @@ public sealed partial class HeroScreen : Panel
         {
             case AgendaKind.Activity when slot.Activity is { } id && world.ActivityList.FirstOrDefault(d => d.Id == id) is { } def:
                 string chance = def.Check is null ? string.Empty : $", {world.CheckChance(hero, def.Check)}%";
-                string gains = world.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training
-                    && def.PracticeGain(training.PracticeSkill.Id).Max > 0
+                string gains = world.GeneralTrainingForLesson(hero, def) is { } training
                     ? LifeText.TrainingGains(world, def, training.PracticeSkill)
                     : LifeText.Effects(world, def.Success);
                 return $"{Loc.F("{0}시간", def.Hours)}{chance}, {gains}";

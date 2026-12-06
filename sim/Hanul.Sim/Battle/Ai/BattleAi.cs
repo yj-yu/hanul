@@ -790,6 +790,12 @@ public sealed partial class BattleAi
                 GeneralSkillKind.Terror => EnemySquadsWithin(world, general, radiusSquared, rangedOnly: false) >= 2,
                 GeneralSkillKind.Fog => EnemySquadsWithin(world, general, radiusSquared, rangedOnly: true) >= 1,
                 GeneralSkillKind.Sweep => EnemySoldiersWithin(world, general.Position, radiusSquared) >= SweepWorthwhileTargets,
+                GeneralSkillKind.Bulwark => EnemyWithin(world, general.Position, radiusSquared * 2)
+                    && world.Squads.Any(squad => world.PreviewFormationSkill(general, skill, squad).Primary),
+                GeneralSkillKind.FieldAid => world.Squads.Any(squad => world.IsGeneralSkillSquadTarget(general, skill, squad)
+                    && world.WoundsOf(squad) >= skill.Power * 3),
+                GeneralSkillKind.BreakCharge => world.Squads.Any(squad => !squad.Hidden
+                    && world.PreviewFormationSkill(general, skill, squad).Primary),
                 _ => false,
             };
 

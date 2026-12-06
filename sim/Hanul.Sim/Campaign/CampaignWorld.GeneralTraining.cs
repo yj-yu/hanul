@@ -66,7 +66,47 @@ public sealed partial class CampaignWorld
     public GeneralTraining? GeneralTrainingOf(Character person)
     {
         bool learned = _learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learnedId);
-        SkillPathDef? path = learned ? FindTechniquePath(learnedId) : AptitudePath(person);
+        return TrainingFor(person, learned ? FindTechniquePath(learnedId) : AptitudePath(person), learned);
+    }
+
+    /// <summary>Training choices for the strongest aptitude, or just the signature once a commander learns one.</summary>
+    public IEnumerable<GeneralTraining> GeneralTrainingOptionsOf(Character person)
+    {
+        if (_learnedGeneralTechniques.TryGetValue(person.Id, out ContentId learned))
+        {
+            if (TrainingFor(person, FindTechniquePath(learned), learned: true) is { } signature)
+                yield return signature;
+            yield break;
+        }
+
+        if (AptitudePath(person) is not { } aptitude)
+            yield break;
+        foreach (SkillPathDef path in PracticePaths(aptitude))
+        {
+            if (TrainingFor(person, path, learned: false) is { } option)
+                yield return option;
+        }
+    }
+
+    public GeneralTraining? GeneralTrainingForPractice(Character person, ContentId practice) =>
+        GeneralTrainingOptionsOf(person).FirstOrDefault(training => training.PracticeSkill.Id == practice);
+
+    public GeneralTraining? GeneralTrainingForLesson(Character person, ActivityDef lesson) =>
+        GeneralTrainingOptionsOf(person).FirstOrDefault(training => training.NextPracticeLevel > 0
+            && lesson.PracticeGain(training.PracticeSkill.Id).Max > 0);
+
+    private IEnumerable<SkillPathDef> PracticePaths(SkillPathDef aptitude)
+    {
+        yield return aptitude;
+        foreach (SkillPathDef path in _content.SkillPathList)
+        {
+            if (path.PracticeAlternative && path.Facet == aptitude.Facet)
+                yield return path;
+        }
+    }
+
+    private GeneralTraining? TrainingFor(Character person, SkillPathDef? path, bool learned)
+    {
         if (path?.Technique is not { } technique || !_content.TryGetSkill(technique.PracticeSkill, out SkillDef? practice) || practice is null)
         {
             return null;
@@ -158,7 +198,7 @@ public sealed partial class CampaignWorld
         foreach (SkillPathDef path in _content.SkillPathList)
         {
             int score = soul.FacetOf(path.Facet);
-            if (path.TechniqueOnly && score > bestScore)
+            if (path.TechniqueOnly && !path.PracticeAlternative && score > bestScore)
             {
                 best = path;
                 bestScore = score;
@@ -188,16 +228,23 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        if (AptitudePath(person) is { Technique: { } technique } aptitude
-            && SkillList[practicedSkill].Id == technique.PracticeSkill && level >= technique.RequiredLevel)
+        if (AptitudePath(person) is not { } aptitude)
+            return;
+
+        ContentId practiceSkill = SkillList[practicedSkill].Id;
+        foreach (SkillPathDef path in PracticePaths(aptitude))
         {
-            _learnedGeneralTechniques.Add(person.Id, aptitude.Id);
+            if (path.Technique is not { } technique || technique.PracticeSkill != practiceSkill || level < technique.RequiredLevel)
+                continue;
+
+            _learnedGeneralTechniques.Add(person.Id, path.Id);
             if (IsHero(person.Id))
             {
                 int rank = TechniqueRank(technique, SkillPaths.RankFor(person.Victories), practice);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GeneralTechniqueLearned, LocationOf(person),
                     -1, -1, person.Faction, person.Id, Amount: rank, TechniqueName: technique.Skill.Names));
             }
+            return;
         }
     }
 

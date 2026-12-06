@@ -149,6 +149,9 @@ public sealed class Squad
     /// <summary>Ticks left of a ward over the squad: blows and shots against its soldiers land a third weaker.</summary>
     public int WardTicks { get; set; }
 
+    /// <summary>Time remaining before this formation can use charge bonuses again.</summary>
+    public int ChargeBreakTicks { get; internal set; }
+
     /// <summary>True when the commander pointed the squad's next spell at <see cref="CastTarget"/>.</summary>
     public bool CastOrdered { get; set; }
 

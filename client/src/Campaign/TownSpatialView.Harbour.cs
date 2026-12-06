@@ -164,10 +164,12 @@ internal sealed partial class TownSpatialView
     }
 
     private static void AddHarbourOutskirts(ArrayMesh terrain, Vector2 size, float margin, Material material,
-        float west, float east, Terrain biome, int region)
+        Material horizonMaterial, float west, float east, Terrain biome, int region)
     {
-        var water = FieldSurface();
+        using var water = FieldSurface();
         water.SetMaterial(material);
+        using var horizonWater = FieldSurface();
+        horizonWater.SetMaterial(horizonMaterial);
         using var beach = FieldSurface();
         beach.SetMaterial(new StandardMaterial3D
         {
@@ -180,11 +182,14 @@ internal sealed partial class TownSpatialView
             Roughness = 0.94f,
             SpecularMode = BaseMaterial3D.SpecularModeEnum.Disabled,
         });
-        float horizon = size.Y + margin;
+        // The low scenic camera can see beyond the land apron. Keep the open sea out to the view limit.
+        float horizon = size.Y + CameraFar / DepthScale;
+        float hazeStart = horizon - 300f;
         SeaBand(0f, size.X, _ => size.Y, naturalShore: false);
         SeaBand(-margin, 0f, x => HarbourShoreAt(x, 0f, west, region), naturalShore: true);
         SeaBand(size.X, size.X + margin, x => HarbourShoreAt(x, size.X, east, region), naturalShore: true);
         water.Commit(terrain);
+        horizonWater.Commit(terrain);
         beach.GenerateNormals();
         beach.Commit(terrain);
 
@@ -197,17 +202,23 @@ internal sealed partial class TownSpatialView
                 float x1 = Mathf.Lerp(left, right, (float)(col + 1) / columns);
                 Vector2 a = new(x0, shoreline(x0));
                 Vector2 b = new(x1, shoreline(x1));
+                float outside = Mathf.Max(-x0, x1 - size.X);
+                // Only the apron itself blends. Navigable water still writes opaque depth.
+                SurfaceTool band = outside > margin - 280f ? horizonWater : water;
                 if (naturalShore)
                 {
                     Vector2 edge = Vector2.Down * 7f;
                     Vector2 shallows = Vector2.Down * 17f;
-                    Quad(water, a, b, a + edge, b + edge, 0f, 0.12f);
-                    Quad(water, a + edge, b + edge, a + shallows, b + shallows, 0.12f, 1f);
+                    Quad(band, a, b, a + edge, b + edge, 0f, 0.12f);
+                    Quad(band, a + edge, b + edge, a + shallows, b + shallows, 0.12f, 1f);
                     Slope(a, b, a + edge, b + edge);
                     a += shallows;
                     b += shallows;
                 }
-                Quad(water, a, b, new Vector2(x0, horizon), new Vector2(x1, horizon), 1f, 1f);
+                Vector2 fadeA = new(x0, hazeStart);
+                Vector2 fadeB = new(x1, hazeStart);
+                Quad(band, a, b, fadeA, fadeB, 1f, 1f);
+                Quad(horizonWater, fadeA, fadeB, new Vector2(x0, horizon), new Vector2(x1, horizon), 1f, 1f);
             }
         }
 
@@ -244,7 +255,10 @@ internal sealed partial class TownSpatialView
 
             void Vertex(Vector2 point, float distance)
             {
-                surface.SetColor(new Color(distance, 0f, 0f, 1f));
+                float outside = Mathf.Max(-point.X, point.X - size.X);
+                float haze = Mathf.Max(Mathf.Clamp((outside - (margin - 280f)) / 280f, 0f, 1f),
+                    Mathf.Clamp((point.Y - hazeStart) / (horizon - hazeStart), 0f, 1f));
+                surface.SetColor(new Color(distance, haze, 0f, 1f));
                 FieldVertex(surface, point, Canal);
             }
         }
