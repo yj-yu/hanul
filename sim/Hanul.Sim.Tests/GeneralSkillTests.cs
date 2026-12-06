@@ -107,6 +107,7 @@ public class GeneralSkillTests
         Assert.True(visible.BlindTicks > 0);
         BattleAbilityTarget receipt = Assert.Single(Assert.IsType<BattleAbilityImpact>(sim.World.Generals[0].AbilityImpactAt(2)).Targets);
         Assert.Equal(visible.Id, receipt.Subject);
+        Assert.Equal(new BattleTechniqueTally(1, 1, 2, 0, 0, 0), sim.World.Generals[0].TechniqueTallyAt(1));
     }
 
     [Fact]
@@ -161,11 +162,14 @@ public class GeneralSkillTests
         }
         Assert.True(wounded > 0);
         Assert.Equal(wounded, strike.Soldiers);
+        var tally = new BattleTechniqueTally(1, 1, 0, wounded, 0, 0);
+        Assert.Equal(tally, caster.TechniqueTallyAt(0));
 
         var writer = new SimWriter();
         sim.World.Save(writer);
         sim.World.Load(new SimReader(writer.WrittenMemory));
         Assert.Null(sim.World.Generals[0].AbilityImpactAt(1));
+        Assert.Equal(tally, sim.World.Generals[0].TechniqueTallyAt(0));
     }
 
     [Fact]

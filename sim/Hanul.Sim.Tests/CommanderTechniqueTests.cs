@@ -39,6 +39,13 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(enemyHp, sim.World.Soldiers[enemy.FirstSoldier].Hp);
         Assert.Equal(new BattleAbilityTarget(near.Id, BattleAbilityEffect.Support, near.Anchor),
             Assert.Single(general.AbilityImpactAt(1)!.Targets));
+
+        // A second attempt after the remaining injury is removed still counts as a cast.
+        sim.World.SetHpForTests(near.FirstSoldier, full);
+        general.SkillCooldowns[0] = 0;
+        general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
+        Cast(sim);
+        Assert.Equal(new BattleTechniqueTally(2, 1, 1, 0, 0, skill.Power + 1), general.TechniqueTallyAt(0));
     }
 
     [Theory]
@@ -66,6 +73,7 @@ public sealed class CommanderTechniqueTests
             var restored = new Simulation<BattleWorld>(BattleWorld.Create(setup));
             restored.World.Load(new SimReader(snapshot.WrittenMemory));
             Assert.Equal(Duration(target, kind), Duration(restored.World.Squads[target.Id], kind));
+            Assert.Equal(new BattleTechniqueTally(1, 1, 1, 0, 0, 0), restored.World.Generals[0].TechniqueTallyAt(0));
             restored.Run(skill.Duration * SimClock.BattleTicksPerSecond - 1);
             Assert.Equal(1, Duration(restored.World.Squads[target.Id], kind));
             restored.Step();

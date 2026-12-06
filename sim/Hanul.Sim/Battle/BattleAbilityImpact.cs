@@ -26,9 +26,17 @@ public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
     public GeneralSkill? Skill { get; } = skill;
     public IReadOnlyList<BattleAbilityTarget> Targets => _targets;
     public bool RecoveredStamina { get; internal set; }
+    internal int RestoredHealth { get; set; }
+    internal int UnseenFormations { get; private set; }
+    internal int UnseenSoldiers { get; private set; }
 
-    internal void AffectFormation(Squad squad, BattleAbilityEffect effect)
+    internal void AffectFormation(Squad squad, BattleAbilityEffect effect, bool visible = true)
     {
+        if (!visible)
+        {
+            UnseenFormations++;
+            return;
+        }
         for (int i = 0; i < _targets.Count; i++)
         {
             BattleAbilityTarget target = _targets[i];
@@ -41,10 +49,15 @@ public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
         _targets.Add(new BattleAbilityTarget(squad.Id, effect, squad.Anchor));
     }
 
-    internal void HitSoldier(in Soldier soldier)
+    internal void HitSoldier(in Soldier soldier, bool visible)
     {
         if (!(_soldiersHit ??= new HashSet<int>()).Add(soldier.Id))
             return;
+        if (!visible)
+        {
+            UnseenSoldiers++;
+            return;
+        }
 
         for (int i = 0; i < _targets.Count; i++)
         {
