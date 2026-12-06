@@ -87,6 +87,11 @@ public sealed partial class CampaignWorld
             return "state";
         }
 
+        if (IsAsleep(person) && (person.TravelTo < 0 || region != person.Region))
+        {
+            return "asleep";
+        }
+
         if (IsWorkingMarketShift(person))
         {
             return "busy";

@@ -204,6 +204,7 @@ public partial class PeoplePanel : Control
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
             || _builtSeasonalDestination != run.SeasonalRoadDestination
             || _builtReadySeasonalDestination != run.ReadySeasonalRoadDestination
+            || _builtRoadSleeping != run.Sleeping
             || waitingForRoad && _builtRoadWaitPaused != run.Time.PlayerPaused);
         bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
             || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
@@ -281,6 +282,7 @@ public partial class PeoplePanel : Control
         _builtSeasonalDestination = _run.SeasonalRoadDestination;
         _builtReadySeasonalDestination = _run.ReadySeasonalRoadDestination;
         _builtRoadWaitPaused = _run.Time.PlayerPaused;
+        _builtRoadSleeping = _run.Sleeping;
         _roadWaitCountdown = null;
         foreach (Node child in _rows.GetChildren())
         {

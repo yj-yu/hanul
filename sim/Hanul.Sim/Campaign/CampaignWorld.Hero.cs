@@ -297,7 +297,7 @@ public sealed partial class CampaignWorld
     private void BedDown(Character hero, DailyRecord record, int hours, bool collapsed)
     {
         int where = LocationOf(hero);
-        bool lodged = (record.LodgedRegion == where && record.LodgedUntilDay >= Day) || record.Home == where;
+        bool lodged = HasPaidBed(record, where, Day);
         if (!lodged && !collapsed && HasTown(where) && hero.Silver >= InnPrice(where))
         {
             hero.Silver -= InnPrice(where);
@@ -721,6 +721,9 @@ public sealed partial class CampaignWorld
 
         return person.Silver >= InnPrice(LocationOf(person)) * nights ? null : "silver";
     }
+
+    private static bool HasPaidBed(DailyRecord record, int region, int day) =>
+        record.Home == region || (record.LodgedRegion == region && record.LodgedUntilDay >= day);
 
     public string? DineObstacle(Character person) =>
         DailyObstacle(person) ?? (person.Silver >= DinnerPrice ? null : "silver");
