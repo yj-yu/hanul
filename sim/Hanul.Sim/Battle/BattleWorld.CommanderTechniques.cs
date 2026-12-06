@@ -25,6 +25,11 @@ public sealed partial class BattleWorld
         return false;
     }
 
+    /// <summary>What Field Aid would restore to this formation at the caster's current position.</summary>
+    public (int Health, int Soldiers) PreviewFieldAid(General general, GeneralSkill skill, Squad squad) =>
+        skill.Kind == GeneralSkillKind.FieldAid && IsGeneralSkillSquadTarget(general, skill, squad)
+            ? FieldAidRecovery(squad, skill.Power) : default;
+
     internal (int Health, int Soldiers) FieldAidRecovery(Squad squad, int power, bool apply = false)
     {
         int restored = 0;

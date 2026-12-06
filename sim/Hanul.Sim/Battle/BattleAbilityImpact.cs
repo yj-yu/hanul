@@ -27,8 +27,8 @@ public sealed class BattleAbilityImpact(int tick, GeneralSkill? skill)
     public GeneralSkill? Skill { get; } = skill;
     public IReadOnlyList<BattleAbilityTarget> Targets => _targets;
     public bool RecoveredStamina { get; internal set; }
-    internal int RestoredHealth { get; set; }
-    internal int SoldiersTreated { get; set; }
+    public int RestoredHealth { get; internal set; }
+    public int SoldiersTreated { get; internal set; }
     internal int FormationsAffected => _formationsAffected?.Count ?? 0;
     internal int UnseenSoldiers { get; private set; }
 
