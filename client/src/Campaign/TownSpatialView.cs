@@ -37,6 +37,8 @@ internal sealed partial class TownSpatialView : Node2D
         uniform float roof_joint_shade = 0.64;
         uniform float roof_snow;
         uniform float roof_wetness;
+        uniform bool quay_wall = false;
+        uniform float quay_waterline;
         varying vec3 position_px;
         varying vec3 face;
         varying float roof_slope;
@@ -125,6 +127,15 @@ internal sealed partial class TownSpatialView : Node2D
             float bevel = (1.0 - smoothstep(0.34, 0.48, unit.y)) * tile_lod;
             ALBEDO = face_color * mix(mix(1.0, tile_hi, bevel), roof_joint_shade, joint);
             ALBEDO *= 1.0 - roof_wetness * 0.18;
+            if (quay_wall) {
+                float height_above_water = position_px.y - quay_waterline;
+                float wash_line = 2.2 + (variation - 0.5) * 1.55;
+                float damp = 1.0 - smoothstep(0.35, wash_line + 1.1, height_above_water);
+                float growth = smoothstep(0.40, 0.83, variation)
+                    * (1.0 - smoothstep(0.25, 1.55, abs(height_above_water - wash_line)));
+                ALBEDO *= mix(vec3(1.0), vec3(0.48, 0.65, 0.65), damp);
+                ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.60, 0.91, 0.57), growth * 0.7);
+            }
             if (roof_snow > 0.01) {
                 vec2 at = position_px.xz;
                 float body = roof_snow_noise(at * vec2(0.067, 0.092));
@@ -349,7 +360,11 @@ internal sealed partial class TownSpatialView : Node2D
         Material water = WaterMaterial(channelColor, hasShore: true, flow: coast ? 0.65f : 1.6f,
             bed: coast ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles,
             coastalOptics: coast, freshwaterChannel: !coast);
-        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, stone, outskirtsMaterial, water, terrain, region,
+        // The quay is wet near the waterline while the same stone stays dry on buildings and steps.
+        var quayStone = (ShaderMaterial)stone.Duplicate();
+        quayStone.SetShaderParameter("quay_wall", true);
+        quayStone.SetShaderParameter("quay_waterline", Canal);
+        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, quayStone, outskirtsMaterial, water, terrain, region,
             stonePaving);
         Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
