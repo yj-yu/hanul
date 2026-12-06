@@ -46,6 +46,43 @@ public sealed class CampaignCommanderLifeTests
     }
 
     [Fact]
+    public void PeopleOnTheSameRoadChooseDifferentTownsBecauseTheyTrustDifferentPeople()
+    {
+        CampaignWorld world = CampaignWorld.Create(Setup(26));
+        Character[] people = world.People.Where(p => p.Post == CharacterPost.Drifter && world.MayTravel(p)).Take(4).ToArray();
+        int from = Enumerable.Range(0, world.RegionCount).First(r => NearbyTowns(r).Take(2).Count() == 2);
+        int[] towns = NearbyTowns(from).Take(2).ToArray();
+        world.Regions[from].Food = 0;
+        foreach (int link in world.LinksOf(from))
+        {
+            world.Regions[link].Food = 0;
+            world.Regions[link].CapturingFaction = 0;
+        }
+        for (int i = 0; i < towns.Length; i++)
+        {
+            world.Regions[towns[i]].Food = 60;
+            world.Regions[towns[i]].CapturingFaction = -1;
+            world.CityAt(towns[i])!.Peril = 0;
+            people[2 + i].Region = towns[i];
+        }
+
+        for (int i = 0; i < 2; i++)
+        {
+            Character person = people[i];
+            person.Region = from;
+            person.Relations.Clear();
+            person.ChangeRelation(people[2 + i].Id, 100);
+            person.ChangeRelation(people[3 - i].Id, -100);
+            Assert.Equal(towns[i], world.ChooseUncommittedRide(person, 0));
+        }
+
+        IEnumerable<int> NearbyTowns(int region) => world.LinksOf(region).Where(to => world.CityAt(to) is not null
+            && world.Regions[to].Owner == world.Regions[region].Owner
+            && world.RideTicks(people[0], region, to) < CampaignWorld.TicksPerDay * 2
+            && world.TradeWarClosureBetween(region, to) == WartimeTradeClosure.None);
+    }
+
+    [Fact]
     public void RecoveryAssessmentAndAiCommandsAreStableAfterLoading()
     {
         CampaignWorld world = CampaignWorld.Create(Setup(31));

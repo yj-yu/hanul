@@ -1336,21 +1336,45 @@ public sealed partial class CampaignWorld
 
         int here = person.Region;
         int[] links = _links[here];
+        if (links.Length == 0)
+            return -1;
+
+        // Read only the traveller's own relationships. One strong tie in each direction matters more than crowd size.
+        Span<(int Trust, int Grudge)> ties = stackalloc (int, int)[links.Length + 1];
+        ties.Clear();
+        foreach (Relation relation in person.Relations)
+        {
+            if (relation.Value is > -20 and < 20
+                || CharacterById(relation.Other) is not { IsAlive: true, TravelTo: < 0, HeldBy: < 0, Follows: < 0 } contact
+                || ArmyById(contact.Army) is { IsAlive: true, Node: < 0 })
+                continue;
+
+            int location = LocationOf(contact);
+            int slot = location == here ? links.Length : Array.IndexOf(links, location);
+            if (slot >= 0)
+            {
+                ties[slot].Trust = Math.Max(ties[slot].Trust, relation.Value);
+                ties[slot].Grudge = Math.Min(ties[slot].Grudge, relation.Value);
+            }
+        }
+
         AiPersonality nature = PersonalityOf(person);
         int familySeat = HouseById(person.House)?.Seat ?? -1;
         int best = -1;
         int threshold = 5 + (nature.Rationality - nature.Energy) / 12;
-        int residentValue = RoadOpportunity(here);
+        int residentValue = RoadOpportunity(here) + (ties[^1].Trust + ties[^1].Grudge) / 4;
         for (int i = 0; i < links.Length; i++)
         {
-            int to = links[(start + i) % links.Length];
+            int slot = (start + i) % links.Length;
+            int to = links[slot];
             if (_sea[to] || !RefugePassageOpen(here, to) || TravelObstacle(person, to) is not null)
                 continue;
 
             int familiarity = Math.Clamp(ReputeIn(person.Id, to) / 8, -10, 10);
             int kin = to == familySeat ? 14 : here == familySeat ? -10 : 0;
             int days = RideTicks(person, here, to) / TicksPerDay;
-            int value = RoadOpportunity(to) - residentValue + familiarity + kin + nature.Sociability / 18
+            int tiesAtDestination = (ties[slot].Trust + ties[slot].Grudge) / 4;
+            int value = RoadOpportunity(to) + tiesAtDestination - residentValue + familiarity + kin + nature.Sociability / 18
                 - days * Math.Clamp(9 + nature.Rationality / 20, 5, 14);
             if (value > threshold)
             {
