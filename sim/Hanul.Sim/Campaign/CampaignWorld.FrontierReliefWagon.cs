@@ -41,8 +41,25 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>Quotes the maximum or requested quantity of the most needed food the source can spare.</summary>
-    public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to, int? quantity = null)
+    /// <summary>Quotes a chosen food, or defaults to the largest affordable cargo.</summary>
+    public FrontierReliefWagonQuote? QuoteFrontierReliefWagon(Character hero, int to, int? quantity = null, int? commodity = null)
+    {
+        FrontierReliefWagonQuote? chosen = OrderReliefCargo(AvailableReliefCargo(hero, to, commodity))
+            .Select(quote => (FrontierReliefWagonQuote?)quote).FirstOrDefault();
+        if (chosen is not { } full)
+            return null;
+
+        int loads = quantity ?? full.Units;
+        return loads > 0 && loads <= full.Units ? ResizeReliefQuote(full, loads) : null;
+    }
+
+    public IReadOnlyList<FrontierReliefWagonQuote> FrontierReliefCargoOptions(Character hero, int to) =>
+        OrderReliefCargo(AvailableReliefCargo(hero, to, null)).ToArray();
+
+    private static IOrderedEnumerable<FrontierReliefWagonQuote> OrderReliefCargo(IEnumerable<FrontierReliefWagonQuote> offers) =>
+        offers.OrderByDescending(offer => offer.Units).ThenBy(offer => offer.Silver);
+
+    private IEnumerable<FrontierReliefWagonQuote> AvailableReliefCargo(Character hero, int to, int? requestedCommodity)
     {
         int from = LocationOf(hero);
         if (_reliefWagonKind < 0 || _passers.Count >= MaxPassers || !IsHero(hero.Id) || hero.Follows >= 0
@@ -51,7 +68,7 @@ public sealed partial class CampaignWorld
             || DailyObstacle(hero) is not null || ExplorerOf(hero.Id) is not { } explorer
             || explorer.Regions[to] == RegionKnowledge.Unknown)
         {
-            return null;
+            yield break;
         }
 
         int sourceOwner = _regions[from].Owner;
@@ -63,7 +80,7 @@ public sealed partial class CampaignWorld
             || _passers.Any(passer => passer.Way == way && passer.Kind == _reliefWagonKind)
             || MarketFoodAt(from).InCrisis)
         {
-            return null;
+            yield break;
         }
 
         MarketFoodStatus food = MarketFoodAt(to);
@@ -72,16 +89,15 @@ public sealed partial class CampaignWorld
         bool newRelief = food.InCrisis && (AtWar(sourceOwner, targetOwner) || report == JournalKind.MarketShortageReport);
         if (!ongoingRelief && !newRelief)
         {
-            return null;
+            yield break;
         }
 
         PasserDef wagon = _passerDefs[_reliefWagonKind];
-        int commodity = -1;
-        int units = 0;
-        int unitPrice = 0;
+        int travel = PasserTravelTicks(_ways[way], from, to, wagon);
         for (int c = 0; c < _commodityDefs.Length; c++)
         {
-            if (_commodityDefs[c].Kind is not (CommodityKind.Staple or CommodityKind.Food))
+            if ((requestedCommodity.HasValue && c != requestedCommodity.Value)
+                || _commodityDefs[c].Kind is not (CommodityKind.Staple or CommodityKind.Food))
             {
                 continue;
             }
@@ -91,27 +107,27 @@ public sealed partial class CampaignWorld
             int count = (int)Math.Clamp(Math.Min(surplus, need) / 1000, 0, wagon.Units);
             int price = PriceOf(source, c);
             int affordable = (int)Math.Min(wagon.Units, Math.Max(0L, (long)hero.Silver - ReliefWagonFare) * 100 / price);
-            count = Math.Min(count, affordable);
-            if (count <= units)
-            {
-                continue;
-            }
-
-            commodity = c;
-            units = count;
-            unitPrice = price;
+            int units = Math.Min(count, affordable);
+            if (units > 0)
+                yield return new FrontierReliefWagonQuote(way, from, to, sourceOwner, targetOwner, c,
+                    units, ReliefPrice(units, price), travel);
         }
-
-        int loads = quantity ?? units;
-        if (loads <= 0 || loads > units)
-        {
-            return null;
-        }
-
-        int silver = ReliefWagonFare + (int)(((long)loads * unitPrice + 99) / 100);
-        return new FrontierReliefWagonQuote(way, from, to, sourceOwner, targetOwner, commodity,
-            loads, silver, PasserTravelTicks(_ways[way], from, to, wagon));
     }
+
+    private static int ReliefPrice(int loads, int unitPrice) => ReliefWagonFare + (int)(((long)loads * unitPrice + 99) / 100);
+
+    private FrontierReliefWagonQuote ResizeReliefQuote(FrontierReliefWagonQuote full, int loads) =>
+        loads == full.Units ? full : full with { Units = loads, Silver = ReliefPrice(loads, PriceOf(CityAt(full.From)!, full.Commodity)) };
+
+    /// <summary>Whole loads above local demand that would remain at the source after departing.</summary>
+    public int FrontierReliefSourceSpare(FrontierReliefWagonQuote offer) =>
+        CityAt(offer.From) is { } source && (uint)offer.Commodity < (uint)_commodityDefs.Length
+            ? (int)Math.Clamp((source.Stock[offer.Commodity] - source.Desired[offer.Commodity]) / 1000 - offer.Units, 0, int.MaxValue)
+            : 0;
+
+    public FrontierReliefWagonQuote? FrontierReliefRecoveryQuote(FrontierReliefWagonQuote maximum) =>
+        CityAt(maximum.From) is not null && FrontierReliefRecoveryLoad(maximum) is int loads
+            ? ResizeReliefQuote(maximum, loads) : null;
 
     /// <summary>Food coverage if this shipment were added to the destination's current stock.</summary>
     public int FrontierReliefCoverage(FrontierReliefWagonQuote offer) => FoodAfterRelief(offer).Coverage;
@@ -156,7 +172,7 @@ public sealed partial class CampaignWorld
     private void SendFrontierReliefWagon(SendFrontierReliefWagonCommand command)
     {
         FrontierReliefWagonQuote offer = command.Offer;
-        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteFrontierReliefWagon(hero, offer.To, offer.Units) != offer)
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteFrontierReliefWagon(hero, offer.To, offer.Units, offer.Commodity) != offer)
         {
             return;
         }
