@@ -7,6 +7,16 @@ namespace Hanul.Sim.Tests;
 
 internal static class CampaignTestTravel
 {
+    // Story checks can complete during scheduled rest. Use the campaign clock to reach a legal departure.
+    internal static void WaitForWake(CampaignWorld world, Character hero)
+    {
+        int wakeTick = world.DailyOf(hero.Id)?.SleepUntil ?? world.Tick;
+        while (world.Tick < wakeTick)
+        {
+            world.Advance(Array.Empty<SimCommand>());
+        }
+    }
+
     internal static void RideTo(CampaignWorld world, Character hero, int destination)
     {
         int[] previous = Enumerable.Repeat(-1, world.RegionCount).ToArray();
@@ -34,16 +44,7 @@ internal static class CampaignTestTravel
 
         foreach (int next in route)
         {
-            // A story may end during the hero's scheduled rest. Leave when the travel command is available.
-            if (world.DailyOf(hero.Id) is { } daily)
-            {
-                int wakeTick = daily.SleepUntil;
-                while (world.Tick < wakeTick)
-                {
-                    world.Advance(Array.Empty<SimCommand>());
-                }
-            }
-
+            WaitForWake(world, hero);
             Assert.Null(world.TravelObstacle(hero, next));
             world.Advance(new SimCommand[] { new TravelCommand
             {

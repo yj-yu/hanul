@@ -556,6 +556,7 @@ public sealed class CampaignChildhoodTests
         {
             Tick = world.Tick, PlayerId = travelerPlayer, Sequence = 0, CharacterId = traveler.Id, Needs = true,
         } });
+        CampaignTestTravel.WaitForWake(world, traveler);
         // The kitchen closes during fighting. Test eligibility at a quiet landing.
         foreach (Army army in world.Armies.Where(army => army.Node == shore))
         {

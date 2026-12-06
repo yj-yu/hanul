@@ -1759,6 +1759,8 @@ public sealed partial class CampaignTwoBellsTests
         CampaignWorld next = CampaignWorld.Create(setup.WithLegacy(new WorldLegacy(new[] { annals })));
         Assert.Equal(meal, next.AgeRoadMealAt(home));
 
+        WaitForWake(world, hero);
+
         DailyRecord daily = Assert.IsType<DailyRecord>(world.DailyOf(id));
         daily.Rations = 0;
         hero.Silver = 0;
