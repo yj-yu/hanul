@@ -78,13 +78,13 @@ public partial class BattleScene
 
         _reliefDisplayTick = World.Tick;
         _reliefEtas.Clear();
-        int mostUrgent = _siegePressure.Max(pressure => pressure.Urgency);
         foreach (SiegeSector sector in Sectors)
         {
             int index = (int)sector;
             SiegePressure pressure = _siegePressure[index];
             int arriving = int.MaxValue, homebound = int.MaxValue;
-            int posted = 0, returning = 0, blocked = 0;
+            int posted = 0, returning = 0, blocked = 0, movingIn = 0;
+            var assigned = new List<int>();
             foreach ((int id, ReliefOrder order) in _siegeReserves)
             {
                 if (order.Sector != sector || !World.Squads[id].IsFighting)
@@ -92,8 +92,10 @@ public partial class BattleScene
                     continue;
                 }
 
-                bool moving = _queue.Has(id);
-                int eta = moving ? ReliefEta(World.Squads[id], order.Post, followCurrentPath: true) : -1;
+                assigned.Add(id);
+                Squad squad = World.Squads[id];
+                bool moving = _queue.Has(id) && !AtReliefPost(squad, order);
+                int eta = moving ? ReliefEta(squad, order.Post, followCurrentPath: true) : -1;
                 _reliefEtas[id] = eta;
                 if (moving && eta < 0)
                     blocked++;
@@ -109,17 +111,18 @@ public partial class BattleScene
                 }
                 else
                 {
+                    movingIn++;
                     arriving = Math.Min(arriving, eta);
                 }
             }
 
-            bool priority = mostUrgent > 0 && pressure.Urgency == mostUrgent;
-            var statuses = new List<string>(3);
-            if (arriving != int.MaxValue)
+            var statuses = new List<string>(4);
+            if (movingIn > 0)
             {
-                statuses.Add(posted > 0 ? Loc.F("{0}개 배치, 도착 약 {1}초", posted, arriving) : Loc.F("도착 약 {0}초", arriving));
+                statuses.Add(movingIn == 1 ? Loc.F("도착 약 {0}초", arriving)
+                    : Loc.F("첫 도착 약 {0}초 ({1}개 부대)", arriving, movingIn));
             }
-            else if (posted > 0)
+            if (posted > 0)
             {
                 statuses.Add(Loc.F("예비대 {0}개 배치", posted));
             }
@@ -135,9 +138,16 @@ public partial class BattleScene
             progress.Visible = statuses.Count > 0;
             if (progress.Visible)
             {
-                string summary = string.Join(", ", statuses);
-                progress.Text = priority ? Loc.F("우선 방어, {0}", summary) : summary;
-                progress.TooltipText = summary + "\n" + Loc.T("이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다.");
+                progress.Text = string.Join(", ", statuses);
+                var details = new List<string> { progress.Text };
+                foreach (int id in assigned.OrderBy(ReserveArrivalSort).ThenBy(id => id).Take(5))
+                {
+                    details.Add(Loc.F("{0}번 부대, {1}", ReliefSquadNumber(id), ReliefStatus(id, _siegeReserves[id])));
+                }
+                if (assigned.Count > 5)
+                    details.Add(Loc.F("그 외 {0}개 부대", assigned.Count - 5));
+                details.Add(Loc.T("이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다."));
+                progress.TooltipText = string.Join('\n', details);
                 note.Hide();
                 continue;
             }
@@ -149,9 +159,8 @@ public partial class BattleScene
                 status = eta < 0 ? Loc.T("대기 예비대 없음") : Loc.F("투입 시 약 {0}초", eta);
             }
 
-            note.Text = priority ? Loc.F("우선 방어, {0}", status) : status;
+            note.Text = status;
             note.Visible = status.Length > 0;
-            note.AddThemeColorOverride("font_color", priority ? UiPalette.GoldHi : UiPalette.CreamLo);
         }
 
         UpdateReliefPicker();
@@ -164,6 +173,9 @@ public partial class BattleScene
             return;
 
         int selectedId = _reliefPicker.GetSelectedId();
+        if (_selectedSquads.Count != 1 || !_selectedSquads.Contains(selectedId))
+            selectedId = -1;
+
         int id = _siegeReserves.Where(pair => pair.Value.Sector == sector && World.Squads[pair.Key].IsFighting)
             .OrderBy(pair => pair.Key == selectedId ? 0 : pair.Value.Returning ? 4
                 : _reliefEtas.GetValueOrDefault(pair.Key, -1) >= 0 ? 1 : _queue.Has(pair.Key) ? 3 : 2)
@@ -215,7 +227,13 @@ public partial class BattleScene
             {
                 _reliefPicker.AddItem(string.Empty, id);
             }
-            _reliefPicker.Select(Math.Max(0, Array.IndexOf(ids, selected)));
+            int index = Array.IndexOf(ids, selected);
+            if (index < 0)
+            {
+                int fastest = ids.MinBy(ReserveArrivalSort);
+                index = Array.IndexOf(ids, fastest);
+            }
+            _reliefPicker.Select(index);
         }
         for (int i = 0; i < ids.Length; i++)
         {
@@ -231,9 +249,18 @@ public partial class BattleScene
         UpdateReliefButtons();
     }
 
+    private int ReserveArrivalSort(int id)
+    {
+        int eta = _reliefEtas.GetValueOrDefault(id, -1);
+        return eta >= 0 && !_siegeReserves[id].Returning ? eta : int.MaxValue;
+    }
+
+    private static bool AtReliefPost(Squad squad, ReliefOrder order) => !order.Returning
+        && FixVec2.DistanceSquared(squad.Anchor, order.Post) <= Fix64.FromFraction(1, 16);
+
     private string ReliefStatus(int id, ReliefOrder order)
     {
-        if (!_queue.Has(id))
+        if (!_queue.Has(id) || AtReliefPost(World.Squads[id], order))
             return order.Returning ? Loc.T("복귀 중") : Loc.T("배치 완료");
 
         int eta = _reliefEtas.GetValueOrDefault(id, -1);

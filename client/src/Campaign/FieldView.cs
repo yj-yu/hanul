@@ -354,6 +354,7 @@ public partial class FieldView : Control
         }
         _trail.Clear();
         _fieldHeading = Vector2.Down;
+        Array.Clear(_fieldSpriteFacings);
         _boatWakeStrength = 0f;
         _faceLeft = false;
         _faceRear = false;

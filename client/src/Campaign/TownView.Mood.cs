@@ -452,7 +452,7 @@ public sealed partial class TownView
     }
 
     private bool WatchFacesLeft(Npc npc) => SpatialActive
-        ? FacingAlong(_spatial!.FieldDirection(npc.Heading), npc.FaceLeft, rear: false).Left
+        ? npc.ProjectFacing(_spatial!.FieldDirection(npc.Heading)).Left
         : npc.FaceLeft;
 
     private Vector2 WatchLantern(Npc npc, bool left) =>

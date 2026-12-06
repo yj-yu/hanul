@@ -40,8 +40,23 @@ public sealed partial class CampaignRun
     internal int TrainingVisitHere() =>
         TrainingVisit is { } visit && Hero is { IsAlive: true } hero && hero.Id == visit.Hero
         && AwaitingBattle is null && AutoResolvingBattle is null && StationaryTownOf(hero) == visit.Region
-        && TrainingVisitLesson(visit) is >= 0 and var lesson && PracticeSkillOf(hero, lesson) is not null
-        && World.ActivityOffered(hero, World.ActivityList[lesson]) ? lesson : -1;
+        && TrainingVisitLesson(visit) is >= 0 and var lesson && PracticeSkillOf(hero, lesson) is not null ? lesson : -1;
+
+    internal bool CancelTrainingVisitHere(int lesson)
+    {
+        if (lesson < 0 || TrainingVisitHere() != lesson || TrainingVisit is not { } visit)
+            return false;
+
+        TrainingVisit = null;
+        if (_practiceWait is { } waiting && Matches(waiting))
+            StopPracticeWait();
+        if (_readyPractice is { } ready && Matches(ready))
+            _readyPractice = null;
+        return true;
+
+        bool Matches(PracticeAppointment appointment) =>
+            appointment.Hero == visit.Hero && appointment.Region == visit.Region && appointment.Lesson == lesson;
+    }
 
     private void CheckTrainingVisit()
     {

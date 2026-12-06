@@ -207,14 +207,29 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Fastest known journey in ticks to each region, with int.MaxValue for unreachable destinations.</summary>
-    public IReadOnlyList<int> KnownRoadTravelTicks(Character hero)
+    public IReadOnlyList<int> KnownRoadTravelTicks(Character hero) =>
+        KnownRoadTravelEstimates(hero).Select(estimate => estimate.Ticks).ToArray();
+
+    /// <summary>Time and gate toll on the fastest known route to each region. Unreachable regions have int.MaxValue ticks.</summary>
+    public IReadOnlyList<(int Ticks, int GateToll)> KnownRoadTravelEstimates(Character hero)
     {
         int here = LocationOf(hero);
         if (!IsHero(hero.Id) || hero.TravelTo >= 0 || !MayTravel(hero)
             || (uint)here >= (uint)_regions.Length || ExplorerOf(hero.Id) is not { } explorer)
-            return Array.Empty<int>();
+            return Array.Empty<(int, int)>();
 
-        return KnownRoads(hero, here, explorer).Ticks;
+        var (ticks, first, previous) = KnownRoads(hero, here, explorer);
+        var estimates = new (int Ticks, int GateToll)[ticks.Length];
+        for (int i = 0; i < ticks.Length; i++)
+            estimates[i] = (ticks[i], 0);
+
+        foreach (int region in Enumerable.Range(0, ticks.Length).Where(i => first[i] >= 0).OrderBy(i => ticks[i]))
+        {
+            int prior = previous[region];
+            int toll = HeroToll(hero, WayBetween(prior, region), region, Tick + ticks[prior]);
+            estimates[region].GateToll = estimates[prior].GateToll + toll;
+        }
+        return estimates;
     }
 
     /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>

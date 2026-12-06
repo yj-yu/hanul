@@ -62,6 +62,7 @@ public partial class TownView : Node2D
     private bool _faceLeft;
     private bool _faceRear;
     private Vector2 _heroHeading = Vector2.Down;
+    private (bool Left, bool Rear)? _heroScreenFacing;
     private float _walked;
     private bool _moving;
     private Placed? _atDoor;
@@ -185,6 +186,7 @@ public partial class TownView : Node2D
         _faceLeft = false;
         _faceRear = false;
         _heroHeading = Vector2.Down;
+        _heroScreenFacing = null;
         _walked = 0;
         _moving = false;
         Active = true;
@@ -1317,10 +1319,17 @@ public partial class TownView : Node2D
 
     private static (bool Left, bool Rear) FacingAlong(Vector2 direction, bool left, bool rear)
     {
-        float x = Mathf.Abs(direction.X);
-        float y = Mathf.Abs(direction.Y);
-        return (x > Mathf.Max(0.001f, y * 0.22f) ? direction.X < 0f : left,
-            y > Mathf.Max(0.001f, x * 0.20f) ? direction.Y < 0f : rear);
+        return ProjectedSpriteFacing.Resolve(direction.X, direction.Y, left, rear);
+    }
+
+    private static (bool Left, bool Rear) ProjectedFacing(Vector2 direction, bool initialLeft,
+        ref (bool Left, bool Rear)? facing)
+    {
+        // Hold the last sprite row and mirror around the projected axes.
+        (bool left, bool rear) = facing ?? (initialLeft, false);
+        var next = FacingAlong(direction, left, rear);
+        facing = next;
+        return next;
     }
 
     private void FaceHero(Vector2 direction)
@@ -1626,6 +1635,7 @@ public partial class TownView : Node2D
         foreach (Npc npc in _npcs)
         {
             npc.SaidFor -= delta;
+            npc.Moving = false;
             if (KeepAtWork(npc, delta))
             {
                 continue;
@@ -1713,21 +1723,33 @@ public partial class TownView : Node2D
                 continue;
             }
 
+            WalkNpcRoute(npc, NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta);
+        }
+    }
+
+    private static void WalkNpcRoute(Npc npc, float distance)
+    {
+        var budget = new WaypointTravelBudget(distance);
+        while (npc.Path.Count > 0 && budget.Remaining > 0f)
+        {
             Vector2 target = TileCentre(npc.Path[0]) + npc.Jitter;
             Vector2 toward = target - npc.Position;
             float remaining = toward.Length();
-            if (remaining < 1.5f)
+            float travel = budget.Take(remaining, out bool reached);
+            if (travel > 0f)
             {
-                npc.Path.RemoveAt(0);
-                continue;
+                Vector2 step = reached ? toward : toward * (travel / remaining);
+                npc.FaceAlong(step);
+                npc.Position = reached ? target : npc.Position + step;
+                npc.Walked += travel;
+                npc.Moving = true;
             }
 
-            float travel = NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta;
-            Vector2 step = toward * (Mathf.Min(travel, remaining) / remaining);
-            npc.FaceAlong(step);
-
-            npc.Position += step;
-            npc.Walked += step.Length();
+            if (!reached)
+            {
+                break;
+            }
+            npc.Path.RemoveAt(0);
         }
     }
 
@@ -2124,7 +2146,7 @@ public partial class TownView : Node2D
                         canvas.DrawArc(n.Position - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(UiPalette.Cream, 0.85f), 1f);
                     }
 
-                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Wait <= 0 && n.Path.Count > 0,
+                    DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Moving,
                         look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null,
                         trade: n.CostumeTrade, rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
                         paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
@@ -2545,7 +2567,13 @@ public partial class TownView : Node2D
 
         public bool FaceRear { get; private set; }
 
+        private (bool Left, bool Rear)? _screenFacing;
+
+        public (bool Left, bool Rear) ProjectFacing(Vector2 direction) =>
+            ProjectedFacing(direction, FaceLeft, ref _screenFacing);
+
         public float Walked { get; set; }
+        public bool Moving { get; set; }
 
         public void FaceAlong(Vector2 direction)
         {

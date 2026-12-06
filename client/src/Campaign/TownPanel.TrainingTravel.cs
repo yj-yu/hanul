@@ -8,17 +8,29 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownPanel
 {
-    private readonly record struct TrainingJourney(int Town, int TravelTicks, ActivityDef Activity, TechniquePracticePreview Preview)
+    private readonly record struct TrainingJourney(int Town, int TravelTicks, int GateToll, ActivityDef Activity, TechniquePracticePreview Preview)
     {
         public long CompletionTicks => TravelTicks + (long)Activity.Hours * CampaignWorld.TicksPerHour;
-        public int Silver => Activity.Requires.MinSilver + Activity.Cost;
+        public int RequiredSilver => Activity.Requires.MinSilver + Activity.Cost;
+        public int SilverShortfall(int purse) => Math.Max(0, RequiredSilver - purse);
+        public int FastRouteShortfall(int purse) => Math.Max(0, RequiredSilver + GateToll - purse);
     }
 
     private DoorCard? _trainingJourneyCard;
-    private (CampaignRun Run, int Hero, int Origin, int Tick, ContentId Skill, int Practice, int Target)? _journeySearch;
+    private (CampaignRun Run, int Hero, int Origin, int Tick, int Silver, ContentId Skill, int Practice, int Target)? _journeySearch;
     private TrainingJourney[] _trainingJourneys = [];
 
     internal event Func<int, ContentId, string, bool>? TrainingRoadRequested;
+
+    private GeneralTraining? BlockedPlannedTraining(CampaignRun run, Character hero, int activity)
+    {
+        if (_trainingFilter is not { } practice || run.TrainingVisitHere() != activity
+            || run.World.ActivityObstacle(hero, run.World.ActivityList[activity]) is null)
+            return null;
+
+        return run.World.GeneralTrainingOf(hero) is { NextPracticeLevel: > 0 } training && training.PracticeSkill.Id == practice.Id
+            ? training : null;
+    }
 
     private IReadOnlyList<TrainingJourney> TrainingJourneys(CampaignRun run, Character hero, GeneralTraining training)
     {
@@ -26,7 +38,7 @@ public partial class TownPanel
         if (origin < 0 || training.NextPracticeLevel <= 0)
             return Array.Empty<TrainingJourney>();
 
-        var key = (run, hero.Id, origin, run.World.Tick, training.PracticeSkill.Id, training.Practice, training.NextPractice);
+        var key = (run, hero.Id, origin, run.World.Tick, hero.Silver, training.PracticeSkill.Id, training.Practice, training.NextPractice);
         if (_journeySearch == key)
             return _trainingJourneys;
 
@@ -36,40 +48,37 @@ public partial class TownPanel
                 && !world.ActivityOffered(hero, activity))
             .Select(activity => (Activity: activity, Preview: training.PreviewPractice(activity)))
             .ToArray();
-        IReadOnlyList<int> ticks = activities.Length > 0 ? world.KnownRoadTravelTicks(hero) : Array.Empty<int>();
+        IReadOnlyList<(int Ticks, int GateToll)> routes = activities.Length > 0
+            ? world.KnownRoadTravelEstimates(hero) : Array.Empty<(int, int)>();
         TrainingJourney[] offers = world.LandRegions
-            .Where(town => town != origin && (uint)town < (uint)ticks.Count && ticks[town] < int.MaxValue && world.HasTown(town))
+            .Where(town => town != origin && (uint)town < (uint)routes.Count && routes[town].Ticks < int.MaxValue && world.HasTown(town))
             .SelectMany(town => activities
                 .Where(offer => world.ActivityOfferedAt(hero, offer.Activity, town))
-                .Select(offer => new TrainingJourney(town, ticks[town], offer.Activity, offer.Preview))
+                .Select(offer => new TrainingJourney(town, routes[town].Ticks, routes[town].GateToll, offer.Activity, offer.Preview))
                 .GroupBy(offer => offer.Preview.Milestone)
-                .Select(group => ByCompletion(group).First()))
+                .Select(group => ByRecommendation(group, hero.Silver).First()))
             .ToArray();
-        var ordered = ByCompletion(offers).ToArray();
-        var closest = ordered.OrderBy(offer => offer.TravelTicks).Take(1);
-        var strongestMilestone = ordered.Where(offer => offer.Preview.Milestone != TechniqueMilestone.FurtherPractice)
+        var ordered = ByRecommendation(offers, hero.Silver).ToArray();
+        TrainingJourney[] affordable = ordered.Where(offer => offer.SilverShortfall(hero.Silver) == 0).ToArray();
+        var highlighted = affordable.Length > 0 ? affordable : ordered;
+        var closest = highlighted.OrderBy(offer => offer.TravelTicks).Take(1);
+        var strongestMilestone = highlighted.Where(offer => offer.Preview.Milestone != TechniqueMilestone.FurtherPractice)
             .OrderByDescending(offer => offer.Preview.Milestone).Take(1);
-        _trainingJourneys = ByCompletion(closest.Concat(strongestMilestone).Concat(ordered)
-            .Distinct().Take(DoorCard.MaxChoices)).ToArray();
+        _trainingJourneys = ByRecommendation(closest.Concat(strongestMilestone).Concat(ordered)
+            .Distinct().Take(DoorCard.MaxChoices), hero.Silver).ToArray();
         _journeySearch = key;
         return _trainingJourneys;
     }
 
-    private static IOrderedEnumerable<TrainingJourney> ByCompletion(IEnumerable<TrainingJourney> offers) => offers
-        .OrderBy(offer => offer.CompletionTicks)
+    private static IOrderedEnumerable<TrainingJourney> ByRecommendation(IEnumerable<TrainingJourney> offers, int purse) => offers
+        .OrderBy(offer => offer.SilverShortfall(purse) > 0)
+        .ThenBy(offer => offer.FastRouteShortfall(purse) > 0)
+        .ThenBy(offer => offer.CompletionTicks)
         .ThenByDescending(offer => offer.Preview.Milestone)
-        .ThenBy(offer => offer.Silver)
+        .ThenBy(offer => offer.RequiredSilver + offer.GateToll)
         .ThenByDescending(offer => offer.Preview.MinimumGain)
         .ThenBy(offer => offer.Town)
         .ThenBy(offer => offer.Activity.Id.Value, StringComparer.Ordinal);
-
-    private static string TrainingJourneyDuration(long ticks)
-    {
-        long hours = (ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour;
-        if (ticks >= CampaignWorld.TicksPerDay)
-            return hours % 24 == 0 ? Loc.F("{0}일", hours / 24) : Loc.F("{0}일 {1}시간", hours / 24, hours % 24);
-        return ticks % CampaignWorld.TicksPerHour == 0 ? Loc.F("{0}시간", hours) : TimeText.Duration(ticks);
-    }
 
     private void OpenTrainingJourneyCard(CampaignRun run, Character hero, GeneralTraining training)
     {
@@ -95,13 +104,25 @@ public partial class TownPanel
             {
                 foreach (TrainingJourney journey in TrainingJourneys(run, hero, current))
                 {
-                    string caption = Loc.F("{0}, 마치기까지 약 {1}", run.RegionName(journey.Town), TrainingJourneyDuration(journey.CompletionTicks));
+                    string caption = Loc.F("{0}, 마치기까지 약 {1}", run.RegionName(journey.Town), TimeText.JourneyDuration(journey.CompletionTicks));
                     string outcome = GeneralSkillText.PracticeResult(current, journey.Preview);
                     string lesson = Loc.F("{0}, 이동 {1}, 수련 {2}", journey.Activity.Names.Local(),
-                        TrainingJourneyDuration(journey.TravelTicks), TrainingJourneyDuration((long)journey.Activity.Hours * CampaignWorld.TicksPerHour));
-                    string hint = $"{outcome}, {lesson}";
-                    if (journey.Silver > 0)
-                        hint += ", " + Loc.F("은 {0}", journey.Silver);
+                        TimeText.JourneyDuration(journey.TravelTicks), TimeText.JourneyDuration((long)journey.Activity.Hours * CampaignWorld.TicksPerHour));
+                    var details = new List<string>(5);
+                    int shortfall = journey.SilverShortfall(hero.Silver);
+                    if (shortfall > 0)
+                        details.Add(Loc.F("수련에 은 {0} 부족", shortfall));
+                    else if (journey.FastRouteShortfall(hero.Silver) is > 0 and var routeShortfall)
+                        details.Add(Loc.F("빠른 길로 가면 은 {0} 부족", routeShortfall));
+                    if (journey.Activity.Cost > 0)
+                        details.Add(Loc.F("수련비 은 {0}", journey.Activity.Cost));
+                    if (journey.Activity.Requires.MinSilver > 0)
+                        details.Add(Loc.F("수련 뒤 남겨야 할 은 {0}", journey.Activity.Requires.MinSilver));
+                    if (journey.GateToll > 0)
+                        details.Add(Loc.F("빠른 길 통행료 은 {0}", journey.GateToll));
+                    details.Add(outcome);
+                    details.Add(lesson);
+                    string hint = string.Join(", ", details);
                     choices.Add(new DoorChoice(caption, null, () =>
                     {
                         if (_run == run && run.Hero == hero
@@ -113,7 +134,7 @@ public partial class TownPanel
                     }, hint));
                 }
             }
-            string body = choices.Count > 0 ? Loc.T("수련이 끝나는 시간이 빠른 순서입니다.")
+            string body = choices.Count > 0 ? Loc.T("지금 소지금으로 가능한 수련을 먼저 보여 줍니다.")
                 : Loc.T("지금 알려진 길로 갈 수 있는 수련처가 없다.");
             return (title, body, choices);
         });

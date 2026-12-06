@@ -325,7 +325,11 @@ public partial class PeoplePanel
         bool iceRoad = world.IsIceRoad(world.LocationOf(hero), destination);
         Add(SeasonalDepartureText(run, departure, iceRoad), UiPalette.GoldHi, wrap: true, entry: entry);
         if (world.ForecastPinnedRoad(hero, [destination], firstLeg: 0, departure) is { } forecast)
+        {
             AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
+            if (TrainingRoadLesson(run, _mapRoadTraining) is { } lesson)
+                AddTrainingRoadForecast(entry, hero, lesson, forecast.Ticks, forecast.GateToll);
+        }
 
         Button pin = HotkeyButtons.Make(iceRoad ? Loc.T("얼음길을 지도에 표시") : Loc.T("여울길을 지도에 표시"), "map");
         pin.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -429,7 +433,12 @@ public partial class PeoplePanel
         else if (run.FamilyVisit is { } family && origin != family.Region && stops[^1] != family.Region)
             run.FamilyVisit = null;
         if (trainingActivity is { } lessonId)
-            run.TrainingVisit = new SavedTrainingVisit(hero.Id, stops[^1], lessonId);
+        {
+            var next = new SavedTrainingVisit(hero.Id, stops[^1], lessonId);
+            if (run.TrainingVisit is { } previous && previous != next && run.TrainingVisitHere() is >= 0 and var lessonHere)
+                run.CancelTrainingVisitHere(lessonHere);
+            run.TrainingVisit = next;
+        }
         else if (run.TrainingVisit is { } training && origin != training.Region && stops[^1] != training.Region)
             run.TrainingVisit = null;
         if (!replacingPath)
@@ -487,6 +496,7 @@ public partial class PeoplePanel
             return;
         }
 
+        ActivityDef? trainingLesson = TrainingRoadLesson(run, trainingActivity);
         var comparison = new HBoxContainer();
         comparison.AddThemeConstantOverride("separation", 5);
         entry.AddChild(comparison);
@@ -516,6 +526,14 @@ public partial class PeoplePanel
             RouteLine(Loc.F("약 {0}시간, 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
             var arrival = RoadArrival(run, route.TravelTicks);
             RouteLine(arrival.Text, arrival.Tint);
+            int next = route.Regions[0];
+            if (trainingLesson is not null)
+            {
+                int rationSilver = run.World.QuoteRoadDeparture(hero, next)?.RationSilver ?? 0;
+                var training = TrainingRoadForecast(hero, trainingLesson, route.TravelTicks, route.GateToll, rationSilver);
+                RouteLine(training.Completion, UiPalette.Sky);
+                RouteLine(training.Budget, training.Tint);
+            }
             if (comparedWaitTicks is int waiting)
             {
                 int difference = route.TravelTicks - waiting;
@@ -541,7 +559,6 @@ public partial class PeoplePanel
             {
                 RouteLine(warning, UiPalette.Vermilion);
             }
-            int next = route.Regions[0];
             if (DepartureExpenses(run, hero, next) is { } expenses)
             {
                 RouteLine(expenses, UiPalette.Muted);
@@ -756,8 +773,10 @@ public partial class PeoplePanel
         _rows!.AddChild(entry);
         RoadLead? lead = _pinnedRoad!.Value.Lead;
         Add(Loc.F("{0}까지 가는 길", run.RegionName(plan.Stops[^1])), UiPalette.GoldHi, wrap: true, entry: entry);
-        if (run.TrainingVisit is { } studyTrip && studyTrip.Region == plan.Stops[^1] && run.TrainingVisitLesson(studyTrip) is >= 0 and var lesson)
-            Add(Loc.F("{0} 수련", run.World.ActivityList[lesson].Names.Local()), UiPalette.Sky, wrap: true, entry: entry);
+        ActivityDef? trainingLesson = run.TrainingVisit is { } studyTrip && studyTrip.Region == plan.Stops[^1]
+            ? TrainingRoadLesson(run, studyTrip.Activity) : null;
+        if (trainingLesson is { } lesson)
+            Add(Loc.F("{0} 수련", lesson.Names.Local()), UiPalette.Sky, wrap: true, entry: entry);
         if (run.FamilyVisit is { } family && family.Region == plan.Stops[^1])
         {
             Add(Loc.F("{0} 만나러 가는 길", PeopleText.Object(run.PersonName(family.Person))), UiPalette.Sky, wrap: true, entry: entry);
@@ -800,6 +819,8 @@ public partial class PeoplePanel
                 {
                     waitedTicks = forecast.Ticks;
                     AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
+                    if (trainingLesson is not null)
+                        AddTrainingRoadForecast(entry, hero, trainingLesson, forecast.Ticks, forecast.GateToll);
                 }
                 else
                 {
@@ -816,6 +837,11 @@ public partial class PeoplePanel
             if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, world.Tick) is { } forecast)
             {
                 AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp);
+                if (trainingLesson is not null)
+                {
+                    int rationSilver = hero.TravelTo < 0 ? world.QuoteRoadDeparture(hero, next)?.RationSilver ?? 0 : 0;
+                    AddTrainingRoadForecast(entry, hero, trainingLesson, forecast.Ticks, forecast.GateToll, rationSilver);
+                }
             }
             else
             {
@@ -1077,6 +1103,32 @@ public partial class PeoplePanel
             Add(RoadCampOutlook(run, overnight), UiPalette.GoldHi, wrap: true, entry: entry);
         if (JourneyDeadline(run.World, lead, ticks) is { } deadline)
             Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
+    }
+
+    private static ActivityDef? TrainingRoadLesson(CampaignRun run, ContentId? activity) =>
+        activity is { } id && run.Content.TryGetActivity(id, out ActivityDef? lesson) ? lesson : null;
+
+    private static (string Completion, string Budget, Color Tint) TrainingRoadForecast(Character hero, ActivityDef lesson,
+        int journeyTicks, int gateToll, int rationSilver)
+    {
+        long remaining = journeyTicks + (long)lesson.Hours * CampaignWorld.TicksPerHour;
+        string completion = Loc.F("지금부터 수련 완료까지 약 {0} (도착 즉시 시작)", TimeText.JourneyDuration(remaining));
+        long expenses = (long)gateToll + lesson.Cost + rationSilver;
+        long missing = expenses + lesson.Requires.MinSilver - hero.Silver;
+        string budget = rationSilver > 0 ? Loc.F("통행료, 수련비와 첫 구간 식량에 은 {0}", expenses)
+            : Loc.F("통행료와 수련비에 은 {0}", expenses);
+        if (lesson.Requires.MinSilver > 0)
+            budget += ", " + Loc.F("수련 뒤 남겨야 할 은 {0}", lesson.Requires.MinSilver);
+        if (missing > 0)
+            budget += ", " + Loc.F("은 {0} 부족", missing);
+        return (completion, budget, missing > 0 ? UiPalette.Vermilion : UiPalette.Cream);
+    }
+
+    private void AddTrainingRoadForecast(VBoxContainer entry, Character hero, ActivityDef lesson, int journeyTicks, int gateToll, int rationSilver = 0)
+    {
+        var forecast = TrainingRoadForecast(hero, lesson, journeyTicks, gateToll, rationSilver);
+        Add(forecast.Completion, UiPalette.Sky, wrap: true, entry: entry);
+        Add(forecast.Budget, forecast.Tint, wrap: true, entry: entry);
     }
 
     private static string? DepartureExpenses(CampaignRun run, Character hero, int destination) =>

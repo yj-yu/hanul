@@ -153,7 +153,9 @@ public partial class CampaignScene
         if (TrainingVisitHere(run) is >= 0 and var lessonIndex && run.ReadyPractice?.Lesson != lessonIndex)
         {
             ActivityDef lesson = run.World.ActivityList[lessonIndex];
-            string text = Loc.F("예정한 수련 보기, {0}", lesson.Names.Local());
+            string? obstacle = World.ActivityObstacle(hero, lesson);
+            string text = obstacle is null ? Loc.F("예정한 수련 보기, {0}", lesson.Names.Local())
+                : Loc.F("예정한 수련 ({0}), {1}", TownPanel.PlannedTrainingStatus(World, hero, lesson, obstacle), lesson.Names.Local());
             _nextUp.Add(new NextUpItem(group, "sprout", text, () =>
             {
                 if (_run == run && run.Hero == hero && !CampaignOverlayOpen && TrainingVisitHere(run) == lessonIndex
