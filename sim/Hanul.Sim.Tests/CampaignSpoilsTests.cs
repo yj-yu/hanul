@@ -116,6 +116,49 @@ public sealed class CampaignSpoilsTests
         WorldInvariants.Check(one.World, one.World.Day);
     }
 
+    [Fact]
+    public void ConfirmedShareMatchesThePreviewAndRejectsAChangedPool()
+    {
+        Simulation<CampaignWorld> simulation = Border(197);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        Army foe = Foe(world, army);
+        army.Morale = Fix64.FromInt(CampaignWorld.MaxMorale - 1);
+        army.Fatigue = Fix64.One;
+        world.SpoilsAfterBattle(army, foe, army.Node);
+        int custom = Custom(world, army, 0);
+        int before = general.Silver;
+
+        SpoilsShareQuote prior = Assert.IsType<SpoilsShareQuote>(world.QuoteSpoilsShare(general, custom));
+        world.SpoilsAfterBattle(army, foe, army.Node);
+        Share(prior, 1);
+        Assert.Equal(before, general.Silver);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+
+        SpoilsShareQuote current = Assert.IsType<SpoilsShareQuote>(world.QuoteSpoilsShare(general, custom));
+        Assert.True(current.Pool.Silver > prior.Pool.Silver);
+        Assert.Equal(current.Pool.Silver, current.Kept + current.SoldiersShare);
+        Assert.Equal(Fix64.FromInt(CampaignWorld.MaxMorale), current.MoraleAfter);
+        Assert.Equal(Fix64.Zero, current.FatigueAfter);
+        Share(current, 2);
+        Assert.Equal(before + current.Kept, general.Silver);
+        Assert.Equal(current.MoraleAfter, army.Morale);
+        Assert.Equal(current.FatigueAfter, army.Fatigue);
+        Assert.Null(world.SpoilsOf(army.Id));
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.SpoilsShared && e.ArmyA == army.Id);
+
+        void Share(SpoilsShareQuote quote, int sequence)
+        {
+            simulation.Submit(new ShareSpoilsCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(general.Id), Sequence = sequence,
+                Revel = quote.Revel, Expected = quote,
+            });
+            simulation.Step();
+        }
+    }
+
     [Theory]
     [InlineData(195UL, false)]
     [InlineData(196UL, true)]
