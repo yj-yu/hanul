@@ -5902,7 +5902,7 @@ X 수련 계획 취소,X cancel training plan
 먼 후방,Deep fallback line
 가까운 방어선,Near fallback line
 "금색은 엄호대, 청록색은 먼저 이동할 부대",Gold covers the retreat. Jade moves first.
-전열이나 이동 경로가 바뀌었다. 후퇴선을 다시 고르자.,The line or route changed. Plot the withdrawal again.
+전열이나 지형 상태가 바뀌었다. 후퇴선을 다시 고르자.,The line or terrain changed. Plot the withdrawal again.
 배치를 바꾸면 {0},Redirecting: {0}
 복귀시키면 {0},Recalling: {0}
 {0} 수비가 {1}명 남는다. 적 {2}명.,{0} would have {1} defenders left against {2} attackers.
@@ -5910,3 +5910,9 @@ X 수련 계획 취소,X cancel training plan
 “우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”,“Your family sent silver when we were in need. We still remember.”
 예전에 받은 도움이 마음을 돌렸다.,Remembering the silver once sent in aid changed their mind.
 성사되면 4년 동안 서로 돕는다. 은혜를 갚은 일이 마음을 여는 데 보탬이 된다.,"If they agree, both houses pledge four years of aid. They remember the favor you repaid."
+엄호대 일부의 대열이 흔들린다. 지금 후퇴 신호를 보낼 수 있다.,Some of the rearguard is wavering. You can call it back now.
+화살을 피할 엄폐 지점 {0}/{1},Arrow cover at {0}/{1} rally positions
+도착 지점에 화살을 피할 엄폐물이 없다,No arrow cover at the rally positions
+엄호대는 선발대가 도착할 때까지 최대 {0}초 대기,Rearguard holds up to {0}s while the first wave moves
+"엄호대 복귀, {0}개 부대 흔들림",Recall rearguard ({0} wavering)
+작전 목록으로,Back to battle plans

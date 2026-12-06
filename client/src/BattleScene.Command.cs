@@ -70,6 +70,8 @@ public partial class BattleScene
     private Button? _coveredWithdrawal;
     private Button? _deepWithdrawal;
     private Button? _confirmWithdrawal;
+    private Button? _backFromWithdrawal;
+    private VBoxContainer? _generalPlans;
     private Label? _withdrawalForecast;
     private WithdrawalPlan? _withdrawalPreview;
     private PanelContainer? _plansFlyout;
@@ -148,6 +150,9 @@ public partial class BattleScene
         fold.TooltipText = Loc.T("전군에 내리는 작전을 펼친다") + "  [F1~F4]";
         fold.Pressed += () => SetPlansOpen(_plansFlyout is { Visible: false });
         column.AddChild(fold);
+        _generalPlans = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        _generalPlans.AddThemeConstantOverride("separation", 2);
+        plans.AddChild(_generalPlans);
         foreach ((string id, string tip) in new[]
         {
             ("battle.plan.charge", "모두 가장 가까운 적에게 달려든다"),
@@ -159,7 +164,7 @@ public partial class BattleScene
             Button plan = CommandButton(id, $"{Loc.T(tip)}, {Loc.T("고른 부대가 없으면 전군")}");
             // A plan given folds the list away again.
             plan.Pressed += () => SetPlansOpen(false);
-            plans.AddChild(plan);
+            _generalPlans.AddChild(plan);
         }
 
         _jointAttack = Widgets.Button(Loc.T("동시 협공"), Vector2.Zero, Vector2.Zero, small: true);
@@ -179,7 +184,7 @@ public partial class BattleScene
             }
             SetPlansOpen(false);
         };
-        plans.AddChild(_jointAttack);
+        _generalPlans.AddChild(_jointAttack);
         _coveredWithdrawal = Widgets.Button(Loc.T("가까운 선으로 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _coveredWithdrawal.Name = "NearCoveredWithdrawal";
         _coveredWithdrawal.Alignment = HorizontalAlignment.Left;
@@ -213,6 +218,12 @@ public partial class BattleScene
         _confirmWithdrawal.Pressed += ConfirmCoveredWithdrawal;
         _confirmWithdrawal.Hide();
         plans.AddChild(_confirmWithdrawal);
+        _backFromWithdrawal = Widgets.Button(Loc.T("작전 목록으로"), Vector2.Zero, Vector2.Zero, small: true);
+        _backFromWithdrawal.Name = "BackFromWithdrawal";
+        _backFromWithdrawal.Alignment = HorizontalAlignment.Left;
+        _backFromWithdrawal.Pressed += ClearWithdrawalPreview;
+        _backFromWithdrawal.Hide();
+        plans.AddChild(_backFromWithdrawal);
         _planFold = fold;
         _plansFlyout = BuildCommandFlyout("BattlePlans", plans);
         _commandPlate = plate;
@@ -344,10 +355,15 @@ public partial class BattleScene
             deep.Visible = cover.Visible && guards == 0;
             if (cover.IsVisibleInTree())
             {
-                string status = guards > 0 ? Loc.F("엄호대 복귀, 이동 중 {0}", moving) : Loc.T("가까운 선으로 엄호 후퇴");
+                int wavering = _queue.WaveringWithdrawalGuards(World);
+                string status = wavering > 0 ? Loc.F("엄호대 복귀, {0}개 부대 흔들림", wavering)
+                    : guards > 0 ? Loc.F("엄호대 복귀, 이동 중 {0}", moving) : Loc.T("가까운 선으로 엄호 후퇴");
                 if (cover.Text != status)
                     cover.Text = status;
-                cover.TooltipText = guards > 0 ? Loc.T("이동 중인 부대를 기다리지 않고 엄호대에 복귀 신호를 보낸다.")
+                cover.Modulate = wavering > 0 ? UiPalette.GoldHi : Colors.White;
+                cover.TooltipText = wavering > 0
+                    ? Loc.T("엄호대 일부의 대열이 흔들린다. 지금 후퇴 신호를 보낼 수 있다.")
+                    : guards > 0 ? Loc.T("이동 중인 부대를 기다리지 않고 엄호대에 복귀 신호를 보낸다.")
                     : Loc.T("정면의 근접 부대가 엄호하는 동안 가까운 후방에 새 전열을 잡는다.");
             }
         }
@@ -1020,6 +1036,8 @@ public partial class BattleScene
         _withdrawalPreview = null;
         _withdrawalForecast?.Hide();
         _confirmWithdrawal?.Hide();
+        _backFromWithdrawal?.Hide();
+        _generalPlans?.Show();
     }
 
     private void PreviewCoveredWithdrawal(WithdrawalDepth depth)
@@ -1049,7 +1067,11 @@ public partial class BattleScene
         }
 
         string target = Loc.T(depth == WithdrawalDepth.Deep ? "먼 후방" : "가까운 방어선");
-        ShowWithdrawalForecast(target + "\n" + WithdrawalSummary(plan, plan.TravelSeconds) + "\n"
+        int posts = BattlePlanner.ShelteredWithdrawalPosts(World, plan, enemy);
+        string shelter = posts > 0 ? Loc.F("화살을 피할 엄폐 지점 {0}/{1}", posts, plan.Guards.Count + plan.FirstWave.Count)
+            : Loc.T("도착 지점에 화살을 피할 엄폐물이 없다");
+        string wait = Loc.F("엄호대는 선발대가 도착할 때까지 최대 {0}초 대기", WithdrawalHoldSeconds(plan.TravelSeconds));
+        ShowWithdrawalForecast($"{target}\n{WithdrawalSummary(plan, plan.TravelSeconds)}\n{shelter}\n{wait}\n"
             + Loc.T("금색은 엄호대, 청록색은 먼저 이동할 부대"));
         _confirmWithdrawal!.Show();
     }
@@ -1059,8 +1081,10 @@ public partial class BattleScene
         if (_withdrawalForecast is not { } forecast)
             return;
 
+        _generalPlans?.Hide();
         forecast.Text = text;
         forecast.Show();
+        _backFromWithdrawal?.Show();
     }
 
     private void ConfirmCoveredWithdrawal()
@@ -1073,12 +1097,12 @@ public partial class BattleScene
             || EnemyCentre() is not { } enemy || BattlePlanner.RecheckCoveredWithdrawal(World, plan, enemy) is not int seconds)
         {
             ClearWithdrawalPreview();
-            ShowWithdrawalForecast(Loc.T("전열이나 이동 경로가 바뀌었다. 후퇴선을 다시 고르자."));
+            ShowWithdrawalForecast(Loc.T("전열이나 지형 상태가 바뀌었다. 후퇴선을 다시 고르자."));
             return;
         }
 
         TakeOver(ids);
-        int hold = Math.Clamp(seconds + 4, 6, WithdrawalWaitSeconds);
+        int hold = WithdrawalHoldSeconds(seconds);
         _queue.CoverWithdrawal(plan.Guards, plan.FirstWave, World.Tick + SimClock.BattleTicks(hold));
         _lastOrder = WithdrawalSummary(plan, seconds);
         FixVec2 rally = plan.FirstWave.Select(move => move.Target).Aggregate(FixVec2.Zero, (sum, point) => sum + point) / plan.FirstWave.Count;
@@ -1086,6 +1110,8 @@ public partial class BattleScene
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
         SetPlansOpen(false);
     }
+
+    private static int WithdrawalHoldSeconds(int travelSeconds) => Math.Clamp(travelSeconds + 4, 6, WithdrawalWaitSeconds);
 
     private static string WithdrawalSummary(WithdrawalPlan plan, int seconds) =>
         Loc.F("엄호 {0}개 부대, 후퇴 {1}개 부대, 이동 약 {2}초", plan.Guards.Count, plan.FirstWave.Count, seconds);
