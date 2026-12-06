@@ -5404,7 +5404,6 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 숙련 효과로 아주 가까운 적 병사에게 한 번 더 피해를 준다.,Mastery deals extra damage to enemies very close by.
 "기력 {0}, 재사용 {1}초, 반경 {2:0.#}칸","Stamina {0}, cooldown {1}s, radius {2:0.#} tiles"
 재사용까지 {0}초,Ready in {0}s
-기력 부족 ({0}/{1}),Low stamina ({0}/{1})
 기력 부족,Low stamina
 사용 가능,Ready
 사용할 수 없음,Unavailable
@@ -5693,3 +5692,4 @@ G 다른 고을 수련 찾기,G Find training in other towns
 "현재 기술, {0}","Current, {0}"
 "교체 후보, {0}","Alternative, {0}"
 "기력 {0}, 대기 {1}초, 반경 {2:0.#}칸","Stamina {0}, {1}s cooldown, {2:0.#} tiles"
+기력 {0} 부족,Need {0} more stamina
