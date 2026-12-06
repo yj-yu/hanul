@@ -209,7 +209,7 @@ public static class SiegeOrders
 
     /// <summary>Reports the exposed sector if withdrawing this squad takes needed defenders off the wall.</summary>
     public static SiegeReliefRisk? ReserveDepartureRisk(BattleWorld world, Squad squad, FixVec2 destination,
-        IReadOnlyList<SiegePressure> pressure)
+        IReadOnlyList<SiegePressure> pressure, IEnumerable<(Squad Squad, FixVec2 Post)>? leaving = null)
     {
         if (!world.IsSiege || squad.Side != 1 || !squad.IsFighting)
             return null;
@@ -224,8 +224,23 @@ public static class SiegeOrders
             || (SectorOf(world, destination) == sector && CoversWall(world, destination, row)))
             return null;
 
-        int left = Math.Max(0, current.Defenders - squad.Alive);
+        int departing = leaving?.Where(move => move.Squad.Id != squad.Id && move.Squad.Side == 1 && move.Squad.IsFighting
+            && SectorOf(world, move.Squad.Anchor) == sector && CoversWall(world, move.Squad.Anchor, row)
+            && (SectorOf(world, move.Post) != sector || !CoversWall(world, move.Post, row)))
+            .Sum(move => move.Squad.Alive) ?? 0;
+        int left = Math.Max(0, current.Defenders - squad.Alive - departing);
         return left < current.Attackers || left == 0 ? new SiegeReliefRisk(sector, left, current.Attackers) : null;
+    }
+
+    /// <summary>An incoming squad must be marching to the threatened part of the wall and close the current shortfall.</summary>
+    public static bool CanCoverReserveTransfer(BattleWorld world, SiegeReliefRisk risk, Squad replacement, FixVec2 post)
+    {
+        if (!InGarrison(world, replacement) || replacement.State != SquadState.Steady || SectorOf(world, post) != risk.Sector)
+            return false;
+
+        Fix64 row = ReinforcementPost(world, risk.Sector, depth: 0).Y;
+        return CoversWall(world, post, row) && !CoversWall(world, replacement.Anchor, row)
+            && risk.DefendersLeft + replacement.Alive >= Math.Max(1, risk.Attackers);
     }
 
     private static bool CoversWall(BattleWorld world, FixVec2 position, Fix64 row) =>

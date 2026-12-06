@@ -242,6 +242,38 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(Terrain.Plain, 2, 0)]
+    [InlineData(Terrain.Hills, 4, 4)]
+    [InlineData(Terrain.River, 2, 4)]
+    public void AReliefTransferNeedsEnoughIncomingTroopsAtTheRightPartOfTheWall(Terrain terrain, int thickness, int bastions)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Generate(181, terrain), BattleSetup.SiegeWallX, 4, thickness, bastions);
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(146, 76),
+            defender: FixVec2.FromInts(150, 76), secondReserve: FixVec2.FromInts(173, 83), field: field);
+        Squad guard = world.Squads.First(squad => squad.Side == 1);
+        Squad replacement = world.Squads.Last(squad => squad.Side == 1);
+        FixVec2 source = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 6);
+        FixVec2 target = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        SiegeReliefRisk? Risk() => SiegeOrders.ReserveDepartureRisk(world, guard, target, SiegeOrders.Inspect(world));
+
+        var risk = Assert.IsType<SiegeReliefRisk>(Risk());
+        Assert.True(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, source));
+        Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, target));
+        Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk with { Attackers = replacement.Alive + 1 }, replacement, source));
+        replacement.State = SquadState.Wavering;
+        Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, source));
+        replacement.State = SquadState.Steady;
+        Assert.NotNull(Risk());
+
+        replacement.Anchor = source;
+        Assert.Null(Risk());
+        Assert.Equal(risk, SiegeOrders.ReserveDepartureRisk(world, guard, target, SiegeOrders.Inspect(world), [(replacement, target)]));
+        Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, source));
+        replacement.State = SquadState.Routing;
+        Assert.NotNull(Risk());
+    }
+
+    [Theory]
     [InlineData(BattleWeather.Clear)]
     [InlineData(BattleWeather.Rain)]
     [InlineData(BattleWeather.Snow)]
