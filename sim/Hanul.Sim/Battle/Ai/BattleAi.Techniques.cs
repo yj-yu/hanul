@@ -59,6 +59,7 @@ public sealed partial class BattleAi
 
         int threats = 0;
         int healing = 0;
+        int severeWoundsCleared = 0;
         int moralePriority = 0;
         int untilMoraleCheck = BattleWorld.MoraleCheckInterval - world.Tick % BattleWorld.MoraleCheckInterval;
         foreach (Squad squad in world.Squads)
@@ -100,9 +101,11 @@ public sealed partial class BattleAi
                 case GeneralSkillKind.Bulwark when squad.WardTicks <= ProtectionRefreshTicks && FormationUnderFire(world, squad):
                     return 50;
                 case GeneralSkillKind.FieldAid:
-                    healing += world.FieldAidRecovery(squad, skill.Power).Health;
-                    if (healing >= skill.Power * 2)
-                        return 55;
+                    FieldAidEffect recovery = world.FieldAidRecovery(squad, skill.Power);
+                    healing += recovery.Health;
+                    severeWoundsCleared += recovery.SevereWoundsCleared;
+                    if (severeWoundsCleared >= BattleWorld.FieldAidWoundsForDecisiveCast)
+                        return 72;
                     break;
                 case GeneralSkillKind.BreakCharge when squad.ChargeBreakTicks <= ProtectionRefreshTicks
                     && ChargeThreatensFriend(world, general, squad):
@@ -110,6 +113,10 @@ public sealed partial class BattleAi
             }
         }
 
+        if (severeWoundsCleared > 0)
+            return 63;
+        if (skill.Kind == GeneralSkillKind.FieldAid && healing >= skill.Power * 2 && healing > 0)
+            return 55;
         return moralePriority;
     }
 

@@ -5,9 +5,12 @@ using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Battle;
 
+public readonly record struct FieldAidEffect(int Health, int Soldiers, int SevereWoundsCleared);
+
 public sealed partial class BattleWorld
 {
     private const uint ChargeBreakSnapshotTag = 0x4B524243; // CBRK
+    public const int FieldAidWoundsForDecisiveCast = 2;
 
     private bool HasChargeBonus(in Soldier soldier, UnitType unit) =>
         unit.Stats.Charge > 0 && soldier.MovingTicks >= ChargeTicks && _squads[soldier.SquadId].ChargeBreakTicks == 0;
@@ -41,15 +44,20 @@ public sealed partial class BattleWorld
     }
 
     /// <summary>What Field Aid would restore to this formation at the caster's current position.</summary>
-    public (int Health, int Soldiers) PreviewFieldAid(General general, GeneralSkill skill, Squad squad) =>
+    public FieldAidEffect PreviewFieldAid(General general, GeneralSkill skill, Squad squad) =>
         skill.Kind == GeneralSkillKind.FieldAid && IsGeneralSkillSquadTarget(general, skill, squad)
             ? FieldAidRecovery(squad, skill.Power) : default;
 
-    internal (int Health, int Soldiers) FieldAidRecovery(Squad squad, int power, bool apply = false)
+    internal FieldAidEffect FieldAidRecovery(Squad squad, int power, bool apply = false)
     {
+        if (power <= 0)
+            return default;
+
         int restored = 0;
         int treated = 0;
+        int severeWoundsCleared = 0;
         int full = _unitTypes[squad.UnitIndex].Stats.Hp;
+        int severe = full / 2;
         int end = squad.FirstSoldier + squad.SoldierCount;
         for (int i = squad.FirstSoldier; i < end; i++)
         {
@@ -59,12 +67,13 @@ public sealed partial class BattleWorld
 
             int healed = System.Math.Min(full - soldier.Hp, power);
             restored += healed;
-            if (healed > 0)
-                treated++;
+            treated++;
+            if (soldier.Hp <= severe && soldier.Hp + healed > severe)
+                severeWoundsCleared++;
             if (apply)
                 soldier.Hp += healed;
         }
-        return (restored, treated);
+        return new(restored, treated, severeWoundsCleared);
     }
 
     private void ApplyFormationTechnique(General general, GeneralSkill skill, Fix64 radiusSquared, int durationTicks,
@@ -85,6 +94,7 @@ public sealed partial class BattleWorld
                 case GeneralSkillKind.FieldAid when FieldAidRecovery(squad, skill.Power, apply: true) is { Health: > 0 } recovery:
                     impact.RestoredHealth += recovery.Health;
                     impact.SoldiersTreated += recovery.Soldiers;
+                    impact.SevereWoundsCleared += recovery.SevereWoundsCleared;
                     impact.AffectFormation(squad, BattleAbilityEffect.Support);
                     break;
                 case GeneralSkillKind.BreakCharge when squad.ChargeBreakTicks < durationTicks:

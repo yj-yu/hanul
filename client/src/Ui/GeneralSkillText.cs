@@ -66,6 +66,8 @@ internal static class GeneralSkillText
                     remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints),
                 GeneralSkillKind.Terror => Loc.F("다음 숙련까지 {0}점. {1}회 효과를 내거나, 보호받지 않는 적의 사기를 패주 기준 아래로 낮추면 도달한다.",
                     remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints),
+                GeneralSkillKind.FieldAid => Loc.F("다음 숙련까지 {0}점. {1}회 효과를 내거나, 한 번에 중상자 {2}명을 회복시키면 도달한다.",
+                    remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints, BattleWorld.FieldAidWoundsForDecisiveCast),
                 _ => Loc.F("다음 숙련까지 {0}점. 이번 전투에서 {1}회 효과를 내면 도달한다.",
                     remaining, BattleTechniquePractice.EffectiveCastsForMaxPoints),
             };

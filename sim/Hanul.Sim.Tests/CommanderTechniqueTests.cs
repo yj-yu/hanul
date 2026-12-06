@@ -29,16 +29,16 @@ public sealed class CommanderTechniqueTests
         int full = sim.World.UnitTypeOf(near).Stats.Hp;
         GeneralSkill skill = general.Stats.Skills[0];
         Assert.Equal((false, false, true), sim.World.PreviewFormationSkill(general, skill, near));
-        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, near));
+        Assert.Equal(default, sim.World.PreviewFieldAid(general, skill, near));
         sim.World.SetHpForTests(near.FirstSoldier, full - skill.Power - 2);
         sim.World.SetHpForTests(near.FirstSoldier + 1, full - 1);
         sim.World.SetHpForTests(far.FirstSoldier, full - skill.Power);
         int enemyHp = sim.World.UnitTypeOf(enemy).Stats.Hp - skill.Power;
         sim.World.SetHpForTests(enemy.FirstSoldier, enemyHp);
         Assert.Equal((true, false, true), sim.World.PreviewFormationSkill(general, skill, near));
-        Assert.Equal((skill.Power + 1, 2), sim.World.PreviewFieldAid(general, skill, near));
-        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, far));
-        Assert.Equal((0, 0), sim.World.PreviewFieldAid(general, skill, enemy));
+        Assert.Equal(new FieldAidEffect(skill.Power + 1, 2, 0), sim.World.PreviewFieldAid(general, skill, near));
+        Assert.Equal(default, sim.World.PreviewFieldAid(general, skill, far));
+        Assert.Equal(default, sim.World.PreviewFieldAid(general, skill, enemy));
         Assert.Equal(full - skill.Power - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
         Cast(sim);
         Assert.Equal(full - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
@@ -76,26 +76,42 @@ public sealed class CommanderTechniqueTests
     }
 
     [Theory]
-    [InlineData(31, BattleWeather.Clear)]
-    [InlineData(47, BattleWeather.Rain)]
-    [InlineData(73, BattleWeather.Snow)]
-    public void FieldAidKeepsTreatedSurvivorsOutOfTheCampaignWoundCount(ulong seed, BattleWeather weather)
+    [InlineData(31, BattleWeather.Clear, 2)]
+    [InlineData(47, BattleWeather.Rain, 1)]
+    [InlineData(73, BattleWeather.Snow, 2)]
+    public void FieldAidClearsSeriousWoundsAndEarnsPracticeOnlyForTheRecoveryItAchieved(ulong seed, BattleWeather weather, int cleared)
     {
-        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(Skill(GeneralSkillKind.FieldAid), seed, weather)));
+        GeneralSkill skill = Skill(GeneralSkillKind.FieldAid);
+        BattleSetup setup = Setup(skill, seed, weather);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         Squad near = sim.World.Squads[0];
         Squad far = sim.World.Squads[1];
         int threshold = sim.World.UnitTypeOf(near).Stats.Hp / 2;
         int farThreshold = sim.World.UnitTypeOf(far).Stats.Hp / 2;
         sim.World.SetHpForTests(near.FirstSoldier, threshold);
+        sim.World.SetHpForTests(near.FirstSoldier + 1, threshold - skill.Power + (cleared == 2 ? 1 : 0));
+        sim.World.SetHpForTests(near.FirstSoldier + 2, threshold - skill.Power);
         sim.World.SetHpForTests(far.FirstSoldier, farThreshold);
 
-        Assert.Equal(new[] { 1, 1 }, CampaignBattles.Outcome(sim.World, 2).SevereWoundsA);
+        General general = sim.World.Generals[0];
+        Assert.Equal(new FieldAidEffect(skill.Power * 3, 3, cleared), sim.World.PreviewFieldAid(general, skill, near));
+        Assert.Equal(new[] { 3, 1 }, CampaignBattles.Outcome(sim.World, 2).SevereWoundsA);
         Cast(sim);
 
-        Assert.True(sim.World.Soldiers[near.FirstSoldier].Hp > threshold);
+        Assert.Equal(cleared, general.AbilityImpactAt(1)!.SevereWoundsCleared);
         BattleOutcome outcome = CampaignBattles.Outcome(sim.World, 2, armyBOnLeft: true);
         Assert.Empty(outcome.SevereWoundsA);
-        Assert.Equal(new[] { 0, 1 }, outcome.SevereWoundsB);
+        Assert.Equal(new[] { 3 - cleared, 1 }, outcome.SevereWoundsB);
+        Assert.Equal(new BattleTechniquePractice(1, skill.Id, cleared), Assert.Single(outcome.TechniquePractice));
+
+        var writer = new SimWriter();
+        sim.World.Save(writer);
+        BattleWorld restored = BattleWorld.Create(setup);
+        var reader = new SimReader(writer.WrittenMemory);
+        restored.Load(reader);
+        Assert.True(reader.EndOfData);
+        Assert.Equal(general.TechniqueTallyAt(0), restored.Generals[0].TechniqueTallyAt(0));
+        Assert.Equal(cleared, Assert.Single(CampaignBattles.TechniquePracticeOf(restored, false)).Points);
     }
 
     [Fact]
@@ -211,6 +227,33 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(full, world.Soldiers[far.FirstSoldier].Hp);
         Assert.Equal(aid.Power + 1, world.Soldiers[near.FirstSoldier].Hp);
         Assert.Equal(aid.Power * 2, world.Generals[0].TechniqueTallyAt(0).HealthRestored);
+    }
+
+    [Theory]
+    [InlineData(41UL, BattleWeather.Clear)]
+    [InlineData(53UL, BattleWeather.Rain)]
+    [InlineData(79UL, BattleWeather.Snow)]
+    public void TheAiTreatsTwoSevereWoundsBeforeUsingFogButDoesNotSpendTheCastOnLightWounds(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill aid = Skill(GeneralSkillKind.FieldAid);
+        GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills.First(skill => skill.Kind == GeneralSkillKind.Fog);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(aid, seed, weather, secondSkill: fog, archers: true)));
+        BattleWorld world = sim.World;
+        var ai = new BattleAi(0, 0, seed);
+        Squad ally = world.Squads[0];
+        world.Squads[3].Anchor = FixVec2.FromInts(104, 100);
+        int full = world.UnitTypeOf(ally).Stats.Hp;
+
+        world.SetHpForTests(ally.FirstSoldier, full - aid.Power);
+        world.SetHpForTests(ally.FirstSoldier + 1, full - aid.Power);
+        Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
+
+        world.SetHpForTests(ally.FirstSoldier, full / 2);
+        world.SetHpForTests(ally.FirstSoldier + 1, full / 2);
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+        sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
+        sim.Step();
+        Assert.Equal(2, world.Generals[0].TechniqueTallyAt(0).SevereWoundsCleared);
     }
 
     [Theory]
