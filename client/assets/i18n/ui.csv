@@ -4738,6 +4738,12 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 카메라 기울기,Tilt camera
 카메라 회전,Orbit camera
 탐험 조작,Exploration controls
+이동과 상호작용,Move and interact
+카메라 설정 열기,Open camera settings
+휠 드래그,Orbit with mouse
+가운데 버튼,Middle drag
+확대와 축소,Zoom
+휠 또는 PgUp / PgDn,Wheel or PgUp / PgDn
 행동 찾기,Find actions
 길잡이는 여행하는 인물의 눈으로 소식과 행선지를 살핀다.,The guide compares leads and destinations for a travelling character.
 지금 갈 만한 곳이 없다. 마을에 도착해 소식을 듣거나 지도를 넓혀 보자.,No leads right now. Hear the news in town or explore further.
@@ -5204,8 +5210,6 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 길손이 식량을 보태 줘 한동안 장터에 먹을 것이 돌았어요.,A traveller brought food and we had something in the market again for a while.
 {0}에서 {1}의 구호로 장터 식량 재고가 {2}%에 이른 것을 보았다.,Saw the food at {0}'s market reach {2}% thanks to {1}'s aid.
 풍경 시점,Scenic view
-"풍경 시점, 확대와 축소","Scenic view, zoom"
-"F7, 마우스 휠","F7, mouse wheel"
 "{0} 장터에 먹을 게 다시 들어왔지만 바로 가는 길에 산적이 있어요.","There is food in {0} again, but bandits are still on the direct road."
 "여울 쪽으로 시점 이동","Look at this ford"
 "{0} 사정이 나아졌다더군요. 돌아갈 길이 열리면 떠날 거예요.","Things have eased in {0}. I will leave when the road home opens."

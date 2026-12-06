@@ -706,30 +706,45 @@ public sealed partial class CampaignHud : Control
     }
 
     private readonly List<(Label Action, Label Key)> _explorationBindings = new();
-    private const float ExplorationHelpWidth = 328f;
-    private const float ExplorationHelpRowHeight = 20f;
-    private const float ExplorationHelpColumnWidth = 145f;
+    private const int ExplorationHelpRows = 8;
+    private const float ExplorationHelpRowHeight = 19f;
+    private const float ExplorationHelpColumnWidth = 168f;
+    private const float ExplorationHelpGutter = 16f;
     private const float ExplorationHelpLeft = 13f;
+    private const float ExplorationHelpRight = 633f;
+    private Label? _explorationCameraHeading;
+    private Button? _explorationHelpClose;
+    private Button? _explorationHelpCameraButton;
+
+    public event Action? ExplorationCameraRequested;
 
     private void BuildExplorationHelp()
     {
-        _explorationHelp = Widgets.Panel("panel_glass", new Vector2(633f - ExplorationHelpWidth, 172f),
-            new Vector2(ExplorationHelpWidth, 159f));
+        _explorationHelp = Widgets.Panel("panel_glass", Vector2.Zero, Vector2.Zero);
+        _explorationHelp.Name = "ExplorationControlsHelp";
         _explorationHelp.MouseFilter = MouseFilterEnum.Stop;
         _explorationHelp.ZIndex = 12;
         _explorationHelp.Hide();
         AddChild(_explorationHelp);
-        _explorationHelp.AddChild(Widgets.Text(Loc.T("탐험 조작"), TextStyle.Heading, new Vector2(13, 10), color: UiPalette.Cream));
-        var close = Widgets.Button(string.Empty, new Vector2(ExplorationHelpWidth - 28f, 7), new Vector2(20, 18), small: true);
-        close.Text = "×";
-        close.TooltipText = Loc.T("닫기");
-        close.Pressed += () => _explorationHelp.Hide();
-        _explorationHelp.AddChild(close);
+        _explorationHelp.AddChild(Widgets.Text(Loc.T("탐험 조작"), TextStyle.Heading,
+            new Vector2(ExplorationHelpLeft, 9f), color: UiPalette.GoldHi));
+        _explorationHelpClose = Widgets.Button("×", Vector2.Zero, new Vector2(20f, 18f), small: true);
+        _explorationHelpClose.TooltipText = Loc.T("닫기") + "  [Esc]";
+        _explorationHelpClose.AccessibilityName = Loc.T("닫기");
+        _explorationHelpClose.Pressed += () => CloseHelp();
+        _explorationHelp.AddChild(_explorationHelpClose);
 
-        for (int i = 0; i < 12; i++)
+        _explorationHelp.AddChild(Widgets.Text(Loc.T("이동과 상호작용"), TextStyle.Small,
+            new Vector2(ExplorationHelpLeft, 34f), color: UiTheme.JourneySecondary));
+        _explorationCameraHeading = Widgets.Text(Loc.T("카메라"), TextStyle.Small,
+            new Vector2(ExplorationHelpLeft + ExplorationHelpColumnWidth + ExplorationHelpGutter, 34f),
+            color: UiTheme.JourneySecondary);
+        _explorationHelp.AddChild(_explorationCameraHeading);
+
+        for (int i = 0; i < ExplorationHelpRows * 2; i++)
         {
-            float x = ExplorationHelpLeft + i / 6 * (ExplorationHelpColumnWidth + 11f);
-            float y = 33f + i % 6 * ExplorationHelpRowHeight;
+            float x = ExplorationHelpLeft + i / ExplorationHelpRows * (ExplorationHelpColumnWidth + ExplorationHelpGutter);
+            float y = 50f + i % ExplorationHelpRows * ExplorationHelpRowHeight;
             var action = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(x, y), new Vector2(ExplorationHelpColumnWidth, 14f));
             action.ClipText = true;
             action.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -737,40 +752,87 @@ public sealed partial class CampaignHud : Control
             action.MouseFilter = MouseFilterEnum.Pass;
             _explorationHelp.AddChild(action);
             Panel cap = Widgets.Panel("well", new Vector2(x, y), new Vector2(25f, 14f));
-            cap.MouseFilter = MouseFilterEnum.Ignore;
+            cap.MouseFilter = MouseFilterEnum.Pass;
             _explorationHelp.AddChild(cap);
             var key = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(3f, 0f), new Vector2(19f, 14f), UiPalette.GoldHi, HorizontalAlignment.Center);
             key.VerticalAlignment = VerticalAlignment.Center;
             key.ClipText = true;
+            key.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             cap.AddChild(key);
             _explorationBindings.Add((action, key));
         }
+
+        _explorationHelpCameraButton = Widgets.Button(Loc.T("카메라 설정 열기"), Vector2.Zero,
+            new Vector2(ExplorationHelpColumnWidth, 20f), small: true);
+        _explorationHelpCameraButton.FocusMode = FocusModeEnum.All;
+        _explorationHelpCameraButton.AddThemeStyleboxOverride("focus", UiTheme.Flat(Colors.Transparent, UiPalette.GoldHi, UiTheme.RadiusSmall));
+        _explorationHelpCameraButton.Pressed += () =>
+        {
+            CloseHelp();
+            ExplorationCameraRequested?.Invoke();
+        };
+        _explorationHelp.AddChild(_explorationHelpCameraButton);
     }
 
-    internal void ToggleExplorationHelp(bool town, bool onRoad, bool camera, bool canSellCatch, bool canSearch, int? guidePrice)
+    internal void ToggleExplorationHelp(bool town, bool onRoad, TownSpatialView? camera, bool canSellCatch, bool canSearch, int? guidePrice)
     {
         if (CloseHelp())
         {
             return;
         }
 
-        Bind(0, Loc.T("이동"), Loc.T("WASD, 방향키, 클릭"));
-        Bind(1, Loc.T("상호작용"), "E");
-        Bind(2, town ? Loc.T("행동 찾기") : onRoad ? Loc.T("여행 재개") : canSearch ? Loc.T("수색") : string.Empty, town ? "/" : onRoad ? "R" : "F");
-        Bind(3, Loc.T("여행 화면 보기"), "F8");
-        Bind(4, Loc.T("돌아가기"), "Esc");
-        Bind(5, !town ? Loc.T("여행 일지") : string.Empty, "U");
-        Bind(6, camera ? Loc.T("카메라 회전") : string.Empty, "[  ]");
-        Bind(7, camera ? Loc.T("카메라 기울기") : string.Empty, "Shift + [  ]");
-        Bind(8, camera ? Loc.T("시점 초기화") : string.Empty, "Home");
-        Bind(9, camera ? town ? Loc.T("풍경 시점") : Loc.T("풍경 시점, 확대와 축소") : string.Empty,
-            town ? "F7" : Loc.T("F7, 마우스 휠"));
-        Bind(10, !town && guidePrice is int price ? Loc.F("길잡이 고용 (은 {0})", price) : string.Empty, "G");
-        Bind(11, !town && canSellCatch ? Loc.T("잡은 것 판매") : string.Empty, "M");
-        int rows = _explorationBindings.Select((binding, index) => binding.Action.Text.Length > 0 ? index % 6 + 1 : 0).Max();
-        float height = 37f + rows * ExplorationHelpRowHeight;
-        _explorationHelp!.Size = new Vector2(ExplorationHelpWidth, height);
-        _explorationHelp.Position = new Vector2(633f - ExplorationHelpWidth, 331f - height);
+        foreach (var (action, key) in _explorationBindings)
+        {
+            action.Hide();
+            key.GetParent<Panel>().Hide();
+        }
+
+        int travel = 0;
+        int view = ExplorationHelpRows;
+        Bind(travel++, Loc.T("이동"), Loc.T("WASD, 방향키, 클릭"));
+        Bind(travel++, Loc.T("상호작용"), "E");
+        if (town)
+        {
+            Bind(travel++, Loc.T("행동 찾기"), "/");
+        }
+        else
+        {
+            if (onRoad)
+                Bind(travel++, Loc.T("여행 재개"), "R");
+            else if (canSearch)
+                Bind(travel++, Loc.T("수색"), "F");
+            Bind(travel++, Loc.T("여행 일지"), "U");
+            if (guidePrice is int price)
+                Bind(travel++, Loc.F("길잡이 고용 (은 {0})", price), "G");
+            if (canSellCatch)
+                Bind(travel++, Loc.T("잡은 것 판매"), "M");
+        }
+
+        Bind(travel++, Loc.T("여행 화면 보기"), "F8");
+        Bind(travel++, Loc.T("돌아가기"), "Esc");
+        bool hasCamera = camera is not null;
+        _explorationCameraHeading!.Visible = hasCamera;
+        _explorationHelpCameraButton!.Visible = hasCamera;
+        if (hasCamera)
+        {
+            Bind(view++, Loc.T("카메라 회전"), "[  ]");
+            Bind(view++, Loc.T("카메라 기울기"), "Shift + [  ]");
+            Bind(view++, Loc.T("휠 드래그"), Loc.T("가운데 버튼"));
+            Bind(view++, Loc.T("확대와 축소"), Loc.T("휠 또는 PgUp / PgDn"));
+            if (camera!.CanUseScenicView)
+                Bind(view++, Loc.T("풍경 시점"), "F7");
+            Bind(view++, Loc.T("시점 초기화"), "Home");
+        }
+
+        int rows = Math.Max(travel, view - ExplorationHelpRows + (hasCamera ? 1 : 0));
+        float width = 2f * ExplorationHelpLeft + ExplorationHelpColumnWidth * (hasCamera ? 2f : 1f)
+            + (hasCamera ? ExplorationHelpGutter : 0f);
+        float height = 55f + rows * ExplorationHelpRowHeight;
+        _explorationHelpClose!.Position = new Vector2(width - 28f, 8f);
+        _explorationHelpCameraButton.Position = new Vector2(_explorationCameraHeading.Position.X,
+            50f + (view - ExplorationHelpRows) * ExplorationHelpRowHeight);
+        _explorationHelp!.Size = new Vector2(width, height);
+        _explorationHelp.Position = new Vector2(ExplorationHelpRight - width, 331f - height);
         _explorationHelp.Show();
         UiFx.PopIn(_explorationHelp);
 
@@ -779,14 +841,15 @@ public sealed partial class CampaignHud : Control
             var (label, key) = _explorationBindings[index];
             label.Text = action;
             key.Text = shortcut;
-            label.Visible = action.Length > 0;
+            label.Show();
             Panel cap = key.GetParent<Panel>();
-            cap.Visible = label.Visible;
+            cap.Show();
             float keyTextWidth = key.GetThemeFont("font").GetStringSize(shortcut, fontSize: key.GetThemeFontSize("font_size")).X;
-            float width = Mathf.Clamp(Mathf.Ceil(keyTextWidth) + 8f, 20f, 96f);
+            float width = Mathf.Clamp(Mathf.Ceil(keyTextWidth) + 8f, 20f, 114f);
             float actionWidth = ExplorationHelpColumnWidth - width - 5f;
             cap.Position = new Vector2(label.Position.X + ExplorationHelpColumnWidth - width, label.Position.Y);
             cap.Size = new Vector2(width, 14f);
+            cap.TooltipText = keyTextWidth > width - 6f ? shortcut : string.Empty;
             key.Size = new Vector2(width - 6f, 14f);
             label.Size = new Vector2(actionWidth, 14f);
             float textWidth = label.GetThemeFont("font").GetStringSize(action, fontSize: label.GetThemeFontSize("font_size")).X;
