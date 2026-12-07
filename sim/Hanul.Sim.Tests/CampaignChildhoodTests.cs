@@ -989,6 +989,113 @@ public sealed class CampaignChildhoodTests
         Assert.DoesNotContain(world.PromisedSagaVisits(childId), candidate => candidate.SourceEntry == index);
     }
 
+    [Theory]
+    [InlineData(ChildhoodResponse.HearThem, 0)]
+    [InlineData(ChildhoodResponse.HearThem, 1)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 0)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 1)]
+    public void AHouseholdLedgerLeadsToTheChosenWorkAfterTheHeirReturns(ChildhoodResponse response, int choice)
+    {
+        var (setup, world, parent, child) = Family();
+        int home = parent.Region, parentId = parent.Id, heir = child.Id;
+        int elderPlayer = CampaignWorld.HeroPlayerId(parentId), player = CampaignWorld.HeroPlayerId(heir);
+        int nearby = world.LinksOf(home).First(region => !world.IsSea(region));
+        string branch = response == ChildhoodResponse.HearThem ? "heard" : "trusted";
+        ContentId opening = Ledger("01_" + branch);
+        ContentId pot = Ledger("02_" + branch + "_pot");
+        ContentId audit = Ledger("02_" + branch + "_audit");
+        ContentId activityId = ContentId.Parse(branch == "heard" ? "core:activity/zzzz_heirs_ledger_audit"
+            : "core:activity/zzzz_heirs_ledger_audit_trusted");
+        ActivityDef activity = world.ActivityList.Single(item => item.Id == activityId);
+
+        int ledgerDay = (Math.Max(7, child.BirthDay + 10 * world.DaysPerYear) + 6) / 7 * 7;
+        AtDay(world, ledgerDay);
+        typeof(CampaignWorld).GetMethod("ChildhoodDaily", System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Instance)!.Invoke(world, new object[] { world.Day });
+        Assert.Equal(ChildhoodExample.HouseholdLedger, Assert.Single(world.ChildhoodOf(heir)).Example);
+        parent.Silver = 80;
+        Teach(world, parent.Faction, heir, 0, response);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 1, CharacterId = parentId }]);
+        int adultDay = child.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(world, adultDay);
+        world.PeopleDaily(adultDay);
+        world.Advance([new NameSuccessorCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 2, CharacterId = heir }]);
+        world.Advance([new RetireCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 3 }]);
+        Assert.True(world.IsHero(heir));
+
+        child.Region = nearby;
+        AdvanceToDay(world, adultDay + 1);
+        Assert.Equal(-1, Entry(opening));
+        child.Region = home;
+        AdvanceToDay(world, adultDay + 3);
+        int question = Entry(opening);
+        Assert.True(question >= 0);
+        SagaEntry entry = world.SagaLog[question];
+        Assert.Equal((parentId, home), (entry.Subject, entry.Region));
+        Assert.Equal(-1, Entry(Ledger(branch == "heard" ? "01_trusted" : "01_heard")));
+        int cost = branch == "heard" ? 14 : 16;
+        child.Silver = cost - 1;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(entry, world.SagaBeats[entry.Beat].Options[0]));
+        child.Silver = 50;
+        Choose(world, player, question, choice);
+        Assert.Equal(50 - (choice == 0 ? cost : 0), child.Silver);
+
+        world = Reload(world, setup);
+        child = world.CharacterById(heir)!;
+        SagaVisit promise = Assert.Single(world.PromisedSagaVisits(heir), visit => visit.SourceEntry == question);
+        Assert.Equal(home, promise.Region);
+        Assert.Equal(entry.Day + (choice == 1 ? 4 : branch == "heard" ? 5 : 6), promise.EarliestDay);
+        Assert.Equal(choice == 1 ? activityId : (ContentId?)null, promise.Activity);
+        Assert.Null(world.RoadMealAt(home));
+
+        child.Region = nearby;
+        AdvanceToDay(world, promise.EarliestDay + 1);
+        Assert.Equal(-1, Entry(pot));
+        Assert.Equal(-1, Entry(audit));
+        Assert.Equal("storyActivity", world.ActivityObstacle(child, activity));
+        child.Region = home;
+        AdvanceToDay(world, world.Day + 1);
+
+        ContentId result = choice == 0 ? pot : audit;
+        if (choice == 1)
+        {
+            Assert.Equal(-1, Entry(result));
+            child.Raise(Ability.Governance, 100);
+            int trade = world.SkillIndex(ContentId.Parse("core:skill/trade"));
+            int practice = world.LifeOf(heir)?.Practice[trade] ?? 0;
+            for (int attempt = 0; attempt < 6 && Entry(result) < 0; attempt++)
+            {
+                // Keep unrelated town encounters from deciding this activity test.
+                Assert.IsType<List<ActiveEncounter>>(world.ActiveEncounters).RemoveAll(encounter => encounter.Person == heir);
+                world.LifeOrNew(child).BusyUntil = world.Tick;
+                Assert.Null(world.ActivityObstacle(child, activity));
+                world.Advance([new DoActivityCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Activity = activityId }]);
+                Assert.True(world.IsBusy(child));
+                AdvanceToDay(world, world.Day + 1);
+            }
+            Assert.True(world.LifeOf(heir)!.Practice[trade] >= practice + 3);
+            Assert.Null(world.RoadMealAt(home));
+        }
+        else
+        {
+            SagaRoadMeal kitchen = Assert.IsType<SagaRoadMeal>(world.RoadMealAt(home));
+            Assert.Equal((2, 28), (kitchen.Grain, kitchen.Reserve));
+        }
+
+        int resolved = Entry(result);
+        Assert.True(resolved >= 0);
+        Assert.Equal(parentId, world.SagaLog[resolved].Subject);
+        Assert.Equal(-1, Entry(choice == 0 ? audit : pot));
+        Assert.DoesNotContain(world.PromisedSagaVisits(heir), visit => visit.SourceEntry == question);
+        AgeRecord age = WorldLegacy.Record(world, "ledger-heir", "core:scenario/border_war", heir,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(result, Assert.Single(age.Decisions, decision => decision.Beat == opening).EchoBeat);
+
+        static ContentId Ledger(string suffix) => ContentId.Parse("core:saga/zzzz_heirs_ledger_" + suffix);
+        int Entry(ContentId beat) => Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index =>
+            world.SagaLog[index].Beat == world.BeatIndex(beat) && world.SagaLog[index].Hero == heir, -1);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Parent, Character Child) Family(bool acrossContinents = false)
     {
         for (ulong seed = 1; seed <= 25; seed++)

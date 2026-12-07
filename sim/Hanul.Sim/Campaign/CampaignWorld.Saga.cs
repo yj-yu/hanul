@@ -914,8 +914,9 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private int ReadyStoryActivity(Character hero, ContentId activity)
+    private int ReadyStoryActivity(Character hero, ContentId activity, out int subject)
     {
+        subject = -1;
         if (!IsHero(hero.Id))
         {
             return -1;
@@ -927,7 +928,8 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             if (beat.When.PerformedActivity == activity && !BeatHappened(b, court, hero.Id)
                 && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
-                && Meets(beat, court, hero, 0, out _))
+                && Meets(beat, court, hero, 0, out int region)
+                && TrySagaSubject(beat.When, hero, region, out subject))
             {
                 return b;
             }

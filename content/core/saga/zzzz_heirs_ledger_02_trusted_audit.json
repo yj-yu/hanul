@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zzzz_heirs_ledger_02_trusted_audit",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzzz_heirs_ledger",
+  "scene": "lantern_market",
+  "names": {
+    "ko": "아버지 몫의 줄",
+    "en": "The Line for His Father"
+  },
+  "text": {
+    "ko": "영수증 뒷면에 수레를 빌린 값이 나왔다. 어릴 때 당신이 건넨 돈은 수레 값이었다. 청년의 아버지가 곡식을 날랐던 품삯은 다른 줄에 적혀야 했다. 방앗간 주인은 주머니에서 동전을 꺼내던 손을 잠시 멈췄다. 그리고 청년에게 받을 사람의 이름을 직접 써 달라고 했다.",
+    "en": "The charge for hiring the cart is on the back of the receipt. That was what the child in you had paid. His father’s wages for hauling the grain belonged on another line. The miller pauses with a hand in his purse. Then he asks the young man to write down the name of the person who should receive the wages."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zzzz_heirs_ledger_01_trusted",
+    "afterDays": [
+      {
+        "beat": "core:saga/zzzz_heirs_ledger_01_trusted",
+        "days": 4,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzzz_heirs_ledger_01_trusted",
+        "option": 1
+      }
+    ],
+    "after": [
+      "core:saga/zzzz_heirs_ledger_01_trusted"
+    ],
+    "performedActivity": "core:activity/zzzz_heirs_ledger_audit_trusted"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzzz_heirs_ledger_01_trusted",
+    "text": {
+      "ko": "수레 값과 품삯을 다른 줄에 적고 받아야 할 사람의 이름을 남겼다.",
+      "en": "The cart hire and the wages went on separate lines, with the name of the person owed written beside them."
+    }
+  }
+}

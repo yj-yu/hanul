@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/zzzz_heirs_ledger_02_heard_pot",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzzz_heirs_ledger",
+  "scene": "lantern_market",
+  "names": {
+    "ko": "씨앗은 자루에 남았다",
+    "en": "The Seed Stayed in the Sack"
+  },
+  "text": {
+    "ko": "여인은 따뜻한 죽을 조금 남겨 아이 몫으로 싸 달라고 했다. 방앗간 주인은 솥을 건 날을 장부에 적다가, 여인의 품삯을 적었던 지난 장을 잠깐 펼쳐 보았다. 그 줄에는 오늘도 손을 대지 않았다. 여인은 씨앗 자루를 묶어 집으로 갔다.",
+    "en": "The woman asks to take a little porridge home for her child. As the miller records the day he put the pot on, he turns back to the page with her wages on it. He leaves that line where it was. She ties the seed sack shut and carries it home."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zzzz_heirs_ledger_01_heard",
+    "afterDays": [
+      {
+        "beat": "core:saga/zzzz_heirs_ledger_01_heard",
+        "days": 5,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzzz_heirs_ledger_01_heard",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "opensRoadKitchen": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzzz_heirs_ledger_01_heard",
+    "text": {
+      "ko": "방앗간에 솥을 걸고 곳간에 곡식 28을 남기는 동안 길손에게도 한 끼를 내주었다. 여인이 품삯을 받았는지는 여전히 장부로 알 수 없었다.",
+      "en": "The mill kept a pot for travelers when it could leave twenty-eight grain in store. Its books still could not tell whether the woman had received her wages."
+    },
+    "roadMeal": {
+      "grain": 2,
+      "reserve": 28,
+      "place": {
+        "ko": "방앗간 부엌",
+        "en": "the mill kitchen"
+      }
+    }
+  }
+}
