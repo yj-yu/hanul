@@ -241,6 +241,21 @@ public sealed class SiegeOrdersTests
         Assert.Null(SiegeOrders.ReserveDepartureRisk(world, guard, south, SiegeOrders.Inspect(world)));
     }
 
+
+    [Theory]
+    [InlineData(0, 8, 8, SiegeReliefTiming.BeforeOpening)]
+    [InlineData(4, 8, 12, SiegeReliefTiming.NearOpening)]
+    [InlineData(7, 8, 15, SiegeReliefTiming.AfterOpening)]
+    [InlineData(-1, 8, -1, SiegeReliefTiming.Unknown)]
+    [InlineData(4, -1, -1, SiegeReliefTiming.Unknown)]
+    public void HandoffArrivalCountsTheWaitBeforeTheMarch(int wait, int march, int expected, SiegeReliefTiming timing)
+    {
+        var breach = new SiegeOpening(SiegeOpeningKind.GateBreach, 12 * SimClock.BattleTicksPerSecond);
+        int arrival = SiegeOrders.ReliefHandoffArrival(wait, march);
+        Assert.Equal(expected, arrival);
+        Assert.Equal(timing, breach.Compare(arrival));
+    }
+
     [Theory]
     [InlineData(Terrain.Plain, 2, 0)]
     [InlineData(Terrain.Hills, 4, 4)]
@@ -257,6 +272,8 @@ public sealed class SiegeOrdersTests
         SiegeReliefRisk? Risk() => SiegeOrders.ReserveDepartureRisk(world, guard, target, SiegeOrders.Inspect(world));
 
         var risk = Assert.IsType<SiegeReliefRisk>(Risk());
+        Assert.True(SiegeOrders.CanHoldReliefPost(world, SiegeSector.North, source));
+        Assert.False(SiegeOrders.CanHoldReliefPost(world, SiegeSector.North, target));
         Assert.True(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, source));
         Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, target));
         Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk with { Attackers = replacement.Alive + 1 }, replacement, source));

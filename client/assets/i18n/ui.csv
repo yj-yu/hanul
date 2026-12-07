@@ -5921,6 +5921,10 @@ X 수련 계획 취소,X cancel training plan
 귀향길에 산적이 있는 {0} 구간을 피해 돌아갔다.,"On the way home, you took a detour around the bandits on the {0} road."
 여행 일지에 산적 제보를 남긴다,Record a bandit warning in your journal
 교대 후 전환,Transfer after relief
+"교대가 순조로우면 약 {0}초 뒤 도착","Arrival in about {0}s if the handoff goes ahead"
+"통로가 열리기 전","before the opening"
+"통로가 열릴 무렵","around the opening"
+"통로가 열린 뒤","after the opening"
 {0}개 부대 교대 대기,{0} waiting for relief
 {0} 교대 대기,Waiting for relief before moving to {0}
 교대 명령 취소,Cancel relief transfer
