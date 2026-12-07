@@ -157,11 +157,10 @@ public partial class CampaignScene
             }
         }
 
-        if (run.QuoteSpoilsRations(army) is { } order)
+        if (run.QuoteSpoilsRations(army) is not null)
         {
-            string label = Loc.F("군량 {0:0.##}일분 구입 (전리품 은 {1})", order.Rations.ToDouble(), order.Silver);
-            string hint = Loc.F("{0} 장터에서 구입, 남은 전리품 은 {1}", run.RegionName(order.Market), order.SpoilsBefore - order.Silver);
-            choices.Insert(0, new DoorChoice(label, null, () => card.Notice(run.OrderSpoilsRations(order)), Hint: hint, KeepOpen: true));
+            choices.Insert(0, new DoorChoice(Loc.T("전리품으로 군량 사기"), null,
+                () => card.Open(() => SpoilsRationChoices(run, card)), KeepOpen: true));
         }
 
         if (_supplyLineBattle is { } pursuit && run.QuoteBattlePursuit(pursuit) is { } chase)
@@ -171,7 +170,7 @@ public partial class CampaignScene
                 Hint: Loc.F("적이 향하는 곳은 {0}입니다.", run.RegionName(chase.Rally))));
         }
 
-        if (_supplyLineBattle is not null && run.CanShareArmySpoils(army))
+        if (run.CanShareArmySpoils(army))
         {
             choices.Add(new DoorChoice(Loc.T("전리품 나누기"), null, () => OpenSpoilsPage(fromOrders: true), KeepOpen: true));
         }
@@ -184,6 +183,38 @@ public partial class CampaignScene
         if (_supplyLineBattle is { } battle)
             body = $"{BattleReviewSummary(run, battle)}\n{body}";
         return (title, notice is null ? body : $"{body}\n{notice}", choices);
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) SpoilsRationChoices(CampaignRun run, DoorCard card)
+    {
+        string title = Loc.T("전리품으로 군량 사기");
+        var back = new DoorChoice(Loc.T("군량과 휴식으로"), null, () => card.Open(SupplyLineChoices), KeepOpen: true);
+        if (World.ArmyById(_supplyLineArmy) is not { } army || run.QuoteSpoilsRations(army) is not { } full)
+            return (title, Loc.T("전리품으로 군량을 살 조건이 달라졌습니다."), new[] { back });
+
+        string body = Loc.F("지금 군량 {0:0.##}일분, 전리품 은 {1}푼", army.Food.ToDouble(), full.SpoilsBefore);
+        var choices = new List<DoorChoice>(3);
+        if (run.QuoteSpoilsRations(army, 1) is { } shortOrder && shortOrder != full)
+            Add(shortOrder, 1);
+        Add(full, 2);
+        choices.Add(back);
+        return (title, body, choices);
+
+        void Add(SpoilsRationOffer order, int targetDays)
+        {
+            double total = (army.Food + order.Rations).ToDouble();
+            string label = Math.Round(total, 2) == 1
+                ? Loc.F("군량 하루분까지 (은 {0}푼)", order.Silver)
+                : Loc.F("군량 {0:0.##}일분까지 (은 {1}푼)", total, order.Silver);
+            string hint = Loc.F("{0}에서 군량 {1:0.##}일분 구입, 전리품 은 {2}푼 남음",
+                run.RegionName(order.Market), order.Rations.ToDouble(), order.SpoilsBefore - order.Silver);
+            choices.Add(new DoorChoice(label, null, () =>
+            {
+                string notice = run.OrderSpoilsRations(order, targetDays);
+                card.Open(SupplyLineChoices);
+                card.Notice(notice);
+            }, Hint: hint, KeepOpen: true));
+        }
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) BattlePursuitChoices(CampaignRun run, DoorCard card, SavedBattleReview review)
