@@ -31,12 +31,15 @@ public sealed partial class CampaignAi
         Affairs(world, commands, order, silver);
         // A court whose day ends in the red taxes harder unless its land is near revolt.
         int balance = realm.LastIncome - realm.LastUpkeep - realm.LastWages;
-        TaxLevel tax = order < 38 ? TaxLevel.Low
+        int lowTaxOrder = Steward?.LowTaxOrder ?? 38;
+        TaxLevel tax = order < lowTaxOrder ? TaxLevel.Low
             : (silver < 120 && order > 50) || (balance < 0 && order > 45) || (order > 64 && silver < 400) ? TaxLevel.High
             : TaxLevel.Normal;
         if (tax != realm.Tax)
         {
             commands.Add(new TaxCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Level = tax });
+            if (Steward.HasValue)
+                LatestStewardAdvice = new StewardAdvice(StewardAdviceKind.Tax, world.Tick, -1, order, lowTaxOrder, tax);
         }
 
         if (realm.Researching < 0)
@@ -359,7 +362,8 @@ public sealed partial class CampaignAi
                 continue;
             }
 
-            int reserve = order < CampaignWorld.RebelOrder + 10 ? ReliefReserve / 2 : ReliefReserve;
+            int baseReserve = order < CampaignWorld.RebelOrder + 10 ? ReliefReserve / 2 : ReliefReserve;
+            int reserve = Steward?.ReliefReserve(baseReserve) ?? baseReserve;
             if (silver - price >= reserve && order < lowest)
             {
                 best = r;
@@ -373,6 +377,8 @@ public sealed partial class CampaignAi
         }
 
         commands.Add(new ReliefCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = best });
+        if (Steward.HasValue)
+            LatestStewardAdvice ??= new StewardAdvice(StewardAdviceKind.Relief, world.Tick, best, lowest, CampaignWorld.RebelOrder + 10);
         return world.ReliefPrice(best);
     }
 
@@ -456,7 +462,9 @@ public sealed partial class CampaignAi
 
     private void Works(CampaignWorld world, List<SimCommand> commands, int silver, bool war)
     {
-        int budget = silver - Math.Max(war ? BuildReserve * 2 : BuildReserve, world.WagesOf(Faction) * 10);
+        int baseReserve = war ? BuildReserve * 2 : BuildReserve;
+        int reserve = Math.Max(Steward?.BuildReserve(baseReserve) ?? baseReserve, world.WagesOf(Faction) * 10);
+        int budget = silver - reserve;
         IReadOnlyList<BuildingDef> buildings = world.BuildingList;
         var picks = new List<(int Score, int Region, int Building, int Price)>();
         for (int r = 0; r < world.RegionCount; r++)
@@ -520,6 +528,8 @@ public sealed partial class CampaignAi
             }
 
             commands.Add(new BuildCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, Region = region, Building = buildings[building].Id });
+            if (Steward.HasValue)
+                LatestStewardAdvice ??= new StewardAdvice(StewardAdviceKind.Work, world.Tick, region, price, reserve);
             budget -= price;
             started++;
         }

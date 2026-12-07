@@ -888,7 +888,7 @@ for (const [id, { file, blood }] of bloods) {
 }
 
 // Court events: a relation with "the other" needs the event to name one.
-const houseMeetings = ["house_favor", "house_crown", "house_feud", "house_aid", "house_truce_review", "house_memorial"];
+const houseMeetings = ["house_favor", "house_crown", "house_feud", "house_aid", "house_truce_review", "house_memorial", "house_pact_review"];
 for (const [id, { file, courtEvent }] of events) {
   const house = houseMeetings.includes(courtEvent.other);
   if (house && (courtEvent.subject !== (courtEvent.other === "house_crown" ? "ruler" : "anyone")
@@ -912,7 +912,7 @@ for (const [id, { file, courtEvent }] of events) {
     for (const effect of effects) {
       const kind = effect.kind;
       const expected = {
-        house_pact: ["house_favor", "house_crown"],
+        house_pact: ["house_favor", "house_crown", "house_pact_review"],
         house_repayment: ["house_favor"],
         house_aid: ["house_aid"],
         house_retaliation: ["house_feud", "house_memorial"],

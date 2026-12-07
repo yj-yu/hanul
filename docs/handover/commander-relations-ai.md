@@ -75,3 +75,16 @@ simulation commands.
 On the battlefield, Shift+K hands the army, its reinforcements and siege equipment to the lieutenant. A direct
 order takes back the selected squad or engine. K toggles the selected squads independently. The commander's existing direct
 control mode remains available. The lieutenant uses the same command stream as manual battlefield orders.
+
+## Named advisors
+
+The world-map delegation card opens the steward picker. Candidates show governance, loyalty and traits.
+The appointed steward weighs public order against the tax relief threshold and adjusts the reserves kept for
+relief and construction. The card shows the most recent explained order from that steward. If the person
+becomes unavailable, domestic delegation suspends until the player appoints an eligible steward or restores
+the court's default judgment.
+
+Campaign battles offer a field lieutenant from the player's faction or company. The chosen person's command,
+traits and loyalty set the morale thresholds for a covered withdrawal and a return to the line. The report
+button explains a squad order issued through the lieutenant. Manual orders still reclaim that squad. The
+campaign save stores the two appointments as character IDs and reads earlier saves with no named appointments.

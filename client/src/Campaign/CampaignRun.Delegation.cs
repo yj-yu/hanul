@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Core;
 
 namespace Hanul.Client.Campaign;
@@ -25,7 +26,45 @@ public sealed partial class CampaignRun
         }
     }
 
-    private CampaignDelegation ActiveDelegation => Delegation & AvailableDelegation;
+    public int StewardId { get; private set; } = -1;
+    internal int PreferredFieldAdvisor { get; set; } = -1;
+    internal (int Person, StewardAdvice Advice)? LatestStewardReport { get; private set; }
+
+    internal Character? Steward => World.CharacterById(StewardId) is { } person
+        && CanAdvise(person, OrderFaction, World.RulerOf(OrderFaction)?.Id ?? -1, field: false) ? person : null;
+
+    private CampaignDelegation ActiveDelegation => StewardId >= 0 && Steward is null
+        ? Delegation & AvailableDelegation & ~CampaignDelegation.Realm
+        : Delegation & AvailableDelegation;
+
+    internal IEnumerable<Character> StewardCandidates() => Advisors(OrderFaction,
+        World.RulerOf(OrderFaction)?.Id ?? -1, Ability.Governance);
+
+    internal IEnumerable<Character> FieldAdvisorCandidates(Army army) =>
+        Advisors(army.Faction, army.General, Ability.Command);
+
+    private IEnumerable<Character> Advisors(int faction, int leader, Ability ability) => World.People
+        .Where(person => CanAdvise(person, faction, leader, field: ability == Ability.Command))
+        .OrderByDescending(person => person.Get(ability)).ThenByDescending(person => person.Loyalty).ThenBy(person => person.Id);
+
+    private bool CanAdvise(Character person, int faction, int leader, bool field) =>
+        person.Id != leader && person.IsAlive && person.IsAdultAt(World.Day, World.DaysPerYear) && !World.IsJailed(person)
+        && ((faction >= 0 && person.Faction == faction && person.Post is CharacterPost.Courtier or CharacterPost.General or CharacterPost.Governor)
+            || (field && leader >= 0 && person.Follows == leader && person.Post == CharacterPost.Companion));
+
+    internal bool CanAppointSteward(int personId) => OrderFaction >= 0
+        && (personId < 0 || (World.CharacterById(personId) is { } person
+            && CanAdvise(person, OrderFaction, World.RulerOf(OrderFaction)?.Id ?? -1, field: false)));
+
+    internal void AppointSteward(int personId)
+    {
+        if (!CanAppointSteward(personId))
+            return;
+
+        StewardId = personId;
+        LatestStewardReport = null;
+        SetDelegation(Delegation | CampaignDelegation.Realm);
+    }
 
     public bool Delegates(CampaignDelegation scope) => (ActiveDelegation & scope) == scope;
 
@@ -39,14 +78,22 @@ public sealed partial class CampaignRun
 
     private void SubmitCourtOrders(CampaignAi ai)
     {
+        Character? steward = null;
         if (ai.DelegatedOnly)
+        {
             ai.Delegation = ActiveDelegation & CampaignDelegation.Government;
+            if ((ai.Delegation & CampaignDelegation.Realm) != 0)
+                steward = Steward;
+            ai.Steward = steward is null ? null : AdvisorProfile.From(steward, Ability.Governance);
+        }
         IReadOnlySet<int>? manual = ai.DelegatedOnly && _manualMarches.Count > 0 ? _manualMarches : null;
         foreach (SimCommand command in ai.Think(World, manual))
         {
             // One ordered stream for orders from the player's court and their aide.
             _simulation.Submit(command.PlayerId == PlayerId ? command with { Sequence = _sequence++ } : command);
         }
+        if (steward is not null && ai.LatestStewardAdvice is { } advice)
+            LatestStewardReport = (steward.Id, advice);
     }
 
     private void TakeBackMarch(int armyId, bool revokeIndividual = true, bool revokeScope = true)

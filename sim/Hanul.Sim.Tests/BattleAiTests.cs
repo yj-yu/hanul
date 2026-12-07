@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
 using Hanul.Sim.Content;
@@ -170,6 +171,35 @@ public class BattleAiTests
         world.Advance(Array.Empty<SimCommand>());
         AdvanceToDecision(world);
         Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == tired.Id && c.Order == SquadOrderKind.Attack);
+    }
+
+    [Fact]
+    public void AppointedOfficersChooseDifferentlyAtTheSameMoraleAndExplainTheirOrder()
+    {
+        BattleWorld world = BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon));
+        var careful = new BattleAi(0, 0, Seed, keepReserve: false) { Advisor = new AdvisorProfile(55, -14, 88) };
+        var bold = new BattleAi(0, 0, Seed, keepReserve: false) { Advisor = new AdvisorProfile(82, 14, 49) };
+        careful.Think(world);
+        bold.Think(world);
+        for (int tick = 0; tick < BattleAi.StaggerTicks; tick++)
+            world.Advance(Array.Empty<SimCommand>());
+
+        Squad front = world.Squads[0];
+        Squad foe = world.Squads.First(s => s.Side == 1);
+        foe.Anchor = front.Anchor + FixVec2.FromInts(6, 0);
+        front.Morale = Fix64.FromInt(36);
+        SquadOrderCommand retreat = Assert.Single(careful.Think(world).OfType<SquadOrderCommand>(),
+            order => order.SquadId == front.Id && order.Order == SquadOrderKind.Retreat);
+        Assert.True(careful.TryGetAdvice(retreat.Sequence, out BattleAdvice explanation));
+        Assert.Equal(BattleAdviceKind.Withdraw, explanation.Kind);
+        Assert.Equal(36, explanation.Morale);
+        Assert.Equal(careful.Advisor.Value.RetreatMorale, explanation.Threshold);
+
+        SquadOrderCommand advance = Assert.Single(bold.Think(world).OfType<SquadOrderCommand>(),
+            order => order.SquadId == front.Id && order.Order == SquadOrderKind.Attack);
+        Assert.True(bold.TryGetAdvice(advance.Sequence, out BattleAdvice fighting));
+        Assert.Equal(BattleAdviceKind.Advance, fighting.Kind);
+        Assert.True(fighting.Morale > fighting.Threshold);
     }
 
     [Fact]

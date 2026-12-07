@@ -91,6 +91,8 @@ public sealed partial class CampaignRun
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
         Delegation = extras.Delegation & AvailableDelegation;
+        StewardId = extras.Steward;
+        PreferredFieldAdvisor = extras.FieldAdvisor;
         _delegatedRoutineMonth = extras.DelegatedRoutineMonth;
         _chronicle.AddSaved(extras.Chronicle, extras.ChronicleLocations, extras.ChroniclePeople);
         RoadPlan = extras.RoadPlan;
@@ -205,7 +207,8 @@ public sealed partial class CampaignRun
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
-            FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes, ActiveDelegation, _delegatedRoutineMonth), World);
+            FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes, Delegation & AvailableDelegation,
+            _delegatedRoutineMonth, StewardId, PreferredFieldAdvisor), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -1492,6 +1495,9 @@ public sealed partial class CampaignRun
             HeroId = e.CharacterA;
             _delegatedRoutineMonth = -1;
             SetDelegation(Delegation & ~CampaignDelegation.Government);
+            StewardId = -1;
+            LatestStewardReport = null;
+            PreferredFieldAdvisor = -1;
             _rumourNotes.Clear();
             RumourVisit = null;
             _bands = new BandsAi(HeroId);

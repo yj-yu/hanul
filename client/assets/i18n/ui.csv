@@ -1,17 +1,30 @@
 ko,en
+{0}  정무 {1} / 충성 {2},{0}  Governance {1} / Loyalty {2}
 "{0} (장착 중)","{0} (equipped)"
 "{0} (추천)","{0} (recommended)"
 "{0} {1} ‘{2}’의 실전 숙련을 쌓았다 (+{3})","{0} {1} practiced ‘{2}’ in battle (+{3})."
 "{0} {1}명","{1} {0}"
+"{0} 보고. {1}번 부대의 사기 {2}, 기준 {3}. 아군 엄호를 받아 후퇴시켰다.","{0} reports. Squad {1} morale {2}, threshold {3}. Ordered a covered withdrawal."
+{0} 보고. {1}번 부대의 사기 {2}가 복귀 기준 {3}에 닿아 다시 진격시켰다.,{0} reports. Squad {1} morale {2} met the rally threshold of {3}. Ordered it back into action.
+{0} 보고. {1}번 부대의 사기 {2}가 후퇴 기준 {3}보다 높아 진격시켰다.,{0} reports. Squad {1} morale {2} was above the withdrawal threshold of {3}. Ordered it forward.
 "{0} 성향과 어울리는 기술이다.","Suited to a commander with {0}."
+"{0}, {1}. 감세 기준 민심 {2}.","{0}, {1}. Tax relief threshold {2} public order."
 "{0}로 가는 길 찾기","Find a route to {0}"
 {0}에서 밀물에 해안을 탐색한다.,Search the coast at {0} at high tide.
 {0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
+{0}의 민심이 {1}까지 떨어져 우선 구호했다.,Sent relief to {0} first after public order fell to {1}.
 "계책, 기술, 피격 기록","Stratagems, techniques, and incoming hits"
 "기본 기술","Culture techniques"
+내정 담당 {0},Steward {0}
+내정 담당자와 보고,Steward and reports
+다른 내정 후보 ({0}/{1}),More steward candidates ({0}/{1})
 "다음 기술","More techniques"
+민심 {0}과 국고 수지를 보고 보통 세율을 택했다.,Chose normal taxes after reviewing public order {0} and the budget.
+민심 {0}이 감세선 {1} 이상이라 국고를 위해 증세했다.,Raised taxes to support the treasury. Public order {0} was at or above the relief threshold of {1}.
+민심 {0}이 기준 {1}보다 낮아 감세했다.,Cut taxes as public order {0} fell below {1}.
 밀물에 탐색,Search at high tide
 "병사 명중 {0}회","Hits on soldiers {0}"
+부관 보고,Lieutenant's report
 "부대에 적용 {0}회","Formation effects {0}"
 "성 공격","Siege assault"
 "소문 목록으로","Back to local rumours"
@@ -21,11 +34,17 @@ ko,en
 "아군 병사가 {0}초 동안 받는 피해를 3분의 1 줄인다.","Nearby allied soldiers take one-third less damage for {0}s."
 "아군 전열의 부상병이 체력을 최대 {0}씩 회복한다.","Wounded soldiers in nearby allied formations recover up to {0} health each."
 "예정한 소문 조사","Investigate the rumour you followed"
+위임한 부대에 명령을 내리면 보고한다.,Reports after ordering a delegated squad.
 "유효 {0}/{1}회","Effective casts {0}/{1}"
+은 {0}을 비축할 수 있어 {1}의 공사를 지시했다.,Ordered work in {1} with enough funds to reserve {0} silver.
 "이 소문은 더 이상 조사할 수 없다.","The trail has gone cold. This rumour can no longer be investigated."
 "이전 기술","Previous techniques"
+인물을 고르면 내정을 맡긴다.,Choose a person to oversee domestic affairs.
+임명한 담당자가 일을 할 수 없어 내정 위임을 멈췄다.,The appointed steward is unavailable. Domestic delegation is suspended.
 "장수 명중 {0}회","Hits on commanders {0}"
 "적 부대의 돌격 보너스를 {0}초 동안 막는다.","Nearby enemy formations lose their charge bonus for {0}s."
+전장 부관 선택,Choose field lieutenant
+조정의 기본 판단에 맡기기,Use the court's default judgment
 "증언을 대조할 시간이 부족하다","There is too little time to compare accounts"
 지금 조사 가능,Ready to search
 지금 해안 탐색,Search the coast now
@@ -141,6 +160,8 @@ F 은 {0} 보내기,F Send {0} silver
 돌파구가 열렸을 때 아군의 후속 공격을 앞당긴다.,Lets your troops follow up faster once a breach opens.
 좁은 곳에서 적이 뭉치면 한 번에 여럿을 벨 수 있다.,Cuts through enemies when they bunch up in tight quarters.
 적 원거리 부대가 사격할 때 효과가 크다.,Most useful when enemy ranged troops are firing.
+"통솔 {0}, 충성 {1}. {2}, {3}. 후퇴 기준 사기 {4}.","Command {0}, loyalty {1}. {2}, {3}. Withdraw at morale {4}."
+현재 내정을 맡길 수 없다.,Currently unavailable for stewardship.
 확인된 적 원거리 부대가 없어 쓸 기회가 적다.,No confirmed enemy ranged troops to disrupt.
 날씨 때문에 사격이 이미 어려워 이 기술의 이점이 줄어든다.,Poor visibility already hampers enemy fire.
 공성 중 적의 공격에 노출되는 아군 전열을 보호한다.,Shields your exposed front line during a siege.
@@ -6015,7 +6036,6 @@ H 도장 수련 보기,H view the training hall
 {0}에서 {1} 지난 소문 이야기를 나눴다,"In {0}, I talked with {1} about the old rumour"
 두 구역에 예비대 투입,Send reserves to both sectors
 대기 중인 두 부대에 각각 배치 명령을 내린다.,Send two idle formations to separate defensive posts.
-두 구역에 동시에 보낼 예비대가 없다.,No reserve pair can cover both sectors.
 "{0}에 {1}번 부대, 약 {2}초","{0}, formation {1} in about {2}s"
 예비대 배치 예상이 바뀌었다. 다시 확인하세요.,Reserve assignments changed. Review the new estimate.
 "{0}, {1}에 예비대를 보냈다.",Reserves dispatched to {0} and {1}.

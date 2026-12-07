@@ -85,6 +85,50 @@ public sealed class CampaignDelegationTests
     }
 
     [Fact]
+    public void AppointedStewardsWeighTheSamePublicOrderDifferentlyAndExplainTheTax()
+    {
+        const int faction = 0;
+        var sim = new Simulation<CampaignWorld>(Border(41));
+        CampaignWorld world = sim.World;
+        int court = CampaignAi.CourtHour * CampaignWorld.TicksPerHour;
+        while (world.Tick < court)
+            sim.Step();
+        for (int site = 0; site < world.RegionCount; site++)
+        {
+            if (world.Regions[site].Owner == faction)
+                world.RealmOf(site).Order = 40;
+        }
+        world.RealmOfFaction(faction).Tax = TaxLevel.High;
+
+        CampaignAi cautious = CampaignAi.ForDelegated(faction, faction);
+        cautious.Delegation = CampaignDelegation.Realm;
+        cautious.Steward = new AdvisorProfile(56, -14, 85);
+        TaxCommand cut = Assert.Single(cautious.Think(world).OfType<TaxCommand>());
+        Assert.Equal(TaxLevel.Low, cut.Level);
+        Assert.Equal(new StewardAdvice(StewardAdviceKind.Tax, court, -1, 40, cautious.Steward.Value.LowTaxOrder, cut.Level),
+            cautious.LatestStewardAdvice);
+
+        CampaignAi bold = CampaignAi.ForDelegated(faction, faction);
+        bold.Delegation = CampaignDelegation.Realm;
+        bold.Steward = new AdvisorProfile(81, 13, 49);
+        TaxCommand steady = Assert.Single(bold.Think(world).OfType<TaxCommand>());
+        Assert.Equal(TaxLevel.Normal, steady.Level);
+        Assert.Equal(TaxLevel.Normal, bold.LatestStewardAdvice?.Tax);
+    }
+
+    [Fact]
+    public void SkillTemperAndLoyaltyAllChangeThePolicy()
+    {
+        var neutral = new AdvisorProfile(50, 0, 50);
+        Assert.NotEqual(neutral.RetreatMorale, (neutral with { Skill = 82 }).RetreatMorale);
+        Assert.NotEqual(neutral.RetreatMorale, (neutral with { Temper = -8 }).RetreatMorale);
+        Assert.NotEqual(neutral.RetreatMorale, (neutral with { Loyalty = 85 }).RetreatMorale);
+        Assert.NotEqual(neutral.LowTaxOrder, (neutral with { Skill = 82 }).LowTaxOrder);
+        Assert.NotEqual(neutral.LowTaxOrder, (neutral with { Temper = -8 }).LowTaxOrder);
+        Assert.NotEqual(neutral.LowTaxOrder, (neutral with { Loyalty = 85 }).LowTaxOrder);
+    }
+
+    [Fact]
     public void AHandedOverArmySurvivesASaveAndChangesTheHash()
     {
         var simulation = new Simulation<CampaignWorld>(Border(42));

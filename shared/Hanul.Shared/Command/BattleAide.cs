@@ -33,6 +33,14 @@ public sealed class BattleAide
 
     public bool HasSquadOrders => LeadsArmy || _squads.Count > 0;
 
+    public BattleAdvice? LastAdvice { get; private set; }
+
+    public void Appoint(Hanul.Sim.Campaign.People.AdvisorProfile? advisor)
+    {
+        _ai.Advisor = advisor;
+        LastAdvice = null;
+    }
+
     public bool Leads(int squadId) => LeadsArmy ? !_manual.Contains(squadId) : _squads.Contains(squadId);
 
     public void SetArmyControl(bool enabled)
@@ -115,6 +123,9 @@ public sealed class BattleAide
                     general = input;
                     break;
                 case SquadOrderCommand order when Leads(order.SquadId):
+                    if (_ai.TryGetAdvice(order.Sequence, out BattleAdvice advice)
+                        && (LastAdvice is not { } earlier || earlier.Tick != advice.Tick || advice.Kind > earlier.Kind))
+                        LastAdvice = advice;
                     orders.Add(order);
                     break;
                 case SquadFormationCommand formation when Leads(formation.SquadId):
