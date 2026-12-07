@@ -589,6 +589,44 @@ public sealed class BattleCommandTests
     }
 
     [Fact]
+    public void SelectedGuardsWithdrawWhileTheRestCoverTheFirstWave()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(s => s.Side == 0).Take(3).ToArray();
+        PlannedMove[] retreat = own.Select(squad =>
+            new PlannedMove(squad.Id, squad.Anchor + FixVec2.FromInts(0, 5), Fix64.Zero)).ToArray();
+        var queue = new OrderQueue();
+        queue.CoverWithdrawal(retreat[..2], retreat[2..], SimClock.BattleTicks(24));
+
+        int sequence = 0;
+        List<SimCommand> Advance()
+        {
+            List<SimCommand> commands = queue.Pump(sim.World);
+            foreach (SimCommand command in commands)
+                sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+            sim.Step();
+            return commands;
+        }
+
+        Advance();
+        own[0].State = SquadState.Wavering;
+        Assert.Equal(1, queue.CallInSelectedGuards(sim.World, new[] { own[0].Id, own[2].Id, own[0].Id }));
+        Assert.Equal(0, queue.CallInSelectedGuards(sim.World, new[] { own[0].Id }));
+        SquadOrderCommand early = Assert.Single(Advance().OfType<SquadOrderCommand>());
+        Assert.Equal(own[0].Id, early.SquadId);
+        Assert.Equal(retreat[0].Target, early.TargetPosition);
+        Assert.Equal((1, 1), queue.WithdrawalProgress);
+        Assert.True(queue.IsWithdrawalGuard(own[1].Id));
+        Assert.Equal(retreat[2].Target, queue.Running(own[2].Id)?.Target);
+
+        own[2].Anchor = retreat[2].Target;
+        SquadOrderCommand remaining = Assert.Single(Advance().OfType<SquadOrderCommand>());
+        Assert.Equal(own[1].Id, remaining.SquadId);
+        Assert.Equal(retreat[1].Target, remaining.TargetPosition);
+        Assert.Equal((0, 0), queue.WithdrawalProgress);
+    }
+
+    [Fact]
     public void TheLieutenantOrdersOnlyTheSquadsHandedToHim()
     {
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));

@@ -92,6 +92,21 @@ public sealed class OrderQueue
     public int WaveringWithdrawalGuards(BattleWorld world) =>
         _withdrawal?.Guards.Count(id => world.Squads[id].State == SquadState.Wavering) ?? 0;
 
+    /// <summary>Frees selected guards to follow their queued withdrawal while the rest keep covering.</summary>
+    public int CallInSelectedGuards(BattleWorld world, IEnumerable<int> ids)
+    {
+        if (_withdrawal is not { } plan)
+            return 0;
+
+        int released = 0;
+        foreach (int id in ids)
+        {
+            if (Fighting(world, id) && plan.Guards.Remove(id))
+                released++;
+        }
+        return released;
+    }
+
     public void CallInGuards()
     {
         if (_withdrawal is { } plan)
