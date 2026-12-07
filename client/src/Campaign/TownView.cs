@@ -1368,19 +1368,22 @@ public partial class TownView : Node2D
         if (_moving)
         {
             FaceHero(travelled);
-            // Play two footfalls per 24 world pixels of walking.
-            float nextPhase = _walked + distance;
-            if ((int)(nextPhase / 12f) != (int)(_walked / 12f))
-            {
-                GameAudio.PlayOneOf("footstep0", 4, -28f, 160, 0.06f, first: 0);
-            }
-            _walked = nextPhase % 24f;
+            AdvanceTownStride(distance);
         }
 
         // Off the edge of the plan: out of town.
         if (_hero.X < 1 || _hero.Y < 1 || _hero.X > _plan!.Width * Tile - 1 || _hero.Y > _plan.Height * Tile - 1)
         {
             Leave();
+        }
+    }
+
+    // Streets and rooms share the field's distance-driven gait and quiet contact policy.
+    private void AdvanceTownStride(float distance)
+    {
+        if (FieldStepCadence.Advance(ref _walked, distance, onLand: true))
+        {
+            GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.06f, first: 0);
         }
     }
 

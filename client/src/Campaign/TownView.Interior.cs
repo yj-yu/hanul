@@ -339,8 +339,8 @@ public partial class TownView
             if (_moving)
             {
                 FaceHero(step);
+                AdvanceTownStride(distance);
             }
-            _walked = (_walked + distance) % 24f;
         }
 
         // Out of the door at the bottom of the room, back into the street.
