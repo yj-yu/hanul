@@ -148,6 +148,9 @@ F 은 {0} 보내기,F Send {0} silver
 탁 트인 곳에서 적 기병의 돌격을 끊기 좋다.,Good for breaking enemy cavalry charges on open ground.
 확인된 적 기병이 없어 쓸 기회가 적다.,No confirmed enemy cavalry to disrupt.
 이곳에서는 적 기병도 돌격할 공간을 잡기 어렵다.,Enemy cavalry has little room to charge here.
+"이번 전투 수련 {0}/{1}점","Practice this battle {0}/{1}"
+"전투 뒤 숙련 {0}단계 예상","Mastery rank {0} expected after battle"
+"다음 숙련까지 {0}점","{0} points to next mastery"
 다음 숙련까지 1점. 이번 전투에서 한 번 효과를 내면 도달한다.,1 point to the next rank. One effective use this battle will reach it.
 "다음 숙련까지 {0}점. 이번 전투에서 {1}회 효과를 내면 도달한다.","{0} points to the next rank. Use this technique effectively {1} times this battle to reach it."
 "다음 숙련까지 {0}점. 전투에서 효과를 내면 수련 점수를 얻는다.","{0} points to the next rank. Effective use in battle earns practice."

@@ -60,6 +60,7 @@ public sealed class CommanderTechniqueTests
         BattleWorld restored = BattleWorld.Create(Setup(skill, 31, BattleWeather.Clear));
         restored.Load(new SimReader(snapshot.WrittenMemory));
         Assert.Equal(tally, restored.Generals[0].TechniqueTallyAt(0));
+        Assert.Equal(1, CampaignBattles.TechniquePracticePoints(restored.Generals[0].TechniqueTallyAt(0)));
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
         for (int treatment = 0; treatment < 3; treatment++)
