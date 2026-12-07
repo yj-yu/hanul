@@ -164,7 +164,7 @@ public readonly record struct SavedConversationTurn(int Tick, int Actor, int Per
 public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From, int To, ContentId Commodity, int Units);
 
 /// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
-public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1);
+public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1, bool PreferLowToll = false);
 
 /// <summary>A school the player intends to visit on a pinned journey or has just reached.</summary>
 public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School);
@@ -219,7 +219,8 @@ public static class CampaignSaveFile
     private const int RumourNotesVersion = 20;
     private const int BattlePursuitVersion = 21;
     private const int BattleSignatureSlotVersion = 22;
-    private const int DelegationVersion = 23;
+    private const int OnwardRoadPreferenceVersion = 23;
+    private const int DelegationVersion = 24;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -240,6 +241,7 @@ public static class CampaignSaveFile
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
         SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
         int version = extras.Delegation != CampaignDelegation.None ? DelegationVersion
+            : extras.RoadPlan is { NextDestination: >= 0, PreferLowToll: true } ? OnwardRoadPreferenceVersion
             : extras.BattleTechnique?.Choice.SignatureSlot is not null ? BattleSignatureSlotVersion
             : extras.BattleReviews?.Any(report => report.PursuitArmy >= 0) == true ? BattlePursuitVersion
             : notes is { Length: > 0 } ? RumourNotesVersion
@@ -301,7 +303,7 @@ public static class CampaignSaveFile
 
         if (extras.RoadPlan is { } plan)
         {
-            WriteRoadPlan(writer, plan);
+            WriteRoadPlan(writer, plan, version);
         }
 
         if (version >= FrontierReliefVersion)
@@ -1115,7 +1117,7 @@ public static class CampaignSaveFile
         return postings;
     }
 
-    private static void WriteRoadPlan(SimWriter writer, CampaignRoadPlan plan)
+    private static void WriteRoadPlan(SimWriter writer, CampaignRoadPlan plan, int version)
     {
         writer.WriteInt32(plan.Hero);
         writer.WriteInt32(plan.Origin);
@@ -1126,6 +1128,8 @@ public static class CampaignSaveFile
         }
 
         writer.WriteInt32(plan.NextDestination);
+        if (version >= OnwardRoadPreferenceVersion)
+            writer.WriteBool(plan.PreferLowToll);
         writer.WriteInt32(plan.Lead is { } lead ? (int)lead.Kind : -1);
         if (plan.Lead is { } saved)
         {
@@ -1154,6 +1158,7 @@ public static class CampaignSaveFile
         }
 
         int nextDestination = reader.ReadInt32();
+        bool preferLowToll = header.Version >= OnwardRoadPreferenceVersion && reader.ReadBool();
         int kind = reader.ReadInt32();
         RoadLead? lead = null;
         if (kind != -1)
@@ -1174,8 +1179,8 @@ public static class CampaignSaveFile
             return null;
         }
 
-        return new CampaignRoadPlan(hero, origin, stops, lead,
-            ValidRegion(nextDestination) && nextDestination != stops[^1] ? nextDestination : -1);
+        bool hasNext = ValidRegion(nextDestination) && nextDestination != stops[^1];
+        return new CampaignRoadPlan(hero, origin, stops, lead, hasNext ? nextDestination : -1, hasNext && preferLowToll);
 
         bool ValidRegion(int region) => (uint)region < (uint)world.RegionCount;
     }
@@ -1201,7 +1206,7 @@ public static class CampaignSaveFile
         }
 
         return plan.NextDestination >= 0 && explorer.Regions[plan.NextDestination] == RegionKnowledge.Unknown
-            ? plan with { NextDestination = -1 }
+            ? plan with { NextDestination = -1, PreferLowToll = false }
             : plan;
     }
     private static bool ValidDojoVisit(CampaignWorld world, int heroId, CampaignRoadPlan? road, SavedDojoVisit visit) =>

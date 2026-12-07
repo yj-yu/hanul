@@ -48,7 +48,7 @@ public sealed class CampaignSaveFileTests
 
         byte[] file = CampaignSaveFile.Write(header, extras, world);
         var loaded = CampaignSaveFile.Restore(Content.Value, file);
-        Assert.Equal(23, loaded.Header.Version);
+        Assert.Equal(24, loaded.Header.Version);
         Assert.Equal(extras.Delegation, loaded.Extras.Delegation);
         Assert.Equal(extras.DelegatedRoutineMonth, loaded.Extras.DelegatedRoutineMonth);
         Assert.Equal(Hash(world), Hash(loaded.World));
