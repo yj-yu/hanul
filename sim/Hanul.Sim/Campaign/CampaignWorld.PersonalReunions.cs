@@ -135,7 +135,36 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private bool RecordReferral(Character a, Character b, int from, int to, int region, int after, MemoryKind kind)
+    private void ReportSharedBorderWork(Character a, Character b, int region)
+    {
+        int favor = RecentReturnedFavor(a, b);
+        if (favor == int.MinValue || !GoodTermsForReunion(a, b))
+        {
+            return;
+        }
+
+        int from = _regions[region].Owner;
+        int after = Math.Max(favor, Day - TownReferralRestDays);
+        foreach (int neighbour in _links[region])
+        {
+            int to = _regions[neighbour].Owner;
+            if (to == from || CityAt(neighbour) is not { Peril: 0, Hard: 0 }
+                || _regions[neighbour].CapturingFaction >= 0 || !RefugePassageOpen(region, neighbour))
+            {
+                continue;
+            }
+
+            if (RecordReferral(a, b, from, to, region, after, MemoryKind.TownReferral, marketWork: true))
+            {
+                ChangeOpinion(from, to, 2);
+                ChangeOpinion(to, from, 2);
+                return;
+            }
+        }
+    }
+
+    private bool RecordReferral(Character a, Character b, int from, int to, int region, int after, MemoryKind kind,
+        bool marketWork = false)
     {
         if (from < 0 || to < 0 || from == to || StanceOf(from, to) != Stance.Peace
             || OpinionOf(from, to) < 0 || OpinionOf(to, from) < 0
@@ -150,7 +179,7 @@ public sealed partial class CampaignWorld
         firstSoul.Remember(new Memory(Day, kind, second.Id, region, a.Id));
         secondSoul.Remember(new Memory(Day, kind, first.Id, region, b.Id));
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtReferral, region, -1, -1, from,
-            a.Id, b.Id, Value: to, Amount: kind == MemoryKind.TownReferral ? 1 : 0));
+            a.Id, b.Id, Value: to, Amount: marketWork ? 2 : kind == MemoryKind.TownReferral ? 1 : 0));
         return true;
     }
 

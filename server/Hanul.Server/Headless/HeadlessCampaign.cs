@@ -504,6 +504,8 @@ public static class HeadlessCampaign
             CampaignEventKind.PersonalFavorRepaid => e.Amount > 0
                 ? $"{PersonName(world, e.CharacterA)} returns a favor to {PersonName(world, e.CharacterB)} with {e.Amount} silver at {where}"
                 : $"{PersonName(world, e.CharacterA)} returns a favor to {PersonName(world, e.CharacterB)} by spending time together at {where}",
+            CampaignEventKind.CourtReferral when e.Amount == 2 =>
+                $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} earn a border work referral for {FactionName(world, e.Faction)} and {FactionName(world, e.Value)} at {where}",
             CampaignEventKind.CourtReferral => e.Amount == 1
                 ? $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} tell both courts of their cross-border help at {where}"
                 : $"{PersonName(world, e.CharacterA)} and {PersonName(world, e.CharacterB)} vouch for each other at {where}",
