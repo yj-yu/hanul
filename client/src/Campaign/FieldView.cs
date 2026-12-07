@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -1501,15 +1502,9 @@ public partial class FieldView : Control
     {
         Vector2 direction = movement.Normalized();
         _fieldHeading = direction;
-        if (Math.Abs(direction.X) > 0.1f)
-        {
-            _faceLeft = direction.X < 0;
-        }
-
-        if (Math.Abs(direction.Y) > 0.1f)
-        {
-            _faceRear = direction.Y < 0;
-        }
+        // Use the same directional dead band as town and spatial sprites.
+        // Small corrections near an axis should not flip the atlas or mirror the pose.
+        (_faceLeft, _faceRear) = ProjectedSpriteFacing.Resolve(direction.X, direction.Y, _faceLeft, _faceRear);
     }
 
     private void Arrived()
