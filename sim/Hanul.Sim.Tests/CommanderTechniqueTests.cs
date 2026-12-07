@@ -181,18 +181,25 @@ public sealed class CommanderTechniqueTests
         horse.Order = SquadOrderKind.MoveTo;
         horse.TargetPosition = horse.Anchor + FixVec2.FromInts(10, 0);
         archer.Anchor = FixVec2.FromInts(129, 100);
+        Assert.True(world.PreviewFormationSkill(general, fog, archer).Primary);
+        Assert.False(world.IsImmediateCounterTarget(general, fog, archer));
+        Assert.False(world.IsImmediateCounterTarget(general, counter, horse));
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
 
         archer.Anchor = FixVec2.FromInts(105, 100);
         archer.Hidden = true;
+        Assert.False(world.IsImmediateCounterTarget(general, fog, archer));
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
         archer.Hidden = false;
+        Assert.True(world.IsImmediateCounterTarget(general, fog, archer));
         Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
 
         archer.BlindTicks = SimClock.BattleTicksPerSecond * 2;
+        Assert.False(world.IsImmediateCounterTarget(general, fog, archer));
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
         archer.BlindTicks = 0;
         horse.TargetPosition = general.Position;
+        Assert.True(world.IsImmediateCounterTarget(general, counter, horse));
         Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
 
         sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
@@ -313,9 +320,13 @@ public sealed class CommanderTechniqueTests
         Squad enemy = world.Squads[2];
         enemy.Anchor = FixVec2.FromInts(104, 101);
         world.Squads[3].Anchor = FixVec2.FromInts(140, 100);
-        friend.Morale = Fix64.FromInt(16);
         enemy.Morale = Fix64.FromInt(24);
+        friend.Morale = Fix64.FromInt(16);
+        Assert.False(world.PreventsRoutAtNextCheck(world.Generals[0], bind, friend));
+        Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
 
+        friend.Morale = Fix64.FromInt(11);
+        Assert.True(world.PreventsRoutAtNextCheck(world.Generals[0], bind, friend));
         Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
         friend.BoundTicks = 2 * SimClock.BattleTicksPerSecond;
         Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
@@ -325,6 +336,40 @@ public sealed class CommanderTechniqueTests
         sim.Step();
         Assert.True(friend.BoundTicks > 0);
         Assert.Null(world.Generals[0].AbilityImpactAt(2));
+    }
+
+    [Theory]
+    [InlineData(41UL, false)]
+    [InlineData(53UL, true)]
+    public void RallyForecastSeparatesPreventionFromRecoveryAndMatchesTheNextCheck(ulong seed, bool cast)
+    {
+        GeneralSkill sweep = Skill(GeneralSkillKind.Sweep);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(sweep, seed, BattleWeather.Clear)));
+        BattleWorld world = sim.World;
+        General general = world.Generals[0];
+        Squad ally = world.Squads[0];
+        ally.Morale = Fix64.FromInt(28);
+        Assert.False(world.PreventsRoutAtNextCheck(general, null, ally));
+        ally.Morale = Fix64.FromInt(11);
+        Assert.True(world.PreventsRoutAtNextCheck(general, null, ally));
+        ally.BoundTicks = BattleWorld.MoraleCheckInterval + 1;
+        Assert.False(world.PreventsRoutAtNextCheck(general, null, ally));
+        ally.BoundTicks = BattleWorld.MoraleCheckInterval;
+        Assert.True(world.PreventsRoutAtNextCheck(general, null, ally));
+        ally.Encirclement = Encirclement.Trapped;
+        Assert.False(world.PreventsRoutAtNextCheck(general, null, ally));
+        ally.Encirclement = Encirclement.None;
+        ally.BoundTicks = 0;
+
+        var ai = new BattleAi(0, 0, seed);
+        GeneralInputCommand order = ai.Think(world).OfType<GeneralInputCommand>().Single();
+        Assert.True(order.Buttons.HasFlag(GeneralButtons.Rally));
+        if (cast)
+            sim.Submit(order);
+        for (int tick = 0; tick < BattleWorld.MoraleCheckInterval; tick++)
+            sim.Step();
+        Assert.Equal(!cast, ally.State == SquadState.Routing);
+        Assert.False(world.PreventsRoutAtNextCheck(general, null, ally));
     }
 
     [Theory]

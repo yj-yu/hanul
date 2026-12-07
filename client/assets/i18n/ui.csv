@@ -6192,3 +6192,6 @@ H 도장 수련 보기,H view the training hall
 어느 기본 기술을 바꿀지 고른다.,Choose which standard technique to replace.
 {0} 대신 장착,Replace {0}
 기술 목록으로,Back to techniques
+적 {0}개 부대 중 사격 위협 {1}개,Ranged threats {1} of {0}
+적 {0}개 부대 중 돌격 위협 {1}개,Charge threats {1} of {0}
+아군 {0}개 부대 중 패주 방지 예상 {1}개,Can keep {1} of {0} allied squads from routing

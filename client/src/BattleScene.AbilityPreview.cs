@@ -32,14 +32,14 @@ public partial class BattleScene
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge;
     }
 
-    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment }
+    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention }
 
     private readonly record struct AbilityTargetMark(AbilityMarkKind Kind, int Subject,
         Vector2 Previous, Vector2 Current, string Count = "", bool Mastered = false);
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
         int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0,
-        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0);
+        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0);
 
     private readonly record struct AbilityMoraleCounts(int Steadied, int Wavering, int Rout)
     {
@@ -145,7 +145,7 @@ public partial class BattleScene
         _abilityTargetsFor = key;
         _abilityTargets.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
-        int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0;
+        int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0, immediateThreats = 0, routPreventions = 0;
         AbilityMoraleCounts morale = default;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
@@ -185,7 +185,10 @@ public partial class BattleScene
             if (bonus) supported++;
             if (primary || bonus)
             {
-                AbilityMarkKind kind = !primary ? AbilityMarkKind.Mastery : enemy ? AbilityMarkKind.Enemy : AbilityMarkKind.Ally;
+                bool immediate = primary && enemy && World.IsImmediateCounterTarget(ability.Caster, skill, squad);
+                if (immediate) immediateThreats++;
+                AbilityMarkKind kind = immediate ? AbilityMarkKind.ImmediateThreat
+                    : !primary ? AbilityMarkKind.Mastery : enemy ? AbilityMarkKind.Enemy : AbilityMarkKind.Ally;
                 if (primary && skill.Kind == GeneralSkillKind.FieldAid)
                 {
                     var recovery = World.PreviewFieldAid(ability.Caster, skill, squad);
@@ -197,7 +200,7 @@ public partial class BattleScene
                 }
                 else
                 {
-                    MarkSquad(squad, kind, squad.Anchor, mastered: primary && bonus);
+                    MarkSquad(squad, kind, squad.Anchor, mastered: primary && bonus, count: immediate ? "!" : string.Empty);
                 }
             }
 
@@ -247,7 +250,7 @@ public partial class BattleScene
         }
 
         _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            unchanged, treated, health, morale, severeWoundsCleared);
+            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
@@ -255,6 +258,12 @@ public partial class BattleScene
             {
                 FormationMoraleEffect change = World.PreviewFormationMorale(ability.Caster, ability.Skill, squad);
                 morale = morale.Include(change);
+                if (kind == AbilityMarkKind.Ally && World.PreventsRoutAtNextCheck(ability.Caster, ability.Skill, squad))
+                {
+                    routPreventions++;
+                    kind = AbilityMarkKind.RoutPrevention;
+                    count = "!";
+                }
                 if (count.Length == 0)
                     count = MoraleMark(change.Points);
             }
@@ -409,7 +418,19 @@ public partial class BattleScene
         string status = ability.Status.Ready ? string.Empty : GeneralSkillText.Readiness(ability.Status, stamina);
 
         string name = ability.Skill is { } skill ? Loc.Of(skill.Names) : Loc.T("집결");
-        string targets = AbilityTargetsText(count, selfRecovery);
+        string targets;
+        if (count.ImmediateThreats > 0)
+        {
+            string threat = ability.Skill?.Kind == GeneralSkillKind.Fog
+                ? Loc.F("적 {0}개 부대 중 사격 위협 {1}개", count.EnemySquads, count.ImmediateThreats)
+                : Loc.F("적 {0}개 부대 중 돌격 위협 {1}개", count.EnemySquads, count.ImmediateThreats);
+            string otherEffects = AbilityTargetsText(count with { EnemySquads = 0 }, selfRecovery);
+            targets = otherEffects.Length > 0 ? $"! {threat}, {otherEffects}" : $"! {threat}";
+        }
+        else
+        {
+            targets = AbilityTargetsText(count, selfRecovery);
+        }
         if (ability.Skill?.Kind == GeneralSkillKind.FieldAid && count.Treated == 0)
         {
             string noWounds = Loc.T("범위 안에 치료할 부상병 없음");
@@ -451,6 +472,8 @@ public partial class BattleScene
         if (count.Treated > 0)
             targets.Add(resolved ? Loc.F("부상병 {0}명 치료, 체력 {1} 회복", count.Treated, count.HealthRestored)
                 : Loc.F("치료 예상, 부상병 {0}명, 체력 {1} 회복", count.Treated, count.HealthRestored));
+        else if (count.RoutPreventions > 0)
+            targets.Add("! " + Loc.F("아군 {0}개 부대 중 패주 방지 예상 {1}개", count.Allies, count.RoutPreventions));
         else if (count.Allies > count.Morale.Steadied)
             targets.Add(resolved ? Loc.F("지원받은 아군 {0}개 부대", count.Allies) : Loc.F("아군 {0}개 부대", count.Allies));
         if (count.SevereWoundsCleared > 0)
@@ -568,7 +591,7 @@ public partial class BattleScene
         Color accent = mark.Kind switch
         {
             AbilityMarkKind.General or AbilityMarkKind.Enemy or AbilityMarkKind.Strike => AbilityTargetColor(hostile: true),
-            AbilityMarkKind.Mastery => UiPalette.GoldHi,
+            AbilityMarkKind.Mastery or AbilityMarkKind.ImmediateThreat or AbilityMarkKind.RoutPrevention => UiPalette.GoldHi,
             AbilityMarkKind.Unchanged => UiPalette.CreamLo,
             _ => AbilityTargetColor(hostile: false),
         };
