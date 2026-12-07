@@ -63,6 +63,9 @@ public partial class PeoplePanel
                 PeopleText.With(run.PersonName(tie.WitnessA)), run.PersonName(tie.WitnessB)),
                 TextStyle.Small, UiPalette.CreamLo));
 
+            if (tie.Memorial is { } memorial)
+                card.AddChild(FamilyLabel(run.HouseMemorialLine(memorial), TextStyle.Small, UiPalette.CreamLo));
+
             string status = record.TruceEnd > 0
                 ? Loc.F("휴전 {0}일 남음", record.TruceEnd - world.Day)
                 : record.PactEnd > 0 ? Loc.F("협력 약속 {0}일 남음", record.PactEnd - world.Day)

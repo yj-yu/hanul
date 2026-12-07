@@ -582,6 +582,14 @@ public partial class ActionMenu : Control
                         return Loc.T("“우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”");
                     }
 
+                    if (_personContact == CampaignRun.PersonContact.Town && run.World.InheritedMemorialFor(other, actor) is { } inherited)
+                    {
+                        string fallen = run.PersonName(inherited.Fallen);
+                        return inherited.Included
+                            ? Loc.F("“어른들에게 들었어요. 댁에서 {0}의 이름을 기억해 주셨다지요.”", fallen)
+                            : Loc.F("“어른들이 그날 {0}의 이름을 기다렸다고 했습니다. 끝내 불리지 않았지요.”", fallen);
+                    }
+
                     if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseMeetingWith(actor, other) is { } meeting)
                     {
                         return meeting.Tie.Regard < 0

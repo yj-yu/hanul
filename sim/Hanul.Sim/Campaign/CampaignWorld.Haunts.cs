@@ -202,7 +202,9 @@ public sealed partial class CampaignWorld
         else if (!ownArmyOnly)
             AddRepute(hero, region, SharedMemorialRepute);
 
-        foreach (MemorialWitness witness in MemorialWitnesses(hero, ownArmyOnly))
+        MemorialWitness[] witnesses = MemorialWitnesses(hero, ownArmyOnly).ToArray();
+        RememberMemorialBetweenHouses(hero, region, witnesses);
+        foreach (MemorialWitness witness in witnesses)
         {
             var kind = witness.Included ? MemoryKind.HonoredMyFallen : MemoryKind.PassedOverMyFallen;
             SoulOf(witness.Person)!.Remember(new Memory(Day, kind, hero.Id, region, witness.Fallen));

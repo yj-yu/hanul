@@ -2156,6 +2156,10 @@ public sealed partial class CampaignRun
         _ => Loc.T("둘러보았다"),
     };
 
+    internal string HouseMemorialLine(HouseMemorial memorial) => memorial.Included
+        ? Loc.F("{0} 위령제에서 {1}의 이름을 불렀다.", RegionName(memorial.Region), PersonName(memorial.Fallen))
+        : Loc.F("{0} 위령제에서 {1}의 이름이 빠졌다.", RegionName(memorial.Region), PersonName(memorial.Fallen));
+
     private string HouseEchoText(CampaignEvent e, string when) => $"{when} {HouseEchoLine(e, includeOrigins: true)}";
 
     internal string HouseEchoLine(CampaignEvent e, bool includeOrigins = false)

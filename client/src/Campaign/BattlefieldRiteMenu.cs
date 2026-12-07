@@ -27,7 +27,8 @@ internal static class BattlefieldRiteMenu
             var definition = world.RiteDefs[rite];
             var honors = new List<DoorChoice> { Dedication(false) };
             string body = $"{definition.Text.Local()}\n{Loc.F("은 {0}, 꽃 {1}일", world.RiteCost(region, rite), definition.Bloom)}";
-            int mourners = world.MemorialWitnesses(hero, ownArmyOnly: false).Count();
+            MemorialWitness[] sharedWitnesses = world.MemorialWitnesses(hero, ownArmyOnly: false).ToArray();
+            int mourners = sharedWitnesses.Length;
             int repute = Math.Min(CampaignWorld.SharedMemorialRepute, CampaignWorld.MaxRepute - world.ReputeIn(hero.Id, region));
             body += "\n" + Loc.F("모두 기리면 고을 평판 +{0}", repute);
             if (mourners > 0)
@@ -38,6 +39,11 @@ internal static class BattlefieldRiteMenu
                 int morale = Math.Min(CampaignWorld.OwnArmyMemorialMorale, CampaignWorld.MaxMorale - army.Morale.FloorToInt());
                 body += "\n" + Loc.F("우리 군만 기리면 사기 +{0}, 소외되는 이 {1}명", morale, excluded);
                 honors.Add(Dedication(true));
+            }
+            if (world.HouseOf(hero) is not null && sharedWitnesses.Any(witness => witness.Family
+                && world.CharacterById(witness.Person) is { House: >= 0 } mourner && mourner.House != hero.House))
+            {
+                body += "\n" + Loc.T("이 선택은 참석한 유족의 가문에도 전해집니다.");
             }
             honors.Add(new DoorChoice(Loc.T("예법 다시 고르기"), null, () => Open(card, run, region, page), KeepOpen: true));
             honors.Add(close);
