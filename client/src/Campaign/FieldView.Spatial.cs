@@ -795,8 +795,7 @@ public partial class FieldView
             }
 
             Vector2 feet = _trail[index];
-            Vector2 heading = _way >= 0 || index + 1 >= _trail.Count ? _fieldHeading
-                : _trail[Math.Max(0, index - 1)] - feet;
+            Vector2 heading = FollowerHeading(index);
             AddActor(person, follower, feet, heading, _walked + follower * 3);
         }
         AddActor(hero, 0, _hero, _fieldHeading, _walked);
