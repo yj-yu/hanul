@@ -416,9 +416,18 @@ public partial class EventWindow : Panel
                 _ => (Loc.T("두 집안의 회담"), UiPalette.GoldHi),
             };
             _outcomeText.Text = run.HouseEchoLine(response);
-            _outcomeEffects.Text = house.Kind is HouseEcho.ReconciliationRefused or HouseEcho.TruceRefused or HouseEcho.PactRefused
-                && run.World.HouseDiscussionResume(house.Connection) is > 0 and var reopen
-                ? run.HouseDiscussionWait(reopen) : string.Empty;
+            if (house.Kind == HouseEcho.MemorialRestored)
+            {
+                _outcomeEffects.Text = house.Connection.Regard < 0
+                    ? Loc.T("다른 일로 맺힌 원한은 아직 남아 있다.")
+                    : Loc.T("두 집안을 갈라놓던 원한이 풀렸다.");
+            }
+            else
+            {
+                _outcomeEffects.Text = house.Kind is HouseEcho.ReconciliationRefused or HouseEcho.TruceRefused or HouseEcho.PactRefused
+                    or HouseEcho.MemorialRefused && run.World.HouseDiscussionResume(house.Connection) is > 0 and var reopen
+                    ? run.HouseDiscussionWait(reopen) : string.Empty;
+            }
         }
         else if (option.Effects.Any(effect => effect.Kind is CourtEffectKind.HousePact or CourtEffectKind.HouseRepayment
             or CourtEffectKind.HouseAid or CourtEffectKind.HouseMemorial or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce))

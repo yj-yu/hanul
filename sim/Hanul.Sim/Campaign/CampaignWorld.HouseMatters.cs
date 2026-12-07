@@ -507,9 +507,9 @@ public sealed partial class CampaignWorld
                 int remaining = HouseRegard(source) + MemorialOmissionCost;
                 var restored = omitted with { Included = true, Region = where };
                 StrengthenHouseTie(subject, other, tie, 4, remaining >= 0 ? 2 - HouseRegard(source) : MemorialOmissionCost);
-                _houseConnections[key] = _houseConnections[key] with { Memorial = restored };
+                tie = _houseConnections[key] with { Memorial = restored };
+                _houseConnections[key] = tie;
                 _houseSettlements[key] = state with { Pending = -1, ReviewDay = Day + HouseReconciliationRetryDays };
-                tie = tie with { Memorial = restored };
                 echo = HouseEcho.MemorialRestored;
                 break;
 
