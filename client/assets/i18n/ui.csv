@@ -6250,3 +6250,11 @@ H 도장 수련 보기,H view the training hall
 기력이 부족해지는 기술 {0},Too little stamina for {0}
 산적 제보가 적은 길로 예약,Reserve the road with fewer bandit reports
 산적 제보가 적은 길로 예약됨,Reserved with fewer bandit reports as the priority
+{0}에게 협력 약속을 다시 의논하기,Discuss renewing the pact with {0}
+{0}에게 협력 약속을 의논하러 가기,Travel to discuss renewing the pact with {0}
+합의하면 지금 약속이 끝나는 날부터 4년 더 서로 돕는다.,"If both houses agree, they will stand by each other for four more years after the current pact ends."
+지금 협력 약속은 예정된 날에 끝난다.,The pact will end on the day already agreed.
+{0} {1} 지금 약속이 끝나는 날부터 4년 더 서로 돕기로 했다,{0} and {1} agreed to stand by each other for four more years after the current pact ends
+{0} 협력을 잇자는 {1}의 제안을 고사했다. 지금 약속은 기한까지 이어진다,{0} turned down {1}’s offer to renew. The current pact will run its course
+협력 약속을 이었다,The pact was renewed
+협력 연장을 거절했다,The renewal was refused

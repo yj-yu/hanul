@@ -2206,6 +2206,8 @@ public sealed partial class CampaignRun
             HouseEcho.Faith => Loc.F("{0} {1}의 신앙을 두고 반발했다. 예전 집안의 원한까지 다시 불거졌다", PeopleText.Subject(a), b),
             HouseEcho.Pact => Loc.F("{0} {1} 두 집안이 어려울 때 서로 돕기로 서약했다", PeopleText.With(a), PeopleText.Subject(b)),
             HouseEcho.PactRefused => Loc.F("{0} {1}의 가문 동맹 제안을 받아들이지 않았다", PeopleText.Subject(b), a),
+            HouseEcho.PactRenewed => Loc.F("{0} {1} 지금 약속이 끝나는 날부터 4년 더 서로 돕기로 했다", PeopleText.Subject(a), PeopleText.With(b)),
+            HouseEcho.PactRenewalRefused => Loc.F("{0} 협력을 잇자는 {1}의 제안을 고사했다. 지금 약속은 기한까지 이어진다", PeopleText.Subject(b), a),
             HouseEcho.Repayment => Loc.F("{0} {1}에게 은 {2}푼을 건네 옛 은혜를 갚았다", PeopleText.Subject(a), b, details.Silver),
             HouseEcho.Aid => Loc.F("{0} 집안끼리 맺은 서약을 지켜 {1}에게 은 {2}푼을 건넸다", PeopleText.Subject(a), b, details.Silver),
             HouseEcho.AidDeferred => Loc.F("{0} 형편이 어려워 {1}에게 건넬 은을 마련하지 못했다", PeopleText.Subject(a), b),

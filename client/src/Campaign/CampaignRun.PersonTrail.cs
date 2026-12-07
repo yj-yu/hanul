@@ -101,8 +101,12 @@ public sealed partial class CampaignRun
                 ticks = World.RoadItineraries(person, trail.Region).Select(route => route.TravelTicks).DefaultIfEmpty(int.MaxValue).Min();
                 travel.Add(trail.Region, ticks);
             }
-            if (ticks != int.MaxValue)
-                found.Add(new HouseVisitLead(prospect.Tie, id, prospect.Kind, trail, ticks));
+            if (ticks == int.MaxValue)
+                continue;
+            if (prospect.Kind == "house_pact_review"
+                && (long)World.Tick + ticks >= (long)World.HousePactEndOf(person, other) * CampaignWorld.TicksPerDay)
+                continue;
+            found.Add(new HouseVisitLead(prospect.Tie, id, prospect.Kind, trail, ticks));
         }
 
         return found.OrderByDescending(item => item.Trail.Day).ThenBy(item => item.TravelTicks).ThenBy(item => item.Person)

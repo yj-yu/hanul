@@ -25,7 +25,7 @@ public enum HouseEcho : byte
     Marriage, MarriageRefused, Inheritance, Faith, Pact, PactRefused, Repayment, Aid, AidDeferred,
     Reconciliation, ReconciliationRefused, RetaliationWon, RetaliationLost, Reproach, AidRefused,
     Truce, TruceRefused, TruceBroken, TruceRenewed, TruceRenewalRefused, TruceReconciliationRefused,
-    MemorialRestored, MemorialRefused,
+    MemorialRestored, MemorialRefused, PactRenewed, PactRenewalRefused,
 }
 
 public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild, int Silver = 0,
