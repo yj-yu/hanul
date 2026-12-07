@@ -1065,11 +1065,8 @@ public sealed class CampaignChildhoodTests
             int practice = world.LifeOf(heir)?.Practice[trade] ?? 0;
             for (int attempt = 0; attempt < 6 && Entry(result) < 0; attempt++)
             {
-                if (world.EncounterOf(heir) is { } encounter)
-                {
-                    AdvanceToDay(world, encounter.ExpiresDay + 1);
-                }
                 // Keep unrelated town encounters from deciding this activity test.
+                Assert.IsType<List<ActiveEncounter>>(world.ActiveEncounters).RemoveAll(encounter => encounter.Person == heir);
                 world.LifeOrNew(child).BusyUntil = world.Tick;
                 Assert.Null(world.ActivityObstacle(child, activity));
                 world.Advance([new DoActivityCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Activity = activityId }]);
