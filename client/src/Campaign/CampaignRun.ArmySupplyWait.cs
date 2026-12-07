@@ -126,20 +126,20 @@ public sealed partial class CampaignRun
         && CanReadArmySupplyLine(army) && IsWaitingAtArmyCamp(army)
             ? World.ForecastArmyRest(army, hours) : null;
 
-    internal SpoilsRationOffer? QuoteSpoilsRations(Army army) =>
+    internal SpoilsRationOffer? QuoteSpoilsRations(Army army, int targetDays = 2) =>
         AwaitingBattle is null && AutoResolvingBattle is null && _campWait is null
         && Hero is { } hero && CanReadArmySupplyLine(army) && PendingArmyManeuver(army.Id) is null
-            ? World.SpoilsRationsOf(hero, army) : null;
+            ? World.SpoilsRationsOf(hero, army, targetDays) : null;
 
-    internal string OrderSpoilsRations(SpoilsRationOffer offer)
+    internal string OrderSpoilsRations(SpoilsRationOffer offer, int targetDays)
     {
         string changed = Loc.T("전리품으로 군량을 살 조건이 달라졌습니다.");
-        if (World.ArmyById(offer.Army) is not { } army || QuoteSpoilsRations(army) != offer)
+        if (World.ArmyById(offer.Army) is not { } army || QuoteSpoilsRations(army, targetDays) != offer)
             return changed;
 
         _simulation.Submit(new BuySpoilsRationsCommand
         {
-            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer,
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer, TargetDays = targetDays,
         });
 
         if (!Time.PlayerPaused)

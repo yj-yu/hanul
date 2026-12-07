@@ -24,6 +24,7 @@ public readonly record struct SpoilsRationOffer(int Army, int Market, int Commod
 public sealed record BuySpoilsRationsCommand : SimCommand
 {
     public required SpoilsRationOffer Offer { get; init; }
+    public int TargetDays { get; init; } = 2;
 }
 
 /// <summary>
@@ -161,17 +162,18 @@ public sealed partial class CampaignWorld
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SpoilsTaken, region, winner.Id, loser.Id, winner.Faction, winner.General, Amount: pool.Silver - held));
     }
 
-    /// <summary>Buy up to two days of rations at a safe market, leaving its ordinary grain demand untouched.</summary>
-    public SpoilsRationOffer? SpoilsRationsOf(Character hero, Army army) =>
-        IsHero(hero.Id) && army.Faction >= 0 ? SpoilsRationsFor(hero, army) : null;
+    /// <summary>Top up to one or two days of rations using only grain above the market’s own demand.</summary>
+    public SpoilsRationOffer? SpoilsRationsOf(Character hero, Army army, int targetDays = 2) =>
+        targetDays is 1 or 2 && IsHero(hero.Id) && army.Faction >= 0 ? SpoilsRationsFor(hero, army, targetDays) : null;
 
-    private SpoilsRationOffer? SpoilsRationsFor(Character commander, Army army)
+    private SpoilsRationOffer? SpoilsRationsFor(Character commander, Army army, int targetDays = 2)
     {
         const int punPerSilverTimesGrainScale = 100_000;
+        Fix64 target = Fix64.FromInt(targetDays);
         if (!commander.IsAlive || commander.Post is CharacterPost.Prisoner or CharacterPost.Child
             || army.General != commander.Id || army.Outlaw
             || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Pursuing: < 0 }
-            || army.Food >= Fix64.Two || IsSea(army.Node) || _cityRules is null
+            || army.Food >= target || IsSea(army.Node) || _cityRules is null
             || SpoilsOf(army.Id) is not { Silver: > 0 } pool)
         {
             return null;
@@ -184,7 +186,7 @@ public sealed partial class CampaignWorld
             return null;
 
         long dailyGrain = (long)army.Strength * SoldierGrain;
-        Fix64 room = Fix64.Two - army.Food;
+        Fix64 room = target - army.Food;
         long needed = (long)(((Int128)room.Raw * dailyGrain + Fix64.OneRaw - 1) / Fix64.OneRaw);
         SpoilsRationOffer? best = null;
         foreach (int commodity in _cityRules.KindMembers[(int)CommodityKind.Staple])
@@ -211,7 +213,7 @@ public sealed partial class CampaignWorld
     {
         SpoilsRationOffer offer = command.Offer;
         if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || ArmyById(offer.Army) is not { } army
-            || SpoilsRationsOf(hero, army) != offer)
+            || SpoilsRationsOf(hero, army, command.TargetDays) != offer)
         {
             return;
         }

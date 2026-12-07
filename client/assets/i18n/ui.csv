@@ -6289,3 +6289,9 @@ H 도장 수련 보기,H view the training hall
 {0} {1} {2}에서 부모와 함께 가계 장부를 들여다봤다.,{0} {1} went over the household ledger with a parent in {2}.
 {0}에서 {1} 우리 집 살림에 대한 내 걱정을 끝까지 들어 줬다.,"In {0}, {1} listened to all my worries about how our household would get by."
 {0}에서 {1} 장부와 심부름 돈을 처음 내게 맡겼다.,"In {0}, {1} trusted me with the ledger and money for errands for the first time."
+"전리품으로 군량 사기","Buy rations with spoils"
+"군량과 휴식으로","Back to supply and rest"
+"지금 군량 {0:0.##}일분, 전리품 은 {1}푼","Current rations: {0:0.##} days. Spoils: {1} silver."
+"군량 하루분까지 (은 {0}푼)","Top up to one day ({0} silver)"
+"군량 {0:0.##}일분까지 (은 {1}푼)","Top up to {0:0.##} days ({1} silver)"
+"{0}에서 군량 {1:0.##}일분 구입, 전리품 은 {2}푼 남음","Buy {1:0.##} days in {0}. {2} silver in spoils left."
