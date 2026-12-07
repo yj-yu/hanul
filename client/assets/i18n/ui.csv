@@ -6124,8 +6124,6 @@ H 도장 수련 보기,H view the training hall
 "전투 뒤 명령","After battle"
 "전투 뒤 가능한 명령 보기","Review postbattle orders"
 "전투 뒤 부대 명령","Postbattle orders"
-"{0} 도착 예상 {1}","Expected at {0} by {1}"
-"{0}부터 재교전 가능","Can reengage from {0}"
 "{0}의 퇴각에 대응","Respond to {0}'s retreat"
 "적이 향하는 곳은 {0}입니다.","The enemy is heading toward {0}."
 "퇴각로 대응","Response to the retreat"
