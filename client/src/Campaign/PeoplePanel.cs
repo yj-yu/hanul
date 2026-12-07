@@ -627,6 +627,7 @@ public partial class PeoplePanel : Control
         {
             null => hint,
             "rumour_own" => Loc.T("내가 퍼뜨린 소문이다"),
+            "rumour_own_memorial" => Loc.T("내가 지낸 위령제다"),
             "rumour_time" => Loc.T("증언을 대조할 시간이 부족하다"),
             _ => HeroScreen.ObstacleText(obstacle),
         };

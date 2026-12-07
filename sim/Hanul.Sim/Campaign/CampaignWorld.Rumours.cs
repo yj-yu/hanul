@@ -23,6 +23,23 @@ public sealed partial class CampaignWorld
     /// <summary>The most a rumour can be twisted in the telling.</summary>
     public const int MaxTwist = 3;
 
+    private const int SharedMemorialReputeReach = 2;
+
+    /// <summary>The latest shared memorial for this person that the town has heard about from elsewhere.</summary>
+    public Rumour? SharedMemorialHeardAt(int person, int town)
+    {
+        if (!HasTown(town))
+            return null;
+        for (int i = _rumours.Count - 1; i >= 0; i--)
+        {
+            Rumour rumour = _rumours[i];
+            if (rumour.Kind == RumourKind.SharedMemorial && rumour.Subject == person && rumour.Region != town
+                && !rumour.Debunked && Day - rumour.Day <= FreshTalkDays && rumour.Knows(town))
+                return rumour;
+        }
+        return null;
+    }
+
     private readonly List<int> _rumourFront = new();
     private int[] _rumourStamp = Array.Empty<int>();
     private int _rumourStampNow;
@@ -39,7 +56,7 @@ public sealed partial class CampaignWorld
     public static int RumourTone(RumourKind kind) => kind switch
     {
         RumourKind.Victory or RumourKind.Tournament or RumourKind.Legend or RumourKind.Conquest or RumourKind.Joined or RumourKind.Avenged
-            or RumourKind.Cleared or RumourKind.Glory or RumourKind.Fortune or RumourKind.Praise or RumourKind.Wed or RumourKind.Sworn or RumourKind.ReliefDelivered => 1,
+            or RumourKind.Cleared or RumourKind.Glory or RumourKind.Fortune or RumourKind.Praise or RumourKind.Wed or RumourKind.Sworn or RumourKind.ReliefDelivered or RumourKind.SharedMemorial => 1,
         RumourKind.Fell or RumourKind.Captured or RumourKind.Death or RumourKind.Feud or RumourKind.Spurned or RumourKind.Slander or RumourKind.Unrest
             or RumourKind.Provoke or RumourKind.Discord or RumourKind.Burned or RumourKind.Misled or RumourKind.Ambushed or RumourKind.Outlaws => -1,
         _ => 0,
@@ -220,6 +237,11 @@ public sealed partial class CampaignWorld
             && CharacterById(rumour.Subject) is { IsAlive: true } courier)
         {
             AddRepute(courier, region, hops == 1 ? 10 : 4);
+        }
+        else if (rumour.Kind == RumourKind.SharedMemorial && HasTown(region) && hops is >= 1 and <= SharedMemorialReputeReach
+            && CharacterById(rumour.Subject) is { IsAlive: true } patron)
+        {
+            AddRepute(patron, region, hops == 1 ? 3 : 1);
         }
     }
 }

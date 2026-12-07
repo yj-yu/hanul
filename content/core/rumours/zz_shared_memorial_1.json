@@ -1,0 +1,8 @@
+{
+  "id": "core:rumour/zz_shared_memorial_1",
+  "kind": "sharedMemorial",
+  "text": {
+    "ko": "{region} 위령제에서 {a:이} 양편 전몰자의 이름을 하나씩 불렀대.",
+    "en": "At the memorial in {region}, {a} spoke the names of the fallen on both sides."
+  }
+}
