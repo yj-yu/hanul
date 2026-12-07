@@ -367,6 +367,8 @@ public sealed partial class CampaignRun
         }
 
         AutoPauseKind turned = AutoPauseRules.Calendar(World, fromTick, toTick) & AutoPause;
+        if (Delegates(CampaignDelegation.Routine))
+            turned &= ~AutoPauseKind.Month;
         if (turned != AutoPauseKind.None)
         {
             Time.StopFor(AutoPauseRules.Foremost(turned));

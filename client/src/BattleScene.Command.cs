@@ -63,6 +63,7 @@ public partial class BattleScene
     private VBoxContainer? _battleControlRows;
     private PanelContainer? _commandPlate;
     private Button? _battleModeButton;
+    private Button? _armyDelegationButton;
     private Button? _battlePauseButton;
     private Button? _battleSpeedButton;
     private Button? _planFold;
@@ -140,6 +141,8 @@ public partial class BattleScene
         column.AddChild(_battlePauseButton);
         column.AddChild(_battleSpeedButton);
         column.AddChild(CommandButton("battle.aide", Loc.T("고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다")));
+        _armyDelegationButton = CommandButton("battle.aide.all", Loc.T("증원과 공성 장비도 부관에게 맡긴다. 직접 명령한 부대나 장비는 즉시 되찾는다."));
+        column.AddChild(_armyDelegationButton);
         column.AddChild(BuildBattleCameraControls());
         _overviewButton = CommandButton("battle.overview", Loc.T("전장 전체와 카메라 위치를 본다"));
         column.AddChild(_overviewButton);
@@ -416,6 +419,11 @@ public partial class BattleScene
         _overviewButton!.Visible = _commandMode;
         _overviewButton.Modulate = _overview is { Visible: true } ? UiPalette.GoldHi : Colors.White;
         UpdateOfficerRoster();
+        if (_armyDelegationButton is { } delegation)
+        {
+            delegation.Visible = _aide is not null;
+            delegation.Modulate = _aide?.LeadsArmy == true ? UiPalette.GoldHi : Colors.White;
+        }
         if (_battleModeButton is { } mode)
         {
             mode.Visible = !_commanderWasDown;
@@ -606,15 +614,44 @@ public partial class BattleScene
         bool given = _aide.Toggle(ids);
         foreach (int id in ids)
         {
-            _queue.Clear(id);
-            _siegeManeuvers.Remove(id);
-            ForgetInterruptedAssault(id);
-            ForgetReliefOrder(id);
+            ClearAideOrder(id);
         }
 
         _lastOrder = given ? Loc.F("부관이 {0}개 부대를 맡는다", ids.Count) : Loc.F("{0}개 부대를 되찾았다", ids.Count);
         Squad first = World.Squads[ids[0]];
         _fx.Call(ToPixels(first.Anchor) + new Vector2(0, -28), given ? Loc.T("부관 지휘") : Loc.T("직접 지휘"), AideColor);
+    }
+
+    private void ToggleArmyDelegation()
+    {
+        if (_aide is not { } aide || _session is not { AcceptsInput: true } || World.IsOver)
+        {
+            return;
+        }
+
+        bool given = !aide.LeadsArmy;
+        aide.SetArmyControl(given);
+        if (given)
+        {
+            SetCommandMode(true);
+            foreach (Squad squad in World.Squads)
+            {
+                if (squad.Side == LocalSide && squad.IsFighting)
+                {
+                    ClearAideOrder(squad.Id);
+                }
+            }
+        }
+
+        _lastOrder = given ? Loc.T("전군을 부관에게 맡겼다") : Loc.T("전군의 지휘를 되찾았다");
+    }
+
+    private void ClearAideOrder(int squadId)
+    {
+        _queue.Clear(squadId);
+        _siegeManeuvers.Remove(squadId);
+        ForgetInterruptedAssault(squadId);
+        ForgetReliefOrder(squadId);
     }
 
     /// <summary>The player gives these squads an order by hand: the lieutenant lets go and their queue is dropped.</summary>
@@ -623,10 +660,7 @@ public partial class BattleScene
         foreach (int id in squadIds)
         {
             _aide?.TakeBack(id);
-            _queue.Clear(id);
-            _siegeManeuvers.Remove(id);
-            ForgetInterruptedAssault(id);
-            ForgetReliefOrder(id);
+            ClearAideOrder(id);
         }
     }
 
@@ -657,7 +691,7 @@ public partial class BattleScene
         }
 
         _aide.LeadsGeneral = _commandMode && LivingPlayerCommander() is not null;
-        if (_aide.Squads.Count == 0 && !_aide.LeadsGeneral)
+        if (!_aide.HasSquadOrders && !_aide.LeadsGeneral)
         {
             return null;
         }

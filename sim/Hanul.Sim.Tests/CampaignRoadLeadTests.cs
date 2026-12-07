@@ -271,15 +271,21 @@ public sealed class CampaignRoadLeadTests
         int origin = world.LinksOf(here).First(region => region != destination);
         var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
             world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
-        foreach (bool lowestToll in new[] { false, true })
+        foreach (var (lowestToll, delegation, version) in new[]
+        {
+            (false, CampaignDelegation.None, 2),
+            (true, CampaignDelegation.None, 23),
+            (true, CampaignDelegation.Routine, 24),
+        })
         {
             var plan = new CampaignRoadPlan(hero.Id, origin, [here], null, destination, lowestToll);
-            byte[] saved = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: plan), world);
+            byte[] saved = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: plan, Delegation: delegation), world);
             var restored = CampaignSaveFile.Restore(Content.Value, saved);
             var restoredPlan = Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan);
             Assert.Equal(lowestToll, restoredPlan.PreferLowToll);
             Assert.Equal(destination, restoredPlan.NextDestination);
-            Assert.Equal(lowestToll ? CampaignSaveFile.Version : 2, restored.Header.Version);
+            Assert.Equal(delegation, restored.Extras.Delegation);
+            Assert.Equal(version, restored.Header.Version);
             Assert.Equal(saved, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
         }
 

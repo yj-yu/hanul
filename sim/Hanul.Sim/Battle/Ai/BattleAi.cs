@@ -64,7 +64,7 @@ public sealed partial class BattleAi
     public int Side => _side;
 
     /// <summary>Produces this side's commands for the world's current tick.</summary>
-    public List<SimCommand> Think(BattleWorld world)
+    public List<SimCommand> Think(BattleWorld world, bool leadEngines = true, IReadOnlySet<int>? manualEngines = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         var commands = new List<SimCommand>();
@@ -79,9 +79,9 @@ public sealed partial class BattleAi
             _fieldFlanks.Clear();
             if (world.IsSiege)
             {
-                if (_side == 0)
+                if (_side == 0 && leadEngines)
                 {
-                    PlanSiegeEquipment(world, tick, commands);
+                    PlanSiegeEquipment(world, tick, commands, manualEngines);
                 }
 
                 PlanSiege(world);

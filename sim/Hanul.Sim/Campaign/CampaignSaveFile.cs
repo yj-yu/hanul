@@ -36,7 +36,8 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     IReadOnlyDictionary<int, int>? ChronicleLocations = null,
     IReadOnlyDictionary<int, IReadOnlyList<int>>? ChroniclePeople = null,
     SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null, SavedBattleTechnique? BattleTechnique = null,
-    SavedRumourVisit? RumourVisit = null, IReadOnlyList<SavedRumourNote>? RumourNotes = null);
+    SavedRumourVisit? RumourVisit = null, IReadOnlyList<SavedRumourNote>? RumourNotes = null,
+    CampaignDelegation Delegation = CampaignDelegation.None, int DelegatedRoutineMonth = -1);
 
 /// <summary>The rumour a traveller intends to investigate in a particular town.</summary>
 public readonly record struct SavedRumourVisit(int Hero, int Region, int Rumour)
@@ -195,7 +196,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = OnwardRoadPreferenceVersion;
+    public const int Version = DelegationVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -219,6 +220,7 @@ public static class CampaignSaveFile
     private const int BattlePursuitVersion = 21;
     private const int BattleSignatureSlotVersion = 22;
     private const int OnwardRoadPreferenceVersion = 23;
+    private const int DelegationVersion = 24;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -238,7 +240,8 @@ public static class CampaignSaveFile
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
         SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
-        int version = extras.RoadPlan is { NextDestination: >= 0, PreferLowToll: true } ? OnwardRoadPreferenceVersion
+        int version = extras.Delegation != CampaignDelegation.None ? DelegationVersion
+            : extras.RoadPlan is { NextDestination: >= 0, PreferLowToll: true } ? OnwardRoadPreferenceVersion
             : extras.BattleTechnique?.Choice.SignatureSlot is not null ? BattleSignatureSlotVersion
             : extras.BattleReviews?.Any(report => report.PursuitArmy >= 0) == true ? BattlePursuitVersion
             : notes is { Length: > 0 } ? RumourNotesVersion
@@ -398,6 +401,12 @@ public static class CampaignSaveFile
                 writer.WriteInt32(note.HeardAt);
             }
         }
+        if (version >= DelegationVersion)
+        {
+            writer.WriteInt32((int)extras.Delegation);
+            writer.WriteInt32(extras.DelegatedRoutineMonth);
+        }
+
         world.Save(writer);
         return writer.ToArray();
     }
@@ -454,6 +463,8 @@ public static class CampaignSaveFile
         SavedBattleTechnique? battleTechnique = null;
         SavedRumourVisit? rumourVisit = null;
         SavedRumourNote[]? rumourNotes = null;
+        CampaignDelegation delegation = CampaignDelegation.None;
+        int delegatedRoutineMonth = -1;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -560,7 +571,16 @@ public static class CampaignSaveFile
                 for (int i = 0; i < count; i++)
                     rumourNotes[i] = new SavedRumourNote(reader.ReadInt32(), reader.ReadInt32());
             }
+            if (header.Version >= DelegationVersion)
+            {
+                delegation = (CampaignDelegation)reader.ReadInt32();
+                delegatedRoutineMonth = reader.ReadInt32();
+                if ((delegation & ~CampaignDelegation.All) != 0 || delegatedRoutineMonth < -1)
+                    throw new InvalidDataException("The save has invalid delegation settings.");
+            }
+
             world.Load(reader);
+            delegatedRoutineMonth = Math.Min(delegatedRoutineMonth, world.MonthIndex(world.Day));
             if (battleResults is not null)
             {
                 ValidateBattleResults(world, battleResults);
@@ -597,7 +617,7 @@ public static class CampaignSaveFile
                 && world.PendingBattles.Any(battle => technique.FitsBattle(world, header.HeroId, header.PlayerFaction, battle))
                 ? technique : null,
             rumourVisit is { } rumour && rumour.Fits(world, header.HeroId) ? rumour : null,
-            ValidRumourNotes(world, header.HeroId, rumourNotes)), world, setup);
+            ValidRumourNotes(world, header.HeroId, rumourNotes), delegation, delegatedRoutineMonth), world, setup);
     }
 
     private static SavedRumourNote[]? ValidRumourNotes(CampaignWorld world, int heroId, IReadOnlyList<SavedRumourNote>? notes)

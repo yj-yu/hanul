@@ -825,6 +825,9 @@ public partial class BattleScene : Node2D
             case "battle.aide":
                 ToggleAide();
                 break;
+            case "battle.aide.all":
+                ToggleArmyDelegation();
+                break;
             case "battle.plan.charge":
             case "battle.plan.line":
             case "battle.plan.envelop":

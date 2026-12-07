@@ -14,6 +14,8 @@ public sealed class BattleAide
 {
     private readonly BattleAi _ai;
     private readonly SortedSet<int> _squads = new();
+    private readonly HashSet<int> _manual = new();
+    private readonly HashSet<int> _manualEngines = new();
 
     public BattleAide(int side, ulong seed)
     {
@@ -26,11 +28,50 @@ public sealed class BattleAide
     /// <summary>True when the lieutenant also moves and fights with the general (while the player commands from above).</summary>
     public bool LeadsGeneral { get; set; }
 
-    public bool Leads(int squadId) => _squads.Contains(squadId);
+    /// <summary>Automatically leads this side's squads, including reinforcements, until the player intervenes.</summary>
+    public bool LeadsArmy { get; private set; }
 
-    public void Give(int squadId) => _squads.Add(squadId);
+    public bool HasSquadOrders => LeadsArmy || _squads.Count > 0;
 
-    public void TakeBack(int squadId) => _squads.Remove(squadId);
+    public bool Leads(int squadId) => LeadsArmy ? !_manual.Contains(squadId) : _squads.Contains(squadId);
+
+    public void SetArmyControl(bool enabled)
+    {
+        LeadsArmy = enabled;
+        _squads.Clear();
+        _manual.Clear();
+        _manualEngines.Clear();
+    }
+
+    public void TakeBackEngine(int engineId)
+    {
+        if (LeadsArmy)
+            _manualEngines.Add(engineId);
+    }
+
+    public void Give(int squadId)
+    {
+        if (LeadsArmy)
+        {
+            _manual.Remove(squadId);
+        }
+        else
+        {
+            _squads.Add(squadId);
+        }
+    }
+
+    public void TakeBack(int squadId)
+    {
+        if (LeadsArmy)
+        {
+            _manual.Add(squadId);
+        }
+        else
+        {
+            _squads.Remove(squadId);
+        }
+    }
 
     /// <summary>
     /// Hands the squads over, or takes them all back when every one of them is already the lieutenant's.
@@ -40,16 +81,16 @@ public sealed class BattleAide
     {
         ArgumentNullException.ThrowIfNull(squadIds);
         List<int> ids = squadIds.OrderBy(id => id).ToList();
-        bool all = ids.Count > 0 && ids.All(_squads.Contains);
+        bool all = ids.Count > 0 && ids.All(Leads);
         foreach (int id in ids)
         {
             if (all)
             {
-                _squads.Remove(id);
+                TakeBack(id);
             }
             else
             {
-                _squads.Add(id);
+                Give(id);
             }
         }
 
@@ -66,24 +107,27 @@ public sealed class BattleAide
         ArgumentNullException.ThrowIfNull(world);
         GeneralInputCommand? general = null;
         var orders = new List<SimCommand>();
-        foreach (SimCommand command in _ai.Think(world))
+        foreach (SimCommand command in _ai.Think(world, leadEngines: LeadsArmy, manualEngines: _manualEngines))
         {
             switch (command)
             {
                 case GeneralInputCommand input when LeadsGeneral && input.GeneralId == generalId:
                     general = input;
                     break;
-                case SquadOrderCommand order when _squads.Contains(order.SquadId):
+                case SquadOrderCommand order when Leads(order.SquadId):
                     orders.Add(order);
                     break;
-                case SquadFormationCommand formation when _squads.Contains(formation.SquadId):
+                case SquadFormationCommand formation when Leads(formation.SquadId):
                     orders.Add(formation);
                     break;
-                case SquadFireCommand fire when _squads.Contains(fire.SquadId):
+                case SquadFireCommand fire when Leads(fire.SquadId):
                     orders.Add(fire);
                     break;
-                case SquadFaceCommand face when _squads.Contains(face.SquadId):
+                case SquadFaceCommand face when Leads(face.SquadId):
                     orders.Add(face);
+                    break;
+                case SiegeEngineOrderCommand engine:
+                    orders.Add(engine);
                     break;
                 default:
                     break;

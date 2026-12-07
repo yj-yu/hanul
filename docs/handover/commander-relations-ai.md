@@ -63,3 +63,15 @@
 - 첫 적용은 빈 장수 자리다. 조정 AI는 무예와 통솔, 실제 전과, 최근 60일간 한 구간 안에서 함께 싸운 기록, 해당 부대에 남은 전우와 조정의 신뢰를 비교한다. 임명 메뉴에서 같은 근거를 확인할 수 있다.
 - 다음 단계는 군의 목표를 한 가지로 지정하는 전쟁 회의다. 보급로 확보, 성채 구원, 후퇴 엄호처럼 달성 여부를 지금의 이동과 전투로 확인할 수 있는 목표부터 사용한다. 담당 장수는 자기 성향과 병력 형편에 따라 목표를 수행하거나 무리한 추격을 중단한다.
 - 전후 처리는 승패와 별도로 맡은 목표를 점검한다. 구원한 고을과 살아 돌아온 전우를 근거로 승진·포상을 논하고, 같은 일이 반복되면 해당 가문과 지역의 다음 선택에 반영한다.
+
+## Player delegation
+
+The world map offers independently revocable permissions for military operations, government, appointments and
+estates, diplomacy, automatic battle resolution, and the hero's monthly routine. A ruler can hand over the
+court they currently govern. Route and halt orders take the player's campaign army back. The scope preferences
+and last automated routine month are stored in the campaign save, while AI actions run through regular
+simulation commands.
+
+On the battlefield, Shift+K hands the army, its reinforcements and siege equipment to the lieutenant. A direct
+order takes back the selected squad or engine. K toggles the selected squads independently. The commander's existing direct
+control mode remains available. The lieutenant uses the same command stream as manual battlefield orders.
