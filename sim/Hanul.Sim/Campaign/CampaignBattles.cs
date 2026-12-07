@@ -7,7 +7,8 @@ using Hanul.Sim.Numerics;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>One army's choice of technique for a single pending battle.</summary>
-public readonly record struct BattleTechniqueChoice(int ArmyId, bool EquipSignature, ContentId? SignaturePath = null);
+public readonly record struct BattleTechniqueChoice(int ArmyId, bool EquipSignature, ContentId? SignaturePath = null,
+    int? SignatureSlot = null);
 
 /// <summary>
 /// The hand-off between the map and the field: a <see cref="PendingBattle"/> becomes a <see cref="BattleSetup"/> with the
@@ -79,13 +80,13 @@ public static partial class CampaignBattles
     public static GeneralStats DeploymentStats(CampaignWorld world, PendingBattle battle, Army army, BattleTechniqueChoice? technique = null)
     {
         BattleTechniqueChoice? chosen = DeploymentChoice(world, battle, army, technique);
-        return world.GeneralStatsFor(army, chosen?.EquipSignature, chosen?.SignaturePath);
+        return world.GeneralStatsFor(army, chosen?.EquipSignature, chosen?.SignaturePath, chosen?.SignatureSlot);
     }
 
     public static BattleTechniqueChoice? DeploymentChoice(CampaignWorld world, PendingBattle battle, Army army,
         BattleTechniqueChoice? selected = null)
     {
-        if (selected is { } choice && choice.ArmyId == army.Id)
+        if (selected is { } choice && choice.ArmyId == army.Id && world.FitsSignatureSlot(army, choice))
             return choice;
         return world.IsHero(army.General) ? null : RecommendTechnique(world, battle, army);
     }

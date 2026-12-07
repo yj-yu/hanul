@@ -394,6 +394,26 @@ public sealed partial class CampaignWorld
             -1, -1, person.Faction, person.Id, TechniqueAdvance: advance));
     }
 
+    internal bool FitsSignatureSlot(Army army, BattleTechniqueChoice choice)
+    {
+        if (choice.SignatureSlot is not int slot)
+            return true;
+        return choice.EquipSignature && choice.SignaturePath is { } path
+            && CharacterById(army.General) is { IsAlive: true } general && KnowsTechnique(general, path)
+            && FindTechniquePath(path)?.Technique is { } technique
+            && CanPlaceSignature(BattleSetup.GeneralStatsOf(_content, army.Culture).Skills, technique.Skill, slot);
+    }
+
+    internal static bool CanPlaceSignature(IReadOnlyList<GeneralSkill> skills, GeneralSkill technique, int slot)
+    {
+        int standard = TechniqueSlot(skills, technique);
+        if (slot == standard)
+            return true;
+        // Fill an empty slot first and never give two copies of a tactic independent cooldowns.
+        return skills.Count == GeneralArchetype.MaxSkills && (uint)slot < (uint)skills.Count
+            && skills[standard].Kind != technique.Kind;
+    }
+
     private static int TechniqueSlot(IReadOnlyList<GeneralSkill> skills, GeneralSkill technique)
     {
         // Replace a matching kind first to avoid two independent cooldowns for the same tactic.

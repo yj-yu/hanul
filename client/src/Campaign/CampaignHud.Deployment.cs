@@ -14,7 +14,7 @@ public sealed partial class CampaignHud
     {
         if (_deploymentCard is null)
         {
-            const float width = 480f;
+            const float width = ViewWidth - 2 * (TimeBar.BarWidth + 8);
             var shade = new ColorRect
             {
                 Color = new Color(UiPalette.Void, 0.55f), Size = new Vector2(ViewWidth, ViewHeight),
