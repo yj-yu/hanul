@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sagaPrerequisiteErrors } from "./saga-prerequisites.mjs";
+import { sagaPrerequisiteErrors, isInheritedChildhoodExample, promisedStoryActivityKeys } from "./saga-prerequisites.mjs";
 
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1603,7 +1603,7 @@ for (const [id, { file, scenario }] of scenarios) {
       errors.push(`${file}: an inherited relief lesson needs a hero at rest with no other subject or action trigger`);
     }
     const childhoodReturn = when.inheritedChildhoodReturn;
-    if (childhoodReturn && (!["relief", "smithing", "waterJourney"].includes(childhoodReturn.example)
+    if (childhoodReturn && (!isInheritedChildhoodExample(childhoodReturn.example)
         || !["hearThem", "giveResponsibility"].includes(childhoodReturn.response) || scope !== "hero" || !when.atRest
         || when.fallen > 0 || when.inheritedReliefLesson || when.subjectFrom || when.marketHomecomingAfter
         || when.mournedBattleDead || when.freedCaptiveReunion || when.pilgrimAccount || when.crossTraditionPilgrimage
@@ -1725,8 +1725,7 @@ for (const [id, { file, scenario }] of scenarios) {
     } else if (entry.promisedVisit && when.performedActivity !== undefined) {
       const invitation = story.saga.get(when.after?.[0])?.entry;
       const work = life.activity.get(when.performedActivity)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "after", "performedActivity", "chose"]);
-      if (returnsToWorkshop) visitConditions.add("afterDays");
+      const visitConditions = promisedStoryActivityKeys(when, returnsToWorkshop);
       if (scope !== "hero" || !when.atRest || (when.reach?.length !== 1 && !returnsToWorkshop) || when.after?.length !== 1
           || invitation?.scope !== "hero" || !work?.story
           || (when.chose?.length && (when.chose.length !== 1 || when.chose[0].beat !== when.after[0]))
