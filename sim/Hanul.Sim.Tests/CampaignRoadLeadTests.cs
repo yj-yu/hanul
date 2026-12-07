@@ -261,6 +261,29 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(0, routes[1].GateToll);
         Assert.True(routes[1].TravelHours >= routes[0].TravelHours);
 
+        int departure = world.Tick + CampaignWorld.TicksPerHour;
+        var onwardFastest = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure));
+        var onwardCheapest = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure, lowestToll: true));
+        Assert.Equal(RoadItineraryKind.LowestToll, onwardCheapest.Kind);
+        Assert.True(onwardCheapest.GateToll < onwardFastest.GateToll);
+        Assert.True(onwardCheapest.TravelTicks >= onwardFastest.TravelTicks);
+
+        int origin = world.LinksOf(here).First(region => region != destination);
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        foreach (bool lowestToll in new[] { false, true })
+        {
+            var plan = new CampaignRoadPlan(hero.Id, origin, [here], null, destination, lowestToll);
+            byte[] saved = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: plan), world);
+            var restored = CampaignSaveFile.Restore(Content.Value, saved);
+            var restoredPlan = Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan);
+            Assert.Equal(lowestToll, restoredPlan.PreferLowToll);
+            Assert.Equal(destination, restoredPlan.NextDestination);
+            Assert.Equal(lowestToll ? CampaignSaveFile.Version : 2, restored.Header.Version);
+            Assert.Equal(saved, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+        }
+
+
         IReadOnlyList<(int Ticks, int GateToll)> estimates = world.KnownRoadTravelEstimates(hero);
         Assert.Equal((routes[0].TravelTicks, routes[0].GateToll), estimates[destination]);
         foreach (int region in world.LandRegions.Where(region => region != here && estimates[region].Ticks != int.MaxValue).Take(12))

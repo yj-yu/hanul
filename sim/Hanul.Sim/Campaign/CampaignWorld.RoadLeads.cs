@@ -440,7 +440,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Estimate a second leg between two known stops without changing the rider's position or plans.</summary>
-    public RoadItinerary? RoadContinuation(Character hero, int from, int destination, int? departure = null)
+    public RoadItinerary? RoadContinuation(Character hero, int from, int destination, int? departure = null, bool lowestToll = false)
     {
         ArgumentNullException.ThrowIfNull(hero);
         int start = departure ?? Tick;
@@ -451,12 +451,12 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        var (ticks, first, previous) = KnownRoads(hero, from, explorer, allowSeasonalWait: true, departure: start);
+        var (ticks, first, previous) = KnownRoads(hero, from, explorer, tollFirst: lowestToll, allowSeasonalWait: true, departure: start);
         if (first[destination] < 0)
             return null;
 
         return DescribeRoadItinerary(hero, from, destination, ticks, previous, KnownBanditReports(explorer),
-            RoadItineraryKind.Fastest, departure: start, includeSeasonalWait: true);
+            lowestToll ? RoadItineraryKind.LowestToll : RoadItineraryKind.Fastest, departure: start, includeSeasonalWait: true);
     }
 
     private Dictionary<int, int> KnownBanditReports(Explorer explorer)

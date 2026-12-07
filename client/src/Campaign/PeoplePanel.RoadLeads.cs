@@ -30,6 +30,7 @@ public partial class PeoplePanel
     private bool _showSailingOnly;
     private (int Junction, RoadItinerary Route, int Arrival)? _queuedRoad;
     private int _queuedDestination = -1;
+    private bool _queuedLowestToll;
     private int[]? _comparingPinnedStops;
     private int _roadArrival = -1;
     private int _unreachableRoadStop = -1;
@@ -52,7 +53,8 @@ public partial class PeoplePanel
 
         _pinnedRoad = (run, hero.Id, plan.Origin, plan.Stops.ToArray(), plan.Lead);
         _queuedDestination = plan.NextDestination;
-        _queuedRoad = _queuedDestination >= 0 ? QuoteRoadContinuation(run, hero, _queuedDestination) : null;
+        _queuedLowestToll = plan.PreferLowToll;
+        _queuedRoad = _queuedDestination >= 0 ? QuoteRoadContinuation(run, hero, _queuedDestination, _queuedLowestToll) : null;
 
         UpdatePinnedRoad();
     }
@@ -60,7 +62,7 @@ public partial class PeoplePanel
     private void StoreRoadPlan(CampaignRun run)
     {
         run.RoadPlan = _pinnedRoad is { } pin && pin.Run == run
-            ? new CampaignRoadPlan(pin.Hero, pin.Origin, pin.Stops, pin.Lead, _queuedDestination)
+            ? new CampaignRoadPlan(pin.Hero, pin.Origin, pin.Stops, pin.Lead, _queuedDestination, _queuedDestination >= 0 && _queuedLowestToll)
             : null;
     }
 
@@ -493,7 +495,7 @@ public partial class PeoplePanel
         }
         else if (_queuedDestination >= 0)
         {
-            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination);
+            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination, _queuedLowestToll);
         }
         StoreRoadPlan(run);
         ClearMapRoadDestination();
@@ -741,7 +743,7 @@ public partial class PeoplePanel
         }
     }
 
-    private (int Junction, RoadItinerary Route, int Arrival)? QuoteRoadContinuation(CampaignRun run, Character hero, int destination)
+    private (int Junction, RoadItinerary Route, int Arrival)? QuoteRoadContinuation(CampaignRun run, Character hero, int destination, bool lowestToll = false)
     {
         CampaignWorld world = run.World;
         int here = world.LocationOf(hero);
@@ -751,7 +753,7 @@ public partial class PeoplePanel
 
         int junction = plan.Stops[^1];
         int departure = world.Tick + first.Ticks;
-        return world.RoadContinuation(hero, junction, destination, departure) is { } route
+        return world.RoadContinuation(hero, junction, destination, departure, lowestToll) is { } route
             ? (junction, route, departure + route.TravelTicks) : null;
     }
 
@@ -763,33 +765,43 @@ public partial class PeoplePanel
             return;
         }
 
-        Add(Loc.F("{0}에 들른 뒤, 약 {1}시간, 통행세 은 {2}", run.RegionName(choice.Junction),
-            choice.Route.TravelHours, choice.Route.GateToll), UiPalette.Cream, wrap: true, entry: entry);
-        var arrival = RoadArrival(run, choice.Arrival - run.World.Tick);
-        Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
-        if (choice.Route.FirstSeasonalWait is { } wait)
-            Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
-        Add(string.Join(" → ", choice.Route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
-        if (BanditWarningLine(run.World, choice.Route) is { } warning)
-        {
-            Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
-        }
+        var cheaper = QuoteRoadContinuation(run, hero, destination, lowestToll: true);
+        bool canSaveToll = cheaper is { } option && option.Route.GateToll < choice.Route.GateToll;
+        AddChoice(choice, lowestToll: false);
+        if (canSaveToll && cheaper is { } low)
+            AddChoice(low, lowestToll: true);
 
-        Button set = HotkeyButtons.Make(Loc.T("다음 목적지로 정하기"));
-        set.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        set.Pressed += () =>
+        void AddChoice((int Junction, RoadItinerary Route, int Arrival) quote, bool lowestToll)
         {
-            if (_mapRoadDestination == destination && _showContinuationOnly
-                && QuoteRoadContinuation(run, hero, destination) is { } current && current.Junction == choice.Junction)
+            Add(Loc.F("{0}에 들른 뒤, 약 {1}시간, 통행세 은 {2}", run.RegionName(quote.Junction),
+                quote.Route.TravelHours, quote.Route.GateToll), UiPalette.Cream, wrap: true, entry: entry);
+            var arrival = RoadArrival(run, quote.Arrival - run.World.Tick);
+            Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
+            if (quote.Route.FirstSeasonalWait is { } wait)
+                Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
+            Add(string.Join(" → ", quote.Route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
+            if (BanditWarningLine(run.World, quote.Route) is { } warning)
+                Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+
+            Button set = HotkeyButtons.Make(!canSaveToll ? Loc.T("다음 목적지로 정하기")
+                : lowestToll ? Loc.T("통행세가 적은 길로 예약") : Loc.T("빨리 도착하는 길로 예약"));
+            set.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            set.Pressed += () =>
             {
-                _queuedRoad = current;
-                _queuedDestination = destination;
-                StoreRoadPlan(run);
-                _mapRoadDestination = -1;
-            }
-            Rebuild();
-        };
-        entry.AddChild(set);
+                if (_run == run && _mapRoadDestination == destination && _showContinuationOnly
+                    && QuoteRoadContinuation(run, hero, destination, lowestToll) is { } current
+                    && current.Junction == quote.Junction)
+                {
+                    _queuedRoad = current;
+                    _queuedDestination = destination;
+                    _queuedLowestToll = lowestToll;
+                    StoreRoadPlan(run);
+                    _mapRoadDestination = -1;
+                }
+                Rebuild();
+            };
+            entry.AddChild(set);
+        }
     }
 
     private static string? BanditWarningLine(CampaignWorld world, RoadItinerary route)
@@ -842,7 +854,7 @@ public partial class PeoplePanel
             if (_queuedDestination >= 0)
             {
                 int destination = _queuedDestination;
-                if (pin.Run.World.RoadContinuation(hero, where, destination) is { } updated)
+                if (pin.Run.World.RoadContinuation(hero, where, destination, lowestToll: _queuedLowestToll) is { } updated)
                 {
                     _pinnedRoad = (pin.Run, hero.Id, where, updated.Regions.ToArray(), null);
                 }
@@ -1155,12 +1167,14 @@ public partial class PeoplePanel
         }
         if (_queuedDestination >= 0)
         {
-            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination);
+            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination, _queuedLowestToll);
             if (_queuedRoad is { } queued)
             {
                 Add(Loc.F("그다음, {0}, 약 {1}시간, 통행세 은 {2}",
                     run.RegionName(_queuedDestination), queued.Route.TravelHours, queued.Route.GateToll),
                     UiPalette.Sky, wrap: true, entry: entry);
+                if (_queuedLowestToll)
+                    Add(Loc.T("통행세가 적은 길로 예약됨"), UiPalette.Muted, wrap: true, entry: entry);
                 var arrival = RoadArrival(run, queued.Arrival - world.Tick);
                 Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
                 if (queued.Route.FirstSeasonalWait is { } wait)

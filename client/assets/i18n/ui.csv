@@ -4826,6 +4826,9 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 다음 목적지 빼기,Remove next stop
 다음 목적지까지 알려진 길이 없다.,No known road reaches the next destination.
 다음 목적지로 정하기,Set as next destination
+통행세가 적은 길로 예약,Queue the route with lower tolls
+빨리 도착하는 길로 예약,Queue the faster route
+통행세가 적은 길로 예약됨,Lower-toll route queued
 정차 중 지도에서 Shift+우클릭으로 다음 목적지를 고른다.,"While stopped, Shift-right-click the map to choose the next stop."
 정차 중에 지도의 첫 경로를 고정하고 알려진 다음 목적지를 고른다.,"While stopped, pin the first route and choose a known next stop."
 다른 길,Alternative route
