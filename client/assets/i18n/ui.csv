@@ -4096,6 +4096,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 지형 ,Terrain 
 지형이 맞지 않음,wrong terrain
 지혜담,Tale of wisdom
+"지휘 적합도 {0} (무예와 통솔 {1}, 전과 {2}, 현지 경험 {3}, 전우 {4}, 조정 신뢰 {5})","Command fit {0} (combat and command {1}, service {2}, local experience {3}, comrades {4}, court trust {5})"
 지휘 모드,Command mode
 직무 전환 → {0},Change duty → {0}
 직무: {0},Duty: {0}
@@ -6131,8 +6132,6 @@ H 도장 수련 보기,H view the training hall
 "전투 뒤 명령","After battle"
 "전투 뒤 가능한 명령 보기","Review postbattle orders"
 "전투 뒤 부대 명령","Postbattle orders"
-"{0} 도착 예상 {1}","Expected at {0} by {1}"
-"{0}부터 재교전 가능","Can reengage from {0}"
 "{0}의 퇴각에 대응","Respond to {0}'s retreat"
 "적이 향하는 곳은 {0}입니다.","The enemy is heading toward {0}."
 "퇴각로 대응","Response to the retreat"

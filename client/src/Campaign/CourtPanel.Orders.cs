@@ -95,10 +95,15 @@ public partial class CourtPanel
                     {
                         string place = _run!.RegionName(army.Node);
                         menu.AddItem($"{_run.ArmyName(army.Id)} ({place})", army.Id);
+                        FieldCommandAssessment fit = world.AssessFieldCommand(army, person);
+                        string detail = Loc.F("지휘 적합도 {0} (무예와 통솔 {1}, 전과 {2}, 현지 경험 {3}, 전우 {4}, 조정 신뢰 {5})",
+                            fit.Total, fit.Ability, fit.Service, fit.LocalExperience, fit.Comrades, fit.Trust);
                         if (world.CharacterById(army.General) is { IsAlive: true } previous)
                         {
-                            menu.SetItemTooltip(menu.ItemCount - 1, Loc.F("현재 장수 {0}", previous.Shown()));
+                            detail = Loc.F("현재 장수 {0}", previous.Shown()) + "\n" + detail;
                         }
+
+                        menu.SetItemTooltip(menu.ItemCount - 1, detail);
                     }
                 }
                 break;
