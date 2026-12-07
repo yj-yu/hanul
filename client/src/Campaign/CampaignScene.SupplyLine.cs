@@ -166,19 +166,9 @@ public partial class CampaignScene
 
         if (_supplyLineBattle is { } pursuit && run.QuoteBattlePursuit(pursuit) is { } chase)
         {
-            string arrival = Loc.F("{0} 도착 예상 {1}", run.RegionName(pursuit.RetreatTo), run.Clock(chase.March.ArrivalTick));
-            string timing = Loc.F("{0}부터 재교전 가능", run.Clock(chase.EngageFrom));
-            string hint = $"{arrival}\n{timing}";
-            if (chase.March.FirstShortfallTick is not null)
-                hint += " / " + Loc.T("가는 길에 군량이 떨어질 수 있습니다.");
-
-            choices.Insert(0, new DoorChoice(Loc.F("{0} 추격", run.ArmyLabel(pursuit.PursuitArmy)), null, () =>
-            {
-                if (run.PursueBattleRetreat(pursuit))
-                    card.Close();
-                else
-                    card.Notice(Loc.T("지금은 이 부대를 추격할 수 없습니다."));
-            }, Hint: hint, KeepOpen: true));
+            choices.Insert(0, new DoorChoice(Loc.F("{0}의 퇴각에 대응", run.ArmyLabel(pursuit.PursuitArmy)), null,
+                () => card.Open(() => BattlePursuitChoices(run, card, pursuit)), KeepOpen: true,
+                Hint: Loc.F("적이 향하는 곳은 {0}입니다.", run.RegionName(chase.Rally))));
         }
 
         if (_supplyLineBattle is not null && run.CanShareArmySpoils(army))
@@ -194,6 +184,46 @@ public partial class CampaignScene
         if (_supplyLineBattle is { } battle)
             body = $"{BattleReviewSummary(run, battle)}\n{body}";
         return (title, notice is null ? body : $"{body}\n{notice}", choices);
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) BattlePursuitChoices(CampaignRun run, DoorCard card, SavedBattleReview review)
+    {
+        string title = Loc.T("퇴각로 대응");
+        var back = new DoorChoice(Loc.T("전투 뒤 명령으로"), null, () => card.Open(SupplyLineChoices), KeepOpen: true);
+        if (_run != run || run.QuoteBattlePursuit(review) is not { } pursuit)
+            return (title, Loc.T("지금은 이 부대를 추격할 수 없습니다."), new[] { back });
+
+        string rally = run.RegionName(pursuit.Rally);
+        string body = Loc.F("{0}에 적이 머물면 {1}부터 다시 맞붙을 수 있습니다.", rally, run.Clock(pursuit.EarliestClash));
+        var choices = new List<DoorChoice>
+        {
+            new(Loc.T("적을 계속 추격"), null, () => Order(run.PursueBattleRetreat(review)),
+                Hint: MarchHint(pursuit.Chase), KeepOpen: true),
+        };
+        if (pursuit.AdvanceToRally is { } advance)
+        {
+            choices.Add(new DoorChoice(Loc.F("{0}까지만 진군", rally), null, () => Order(run.AdvanceToBattleRally(review)),
+                Hint: MarchHint(advance), KeepOpen: true));
+        }
+
+        choices.Add(back);
+        return (title, body, choices);
+
+        string MarchHint(ArmyMarchForecast march)
+        {
+            string arrival = Loc.F("도착 예상 {0}, 피로 {1}", run.Clock(march.ArrivalTick), march.ArrivalFatigue.FloorToInt());
+            return march.FirstShortfallTick.HasValue
+                ? $"{arrival}\n{Loc.T("가는 길에 군량이 떨어질 수 있습니다.")}"
+                : arrival;
+        }
+
+        void Order(bool accepted)
+        {
+            if (accepted)
+                card.Close();
+            else
+                card.Notice(Loc.T("퇴각로 상황이 달라졌습니다."));
+        }
     }
 
     private static void AddArmyRestChoices(CampaignRun run, DoorCard card, Army army, List<DoorChoice> choices)
