@@ -28,13 +28,15 @@ public partial class BattleScene
     private AbilityTargetCounts _preparedImpactCounts;
     private (BattleAbilityImpact Impact, string Language)? _shownAbilityImpact;
     private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, int Shortfall,
-        bool SelfRecovery, int PracticePoints, string Language)? _shownAbilityPreview;
+        bool SelfRecovery, int PracticePoints, AbilityStaminaPreview? Stamina, string Language)? _shownAbilityPreview;
     private (BattleWorld World, int Caster, int Slot, (GeneralTraining Training, int Points)? Quote)? _abilityPracticeQuote;
 
     private readonly record struct AbilityPreview(General Caster, int Slot, GeneralSkill? Skill, Fix64 Radius, GeneralAbilityStatus Status)
     {
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge;
     }
+
+    private readonly record struct AbilityStaminaPreview(int Remaining, int LostSlots);
 
     private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention }
 
@@ -452,7 +454,8 @@ public partial class BattleScene
         var practice = AbilityPracticeQuote(ability.Caster, skillSlot);
         int earned = practice is { } active ? Math.Min(active.Points,
             CampaignBattles.TechniquePracticePoints(ability.Caster.TechniqueTallyAt(skillSlot))) : -1;
-        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, earned, Loc.Language);
+        AbilityStaminaPreview? staminaPreview = PreviewAbilityFollowUps(ability.Caster, ability.Slot);
+        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, earned, staminaPreview, Loc.Language);
         if (_shownAbilityPreview == display)
             return;
 
@@ -480,7 +483,41 @@ public partial class BattleScene
         }
         string practiceText = practice is { } quote ? GeneralSkillText.FieldPracticeProgress(quote.Training, earned, quote.Points) : string.Empty;
         _topHud.PresentAbilityPreview(status.Length > 0 ? $"{name}  |  {status}" : name,
-            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina, practiceText);
+            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina,
+            practiceText, staminaPreview is { } forecast ? AbilityFollowUpText(ability.Caster, forecast) : string.Empty);
+    }
+
+    private static AbilityStaminaPreview? PreviewAbilityFollowUps(General caster, int selected)
+    {
+        if (BattleWorld.PreviewAbilityStamina(caster, selected) is not { } remaining)
+            return null;
+
+        int lost = 0;
+        for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
+        {
+            if (slot == selected)
+                continue;
+
+            GeneralAbilityStatus status = slot == 0 ? caster.RallyStatus : caster.SkillStatus(slot - 1);
+            if (status.Ready && remaining < Fix64.FromInt(status.StaminaCost))
+                lost |= 1 << slot;
+        }
+        return new AbilityStaminaPreview(remaining.FloorToInt(), lost);
+    }
+
+    private static string AbilityFollowUpText(General caster, AbilityStaminaPreview forecast)
+    {
+        string text = Loc.F("발동 직후 기력 {0}", forecast.Remaining);
+        if (forecast.LostSlots == 0)
+            return text;
+
+        var names = new List<string>(General.MaxSkills);
+        for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
+        {
+            if ((forecast.LostSlots & (1 << slot)) != 0)
+                names.Add(slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names));
+        }
+        return text + ", " + Loc.F("기력이 부족해지는 기술 {0}", string.Join(", ", names));
     }
 
     private void PlaceAbilityPreview()
