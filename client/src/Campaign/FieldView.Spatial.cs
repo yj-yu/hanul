@@ -788,22 +788,23 @@ public partial class FieldView
         int follower = 0;
         foreach (Character person in VisualFollowers(world, hero))
         {
-            int index = Math.Min(_trail.Count - 1, ++follower * 4);
-            if (index < 0)
+            var motion = _followerMotion[++follower];
+            int index = motion.Index;
+            if (motion.Gait.Person != person.Id)
             {
-                break;
+                continue;
             }
 
-            Vector2 feet = _trail[index];
+            Vector2 feet = motion.Feet;
             Vector2 heading = FollowerHeading(index);
-            AddActor(person, follower, feet, heading, _walked + follower * 3);
+            AddActor(person, follower, feet, heading, motion.Gait.Phase, motion.Gait.Moving);
         }
-        AddActor(hero, 0, _hero, _fieldHeading, _walked);
+        AddActor(hero, 0, _hero, _fieldHeading, _walked, _moving);
 
-        void AddActor(Character person, int slot, Vector2 feet, Vector2 heading, float walked)
+        void AddActor(Character person, int slot, Vector2 feet, Vector2 heading, float walked, bool moving)
         {
             (bool left, bool rear) = ProjectFacing(person.Id, slot, heading);
-            var (sheet, source) = FieldPersonArt(world, person.Culture, person, walked, _moving, rear);
+            var (sheet, source) = FieldPersonArt(world, person.Culture, person, walked, moving, rear);
             if (sheet is null)
             {
                 return;
