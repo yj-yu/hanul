@@ -8,6 +8,8 @@ public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
 public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, int? TravelHours, int NextRegion, int? DueDay);
 
+public enum RoadContinuationPreference { Fastest, LowestToll, FewerBanditReports }
+
 public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour, SeasonalWait }
 public readonly record struct ReportedBanditLeg(int Way, int From, int To, int Day);
 public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, int Departure);
@@ -440,7 +442,8 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Estimate a second leg between two known stops without changing the rider's position or plans.</summary>
-    public RoadItinerary? RoadContinuation(Character hero, int from, int destination, int? departure = null, bool lowestToll = false)
+    public RoadItinerary? RoadContinuation(Character hero, int from, int destination, int? departure = null,
+        RoadContinuationPreference preference = RoadContinuationPreference.Fastest)
     {
         ArgumentNullException.ThrowIfNull(hero);
         int start = departure ?? Tick;
@@ -451,12 +454,20 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        var (ticks, first, previous) = KnownRoads(hero, from, explorer, tollFirst: lowestToll, allowSeasonalWait: true, departure: start);
+        Dictionary<int, int> reports = KnownBanditReports(explorer);
+        RoadItineraryKind kind = preference switch
+        {
+            RoadContinuationPreference.LowestToll => RoadItineraryKind.LowestToll,
+            RoadContinuationPreference.FewerBanditReports => RoadItineraryKind.FewerBanditReports,
+            _ => RoadItineraryKind.Fastest,
+        };
+        var (ticks, first, previous) = KnownRoads(hero, from, explorer, tollFirst: kind == RoadItineraryKind.LowestToll,
+            reports: kind == RoadItineraryKind.FewerBanditReports ? reports : null, allowSeasonalWait: true, departure: start);
         if (first[destination] < 0)
             return null;
 
-        return DescribeRoadItinerary(hero, from, destination, ticks, previous, KnownBanditReports(explorer),
-            lowestToll ? RoadItineraryKind.LowestToll : RoadItineraryKind.Fastest, departure: start, includeSeasonalWait: true);
+        return DescribeRoadItinerary(hero, from, destination, ticks, previous, reports, kind,
+            departure: start, includeSeasonalWait: true);
     }
 
     private Dictionary<int, int> KnownBanditReports(Explorer explorer)

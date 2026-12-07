@@ -263,7 +263,7 @@ public sealed class CampaignRoadLeadTests
 
         int departure = world.Tick + CampaignWorld.TicksPerHour;
         var onwardFastest = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure));
-        var onwardCheapest = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure, lowestToll: true));
+        var onwardCheapest = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure, RoadContinuationPreference.LowestToll));
         Assert.Equal(RoadItineraryKind.LowestToll, onwardCheapest.Kind);
         Assert.True(onwardCheapest.GateToll < onwardFastest.GateToll);
         Assert.True(onwardCheapest.TravelTicks >= onwardFastest.TravelTicks);
@@ -271,18 +271,19 @@ public sealed class CampaignRoadLeadTests
         int origin = world.LinksOf(here).First(region => region != destination);
         var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
             world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
-        foreach (var (lowestToll, delegation, version) in new[]
+        foreach (var (preference, delegation, version) in new[]
         {
-            (false, CampaignDelegation.None, 2),
-            (true, CampaignDelegation.None, 23),
-            (true, CampaignDelegation.Routine, 24),
+            (RoadContinuationPreference.Fastest, CampaignDelegation.None, 2),
+            (RoadContinuationPreference.LowestToll, CampaignDelegation.None, 23),
+            (RoadContinuationPreference.LowestToll, CampaignDelegation.Routine, 24),
+            (RoadContinuationPreference.FewerBanditReports, CampaignDelegation.Routine, 25),
         })
         {
-            var plan = new CampaignRoadPlan(hero.Id, origin, [here], null, destination, lowestToll);
+            var plan = new CampaignRoadPlan(hero.Id, origin, [here], null, destination, preference);
             byte[] saved = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: plan, Delegation: delegation), world);
             var restored = CampaignSaveFile.Restore(Content.Value, saved);
             var restoredPlan = Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan);
-            Assert.Equal(lowestToll, restoredPlan.PreferLowToll);
+            Assert.Equal(preference, restoredPlan.NextPreference);
             Assert.Equal(destination, restoredPlan.NextDestination);
             Assert.Equal(delegation, restored.Extras.Delegation);
             Assert.Equal(version, restored.Header.Version);
@@ -329,7 +330,15 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(old[0].Regions, routes[0].Regions);
         Assert.Equal(1, routes[0].ReportedLegs);
         Assert.Equal(world.Day, routes[0].LatestReportDay);
-        Assert.Equal(1, world.RoadContinuation(hero, here, destination)?.ReportedLegs);
+        int departure = world.Tick + 3 * CampaignWorld.TicksPerHour;
+        RoadItinerary onward = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure));
+        RoadItinerary cautious = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure,
+            RoadContinuationPreference.FewerBanditReports));
+        Assert.Equal(1, onward.ReportedLegs);
+        Assert.Equal(0, cautious.ReportedLegs);
+        Assert.NotEqual(destination, cautious.Regions[0]);
+        Assert.Equal(destination, cautious.Regions[^1]);
+        Assert.True(cautious.TravelTicks >= onward.TravelTicks);
         RoadItinerary detour = Assert.Single(routes, route => route.Kind == RoadItineraryKind.FewerBanditReports);
         Assert.Equal(0, detour.ReportedLegs);
         Assert.Null(detour.LatestReportDay);
@@ -341,7 +350,10 @@ public sealed class CampaignRoadLeadTests
         explorer.Journal.Add(warning with { Kind = JournalKind.BanditCampCleared });
         Assert.All(world.RoadItineraries(hero, destination), route => Assert.Equal(0, route.ReportedLegs));
         Assert.DoesNotContain(world.RoadItineraries(hero, destination), route => route.Kind == RoadItineraryKind.FewerBanditReports);
-        Assert.Equal(0, world.RoadContinuation(hero, here, destination)?.ReportedLegs);
+        RoadItinerary reconsidered = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure,
+            RoadContinuationPreference.FewerBanditReports));
+        Assert.Equal(0, reconsidered.ReportedLegs);
+        Assert.Equal(onward.Regions, reconsidered.Regions);
 
         // A fresh report later that same day can supersede the firsthand clearance.
         explorer.Journal.Add(warning);
