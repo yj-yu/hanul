@@ -233,7 +233,7 @@ public partial class EventWindow : Panel
         _kind!.Text = def switch
         {
             { Artifact: true } => Loc.T("보물 이야기"),
-            { Other: "house_crown" or "house_favor" or "house_feud" or "house_aid" or "house_truce_review" } => Loc.T("가문 사건"),
+            { Other: "house_crown" or "house_favor" or "house_feud" or "house_aid" or "house_truce_review" or "house_memorial" } => Loc.T("가문 사건"),
             { Subject: CourtEventSubject.Road } => Loc.T("길 위의 사건"),
             _ => Loc.T("궁정 사건"),
         };
@@ -404,6 +404,8 @@ public partial class EventWindow : Panel
         {
             (_verdict.Text, verdictColor) = house.Kind switch
             {
+                HouseEcho.MemorialRestored => (Loc.T("빠졌던 이름을 함께 불렀다"), UiPalette.Jade),
+                HouseEcho.MemorialRefused => (Loc.T("함께 추모할 수 없었다"), UiPalette.Vermilion),
                 HouseEcho.Reconciliation => (Loc.T("화해가 이루어졌다"), UiPalette.Jade),
                 HouseEcho.ReconciliationRefused or HouseEcho.TruceReconciliationRefused => (Loc.T("화해를 거절했다"), UiPalette.Vermilion),
                 HouseEcho.Truce => (Loc.T("두 집안이 휴전했다"), UiPalette.Jade),
@@ -414,12 +416,21 @@ public partial class EventWindow : Panel
                 _ => (Loc.T("두 집안의 회담"), UiPalette.GoldHi),
             };
             _outcomeText.Text = run.HouseEchoLine(response);
-            _outcomeEffects.Text = house.Kind is HouseEcho.ReconciliationRefused or HouseEcho.TruceRefused or HouseEcho.PactRefused
-                && run.World.HouseDiscussionResume(house.Connection) is > 0 and var reopen
-                ? run.HouseDiscussionWait(reopen) : string.Empty;
+            if (house.Kind == HouseEcho.MemorialRestored)
+            {
+                _outcomeEffects.Text = house.Connection.Regard < 0
+                    ? Loc.T("다른 일로 맺힌 원한은 아직 남아 있다.")
+                    : Loc.T("두 집안을 갈라놓던 원한이 풀렸다.");
+            }
+            else
+            {
+                _outcomeEffects.Text = house.Kind is HouseEcho.ReconciliationRefused or HouseEcho.TruceRefused or HouseEcho.PactRefused
+                    or HouseEcho.MemorialRefused && run.World.HouseDiscussionResume(house.Connection) is > 0 and var reopen
+                    ? run.HouseDiscussionWait(reopen) : string.Empty;
+            }
         }
         else if (option.Effects.Any(effect => effect.Kind is CourtEffectKind.HousePact or CourtEffectKind.HouseRepayment
-            or CourtEffectKind.HouseAid or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce))
+            or CourtEffectKind.HouseAid or CourtEffectKind.HouseMemorial or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce))
         {
             _verdict.Text = Loc.T("두 집안의 회담");
             _outcomeText.Text = Loc.T("이야기가 끊겨 아무 약속도 맺지 못했다.");

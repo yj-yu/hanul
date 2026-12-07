@@ -74,6 +74,8 @@ public partial class CampaignRun
             "subject" => PersonName(pending.Subject),
             "other" => PersonName(pending.Other),
             "home" => World.DisplacementOriginOf(pending) is >= 0 and var home ? RegionName(home) : Loc.T("고향"),
+            "fallen" when World.HouseConnectionForMeeting(pending.Id) is { Memorial: { } memorial } => PersonName(memorial.Fallen),
+            "memorial_place" when World.HouseConnectionForMeeting(pending.Id) is { Memorial: { } memorial } => RegionName(memorial.Region),
             "artifact" => item is null ? Loc.T("가보") : ArtifactName(item),
             _ => null,
         });
@@ -163,6 +165,7 @@ public partial class CampaignRun
                 => Loc.T("합의하면 지금 휴전이 끝나는 날부터 1년 더 이어진다."),
             CourtEffectKind.HouseReconciliation => Loc.T("서로 동의하면 가문의 원한이 끝난다"),
             CourtEffectKind.HouseTruce => Loc.T("서로 동의하면 1년간 보복과 집안의 혼담 반대가 멎는다"),
+            CourtEffectKind.HouseMemorial => Loc.T("동의하면 빠진 이름을 함께 부른다. 그 일로 생긴 원한이 풀린다."),
             CourtEffectKind.HouseRetaliation => Loc.T("공개 결투를 청한다. 상대가 거절해도 원한은 깊어진다."),
             CourtEffectKind.Treasury => Loc.F("금고 {0}", n),
             CourtEffectKind.Prestige => Loc.F("가문 위세 {0}", n),

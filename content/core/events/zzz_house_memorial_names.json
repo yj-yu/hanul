@@ -1,0 +1,103 @@
+{
+  "id": "core:event/zzz_house_memorial_names",
+  "names": {
+    "ko": "제문에 남은 빈자리",
+    "en": "The Name Left Blank"
+  },
+  "text": {
+    "ko": "{memorial_place} 위령제에서 {fallen}의 이름이 빠졌다. 두 집안은 그 뒤로 각자의 제문만 읽어 왔다. {other:이} 빈 줄을 가리킨다. “이 이름부터 같이 부를 수 있겠습니까?”",
+    "en": "At the memorial in {memorial_place}, nobody spoke {fallen}’s name. Ever since, the two houses have read from separate rolls. {other} points to a blank line. “Could we start by saying this name together?”"
+  },
+  "subject": "anyone",
+  "other": "house_memorial",
+  "art": "shrine",
+  "tone": "trouble",
+  "options": [
+    {
+      "names": {
+        "ko": "빠진 이름을 제문에 올리고 함께 부른다",
+        "en": "Add the missing name and speak it together"
+      },
+      "effects": [
+        {
+          "kind": "house_memorial"
+        }
+      ],
+      "traits": {
+        "kind": 8,
+        "cautious": 3
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 10
+        },
+        {
+          "facet": "temperance",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "우선 한 해 동안 보복을 멈추자고 한다",
+        "en": "Propose a year without reprisals"
+      },
+      "effects": [
+        {
+          "kind": "house_truce"
+        }
+      ],
+      "traits": {
+        "cautious": 8
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "오래된 원한을 결투로 따진다",
+        "en": "Demand a duel over the old grievance"
+      },
+      "effects": [
+        {
+          "kind": "house_retaliation"
+        }
+      ],
+      "traits": {
+        "brave": 8,
+        "cruel": 5,
+        "stubborn": 2
+      },
+      "leans": [
+        {
+          "facet": "courage",
+          "value": 7
+        },
+        {
+          "facet": "temperance",
+          "value": -6
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "제문을 덮고 자리를 뜬다",
+        "en": "Close the roll and leave"
+      },
+      "traits": {
+        "greedy": 3
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 2
+        }
+      ]
+    }
+  ]
+}

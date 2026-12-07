@@ -2384,6 +2384,7 @@ public sealed partial class CampaignWorld
                 case CourtEffectKind.HouseReconciliation:
                 case CourtEffectKind.HouseRetaliation:
                 case CourtEffectKind.HouseTruce:
+                case CourtEffectKind.HouseMemorial:
                     ResolveHouseMatter(pending, def, subject, other, effect);
                     break;
                 case CourtEffectKind.ReceiveOtherSilver:

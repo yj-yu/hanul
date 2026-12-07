@@ -2157,7 +2157,7 @@ public sealed partial class CampaignRun
     };
 
     internal string HouseMemorialLine(HouseMemorial memorial) => memorial.Included
-        ? Loc.F("{0} 위령제에서 {1}의 이름을 불렀다.", RegionName(memorial.Region), PersonName(memorial.Fallen))
+        ? Loc.F("{0}에서 {1}의 이름을 불러 추모했다.", RegionName(memorial.Region), PersonName(memorial.Fallen))
         : Loc.F("{0} 위령제에서 {1}의 이름이 빠졌다.", RegionName(memorial.Region), PersonName(memorial.Fallen));
 
     private string HouseEchoText(CampaignEvent e, string when) => $"{when} {HouseEchoLine(e, includeOrigins: true)}";
@@ -2190,6 +2190,10 @@ public sealed partial class CampaignRun
             HouseEcho.TruceRenewed => Loc.F("{0} {1} 지금 맺은 휴전이 끝나는 날부터 한 해 더 보복을 삼가기로 했다", PeopleText.Subject(a), PeopleText.With(b)),
             HouseEcho.TruceRenewalRefused => Loc.F("{0} 휴전을 더 잇자는 {1}의 제안을 거절했다. 지금 휴전은 기한까지 이어진다", PeopleText.Subject(b), a),
             HouseEcho.TruceBroken => Loc.F("{0}의 결투에서 {1} 목숨을 잃었다. 두 집안의 휴전이 깨졌다", a, PeopleText.Subject(b)),
+            HouseEcho.MemorialRestored when details.Connection.Memorial is { } restored
+                => Loc.F("{0} {1} 함께 {2}의 이름을 불렀다. 빠졌던 이름이 두 집안 제문에 올랐다.",
+                    PeopleText.Subject(a), PeopleText.With(b), PersonName(restored.Fallen)),
+            HouseEcho.MemorialRefused => Loc.F("{0} 함께 제문을 읽자는 {1}의 청을 거절했다.", PeopleText.Subject(b), a),
             HouseEcho.RetaliationWon => Loc.F("{0} 가문의 원한을 갚겠다며 맞선 결투에서 {1}에게 이겼다", PeopleText.Subject(a), b),
             HouseEcho.RetaliationLost => Loc.F("{0} 가문의 원한을 걸고 결투에 나섰으나 {1}에게 졌다", PeopleText.Subject(a), b),
             HouseEcho.Reproach => Loc.F("{0} 사람들이 보는 앞에서 원한을 꺼냈지만 {1} 결투를 거절했다", PeopleText.Subject(a), PeopleText.Topic(b)),

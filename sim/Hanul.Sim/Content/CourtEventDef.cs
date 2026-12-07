@@ -88,6 +88,7 @@ public enum CourtEffectKind : byte
     HouseReconciliation,
     HouseRetaliation,
     HouseTruce,
+    HouseMemorial,
 }
 
 /// <summary>
