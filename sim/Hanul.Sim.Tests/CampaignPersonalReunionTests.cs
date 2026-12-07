@@ -246,6 +246,97 @@ public sealed class CampaignPersonalReunionTests
         Assert.Equal(60, helper.Silver);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyAQuietBorderLetsReturningMarketPartnersTurnAPaidFavorIntoAnAlliance(bool camp)
+    {
+        CampaignSetup setup = PeacefulBorder();
+        CampaignWorld world = CampaignWorld.Create(setup);
+        var (market, neighbour) = Enumerable.Range(0, world.RegionCount)
+            .Where(r => world.Regions[r].Owner == 0 && world.CityAt(r) is not null)
+            .SelectMany(r => world.LinksOf(r).Where(n => world.Regions[n].Owner == 1
+                && world.CityAt(n) is not null && world.WayBetween(r, n) >= 0).Select(n => (r, n))).First();
+        Character[] riders = world.People.Where(world.MayTravel).ToArray();
+        Character payer = riders[0];
+        Character helper = riders[1];
+        foreach (Character rider in riders)
+        {
+            rider.Region = neighbour;
+        }
+
+        payer.Region = helper.Region = market;
+        payer.Silver = 12;
+        helper.Silver = 60;
+        payer.ChangeRelation(helper.Id, 90);
+        helper.ChangeRelation(payer.Id, 90);
+        SetCourtOpinion(world, 0, 1, 48);
+        SetCourtOpinion(world, 1, 0, 48);
+
+        int day = (4 - market % 4) % 4;
+        Clock(world, day, 0);
+        world.TryPersonalSupport(market, [payer.Id, helper.Id]);
+        Assert.Equal(18, payer.Silver);
+        payer.Silver = 35;
+        Clock(world, day + 8, 0);
+        world.TryPersonalSupport(market, [payer.Id, helper.Id]);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PersonalFavorRepaid);
+
+        int workDay = world.Day + (3 - (world.Day + market) % 3) % 3;
+        City city = world.CityAt(market)!;
+        city.Coffer = 20_000;
+        city.Peril = city.Hard = 0;
+        world.CityAt(neighbour)!.Peril = world.CityAt(neighbour)!.Hard = 0;
+        Clock(world, workDay, 9, -1);
+        world.Advance([]);
+        Assert.Equal(helper.Id, world.ActiveMarketPartnerOf(payer));
+        Assert.Equal(0, world.CourtReferralBonus(0, 1));
+        var example = new DiplomaticOffer(-1, 0, 1, DiplomaticAction.ProposeAlliance, 0, -1, 0, workDay + 16);
+        Assert.False(world.WouldAccept(example));
+
+        if (camp)
+        {
+            foreach (int town in world.LinksOf(market))
+            {
+                if (world.Regions[town].Owner == 1 && world.WayBetween(market, town) is int road and >= 0)
+                {
+                    world.Ways[road].Camp = 6;
+                }
+            }
+        }
+
+        Clock(world, workDay + 3, 9, -1);
+        world.Advance([]);
+        Assert.Equal(helper.Id, world.ActiveMarketPartnerOf(payer));
+        Assert.Equal(18_000, city.Coffer);
+        Assert.Equal(camp ? 48 : 50, world.OpinionOf(0, 1));
+        if (camp)
+        {
+            Assert.Equal(0, world.CourtReferralBonus(0, 1));
+            Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.CourtReferral);
+            return;
+        }
+
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.CourtReferral && e.Amount == 2
+            && e.CharacterA == payer.Id && e.CharacterB == helper.Id);
+        Assert.True(world.WouldAccept(example));
+        CampaignWorld copy = Reload(world, setup);
+        Assert.Equal(Hash(world), Hash(copy));
+        int proposalDay = (world.Day / 16 + 1) * 16;
+        Clock(copy, proposalDay, CampaignAi.CourtHour);
+        DiplomacyCommand proposed = Assert.Single(new CampaignAi(0, 0).Think(copy).OfType<DiplomacyCommand>(),
+            cmd => cmd is { Action: DiplomaticAction.ProposeAlliance, Target: 1 });
+        copy.Advance([proposed]);
+        DiplomaticOffer pending = Assert.Single(copy.Offers, offer => offer is { From: 0, To: 1, Action: DiplomaticAction.ProposeAlliance });
+        Assert.False(copy.Allied(0, 1));
+        Clock(copy, proposalDay + 1, CampaignAi.CourtHour);
+        AnswerOfferCommand accepted = Assert.Single(new CampaignAi(1, 1).Think(copy).OfType<AnswerOfferCommand>(),
+            cmd => cmd.OfferId == pending.Id);
+        Assert.True(accepted.Accept);
+        copy.Advance([accepted]);
+        Assert.True(copy.Allied(0, 1));
+    }
+
     private static Character Official(CampaignWorld world, int faction, int region)
     {
         Character official = world.People.First(p => p.Faction == faction && p.Post == CharacterPost.Courtier && p.Army < 0);

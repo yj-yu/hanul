@@ -132,6 +132,10 @@ public sealed partial class CampaignWorld
             {
                 var offer = new MarketShiftQuote(pair.B.Id, region, Day, work.Hours, MarketShiftWage, pair.Returning);
                 WorkMarketShift(CityAt(region)!, pair.A, pair.B, work, offer);
+                if (offer.Returning)
+                {
+                    ReportSharedBorderWork(pair.A, pair.B, region);
+                }
             }
         }
     }

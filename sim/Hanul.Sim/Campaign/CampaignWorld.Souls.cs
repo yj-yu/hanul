@@ -53,6 +53,11 @@ public sealed partial class CampaignWorld
     private int _marketCoworkerTalk = -1;
     private int[][] _rumourLinesOf = Array.Empty<int[]>();
     private short[] _hops = Array.Empty<short>();
+    private int[][] _nearbySettlements = Array.Empty<int[]>();
+    private int[][] _nearbyLand = Array.Empty<int[]>();
+    private int[][] _nearbyWander = Array.Empty<int[]>();
+    private int[][] _overseasWander = Array.Empty<int[]>();
+    private List<Character>?[]? _localBlades;
     private DeterministicRandom _soulRandom = new(1);
     private ulong _soulSeed;
     private int _nextRumourId;
@@ -184,6 +189,10 @@ public sealed partial class CampaignWorld
         _hops = new short[n * n];
         Array.Fill(_hops, (short)Unreachable);
         var queue = new int[n];
+        _nearbySettlements = new int[n][];
+        _nearbyLand = new int[n][];
+        _nearbyWander = new int[n][];
+        _overseasWander = new int[n][];
         for (int s = 0; s < n; s++)
         {
             int head = 0;
@@ -205,6 +214,44 @@ public sealed partial class CampaignWorld
                     }
                 }
             }
+
+            // Build the same candidate order the planner used when scanning the map. Its seeded picks keep
+            // the same order and only look at the local row when a person needs a destination.
+            var settlements = new List<int>();
+            var land = new List<int>();
+            var wander = new List<int>();
+            var overseas = new List<int>();
+            int continent = _sea[s] ? -1 : ContinentOf(s);
+            for (int r = 0; r < n; r++)
+            {
+                if (_sea[r])
+                {
+                    continue;
+                }
+
+                int distance = _hops[s * n + r];
+                if (distance <= 4)
+                {
+                    settlements.Add(r);
+                }
+                if (distance <= 6)
+                {
+                    land.Add(r);
+                    if (distance >= 3)
+                    {
+                        wander.Add(r);
+                    }
+                }
+                if (r != s && distance <= 16 && ContinentOf(r) != continent)
+                {
+                    overseas.Add(r);
+                }
+            }
+
+            _nearbySettlements[s] = settlements.ToArray();
+            _nearbyLand[s] = land.ToArray();
+            _nearbyWander[s] = wander.ToArray();
+            _overseasWander[s] = overseas.ToArray();
         }
     }
 
@@ -467,6 +514,7 @@ public sealed partial class CampaignWorld
         // Those who stand somewhere at day's end sit down together before the morning takes them on.
         Meetings();
         HeroGreetings();
+        GatherLocalBlades();
         int n = _people.Count;
         if (_plans.Length < n)
         {
@@ -492,6 +540,28 @@ public sealed partial class CampaignWorld
         }
 
         NewWanderers();
+    }
+
+    private void GatherLocalBlades()
+    {
+        var byRegion = _localBlades ??= new List<Character>?[_regions.Length];
+        foreach (var blades in byRegion)
+        {
+            blades?.Clear();
+        }
+
+        // Snapshot after the day's meetings, before planning. Workers only read these lists.
+        foreach (Character person in _people)
+        {
+            if (person.IsAlive && person.Fame >= 40)
+            {
+                int region = LocationOf(person);
+                if ((uint)region < (uint)_regions.Length && !_sea[region])
+                {
+                    (byRegion[region] ??= new List<Character>()).Add(person);
+                }
+            }
+        }
     }
 
     /// <summary>Whether the person has a will the souls play out: grown, free, not played, not riding in someone's company.</summary>
@@ -1019,32 +1089,25 @@ public sealed partial class CampaignWorld
 
             case AimKind.Wander:
             {
-                bool abroad = aim.Abroad;
-                int continent = _sea[here] ? -1 : ContinentOf(here);
-                Explorer? explorer = ExplorerOf(person.Id);
-                int count = 0;
-                int fresh = 0;
-                for (int r = 0; r < _regions.Length; r++)
-                {
-                    if (WanderFits(here, r, continent, abroad))
-                    {
-                        count++;
-                        fresh += explorer?.Regions[r] == RegionKnowledge.Visited ? 0 : 1;
-                    }
-                }
-
-                if (count == 0)
+                int[] destinations = aim.Abroad ? _overseasWander[here] : _nearbyWander[here];
+                if (destinations.Length == 0)
                 {
                     return false;
                 }
 
-                int pick = rng.NextInt(fresh > 0 ? fresh : count);
-                for (int r = 0; r < _regions.Length; r++)
+                Explorer? explorer = ExplorerOf(person.Id);
+                int fresh = 0;
+                foreach (int region in destinations)
                 {
-                    if ((fresh == 0 || explorer?.Regions[r] != RegionKnowledge.Visited)
-                        && WanderFits(here, r, continent, abroad) && pick-- == 0)
+                    fresh += explorer?.Regions[region] == RegionKnowledge.Visited ? 0 : 1;
+                }
+
+                int pick = rng.NextInt(fresh > 0 ? fresh : destinations.Length);
+                foreach (int region in destinations)
+                {
+                    if ((fresh == 0 || explorer?.Regions[region] != RegionKnowledge.Visited) && pick-- == 0)
                     {
-                        plan.Target = r;
+                        plan.Target = region;
                         return true;
                     }
                 }
@@ -1055,22 +1118,6 @@ public sealed partial class CampaignWorld
             default:
                 return false;
         }
-    }
-
-    private bool WanderFits(int here, int r, int continent, bool abroad)
-    {
-        if (_sea[r] || r == here)
-        {
-            return false;
-        }
-
-        int d = Hops(here, r);
-        if (d >= Unreachable)
-        {
-            return false;
-        }
-
-        return abroad ? ContinentOf(r) != continent && d <= 16 : d is >= 3 and <= 6;
     }
 
     /// <summary>The best the court has at an ability: its ruler and the generals and courtiers about them.</summary>
@@ -1223,14 +1270,14 @@ public sealed partial class CampaignWorld
 
         int best = -1;
         int bestScore = int.MinValue;
-        for (int r = 0; r < _regions.Length; r++)
+        foreach (int r in _nearbySettlements[here])
         {
-            int d = Hops(here, r);
-            if (_sea[r] || r == here || d > 4)
+            if (r == here)
             {
                 continue;
             }
 
+            int d = Hops(here, r);
             int score = _regionRealm[r].Development * 6 - d * 3 + rng.NextInt(6);
             if (score > bestScore)
             {
@@ -1273,22 +1320,25 @@ public sealed partial class CampaignWorld
 
         if (best < 0)
         {
-            // Nobody to fight: go where a famous blade is, to measure oneself.
-            for (int i = 0; i < _people.Count; i++)
+            // The same nearest blade wins. At equal distance, the lowest person id still wins.
+            foreach (int region in _nearbyLand[here])
             {
-                Character other = _people[i];
-                if (!other.IsAlive || other.Id == person.Id || other.Fame < 40 || other.Valour <= person.Valour - 10)
+                int score = Hops(here, region) * 4;
+                if (region == here || score > bestScore || _localBlades![region] is not { } blades)
                 {
                     continue;
                 }
 
-                int at = LocationOf(other);
-                int d = Hops(here, at);
-                if (at >= 0 && !_sea[at] && at != here && d <= 6 && d * 4 < bestScore)
+                foreach (Character other in blades)
                 {
-                    bestScore = d * 4;
-                    best = at;
-                    plan.TargetPerson = other.Id;
+                    if (other.Id != person.Id && other.Valour > person.Valour - 10
+                        && (score < bestScore || other.Id < plan.TargetPerson))
+                    {
+                        bestScore = score;
+                        best = region;
+                        plan.TargetPerson = other.Id;
+                        break;
+                    }
                 }
             }
         }
@@ -1392,13 +1442,8 @@ public sealed partial class CampaignWorld
         // Nobody in mind yet: go where people gather.
         int seat = -1;
         int crowd = 0;
-        for (int r = 0; r < _regions.Length; r++)
+        foreach (int r in _nearbySettlements[here])
         {
-            if (_sea[r] || Hops(here, r) > 4)
-            {
-                continue;
-            }
-
             int folk = _regionRealm[r].Development * 2 + (_regionData[r].Capital ? 3 : 0);
             if (folk > crowd)
             {

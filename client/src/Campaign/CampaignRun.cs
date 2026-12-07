@@ -2284,6 +2284,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.PersonalFavorRepaid => e.Amount > 0
                 ? Loc.F("{0} {1}에서 {2} {3}에게 은 {4}냥으로 은혜를 갚았다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), e.Amount)
                 : Loc.F("{0} {1}에서 {2} 시간을 내어 {3}의 은혜에 보답했다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
+            CampaignEventKind.CourtReferral when e.Amount == 2 => Loc.F("{0} {1}에서 {2} {3} 서로 도우며 장터에서 일해 온 이야기가 두 조정에 전해졌다", when, where, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB))),
             CampaignEventKind.CourtReferral when e.Amount == 1 => Loc.F("{0} {1}에서 {2} {3}의 도움을 두 고을 조정에 전했다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
             CampaignEventKind.CourtReferral => Loc.F("{0} {1}에서 {2} {3} 서로의 조정에 우호를 권했다", when, where, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB))),
             CampaignEventKind.Birth => Loc.F("{0} {1}에서 {2} {3} 낳았다", when, where, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Object(PersonName(e.CharacterA))),
