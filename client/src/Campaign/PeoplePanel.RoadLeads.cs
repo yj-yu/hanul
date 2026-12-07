@@ -1196,8 +1196,8 @@ public partial class PeoplePanel
                     Add(Loc.T("통행세가 적은 길로 예약됨"), UiPalette.Muted, wrap: true, entry: entry);
                 if (_queuedPreference == RoadContinuationPreference.FewerBanditReports)
                     Add(Loc.T("산적 제보가 적은 길로 예약됨"), UiPalette.Muted, wrap: true, entry: entry);
-                if (BanditWarningLine(world, queued.Route) is { } warning)
-                    Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+                if (BanditWarningLine(world, queued.Route) is { } queuedWarning)
+                    Add(queuedWarning, UiPalette.Vermilion, wrap: true, entry: entry);
                 var arrival = RoadArrival(run, queued.Arrival - world.Tick);
                 Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
                 if (queued.Route.FirstSeasonalWait is { } wait)
