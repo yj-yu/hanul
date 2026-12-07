@@ -117,6 +117,107 @@ public sealed class CampaignHauntTests
         WorldInvariants.Check(one.World, one.World.Day);
     }
 
+    [Theory]
+    [InlineData(214UL, false)]
+    [InlineData(215UL, true)]
+    public void TheDedicationChangesWitnessesOpinionsAndCanBeRememberedAfterLoading(ulong seed, bool ownArmyOnly)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon);
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        int region = army.Node;
+        int opposingCourt = general.Faction == 0 ? 1 : 0;
+        Character[] allies = CourtMembers(general.Faction);
+        Character[] foes = CourtMembers(opposingCourt);
+        Character alliedMourner = allies[0];
+        Character enemyMourner = foes[0];
+        Character absentMourner = foes[2];
+        Place(alliedMourner, region);
+        Place(enemyMourner, region);
+        Place(absentMourner, world.LandRegions.First(place => place != region));
+
+        RememberLoss(alliedMourner, allies[1]);
+        RememberLoss(enemyMourner, foes[1]);
+        RememberLoss(absentMourner, foes[1]);
+        Army foe = Foe(world, army);
+        while (!world.IsHaunted(region))
+            world.HauntAfterBattle(foe, region);
+
+        int rite = world.RitesAt(region)[0];
+        general.Silver = 500;
+        army.Morale = Fix64.FromInt(40);
+        int cost = world.RiteCost(region, rite);
+        Assert.Contains(new MemorialWitness(alliedMourner.Id, allies[1].Id, true), world.MemorialWitnesses(general, ownArmyOnly));
+        Assert.Contains(new MemorialWitness(enemyMourner.Id, foes[1].Id, !ownArmyOnly), world.MemorialWitnesses(general, ownArmyOnly));
+        Assert.DoesNotContain(world.MemorialWitnesses(general, ownArmyOnly), witness => witness.Person == absentMourner.Id);
+
+        int elsewhere = world.LandRegions.First(place => place != region);
+        OrderRite(elsewhere, 1);
+        Assert.Equal(500, general.Silver);
+        Assert.True(world.IsHaunted(region));
+        OrderRite(region, 2);
+        Assert.Equal(500 - cost, general.Silver);
+        Assert.Equal(ownArmyOnly ? 0 : CampaignWorld.SharedMemorialRepute, world.ReputeIn(general.Id, region));
+        Assert.Equal(Fix64.FromInt(40 + (ownArmyOnly ? CampaignWorld.OwnArmyMemorialMorale : 0)), army.Morale);
+        Assert.True(world.IsBlooming(region));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Null(restored.RememberedMemorial(absentMourner.Id, general.Id));
+        Assert.Equal(new Memory(world.Day, MemoryKind.HonoredMyFallen, general.Id, region, allies[1].Id),
+            restored.RememberedMemorial(alliedMourner.Id, general.Id));
+        MemoryKind expected = ownArmyOnly ? MemoryKind.PassedOverMyFallen : MemoryKind.HonoredMyFallen;
+        Assert.Equal(new Memory(world.Day, expected, general.Id, region, foes[1].Id),
+            restored.RememberedMemorial(enemyMourner.Id, general.Id));
+        Assert.Contains(new OpinionPart(OpinionReason.MemorialRite, ownArmyOnly ? -6 : 8),
+            restored.OpinionParts(restored.CharacterById(enemyMourner.Id)!, restored.CharacterById(general.Id)!));
+
+        Assert.DoesNotContain(world.MemorialWitnesses(general, ownArmyOnly), witness => witness.Person == enemyMourner.Id);
+        if (ownArmyOnly)
+        {
+            Assert.Contains(new MemorialWitness(enemyMourner.Id, foes[1].Id, true), world.MemorialWitnesses(general, ownArmyOnly: false));
+            while (!world.IsHaunted(region))
+                world.HauntAfterBattle(foe, region);
+            OrderRite(region, 3, includeEveryone: true);
+            Assert.Equal(MemoryKind.HonoredMyFallen, world.RememberedMemorial(enemyMourner.Id, general.Id)?.Kind);
+            Assert.Contains(new OpinionPart(OpinionReason.MemorialRite, 8), world.OpinionParts(enemyMourner, general));
+        }
+
+        Character[] CourtMembers(int faction) => world.People.Where(person => person.IsAlive && person.Faction == faction
+            && person.Post == CharacterPost.Courtier && person.Army < 0 && person.IsAdultAt(world.Day, world.DaysPerYear)).Take(3).ToArray();
+
+        static void Place(Character person, int place)
+        {
+            person.Region = place;
+            person.TravelTo = -1;
+        }
+
+        void RememberLoss(Character mourner, Character dead)
+        {
+            Place(dead, region);
+            mourner.ChangeRelation(dead.Id, 100);
+            if (dead.IsAlive)
+                world.Die(dead, world.Day, CampaignEventKind.CharacterFell, dead.Faction);
+            else
+                world.SoulOf(mourner.Id)!.Remember(new Memory(world.Day, MemoryKind.MournedBattleDead, dead.Id, region, (int)BondKind.Friend));
+        }
+
+        void OrderRite(int expectedRegion, int sequence, bool includeEveryone = false)
+        {
+            simulation.Submit(new MournFieldCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(general.Id), Sequence = sequence,
+                Rite = rite, ExpectedRegion = expectedRegion, OwnArmyOnly = ownArmyOnly && !includeEveryone,
+            });
+            simulation.Step();
+        }
+    }
+
     private static Army Foe(CampaignWorld world, Army army) =>
         world.Armies.First(a => a.IsAlive && a.Id != army.Id && a.Squads.Count > 0);
 

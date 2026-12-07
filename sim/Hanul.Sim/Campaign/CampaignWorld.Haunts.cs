@@ -97,7 +97,8 @@ public sealed partial class CampaignWorld
         }
 
         int region = LocationOf(hero);
-        if (region < 0 || region >= _regions.Length || IsSea(region))
+        if (region < 0 || region >= _regions.Length || IsSea(region) || hero.TravelTo >= 0
+            || ArmyLedBy(hero.Id) is { State: ArmyState.InBattle or ArmyState.Marching })
         {
             return "place";
         }
@@ -177,14 +178,16 @@ public sealed partial class CampaignWorld
     private void MournFieldCommanded(MournFieldCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
-        if (hero is not null && RiteObstacle(hero, command.Rite) is null)
+        if (hero is not null && RiteObstacle(hero, command.Rite) is null
+            && (command.ExpectedRegion < 0 || LocationOf(hero) == command.ExpectedRegion)
+            && (!command.OwnArmyOnly || CanHonorOwnArmy(hero)))
         {
-            LayDeadToRest(hero, command.Rite);
+            LayDeadToRest(hero, command.Rite, command.OwnArmyOnly);
         }
     }
 
     /// <summary>The hero lays the field's dead to rest (call only when <see cref="RiteObstacle"/> is null).</summary>
-    internal void LayDeadToRest(Character hero, int rite)
+    internal void LayDeadToRest(Character hero, int rite, bool ownArmyOnly = false)
     {
         int region = LocationOf(hero);
         int cost = RiteCost(region, rite);
@@ -193,7 +196,18 @@ public sealed partial class CampaignWorld
         hero.Fame += 2;
         AddStress(hero, -3);
         SetHaunt(new Haunt(region, 0, RiteDefs[rite].Bloom));
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RiteHeld, region, -1, spirits, _regions[region].Owner, hero.Id, Value: rite, Amount: cost));
+        Army? honoredArmy = ownArmyOnly ? ArmyLedBy(hero.Id) : null;
+        if (honoredArmy is { } army)
+            army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + Fix64.FromInt(OwnArmyMemorialMorale));
+        else if (!ownArmyOnly)
+            AddRepute(hero, region, SharedMemorialRepute);
+
+        foreach (MemorialWitness witness in MemorialWitnesses(hero, ownArmyOnly))
+        {
+            var kind = witness.Included ? MemoryKind.HonoredMyFallen : MemoryKind.PassedOverMyFallen;
+            SoulOf(witness.Person)!.Remember(new Memory(Day, kind, hero.Id, region, witness.Fallen));
+        }
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RiteHeld, region, honoredArmy?.Id ?? -1, spirits, _regions[region].Owner, hero.Id, Value: rite, Amount: cost));
     }
 
     private void SetHaunt(Haunt haunt)

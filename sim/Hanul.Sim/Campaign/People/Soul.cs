@@ -195,6 +195,10 @@ public enum MemoryKind : byte
     SpoilsKeptAuthority,
     SpoilsSpentTooFreely,
     SpoilsKeptTooMuch,
+
+    /// <summary>Other held the rite. Value is the fallen person whose name was included or passed over.</summary>
+    HonoredMyFallen,
+    PassedOverMyFallen,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
@@ -470,6 +474,8 @@ public enum OpinionReason : byte
 
     /// <summary>Judged the general by what they did with shared loot.</summary>
     Spoils,
+
+    MemorialRite,
 }
 
 /// <summary>A reason and what it weighs.</summary>

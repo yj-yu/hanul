@@ -2218,6 +2218,7 @@ public sealed partial class CampaignWorld
             int taught = 0;
             int comrades = 0;
             int spoils = 0;
+            int memorial = 0;
             for (int i = 0; i < soul.Memories.Count; i++)
             {
                 Memory memory = soul.Memories[i];
@@ -2258,6 +2259,9 @@ public sealed partial class CampaignWorld
                     case var kind when IsSpoilsImpression(kind) && Day - memory.Day <= SpoilsRegardDays:
                         spoils = memory.Value;
                         break;
+                    case MemoryKind.HonoredMyFallen or MemoryKind.PassedOverMyFallen when Day - memory.Day <= MemorialRegardDays:
+                        memorial = memory.Kind == MemoryKind.HonoredMyFallen ? 8 : -6;
+                        break;
                     default:
                         break;
                 }
@@ -2272,6 +2276,7 @@ public sealed partial class CampaignWorld
             Add(OpinionReason.Taught, taught);
             Add(OpinionReason.Comrades, Math.Min(24, comrades));
             Add(OpinionReason.Spoils, spoils);
+            Add(OpinionReason.MemorialRite, memorial);
         }
 
         if (of.Faction >= 0 && of.Post != CharacterPost.Ruler && RulerOf(of.Faction)?.Id == about.Id)

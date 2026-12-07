@@ -991,7 +991,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "{0}{1}, {2}시간","{0}{1}, {2} h"
 "{0}{1}, {2}일 남음","{0}{1}, {2} days left"
 "{0}{1}, 사기 +{2}, 자원병 {3}, 은 {4}","{0}{1}, morale +{2}, volunteers {3}, {4} silver"
-"{0}{1}, 은 {2}, 꽃 {3}일","{0}{1}, {2} silver, flowers {3} days"
 "{0}{1}, 은 {2}, 은혜 +{3}","{0}{1}, {2} silver, gratitude +{3}"
 "{0}{1}번 {2}, 빠르기 {3}, 지구력 {4}, 배당 {5}.{6:00}배","{0}No. {1} {2}, speed {3}, stamina {4}, pays {5}.{6:00}x"
 "{0}×{1}칸, {2}{3}","{0}×{1} tiles, {2}{3}"
@@ -1424,7 +1423,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다,Your lieutenant leads the chosen squads. Press again to take them back
 고른 부대에 술사가 없다,No sorcerers among the chosen squads
 고른 선행을 베풀어 고을의 은혜를 쌓는다 (은혜가 쌓인 고을은 전쟁 때 의병을 보낸다),Do the chosen good turn and build the town's gratitude (grateful towns send volunteers in war)
-"고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)",Hold the chosen rite to lay the spirits to rest (more spirits cost more silver; flowers then bloom and lift the morale of armies resting there)
 고른 채로 이웃 지역을 우클릭하면 행군한다,"With it selected, right-click a neighbouring region to march"
 고를 용병단이 없다,No band to choose
 "고리가 닫혔다 ({0}), 고을 성벽 +{1}","The ring is closed ({0}), region walls +{1}"
@@ -1985,7 +1983,6 @@ E {0}에게 인사한다,E Greet {0}
 닫기,Close
 달라진 것이 없다,Nothing changed
 달랠 법: {0} (Enter),Law to please them: {0} (Enter)
-달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다),Too few spirits linger here to need a rite (at least {0})
 달아날 뿐,it only runs
 달이 바뀌면 내 장수 화면이 열린다,A new month opens your hero screen
 닭 먹이기,Feed birds
@@ -2887,7 +2884,6 @@ E {0} 사냥터,E {0} hunting ground
 숲에서 제 속도로 달리고 화살의 절반만 맞는다,"Full speed in woods, and only half the arrows hit"
 숲태생,Forest-born
 쉬게,Rest
-쉬는 군사의 사기가 꺾인다,armies resting here lose morale
 쉬는 중,resting
 쉼,idle
 쉽게 떠나지도 넘어오지도 않고 지가 조금씩 오른다,Slow to leave or defect; wisdom rises a little
@@ -3010,7 +3006,6 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 싸움이 끝난 뒤에 하자,Let it wait until the fighting is over
 싸움이 끝남,the fighting ended
 "싸움이 휩쓴 자리, {0}시간","Where a battle passed, {0} h"
-싸움터 혼,Field Spirits
 쌓은 곡식,Hoard
 "쌓인 양은 바라는 양의 {0}일치를 넘기면 값이 내리고, 모자라면 오른다 (평소 값의 25%~400%).","Above {0} days of demand in stock the price falls; below it, it rises (25%-400% of base)."
 쌓임,Stock
@@ -3077,7 +3072,6 @@ E 물때표 읽기,E Read tide staff
 아직 알려지지 않은 이야기다.,This tale is not known yet.
 아직 어리다,Still too young
 아직 없다. 계책 쪽에서 소문을 퍼뜨려 보자.,None yet. Try spreading some from the stratagems page.
-아직 잠잠하다,still quiet
 아직 적은 것이 없다.,Nothing written yet.
 아직 적힌 일이 없다,Nothing written yet
 아직 지닌 보물이 없다. 공방에서 하나 맡겨 보자.,No treasures yet. Commission one in the workshop.
@@ -3354,13 +3348,11 @@ E 물때표 읽기,E Read tide staff
 원료,Raw
 원망 {0}일,Grudge {0}d
 원한,a grudge
-"원혼 {0}/{1}, {2}","Spirits {0}/{1}, {2}"
 위령제,Memorial Rite
 "{0}, 은 {1}","{0}, {1} silver"
 싸움터 위령비,Battlefield memorial
 E 싸움터 위령비,E Battlefield memorial
 원혼이 맴도는 동안 이곳에서 쉬는 군사의 사기가 떨어진다. 위령제를 지내면 꽃이 피고 사기가 오른다.,Resting armies lose morale while the fallen linger. A rite brings flowers and restores morale to armies resting here.
-꽃 {0}일,Blooms for {0} days
 "위령제를 지낸 꽃밭이다 (앞으로 {0}일, 쉬는 군사의 사기가 오른다)",A field of flowers after a memorial rite ({0} more days; armies resting here gain morale)
 위로,Up
 위신,Prestige
@@ -3479,7 +3471,6 @@ E 싸움터 위령비,E Battlefield memorial
 "이 땅에는 겨레의 마을이 없다. 산골, 숲, 바닷가, 사막, 늪지의 마을을 찾아가 보라.","No villages of the peoples here. Look in mountains, forests, coasts, deserts and marshes."
 이 땅에는 따라나설 병종이 없다,No troop type here will follow you
 이 땅에는 따라나설 사람이 없다,No one here will follow you
-이 땅에는 맴도는 원혼이 없다,No restless spirits linger on this ground
 이 땅의 사람들은 그 병종으로 서지 않는다,People here do not serve as that troop type
 이 땅의 주인과 싸우는 중이라 아무도 따라나서지 않는다,"You are fighting this land's lord, so no one will follow"
 이 땅의 지도는 다 모았거나 지도를 이미 {0}장 맞추는 중이다,"This land's map is already whole, or you are already piecing together {0} maps"
@@ -3506,10 +3497,8 @@ E 싸움터 위령비,E Battlefield memorial
 {0}의 행방을 알 수 없다. 주막에서 소식을 들어 보자.,No lead on {0}. Listen for news at the inn.
 "{0}, 마지막으로 만난 곳 {1} ({2})","{0}, Last met in {1} ({2})"
 "{0}, {1} 방문 소문 ({2}, {3}에서 들음)","{0}, Reported in {1} ({2}, heard in {3})"
-"이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)","See this battlefield's spirits and flowers and the rites you can hold here, and change the chosen rite (at {0} spirits or more, resting armies lose morale)"
 이곳에는 이름난 이가 없다.,No one of note is here.
 이곳에서는 베풀 선행이 없다,There is no good turn to do here
-이곳에서는 지낼 수 있는 위령제가 없다,No memorial rite can be held here
 이교,Heathen
 이끄는 군사가 없다,Leading no army
 이단 위험 {0}%/달,heresy risk {0}%/month
@@ -6164,3 +6153,20 @@ H 도장 수련 보기,H view the training hall
 "“지난번에 몫을 남겨 두셨지요. 다음 출전에 쓸 은도 있어야 하니까요.”","“You held some back last time. We need silver for the next campaign, too.”"
 "“그날은 다들 좋아했지요. 그래도 다음 싸움에 쓸 몫은 남겨 두셨으면 합니다.”","“Everyone cheered that day. I only wish you’d kept something for the next fight.”"
 "“지난번 전리품 말입니다. 목숨을 건 병사들 몫이 너무 적지 않았습니까?”","“About the spoils last time. Didn’t the soldiers who risked their lives deserve more?”"
+"은 {0}, 꽃 {1}일","{0} silver, flowers for {1} days"
+"모두 기리면 고을 평판 +{0}","Honor everyone for +{0} local reputation"
+"유족과 가까운 이들 {0}명 위로","{0} mourners comforted"
+"우리 군만 기리면 사기 +{0}, 소외되는 이 {1}명","Honor our own for +{0} morale, leaving out {1} mourners"
+"예법 다시 고르기","Choose another rite"
+"우리 군의 전몰자를 기린다","Honor the fallen of our army"
+"편을 가리지 않고 전몰자를 기린다","Honor the fallen on both sides"
+"다른 예법 보기 ({0}/{1})","More rites ({0}/{1})"
+"{0} {1} {2}에서 자기 군의 전몰자를 기렸다 (은 {3})","{0} {1} honored the fallen of their own army at {2} ({3} silver)"
+"이곳의 전몰자를 기릴 위령제를 살펴봅니다.","Consider how to honor the people who fell here."
+"{0}의 위령제에서 {1} {2} 기렸다","At the memorial in {0}, {1} honored {2}"
+"{0}의 위령제에서 {1}의 이름이 빠졌다","At the memorial in {0}, nobody spoke {1}’s name"
+"싸움터에서 지낸 위령제","Battlefield memorial"
+"“{0}의 이름을 불러 주셨지요. 그 일은 잊지 않겠습니다.”","“You spoke {0}’s name. I won’t forget that.”"
+"“{0}도 그 싸움터에서 죽었소. 우리 쪽 이름은 하나도 부르지 않더군요.”","“{0} died on that field too. You didn’t speak a single name from our side.”"
+"원혼 {0}/{1}, 아직 잠잠한 싸움터입니다.","Restless spirits {0}/{1}. The battlefield is still quiet."
+"원혼 {0}/{1}","Restless spirits {0}/{1}"

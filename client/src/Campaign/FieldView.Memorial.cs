@@ -97,15 +97,18 @@ public partial class FieldView
         }
         CancelFieldWalk();
         DoorCard card = MemorialCard();
-        card.Position = new Vector2(card.Position.X, 12f);
-        card.Open(MemorialChoices);
+        card.Position = new Vector2(card.Position.X, 48f);
+        BattlefieldRiteMenu.Open(card, _run!, _region);
     }
 
     private DoorCard MemorialCard()
     {
         if (_memorialCard is null)
         {
-            _memorialCard = new DoorCard { Position = new Vector2((Width - 320f) * 0.5f, 12f), ZIndex = 5 };
+            _memorialCard = new DoorCard
+            {
+                Name = "FieldMemorial", Position = new Vector2((Width - 320f) * 0.5f, 12f), ZIndex = 5, BodyMaxHeight = 65,
+            };
             _memorialCard.Closed += () => _ageMemorialRiteSite = null;
             AddChild(_memorialCard);
         }
@@ -158,36 +161,6 @@ public partial class FieldView
 
         choices.Add(new(Loc.T("닫기"), null, () => { }));
         return (ExploreText.SiteName(world, world.Sites[site]), "", choices);
-    }
-
-    private (string, string, IReadOnlyList<DoorChoice>) MemorialChoices()
-    {
-        CampaignRun run = _run!;
-        CampaignWorld world = run.World;
-        Character hero = run.Hero!;
-        Haunt? haunt = world.HauntOf(_region);
-        var choices = new List<DoorChoice>();
-        if (haunt is { Spirits: >= CampaignWorld.HauntedAt, Bloom: 0 })
-        {
-            foreach (int rite in world.RitesAt(_region).Take(DoorCard.MaxChoices - 1))
-            {
-                var def = world.RiteDefs[rite];
-                string? blocked = world.RiteObstacle(hero, rite) switch
-                {
-                    null => null,
-                    "silver" => Loc.T("제물을 마련할 은이 모자란다"),
-                    _ => Loc.T("지금은 위령제를 지낼 수 없다"),
-                };
-                choices.Add(new DoorChoice(Loc.F("{0}, 은 {1}", def.Names.Local(), world.RiteCost(_region, rite)),
-                    blocked, () => run.MournField(rite), Loc.F("꽃 {0}일", def.Bloom)));
-            }
-        }
-
-        choices.Add(new DoorChoice(Loc.T("닫기"), null, () => { }));
-        string body = haunt is { Bloom: > 0 }
-            ? Loc.F("위령제를 지낸 꽃밭이다 (앞으로 {0}일, 쉬는 군사의 사기가 오른다)", haunt.Bloom)
-            : Loc.T("원혼이 맴도는 동안 이곳에서 쉬는 군사의 사기가 떨어진다. 위령제를 지내면 꽃이 피고 사기가 오른다.");
-        return (Loc.T("싸움터 위령비"), body, choices);
     }
 
     private void StageMemorial(TownSpatialView spatial)

@@ -1009,6 +1009,7 @@ public partial class CampaignScene : Node2D
         if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null
             && _run.ReadySeasonalRoadDestination is null
             && _encounterCard is not { Visible: true } && _supplyLineCard is not { IsOpen: true }
+            && _battlefieldRiteCard is not { IsOpen: true }
             && _townView is not { Active: true, InnOpen: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
         {
             _monthPending = false;
@@ -1077,6 +1078,7 @@ public partial class CampaignScene : Node2D
             _reinforcementCard?.Close();
             _campGamesCard?.Close();
             _supplyLineCard?.Close();
+            _battlefieldRiteCard?.Close();
         }
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
         {
@@ -1138,7 +1140,8 @@ public partial class CampaignScene : Node2D
 
         OpenActionMenuForScreenshot();
         // Finish the open prompt before showing another. A pending saga goes first when both are new.
-        bool reviewingDeparture = _trainingDeparture is { IsOpen: true } || _supplyLineCard is { IsOpen: true };
+        bool reviewingDeparture = _trainingDeparture is { IsOpen: true } || _supplyLineCard is { IsOpen: true }
+            || _battlefieldRiteCard is { IsOpen: true };
         if (!reviewingDeparture && _encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
         {
             WatchSaga();
@@ -1179,7 +1182,8 @@ public partial class CampaignScene : Node2D
         || _city is { Visible: true } || _treasury is { Visible: true } || _stratagems is { Visible: true }
         || _explorePanel is { BookOpen: true } || _peoplePanel is { BookOpen: true }
         || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
-        || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true } || _supplyLineCard is { IsOpen: true };
+        || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true }
+        || _supplyLineCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true };
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -1457,7 +1461,8 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        if (_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key))
+        if ((_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key))
+            || (_battlefieldRiteCard is { IsOpen: true } memorial && memorial.HandleKey(key)))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -2469,7 +2474,7 @@ public partial class CampaignScene : Node2D
 
         if (StoryShowing() || _eventWindow is { Visible: true } || _run.AwaitingBattle is not null || _trainingDeparture is { IsOpen: true }
             || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
-            || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true })
+            || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true })
         {
             return;
         }
@@ -3884,10 +3889,8 @@ public partial class CampaignScene : Node2D
                 available: () => InTown(h => World.KindnessObstacle(h, Pick(World.KindnessesAt(World.LocationOf(h)), _kindnessPick)) is null));
             _hudView.AddAction(Loc.T("전리품 나누기"), "silver", Loc.T("풍습마다 장수와 병사의 몫, 사기와 피로에 주는 영향을 살펴봅니다."), ShowSpoils, MenuGroup.War,
                 available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && _run.CanShareArmySpoils(army)));
-            _hudView.AddAction(Loc.T("싸움터 혼"), "lantern", Loc.F("이곳 싸움터의 원혼과 꽃밭, 지낼 수 있는 위령제를 보고 고를 위령제를 바꾼다 (원혼 {0} 이상이면 쉬는 군사의 사기가 꺾인다)", CampaignWorld.HauntedAt), ShowHaunt, MenuGroup.War,
-                available: () => WithHero(h => World.HauntOf(World.LocationOf(h)) is not null));
-            _hudView.AddAction(Loc.T("위령제"), "pagoda", Loc.T("고른 위령제로 원혼을 달랜다 (원혼이 많을수록 은이 더 들고, 달랜 자리에는 꽃이 피어 쉬는 군사의 사기를 북돋운다)"), MournFieldNow, MenuGroup.War,
-                available: () => WithHero(h => World.RiteObstacle(h, Pick(World.RitesAt(World.LocationOf(h)), _ritePick)) is null));
+            _hudView.AddAction(Loc.T("싸움터 위령비"), "pagoda", Loc.T("이곳의 전몰자를 기릴 위령제를 살펴봅니다."), OpenBattlefieldMemorial, MenuGroup.War,
+                available: () => WithHero(h => h.TravelTo < 0 && World.HauntOf(World.LocationOf(h)) is not null));
             _hudView.AddAction(Loc.T("격문"), "scroll", Loc.F("싸움 중인 궁정의 장수가 읽을 수 있는 격문과 사기, 자원병 효과를 보고 읽을 격문을 바꾼다 ({0}일에 한 번)", CampaignWorld.ProclaimEvery), ShowProclamations, MenuGroup.War,
                 available: () => WithHero(h => World.ArmyLedBy(h.Id) is { } army && World.ProclamationsFor(army).Count > 0));
             _hudView.AddAction(Loc.T("격문 읽기"), "bell", Loc.T("고른 격문을 군사 앞에서 읽고 고을에 외치게 한다 (행군 중에도, 사기가 오르고 우리 고을이면 자원병이 모인다)"), ProclaimNow, MenuGroup.War,
@@ -5141,67 +5144,6 @@ public partial class CampaignScene : Node2D
             "peace" => Loc.T("궁정이 싸우고 있지 않아 의병을 부를 까닭이 없다"),
             "grateful" => Loc.F("이 고을의 은혜가 모자란다 ({0} 이상이어야 한다)", CampaignWorld.VolunteerGratitude),
             _ => Loc.T("지금은 의병을 부를 수 없다"),
-        });
-    }
-
-    private int _ritePick = -1;
-
-    /// <summary>The bar's 싸움터 혼 shows the spirits and flowers of the field where the hero stands, marking the picked rite and moving the pick on.</summary>
-    private void ShowHaunt()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        int region = World.LocationOf(hero);
-        Haunt? haunt = World.HauntOf(region);
-        run.Note(haunt switch
-        {
-            null => Loc.T("이 땅에는 맴도는 원혼이 없다"),
-            { Bloom: > 0 } => Loc.F("위령제를 지낸 꽃밭이다 (앞으로 {0}일, 쉬는 군사의 사기가 오른다)", haunt.Bloom),
-            _ => Loc.F("원혼 {0}/{1}, {2}", haunt.Spirits, CampaignWorld.MaxSpirits, World.IsHaunted(region) ? Loc.T("쉬는 군사의 사기가 꺾인다") : Loc.T("아직 잠잠하다")),
-        });
-        IReadOnlyList<int> rites = World.RitesAt(region);
-        if (rites.Count == 0)
-        {
-            return;
-        }
-
-        _ritePick = (_ritePick + 1) % rites.Count;
-        for (int i = 0; i < rites.Count; i++)
-        {
-            RiteDef def = World.RiteDefs[rites[i]];
-            string mark = i == _ritePick ? "▶ " : "  ";
-            run.Note(Loc.F("{0}{1}, 은 {2}, 꽃 {3}일", mark, def.Names.Local(), World.RiteCost(region, rites[i]), def.Bloom));
-        }
-    }
-
-    /// <summary>The bar's 위령제 holds the picked rite on the field where the hero stands, or says why not.</summary>
-    private void MournFieldNow()
-    {
-        CampaignRun run = _run!;
-        if (run.Hero is not { } hero)
-        {
-            return;
-        }
-
-        IReadOnlyList<int> rites = World.RitesAt(World.LocationOf(hero));
-        int rite = rites.Count > 0 ? rites[Math.Clamp(_ritePick, 0, rites.Count - 1)] : -1;
-        string? why = World.RiteObstacle(hero, rite);
-        if (why is null)
-        {
-            run.MournField(rite);
-            return;
-        }
-
-        run.Note(why switch
-        {
-            "place" or "rite" => Loc.T("이곳에서는 지낼 수 있는 위령제가 없다"),
-            "calm" => Loc.F("달랠 원혼이 많지 않다 ({0} 이상 맴돌아야 한다)", CampaignWorld.HauntedAt),
-            "silver" => Loc.T("제물을 마련할 은이 모자란다"),
-            _ => Loc.T("지금은 위령제를 지낼 수 없다"),
         });
     }
 
