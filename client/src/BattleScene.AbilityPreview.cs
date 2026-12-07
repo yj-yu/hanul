@@ -412,13 +412,18 @@ public partial class BattleScene
         string status = ability.Status.Ready ? string.Empty : GeneralSkillText.Readiness(ability.Status, stamina);
 
         string name = ability.Skill is { } skill ? Loc.Of(skill.Names) : Loc.T("집결");
-        string targets = AbilityTargetsText(count, selfRecovery);
+        string targets;
         if (count.ImmediateThreats > 0)
         {
             string threat = ability.Skill?.Kind == GeneralSkillKind.Fog
-                ? Loc.F("사격 위협 {0}개 부대", count.ImmediateThreats)
-                : Loc.F("돌격 위협 {0}개 부대", count.ImmediateThreats);
-            targets = $"! {threat} / {targets}";
+                ? Loc.F("적 {0}개 부대 중 사격 위협 {1}개", count.EnemySquads, count.ImmediateThreats)
+                : Loc.F("적 {0}개 부대 중 돌격 위협 {1}개", count.EnemySquads, count.ImmediateThreats);
+            string otherEffects = AbilityTargetsText(count with { EnemySquads = 0 }, selfRecovery);
+            targets = otherEffects.Length > 0 ? $"! {threat}, {otherEffects}" : $"! {threat}";
+        }
+        else
+        {
+            targets = AbilityTargetsText(count, selfRecovery);
         }
         if (ability.Skill?.Kind == GeneralSkillKind.FieldAid && count.Treated == 0)
         {
