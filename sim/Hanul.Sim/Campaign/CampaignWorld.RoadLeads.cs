@@ -440,17 +440,23 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Estimate a second leg between two known stops without changing the rider's position or plans.</summary>
-    public RoadItinerary? RoadContinuation(Character hero, int from, int destination)
+    public RoadItinerary? RoadContinuation(Character hero, int from, int destination, int? departure = null)
     {
         ArgumentNullException.ThrowIfNull(hero);
-        if (!IsHero(hero.Id) || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } explorer
+        int start = departure ?? Tick;
+        if (start < Tick || !IsHero(hero.Id) || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } explorer
             || (uint)from >= (uint)_regions.Length || (uint)destination >= (uint)_regions.Length
             || from == destination || explorer.Regions[from] == RegionKnowledge.Unknown)
         {
             return null;
         }
 
-        return BuildRoadItinerary(hero, from, destination, explorer, KnownBanditReports(explorer), RoadItineraryKind.Fastest);
+        var (ticks, first, previous) = KnownRoads(hero, from, explorer, allowSeasonalWait: true, departure: start);
+        if (first[destination] < 0)
+            return null;
+
+        return DescribeRoadItinerary(hero, from, destination, ticks, previous, KnownBanditReports(explorer),
+            RoadItineraryKind.Fastest, departure: start, includeSeasonalWait: true);
     }
 
     private Dictionary<int, int> KnownBanditReports(Explorer explorer)
@@ -495,8 +501,10 @@ public sealed partial class CampaignWorld
     }
 
     private RoadItinerary DescribeRoadItinerary(Character hero, int from, int destination, int[] ticks, int[] previous,
-        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind)
+        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind, int? departure = null, bool includeSeasonalWait = false)
     {
+        int start = departure ?? Tick;
+        RoadSeasonalWait? firstWait = null;
         var path = new List<int>();
         int toll = 0;
         int reportedLegs = 0;
@@ -504,8 +512,16 @@ public sealed partial class CampaignWorld
         for (int region = destination; region != from; region = previous[region])
         {
             path.Add(region);
-            int way = WayBetween(previous[region], region);
-            toll += HeroToll(hero, way, region, Tick + ticks[previous[region]]);
+            int origin = previous[region];
+            int leave = start + ticks[origin];
+            if (includeSeasonalWait && EstimateRoadLegTicks(hero, origin, region, leave) is null
+                && NextSeasonalLeg(hero, origin, region, leave) is { } crossing)
+            {
+                firstWait = new RoadSeasonalWait(origin, region, leave, crossing.Departure);
+                leave = crossing.Departure;
+            }
+            int way = WayBetween(origin, region);
+            toll += HeroToll(hero, way, region, leave);
             if (reports.TryGetValue(way, out int day))
             {
                 reportedLegs++;
@@ -518,14 +534,17 @@ public sealed partial class CampaignWorld
         {
             ReportedLegs = reportedLegs,
             LatestReportDay = reportedDay >= 0 ? reportedDay : null,
-            FirstCamp = kind != RoadItineraryKind.Sailing && from == hero.Region ? ForecastRoadCamp(hero, path[0]) : null,
+            FirstCamp = kind != RoadItineraryKind.Sailing && start == Tick && from == hero.Region
+                ? ForecastRoadCamp(hero, path[0]) : null,
+            FirstSeasonalWait = firstWait,
         };
     }
 
     private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer,
         int excludedFirst = -1, bool tollFirst = false, IReadOnlyDictionary<int, int>? reports = null, bool seaOnly = false,
-        int excludedWay = -1, bool allowSeasonalWait = false)
+        int excludedWay = -1, bool allowSeasonalWait = false, int? departure = null)
     {
+        int start = departure ?? Tick;
         int[] ticks = new int[_regions.Length];
         int[] first = new int[_regions.Length];
         int[] previous = new int[_regions.Length];
@@ -566,28 +585,28 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
-                int arrival = Tick + ticks[from];
-                int departure = arrival;
-                if (EstimateRoadLegTicks(hero, from, next, departure) is not int legTicks)
+                int arrival = start + ticks[from];
+                int leave = arrival;
+                if (EstimateRoadLegTicks(hero, from, next, leave) is not int legTicks)
                 {
                     if (!allowSeasonalWait || NextSeasonalLeg(hero, from, next, arrival) is not { } crossing)
                         continue;
 
-                    departure = crossing.Departure;
+                    leave = crossing.Departure;
                     legTicks = crossing.Ticks;
                 }
 
-                int campTicks = !seaOnly && from == here && departure == Tick
+                int campTicks = !seaOnly && from == here && leave == Tick
                     ? ForecastRoadCampOnLeg(hero, from, next, legTicks)?.RestTicks ?? 0 : 0;
-                long nextArrival = (long)departure + legTicks + campTicks;
+                long nextArrival = (long)leave + legTicks + campTicks;
                 if (nextArrival > int.MaxValue)
                     continue;
-                int cost = (int)nextArrival - Tick;
+                int cost = (int)nextArrival - start;
                 int rank = primary?[from] ?? 0;
                 if (primary is not null)
                 {
                     int way = WayBetween(from, next);
-                    rank += tollFirst ? HeroToll(hero, way, next, Tick + ticks[from]) : reports!.ContainsKey(way) ? 1 : 0;
+                    rank += tollFirst ? HeroToll(hero, way, next, leave) : reports!.ContainsKey(way) ? 1 : 0;
                 }
 
                 int previousRank = primary?[next] ?? 0;
