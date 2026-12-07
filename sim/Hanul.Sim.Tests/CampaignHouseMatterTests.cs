@@ -25,6 +25,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     public void ADescendantCanRaiseTheOldStoryInPersonAndReceiveTheActualAnswer(ulong seed, bool favor, bool consent)
     {
         var (setup, world, hero, other) = LocalStory(seed, favor);
+        Assert.Null(world.HouseMeetingProspect(hero, other));
         SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
         int heroId = hero.Id, otherId = other.Id;
         ActionEntry entry = ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot))
@@ -36,11 +37,17 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         }]);
 
         Assert.True(Offered());
-        other.TravelTo = world.LinksOf(other.Region).First();
+        var prospect = world.HouseMeetingProspect(hero, other);
+        Assert.Equal(favor ? "house_favor" : "house_feud", prospect?.Kind);
+        int home = other.Region;
+        other.Region = world.LinksOf(home).First();
+        other.TravelTo = home;
         other.ArriveTick = world.Tick + 200;
+        Assert.Equal(prospect, world.HouseMeetingProspect(hero, other));
         Assert.False(Offered());
         Ask();
         Assert.DoesNotContain(world.PendingCourtEvents, pending => pending.Subject == heroId);
+        other.Region = home;
         other.TravelTo = other.ArriveTick = -1;
 
         Assert.True(Offered());
@@ -64,6 +71,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Contains(world.Events, e => e.CharacterA == heroId && e.CharacterB == otherId
             && e.HouseEcho is { } result && result.Kind == expected && result.CourtEvent == meeting.Id && result.ReachedAChild);
         Assert.Equal(favor || !consent, world.HouseConnectionOf(hero, other).HasValue);
+        Assert.Null(world.HouseMeetingProspect(hero, other));
         Assert.False(Offered());
     }
 
@@ -88,6 +96,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
         Assert.Equal(omission, world.InheritedMemorialFor(hero, other));
         Assert.Equal("house_memorial", world.HouseMeetingWith(hero, other)?.Kind);
+        Assert.Equal("house_memorial", world.HouseMeetingProspect(hero, other)?.Kind);
 
         world.Advance([new DiscussHouseTieCommand
         {

@@ -124,14 +124,7 @@ public partial class PeoplePanel
             if (visit.Trail is { } trail)
             {
                 string town = run.RegionName(visit.Region);
-                string day = run.DayOf(trail.Day * CampaignWorld.TicksPerDay);
-                string clue = trail.Source switch
-                {
-                    CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0}에 {1}에서 마지막으로 만났다.", day, town),
-                    CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}에 {1}로 간다고 했다.", day, town),
-                    _ => Loc.F("{0}에 {1}에 들렀다는 소식.", day, town),
-                };
-                entry.AddChild(FamilyLabel(clue, TextStyle.Small, UiPalette.CreamLo));
+                entry.AddChild(FamilyLabel(FamilyTrailText(run, trail), TextStyle.Small, UiPalette.CreamLo));
                 entry.AddChild(FamilyLabel(Loc.F("예상 이동 {0}, 그곳에 아직 있는지는 알 수 없다.",
                     TimeText.Duration(visit.TravelTicks)), TextStyle.Small, UiPalette.CreamLo));
                 label = Loc.F("{0}까지 가는 길 보기", town);
@@ -163,6 +156,18 @@ public partial class PeoplePanel
             };
             entry.AddChild(button);
         }
+    }
+
+    private static string FamilyTrailText(CampaignRun run, CampaignRun.PersonTrailClue trail)
+    {
+        string day = run.DayOf(trail.Day * CampaignWorld.TicksPerDay);
+        string town = run.RegionName(trail.Region);
+        return trail.Source switch
+        {
+            CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0}에 {1}에서 마지막으로 만났다.", day, town),
+            CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}에 {1}로 간다고 했다.", day, town),
+            _ => Loc.F("{0}에 {1}에 들렀다는 소식.", day, town),
+        };
     }
 
     private void BuildRememberedChildren(CampaignRun run, Character parent, IReadOnlyList<Character> family)
