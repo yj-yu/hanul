@@ -63,10 +63,30 @@ public sealed partial class BattleAi
 
     public int Side => _side;
 
+    public Hanul.Sim.Campaign.People.AdvisorProfile? Advisor { get; set; }
+
+    private Dictionary<int, BattleAdvice>? _advice;
+
+    public bool TryGetAdvice(int sequence, out BattleAdvice advice)
+    {
+        advice = default;
+        return _advice?.TryGetValue(sequence, out advice) == true;
+    }
+
+    private void Explain(SquadOrderCommand order, Squad squad, BattleAdviceKind kind, int threshold)
+    {
+        if (Advisor.HasValue)
+        {
+            _advice ??= new Dictionary<int, BattleAdvice>();
+            _advice[order.Sequence] = new BattleAdvice(kind, squad.Id, order.Tick, squad.Morale.FloorToInt(), threshold);
+        }
+    }
+
     /// <summary>Produces this side's commands for the world's current tick.</summary>
     public List<SimCommand> Think(BattleWorld world, bool leadEngines = true, IReadOnlySet<int>? manualEngines = null)
     {
         ArgumentNullException.ThrowIfNull(world);
+        _advice?.Clear();
         var commands = new List<SimCommand>();
         if (world.IsOver)
         {
@@ -172,14 +192,17 @@ public sealed partial class BattleAi
 
                 if (squad.Order != SquadOrderKind.Attack || (squad.TargetSquadId >= 0 && !HasLiveTarget(world, squad)))
                 {
-                    commands.Add(new SquadOrderCommand
+                    var charge = new SquadOrderCommand
                     {
                         Tick = tick,
                         PlayerId = _playerId,
                         Sequence = _sequence++,
                         SquadId = squad.Id,
                         Order = SquadOrderKind.Attack,
-                    });
+                    };
+                    if (Advisor is { } advisor && !world.IsSiege && squad.Morale.FloorToInt() > advisor.RetreatMorale)
+                        Explain(charge, squad, BattleAdviceKind.Advance, advisor.RetreatMorale);
+                    commands.Add(charge);
                 }
             }
         }

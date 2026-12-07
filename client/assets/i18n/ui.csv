@@ -6015,7 +6015,6 @@ H 도장 수련 보기,H view the training hall
 {0}에서 {1} 지난 소문 이야기를 나눴다,"In {0}, I talked with {1} about the old rumour"
 두 구역에 예비대 투입,Send reserves to both sectors
 대기 중인 두 부대에 각각 배치 명령을 내린다.,Send two idle formations to separate defensive posts.
-두 구역에 동시에 보낼 예비대가 없다.,No reserve pair can cover both sectors.
 "{0}에 {1}번 부대, 약 {2}초","{0}, formation {1} in about {2}s"
 예비대 배치 예상이 바뀌었다. 다시 확인하세요.,Reserve assignments changed. Review the new estimate.
 "{0}, {1}에 예비대를 보냈다.",Reserves dispatched to {0} and {1}.
@@ -6262,3 +6261,24 @@ H 도장 수련 보기,H view the training hall
 {0}만 지원,Reinforce {0} only
 {0} 지원을 우선해 예비대를 보낸다.,Give {0} priority for reinforcements.
 지금은 한 구역만 지원할 수 있다.,Only one sector can be reinforced now.
+{0}  정무 {1} / 충성 {2},{0}  Governance {1} / Loyalty {2}
+"{0} 보고. {1}번 부대의 사기 {2}, 기준 {3}. 아군 엄호를 받아 후퇴시켰다.","{0} reports. Squad {1} morale {2}, threshold {3}. Ordered a covered withdrawal."
+{0} 보고. {1}번 부대의 사기 {2}가 복귀 기준 {3}에 닿아 다시 진격시켰다.,{0} reports. Squad {1} morale {2} met the rally threshold of {3}. Ordered it back into action.
+{0} 보고. {1}번 부대의 사기 {2}가 후퇴 기준 {3}보다 높아 진격시켰다.,{0} reports. Squad {1} morale {2} was above the withdrawal threshold of {3}. Ordered it forward.
+"{0}, {1}. 감세 기준 민심 {2}.","{0}, {1}. Tax relief threshold {2} public order."
+{0}의 민심이 {1}까지 떨어져 우선 구호했다.,Sent relief to {0} first after public order fell to {1}.
+내정 담당 {0},Steward {0}
+내정 담당자와 보고,Steward and reports
+다른 내정 후보 ({0}/{1}),More steward candidates ({0}/{1})
+민심 {0}과 국고 수지를 보고 보통 세율을 택했다.,Chose normal taxes after reviewing public order {0} and the budget.
+민심 {0}이 감세선 {1} 이상이라 국고를 위해 증세했다.,Raised taxes to support the treasury. Public order {0} was at or above the relief threshold of {1}.
+민심 {0}이 기준 {1}보다 낮아 감세했다.,Cut taxes as public order {0} fell below {1}.
+부관 보고,Lieutenant's report
+위임한 부대에 명령을 내리면 보고한다.,Reports after ordering a delegated squad.
+은 {0}을 비축할 수 있어 {1}의 공사를 지시했다.,Ordered work in {1} with enough funds to reserve {0} silver.
+인물을 고르면 내정을 맡긴다.,Choose a person to oversee domestic affairs.
+임명한 담당자가 일을 할 수 없어 내정 위임을 멈췄다.,The appointed steward is unavailable. Domestic delegation is suspended.
+전장 부관 선택,Choose field lieutenant
+조정의 기본 판단에 맡기기,Use the court's default judgment
+"통솔 {0}, 충성 {1}. {2}, {3}. 후퇴 기준 사기 {4}.","Command {0}, loyalty {1}. {2}, {3}. Withdraw at morale {4}."
+현재 내정을 맡길 수 없다.,Currently unavailable for stewardship.

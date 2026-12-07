@@ -48,6 +48,10 @@ public sealed partial class CampaignAi
     /// <summary>Additional responsibilities the player has handed to this court's advisor.</summary>
     public CampaignDelegation Delegation { get; set; }
 
+    public AdvisorProfile? Steward { get; set; }
+
+    public StewardAdvice? LatestStewardAdvice { get; private set; }
+
     private bool HasAuthority(CampaignDelegation permission) => !DelegatedOnly || (Delegation & permission) != 0;
 
     public int Faction { get; }
@@ -60,6 +64,7 @@ public sealed partial class CampaignAi
         ArgumentNullException.ThrowIfNull(world);
         // the threat table holds for one look at the world; a caller may change it between two looks
         _threatWorld = null;
+        LatestStewardAdvice = null;
         var commands = new List<SimCommand>();
         if (HasAuthority(CampaignDelegation.Government))
         {
