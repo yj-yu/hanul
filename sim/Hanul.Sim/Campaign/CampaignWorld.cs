@@ -522,6 +522,34 @@ public sealed partial class CampaignWorld : SimWorld
         return new ArmyMarchForecast(arrival, rations, shortfall, fatigue);
     }
 
+    /// <summary>Forecasts the chase to the quarry's first rally point, without assuming its orders beyond that point.</summary>
+    public ArmyPursuitForecast? ForecastPursuit(Army pursuer, Army quarry)
+    {
+        if (pursuer is not { IsAlive: true, Militia: false, State: ArmyState.Idle or ArmyState.Marching }
+            || quarry is not { IsAlive: true, State: ArmyState.Idle or ArmyState.Marching }
+            || IsDazed(pursuer) || !Hostile(pursuer, quarry))
+        {
+            return null;
+        }
+
+        int from = pursuer.Node >= 0 ? pursuer.Node : pursuer.EdgeTo;
+        int rally = quarry.Node >= 0 ? quarry.Node : quarry.EdgeTo;
+        List<int>? marchPath = from == rally ? [] : FindPath(pursuer, from, rally);
+        bool keepRoute = from != rally && pursuer.Path.Count > 0 && pursuer.Path[^1] == rally;
+        IReadOnlyList<int>? chasePath = keepRoute ? pursuer.Path : marchPath;
+        if (chasePath is null || ForecastMarch(pursuer, chasePath, newOrder: !keepRoute) is not { } chase
+            || ForecastMarch(quarry, Array.Empty<int>()) is not { } retreat)
+        {
+            return null;
+        }
+
+        long protectedUntil = (long)Tick + Math.Max(pursuer.GraceTicks, quarry.GraceTicks);
+        int clash = (int)Math.Min(int.MaxValue, Math.Max(protectedUntil, Math.Max(chase.ArrivalTick, retreat.ArrivalTick)));
+        ArmyMarchForecast? advance = from == rally || marchPath is null ? null
+            : keepRoute ? ForecastMarch(pursuer, marchPath, newOrder: true) : chase;
+        return new ArmyPursuitForecast(chase, rally, clash, advance);
+    }
+
     /// <summary>Forecasts a rest through up to the next six hourly recovery steps at the army's current camp.</summary>
     public ArmyCampRest? ForecastArmyRest(Army army, int hours)
     {
