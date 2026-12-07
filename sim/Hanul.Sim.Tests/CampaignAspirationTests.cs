@@ -70,7 +70,8 @@ public sealed class CampaignAspirationTests
         var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
         tick.SetValue(world, opening - 1);
 
-        Assert.Empty(world.RoadItineraries(hero, to));
+        RoadItinerary waiting = Assert.Single(world.RoadItineraries(hero, to));
+        Assert.Equal(new RoadSeasonalWait(from, to, opening - 1, opening), waiting.FirstSeasonalWait);
         ulong before = Hash(world);
         var recommended = Assert.IsType<AspirationTravelLead>(world.NextAspirationTravelLead(hero));
         Assert.Equal(to, recommended.Region);
@@ -82,7 +83,8 @@ public sealed class CampaignAspirationTests
         Assert.Null(world.NextAspirationTravelLead(hero));
         explorer.Regions[to] = RegionKnowledge.Known;
         tick.SetValue(world, opening);
-        Assert.Single(world.RoadItineraries(hero, to));
+        RoadItinerary open = Assert.Single(world.RoadItineraries(hero, to));
+        Assert.Null(open.FirstSeasonalWait);
         Assert.Equal(recommended, world.NextAspirationTravelLead(hero));
     }
 
