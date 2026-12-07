@@ -72,6 +72,7 @@ public sealed partial class CampaignRun
         if (World.ArmyById(armyId) is not { } army || SupplyMarchOf(army) is not { } plan || !CanResumeSupplyMarch(army, plan))
             return false;
 
+        TakeBackMarch(armyId);
         _simulation.Submit(new ArmyMoveCommand
         {
             Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId,

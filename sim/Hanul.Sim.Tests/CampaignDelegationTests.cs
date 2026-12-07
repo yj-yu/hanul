@@ -1,6 +1,7 @@
 using Hanul.Shared.Orders;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.Ai;
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
@@ -78,7 +79,7 @@ public sealed class CampaignDelegationTests
         aide.Delegation = CampaignDelegation.Court;
         var orders = aide.Think(world).ToArray();
         Assert.Contains(orders, order => order is AppointCommand
-            { Post: Hanul.Sim.Campaign.People.CharacterPost.General, Target: var target } && target == army.Id);
+            { Post: CharacterPost.General, Target: var target } && target == army.Id);
         Assert.All(orders, order => Assert.Equal(faction, order.PlayerId));
         Assert.DoesNotContain(orders, order => order is ArmyMoveCommand);
     }
