@@ -181,18 +181,25 @@ public sealed class CommanderTechniqueTests
         horse.Order = SquadOrderKind.MoveTo;
         horse.TargetPosition = horse.Anchor + FixVec2.FromInts(10, 0);
         archer.Anchor = FixVec2.FromInts(129, 100);
+        Assert.True(world.PreviewFormationSkill(general, fog, archer).Primary);
+        Assert.False(world.IsImmediateCounterTarget(general, fog, archer));
+        Assert.False(world.IsImmediateCounterTarget(general, counter, horse));
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
 
         archer.Anchor = FixVec2.FromInts(105, 100);
         archer.Hidden = true;
+        Assert.False(world.IsImmediateCounterTarget(general, fog, archer));
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
         archer.Hidden = false;
+        Assert.True(world.IsImmediateCounterTarget(general, fog, archer));
         Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
 
         archer.BlindTicks = SimClock.BattleTicksPerSecond * 2;
+        Assert.False(world.IsImmediateCounterTarget(general, fog, archer));
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
         archer.BlindTicks = 0;
         horse.TargetPosition = general.Position;
+        Assert.True(world.IsImmediateCounterTarget(general, counter, horse));
         Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
 
         sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
