@@ -55,6 +55,8 @@ public partial class FieldView : Control
     private readonly List<Rect2> _solid = new();
     private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
     private readonly List<Vector2> _trail = new();
+    private readonly (int Person, (bool Left, bool Rear)? Facing)[] _flatFollowerFacings = new
+        (int, (bool, bool)?)[MaxVisualFollowers + 1];
     private readonly List<Character> _visualFollowers = new(MaxVisualFollowers);
     private CampaignWorld? _visualFollowerWorld;
     private (int Tick, int HeroId) _visualFollowerKey;
@@ -353,9 +355,8 @@ public partial class FieldView : Control
         {
             return;
         }
-        _trail.Clear();
+        ResetFieldTrail();
         _fieldHeading = Vector2.Down;
-        Array.Clear(_fieldSpriteFacings);
         _boatWakeStrength = 0f;
         _faceLeft = false;
         _faceRear = false;
@@ -663,7 +664,7 @@ public partial class FieldView : Control
             LayOut(at);
             Exit? back = _exits.Find(e => e.Region == from);
             _hero = RegionalArrival(back);
-            _trail.Clear();
+            ResetFieldTrail();
             _walkTo = null;
             _card!.Visible = false;
             GameAudio.PlayOneOf("footstep0", 4, -8f, 120, 0.1f, first: 0);
@@ -1505,6 +1506,35 @@ public partial class FieldView : Control
         // Use the same directional dead band as town and spatial sprites.
         // Small corrections near an axis should not flip the atlas or mirror the pose.
         (_faceLeft, _faceRear) = ProjectedSpriteFacing.Resolve(direction.X, direction.Y, _faceLeft, _faceRear);
+    }
+
+    private void ResetFieldTrail()
+    {
+        _trail.Clear();
+        Array.Clear(_flatFollowerFacings);
+        Array.Clear(_fieldSpriteFacings);
+    }
+
+    // Trail samples run newest to oldest. Even the oldest sample has a newer neighbour.
+    private Vector2 FollowerHeading(int index)
+    {
+        if (index > 0)
+        {
+            return _trail[index - 1] - _trail[index];
+        }
+
+        Vector2 latest = _hero - _trail[0];
+        return latest.LengthSquared() > 0.000001f ? latest : _fieldHeading;
+    }
+
+    private (bool Left, bool Rear) FlatFollowerFacing(int person, int slot, int index)
+    {
+        Vector2 direction = FollowerHeading(index).Normalized();
+        var remembered = _flatFollowerFacings[slot];
+        (bool left, bool rear) = (remembered.Person == person ? remembered.Facing : null) ?? (_faceLeft, _faceRear);
+        var facing = ProjectedSpriteFacing.Resolve(direction.X, direction.Y, left, rear);
+        _flatFollowerFacings[slot] = (person, facing);
+        return facing;
     }
 
     private void Arrived()
@@ -2356,9 +2386,9 @@ public partial class FieldView : Control
 
                     Vector2 at = _trail[index];
                     Character c = person;
-                    bool left = index + 1 < _trail.Count ? _trail[index - 1 < 0 ? 0 : index - 1].X < at.X : _faceLeft;
+                    (bool left, bool rear) = FlatFollowerFacing(c.Id, follower, index);
                     float stride = _walked + follower * 3;
-                    order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c)));
+                    order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c, rear: rear)));
                 }
             }
 
@@ -2822,7 +2852,7 @@ public partial class FieldView : Control
         DrawTextureRectRegion(sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
     }
 
-    private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null)
+    private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null, bool? rear = null)
     {
         WorldContactShadow.Draw(this, feet, PersonScale);
         if (ring)
@@ -2836,7 +2866,7 @@ public partial class FieldView : Control
             return;
         }
 
-        var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving);
+        var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving, rear);
         if (sheet is null || _sprites is null)
         {
             DrawRect(new Rect2(feet + new Vector2(-4f, -16f) * PersonScale, new Vector2(8f, 16f) * PersonScale), UiPalette.Cream);
