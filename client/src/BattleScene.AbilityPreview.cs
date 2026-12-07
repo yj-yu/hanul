@@ -401,7 +401,7 @@ public partial class BattleScene
 
         for (int slot = 0; slot < caster.Stats.Skills.Count; slot++)
         {
-            if (caster.AbilityImpactAt(slot) == impact && AbilityPracticeQuote(caster, slot) is { } quote)
+            if (caster.AbilityImpactAt(slot + 1) == impact && AbilityPracticeQuote(caster, slot) is { } quote)
             {
                 int earned = Math.Min(quote.Points, CampaignBattles.TechniquePracticePoints(caster.TechniqueTallyAt(slot)));
                 return GeneralSkillText.FieldPracticeProgress(quote.Training, earned, quote.Points);
@@ -448,9 +448,10 @@ public partial class BattleScene
         int stamina = ability.Caster.Stamina.FloorToInt();
         int shortfall = GeneralSkillText.StaminaShortfall(ability.Status, stamina);
         bool selfRecovery = ability.Skill?.Flourish == SkillFlourish.SecondWind;
-        var practice = AbilityPracticeQuote(ability.Caster, ability.Slot);
+        int skillSlot = ability.Slot - 1;
+        var practice = AbilityPracticeQuote(ability.Caster, skillSlot);
         int earned = practice is { } active ? Math.Min(active.Points,
-            CampaignBattles.TechniquePracticePoints(ability.Caster.TechniqueTallyAt(ability.Slot))) : -1;
+            CampaignBattles.TechniquePracticePoints(ability.Caster.TechniqueTallyAt(skillSlot))) : -1;
         var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, earned, Loc.Language);
         if (_shownAbilityPreview == display)
             return;
