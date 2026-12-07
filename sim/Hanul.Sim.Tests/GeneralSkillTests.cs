@@ -347,6 +347,32 @@ public class GeneralSkillTests
         }
     }
 
+    [Theory]
+    [InlineData(0, false, 45, 15)]
+    [InlineData(1, false, 45, 15)]
+    [InlineData(1, true, 45, 30)]
+    [InlineData(1, true, 100, 70)]
+    public void StaminaForecastMatchesTheActualCast(int slot, bool secondWind, int stamina, int expected)
+    {
+        Simulation<BattleWorld> sim = Arena("core:culture/cheonwon", "core:unit/cheonwon_infantry",
+            "core:unit/hanmoe_infantry", enemyX: 60, flourish: secondWind ? SkillFlourish.SecondWind : SkillFlourish.None);
+        General caster = sim.World.Generals[0];
+        caster.Stamina = Fix64.FromInt(29);
+        Assert.Null(BattleWorld.PreviewAbilityStamina(caster, slot));
+        caster.Stamina = Fix64.FromInt(stamina);
+        Assert.Null(BattleWorld.PreviewAbilityStamina(caster, General.MaxSkills + 1));
+        Assert.Equal(Fix64.FromInt(expected), BattleWorld.PreviewAbilityStamina(caster, slot));
+        Assert.Equal(Fix64.FromInt(stamina), caster.Stamina);
+
+        Cast(sim, slot == 0 ? GeneralButtons.Rally : GeneralButtons.Skill1);
+        sim.Step();
+
+        Assert.NotNull(caster.AbilityImpactAt(slot));
+        Assert.Equal(expected, caster.Stamina.FloorToInt());
+        Assert.Equal(expected >= General.RallyStaminaCost && slot != 0, caster.RallyStatus.Ready);
+        Assert.Null(BattleWorld.PreviewAbilityStamina(caster, slot));
+    }
+
     private static Simulation<BattleWorld> AiSkirmish() =>
         new(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"))));
 

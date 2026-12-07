@@ -2782,6 +2782,22 @@ public sealed partial class BattleWorld : SimWorld
     }
 
     /// <summary>Resolves a culture's skill using its authored range, strength, and duration.</summary>
+    /// <summary>Stamina immediately after the selected ability alone, before regeneration or other actions.
+    /// Slot zero is rally and subsequent slots refer to the equipped techniques.</summary>
+    public static Fix64? PreviewAbilityStamina(General caster, int slot)
+    {
+        GeneralAbilityStatus status = slot == 0 ? caster.RallyStatus : caster.SkillStatus(slot - 1);
+        if (!status.Ready)
+            return null;
+
+        Fix64 stamina = slot > 0 && caster.Stats.Skills[slot - 1].Flourish == SkillFlourish.SecondWind
+            ? StaminaWithSecondWind(caster) : caster.Stamina;
+        return stamina - Fix64.FromInt(status.StaminaCost);
+    }
+
+    private static Fix64 StaminaWithSecondWind(General caster) =>
+        Fix64.Min(Fix64.FromInt(caster.Stats.MaxStamina), caster.Stamina + FlourishSecondWind);
+
     private void CastSkill(General g, int slot, GeneralSkill skill)
     {
         g.SkillCasts++;
@@ -2925,7 +2941,7 @@ public sealed partial class BattleWorld : SimWorld
 
             case SkillFlourish.SecondWind:
                 Fix64 stamina = g.Stamina;
-                g.Stamina = Fix64.Min(Fix64.FromInt(g.Stats.MaxStamina), g.Stamina + FlourishSecondWind);
+                g.Stamina = StaminaWithSecondWind(g);
                 impact.RecoveredStamina = g.Stamina > stamina;
                 break;
 
