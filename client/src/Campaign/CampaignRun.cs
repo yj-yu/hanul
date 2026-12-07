@@ -1151,13 +1151,23 @@ public sealed partial class CampaignRun
         }
     }
 
-    /// <summary>The hero holds memorial rite <paramref name="rite"/> on the battlefield where they stand.</summary>
-    public void MournField(int rite)
+    internal bool MournField(int region, int rite, bool ownArmyOnly)
     {
-        if (HeroMode)
+        if (Hero is not { } hero || World.LocationOf(hero) != region || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || World.RiteObstacle(hero, rite) is not null || ownArmyOnly && !World.CanHonorOwnArmy(hero))
         {
-            _simulation.Submit(new MournFieldCommand { Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++, Rite = rite });
+            return false;
         }
+
+        _simulation.Submit(new MournFieldCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, ExpectedRegion = region,
+            Rite = rite, OwnArmyOnly = ownArmyOnly,
+        });
+        if (Time.PlayerPaused)
+            StepOnce();
+
+        return true;
     }
 
     public void HonorMemorial(int site, bool prayer = false, bool tend = false)

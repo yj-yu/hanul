@@ -591,6 +591,15 @@ public partial class ActionMenu : Control
                 }
             }
 
+            if (_run is { } memorialRun && memorialRun.World.RememberedMemorial(other.Id, actor.Id, days: 30) is { } memorial
+                && !memorialRun.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay > memorial.Day))
+            {
+                string fallen = memorialRun.PersonName(memorial.Value);
+                return memorial.Kind == MemoryKind.HonoredMyFallen
+                    ? Loc.F("“{0}의 이름을 불러 주셨지요. 그 일은 잊지 않겠습니다.”", fallen)
+                    : Loc.F("“{0}도 그 싸움터에서 죽었소. 우리 쪽 이름은 하나도 부르지 않더군요.”", fallen);
+            }
+
             if (_run is { } meetingRun && meetingRun.World.RememberedSpoils(other.Id, actor.Id) is { } spoils
                 && meetingRun.World.Day - spoils.Day <= SpoilsConversationDays
                 && !meetingRun.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay > spoils.Day))

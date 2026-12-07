@@ -358,6 +358,8 @@ public sealed record ComposePoemCommand : SimCommand
 public sealed record MournFieldCommand : SimCommand
 {
     public int Rite { get; init; }
+    public int ExpectedRegion { get; init; } = -1;
+    public bool OwnArmyOnly { get; init; }
 }
 
 /// <summary>The played hero pays their respects at an inherited memorial.</summary>
