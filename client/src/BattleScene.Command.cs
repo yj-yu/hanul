@@ -63,11 +63,14 @@ public partial class BattleScene
     private VBoxContainer? _battleControlRows;
     private PanelContainer? _commandPlate;
     private Button? _battleModeButton;
+    private Button? _armyDelegationButton;
     private Button? _battlePauseButton;
     private Button? _battleSpeedButton;
     private Button? _planFold;
     private Button? _jointAttack;
+    private Button? _earlyJointAttack;
     private Button? _coveredWithdrawal;
+    private Button? _recallSelectedGuards;
     private Button? _deepWithdrawal;
     private Button? _confirmWithdrawal;
     private Button? _backFromWithdrawal;
@@ -138,6 +141,9 @@ public partial class BattleScene
         column.AddChild(_battlePauseButton);
         column.AddChild(_battleSpeedButton);
         column.AddChild(CommandButton("battle.aide", Loc.T("고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다")));
+        _armyDelegationButton = CommandButton("battle.aide.all", Loc.T("증원과 공성 장비도 부관에게 맡긴다. 직접 명령한 부대나 장비는 즉시 되찾는다."));
+        column.AddChild(_armyDelegationButton);
+        column.AddChild(BuildFieldAdvisorPicker());
         column.AddChild(BuildBattleCameraControls());
         _overviewButton = CommandButton("battle.overview", Loc.T("전장 전체와 카메라 위치를 본다"));
         column.AddChild(_overviewButton);
@@ -188,6 +194,22 @@ public partial class BattleScene
             SetPlansOpen(false);
         };
         _generalPlans.AddChild(_jointAttack);
+        _earlyJointAttack = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
+        _earlyJointAttack.Name = "ReleaseReadyAttackers";
+        _earlyJointAttack.Alignment = HorizontalAlignment.Left;
+        _earlyJointAttack.TooltipText = Loc.T("이동 중인 부대는 원래 경로를 따라가고, 준비를 마치면 남은 부대끼리 공격한다.");
+        _earlyJointAttack.Pressed += () =>
+        {
+            if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver)
+                return;
+
+            int count = _queue.SignalReadyAttacks(World);
+            if (count > 0)
+                _lastOrder = Loc.F("준비된 {0}개 부대에 공격 신호를 보냈다.", count);
+            SetPlansOpen(false);
+        };
+        _earlyJointAttack.Hide();
+        _generalPlans.AddChild(_earlyJointAttack);
         _coveredWithdrawal = Widgets.Button(Loc.T("가까운 선으로 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _coveredWithdrawal.Name = "NearCoveredWithdrawal";
         _coveredWithdrawal.Alignment = HorizontalAlignment.Left;
@@ -205,6 +227,13 @@ public partial class BattleScene
             }
         };
         plans.AddChild(_coveredWithdrawal);
+        _recallSelectedGuards = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
+        _recallSelectedGuards.Name = "RecallSelectedGuards";
+        _recallSelectedGuards.Alignment = HorizontalAlignment.Left;
+        _recallSelectedGuards.TooltipText = Loc.T("선택한 엄호대가 후퇴하고 나머지는 선발대가 도착할 때까지 자리를 지킨다.");
+        _recallSelectedGuards.Pressed += RecallSelectedGuards;
+        _recallSelectedGuards.Hide();
+        plans.AddChild(_recallSelectedGuards);
         _deepWithdrawal = Widgets.Button(Loc.T("후방까지 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _deepWithdrawal.Name = "DeepCoveredWithdrawal";
         _deepWithdrawal.Alignment = HorizontalAlignment.Left;
@@ -340,7 +369,7 @@ public partial class BattleScene
             pause.Disabled = speed.Disabled = !session.CanPause;
         }
 
-        if (_jointAttack is { } joint && joint.IsVisibleInTree())
+        if (_jointAttack is { } joint && _earlyJointAttack is { } early && joint.IsVisibleInTree())
         {
             var progress = _queue.AssemblyProgress(World);
             string status = progress.Total > 0
@@ -350,12 +379,29 @@ public partial class BattleScene
             {
                 joint.Text = status;
             }
+            int ready = _session is { AcceptsInput: true } && !World.IsOver ? _queue.EarlyAttackCount(World) : 0;
+            early.Visible = ready > 0;
+            if (ready > 0)
+            {
+                string release = Loc.F("준비된 {0}개 부대부터 공격", ready);
+                if (early.Text != release)
+                    early.Text = release;
+            }
         }
-        if (_coveredWithdrawal is { } cover && _deepWithdrawal is { } deep)
+        if (_coveredWithdrawal is { } cover && _deepWithdrawal is { } deep && _recallSelectedGuards is { } recall)
         {
             (int moving, int guards) = _queue.WithdrawalProgress;
             cover.Visible = !World.IsSiege;
             deep.Visible = cover.Visible && guards == 0;
+            int selected = cover.IsVisibleInTree() && guards > 1 && _session is { AcceptsInput: true } && !World.IsOver
+                ? OwnSelected().Count(squad => _queue.IsWithdrawalGuard(squad.Id)) : 0;
+            recall.Visible = selected > 0 && selected < guards;
+            if (recall.Visible)
+            {
+                string label = Loc.F("선택한 엄호 부대 {0}개 복귀", selected);
+                if (recall.Text != label)
+                    recall.Text = label;
+            }
             if (cover.IsVisibleInTree())
             {
                 int wavering = _queue.WaveringWithdrawalGuards(World);
@@ -374,6 +420,12 @@ public partial class BattleScene
         _overviewButton!.Visible = _commandMode;
         _overviewButton.Modulate = _overview is { Visible: true } ? UiPalette.GoldHi : Colors.White;
         UpdateOfficerRoster();
+        UpdateFieldAdvisor();
+        if (_armyDelegationButton is { } delegation)
+        {
+            delegation.Visible = _aide is not null;
+            delegation.Modulate = _aide?.LeadsArmy == true ? UiPalette.GoldHi : Colors.White;
+        }
         if (_battleModeButton is { } mode)
         {
             mode.Visible = !_commanderWasDown;
@@ -564,15 +616,44 @@ public partial class BattleScene
         bool given = _aide.Toggle(ids);
         foreach (int id in ids)
         {
-            _queue.Clear(id);
-            _siegeManeuvers.Remove(id);
-            ForgetInterruptedAssault(id);
-            ForgetReliefOrder(id);
+            ClearAideOrder(id);
         }
 
         _lastOrder = given ? Loc.F("부관이 {0}개 부대를 맡는다", ids.Count) : Loc.F("{0}개 부대를 되찾았다", ids.Count);
         Squad first = World.Squads[ids[0]];
         _fx.Call(ToPixels(first.Anchor) + new Vector2(0, -28), given ? Loc.T("부관 지휘") : Loc.T("직접 지휘"), AideColor);
+    }
+
+    private void ToggleArmyDelegation()
+    {
+        if (_aide is not { } aide || _session is not { AcceptsInput: true } || World.IsOver)
+        {
+            return;
+        }
+
+        bool given = !aide.LeadsArmy;
+        aide.SetArmyControl(given);
+        if (given)
+        {
+            SetCommandMode(true);
+            foreach (Squad squad in World.Squads)
+            {
+                if (squad.Side == LocalSide && squad.IsFighting)
+                {
+                    ClearAideOrder(squad.Id);
+                }
+            }
+        }
+
+        _lastOrder = given ? Loc.T("전군을 부관에게 맡겼다") : Loc.T("전군의 지휘를 되찾았다");
+    }
+
+    private void ClearAideOrder(int squadId)
+    {
+        _queue.Clear(squadId);
+        _siegeManeuvers.Remove(squadId);
+        ForgetInterruptedAssault(squadId);
+        ForgetReliefOrder(squadId);
     }
 
     /// <summary>The player gives these squads an order by hand: the lieutenant lets go and their queue is dropped.</summary>
@@ -581,10 +662,7 @@ public partial class BattleScene
         foreach (int id in squadIds)
         {
             _aide?.TakeBack(id);
-            _queue.Clear(id);
-            _siegeManeuvers.Remove(id);
-            ForgetInterruptedAssault(id);
-            ForgetReliefOrder(id);
+            ClearAideOrder(id);
         }
     }
 
@@ -615,7 +693,7 @@ public partial class BattleScene
         }
 
         _aide.LeadsGeneral = _commandMode && LivingPlayerCommander() is not null;
-        if (_aide.Squads.Count == 0 && !_aide.LeadsGeneral)
+        if (!_aide.HasSquadOrders && !_aide.LeadsGeneral)
         {
             return null;
         }
@@ -1096,6 +1174,19 @@ public partial class BattleScene
         forecast.Text = text;
         forecast.Show();
         _backFromWithdrawal?.Show();
+    }
+
+    private void RecallSelectedGuards()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver)
+            return;
+
+        int count = _queue.CallInSelectedGuards(World, OwnSelected().Select(squad => squad.Id));
+        if (count == 0)
+            return;
+
+        _lastOrder = Loc.F("엄호대 {0}개 부대에 먼저 후퇴하라고 지시했다", count);
+        SetPlansOpen(false);
     }
 
     private void ConfirmCoveredWithdrawal()

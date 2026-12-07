@@ -154,6 +154,8 @@ public partial class CampaignRun
             CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
             CourtEffectKind.Silver => Loc.F("은 {0}", n),
             CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
+            CourtEffectKind.HousePact when World.Content.GetCourtEvent(pending.EventId).Other == "house_pact_review"
+                => Loc.T("합의하면 지금 약속이 끝나는 날부터 4년 더 서로 돕는다."),
             CourtEffectKind.HousePact when World.CharacterById(pending.Subject) is { } subject
                 && World.CharacterById(pending.Other) is { } recipient && World.RemembersHouseRepayment(recipient, subject)
                 => Loc.T("성사되면 4년 동안 서로 돕는다. 은혜를 갚은 일이 마음을 여는 데 보탬이 된다."),
@@ -207,8 +209,11 @@ public partial class CampaignRun
     {
         if (effects.Count == 0)
         {
-            if (World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review")
+            string? topic = World.Content.GetCourtEvent(pending.EventId).Other;
+            if (topic == "house_truce_review")
                 return Loc.T("지금 휴전은 예정된 날에 끝난다.");
+            if (topic == "house_pact_review")
+                return Loc.T("지금 협력 약속은 예정된 날에 끝난다.");
             if (World.HouseConnectionForMeeting(pending.Id) is { } tie && World.HouseDiscussionResume(tie) is > 0 and var reopen)
                 return HouseDiscussionWait(reopen);
         }

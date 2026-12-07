@@ -602,6 +602,74 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.DoesNotContain(world.Events, item => item.HouseEcho?.CourtEvent == review.Id);
     }
 
+    [Theory]
+    [InlineData(51UL, HouseEcho.PactRenewed)]
+    [InlineData(79UL, HouseEcho.PactRenewalRefused)]
+    [InlineData(173UL, null)]
+    public void TheNextGenerationCanRenewThePactOrLetItEnd(ulong seed, HouseEcho? outcome)
+    {
+        var (setup, world, hero, signer) = LocalStory(seed, favor: true);
+        PendingCourtEvent pledge = WaitFor(world, hero, "house_favor");
+        world.CharacterById(pledge.Other)!.ChangeRelation(hero.Id, 100);
+        Answer(world, pledge, CircuitPlayer(hero), CourtEffectKind.HousePact);
+        int end = world.HousePactEndOf(hero, signer);
+        Assert.True(end > world.Day);
+
+        Character mother = world.People.First(p => p.IsAlive && p.Sex == Sex.Female && p.Id != hero.Mother
+            && p.House != hero.House && p.House != signer.House);
+        Character heir = Child(world, signer, mother);
+        int heroId = hero.Id, heirId = heir.Id;
+        SetDay(world, end - world.DaysPerYear / 4 - 1);
+        Assert.NotEqual("house_pact_review", world.HouseMeetingWith(hero, heir)?.Kind);
+        SetDay(world, end - world.DaysPerYear / 4);
+        HouseConnection tie = world.HouseConnectionOf(hero, heir)!.Value;
+        // Recent help refreshes the bond without taking away the chance to renew it.
+        Call(world, "StrengthenHouseTie", hero, heir, tie, 5, 2);
+        int town = heir.Region;
+        heir.Region = world.LandRegions.First(region => region != town);
+        Assert.Equal("house_pact_review", world.HouseMeetingProspect(hero, heir)?.Kind);
+        Assert.Null(world.HouseMeetingWith(hero, heir));
+        heir.Region = town;
+
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = heir.Id,
+        }]);
+        PendingCourtEvent renewal = Assert.Single(world.PendingCourtEvents, item => item.Subject == heroId);
+        Assert.Equal(heirId, renewal.Other);
+        Assert.Equal("house_pact_review", world.Content.GetCourtEvent(renewal.EventId).Other);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        heir = world.CharacterById(heirId)!;
+        Assert.Null(world.HouseMeetingWith(hero, heir));
+
+        if (outcome.HasValue)
+        {
+            heir.ChangeRelation(heroId, outcome == HouseEcho.PactRenewed ? 100 : -100);
+            Answer(world, renewal, CircuitPlayer(hero), CourtEffectKind.HousePact);
+            var echo = Assert.Single(world.Events, item => item.HouseEcho?.CourtEvent == renewal.Id).HouseEcho;
+            Assert.Equal(outcome, echo?.Kind);
+        }
+        else
+        {
+            CourtEventDef def = world.Content.GetCourtEvent(renewal.EventId);
+            int option = Enumerable.Range(0, def.Options.Count).Single(i => def.Options[i].Effects.Count == 0);
+            world.Advance([new ChooseCourtEventCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, EventId = renewal.Id, Option = option,
+            }]);
+        }
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        heir = world.CharacterById(heirId)!;
+        Assert.Equal(outcome == HouseEcho.PactRenewed ? end + 4 * world.DaysPerYear : end, world.HousePactEndOf(hero, heir));
+        Assert.Null(world.HouseMeetingWith(hero, heir));
+        SetDay(world, end);
+        Assert.Equal(outcome == HouseEcho.PactRenewed ? end + 4 * world.DaysPerYear : 0, world.HousePactEndOf(hero, heir));
+        Assert.True(world.HouseConnectionOf(hero, heir)?.Regard > 0);
+    }
+
     [Fact]
     public void ATruceStillNeedsConsent()
     {

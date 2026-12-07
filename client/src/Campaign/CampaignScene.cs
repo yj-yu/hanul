@@ -868,7 +868,7 @@ public partial class CampaignScene : Node2D
             _run.Time.StopFor(stopKind);
         }
 
-        if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && (_openHeroScreen || (_screenshotPath is null && fastForward == 0 && !_enterTown && !_enterFields)))
+        if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && !_run.Delegates(CampaignDelegation.Routine) && (_openHeroScreen || (_screenshotPath is null && fastForward == 0 && !_enterTown && !_enterFields)))
         {
             // The hero's road opens on the hero's screen: who they are, the plan of the month, and the doors from here.
             _monthPending = true;
@@ -1001,7 +1001,7 @@ public partial class CampaignScene : Node2D
         NoteAchievements(fresh);
         if (_run.TakeMarketDeliveryNotice() is { } receipt && _city?.ShowsDeliveryAt(receipt.Region) != true)
             _menu?.Toast(_run.MarketDeliveryReceiptLine(receipt.Commodity, receipt.Units), bad: receipt.Units <= 0);
-        if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
+        if (_run.HeroMode && _run.MonthTurns && !_run.Autoplay && !_run.Delegates(CampaignDelegation.Routine) && fresh.Any(e => e.Kind == CampaignEventKind.MonthBegan && e.CharacterA == _run.HeroId))
         {
             _monthPending = true;
         }
@@ -1076,6 +1076,7 @@ public partial class CampaignScene : Node2D
             _campProvisionCard?.Close();
             _reliefWagonCard?.Close();
             _reinforcementCard?.Close();
+            _delegationCard?.Close();
             _campGamesCard?.Close();
             _supplyLineCard?.Close();
             _battlefieldRiteCard?.Close();
@@ -1182,7 +1183,7 @@ public partial class CampaignScene : Node2D
         || _city is { Visible: true } || _treasury is { Visible: true } || _stratagems is { Visible: true }
         || _explorePanel is { BookOpen: true } || _peoplePanel is { BookOpen: true }
         || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
-        || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true }
+        || _reinforcementCard is { IsOpen: true } || _delegationCard is { IsOpen: true } || _campGamesCard is { IsOpen: true }
         || _supplyLineCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true };
 
     public override void _UnhandledInput(InputEvent @event)
@@ -1395,6 +1396,7 @@ public partial class CampaignScene : Node2D
         if ((_campProvisionCard is { IsOpen: true } provisions && provisions.HandleKey(key))
             || (_reliefWagonCard is { IsOpen: true } relief && relief.HandleKey(key))
             || (_reinforcementCard is { IsOpen: true } reinforcement && reinforcement.HandleKey(key))
+            || (_delegationCard is { IsOpen: true } delegation && delegation.HandleKey(key))
             || (_campGamesCard is { IsOpen: true } campGames && campGames.HandleKey(key)))
         {
             GetViewport().SetInputAsHandled();
@@ -1733,6 +1735,9 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.council":
                 OpenCouncil();
+                break;
+            case "map.delegation":
+                OpenDelegation();
                 break;
             case "map.faith":
                 OpenFaith();
@@ -2474,7 +2479,7 @@ public partial class CampaignScene : Node2D
 
         if (StoryShowing() || _eventWindow is { Visible: true } || _run.AwaitingBattle is not null || _trainingDeparture is { IsOpen: true }
             || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
-            || _reinforcementCard is { IsOpen: true } || _campGamesCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true })
+            || _reinforcementCard is { IsOpen: true } || _delegationCard is { IsOpen: true } || _campGamesCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true })
         {
             return;
         }

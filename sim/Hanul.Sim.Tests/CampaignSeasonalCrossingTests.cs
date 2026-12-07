@@ -156,6 +156,22 @@ public sealed class CampaignSeasonalCrossingTests
         RoadItinerary route = Assert.Single(world.RoadItineraries(hero, destination));
         Assert.Equal(new[] { crossing, destination }, route.Regions);
         Assert.Equal(RoadItineraryKind.SeasonalWait, route.Kind);
+
+        var first = Assert.IsType<PinnedRoadForecast>(world.ForecastPinnedRoad(hero, [crossing], 0, world.Tick));
+        int leavesShore = world.Tick + first.Ticks;
+        var continuation = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, crossing, destination, leavesShore));
+        Assert.Equal(new[] { destination }, continuation.Regions);
+        Assert.Equal(new RoadSeasonalWait(crossing, destination, leavesShore, opening), continuation.FirstSeasonalWait);
+        Assert.Equal(route.TravelTicks, first.Ticks + continuation.TravelTicks);
+
+        var noWait = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, crossing, destination, opening));
+        Assert.Null(noWait.FirstSeasonalWait);
+        Assert.Equal(world.EstimateRoadLegTicks(hero, crossing, destination, opening), noWait.TravelTicks);
+        int late = opening + CampaignWorld.SeasonalEbbDays * CampaignWorld.TicksPerDay;
+        var missed = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, crossing, destination, late));
+        Assert.Equal(new RoadSeasonalWait(crossing, destination, late, opening + world.DaysPerYear * CampaignWorld.TicksPerDay),
+            missed.FirstSeasonalWait);
+        Assert.Null(world.RoadContinuation(hero, crossing, destination, world.Tick - 1));
         var wait = Assert.IsType<RoadSeasonalWait>(route.FirstSeasonalWait);
         Assert.Equal(crossing, wait.From);
         Assert.Equal(destination, wait.To);

@@ -686,7 +686,8 @@ public partial class BattleTopHud : Control
 
     internal bool AbilityPreviewVisible => _abilityPreview is { Visible: true };
 
-    internal void PresentAbilityPreview(string title, string targets, GeneralAbilityStatus? status = null, int stamina = 0, int maxStamina = 0)
+    internal void PresentAbilityPreview(string title, string targets, GeneralAbilityStatus? status = null, int stamina = 0,
+        int maxStamina = 0, string practice = "", string followUp = "")
     {
         if (_abilityPreview is null || _abilityPreviewLabel is null)
             return;
@@ -708,10 +709,14 @@ public partial class BattleTopHud : Control
             return;
 
         _abilityPreviewLabel.Text = $"{title}\n{targets}";
+        if (followUp.Length > 0)
+            _abilityPreviewLabel.Text += "\n" + followUp;
+        if (practice.Length > 0)
+            _abilityPreviewLabel.Text += "\n" + practice;
         Font font = _abilityPreviewLabel.GetThemeFont("font");
         int fontSize = _abilityPreviewLabel.GetThemeFontSize("font_size");
-        float width = Mathf.Min(Mathf.Ceil(Mathf.Max(font.GetStringSize(title, fontSize: fontSize).X,
-            font.GetStringSize(targets, fontSize: fontSize).X)) + 14, 350);
+        float longest = _abilityPreviewLabel.Text.Split('\n').Max(line => font.GetStringSize(line, fontSize: fontSize).X);
+        float width = Mathf.Min(Mathf.Ceil(longest) + 14, 350);
         _abilityPreviewLabel.Size = new Vector2(width - 12, 25);
         int lines = _abilityPreviewLabel.GetLineCount();
         float lineHeight = font.GetHeight(fontSize);

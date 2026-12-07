@@ -90,6 +90,10 @@ public sealed partial class CampaignRun
         }
 
         _bands = HeroId >= 0 ? new BandsAi(HeroId) : new BandsAi();
+        Delegation = extras.Delegation & AvailableDelegation;
+        StewardId = extras.Steward;
+        PreferredFieldAdvisor = extras.FieldAdvisor;
+        _delegatedRoutineMonth = extras.DelegatedRoutineMonth;
         _chronicle.AddSaved(extras.Chronicle, extras.ChronicleLocations, extras.ChroniclePeople);
         RoadPlan = extras.RoadPlan;
         DojoVisit = extras.DojoVisit;
@@ -112,7 +116,10 @@ public sealed partial class CampaignRun
         if (extras.ArmyManeuvers is { } maneuvers)
         {
             foreach (SavedArmyManeuver order in maneuvers)
+            {
+                TakeBackMarch(order.Army, revokeScope: false);
                 _simulation.Submit(order.Command(World, PlayerId, _sequence++));
+            }
         }
         if (extras.SupplyMarches is { } supplyMarches)
         {
@@ -200,7 +207,8 @@ public sealed partial class CampaignRun
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
-            FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes), World);
+            FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes, Delegation & AvailableDelegation,
+            _delegatedRoutineMonth, StewardId, PreferredFieldAdvisor), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -524,7 +532,7 @@ public sealed partial class CampaignRun
             IReadOnlyList<PendingBattle> pending = world.PendingBattles;
             for (int i = 0; i < pending.Count; i++)
             {
-                if (FightOwnBattles && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
+                if (FightOwnBattles && !Delegates(CampaignDelegation.Battles) && !_answeredBattles.Contains(pending[i].Id) && InvolvesPlayer(pending[i]))
                 {
                     AwaitingBattle = pending[i];
                     return false;
@@ -558,19 +566,18 @@ public sealed partial class CampaignRun
         }
 
         int heroSeat = HeroMode && Hero is { Post: CharacterPost.Ruler } lord ? lord.Faction : -1;
+        ApplyDelegatedRoutine();
         foreach (CampaignAi ai in _commanders)
         {
-            if (ai.Faction == heroSeat)
-            {
-                // The hero sits on this court's seat now: the player speaks for it.
-                continue;
-            }
+            if (ai.Faction != heroSeat)
+                SubmitCourtOrders(ai);
+        }
 
-            foreach (SimCommand command in ai.Think(world))
-            {
-                // A court can receive UI orders while its commander is running. They share one sequence.
-                _simulation.Submit(command.PlayerId == PlayerId ? command with { Sequence = _sequence++ } : command);
-            }
+        if (heroSeat >= 0 && !Autoplay)
+        {
+            if (_heroCourtAide?.Faction != heroSeat)
+                _heroCourtAide = CampaignAi.ForDelegated(heroSeat, heroSeat);
+            SubmitCourtOrders(_heroCourtAide);
         }
 
         foreach (SimCommand command in _bands.Think(world))
@@ -579,6 +586,7 @@ public sealed partial class CampaignRun
         }
 
         _simulation.Advance();
+        _manualMarches.Clear();
         ApplySupplyMarchOrders();
         foreach (CampaignEvent e in world.Events)
         {
@@ -800,6 +808,7 @@ public sealed partial class CampaignRun
 
     public void March(int armyId, ContentId target, ContentId? via = null)
     {
+        TakeBackMarch(armyId);
         _simulation.Submit(new ArmyMoveCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Target = target, Via = via });
     }
 
@@ -808,6 +817,13 @@ public sealed partial class CampaignRun
 
     /// <summary>Hands an army to the court's AI (위임), or takes it back.</summary>
     public void Delegate(int armyId, bool delegated)
+    {
+        if (!delegated)
+            TakeBackMarch(armyId, revokeIndividual: false);
+        SubmitArmyDelegation(armyId, delegated);
+    }
+
+    private void SubmitArmyDelegation(int armyId, bool delegated)
     {
         _simulation.Submit(new DelegateArmyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, Delegated = delegated });
     }
@@ -853,6 +869,8 @@ public sealed partial class CampaignRun
         var lines = new List<string>();
         foreach (Hanul.Shared.Orders.Order order in orders)
         {
+            if (order.Verb != Hanul.Shared.Orders.OrderVerb.Delegate)
+                TakeBackMarch(order.ArmyId, revokeIndividual: order.Verb is Hanul.Shared.Orders.OrderVerb.March or Hanul.Shared.Orders.OrderVerb.Halt or Hanul.Shared.Orders.OrderVerb.Raid);
             foreach (SimCommand command in Hanul.Shared.Orders.OrderParser.Commands(World, order, PlayerId, ref _sequence))
             {
                 _simulation.Submit(command);
@@ -885,6 +903,7 @@ public sealed partial class CampaignRun
 
     private void SubmitArmyHalt(int armyId, SavedSupplyMarch? supplyMarch = null)
     {
+        TakeBackMarch(armyId);
         _simulation.Submit(new ArmyHaltCommand
         {
             Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, SupplyMarch = supplyMarch,
@@ -893,11 +912,13 @@ public sealed partial class CampaignRun
 
     public void Pursue(int armyId, int targetArmyId)
     {
+        TakeBackMarch(armyId);
         _simulation.Submit(new ArmyPursueCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, TargetArmyId = targetArmyId });
     }
 
     public void Raid(int armyId)
     {
+        TakeBackMarch(armyId);
         _simulation.Submit(new ArmyRaidCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId });
     }
 
@@ -908,6 +929,8 @@ public sealed partial class CampaignRun
 
     public void Merge(int armyId, int intoArmyId)
     {
+        TakeBackMarch(armyId);
+        TakeBackMarch(intoArmyId);
         _simulation.Submit(new ArmyMergeCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = armyId, IntoArmyId = intoArmyId });
     }
 
@@ -1387,6 +1410,12 @@ public sealed partial class CampaignRun
     /// <summary>The hero sets the plan of their days: morning, afternoon and evening, carried out until changed.</summary>
     public void SetAgenda(IReadOnlyList<AgendaSlot> slots)
     {
+        SetDelegation(Delegation & ~CampaignDelegation.Routine);
+        SubmitAgenda(slots);
+    }
+
+    private void SubmitAgenda(IReadOnlyList<AgendaSlot> slots)
+    {
         if (HeroMode)
         {
             PlannedAgenda = slots.ToArray();
@@ -1464,6 +1493,11 @@ public sealed partial class CampaignRun
         if (e.Kind is CampaignEventKind.HeirSucceeded or CampaignEventKind.HeroRetired && e.CharacterB == HeroId)
         {
             HeroId = e.CharacterA;
+            _delegatedRoutineMonth = -1;
+            SetDelegation(Delegation & ~CampaignDelegation.Government);
+            StewardId = -1;
+            LatestStewardReport = null;
+            PreferredFieldAdvisor = -1;
             _rumourNotes.Clear();
             RumourVisit = null;
             _bands = new BandsAi(HeroId);
@@ -2178,6 +2212,8 @@ public sealed partial class CampaignRun
             HouseEcho.Faith => Loc.F("{0} {1}의 신앙을 두고 반발했다. 예전 집안의 원한까지 다시 불거졌다", PeopleText.Subject(a), b),
             HouseEcho.Pact => Loc.F("{0} {1} 두 집안이 어려울 때 서로 돕기로 서약했다", PeopleText.With(a), PeopleText.Subject(b)),
             HouseEcho.PactRefused => Loc.F("{0} {1}의 가문 동맹 제안을 받아들이지 않았다", PeopleText.Subject(b), a),
+            HouseEcho.PactRenewed => Loc.F("{0} {1} 지금 약속이 끝나는 날부터 4년 더 서로 돕기로 했다", PeopleText.Subject(a), PeopleText.With(b)),
+            HouseEcho.PactRenewalRefused => Loc.F("{0} 협력을 잇자는 {1}의 제안을 고사했다. 지금 약속은 기한까지 이어진다", PeopleText.Subject(b), a),
             HouseEcho.Repayment => Loc.F("{0} {1}에게 은 {2}푼을 건네 옛 은혜를 갚았다", PeopleText.Subject(a), b, details.Silver),
             HouseEcho.Aid => Loc.F("{0} 집안끼리 맺은 서약을 지켜 {1}에게 은 {2}푼을 건넸다", PeopleText.Subject(a), b, details.Silver),
             HouseEcho.AidDeferred => Loc.F("{0} 형편이 어려워 {1}에게 건넬 은을 마련하지 못했다", PeopleText.Subject(a), b),

@@ -50,6 +50,16 @@ internal static class GeneralSkillText
             training.Signature.Rank, training.PracticeSkill.Names.Local(), training.NextPracticeLevel,
             training.Practice, training.NextPractice);
 
+    public static string FieldPracticeProgress(GeneralTraining training, int earned, int maximum)
+    {
+        string points = Loc.F("이번 전투 수련 {0}/{1}점", earned, maximum);
+        int remaining = training.NextPractice - training.Practice - earned;
+        string next = remaining <= 0 && training.NextMastery is { } mastery
+            ? Loc.F("전투 뒤 숙련 {0}단계 예상", mastery.Rank)
+            : Loc.F("다음 숙련까지 {0}점", Math.Max(0, remaining));
+        return Loc.F("{0}, {1}", points, next);
+    }
+
     public static string BattlePracticeGoal(GeneralTraining training)
     {
         if (training.NextPracticeLevel == 0)

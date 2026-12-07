@@ -609,14 +609,12 @@ public partial class BattleScene
         UpdateSiegePanel();
     }
 
-    private ReliefDeployment? PlanAutomaticRelief(SiegeSector sector)
+    private ReliefDeployment? PlanAutomaticRelief(SiegeSector sector, IReadOnlyList<SiegePressure>? pressure = null)
     {
-        FixVec2 post = SiegeOrders.ReinforcementPost(World, sector, 5);
-        if (AvailableSiegeReserves(post, counter: false).FirstOrDefault() is not { } squad)
-            return null;
-
-        int eta = ReliefEta(squad, post, followCurrentPath: false);
-        return eta >= 0 ? new ReliefDeployment(squad, post, eta) : null;
+        pressure ??= _siegePressure.Length > 0 ? _siegePressure : SiegeOrders.Inspect(World);
+        return SiegeOrders.PlanWallRelief(World, sector, pressure, squad => !HasSiegeAssignment(squad),
+            DepartingSiegeReserves().ToArray()) is { } plan
+            ? new ReliefDeployment(plan.Squad, plan.Post, plan.Seconds) : null;
     }
 
     private void PrepareReliefDeployments(IReadOnlyList<Squad> selected, bool force = false)
@@ -635,7 +633,7 @@ public partial class BattleScene
         _interiorRelief = PlanInteriorRelief(selected, _siegePressure, out _);
         if (selected.Count == 0)
         {
-            if (PlanAutomaticRelief(_siegeSector) is { } deployment)
+            if (PlanAutomaticRelief(_siegeSector, force ? SiegeOrders.Inspect(World) : null) is { } deployment)
                 _reliefDeployments.Add(deployment);
             return;
         }

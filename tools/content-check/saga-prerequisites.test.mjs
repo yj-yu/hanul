@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sagaPrerequisiteErrors } from "./saga-prerequisites.mjs";
+import { sagaPrerequisiteErrors, isInheritedChildhoodExample, promisedStoryActivityKeys } from "./saga-prerequisites.mjs";
 
 const saga = new Map([
   ["world", { entry: {} }],
@@ -33,4 +33,30 @@ test("no prerequisite is valid; mixed prerequisites all get checked", () => {
   assert.deepEqual(sagaPrerequisiteErrors("current", "test.json", { scope: "hero", when: {
     after: ["world"], afterAny: ["missing"], afterDays: [{ beat: "court", days: 3 }],
   } }, saga), ["test.json: current waits for unknown beat missing", "test.json: current waits for court, which its scope cannot see"]);
+});
+
+const ledgerReturn = {
+  atRest: true, subjectFrom: "opening", after: ["opening"],
+  afterDays: [{ beat: "opening", days: 4, sameRegion: true }],
+  chose: [{ beat: "opening", option: 1 }], performedActivity: "audit",
+};
+const allowed = (when, returnsToWorkshop) => Object.keys(when)
+  .every(key => promisedStoryActivityKeys(when, returnsToWorkshop).has(key));
+
+test("childhood return accepts all four authored examples, not unknown values", () => {
+  for (const example of ["relief", "smithing", "waterJourney", "householdLedger"]) {
+    assert.equal(isInheritedChildhoodExample(example), true);
+  }
+  assert.equal(isInheritedChildhoodExample("unknown"), false);
+});
+test("promised ledger audit can return to the chosen subject", () => {
+  assert.equal(allowed(ledgerReturn, true), true);
+  assert.equal(allowed({ atRest: true, reach: ["town"], after: ["opening"], performedActivity: "audit" }, false), true);
+});
+test("promised audit does not admit unrelated subjects or triggers", () => {
+  assert.equal(allowed({ ...ledgerReturn, subjectFrom: "other" }, true), false);
+  assert.equal(allowed({ ...ledgerReturn, chose: [{ beat: "other", option: 1 }] }, true), false);
+  assert.equal(allowed({ ...ledgerReturn, chose: [] }, true), false);
+  assert.equal(allowed(ledgerReturn, false), false);
+  assert.equal(allowed({ ...ledgerReturn, tideSurvey: "low" }, true), false);
 });

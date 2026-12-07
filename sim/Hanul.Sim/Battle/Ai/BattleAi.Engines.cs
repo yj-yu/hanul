@@ -24,7 +24,7 @@ public sealed partial class BattleAi
     private bool AwaitingEquipmentRedeployment(SiegeEngine engine) =>
         _equipmentRecovery.TryGetValue(engine.Id, out EquipmentRecovery recovery) && !recovery.Redeployed;
 
-    private void PlanSiegeEquipment(BattleWorld world, int tick, List<SimCommand> commands)
+    private void PlanSiegeEquipment(BattleWorld world, int tick, List<SimCommand> commands, IReadOnlySet<int>? manualEngines)
     {
         if (world.Engines.Count == 0)
         {
@@ -33,15 +33,15 @@ public sealed partial class BattleAi
 
         _engineRouteThreats.Observe(world);
         _plannedTowerRows.Clear();
-        PlanEquipmentRecovery(world, tick, commands);
-        PlanAssaultEngines(world, tick, commands);
+        PlanEquipmentRecovery(world, tick, commands, manualEngines);
+        PlanAssaultEngines(world, tick, commands, manualEngines);
     }
 
-    private void PlanEquipmentRecovery(BattleWorld world, int tick, List<SimCommand> commands)
+    private void PlanEquipmentRecovery(BattleWorld world, int tick, List<SimCommand> commands, IReadOnlySet<int>? manualEngines)
     {
         foreach (SiegeEngine engine in world.Engines)
         {
-            if (!engine.Stands || engine.Kind == SiegeEngineKind.Ladder)
+            if (!engine.Stands || engine.Kind == SiegeEngineKind.Ladder || manualEngines?.Contains(engine.Id) == true)
             {
                 continue;
             }
@@ -153,7 +153,7 @@ public sealed partial class BattleAi
             Row = row,
         };
 
-    private void PlanAssaultEngines(BattleWorld world, int tick, List<SimCommand> commands)
+    private void PlanAssaultEngines(BattleWorld world, int tick, List<SimCommand> commands, IReadOnlySet<int>? manualEngines)
     {
         bool initial = !_plannedAssaultEngines;
         bool reviewHeld = !initial && tick > 0 && tick % HeldEngineReviewInterval == 0;
@@ -166,6 +166,9 @@ public sealed partial class BattleAi
         _plannedAssaultEngines = true;
         foreach (SiegeEngine engine in world.Engines)
         {
+            if (manualEngines?.Contains(engine.Id) == true)
+                continue;
+
             if (_equipmentRecovery.ContainsKey(engine.Id) || engine.Kind == SiegeEngineKind.Ladder
                 || engine.State is not (SiegeEngineState.Moving or SiegeEngineState.Holding))
             {

@@ -48,6 +48,7 @@ public sealed class OrderQueue
     {
         public SortedDictionary<int, int> Targets { get; } = targets;
         public int Deadline { get; set; } = deadline;
+        public bool ReleaseReady { get; set; }
     }
 
     private sealed class CoveredWithdrawal(HashSet<int> guards, Dictionary<int, FixVec2> withdrawing, int deadline)
@@ -90,6 +91,21 @@ public sealed class OrderQueue
 
     public int WaveringWithdrawalGuards(BattleWorld world) =>
         _withdrawal?.Guards.Count(id => world.Squads[id].State == SquadState.Wavering) ?? 0;
+
+    /// <summary>Frees selected guards to follow their queued withdrawal while the rest keep covering.</summary>
+    public int CallInSelectedGuards(BattleWorld world, IEnumerable<int> ids)
+    {
+        if (_withdrawal is not { } plan)
+            return 0;
+
+        int released = 0;
+        foreach (int id in ids)
+        {
+            if (Fighting(world, id) && plan.Guards.Remove(id))
+                released++;
+        }
+        return released;
+    }
 
     public void CallInGuards()
     {
@@ -134,6 +150,44 @@ public sealed class OrderQueue
             }
         }
         return (ready, total);
+    }
+
+    /// <summary>Counts squads ready to attack while their assembly is still staging.</summary>
+    public int EarlyAttackCount(BattleWorld world) => _assemblies.Sum(plan => EarlyAttackCount(world, plan));
+
+    /// <summary>Signals ready squads without disturbing the remaining staging orders.</summary>
+    public int SignalReadyAttacks(BattleWorld world)
+    {
+        int signaling = 0;
+        foreach (AttackAssembly plan in _assemblies)
+        {
+            int ready = EarlyAttackCount(world, plan);
+            if (ready > 0)
+            {
+                plan.ReleaseReady = true;
+                signaling += ready;
+            }
+        }
+        return signaling;
+    }
+
+    private int EarlyAttackCount(BattleWorld world, AttackAssembly plan)
+    {
+        if (plan.ReleaseReady || world.Tick >= plan.Deadline)
+            return 0;
+
+        int ready = 0;
+        bool waiting = false;
+        foreach (int id in plan.Targets.Keys)
+        {
+            if (!Fighting(world, id))
+                continue;
+            if (HasStagingSteps(id))
+                waiting = true;
+            else
+                ready++;
+        }
+        return waiting ? ready : 0;
     }
 
     /// <summary>Advances the signal to the next command tick, even if a staging move is unfinished.</summary>
@@ -348,6 +402,18 @@ public sealed class OrderQueue
             AttackAssembly plan = _assemblies[index];
             if (world.Tick < plan.Deadline && plan.Targets.Keys.Any(id => Fighting(world, id) && HasStagingSteps(id)))
             {
+                if (plan.ReleaseReady)
+                {
+                    foreach ((int id, int target) in plan.Targets.ToArray())
+                    {
+                        if (Fighting(world, id) && !HasStagingSteps(id))
+                        {
+                            commands.Add(ToCommand(id, QueuedStep.AttackSquad(target)));
+                            plan.Targets.Remove(id);
+                        }
+                    }
+                    plan.ReleaseReady = false;
+                }
                 index++;
                 continue;
             }

@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sagaPrerequisiteErrors } from "./saga-prerequisites.mjs";
+import { sagaPrerequisiteErrors, isInheritedChildhoodExample, promisedStoryActivityKeys } from "./saga-prerequisites.mjs";
 
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -888,7 +888,7 @@ for (const [id, { file, blood }] of bloods) {
 }
 
 // Court events: a relation with "the other" needs the event to name one.
-const houseMeetings = ["house_favor", "house_crown", "house_feud", "house_aid", "house_truce_review", "house_memorial"];
+const houseMeetings = ["house_favor", "house_crown", "house_feud", "house_aid", "house_truce_review", "house_memorial", "house_pact_review"];
 for (const [id, { file, courtEvent }] of events) {
   const house = houseMeetings.includes(courtEvent.other);
   if (house && (courtEvent.subject !== (courtEvent.other === "house_crown" ? "ruler" : "anyone")
@@ -912,7 +912,7 @@ for (const [id, { file, courtEvent }] of events) {
     for (const effect of effects) {
       const kind = effect.kind;
       const expected = {
-        house_pact: ["house_favor", "house_crown"],
+        house_pact: ["house_favor", "house_crown", "house_pact_review"],
         house_repayment: ["house_favor"],
         house_aid: ["house_aid"],
         house_retaliation: ["house_feud", "house_memorial"],
@@ -1603,7 +1603,7 @@ for (const [id, { file, scenario }] of scenarios) {
       errors.push(`${file}: an inherited relief lesson needs a hero at rest with no other subject or action trigger`);
     }
     const childhoodReturn = when.inheritedChildhoodReturn;
-    if (childhoodReturn && (!["relief", "smithing", "waterJourney"].includes(childhoodReturn.example)
+    if (childhoodReturn && (!isInheritedChildhoodExample(childhoodReturn.example)
         || !["hearThem", "giveResponsibility"].includes(childhoodReturn.response) || scope !== "hero" || !when.atRest
         || when.fallen > 0 || when.inheritedReliefLesson || when.subjectFrom || when.marketHomecomingAfter
         || when.mournedBattleDead || when.freedCaptiveReunion || when.pilgrimAccount || when.crossTraditionPilgrimage
@@ -1725,8 +1725,7 @@ for (const [id, { file, scenario }] of scenarios) {
     } else if (entry.promisedVisit && when.performedActivity !== undefined) {
       const invitation = story.saga.get(when.after?.[0])?.entry;
       const work = life.activity.get(when.performedActivity)?.entry;
-      const visitConditions = new Set(["reach", "atRest", "after", "performedActivity", "chose"]);
-      if (returnsToWorkshop) visitConditions.add("afterDays");
+      const visitConditions = promisedStoryActivityKeys(when, returnsToWorkshop);
       if (scope !== "hero" || !when.atRest || (when.reach?.length !== 1 && !returnsToWorkshop) || when.after?.length !== 1
           || invitation?.scope !== "hero" || !work?.story
           || (when.chose?.length && (when.chose.length !== 1 || when.chose[0].beat !== when.after[0]))

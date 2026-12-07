@@ -307,6 +307,59 @@ public sealed class BattleCommandTests
         Assert.Fail("No coordinated attack was released after the flank reached its post.");
     }
 
+    [Fact]
+    public void ReadySquadsCanAttackWhileTheFlankContinuesItsMarch()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(s => s.Side == 0).Take(3).ToArray();
+        int enemy = sim.World.Squads.First(s => s.Side == 1).Id;
+        var queue = new OrderQueue();
+        FixVec2 flank = own[1].Anchor + FixVec2.FromInts(0, 6);
+        queue.Set(own[0].Id, [QueuedStep.StandFast()]);
+        queue.Set(own[1].Id, [QueuedStep.MoveTo(flank), QueuedStep.FaceTo(Fix64.HalfPi)]);
+        queue.CoordinateAttacks(own.ToDictionary(s => s.Id, _ => enemy), SimClock.BattleTicks(25));
+        own[2].State = SquadState.Routing;
+
+        int sequence = 0;
+        Advance(queue.Pump(sim.World));
+        Assert.Equal(1, queue.EarlyAttackCount(sim.World));
+        Assert.Equal(1, queue.SignalReadyAttacks(sim.World));
+        Assert.Equal(0, queue.SignalReadyAttacks(sim.World));
+
+        var orders = queue.Pump(sim.World);
+        var attack = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.Attack);
+        Assert.Equal(own[0].Id, attack.SquadId);
+        Assert.Equal(enemy, attack.TargetSquadId);
+        Assert.Equal(QueuedStep.MoveTo(flank), queue.Running(own[1].Id));
+        Assert.Equal((0, 1), queue.AssemblyProgress(sim.World));
+        Assert.Equal(0, queue.EarlyAttackCount(sim.World));
+        Advance(orders);
+
+        for (int tick = 0; tick < SimClock.BattleTicks(23); tick++)
+        {
+            orders = queue.Pump(sim.World);
+            if (orders.OfType<SquadOrderCommand>().FirstOrDefault(order => order.Order == SquadOrderKind.Attack) is { } late)
+            {
+                Assert.Equal(own[1].Id, late.SquadId);
+                Assert.Equal(enemy, late.TargetSquadId);
+                Assert.Equal(flank, own[1].Anchor);
+                Assert.Equal((0, 0), queue.AssemblyProgress(sim.World));
+                return;
+            }
+
+            Advance(orders);
+        }
+
+        Assert.Fail("The flank did not attack after reaching its position.");
+
+        void Advance(IEnumerable<SimCommand> commands)
+        {
+            foreach (SimCommand order in commands)
+                sim.Submit(CommandStamp(order, sim.World.Tick, sequence++));
+            sim.Step();
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -536,6 +589,44 @@ public sealed class BattleCommandTests
     }
 
     [Fact]
+    public void SelectedGuardsWithdrawWhileTheRestCoverTheFirstWave()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(s => s.Side == 0).Take(3).ToArray();
+        PlannedMove[] retreat = own.Select(squad =>
+            new PlannedMove(squad.Id, squad.Anchor + FixVec2.FromInts(0, 5), Fix64.Zero)).ToArray();
+        var queue = new OrderQueue();
+        queue.CoverWithdrawal(retreat[..2], retreat[2..], SimClock.BattleTicks(24));
+
+        int sequence = 0;
+        List<SimCommand> Advance()
+        {
+            List<SimCommand> commands = queue.Pump(sim.World);
+            foreach (SimCommand command in commands)
+                sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+            sim.Step();
+            return commands;
+        }
+
+        Advance();
+        own[0].State = SquadState.Wavering;
+        Assert.Equal(1, queue.CallInSelectedGuards(sim.World, new[] { own[0].Id, own[2].Id, own[0].Id }));
+        Assert.Equal(0, queue.CallInSelectedGuards(sim.World, new[] { own[0].Id }));
+        SquadOrderCommand early = Assert.Single(Advance().OfType<SquadOrderCommand>());
+        Assert.Equal(own[0].Id, early.SquadId);
+        Assert.Equal(retreat[0].Target, early.TargetPosition);
+        Assert.Equal((1, 1), queue.WithdrawalProgress);
+        Assert.True(queue.IsWithdrawalGuard(own[1].Id));
+        Assert.Equal(retreat[2].Target, queue.Running(own[2].Id)?.Target);
+
+        own[2].Anchor = retreat[2].Target;
+        SquadOrderCommand remaining = Assert.Single(Advance().OfType<SquadOrderCommand>());
+        Assert.Equal(own[1].Id, remaining.SquadId);
+        Assert.Equal(retreat[1].Target, remaining.TargetPosition);
+        Assert.Equal((0, 0), queue.WithdrawalProgress);
+    }
+
+    [Fact]
     public void TheLieutenantOrdersOnlyTheSquadsHandedToHim()
     {
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
@@ -564,6 +655,39 @@ public sealed class BattleCommandTests
 
         Assert.Equal(SquadOrderKind.Attack, own[0].Order);
         Assert.All(own.Skip(1), s => Assert.Equal(SquadOrderKind.Hold, s.Order));
+    }
+
+    [Fact]
+    public void ArmyDelegationKeepsTheRestOfTheArmyWhenASquadIsReclaimed()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(squad => squad.Side == 0).ToArray();
+        var aide = new BattleAide(0, Seed);
+        aide.SetArmyControl(true);
+        int manual = own[0].Id;
+        aide.TakeBack(manual);
+
+        int sequence = 0;
+        for (int tick = 0; tick < BattleAi.StaggerTicks + SimClock.BattleTicksPerSecond; tick++)
+        {
+            foreach (SimCommand order in aide.Think(sim.World, generalId: 0).Orders)
+            {
+                if (order is SquadOrderCommand move)
+                    Assert.Contains(own.Skip(1), squad => squad.Id == move.SquadId);
+                sim.Submit(CommandStamp(order, sim.World.Tick, sequence++));
+            }
+            sim.Step();
+        }
+
+        Assert.Equal(SquadOrderKind.Hold, own[0].Order);
+        Assert.Contains(own.Skip(1), squad => squad.Order == SquadOrderKind.Attack);
+        int reinforcement = sim.World.Squads.Max(squad => squad.Id) + 1;
+        Assert.True(aide.Leads(reinforcement));
+        Assert.True(aide.Toggle([manual]));
+        Assert.True(aide.Leads(manual));
+        aide.SetArmyControl(false);
+        Assert.False(aide.HasSquadOrders);
+        Assert.False(aide.Leads(reinforcement));
     }
 
     [Fact]

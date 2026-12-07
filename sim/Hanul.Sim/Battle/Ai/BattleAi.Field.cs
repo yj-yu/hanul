@@ -58,11 +58,16 @@ public sealed partial class BattleAi
         {
             bool pressed = enemy is not null && FixVec2.DistanceSquared(squad.Anchor, enemy.Anchor) <= RegroupClearSquared;
             int elapsed = tick - started;
+            Fix64 ready = Fix64.Min(Advisor is { } advisor ? Fix64.FromInt(advisor.ReturnMorale) : ReadyMorale,
+                Fix64.FromInt(world.UnitTypeOf(squad).Stats.Morale));
             if (enemy is null || elapsed >= RegroupLimit || (pressed && elapsed >= WithdrawalLimit)
-                || (!pressed && squad.Morale >= Fix64.Min(ReadyMorale, Fix64.FromInt(world.UnitTypeOf(squad).Stats.Morale))))
+                || (!pressed && squad.Morale >= ready))
             {
                 _regrouping.Remove(squad.Id);
-                order = FieldAttack(squad, enemy, tick);
+                SquadOrderCommand rally = FieldAttack(squad, enemy, tick);
+                if (Advisor.HasValue && !pressed && squad.Morale >= ready)
+                    Explain(rally, squad, BattleAdviceKind.Rally, ready.FloorToInt());
+                order = rally;
             }
             else
             {
@@ -77,17 +82,20 @@ public sealed partial class BattleAi
         }
 
         bool activelyFeigning = _feignUntil.TryGetValue(squad.Id, out int until) && tick <= until;
+        Fix64 retreat = Advisor is { } leader ? Fix64.FromInt(leader.RetreatMorale) : LowMorale;
         if (!activelyFeigning && enemy is not null && squad.IsFighting && squad.Encirclement != Encirclement.Trapped
-            && squad.Morale <= LowMorale && squad.Alive * 3 >= squad.SoldierCount
+            && squad.Morale <= retreat && squad.Alive * 3 >= squad.SoldierCount
             && FixVec2.DistanceSquared(squad.Anchor, enemy.Anchor) <= ContactSquared
             && !_hasWithdrawn.Contains(squad.Id)
             && world.Squads.Any(friend => friend.Id != squad.Id && friend.Side == _side && friend.IsFighting
-                && friend.Morale > LowMorale && !_regrouping.ContainsKey(friend.Id)
+                && friend.Morale > retreat && !_regrouping.ContainsKey(friend.Id)
                 && FixVec2.DistanceSquared(friend.Anchor, squad.Anchor) <= SupportSquared))
         {
             _hasWithdrawn.Add(squad.Id);
             _regrouping.Add(squad.Id, tick);
-            order = FieldCommand(squad, SquadOrderKind.Retreat, tick);
+            SquadOrderCommand withdraw = FieldCommand(squad, SquadOrderKind.Retreat, tick);
+            Explain(withdraw, squad, BattleAdviceKind.Withdraw, retreat.FloorToInt());
+            order = withdraw;
             return true;
         }
 

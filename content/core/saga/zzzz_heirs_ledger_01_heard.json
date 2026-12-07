@@ -1,0 +1,49 @@
+{
+  "id": "core:saga/zzzz_heirs_ledger_01_heard",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzzz_heirs_ledger",
+  "scene": "lantern_market",
+  "names": {
+    "ko": "그 집은 무엇을 먹었나",
+    "en": "What Did That Household Eat?"
+  },
+  "text": {
+    "ko": "{region}의 방앗간에서 한 여인이 품삯으로 받은 곡식이 모자란다고 말했다. 방앗간 주인은 곡식을 나눠 준 날을 기억했고, 여인은 그날 곡식을 빻으러도 오지 못했다고 했다. 집에 남은 씨앗 자루를 아이가 가리켰을 때에야 여인은 자신이 무슨 일로 여기까지 왔는지 말을 이었다.\n\n예전에 장부를 펼칠 때마다 당신도 틀린 셈을 들킬까 봐 말이 짧아졌다. {subjectNominative} 장부를 덮고 당신의 말을 끝까지 들은 날이 있었다. 방앗간 주인은 장작값을 보태 주면 닷새 뒤부터 솥을 걸 수 있다고 했다. 여인은 나흘 뒤 장날에 영수증을 모아 오겠다고 했다. 장부까지 맞춰 보려면 네 시간쯤 걸릴 터였다. 여인은 다음번에는 자기 품삯을 다시 설명하러 오지 않아도 좋겠다고 했다.",
+    "en": "At the mill in {region}, a woman says she never received her full wages in grain. The miller remembers handing it out. She says she could not even come to the mill that day. Only when her child points to the sack of seed they have left does she finish explaining why she came.\n\nYou used to fall quiet over the ledger for fear of getting a sum wrong. One day {subject} closed the book and heard you out. With money for firewood, the miller can put a pot on in five days. The woman can collect the receipts by market day, four days from now. Going through the books together would take about four hours. She would like this to be the last time she has to explain what she is owed."
+  },
+  "when": {
+    "atRest": true,
+    "inheritedChildhoodReturn": {
+      "example": "householdLedger",
+      "response": "hearThem"
+    }
+  },
+  "keepInAnnals": true,
+  "wait": 7,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "방앗간 부엌에 장작값을 댄다",
+        "en": "Fund the mill kitchen"
+      },
+      "text": {
+        "ko": "은 14푼을 낸다. 닷새 뒤 같은 고을에서 첫 솥을 본다. 문을 연 뒤에는 곳간에 곡식 28을 남기며 길손 한 끼에 곡식 2를 쓴다.",
+        "en": "Pay 14 silver. Return in 5 days to see the first pot. Once it opens, a meal for a traveler uses two grain when twenty-eight can be left in store."
+      },
+      "personalCost": 14,
+      "repute": 3
+    },
+    {
+      "names": {
+        "ko": "장터에서 영수증을 맞춰 본다",
+        "en": "Compare receipts at the market"
+      },
+      "text": {
+        "ko": "나흘 뒤 같은 고을의 장터에서 장부와 영수증을 맞춰 본다. 네 시간이 걸린다. 셈이 맞지 않으면 다시 살펴볼 수 있다.",
+        "en": "Come back to this town’s market in four days to compare the ledger with the receipts. It takes four hours. If the sums do not match, you can look again."
+      }
+    }
+  ]
+}

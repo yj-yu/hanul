@@ -841,6 +841,7 @@ public partial class BattleScene
                 return;
             }
 
+            _aide?.TakeBackEngine(engine.Id);
             Submit(new SiegeEngineOrderCommand
             {
                 Tick = 0, PlayerId = 0, Sequence = 0, EngineId = engine.Id, Row = row,
@@ -865,6 +866,7 @@ public partial class BattleScene
 
         _moveTargetSquads.Clear();
         _swallowLeft = true;
+        _aide?.TakeBackEngine(engine.Id);
         Submit(new SiegeEngineOrderCommand
         {
             Tick = 0, PlayerId = 0, Sequence = 0, EngineId = engine.Id, Row = -1, Order = SiegeEngineOrderKind.Withdraw,

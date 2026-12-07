@@ -1,7 +1,9 @@
 using System.Globalization;
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
@@ -25,12 +27,16 @@ public partial class BattleScene
     private BattleAbilityImpact? _preparedAbilityImpact;
     private AbilityTargetCounts _preparedImpactCounts;
     private (BattleAbilityImpact Impact, string Language)? _shownAbilityImpact;
-    private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, int Shortfall, bool SelfRecovery, string Language)? _shownAbilityPreview;
+    private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, int Shortfall,
+        bool SelfRecovery, int PracticePoints, AbilityStaminaPreview? Stamina, string Language)? _shownAbilityPreview;
+    private (BattleWorld World, int Caster, int Slot, (GeneralTraining Training, int Points)? Quote)? _abilityPracticeQuote;
 
     private readonly record struct AbilityPreview(General Caster, int Slot, GeneralSkill? Skill, Fix64 Radius, GeneralAbilityStatus Status)
     {
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge;
     }
+
+    private readonly record struct AbilityStaminaPreview(int Remaining, int LostSlots);
 
     private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention }
 
@@ -278,6 +284,7 @@ public partial class BattleScene
         _abilityFocusSlot = -1;
         _latestAbilityImpact = null;
         _abilityImpactAge = 0;
+        _abilityPracticeQuote = null;
     }
 
     private void UpdateAbilityFeedback(AbilityPreview? preview, double elapsed)
@@ -372,6 +379,39 @@ public partial class BattleScene
         _ => string.Empty,
     };
 
+    private (GeneralTraining Training, int Points)? AbilityPracticeQuote(General caster, int slot)
+    {
+        if (caster.FieldCorps != 0 || caster.Side != LocalSide || (uint)slot >= (uint)caster.Stats.Skills.Count
+            || CampaignHandoff.Run is not { } campaign || !CampaignHandoff.Active)
+            return null;
+
+        if (_abilityPracticeQuote is { } cached && cached.World == World && cached.Caster == caster.Id && cached.Slot == slot)
+            return cached.Quote;
+
+        var quote = CampaignHandoff.ArmyOnSide(caster.Side) is { } army
+            ? campaign.World.BattleTechniqueGain(army.General,
+                new BattleTechniquePractice(caster.Side, caster.Stats.Skills[slot].Id, BattleTechniquePractice.MaxPoints))
+            : null;
+        _abilityPracticeQuote = (World, caster.Id, slot, quote);
+        return quote;
+    }
+
+    private string AbilityImpactPractice(BattleAbilityImpact impact)
+    {
+        if (impact.Skill is null || LivingPlayerCommander() is not { } caster)
+            return string.Empty;
+
+        for (int slot = 0; slot < caster.Stats.Skills.Count; slot++)
+        {
+            if (caster.AbilityImpactAt(slot + 1) == impact && AbilityPracticeQuote(caster, slot) is { } quote)
+            {
+                int earned = Math.Min(quote.Points, CampaignBattles.TechniquePracticePoints(caster.TechniqueTallyAt(slot)));
+                return GeneralSkillText.FieldPracticeProgress(quote.Training, earned, quote.Points);
+            }
+        }
+        return string.Empty;
+    }
+
     private void PresentAbilityPreview(double elapsed)
     {
         if (_topHud is null)
@@ -390,7 +430,7 @@ public partial class BattleScene
                 string technique = impact.Skill is { } fired ? Loc.Of(fired.Names) : Loc.T("집결");
                 string details = AbilityTargetsText(_preparedImpactCounts, impact.RecoveredStamina, resolved: true);
                 _topHud.PresentAbilityPreview(Loc.F("{0} 발동 결과", technique),
-                    details.Length > 0 ? details : Loc.T("확인된 효과 없음"));
+                    details.Length > 0 ? details : Loc.T("확인된 효과 없음"), practice: AbilityImpactPractice(impact));
             }
             return;
         }
@@ -410,7 +450,12 @@ public partial class BattleScene
         int stamina = ability.Caster.Stamina.FloorToInt();
         int shortfall = GeneralSkillText.StaminaShortfall(ability.Status, stamina);
         bool selfRecovery = ability.Skill?.Flourish == SkillFlourish.SecondWind;
-        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, Loc.Language);
+        int skillSlot = ability.Slot - 1;
+        var practice = AbilityPracticeQuote(ability.Caster, skillSlot);
+        int earned = practice is { } active ? Math.Min(active.Points,
+            CampaignBattles.TechniquePracticePoints(ability.Caster.TechniqueTallyAt(skillSlot))) : -1;
+        AbilityStaminaPreview? staminaPreview = PreviewAbilityFollowUps(ability.Caster, ability.Slot);
+        var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, earned, staminaPreview, Loc.Language);
         if (_shownAbilityPreview == display)
             return;
 
@@ -436,8 +481,43 @@ public partial class BattleScene
             string noWounds = Loc.T("범위 안에 치료할 부상병 없음");
             targets = targets.Length > 0 && (count.Supported > 0 || selfRecovery) ? $"{noWounds}, {targets}" : noWounds;
         }
+        string practiceText = practice is { } quote ? GeneralSkillText.FieldPracticeProgress(quote.Training, earned, quote.Points) : string.Empty;
         _topHud.PresentAbilityPreview(status.Length > 0 ? $"{name}  |  {status}" : name,
-            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina);
+            targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina,
+            practiceText, staminaPreview is { } forecast ? AbilityFollowUpText(ability.Caster, forecast) : string.Empty);
+    }
+
+    private static AbilityStaminaPreview? PreviewAbilityFollowUps(General caster, int selected)
+    {
+        if (BattleWorld.PreviewAbilityStamina(caster, selected) is not { } remaining)
+            return null;
+
+        int lost = 0;
+        for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
+        {
+            if (slot == selected)
+                continue;
+
+            GeneralAbilityStatus status = slot == 0 ? caster.RallyStatus : caster.SkillStatus(slot - 1);
+            if (status.Ready && remaining < Fix64.FromInt(status.StaminaCost))
+                lost |= 1 << slot;
+        }
+        return new AbilityStaminaPreview(remaining.FloorToInt(), lost);
+    }
+
+    private static string AbilityFollowUpText(General caster, AbilityStaminaPreview forecast)
+    {
+        string text = Loc.F("발동 직후 기력 {0}", forecast.Remaining);
+        if (forecast.LostSlots == 0)
+            return text;
+
+        var names = new List<string>(General.MaxSkills);
+        for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
+        {
+            if ((forecast.LostSlots & (1 << slot)) != 0)
+                names.Add(slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names));
+        }
+        return text + ", " + Loc.F("기력이 부족해지는 기술 {0}", string.Join(", ", names));
     }
 
     private void PlaceAbilityPreview()

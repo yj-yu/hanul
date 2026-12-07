@@ -295,6 +295,69 @@ public sealed class CampaignSpoilsTests
     }
 
     [Theory]
+    [InlineData(197UL, 1)]
+    [InlineData(198UL, 2)]
+    [InlineData(199UL, 1)]
+    public void AShortPurchaseLeavesMoreSpoilsForTheSoldiers(ulong seed, int targetDays)
+    {
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        Character general = ClaimGeneral(simulation);
+        Army army = world.ArmyLedBy(general.Id)!;
+        army.Node = world.LandRegions.First(region => world.Regions[region].Owner == army.Faction
+            && world.CityAt(region) is { Peril: < 2 });
+        army.State = ArmyState.Idle;
+        army.Food = Fix64.FromFraction(1, 2);
+        City market = world.CityAt(army.Node)!;
+        int staple = Enumerable.Range(0, world.CommodityList.Count)
+            .First(index => world.CommodityList[index].Kind == CommodityKind.Staple);
+        long dailyGrain = (long)army.Strength * CampaignWorld.SoldierGrain;
+        market.Stock[staple] = market.Desired[staple] + 4 * dailyGrain;
+
+        Army foe = Foe(world, army);
+        for (int battle = 0; battle < 5; battle++)
+            world.SpoilsAfterBattle(army, foe, army.Node);
+
+        SpoilsRationOffer shortOrder = Assert.IsType<SpoilsRationOffer>(world.SpoilsRationsOf(general, army, 1));
+        SpoilsRationOffer full = Assert.IsType<SpoilsRationOffer>(world.SpoilsRationsOf(general, army));
+        Assert.Equal(Fix64.One, army.Food + shortOrder.Rations);
+        Assert.Equal(Fix64.Two, army.Food + full.Rations);
+        Assert.True(full.Silver > shortOrder.Silver);
+        Assert.Null(world.SpoilsRationsOf(general, army, 3));
+        SpoilsRationOffer order = targetDays == 1 ? shortOrder : full;
+        long stock = market.Stock[order.Commodity];
+
+        int player = CampaignWorld.HeroPlayerId(general.Id);
+        simulation.Submit(new BuySpoilsRationsCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = order, TargetDays = 3,
+        });
+        simulation.Submit(new BuySpoilsRationsCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 2, Offer = order, TargetDays = 3 - targetDays,
+        });
+        for (int sequence = 3; sequence <= 4; sequence++)
+        {
+            simulation.Submit(new BuySpoilsRationsCommand
+            {
+                Tick = world.Tick, PlayerId = player, Sequence = sequence, Offer = order, TargetDays = targetDays,
+            });
+        }
+        simulation.Step();
+
+        Assert.Equal(Fix64.FromInt(targetDays), army.Food);
+        Assert.Null(world.SpoilsRationsOf(general, army, 1));
+        Assert.Equal(stock - order.Grain, market.Stock[order.Commodity]);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.ArmyRationsBoughtWithSpoils && e.ArmyA == army.Id);
+        int custom = Custom(world, army, 10);
+        SpoilsShareQuote split = Assert.IsType<SpoilsShareQuote>(world.QuoteSpoilsShare(general, custom));
+        Assert.Equal(order.SpoilsBefore - order.Silver, split.Pool.Silver);
+        int fullShare = full.SpoilsBefore - full.Silver - world.SpoilsKept(full.SpoilsBefore - full.Silver, custom);
+        Assert.Equal(targetDays == 1, split.SoldiersShare > fullShare);
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Theory]
     [InlineData(200UL, 100, 99, 0, 90)]
     [InlineData(201UL, -100, 99, 0, 0)]
     [InlineData(202UL, 100, 24, 70, 0)]

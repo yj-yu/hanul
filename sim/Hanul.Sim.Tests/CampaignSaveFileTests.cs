@@ -39,6 +39,49 @@ public sealed class CampaignSaveFileTests
     }
 
     [Fact]
+    public void CampaignDelegationSurvivesReloadWithoutChangingTheSimulation()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 31);
+        var world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        var extras = new CampaignSaveExtras([], [], Delegation: CampaignDelegation.Court | CampaignDelegation.Routine,
+            DelegatedRoutineMonth: world.MonthIndex(world.Day));
+
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var loaded = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(24, loaded.Header.Version);
+        Assert.Equal(extras.Delegation, loaded.Extras.Delegation);
+        Assert.Equal(extras.DelegatedRoutineMonth, loaded.Extras.DelegatedRoutineMonth);
+        Assert.Equal(Hash(world), Hash(loaded.World));
+        Assert.Equal(file, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
+
+        byte[] oldFile = CampaignSaveFile.Write(header, new CampaignSaveExtras([], []), world);
+        var old = CampaignSaveFile.Restore(Content.Value, oldFile);
+        Assert.Equal(CampaignDelegation.None, old.Extras.Delegation);
+        Assert.Equal(-1, old.Extras.DelegatedRoutineMonth);
+        Assert.Equal(Hash(world), Hash(old.World));
+    }
+
+    [Fact]
+    public void NamedDelegationRoundTripsWithoutChangingTheWorld()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 31);
+        var world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        int steward = world.People[0].Id;
+        int commander = world.People[1].Id;
+        var extras = new CampaignSaveExtras([], [], Delegation: CampaignDelegation.Realm,
+            Steward: steward, FieldAdvisor: commander);
+
+        byte[] file = CampaignSaveFile.Write(header, extras, world);
+        var loaded = CampaignSaveFile.Restore(Content.Value, file);
+        Assert.Equal(26, loaded.Header.Version);
+        Assert.Equal(steward, loaded.Extras.Steward);
+        Assert.Equal(commander, loaded.Extras.FieldAdvisor);
+        Assert.Equal(CampaignDelegation.Realm, loaded.Extras.Delegation);
+        Assert.Equal(Hash(world), Hash(loaded.World));
+        Assert.Equal(file, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
+    }
+
+    [Fact]
     public void ChronicleLocationsKeepTheirLinesWithoutChangingTheWorld()
     {
         CampaignSaveHeader header = Header("core:scenario/border_war", seed: 31);

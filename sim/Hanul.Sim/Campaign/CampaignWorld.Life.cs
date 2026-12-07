@@ -397,7 +397,7 @@ public sealed partial class CampaignWorld
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(def);
         int where = target ?? LocationOf(person);
-        if (def.Story && (target.HasValue && where != LocationOf(person) || ReadyStoryActivity(person, def.Id) < 0))
+        if (def.Story && (target.HasValue && where != LocationOf(person) || ReadyStoryActivity(person, def.Id, out _) < 0))
         {
             return "storyActivity";
         }
@@ -460,7 +460,8 @@ public sealed partial class CampaignWorld
     internal void PerformActivity(Character person, ActivityDef def)
     {
         int where = LocationOf(person);
-        int storyBeat = def.Story ? ReadyStoryActivity(person, def.Id) : -1;
+        int subject = -1;
+        int storyBeat = def.Story ? ReadyStoryActivity(person, def.Id, out subject) : -1;
         if (def.Story && storyBeat < 0)
         {
             return;
@@ -489,7 +490,7 @@ public sealed partial class CampaignWorld
         Note(tally.Close(Tick, LifeNoteKind.Activity, IndexOf(ActivityList, def), success, where, -1, record.Heat));
         if (success && storyBeat >= 0 && person.IsAlive)
         {
-            FireBeat(storyBeat, ServiceOf(person), person, where);
+            RecordSagaBeat(storyBeat, ServiceOf(person), person, where, subject);
         }
 
         if (person.IsAlive && def.EncounterOdds > 0 && EncounterOf(person.Id) is null && Random.NextInt(100) < def.EncounterOdds)
