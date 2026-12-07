@@ -318,13 +318,20 @@ public static class SiegeOrders
     /// <summary>An incoming squad must be marching to the threatened part of the wall and close the current shortfall.</summary>
     public static bool CanCoverReserveTransfer(BattleWorld world, SiegeReliefRisk risk, Squad replacement, FixVec2 post)
     {
-        if (!InGarrison(world, replacement) || replacement.State != SquadState.Steady || SectorOf(world, post) != risk.Sector)
+        if (!InGarrison(world, replacement) || replacement.State != SquadState.Steady || !CanHoldReliefPost(world, risk.Sector, post))
             return false;
 
         Fix64 row = ReinforcementPost(world, risk.Sector, depth: 0).Y;
-        return CoversWall(world, post, row) && !CoversWall(world, replacement.Anchor, row)
+        return !CoversWall(world, replacement.Anchor, row)
             && risk.DefendersLeft + replacement.Alive >= Math.Max(1, risk.Attackers);
     }
+
+    /// <summary>Time to reach the next sector if the replacement can take position on schedule.</summary>
+    public static int ReliefHandoffArrival(int replacementSeconds, int travelSeconds) =>
+        replacementSeconds < 0 || travelSeconds <= 0 ? -1 : (int)Math.Min(int.MaxValue, (long)replacementSeconds + travelSeconds);
+
+    public static bool CanHoldReliefPost(BattleWorld world, SiegeSector sector, FixVec2 post) =>
+        SectorOf(world, post) == sector && CoversWall(world, post, ReinforcementPost(world, sector, depth: 0).Y);
 
     private static bool CoversWall(BattleWorld world, FixVec2 position, Fix64 row) =>
         OnOrInsideWall(world, position) && position.X <= world.GateCentre.X + Fix64.FromInt(20)

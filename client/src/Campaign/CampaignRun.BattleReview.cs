@@ -44,7 +44,7 @@ public sealed partial class CampaignRun
             _battleReviewsAwaited.TryAdd(battle.Id, (army.Id, army.General, army.Strength));
     }
 
-    internal (ArmyMarchForecast March, int EngageFrom)? QuoteBattlePursuit(SavedBattleReview review)
+    internal ArmyPursuitForecast? QuoteBattlePursuit(SavedBattleReview review)
     {
         if (AwaitingBattle is not null || AutoResolvingBattle is not null || _campWait is not null
             || review.PursuitArmy < 0 || review.WinningArmy != review.Army || review.RetreatTo < 0
@@ -58,15 +58,7 @@ public sealed partial class CampaignRun
             return null;
         }
 
-        int from = ArmySupplyCamp(army);
-        bool staysOnRoute = from != review.RetreatTo && army.Path.Count > 0 && army.Path[^1] == review.RetreatTo;
-        IReadOnlyList<int>? path = staysOnRoute ? army.Path : World.FindPath(army, from, review.RetreatTo);
-        if (path is null || World.ForecastMarch(army, path, newOrder: !staysOnRoute) is not { } forecast)
-        {
-            return null;
-        }
-
-        return (forecast, World.Tick + Math.Max(quarry.GraceTicks, army.GraceTicks));
+        return World.ForecastPursuit(army, quarry);
     }
 
     internal bool PursueBattleRetreat(SavedBattleReview review)
@@ -75,6 +67,15 @@ public sealed partial class CampaignRun
             return false;
 
         Pursue(review.Army, review.PursuitArmy);
+        return true;
+    }
+
+    internal bool AdvanceToBattleRally(SavedBattleReview review)
+    {
+        if (QuoteBattlePursuit(review) is not { AdvanceToRally: not null } forecast)
+            return false;
+
+        March(review.Army, World.RegionData(forecast.Rally).Id);
         return true;
     }
 

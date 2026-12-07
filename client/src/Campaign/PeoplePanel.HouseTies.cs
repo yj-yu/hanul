@@ -39,8 +39,10 @@ public partial class PeoplePanel
             }
         }
 
+        var leads = run.HouseVisitLeads(person).ToDictionary(lead => (lead.Tie.HouseA, lead.Tie.HouseB));
         foreach (HouseTieRecord record in records
             .OrderByDescending(entry => meetings.ContainsKey((entry.Connection.HouseA, entry.Connection.HouseB)))
+            .ThenByDescending(entry => leads.ContainsKey((entry.Connection.HouseA, entry.Connection.HouseB)))
             .ThenByDescending(entry => entry.TruceEnd > 0 || entry.PactEnd > 0)
             .ThenByDescending(entry => Math.Abs(entry.Connection.Regard))
             .ThenBy(entry => entry.OtherHouse))
@@ -75,7 +77,11 @@ public partial class PeoplePanel
                 card.AddChild(FamilyLabel(run.HouseDiscussionWait(reopen), TextStyle.Small, UiPalette.CreamLo));
 
             if (!meetings.TryGetValue((tie.HouseA, tie.HouseB), out var local))
+            {
+                if (leads.TryGetValue((tie.HouseA, tie.HouseB), out var lead))
+                    AddHouseVisitLead(run, person, card, lead);
                 continue;
+            }
             string name = local.Person.Shown();
             string label = local.Kind switch
             {
@@ -104,6 +110,40 @@ public partial class PeoplePanel
             };
             card.AddChild(button);
         }
+    }
+
+    private void AddHouseVisitLead(CampaignRun run, Character actor, VBoxContainer card, CampaignRun.HouseVisitLead lead)
+    {
+        string name = run.PersonName(lead.Person);
+        string town = run.RegionName(lead.Trail.Region);
+        string reason = lead.Topic switch
+        {
+            "house_crown" => Loc.F("{0}에게 동맹을 제안하러 가기", name),
+            "house_memorial" => Loc.F("{0}에게 위령에서 빠진 이름을 이야기하러 가기", name),
+            "house_feud" => Loc.F("{0}에게 옛 원한을 이야기하러 가기", name),
+            _ => Loc.F("{0}에게 옛 은혜를 이야기하러 가기", name),
+        };
+        card.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.GoldHi));
+        string clue = FamilyTrailText(run, lead.Trail);
+        card.AddChild(FamilyLabel(clue, TextStyle.Small, UiPalette.CreamLo));
+        card.AddChild(FamilyLabel(Loc.F("예상 이동 {0}, 그곳에 아직 있는지는 알 수 없다.",
+            TimeText.Duration(lead.TravelTicks)), TextStyle.Small, UiPalette.CreamLo));
+
+        Button button = HotkeyButtons.Make(Loc.F("{0}까지 가는 길 보기", town), "map");
+        button.Name = $"SeekHouseMeeting{lead.Person}";
+        button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        button.Pressed += () =>
+        {
+            if (_run != run || !BookOpen || _page != FamilyPage)
+                return;
+
+            bool stillOffered = run.HouseVisitLeads(actor).Any(current => current.Person == lead.Person
+                && current.Topic == lead.Topic && current.Trail == lead.Trail
+                && current.Tie.HouseA == lead.Tie.HouseA && current.Tie.HouseB == lead.Tie.HouseB);
+            if (!stillOffered || !OpenRoadDestination(run, lead.Trail.Region, reason: $"{reason}\n{clue}"))
+                Rebuild();
+        };
+        card.AddChild(button);
     }
 
     private static (HouseConnection Tie, string Kind)? LocalHouseMeeting(CampaignRun run, Character person, Character other)

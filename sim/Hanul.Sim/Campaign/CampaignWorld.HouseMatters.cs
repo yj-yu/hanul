@@ -95,18 +95,17 @@ public sealed partial class CampaignWorld
         && (Neighbours(a.Faction, b.Faction) || SharedEnemy(a.Faction, b.Faction))
         && OpinionOf(a.Faction, b.Faction) >= -10 && OpinionOf(b.Faction, a.Faction) >= -10;
 
-    private string? HouseMatterKind(Character a, Character b, HouseConnection tie, HouseSettlement settlement)
+    private string? HouseMatterKind(Character a, Character b, HouseConnection tie, HouseSettlement settlement, bool planningVisit = false)
     {
         if (tie.Regard >= HouseConnectionThreshold && CanOfferHouseAlliance(a, b))
         {
             return "house_crown";
         }
 
-        int where = LocationOf(a);
-        if (where < 0 || where != LocationOf(b) || !HasTown(where) || (a.Faction >= 0 && b.Faction >= 0 && AtWar(a.Faction, b.Faction)))
-        {
+        if (a.Faction >= 0 && b.Faction >= 0 && AtWar(a.Faction, b.Faction))
             return null;
-        }
+        if (!planningVisit && (LocationOf(a) != LocationOf(b) || !HasTown(LocationOf(a))))
+            return null;
 
         if (tie.Regard <= -HouseConnectionThreshold)
         {
@@ -123,7 +122,8 @@ public sealed partial class CampaignWorld
         }
 
         return settlement.PactUntil <= Day ? "house_favor"
-            : settlement.NextAidDay <= Day && NeedsHouseAid(b) && a.Silver >= 12 && a.Silver - b.Silver > 8 ? "house_aid" : null;
+            : !planningVisit && settlement.NextAidDay <= Day && NeedsHouseAid(b) && a.Silver >= 12 && a.Silver - b.Silver > 8
+                ? "house_aid" : null;
     }
 
     private bool TruceReviewWindow(HouseSettlement state) =>
@@ -184,6 +184,19 @@ public sealed partial class CampaignWorld
             return null;
 
         return (tie, kind);
+    }
+
+    /// <summary>A topic for a future visit, independent of the other person's current location or availability.</summary>
+    public (HouseConnection Tie, string Kind)? HouseMeetingProspect(Character subject, Character other)
+    {
+        if (!CanDiscussHouseMatter(subject) || !other.IsAlive || !other.IsAdultAt(Day, DaysPerYear)
+            || HouseMeetingTie(subject, other) is not { } tie)
+            return null;
+
+        HouseSettlement state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
+        return HouseMeetingDue(state) && HouseMatterKind(subject, other, tie, state, planningVisit: true) is { } kind
+            && kind != "house_truce_review" && HouseMatterDefinitions(kind).Any()
+            ? (tie, kind) : null;
     }
 
     public HouseConnection? HouseConnectionForMeeting(int pending)

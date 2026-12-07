@@ -3173,6 +3173,7 @@ E 물때표 읽기,E Read tide staff
 "예상 도착, {0} {1:00}:{2:00}","Expected arrival, {0} {1:00}:{2:00}"
 "첫 구간 야영 포함, {0} {1:00}시까지 쉼","Includes first-leg camp, rest until {0} at {1:00}:00"
 예상 시각에 계절길을 건널 수 없다.,The seasonal crossing is closed at the projected time.
+"{0}에서 약 {1} 대기. {2}에 {3} 방면으로 건널 수 있다.","Wait about {1} at {0}. The crossing toward {3} is open on {2}."
 {0} 도착 엽서 펼치기,Open the arrival postcard for {0}
 "도착, {0}","Arrived, {0}"
 "{0} 방면, 해안길",Shore route to {0}
@@ -4095,6 +4096,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 지형 ,Terrain 
 지형이 맞지 않음,wrong terrain
 지혜담,Tale of wisdom
+"지휘 적합도 {0} (무예와 통솔 {1}, 전과 {2}, 현지 경험 {3}, 전우 {4}, 조정 신뢰 {5})","Command fit {0} (combat and command {1}, service {2}, local experience {3}, comrades {4}, court trust {5})"
 지휘 모드,Command mode
 직무 전환 → {0},Change duty → {0}
 직무: {0},Duty: {0}
@@ -4813,6 +4815,8 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 경로 지우기,Clear route
 경로 접기,Hide routes
 가장 빠른 길,Fastest route
+대기 없이 가는 길,Route without waiting
+계절길을 기다리는 경로,Route via a seasonal crossing
 "{0}에 들른 뒤, 약 {1}시간, 통행세 은 {2}","After {0}, about {1}h, gate toll {2} silver"
 "그다음, {0}, 약 {1}시간, 통행세 은 {2}","Then, {0}, about {1}h, gate toll {2} silver"
 다음 목적지 {0}까지 길을 다시 찾아야 한다.,Find a new route to {0}.
@@ -5918,6 +5922,10 @@ X 수련 계획 취소,X cancel training plan
 귀향길에 산적이 있는 {0} 구간을 피해 돌아갔다.,"On the way home, you took a detour around the bandits on the {0} road."
 여행 일지에 산적 제보를 남긴다,Record a bandit warning in your journal
 교대 후 전환,Transfer after relief
+"교대가 순조로우면 약 {0}초 뒤 도착","Arrival in about {0}s if the handoff goes ahead"
+"통로가 열리기 전","before the opening"
+"통로가 열릴 무렵","around the opening"
+"통로가 열린 뒤","after the opening"
 {0}개 부대 교대 대기,{0} waiting for relief
 {0} 교대 대기,Waiting for relief before moving to {0}
 교대 명령 취소,Cancel relief transfer
@@ -6027,6 +6035,10 @@ H 도장 수련 보기,H view the training hall
 가문 사이에 아직 화해가 이루어지지 않았다.,The houses have yet to reconcile.
 가문의 은혜와 원한 {0}건,Family favors and feuds ({0})
 가문의 은혜와 원한 접기,Hide family favors and feuds
+"{0}에게 동맹을 제안하러 가기","Travel to propose an alliance to {0}"
+"{0}에게 위령에서 빠진 이름을 이야기하러 가기","Travel to speak with {0} about a name left out of the memorial"
+"{0}에게 옛 원한을 이야기하러 가기","Travel to speak with {0} about the old feud"
+"{0}에게 옛 은혜를 이야기하러 가기","Travel to speak with {0} about the old favor"
 내 가문에 남은 인연,Remembered by your house
 두 가문에 옛 은혜가 남아 있다.,Both houses still remember the old favor.
 부모의 가문에서 이어진 인연,Passed down through your parents' house
@@ -6120,8 +6132,14 @@ H 도장 수련 보기,H view the training hall
 "전투 뒤 명령","After battle"
 "전투 뒤 가능한 명령 보기","Review postbattle orders"
 "전투 뒤 부대 명령","Postbattle orders"
-"{0} 도착 예상 {1}","Expected at {0} by {1}"
-"{0}부터 재교전 가능","Can reengage from {0}"
+"{0}의 퇴각에 대응","Respond to {0}'s retreat"
+"적이 향하는 곳은 {0}입니다.","The enemy is heading toward {0}."
+"퇴각로 대응","Response to the retreat"
+"{0}에 적이 머물면 {1}부터 다시 맞붙을 수 있습니다.","If the enemy stays at {0}, you can reengage from {1}."
+"적을 계속 추격","Keep pursuing the enemy"
+"{0}까지만 진군","Advance only as far as {0}"
+"도착 예상 {0}, 피로 {1}","Expected arrival {0}, fatigue {1}"
+"퇴각로 상황이 달라졌습니다.","The situation on the retreat route has changed."
 "가는 길에 군량이 떨어질 수 있습니다.","Rations may run out en route"
 "지금은 이 부대를 추격할 수 없습니다.","This army can no longer be pursued from this report."
 "전리품으로 군량을 살 조건이 달라졌습니다.","The terms for buying rations with spoils have changed."

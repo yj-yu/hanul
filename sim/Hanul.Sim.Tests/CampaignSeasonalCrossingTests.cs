@@ -44,7 +44,9 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, to));
         Assert.Null(world.EstimateRoadLegTicks(hero, from, to, opening - 1));
         Assert.NotNull(world.EstimateRoadLegTicks(hero, from, to, opening));
-        Assert.Empty(world.RoadItineraries(hero, to));
+        var waitHere = Assert.Single(world.RoadItineraries(hero, to));
+        Assert.Equal(RoadItineraryKind.SeasonalWait, waitHere.Kind);
+        Assert.Equal(new RoadSeasonalWait(from, to, world.Tick, opening), waitHere.FirstSeasonalWait);
         Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
         Assert.Equal(opening - 1, world.Tick);
         int onward = world.LinksOf(to).First(region => region != from);
@@ -109,6 +111,10 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal(lastPossibleArrival - world.Tick + finalLeg, beforeClosure.Value.Ticks);
         Assert.Null(beforeClosure.Value.FirstCamp);
         Assert.Null(world.ForecastPinnedRoad(hero, [to, from], 0, world.Tick, closing));
+        int nextYear = opening + world.DaysPerYear * CampaignWorld.TicksPerDay;
+        var later = world.ForecastPinnedRoad(hero, [to, from], 0, world.Tick, closing, allowSeasonalWait: true)!.Value;
+        Assert.Equal(new RoadSeasonalWait(to, from, closing, nextYear), later.FirstSeasonalWait);
+        Assert.Equal(nextYear - world.Tick + world.EstimateRoadLegTicks(hero, to, from, nextYear), later.Ticks);
         var rumour = new RoadLead(RoadLeadKind.Rumour, 0, from, null, to, closing / CampaignWorld.TicksPerDay - 1);
         Assert.Equal((long)closing - lastPossibleArrival - finalLeg - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour,
             world.RoadDeadlineMargin(rumour, beforeClosure.Value.Ticks));
@@ -119,6 +125,44 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, from));
         Assert.Equal(opening + world.DaysPerYear * CampaignWorld.TicksPerDay, world.ForecastSeasonalDeparture(hero, from));
+    }
+
+    [Theory]
+    [InlineData("coralisle", "sarothrone", "winter")]
+    [InlineData("coralneck", "shakadvipa", "autumn")]
+    public void AnInlandTravellerCanPlanForTheNextOpening(string island, string shore, string season)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Catalog.Value, Scenario, 73));
+        int crossing = Index(world, shore);
+        int destination = Index(world, island);
+        int start = world.LinksOf(crossing).First(region => region != destination);
+        Character hero = world.People.First(world.MayTravel);
+        world.Advance(new SimCommand[]
+        {
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id },
+        });
+        hero.Region = start;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[start] = RegionKnowledge.Visited;
+        explorer.Regions[destination] = RegionKnowledge.Known;
+        int openingDay = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day).Season?.Id == season && world.SeasonOf(day).Day == 0);
+        int opening = openingDay * CampaignWorld.TicksPerDay;
+        JumpTo(world, opening - 3 * CampaignWorld.TicksPerDay);
+        Assert.Empty(world.RoadItineraries(hero, destination));
+
+        explorer.Regions[crossing] = RegionKnowledge.Known;
+        RoadItinerary route = Assert.Single(world.RoadItineraries(hero, destination));
+        Assert.Equal(new[] { crossing, destination }, route.Regions);
+        Assert.Equal(RoadItineraryKind.SeasonalWait, route.Kind);
+        var wait = Assert.IsType<RoadSeasonalWait>(route.FirstSeasonalWait);
+        Assert.Equal(crossing, wait.From);
+        Assert.Equal(destination, wait.To);
+        Assert.Equal(opening, wait.Departure);
+        Assert.InRange(wait.Arrival, world.Tick + 1, opening - 1);
+        Assert.Equal(opening - world.Tick + world.EstimateRoadLegTicks(hero, crossing, destination, opening), route.TravelTicks);
+        Assert.Null(world.ForecastPinnedRoad(hero, route.Regions, 0, world.Tick));
     }
 
     [Theory]

@@ -918,6 +918,44 @@ public sealed class CampaignWorldTests
         Assert.Equal(-1, hunter.Pursuing);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10 * CampaignWorld.TicksPerDay)]
+    public void AForceCanAdvanceToTheRallyPointWithoutFollowingTheQuarry(int grace)
+    {
+        ContentDatabase content = Content.Value;
+        CampaignSetup setup = BorderSetup(
+            content,
+            seed: 7,
+            new[]
+            {
+                new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+                new ArmyPlacement(1, Nakunseong, CampaignSetup.StandardArmy(content, Cheonwon, 2)),
+            });
+        var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = simulation.World;
+        Army hunter = world.Armies[0];
+        Army quarry = world.Armies[1];
+        int rally = world.RegionIndexOf(Nakunseong);
+        quarry.GraceTicks = grace;
+
+        var forecast = Assert.IsType<ArmyPursuitForecast>(world.ForecastPursuit(hunter, quarry));
+        Assert.Equal(rally, forecast.Rally);
+        Assert.Equal(forecast.Chase, forecast.AdvanceToRally);
+        Assert.True(forecast.Chase.ArrivalTick > world.Tick);
+        Assert.Equal(Math.Max(forecast.Chase.ArrivalTick, world.Tick + grace), forecast.EarliestClash);
+
+        simulation.Submit(Move(hunter.Id, 0, Nakunseong, tick: 0));
+        simulation.Submit(Move(quarry.Id, 1, Taegyeong, tick: 0));
+        for (int step = 0; step < forecast.Chase.ArrivalTick + CampaignWorld.TicksPerDay; step++)
+            simulation.Step();
+
+        Assert.Equal(rally, hunter.Node);
+        Assert.Empty(hunter.Path);
+        Assert.Equal(-1, hunter.Pursuing);
+        Assert.DoesNotContain(world.PendingBattles, battle => battle.ArmyA == hunter.Id || battle.ArmyB == hunter.Id);
+    }
+
     [Fact]
     public void ARaidCarriesOffFoodAndRecruitsButTakesNoGround()
     {
