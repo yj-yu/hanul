@@ -6258,3 +6258,7 @@ H 도장 수련 보기,H view the training hall
 {0} 협력을 잇자는 {1}의 제안을 고사했다. 지금 약속은 기한까지 이어진다,{0} turned down {1}’s offer to renew. The current pact will run its course
 협력 약속을 이었다,The pact was renewed
 협력 연장을 거절했다,The renewal was refused
+{0}에 보낼 예비대 없음,No reserve available for {0}
+{0}만 지원,Reinforce {0} only
+{0} 지원을 우선해 예비대를 보낸다.,Give {0} priority for reinforcements.
+지금은 한 구역만 지원할 수 있다.,Only one sector can be reinforced now.
