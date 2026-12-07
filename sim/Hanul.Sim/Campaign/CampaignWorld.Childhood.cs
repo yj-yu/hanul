@@ -33,7 +33,6 @@ public sealed partial class CampaignWorld
     private const int ChildhoodSaveVersion = 1;
     private static readonly ContentId SmithingSkill = ContentId.Parse("core:skill/smithing");
     private static readonly ContentId LettersSkill = ContentId.Parse("core:skill/letters");
-    private static readonly ContentId TradeSkill = ContentId.Parse("core:skill/trade");
     private readonly List<ChildhoodEpisode> _childhood = new();
 
     public IEnumerable<ChildhoodEpisode> ChildhoodOf(int child) => _childhood.Where(episode => episode.Child == child);
@@ -252,13 +251,13 @@ public sealed partial class CampaignWorld
                 }
                 else
                 {
-                    ContentId practice = episode.Example switch
+                    int skill = episode.Example switch
                     {
-                        ChildhoodExample.WaterJourney => LettersSkill,
+                        ChildhoodExample.WaterJourney => SkillIndex(LettersSkill),
                         ChildhoodExample.HouseholdLedger => TradeSkill,
-                        _ => SmithingSkill,
+                        _ => SkillIndex(SmithingSkill),
                     };
-                    if (SkillIndex(practice) is int skill and >= 0)
+                    if (skill >= 0)
                     {
                         Practise(child, skill, 6);
                     }

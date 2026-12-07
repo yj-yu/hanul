@@ -111,6 +111,8 @@ public sealed class CampaignChildhoodTests
             mother.Region = world.LandRegions.First(region => region != town);
             child = (Character)typeof(CampaignWorld).GetMethod("NewChild", System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance)!.Invoke(world, new object[] { parent, mother, child.BirthDay, parent.Faction, town })!;
+            typeof(CampaignWorld).GetMethod("EnsureSouls", System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Instance)!.Invoke(world, null);
             if (world.SoulOf(parent.Id) is { } soul)
             {
                 soul.Facets[(int)Facet.Honor] = 40;
