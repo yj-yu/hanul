@@ -5926,6 +5926,9 @@ X 수련 계획 취소,X cancel training plan
 도착 지점에 화살을 피할 엄폐물이 없다,No arrow cover at the rally positions
 엄호대는 선발대가 도착할 때까지 최대 {0}초 대기,Rearguard holds up to {0}s while the first wave moves
 "엄호대 복귀, {0}개 부대 흔들림",Recall rearguard ({0} wavering)
+선택한 엄호 부대 {0}개 복귀,Recall selected rearguard ({0})
+선택한 엄호대가 후퇴하고 나머지는 선발대가 도착할 때까지 자리를 지킨다.,The selected guards withdraw while the others cover the first wave.
+엄호대 {0}개 부대에 먼저 후퇴하라고 지시했다,Early withdrawal signaled ({0})
 작전 목록으로,Back to battle plans
 {0} 귀향길에 피했던 산적 소굴을 알려 주었다. 길 기록에 {1} 구간을 적었다.,{0} told you about the bandits they avoided on their way home. You marked the {1} road in your journal.
 귀향길에 산적이 있는 {0} 구간을 피해 돌아갔다.,"On the way home, you took a detour around the bandits on the {0} road."
