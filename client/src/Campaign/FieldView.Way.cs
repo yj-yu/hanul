@@ -520,7 +520,7 @@ public partial class FieldView
                     _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
             }
             _hero = RoadAt(WayProgress());
-            _trail.Clear();
+            ResetFieldTrail();
             _walkTo = null;
             _card!.Visible = false;
         }
@@ -538,7 +538,7 @@ public partial class FieldView
             LayOut(at);
             Exit? exit = _exits.Find(e => e.Region == (at == from ? world.Ways[back].Other(from) : from));
             _hero = RegionalArrival(exit);
-            _trail.Clear();
+            ResetFieldTrail();
             _walkTo = null;
             return false;
         }
@@ -1473,8 +1473,9 @@ public partial class FieldView
 
                 Vector2 at = _trail[index];
                 Character c = person;
-                int f = follower;
-                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), _faceLeft, _walked + f * 3, _moving, person: c)));
+                (bool left, bool rear) = FlatFollowerFacing(c.Id, follower, index);
+                float stride = _walked + follower * 3;
+                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c, rear: rear)));
             }
 
             order.Add((FieldDepth(_hero) + 0.1f, () => DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero)));
