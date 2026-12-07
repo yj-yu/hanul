@@ -1107,7 +1107,7 @@ public sealed partial class ContentDatabase
                     throw new ContentException(courtEvent.Id.Value, $"cannot lead between the road and the court ({next.Event}).");
                 }
 
-                if ((step.Other is "displaced" or "shared_shift" or "road_food" or "road_greeting" or "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review") || (step.Other == "same_traveller" && courtEvent.Other is null))
+                if ((step.Other is "displaced" or "shared_shift" or "road_food" or "road_greeting" or "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review" or "house_memorial") || (step.Other == "same_traveller" && courtEvent.Other is null))
                 {
                     throw new ContentException(courtEvent.Id.Value, $"cannot carry a traveler into {next.Event} without a named source.");
                 }
@@ -1630,7 +1630,7 @@ public sealed partial class ContentDatabase
             throw new ContentException(def.Id.Value, "a court event needs a positive weight and at least one option.");
         }
 
-        if (def.Other is not null and not "rival" and not "friend" and not "displaced" and not "shared_shift" and not "road_food" and not "road_greeting" and not "same_traveller" and not "house_favor" and not "house_crown" and not "house_feud" and not "house_aid" and not "house_truce_review")
+        if (def.Other is not null and not "rival" and not "friend" and not "displaced" and not "shared_shift" and not "road_food" and not "road_greeting" and not "same_traveller" and not "house_favor" and not "house_crown" and not "house_feud" and not "house_aid" and not "house_truce_review" and not "house_memorial")
         {
             throw new ContentException(def.Id.Value, $"unknown event participant '{def.Other}'.");
         }
@@ -1641,7 +1641,7 @@ public sealed partial class ContentDatabase
             throw new ContentException(def.Id.Value, "a memory-based meeting starts a road event and the same traveler continues one.");
         }
 
-        bool houseMatter = def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review";
+        bool houseMatter = def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review" or "house_memorial";
         if (houseMatter && (def.Subject != (def.Other == "house_crown" ? CourtEventSubject.Ruler : CourtEventSubject.Anyone)
             || def.Artifact || def.Dilemma || def.ChainOnly))
         {
@@ -1683,8 +1683,9 @@ public sealed partial class ContentDatabase
                     CourtEffectKind.HouseRepayment => def.Other == "house_favor" && effect.Amount > 0,
                     CourtEffectKind.HouseAid => def.Other == "house_aid" && effect.Amount > 0,
                     CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce =>
-                        def.Other is "house_feud" or "house_truce_review" && effect.Amount == 0,
-                    CourtEffectKind.HouseRetaliation => def.Other == "house_feud" && effect.Amount == 0,
+                        def.Other is "house_feud" or "house_truce_review" or "house_memorial" && effect.Amount == 0,
+                    CourtEffectKind.HouseRetaliation => def.Other is "house_feud" or "house_memorial" && effect.Amount == 0,
+                    CourtEffectKind.HouseMemorial => def.Other == "house_memorial" && effect.Amount == 0,
                     _ => !houseMatter,
                 };
                 if (!validHouseEffect)

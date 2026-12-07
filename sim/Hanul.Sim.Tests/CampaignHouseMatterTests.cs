@@ -68,6 +68,61 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, true, 100, CourtEffectKind.HouseMemorial, HouseEcho.MemorialRestored, -7)]
+    [InlineData(79UL, false, 100, CourtEffectKind.HouseMemorial, HouseEcho.MemorialRestored, 1)]
+    [InlineData(173UL, true, -100, CourtEffectKind.HouseMemorial, HouseEcho.MemorialRefused, -15)]
+    [InlineData(239UL, true, 100, CourtEffectKind.HouseTruce, HouseEcho.Truce, -15)]
+    public void NamingTheOmittedDeadInTownRepairsThatLossWithoutErasingAnOlderFeud(ulong seed, bool olderFeud,
+        int willingness, CourtEffectKind choice, HouseEcho outcome, int regard)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: false);
+        Character ancestor = world.CharacterById(hero.Mother)!;
+        Character fallen = world.People.First(person => person.IsAlive && person.Id != hero.Id && person.Id != hero.Father
+            && person.Id != ancestor.Id && person.Id != other.Id && person.Post == CharacterPost.Courtier);
+        world.Die(fallen, world.Day, CampaignEventKind.CharacterFell, fallen.Faction);
+        if (!olderFeud)
+            Call(world, "RememberHouseDeed", ancestor, other, 10);
+        int battlefield = world.LinksOf(hero.Region).First();
+        var omission = new HouseMemorial(ancestor.Id, fallen.Id, battlefield, false);
+        Call(world, "ApplyHouseDeed", other, ancestor, -10, omission);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        Assert.Equal(omission, world.InheritedMemorialFor(hero, other));
+        Assert.Equal("house_memorial", world.HouseMeetingWith(hero, other)?.Kind);
+
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = other.Id,
+        }]);
+        PendingCourtEvent meeting = Assert.Single(world.PendingCourtEvents, pending => pending.Subject == hero.Id);
+        Assert.Equal("house_memorial", world.Content.GetCourtEvent(meeting.EventId).Other);
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        other = world.CharacterById(other.Id)!;
+        other.ChangeRelation(hero.Id, willingness);
+        Assert.Equal(willingness > 0 ? HouseNegotiationMood.Receptive : HouseNegotiationMood.Opposed,
+            world.HouseProposalMood(meeting, choice));
+
+        Answer(world, meeting, CircuitPlayer(hero), choice);
+        var result = Assert.Single(world.Events, e => e.HouseEcho?.CourtEvent == meeting.Id).HouseEcho!.Value;
+        Assert.Equal(outcome, result.Kind);
+        Assert.True(result.ReachedAChild);
+        Assert.Equal(outcome == HouseEcho.Truce, world.HouseTruceEndOf(hero, other) > world.Day);
+        var memorial = outcome == HouseEcho.MemorialRestored ? omission with { Included = true, Region = hero.Region } : omission;
+        Assert.Equal(memorial, result.Connection.Memorial);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        other = world.CharacterById(other.Id)!;
+        Assert.Equal(memorial, world.InheritedMemorialFor(hero, other));
+        Assert.Equal(regard, world.HouseConnectionOf(hero, other)?.Regard);
+        if (outcome == HouseEcho.MemorialRestored)
+        {
+            SetDay(world, world.Day + world.DaysPerYear / 4);
+            Assert.Equal(olderFeud ? "house_feud" : null, world.HouseMeetingWith(hero, other)?.Kind);
+        }
+    }
+
+    [Theory]
     [InlineData(51UL, 30, -9, true)]
     [InlineData(79UL, 0, -9, false)]
     [InlineData(173UL, 30, -13, false)]

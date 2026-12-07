@@ -11,6 +11,7 @@ public sealed partial class CampaignWorld
     public const int SharedMemorialRepute = 4;
     private const int MemorialRegardDays = 120;
     private const int MemorialMourningDays = 48;
+    private const int MemorialOmissionCost = 10;
 
     public bool CanHonorOwnArmy(Character patron) =>
         ArmyLedBy(patron.Id) is { Node: >= 0, State: ArmyState.Idle } army && SideOf(army) >= 0;
@@ -85,8 +86,7 @@ public sealed partial class CampaignWorld
             bool repair = witness.Included && prior.Memorial is { Included: false } previous
                 && previous.Fallen == witness.Fallen && previous.Region == region;
             const int favor = 8;
-            const int omission = 10;
-            int regard = witness.Included ? favor + (repair ? omission : 0) : -omission;
+            int regard = witness.Included ? favor + (repair ? MemorialOmissionCost : 0) : -MemorialOmissionCost;
             ApplyHouseDeed(patron, person, regard, memorial);
         }
     }

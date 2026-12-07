@@ -13,6 +13,7 @@ public sealed partial class CampaignWorld
     private const uint HouseTrucesTag = 0x45435254; // TRCE
     private const int HouseMeetingInterval = 9;
     private const int KeptTruceTrust = 10;
+    private const string HouseMemorialMeeting = "house_memorial";
     private const int HouseHesitationMargin = 6;
     private int HouseTruceReviewDays => Math.Max(1, DaysPerYear / 4);
     private int HouseReconciliationRetryDays => Math.Max(1, DaysPerYear / 4);
@@ -22,7 +23,7 @@ public sealed partial class CampaignWorld
     private ILookup<string?, CourtEventDef>? _houseMatterDefs;
 
     internal static bool IsHouseMatter(CourtEventDef def) =>
-        def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review";
+        def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review" or HouseMemorialMeeting;
 
     public int HousePactEndOf(Character first, Character second) =>
         HouseConnectionOf(first, second) is { Regard: > 0 } tie
@@ -109,8 +110,11 @@ public sealed partial class CampaignWorld
 
         if (tie.Regard <= -HouseConnectionThreshold)
         {
-            return settlement.TruceUntil <= Day ? "house_feud"
-                : TruceReviewWindow(settlement) ? "house_truce_review" : null;
+            if (settlement.TruceUntil > Day)
+                return TruceReviewWindow(settlement) ? "house_truce_review" : null;
+
+            return tie.Memorial is { Included: false } && HouseMatterDefinitions(HouseMemorialMeeting).Any()
+                ? HouseMemorialMeeting : "house_feud";
         }
 
         if (tie.Regard < HouseConnectionThreshold)
@@ -367,8 +371,11 @@ public sealed partial class CampaignWorld
         }
 
         var key = (tie.HouseA, tie.HouseB);
-        return _houseSettlements.TryGetValue(key, out var state) && state.Pending == pending.Id
-            && def.Other == HouseMatterKind(subject, other, tie, state) ? (tie, state) : null;
+        if (!_houseSettlements.TryGetValue(key, out var state) || state.Pending != pending.Id)
+            return null;
+        string? kind = HouseMatterKind(subject, other, tie, state);
+        // A general feud meeting opened in an older save can still be resolved.
+        return (def.Other == kind || def.Other == "house_feud" && kind == HouseMemorialMeeting) ? (tie, state) : null;
     }
 
     /// <summary>How the other house seems to receive this proposal. Near the threshold, either answer is possible.</summary>
@@ -389,7 +396,7 @@ public sealed partial class CampaignWorld
     }
 
     private static bool RequiresHouseConsent(CourtEffectKind kind) =>
-        kind is CourtEffectKind.HousePact or CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation;
+        kind is CourtEffectKind.HousePact or CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseMemorial;
 
     private (int Margin, int Support) HouseConsent(Character subject, Character other, HouseConnection tie,
         HouseSettlement state, CourtEffectKind kind, bool reviewingTruce)
@@ -402,8 +409,12 @@ public sealed partial class CampaignWorld
 
         int patience = soul?.FacetOf(Facet.Temperance) ?? 0;
         int baseMargin = regard + (mercy + patience) / 4 + tie.Regard;
-        return kind == CourtEffectKind.HouseTruce ? (baseMargin + 45, 0)
-            : (baseMargin + 27, reviewingTruce ? KeptTruceTrust : 0);
+        return kind switch
+        {
+            CourtEffectKind.HouseMemorial => (baseMargin + 55, 0),
+            CourtEffectKind.HouseTruce => (baseMargin + 45, 0),
+            _ => (baseMargin + 27, reviewingTruce ? KeptTruceTrust : 0),
+        };
     }
 
     private void ResolveHouseMatter(PendingCourtEvent pending, CourtEventDef def, Character subject,
@@ -430,6 +441,7 @@ public sealed partial class CampaignWorld
                 HouseEcho refusal = effect.Kind switch
                 {
                     CourtEffectKind.HousePact => HouseEcho.PactRefused,
+                    CourtEffectKind.HouseMemorial => HouseEcho.MemorialRefused,
                     CourtEffectKind.HouseTruce => reviewingTruce ? HouseEcho.TruceRenewalRefused : HouseEcho.TruceRefused,
                     _ => reviewingTruce ? HouseEcho.TruceReconciliationRefused : HouseEcho.ReconciliationRefused,
                 };
@@ -485,6 +497,20 @@ public sealed partial class CampaignWorld
                         ? closed with { FromA = repayment } : closed with { FromB = repayment };
                 }
                 echo = honoringPact ? HouseEcho.Aid : HouseEcho.Repayment;
+                break;
+
+            case CourtEffectKind.HouseMemorial:
+                if (tie.Memorial is not { Included: false } omitted)
+                    return;
+                // Repair this omission, using the unattenuated tie so maternal branches give the same result.
+                HouseConnection source = _houseConnections[key];
+                int remaining = HouseRegard(source) + MemorialOmissionCost;
+                var restored = omitted with { Included = true, Region = where };
+                StrengthenHouseTie(subject, other, tie, 4, remaining >= 0 ? 2 - HouseRegard(source) : MemorialOmissionCost);
+                _houseConnections[key] = _houseConnections[key] with { Memorial = restored };
+                _houseSettlements[key] = state with { Pending = -1, ReviewDay = Day + HouseReconciliationRetryDays };
+                tie = tie with { Memorial = restored };
+                echo = HouseEcho.MemorialRestored;
                 break;
 
             case CourtEffectKind.HouseTruce:
