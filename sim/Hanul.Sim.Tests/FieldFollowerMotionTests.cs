@@ -1,0 +1,101 @@
+using System.Numerics;
+using Hanul.Shared.Presentation;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class FieldFollowerMotionTests
+{
+    private static (Vector2 Feet, int Index) Sample(Vector2 leader, IReadOnlyList<Vector2> trail, float behind) =>
+        FieldFollowerMotion.Sample(leader, trail, behind, Vector2.Distance, Vector2.Lerp);
+
+    [Fact]
+    public void FollowerMovesBetweenSamplesInsteadOfWaitingForTheNextBreadcrumb()
+    {
+        var trail = new List<Vector2> { Vector2.Zero };
+        for (int x = 1; x <= 60; x++)
+        {
+            Vector2 leader = new(x, 0);
+            if (Vector2.Distance(leader, trail[0]) > 6f)
+            {
+                trail.Insert(0, leader);
+            }
+            var follower = Sample(leader, trail, 24f);
+            Assert.Equal(Math.Max(0, x - 24), follower.Feet.X, 4);
+        }
+    }
+
+    [Fact]
+    public void CornerSamplingFollowsTheRecordedSegments()
+    {
+        Vector2[] trail = [new(8, 0), Vector2.Zero, new(0, -20)];
+        var sample = Sample(new(12, 0), trail, 24f);
+        Assert.Equal(new Vector2(0, -12), sample.Feet);
+        Assert.Equal(2, sample.Index);
+    }
+
+    [Fact]
+    public void ShortTrailClampsAndCoincidentPointsDoNotDivideByZero()
+    {
+        Vector2[] trail = [new(8, 0), new(8, 0), Vector2.Zero];
+        Assert.Equal((Vector2.Zero, 2), Sample(new(8, 0), trail, 72f));
+        Assert.Equal((new Vector2(4, 0), 2), Sample(new(8, 0), trail, 4f));
+        Assert.Equal((Vector2.One, -1), Sample(Vector2.One, [], 24f));
+    }
+
+    [Fact]
+    public void EachGaitUsesItsOwnDistanceAndStopsWithoutLosingPhase()
+    {
+        var first = new FieldFollowerMotion.Gait();
+        var second = new FieldFollowerMotion.Gait();
+        Assert.True(first.Update(7, 0, 0));
+        Assert.True(second.Update(8, 0, 0));
+        Assert.False(first.Moving);
+        Assert.True(first.Update(7, 3, 4));
+        Assert.True(first.Moving);
+        Assert.Equal(5f, first.Phase);
+        Assert.False(second.Update(8, 0, 0));
+        Assert.False(second.Moving);
+        Assert.Equal(0f, second.Phase);
+        Assert.True(first.Update(7, 3, 4));
+        Assert.False(first.Moving);
+        Assert.Equal(5f, first.Phase);
+        Assert.False(first.Update(7, 3, 4));
+        Assert.True(first.Update(7, 22, 4));
+        Assert.Equal(0f, first.Phase);
+    }
+
+    [Fact]
+    public void ReplacedOrClearedSlotDoesNotInheritDistance()
+    {
+        var gait = new FieldFollowerMotion.Gait();
+        gait.Update(1, 0, 0);
+        gait.Update(1, 12, 0);
+        Assert.True(gait.Update(2, 90, 0));
+        Assert.False(gait.Moving);
+        Assert.Equal(0f, gait.Phase);
+        gait = default;
+        Assert.True(gait.Update(2, 100, 0));
+        Assert.False(gait.Moving);
+        Assert.Equal(0f, gait.Phase);
+    }
+
+    [Fact]
+    public void BothRenderersReadOneMotionSnapshotAndTrailResetClearsIt()
+    {
+        string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
+        string field = File.ReadAllText(Path.Combine(root, "FieldView.cs"));
+        string way = File.ReadAllText(Path.Combine(root, "FieldView.Way.cs"));
+        string spatial = File.ReadAllText(Path.Combine(root, "FieldView.Spatial.cs"));
+        Assert.Contains("changed |= UpdateFollowerMotion(world, hero);", field);
+        Assert.Contains("Array.Clear(_followerMotion);", field);
+        Assert.Contains("if (!_sea && _trail.Count > 0)", field);
+        foreach (string source in new[] { field, way, spatial })
+        {
+            Assert.Contains("motion.Gait.Person != person.Id", source);
+            Assert.Contains("motion.Gait.Phase", source);
+            Assert.Contains("motion.Gait.Moving", source);
+            Assert.DoesNotContain("_walked + follower * 3", source);
+        }
+    }
+}
