@@ -12,8 +12,6 @@ public sealed partial class BattleAi
     private static readonly Fix64 ShakenMorale = Fix64.FromInt(50);
     private static readonly Fix64 RoutingMorale = Fix64.FromInt(BattleWorld.RoutingMorale);
     private static readonly Fix64 MoralePressureDistanceSquared = Fix64.FromInt(7 * 7);
-    private static readonly Fix64 ChargeAlarmSquared = Fix64.FromInt(8 * 8);
-    private static readonly Fix64 ChargeLaneSquared = Fix64.FromInt(4 * 4);
     private static readonly Fix64 WardMeleeAlarmSquared = Fix64.FromInt(5 * 5);
 
     private GeneralButtons SkillButtons(BattleWorld world, General general, bool rallying)
@@ -95,8 +93,7 @@ public sealed partial class BattleAi
                     else if (++threats >= 2)
                         moralePriority = Math.Max(moralePriority, 40);
                     break;
-                case GeneralSkillKind.Fog when squad.BlindTicks <= ProtectionRefreshTicks
-                    && world.HasAmmunition(squad) && ArchersThreaten(world, general, squad):
+                case GeneralSkillKind.Fog when world.IsImmediateCounterTarget(general, skill, squad):
                     return 65;
                 case GeneralSkillKind.Bulwark when squad.WardTicks <= ProtectionRefreshTicks && FormationUnderFire(world, squad):
                     return 50;
@@ -107,8 +104,7 @@ public sealed partial class BattleAi
                     if (severeWoundsCleared >= BattleWorld.FieldAidWoundsForDecisiveCast)
                         return 72;
                     break;
-                case GeneralSkillKind.BreakCharge when squad.ChargeBreakTicks <= ProtectionRefreshTicks
-                    && ChargeThreatensFriend(world, general, squad):
+                case GeneralSkillKind.BreakCharge when world.IsImmediateCounterTarget(general, skill, squad):
                     return 80;
             }
         }
@@ -126,44 +122,11 @@ public sealed partial class BattleAi
     private bool CanFollowThroughOnMorale(BattleWorld world, Squad enemy) =>
         world.Squads.Any(friend => friend.Side == _side && friend.IsFighting && friend.Alive > 0
             && (FixVec2.DistanceSquared(friend.Anchor, enemy.Anchor) <= MoralePressureDistanceSquared
-                || world.UnitTypeOf(friend).Stats.IsRanged && world.HasAmmunition(friend) && WithinBowshot(world, friend, enemy.Anchor)));
-
-    private bool ArchersThreaten(BattleWorld world, General general, Squad archer) =>
-        WithinBowshot(world, archer, general.Position) || world.Squads.Any(friend => friend.Side == _side
-            && friend.IsFighting && friend.Alive > 0 && WithinBowshot(world, archer, friend.Anchor));
+                || world.UnitTypeOf(friend).Stats.IsRanged && world.HasAmmunition(friend) && world.IsWithinBowshot(friend, enemy.Anchor)));
 
     private bool FormationUnderFire(BattleWorld world, Squad friend) =>
         EnemyWithin(world, friend.Anchor, WardMeleeAlarmSquared, visibleOnly: true)
         || world.Squads.Any(enemy => enemy.Side != _side && enemy.IsFighting && enemy.Alive > 0 && !enemy.Hidden
             && enemy.BlindTicks <= 1 && world.UnitTypeOf(enemy).Stats.IsRanged
-            && WithinBowshot(world, enemy, friend.Anchor) && world.HasAmmunition(enemy));
-
-    private static bool WithinBowshot(BattleWorld world, Squad archer, FixVec2 position)
-    {
-        Fix64 range = world.UnitTypeOf(archer).Stats.Range * Battlefield.RangeFactor(world.GroundAt(archer.Anchor))
-            * WeatherRules.RangeFactor(world.Weather);
-        return FixVec2.DistanceSquared(archer.Anchor, position) <= range * range;
-    }
-
-    private bool ChargeThreatensFriend(BattleWorld world, General general, Squad cavalry)
-    {
-        if (cavalry.Order is not (SquadOrderKind.Attack or SquadOrderKind.MoveTo)
-            || !Battlefield.AllowsCharge(world.GroundAt(cavalry.Anchor))
-            || world.UnitTypeOf(cavalry).Stats.IsRanged)
-            return false;
-
-        FixVec2 heading = cavalry.Order == SquadOrderKind.MoveTo
-            ? (cavalry.TargetPosition - cavalry.Anchor).Normalized() : FixVec2.FromAngle(cavalry.Facing);
-        return Threatens(general.Position) || world.Squads.Any(friend => friend.Side == _side && friend.IsFighting
-            && friend.Alive > 0 && friend.Formation != FormationKind.Square && Threatens(friend.Anchor));
-
-        bool Threatens(FixVec2 position)
-        {
-            FixVec2 displacement = position - cavalry.Anchor;
-            Fix64 ahead = FixVec2.Dot(displacement, heading);
-            return ahead > Fix64.Zero && displacement.LengthSquared <= ChargeAlarmSquared
-                && (displacement - heading * ahead).LengthSquared <= ChargeLaneSquared
-                && Battlefield.AllowsCharge(world.GroundAt(cavalry.Anchor + displacement * Fix64.Half));
-        }
-    }
+            && world.IsWithinBowshot(enemy, friend.Anchor) && world.HasAmmunition(enemy));
 }
