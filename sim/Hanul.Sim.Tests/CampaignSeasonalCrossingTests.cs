@@ -182,6 +182,64 @@ public sealed class CampaignSeasonalCrossingTests
     }
 
     [Theory]
+    [InlineData("coralisle", "sarothrone", "winter", 74UL)]
+    [InlineData("coralneck", "shakadvipa", "autumn", 75UL)]
+    public void TravellersCanWaitForTheCheaperCrossingEvenWhenTheDetourIsFaster(
+        string island, string shore, string season, ulong seed)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Catalog.Value, Scenario, seed));
+        int from = Index(world, island);
+        int to = Index(world, shore);
+        Character hero = world.People.First(world.MayTravel);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id }]);
+        hero.Region = from;
+        hero.Faction = -1;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        explorer.Regions[from] = RegionKnowledge.Visited;
+
+        // The nearby sea passage is unknown. The longer known routes leave by a land gate.
+        foreach (int neighbor in world.LinksOf(from).Where(world.IsSea))
+            explorer.Regions[neighbor] = RegionKnowledge.Unknown;
+        world.Regions[from].Owner = 0;
+        Way[] gates = world.Ways.Where(way => way.A == from || way.B == from).ToArray();
+        Assert.NotEmpty(gates);
+        foreach (Way gate in gates)
+        {
+            gate.Paved = true;
+            gate.Toll = CampaignWorld.MaxToll;
+            gate.TollBy = 0;
+        }
+
+        int firstOpening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day) is { Season.Id: var id, Day: 0 } && id == season);
+        JumpTo(world, (firstOpening + CampaignWorld.SeasonalEbbDays) * CampaignWorld.TicksPerDay);
+        int nextOpening = (firstOpening + world.DaysPerYear) * CampaignWorld.TicksPerDay;
+        IReadOnlyList<RoadItinerary> options = world.RoadItineraries(hero, to);
+        RoadItinerary detour = Assert.Single(options, option => option.Kind == RoadItineraryKind.Fastest);
+        RoadItinerary waiting = Assert.Single(options, option => option.Kind == RoadItineraryKind.SeasonalWait);
+        Assert.Equal(detour, options[0]);
+        Assert.True(detour.GateToll > waiting.GateToll);
+        Assert.True(detour.TravelTicks < waiting.TravelTicks);
+        Assert.Equal(0, waiting.GateToll);
+        Assert.Equal(new[] { to }, waiting.Regions);
+        Assert.Equal(new RoadSeasonalWait(from, to, world.Tick, nextOpening), waiting.FirstSeasonalWait);
+        Assert.Equal(nextOpening - world.Tick + world.EstimateRoadLegTicks(hero, from, to, nextOpening),
+            waiting.TravelTicks);
+
+        foreach (Way gate in gates)
+            gate.Toll = 0;
+        Assert.DoesNotContain(world.RoadItineraries(hero, to), option => option.Kind == RoadItineraryKind.SeasonalWait);
+
+        hero.Silver = 0;
+        JumpTo(world, nextOpening);
+        world.Advance([new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Region = to }]);
+        Assert.Equal(to, hero.TravelTo);
+        Assert.Equal(0, hero.Silver);
+    }
+
+    [Theory]
     [InlineData(-1, false)]
     [InlineData(0, true)]
     [InlineData(5, false)]
