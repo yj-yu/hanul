@@ -647,7 +647,7 @@ public partial class FieldView : Control
             return;
         }
 
-        var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
+        var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
         _time += (float)delta;
         CampaignWorld world = _run.World;
         bool onWay = ProcessWay((float)delta, hero);
@@ -700,7 +700,8 @@ public partial class FieldView : Control
         }
         if (!onWay)
         {
-            if (!CardOpen && !MemorialOpen && !HuntOpen && !ShoreDepartureOpen)
+            _moving = false;
+            if (AcceptsWorldInput && !InteractionOpen)
             {
                 MoveHero((float)delta, travelling);
             }
@@ -779,7 +780,7 @@ public partial class FieldView : Control
         }
         bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
         _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
-        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo);
+        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
         UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);
         UpdateWaterfallAudio(_run, (float)delta, onWay);
         PositionFieldAction();
