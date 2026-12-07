@@ -1,0 +1,8 @@
+{
+  "id": "core:rumour/zz_shared_memorial_2",
+  "kind": "sharedMemorial",
+  "text": {
+    "ko": "{region} 싸움터에서 {a:이} 위령제를 열었대. 어느 편에서 싸웠든 이름을 부르고 꽃을 놓았다더라.",
+    "en": "They say {a} held a memorial at the battlefield in {region}. The dead were named and given flowers, whichever side they fought for."
+  }
+}

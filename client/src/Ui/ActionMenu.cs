@@ -621,6 +621,14 @@ public partial class ActionMenu : Control
                 };
             }
 
+            if (_run is { } news && _personContact == CampaignRun.PersonContact.Town
+                && news.World.SharedMemorialHeardAt(actor.Id, news.World.LocationOf(other)) is { } rite
+                && !news.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay >= rite.Day))
+            {
+                return Loc.F("“{0}에서 양편의 이름을 불러 주셨다지요. 여기 장터까지 그 이야기가 돌더군요.”",
+                    news.RegionName(rite.Region));
+            }
+
             int relation = other.RelationWith(actor.Id);
             if (_run is { } campaign && HasRecentReunion(campaign, actor, other))
             {

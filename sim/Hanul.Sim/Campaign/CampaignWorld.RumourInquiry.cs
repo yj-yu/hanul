@@ -34,6 +34,9 @@ public sealed partial class CampaignWorld
         return null;
     }
 
+    private static bool HeldMemorialInReport(Character person, Rumour rumour) =>
+        rumour.Kind == RumourKind.SharedMemorial && rumour.Subject == person.Id;
+
     /// <summary>A traveller can follow current talk or an account previously written down in a town.</summary>
     public bool CanFollowRumour(Character hero, Rumour rumour, SavedRumourNote? note = null)
     {
@@ -41,7 +44,8 @@ public sealed partial class CampaignWorld
         return IsHero(hero.Id) && hero.TravelTo < 0 && here != rumour.Region
             && (RumourKnownAt(rumour, here) || note is { } account && account.Fits(this, hero, rumour))
             && !rumour.Debunked && Day - rumour.Day <= RumourDays && rumour.Planter != hero.Id
-            && RumourReportOf(hero.Id, rumour.Id) is null && LifeStateObstacle(hero) is null or "busy"
+            && !HeldMemorialInReport(hero, rumour) && RumourReportOf(hero.Id, rumour.Id) is null
+            && LifeStateObstacle(hero) is null or "busy"
             && ArmyById(hero.Army) is not { State: ArmyState.Marching or ArmyState.InBattle };
     }
 
@@ -103,6 +107,9 @@ public sealed partial class CampaignWorld
         {
             return "rumour_own";
         }
+
+        if (HeldMemorialInReport(hero, rumour))
+            return "rumour_own_memorial";
 
         Memory? report = RumourReportOf(hero.Id, rumour.Id);
         if (action is RumourInquiryAction.Investigate or RumourInquiryAction.CheckWitness)

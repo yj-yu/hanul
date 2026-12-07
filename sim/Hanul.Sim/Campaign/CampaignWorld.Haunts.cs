@@ -200,7 +200,10 @@ public sealed partial class CampaignWorld
         if (honoredArmy is { } army)
             army.Morale = Fix64.Min(Fix64.FromInt(MaxMorale), army.Morale + Fix64.FromInt(OwnArmyMemorialMorale));
         else if (!ownArmyOnly)
+        {
             AddRepute(hero, region, SharedMemorialRepute);
+            StartRumour(RumourKind.SharedMemorial, hero.Id, -1, region, -1, reach: SharedMemorialReputeReach);
+        }
 
         MemorialWitness[] witnesses = MemorialWitnesses(hero, ownArmyOnly).ToArray();
         RememberMemorialBetweenHouses(hero, region, witnesses);

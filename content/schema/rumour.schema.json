@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:rumour/[a-z][a-z0-9_-]*$" },
-    "kind": { "type": "string", "enum": ["victory", "fell", "captured", "wed", "tournament", "outlaws", "legend", "conquest", "left", "joined", "avenged", "cleared", "landfall", "pilgrimage", "homecoming", "learned", "wandered", "duel", "sworn", "spurned", "fortune", "glory", "death", "feud", "stranger", "slander", "praise", "provoke", "unrest", "discord", "defected", "burned", "misled", "ambushed", "reliefDelivered"] },
+    "kind": { "type": "string", "enum": ["victory", "fell", "captured", "wed", "tournament", "outlaws", "legend", "conquest", "left", "joined", "avenged", "cleared", "landfall", "pilgrimage", "homecoming", "learned", "wandered", "duel", "sworn", "spurned", "fortune", "glory", "death", "feud", "stranger", "slander", "praise", "provoke", "unrest", "discord", "defected", "burned", "misled", "ambushed", "reliefDelivered", "sharedMemorial"] },
     "weight": { "type": "integer", "minimum": 1, "maximum": 20 },
     "text": { "$ref": "#/$defs/localized" }
   },

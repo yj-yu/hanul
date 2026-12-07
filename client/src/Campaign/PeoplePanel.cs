@@ -518,6 +518,12 @@ public partial class PeoplePanel : Control
 
     private void AddRumourInquiry(CampaignWorld world, Character hero, Rumour rumour, int here)
     {
+        if (rumour.Kind == RumourKind.SharedMemorial && rumour.Subject == hero.Id)
+        {
+            Add(Loc.T("내가 지낸 위령제다"), UiPalette.Muted);
+            return;
+        }
+
         Memory? report = world.RumourReportOf(hero.Id, rumour.Id);
         if (report is { } documented)
         {

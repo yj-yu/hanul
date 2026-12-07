@@ -161,6 +161,7 @@ public enum RumourKind : byte
 
     /// <summary>A relief courier reached the town with its provisions.</summary>
     ReliefDelivered,
+    SharedMemorial,
 }
 
 /// <summary>

@@ -119,6 +119,7 @@ public sealed class CampaignHauntTests
 
     [Theory]
     [InlineData(214UL, false)]
+    [InlineData(219UL, false)]
     [InlineData(215UL, true)]
     public void TheDedicationChangesWitnessesOpinionsAndCanBeRememberedAfterLoading(ulong seed, bool ownArmyOnly)
     {
@@ -178,6 +179,31 @@ public sealed class CampaignHauntTests
             restored.RememberedMemorial(enemyMourner.Id, general.Id));
         Assert.Contains(new OpinionPart(OpinionReason.MemorialRite, ownArmyOnly ? -6 : 8),
             restored.OpinionParts(restored.CharacterById(enemyMourner.Id)!, restored.CharacterById(general.Id)!));
+
+        if (ownArmyOnly)
+        {
+            Assert.DoesNotContain(restored.RumoursHeardAt(region), r => r.Kind == RumourKind.SharedMemorial);
+        }
+        else
+        {
+            Rumour news = Assert.Single(restored.RumoursHeardAt(region), r => r.Kind == RumourKind.SharedMemorial);
+            Assert.Equal(general.Id, news.Subject);
+            Assert.Equal("rumour_own_memorial", restored.RumourInquiryObstacle(
+                restored.CharacterById(general.Id)!, news, RumourInquiryAction.Investigate));
+            int nearby = restored.LinksOf(region).First(town => restored.HasTown(town) && restored.IsRoad(region, town));
+            Assert.Null(restored.SharedMemorialHeardAt(general.Id, nearby));
+            Assert.Equal(0, restored.ReputeIn(general.Id, nearby));
+            var continued = new Simulation<CampaignWorld>(restored);
+            // The daily ring spreads at the end of the day on which the news reaches that age.
+            StepDays(continued, CampaignWorld.RumourSpreadDays + 1);
+            Assert.Equal(news.Id, restored.SharedMemorialHeardAt(general.Id, nearby)?.Id);
+            Assert.Equal(3, restored.ReputeIn(general.Id, nearby));
+            Assert.Null(restored.SharedMemorialHeardAt(general.Id, region));
+            StepDays(continued, 2 * CampaignWorld.RumourSpreadDays);
+            Assert.Equal(3, restored.ReputeIn(general.Id, nearby));
+            Assert.Equal(CampaignWorld.SharedMemorialRepute, restored.ReputeIn(general.Id, region));
+            WorldInvariants.Check(restored, restored.Day);
+        }
 
         Assert.DoesNotContain(world.MemorialWitnesses(general, ownArmyOnly), witness => witness.Person == enemyMourner.Id);
         if (ownArmyOnly)
