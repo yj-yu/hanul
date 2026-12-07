@@ -56,6 +56,7 @@ def verify(root: Path) -> tuple[int, list[str]]:
                 required[f"folk_{name}_commoner_{gender}_{heading}.png"] = (POSE_COLUMNS, (TINT_ROWS,))
                 required[f"story_{name}_{body}_{heading}.png"] = (TRAVEL_COLUMNS, (1, TINT_ROWS))
 
+    travel_heights: dict[str, int] = {}
     for filename, (columns, rows) in sorted(required.items()):
         path = directional / filename
         if not path.is_file():
@@ -70,9 +71,21 @@ def verify(root: Path) -> tuple[int, list[str]]:
         if width != columns * CELL or height not in {n * CELL for n in rows}:
             sizes = " or ".join(f"{columns * CELL}x{n * CELL}" for n in rows)
             errors.append(f"{filename}: {width}x{height}, expected {sizes} for {CELL}px cells")
+        elif columns == TRAVEL_COLUMNS:
+            travel_heights[filename] = height
         sidecar = path.with_suffix(".png.import")
         if not sidecar.is_file() or 'importer="keep"' not in sidecar.read_text(encoding="utf-8"):
             errors.append(f"{filename}: missing keep importer; this PNG would fall back in an export")
+
+    # The client rejects peaceful art when the two headings have different palette rows.
+    for front, height in sorted(travel_heights.items()):
+        if not front.endswith("_front.png"):
+            continue
+        rear = front.removesuffix("_front.png") + "_rear.png"
+        if rear in travel_heights and travel_heights[rear] != height:
+            errors.append(f"{front} / {rear}: matching palette rows required "
+                          f"({height // CELL} vs {travel_heights[rear] // CELL}); "
+                          "otherwise peaceful travel falls back to battle art")
 
     return len(required), errors
 
