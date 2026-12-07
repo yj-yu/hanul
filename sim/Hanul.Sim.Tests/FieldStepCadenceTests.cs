@@ -59,6 +59,36 @@ public sealed class FieldStepCadenceTests
     }
 
     [Fact]
+    public void LocalFieldMovementStopsUnderCardsAndCampaignOverlays()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
+            "client", "src", "Campaign", "FieldView.cs")).Replace("\r\n", "\n");
+        string process = source.Split("public override void _Process(double delta)", StringSplitOptions.None)[1]
+            .Split("private void DrawBoatWake", StringSplitOptions.None)[0];
+
+        Assert.Contains("if (!onWay)\n        {\n            _moving = false;\n"
+            + "            if (AcceptsWorldInput && !InteractionOpen)\n"
+            + "            {\n                MoveHero((float)delta, travelling);", process);
+        // A walk-to-idle change must repaint even if the camera, route and position are unchanged.
+        Assert.Contains("var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);", process);
+        Assert.Contains("bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);", process);
+        Assert.Contains("UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);", process);
+        Assert.Contains("QueueFieldFrame(delta, world.Tick, changed);", process);
+        Assert.Contains("bool onWay = ProcessWay((float)delta, hero);", process);
+        string local = process.Split("if (!onWay)\n        {\n            _moving = false;", StringSplitOptions.None)[1]
+            .Split("UpdateNear();", StringSplitOptions.None)[0];
+        Assert.DoesNotContain("CancelFieldWalk()", local);
+        string interaction = source.Split("internal bool InteractionOpen =>", StringSplitOptions.None)[1]
+            .Split(';')[0];
+        foreach (string card in new[] { "CardOpen", "RoadCardOpen", "MemorialOpen", "HuntOpen",
+            "TrailMealOpen", "ShoreDepartureOpen", "RoadCampOpen" })
+        {
+            Assert.Contains(card, interaction.Split(" || ", StringSplitOptions.TrimEntries));
+        }
+        Assert.Contains("private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;", source);
+    }
+
+    [Fact]
     public void WaterAdvancesVisualPhaseButDoesNotPlayFootsteps()
     {
         float phase = 0f;
