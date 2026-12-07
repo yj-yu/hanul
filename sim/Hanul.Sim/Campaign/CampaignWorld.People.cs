@@ -768,6 +768,7 @@ public sealed partial class CampaignWorld
             }
         }
 
+        ChildhoodDaily(day);
         RegencyDaily();
     }
 
