@@ -1465,17 +1465,19 @@ public partial class FieldView
             int follower = 0;
             foreach (Character person in VisualFollowers(world, hero))
             {
-                int index = Math.Min(_trail.Count - 1, ++follower * 4);
-                if (index < 0)
+                var motion = _followerMotion[++follower];
+                int index = motion.Index;
+                if (motion.Gait.Person != person.Id)
                 {
-                    break;
+                    continue;
                 }
 
-                Vector2 at = _trail[index];
+                Vector2 at = motion.Feet;
                 Character c = person;
                 (bool left, bool rear) = FlatFollowerFacing(c.Id, follower, index);
-                float stride = _walked + follower * 3;
-                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c, rear: rear)));
+                float stride = motion.Gait.Phase;
+                bool moving = motion.Gait.Moving;
+                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, moving, person: c, rear: rear)));
             }
 
             order.Add((FieldDepth(_hero) + 0.1f, () => DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero)));

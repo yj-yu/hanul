@@ -55,6 +55,8 @@ public partial class FieldView : Control
     private readonly List<Rect2> _solid = new();
     private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
     private readonly List<Vector2> _trail = new();
+    private readonly (Vector2 Feet, int Index, FieldFollowerMotion.Gait Gait)[] _followerMotion =
+        new (Vector2, int, FieldFollowerMotion.Gait)[MaxVisualFollowers + 1];
     private readonly (int Person, (bool Left, bool Rear)? Facing)[] _flatFollowerFacings = new
         (int, (bool, bool)?)[MaxVisualFollowers + 1];
     private readonly List<Character> _visualFollowers = new(MaxVisualFollowers);
@@ -783,6 +785,7 @@ public partial class FieldView : Control
         bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
         _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
         bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
+        changed |= UpdateFollowerMotion(world, hero);
         UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);
         UpdateWaterfallAudio(_run, (float)delta, onWay);
         PositionFieldAction();
@@ -1511,8 +1514,33 @@ public partial class FieldView : Control
     private void ResetFieldTrail()
     {
         _trail.Clear();
+        Array.Clear(_followerMotion);
         Array.Clear(_flatFollowerFacings);
         Array.Clear(_fieldSpriteFacings);
+    }
+
+    // Resolve once per process frame, not per draw or per projection. Both renderers read the same gait.
+    private bool UpdateFollowerMotion(CampaignWorld world, Character hero)
+    {
+        bool changed = false;
+        int slot = 0;
+        if (!_sea && _trail.Count > 0)
+        {
+            foreach (Character person in VisualFollowers(world, hero))
+            {
+                ref var motion = ref _followerMotion[++slot];
+                (motion.Feet, motion.Index) = FieldFollowerMotion.Sample(_hero, _trail, slot * 24f,
+                    static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
+                changed |= motion.Gait.Update(person.Id, motion.Feet.X, motion.Feet.Y);
+            }
+        }
+
+        for (int i = slot + 1; i < _followerMotion.Length; i++)
+        {
+            changed |= _followerMotion[i].Gait.Person.HasValue;
+            _followerMotion[i] = default;
+        }
+        return changed;
     }
 
     // Trail samples run newest to oldest. Even the oldest sample has a newer neighbour.
@@ -2378,17 +2406,19 @@ public partial class FieldView : Control
                 int follower = 0;
                 foreach (Character person in VisualFollowers(_run.World, hero))
                 {
-                    int index = Math.Min(_trail.Count - 1, ++follower * 4);
-                    if (index < 0)
+                    var motion = _followerMotion[++follower];
+                    int index = motion.Index;
+                    if (motion.Gait.Person != person.Id)
                     {
-                        break;
+                        continue;
                     }
 
-                    Vector2 at = _trail[index];
+                    Vector2 at = motion.Feet;
                     Character c = person;
                     (bool left, bool rear) = FlatFollowerFacing(c.Id, follower, index);
-                    float stride = _walked + follower * 3;
-                    order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, _moving, person: c, rear: rear)));
+                    float stride = motion.Gait.Phase;
+                    bool moving = motion.Gait.Moving;
+                    order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, moving, person: c, rear: rear)));
                 }
             }
 
