@@ -127,6 +127,27 @@ public sealed class TownWalkDistanceTests
     }
 
     [Fact]
+    public void IndoorAndOutdoorWalkingShareQuietDistanceDrivenFootfalls()
+    {
+        string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
+        string town = File.ReadAllText(Path.Combine(root, "TownView.cs")).Replace("\r\n", "\n");
+        string interior = File.ReadAllText(Path.Combine(root, "TownView.Interior.cs")).Replace("\r\n", "\n");
+        string outsideMove = town.Split("private void MoveHero(float delta)", StringSplitOptions.None)[1]
+            .Split("private void AdvanceTownStride", StringSplitOptions.None)[0];
+        string insideMove = interior.Split("private void MoveInside(float delta)", StringSplitOptions.None)[1]
+            .Split("private void UpdateRoomActionCaption", StringSplitOptions.None)[0];
+        Assert.Contains("float distance = travelled.Length();", outsideMove);
+        Assert.Contains("float distance = step.Length();", insideMove);
+        Assert.Contains("if (_moving)\n        {\n            FaceHero(travelled);\n            AdvanceTownStride(distance);", outsideMove);
+        Assert.Contains("if (_moving)\n            {\n                FaceHero(step);\n                AdvanceTownStride(distance);", insideMove);
+        Assert.DoesNotContain("_walked =", insideMove);
+        string stride = town.Split("private void AdvanceTownStride(float distance)", StringSplitOptions.None)[1]
+            .Split("private int Index", StringSplitOptions.None)[0];
+        Assert.Contains("FieldStepCadence.Advance(ref _walked, distance, onLand: true)", stride);
+        Assert.Contains("GameAudio.PlayOneOf(\"footstep0\", 4, -28f, 180, 0.06f, first: 0)", stride);
+    }
+
+    [Fact]
     public void LongFrameDoesNotProduceALargeHeldKeyCollisionStep()
     {
         Assert.Equal(4f, TownWalkDistance.Step(52f, 1f, 1f, heldDirection: true));
