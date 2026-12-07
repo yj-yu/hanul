@@ -373,10 +373,10 @@ public sealed partial class CampaignAi
                 continue;
             }
 
-            Character? pick = BestCourtier(world, taken, Ability.Valour, Ability.Command);
+            Character? pick = BestFieldCommander(world, army, taken);
             if (pick is null)
             {
-                break;
+                continue;
             }
 
             taken.Add(pick.Id);
@@ -884,6 +884,32 @@ public sealed partial class CampaignAi
             {
                 bestScore = score;
                 best = person;
+            }
+        }
+
+        return best;
+    }
+
+    private Character? BestFieldCommander(CampaignWorld world, Army army, List<int> taken)
+    {
+        Character? best = null;
+        int bestScore = int.MinValue;
+        foreach (Character candidate in world.People)
+        {
+            if (candidate.Faction != Faction || candidate.Post != CharacterPost.Courtier || taken.Contains(candidate.Id)
+                || !world.CanAppoint(Faction, candidate, CharacterPost.General, army.Id)
+                || candidate.HeldBy >= 0 || candidate.Follows >= 0 || candidate.TravelTo >= 0
+                || world.IsHero(candidate.Id) || world.IsJailed(candidate)
+                || world.OfficerArmyOf(candidate) is { } otherArmy && otherArmy.Id != army.Id)
+            {
+                continue;
+            }
+
+            int score = world.AssessFieldCommand(army, candidate).Total;
+            if (score > bestScore)
+            {
+                best = candidate;
+                bestScore = score;
             }
         }
 

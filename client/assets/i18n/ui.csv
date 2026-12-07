@@ -4096,6 +4096,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 지형 ,Terrain 
 지형이 맞지 않음,wrong terrain
 지혜담,Tale of wisdom
+"지휘 적합도 {0} (무예와 통솔 {1}, 전과 {2}, 현지 경험 {3}, 전우 {4}, 조정 신뢰 {5})","Command fit {0} (combat and command {1}, service {2}, local experience {3}, comrades {4}, court trust {5})"
 지휘 모드,Command mode
 직무 전환 → {0},Change duty → {0}
 직무: {0},Duty: {0}

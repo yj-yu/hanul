@@ -168,6 +168,69 @@ public sealed class CampaignOfficerTests
         Assert.Fail("six border wars and no officer ever fought beside their general");
     }
 
+    [Fact]
+    public void AFieldVacancyCanGoToARespectedVeteranOfThatFront()
+    {
+        Simulation<CampaignWorld> simulation = Border(90);
+        CampaignWorld world = simulation.World;
+        (Army army, Character general, _) = Pair(world);
+        int faction = army.Faction;
+        int seat = world.CapitalOf(faction);
+        army.Node = seat;
+        foreach (int region in Enumerable.Range(0, world.RegionCount))
+        {
+            if (region != seat && world.Regions[region].Owner == faction)
+            {
+                world.Regions[region].Owner = -1;
+            }
+        }
+
+        Character[] court = world.People.Where(person => person.Faction == faction && person.Post == CharacterPost.Courtier
+            && world.CanAppoint(faction, person, CharacterPost.General, army.Id)).ToArray();
+        Assert.True(court.Length >= 2);
+        Character novice = court[0];
+        Character veteran = court[1];
+        foreach (Character person in court)
+        {
+            person.Set(Ability.Valour, 0);
+            person.Set(Ability.Command, 0);
+            person.Loyalty = 50;
+            person.Relations.Clear();
+        }
+        novice.Set(Ability.Valour, 52);
+        novice.Set(Ability.Command, 52);
+        veteran.Set(Ability.Valour, 47);
+        veteran.Set(Ability.Command, 47);
+        veteran.Region = seat;
+        general.Region = seat;
+        general.Army = -1;
+        army.General = -1;
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!
+            .SetValue(world, CampaignAi.CourtHour * CampaignWorld.TicksPerHour);
+        Assert.Equal(novice.Id, Nominate().CharacterId);
+
+        veteran.Battles = 4;
+        veteran.Victories = 1;
+        veteran.ChangeRelation(world.RulerOf(faction)!.Id, 40);
+        world.SoulOf(veteran.Id)!.Remember(new Memory(world.Day, MemoryKind.FoughtBeside, general.Id, seat, 1));
+        FieldCommandAssessment assessment = world.AssessFieldCommand(army, veteran);
+        Assert.Equal(8, assessment.LocalExperience);
+        Assert.Equal(2, assessment.Trust);
+        Assert.True(assessment.Total > world.AssessFieldCommand(army, novice).Total);
+
+        AppointCommand selection = Nominate();
+        Assert.Equal(veteran.Id, selection.CharacterId);
+        world.Advance([selection]);
+        Assert.Equal(veteran.Id, army.General);
+        Assert.Equal(army.Id, veteran.Army);
+        Assert.Contains(world.Events, entry => entry.Kind == CampaignEventKind.CharacterAppointed
+            && entry.ArmyA == army.Id && entry.CharacterA == veteran.Id);
+
+        AppointCommand Nominate() => Assert.Single(new CampaignAi(faction, faction).Think(world).OfType<AppointCommand>(),
+            command => command.Post == CharacterPost.General && command.Target == army.Id);
+    }
+
     /// <summary>A faction army with a living general, and a free court member of the same court to stand beside it.</summary>
     private static (Army Army, Character General, Character Person) Pair(CampaignWorld world)
     {
