@@ -1,0 +1,62 @@
+{
+  "id": "core:event/zzzz_house_pact_review_ledger",
+  "names": {
+    "ko": "다음 장의 첫 줄",
+    "en": "The First Line of the Next Page"
+  },
+  "text": {
+    "ko": "{other:이} 장부에서 두 집안이 함께 서명한 장을 펼쳤다. 그 아래에는 흉년에도 갚으라고 재촉하지 말라는 말이 적혀 있었다. 그 말을 써 둔 어른들은 이제 없다. {other:은} 다음 장을 펴며 물었다. 우리 아이들이 어려워질 때도 이 장부를 들고 당신 집 문을 두드려도 되겠느냐고.",
+    "en": "{other} opens the ledger to the page both houses signed. Below their names is an instruction to call in no debts during a famine. The elders who wrote it are gone. {other} turns the page and asks whether their children may still knock at your door with this ledger when hard times come."
+  },
+  "subject": "anyone",
+  "other": "house_pact_review",
+  "art": "study",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "다음 장에 우리 이름을 쓰고 협력을 이어 가자고 한다",
+        "en": "Offer to sign the next page and renew the pact"
+      },
+      "effects": [
+        {
+          "kind": "house_pact",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "loyal": 7,
+        "kind": 4
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        },
+        {
+          "facet": "compassion",
+          "value": 4
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "지금까지의 도움에 감사하고 약속은 기한대로 마친다",
+        "en": "Give thanks and let the pact run its course"
+      },
+      "successText": {
+        "ko": "두 사람은 새 장에 서명하지 않았다. 그 대신 장부 맨 뒤에 서로에게 고마웠던 일을 하나씩 적었다.",
+        "en": "You leave the new page unsigned. At the back of the ledger, you each write down one kindness you remember."
+      },
+      "traits": {
+        "cautious": 5
+      },
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 6
+        }
+      ]
+    }
+  ]
+}

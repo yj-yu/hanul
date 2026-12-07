@@ -89,6 +89,7 @@ public partial class PeoplePanel
                 "house_memorial" => Loc.F("{0}에게 빠진 이름 이야기하기", name),
                 "house_feud" => Loc.F("{0}에게 옛 원한을 꺼내기", name),
                 "house_aid" => Loc.F("{0}에게 도움을 건네기", name),
+                "house_pact_review" => Loc.F("{0}에게 협력 약속을 다시 의논하기", name),
                 _ => Loc.F("{0}에게 옛 은혜를 꺼내기", name),
             };
             Button button = HotkeyButtons.Make(label, "scroll");
@@ -121,6 +122,7 @@ public partial class PeoplePanel
             "house_crown" => Loc.F("{0}에게 동맹을 제안하러 가기", name),
             "house_memorial" => Loc.F("{0}에게 위령에서 빠진 이름을 이야기하러 가기", name),
             "house_feud" => Loc.F("{0}에게 옛 원한을 이야기하러 가기", name),
+            "house_pact_review" => Loc.F("{0}에게 협력 약속을 의논하러 가기", name),
             _ => Loc.F("{0}에게 옛 은혜를 이야기하러 가기", name),
         };
         card.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.GoldHi));
