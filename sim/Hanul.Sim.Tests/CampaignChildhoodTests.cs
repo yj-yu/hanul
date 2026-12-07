@@ -123,7 +123,7 @@ public sealed class CampaignChildhoodTests
         }
         parent.Silver = 40;
         int childId = child.Id, parentId = parent.Id;
-        int ledgerDay = child.BirthDay + 10 * world.DaysPerYear;
+        int ledgerDay = Math.Max(7, child.BirthDay + 10 * world.DaysPerYear);
         ledgerDay = (ledgerDay + 6) / 7 * 7;
         AtDay(world, ledgerDay);
         child.TravelTo = parent.Region;
@@ -169,7 +169,7 @@ public sealed class CampaignChildhoodTests
     public void AnUnansweredHouseholdLedgerCanGiveWayToARealEvent()
     {
         var (_, world, parent, child) = Family();
-        int lessonDay = (child.BirthDay + 10 * world.DaysPerYear + 6) / 7 * 7;
+        int lessonDay = (Math.Max(7, child.BirthDay + 10 * world.DaysPerYear) + 6) / 7 * 7;
         AtDay(world, lessonDay);
         typeof(CampaignWorld).GetMethod("ChildhoodDaily", System.Reflection.BindingFlags.NonPublic
             | System.Reflection.BindingFlags.Instance)!.Invoke(world, new object[] { world.Day });
