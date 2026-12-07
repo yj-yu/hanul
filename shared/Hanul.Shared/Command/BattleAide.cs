@@ -15,6 +15,7 @@ public sealed class BattleAide
     private readonly BattleAi _ai;
     private readonly SortedSet<int> _squads = new();
     private readonly HashSet<int> _manual = new();
+    private readonly HashSet<int> _manualEngines = new();
 
     public BattleAide(int side, ulong seed)
     {
@@ -39,6 +40,13 @@ public sealed class BattleAide
         LeadsArmy = enabled;
         _squads.Clear();
         _manual.Clear();
+        _manualEngines.Clear();
+    }
+
+    public void TakeBackEngine(int engineId)
+    {
+        if (LeadsArmy)
+            _manualEngines.Add(engineId);
     }
 
     public void Give(int squadId)
@@ -99,7 +107,7 @@ public sealed class BattleAide
         ArgumentNullException.ThrowIfNull(world);
         GeneralInputCommand? general = null;
         var orders = new List<SimCommand>();
-        foreach (SimCommand command in _ai.Think(world))
+        foreach (SimCommand command in _ai.Think(world, leadEngines: LeadsArmy, manualEngines: _manualEngines))
         {
             switch (command)
             {
@@ -117,6 +125,9 @@ public sealed class BattleAide
                     break;
                 case SquadFaceCommand face when Leads(face.SquadId):
                     orders.Add(face);
+                    break;
+                case SiegeEngineOrderCommand engine:
+                    orders.Add(engine);
                     break;
                 default:
                     break;

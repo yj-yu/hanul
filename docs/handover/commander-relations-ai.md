@@ -72,6 +72,6 @@ court they currently govern. Route and halt orders take the player's campaign ar
 and last automated routine month are stored in the campaign save, while AI actions run through regular
 simulation commands.
 
-On the battlefield, Shift+K hands all player squads, including reinforcements, to the lieutenant. A direct order
-takes the selected squad back. K toggles the selected squads independently. The commander's existing direct
+On the battlefield, Shift+K hands the army, its reinforcements and siege equipment to the lieutenant. A direct
+order takes back the selected squad or engine. K toggles the selected squads independently. The commander's existing direct
 control mode remains available. The lieutenant uses the same command stream as manual battlefield orders.

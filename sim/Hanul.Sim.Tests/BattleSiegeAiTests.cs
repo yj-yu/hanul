@@ -346,6 +346,30 @@ public sealed class BattleSiegeAiTests
     }
 
     [Fact]
+    public void WholeArmyDelegationControlsSiegeEquipmentUntilItIsReclaimed()
+    {
+        const int size = 200;
+        Battlefield field = Battlefield.WithWall(Battlefield.Flat(size), BattleSetup.SiegeWallX);
+        var attackers = new ArmySetup(0, Hanmoe, [new SquadSetup(Infantry, 32, FixVec2.FromInts(82, 76), Fix64.Zero)]);
+        var defenders = new ArmySetup(1, Cheonwon, [new SquadSetup(Guard, 24, FixVec2.FromInts(155, 100), Fix64.Pi)]);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 17, attackers, defenders, field: field)
+        {
+            Kit = new SiegeKit(0, 1, 0),
+        });
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.State = SiegeEngineState.Holding;
+        var aide = new BattleAide(0, 9);
+        Assert.DoesNotContain(aide.Think(world, 0).Orders, order => order is SiegeEngineOrderCommand);
+        aide.SetArmyControl(true);
+        Assert.Contains(aide.Think(world, 0).Orders, order => order is SiegeEngineOrderCommand
+            { EngineId: var id, Order: SiegeEngineOrderKind.Deploy } && id == tower.Id);
+        var besidePlayer = new BattleAide(0, 9);
+        besidePlayer.SetArmyControl(true);
+        besidePlayer.TakeBackEngine(tower.Id);
+        Assert.DoesNotContain(besidePlayer.Think(world, 0).Orders, order => order is SiegeEngineOrderCommand);
+    }
+
+    [Fact]
     public void AssaultEnginesAvoidTheRangeOfAnArmedBastion()
     {
         BattleWorld armed = BastionApproach();

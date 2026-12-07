@@ -139,7 +139,7 @@ public partial class BattleScene
         column.AddChild(_battlePauseButton);
         column.AddChild(_battleSpeedButton);
         column.AddChild(CommandButton("battle.aide", Loc.T("고른 부대를 부관이 알아서 지휘한다. 다시 누르면 되찾는다")));
-        _armyDelegationButton = CommandButton("battle.aide.all", Loc.T("증원까지 부관에게 맡긴다. 직접 명령한 부대는 즉시 되찾는다."));
+        _armyDelegationButton = CommandButton("battle.aide.all", Loc.T("증원과 공성 장비도 부관에게 맡긴다. 직접 명령한 부대나 장비는 즉시 되찾는다."));
         column.AddChild(_armyDelegationButton);
         column.AddChild(BuildBattleCameraControls());
         _overviewButton = CommandButton("battle.overview", Loc.T("전장 전체와 카메라 위치를 본다"));

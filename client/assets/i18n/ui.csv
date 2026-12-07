@@ -6235,5 +6235,5 @@ H 도장 수련 보기,H view the training hall
 전군을 부관에게 맡겼다,The lieutenant has command of the army
 전군의 지휘를 되찾았다,You reclaimed command of the army
 전투 자동 해결,Auto-resolve battles
-증원까지 부관에게 맡긴다. 직접 명령한 부대는 즉시 되찾는다.,The lieutenant leads the army and its reinforcements. Issue a squad order to take that squad back.
+증원과 공성 장비도 부관에게 맡긴다. 직접 명령한 부대나 장비는 즉시 되찾는다.,The lieutenant leads reinforcements and siege equipment too. Issue a direct order to take back a squad or engine.
 "진군, 주둔, 함대, 용병을 맡긴다. 군에 직접 명령하면 군 운영 위임을 해제한다.","Delegate marches, garrisons, fleets and mercenaries. Issuing a direct army order ends this delegation."
