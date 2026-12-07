@@ -653,9 +653,13 @@ public partial class TownView : Node2D
             RefreshResidents();
         }
 
+        // A blocked movement frame must show idle, even if the last frame was walking.
+        // Keep the click route intact so it can resume after the overlay closes.
+        _moving = false;
+        bool canWalk = !InnOpen && AcceptsWorldInput;
         if (Inside)
         {
-            if (!InnOpen)
+            if (canWalk)
             {
                 MoveInside((float)delta);
             }
@@ -664,7 +668,7 @@ public partial class TownView : Node2D
         {
             PanCamera((float)delta);
         }
-        else if (!InnOpen)
+        else if (canWalk)
         {
             MoveHero((float)delta);
             if (!Active)
@@ -1414,7 +1418,7 @@ public partial class TownView : Node2D
                 break;
             }
 
-            targetLeft -= distance;
+            targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);
             timeLeft -= stepTime;
         }
 

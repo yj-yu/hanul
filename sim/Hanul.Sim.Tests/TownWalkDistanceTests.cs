@@ -60,6 +60,72 @@ public sealed class TownWalkDistanceTests
         Assert.InRange(distance, 51.999f, 52.001f);
     }
 
+    [Theory]
+    [InlineData(52f, 5.2f)]
+    [InlineData(104f, 10.4f)]
+    [InlineData(208f, 20.8f)]
+    public void HeldInputSurvivesEveryCollisionSubstepInOneFrame(float speed, float expected)
+    {
+        float timeLeft = 0.1f;
+        float remaining = 1f;
+        float total = 0f;
+        int substeps = 0;
+        while (timeLeft > 0f)
+        {
+            float stepTime = Math.Min(timeLeft, 4f / speed);
+            float distance = TownWalkDistance.Step(speed, stepTime, remaining, heldDirection: true);
+            if (distance <= 0f)
+            {
+                break;
+            }
+
+            Assert.InRange(distance, 0f, 4.0001f);
+            total += distance;
+            remaining = TownWalkDistance.RemainingAfterStep(remaining, distance, heldDirection: true);
+            timeLeft -= stepTime;
+            Assert.True(++substeps <= 10);
+        }
+
+        Assert.InRange(total, expected - 0.0001f, expected + 0.0001f);
+        Assert.Equal(1f, remaining);
+    }
+
+    [Fact]
+    public void ClickWaypointStillExpiresAfterItsLastCollisionSubstep()
+    {
+        float remaining = TownWalkDistance.RemainingAfterStep(6.5f, 4f, heldDirection: false);
+        Assert.Equal(2.5f, remaining);
+        float distance = TownWalkDistance.Step(208f, 0.1f, remaining, heldDirection: false);
+        Assert.Equal(2.5f, distance);
+        remaining = TownWalkDistance.RemainingAfterStep(remaining, distance, heldDirection: false);
+        Assert.Equal(0f, remaining);
+        Assert.Equal(0f, TownWalkDistance.Step(208f, 0.1f, remaining, heldDirection: false));
+    }
+
+    [Fact]
+    public void TownCollisionLoopKeepsHeldDirectionActive()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "TownView.cs"));
+        Assert.Contains("targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);", source);
+    }
+
+    [Fact]
+    public void TownMovementStopsUnderLocalCardsAndCampaignOverlays()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "TownView.cs"))
+            .Replace("\r\n", "\n");
+        const string start = "public override void _Process(double delta)";
+        const string end = "private float Hour";
+        string process = source.Split(start, StringSplitOptions.None)[1].Split(end, StringSplitOptions.None)[0];
+
+        Assert.Contains("_moving = false;\n        bool canWalk = !InnOpen && AcceptsWorldInput;", process);
+        Assert.Contains("if (Inside)\n        {\n            if (canWalk)\n            {\n                MoveInside((float)delta);", process);
+        Assert.Contains("else if (canWalk)\n        {\n            MoveHero((float)delta);", process);
+        Assert.DoesNotContain("ClearWalk();", process);
+        Assert.Contains("MoveNpcs((float)delta);", process);
+        Assert.Contains("UpdateSpatialTown(at, hour, (float)delta);", process);
+    }
+
     [Fact]
     public void LongFrameDoesNotProduceALargeHeldKeyCollisionStep()
     {
