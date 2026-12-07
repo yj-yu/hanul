@@ -1,0 +1,44 @@
+{
+  "id": "core:saga/zzzz_heirs_ledger_02_heard_audit",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzzz_heirs_ledger",
+  "scene": "lantern_market",
+  "names": {
+    "ko": "증인이 적은 날짜",
+    "en": "The Date the Witness Wrote"
+  },
+  "text": {
+    "ko": "여인이 나오지 못한 날 대신 곡식을 받아 갔던 이웃이 영수증을 가져왔다. 그 곡식은 이웃 자신의 품삯이었다. 장부를 다시 써 달라고 하자 주인은 원래 줄을 남기고 옆에 날짜와 증인의 이름을 적었다. 여인은 다음번에는 그 줄을 먼저 읽어 달라고 했다.",
+    "en": "A neighbor brings the receipt for grain taken on the day the woman was absent. It was the neighbor’s own pay. Asked to amend the book, the miller leaves the original entry and writes the date and the witness’s name beside it. Next time, the woman asks, read that line first."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zzzz_heirs_ledger_01_heard",
+    "afterDays": [
+      {
+        "beat": "core:saga/zzzz_heirs_ledger_01_heard",
+        "days": 4,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzzz_heirs_ledger_01_heard",
+        "option": 1
+      }
+    ],
+    "after": [
+      "core:saga/zzzz_heirs_ledger_01_heard"
+    ],
+    "performedActivity": "core:activity/zzzz_heirs_ledger_audit"
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zzzz_heirs_ledger_01_heard",
+    "text": {
+      "ko": "놓친 품삯을 찾을 수 있도록 증인이 적은 날짜를 장부에 함께 남겼다.",
+      "en": "The witness’s date stayed beside the old entry, where the missing wages could be traced."
+    }
+  }
+}

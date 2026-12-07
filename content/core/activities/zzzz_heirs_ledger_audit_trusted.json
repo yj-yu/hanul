@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/zzzz_heirs_ledger_audit_trusted",
+  "names": {
+    "ko": "수레 값과 품삯 가려내기",
+    "en": "Separate wages from cart hire"
+  },
+  "text": {
+    "ko": "청년과 함께 영수증 뒷면을 읽는다. 수레를 빌린 날짜를 장부와 맞추고, 곡식을 나른 사람들의 몫을 따로 적는다.",
+    "en": "Read the backs of the receipts with the young man. Match the date of the cart hire to the ledger, then write out what was owed to the people who hauled the grain."
+  },
+  "venue": "market",
+  "story": true,
+  "hours": 4,
+  "cost": 0,
+  "check": {
+    "difficulty": 30,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "practice": 3,
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/trade"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "품삯과 재료값을 다른 줄에 적고 그 자리에 있던 사람들과 확인했다.",
+    "en": "You separate wages from other charges and check the entries with the people who were there."
+  },
+  "failureText": {
+    "ko": "접힌 영수증 하나의 날짜가 맞지 않는다. 장부를 다시 보며 그날 그 자리에 있던 사람에게 물어볼 수 있다.",
+    "en": "The date on a folded receipt does not match. You can go through the book again with someone who was there."
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "core:activity/zzzz_heirs_ledger_audit",
+  "names": {
+    "ko": "밀린 품삯 장부 맞추기",
+    "en": "Reconcile the mill’s wage ledger"
+  },
+  "text": {
+    "ko": "장터에서 사람들이 가져온 영수증과 방앗간 장부를 나란히 놓고, 돈을 낸 사람과 받을 사람을 확인한다.",
+    "en": "Lay the receipts people brought to the market beside the mill ledger and trace who paid and who was owed."
+  },
+  "venue": "market",
+  "story": true,
+  "hours": 4,
+  "cost": 0,
+  "check": {
+    "difficulty": 30,
+    "ability": "governance",
+    "skill": "core:skill/trade"
+  },
+  "practice": 3,
+  "success": [
+    {
+      "kind": "repute",
+      "amount": 5
+    },
+    {
+      "kind": "skill",
+      "amount": 1,
+      "skill": "core:skill/trade"
+    }
+  ],
+  "failure": [
+    {
+      "kind": "stress",
+      "amount": 1
+    }
+  ],
+  "successText": {
+    "ko": "품삯과 재료값을 다른 줄에 적고 그 자리에 있던 사람들과 확인했다.",
+    "en": "You separate wages from other charges and check the entries with the people who were there."
+  },
+  "failureText": {
+    "ko": "접힌 영수증 하나의 날짜가 맞지 않는다. 장부를 다시 보며 그날 그 자리에 있던 사람에게 물어볼 수 있다.",
+    "en": "The date on a folded receipt does not match. You can go through the book again with someone who was there."
+  }
+}
