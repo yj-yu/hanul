@@ -10,7 +10,6 @@ public sealed partial class BattleAi
     private const int SweepWorthwhileTargets = 3;
     private const int ProtectionRefreshTicks = SimClock.BattleTicksPerSecond;
     private static readonly Fix64 ShakenMorale = Fix64.FromInt(50);
-    private static readonly Fix64 RoutingMorale = Fix64.FromInt(BattleWorld.RoutingMorale);
     private static readonly Fix64 MoralePressureDistanceSquared = Fix64.FromInt(7 * 7);
     private static readonly Fix64 WardMeleeAlarmSquared = Fix64.FromInt(5 * 5);
 
@@ -18,6 +17,12 @@ public sealed partial class BattleAi
     {
         var buttons = GeneralButtons.None;
         int priority = 0;
+        if (!rallying && general.RallyStatus.Ready && world.Squads.Any(squad => world.PreventsRoutAtNextCheck(general, null, squad)))
+        {
+            priority = 85;
+            buttons = GeneralButtons.Rally;
+        }
+
         Fix64 available = general.Stamina - (rallying ? ShoutStamina : Fix64.Zero);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
@@ -59,7 +64,6 @@ public sealed partial class BattleAi
         int healing = 0;
         int severeWoundsCleared = 0;
         int moralePriority = 0;
-        int untilMoraleCheck = BattleWorld.MoraleCheckInterval - world.Tick % BattleWorld.MoraleCheckInterval;
         foreach (Squad squad in world.Squads)
         {
             if (!squad.IsFighting || squad.Alive == 0 || (squad.Side != _side && squad.Hidden)
@@ -70,9 +74,9 @@ public sealed partial class BattleAi
 
             switch (skill.Kind)
             {
+                case GeneralSkillKind.Bind or GeneralSkillKind.Fervour when world.PreventsRoutAtNextCheck(general, skill, squad):
+                    return 90;
                 case GeneralSkillKind.Bind when squad.Morale < ShakenMorale:
-                    if (squad.Morale < RoutingMorale && CanBreakBeforeNextCheck(squad, untilMoraleCheck))
-                        return 90;
                     if (squad.BoundTicks <= ProtectionRefreshTicks && FormationUnderFire(world, squad))
                         moralePriority = 70;
                     break;
@@ -84,7 +88,7 @@ public sealed partial class BattleAi
                     break;
                 case GeneralSkillKind.Terror:
                     FormationMoraleEffect strike = world.PreviewFormationMorale(general, skill, squad);
-                    if (strike.CrossedRoutLine && CanBreakBeforeNextCheck(squad, untilMoraleCheck))
+                    if (strike.CrossedRoutLine && world.CanBreakAtNextCheck(squad))
                         return 76;
                     if (!CanFollowThroughOnMorale(world, squad))
                         break;
@@ -115,9 +119,6 @@ public sealed partial class BattleAi
             return 55;
         return moralePriority;
     }
-
-    private static bool CanBreakBeforeNextCheck(Squad squad, int ticks) =>
-        squad.Encirclement != Encirclement.Trapped && squad.BoundTicks <= ticks;
 
     private bool CanFollowThroughOnMorale(BattleWorld world, Squad enemy) =>
         world.Squads.Any(friend => friend.Side == _side && friend.IsFighting && friend.Alive > 0
