@@ -224,10 +224,8 @@ public partial class PeoplePanel
                 {
                     Add(Loc.F("현재 머무는 곳은 {0}입니다.", run.RegionName(destination)), UiPalette.Sky, wrap: true, entry: entry);
                 }
-                bool directSeasonalRoute = !_showSailingOnly
-                    && AddSeasonalRoute(entry, run, hero, destination, CurrentDestination, visitLead);
                 AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly,
-                    _mapRoadSchool, visitPerson, trainingActivity: training, hideDirectSeasonalRoute: directSeasonalRoute);
+                    _mapRoadSchool, visitPerson, trainingActivity: training, showDirectSeasonalRoute: !_showSailingOnly);
             }
             Button close = HotkeyButtons.Make(Loc.T(changingFamilyRoute ? "저장한 경로로 돌아가기"
                 : visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
@@ -343,7 +341,7 @@ public partial class PeoplePanel
     }
 
     private bool AddSeasonalRoute(VBoxContainer entry, CampaignRun run, Character hero, int destination,
-        Func<bool> available, RoadLead? lead)
+        Func<bool> available, RoadLead? lead, int immediateToll)
     {
         CampaignWorld world = run.World;
         if (world.TravelObstacle(hero, destination) != "seasonal_crossing"
@@ -357,6 +355,9 @@ public partial class PeoplePanel
         if (world.ForecastPinnedRoad(hero, [destination], firstLeg: 0, departure) is { } forecast)
         {
             AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
+            if (forecast.GateToll < immediateToll)
+                Add(Loc.F("바로 출발하는 경로보다 통행세 은 {0}푼 절약", immediateToll - forecast.GateToll),
+                    UiPalette.Jade, wrap: true, entry: entry);
             if (TrainingRoadLesson(run, _mapRoadTraining) is { } lesson)
                 AddTrainingRoadForecast(entry, hero, lesson, forecast.Ticks, forecast.GateToll);
         }
@@ -533,11 +534,13 @@ public partial class PeoplePanel
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
         RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
         IReadOnlyList<RoadItinerary>? replacementRoutes = null, int? comparedWaitTicks = null, ContentId? trainingActivity = null,
-        int reportedWay = -1, int? comparedPinnedTicks = null, bool hideDirectSeasonalRoute = false)
+        int reportedWay = -1, int? comparedPinnedTicks = null, bool showDirectSeasonalRoute = false)
     {
         bool replacingPath = replacementRoutes is not null;
         IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly);
-        if (hideDirectSeasonalRoute)
+        int immediateToll = routes.Where(route => route.FirstSeasonalWait is null)
+            .Select(route => route.GateToll).DefaultIfEmpty(0).Min();
+        if (showDirectSeasonalRoute && AddSeasonalRoute(entry, run, hero, destination, available, lead, immediateToll))
             routes = routes.Where(route => route.Kind != RoadItineraryKind.SeasonalWait || route.Regions.Count != 1).ToArray();
         if (sailingOnly && routes.Count == 0)
         {
@@ -568,7 +571,7 @@ public partial class PeoplePanel
             card.AddChild(lines);
             string name = route.Kind switch
             {
-                RoadItineraryKind.Fastest when routes.Any(other => other.TravelTicks < route.TravelTicks)
+                RoadItineraryKind.Fastest when routes.Any(other => other.FirstSeasonalWait is not null)
                     => Loc.T("대기 없이 가는 길"),
                 RoadItineraryKind.Fastest => Loc.T("가장 빠른 길"),
                 RoadItineraryKind.SeasonalWait => Loc.T("계절길을 기다리는 경로"),
@@ -591,7 +594,11 @@ public partial class PeoplePanel
             var arrival = RoadArrival(run, route.TravelTicks);
             RouteLine(arrival.Text, arrival.Tint);
             if (route.FirstSeasonalWait is { } seasonal)
+            {
                 RouteLine(SeasonalStopText(run, seasonal), UiPalette.GoldHi);
+                if (route.GateToll < immediateToll)
+                    RouteLine(Loc.F("바로 출발하는 경로보다 통행세 은 {0}푼 절약", immediateToll - route.GateToll), UiPalette.Jade);
+            }
             int next = route.Regions[0];
             if (trainingLesson is not null)
             {

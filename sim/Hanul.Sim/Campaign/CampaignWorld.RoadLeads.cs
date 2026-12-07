@@ -308,8 +308,9 @@ public sealed partial class CampaignWorld
         }
 
         Dictionary<int, int> reports = KnownBanditReports(explorer);
-        var seasonal = hero.TravelTo < 0 && SeasonalCrossingEdges.Any(link =>
-            explorer.Regions[link.From] != RegionKnowledge.Unknown && explorer.Regions[link.To] != RegionKnowledge.Unknown)
+        bool knowsSeasonalCrossing = hero.TravelTo < 0 && SeasonalCrossingEdges.Any(link =>
+            explorer.Regions[link.From] != RegionKnowledge.Unknown && explorer.Regions[link.To] != RegionKnowledge.Unknown);
+        RoadItinerary? seasonal = knowsSeasonalCrossing
             ? BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.SeasonalWait)
             : null;
         if (BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.Fastest) is not { } fastest)
@@ -324,11 +325,21 @@ public sealed partial class CampaignWorld
             routes.Add(detour);
         }
 
+        RoadItinerary? cheapestWithoutWait = fastest.GateToll > 0
+            ? BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.LowestToll)
+            : null;
         if (seasonal is { } shortcut && shortcut.TravelTicks < fastest.TravelTicks)
+        {
             routes.Insert(0, shortcut);
+        }
+        else if (knowsSeasonalCrossing && cheapestWithoutWait is { GateToll: > 0 } immediate
+            && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.SeasonalWait, tollFirst: true) is { } cheaper
+            && cheaper.GateToll < immediate.GateToll)
+        {
+            routes.Add(cheaper);
+        }
 
-        if (routes.Count < 3
-            && BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.LowestToll) is { } lower
+        if (routes.Count < 3 && cheapestWithoutWait is { } lower
             && lower.GateToll < fastest.GateToll
             && !routes.Any(route => route.Regions.SequenceEqual(lower.Regions)))
         {
@@ -491,10 +502,10 @@ public sealed partial class CampaignWorld
     }
 
     private RoadItinerary? BuildRoadItinerary(Character hero, int from, int destination, Explorer explorer,
-        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind, int excludedFirst = -1, int excludedWay = -1)
+        IReadOnlyDictionary<int, int> reports, RoadItineraryKind kind, int excludedFirst = -1, int excludedWay = -1, bool tollFirst = false)
     {
         bool compareWarnings = kind is RoadItineraryKind.FewerBanditReports or RoadItineraryKind.BanditDetour;
-        bool compareTolls = kind is RoadItineraryKind.LowestToll or RoadItineraryKind.Alternate;
+        bool compareTolls = tollFirst || kind is RoadItineraryKind.LowestToll or RoadItineraryKind.Alternate;
         (int[] ticks, int[] first, int[] previous) = KnownRoads(hero, from, explorer, excludedFirst, compareTolls,
             compareWarnings ? reports : null, excludedWay: excludedWay, allowSeasonalWait: kind == RoadItineraryKind.SeasonalWait);
         if (first[destination] < 0)

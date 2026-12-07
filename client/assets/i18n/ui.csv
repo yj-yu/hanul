@@ -6295,3 +6295,4 @@ H 도장 수련 보기,H view the training hall
 "군량 하루분까지 (은 {0}푼)","Top up to one day ({0} silver)"
 "군량 {0:0.##}일분까지 (은 {1}푼)","Top up to {0:0.##} days ({1} silver)"
 "{0}에서 군량 {1:0.##}일분 구입, 전리품 은 {2}푼 남음","Buy {1:0.##} days in {0}. {2} silver in spoils left."
+"바로 출발하는 경로보다 통행세 은 {0}푼 절약","Save {0} silver in tolls compared with leaving now"
