@@ -97,7 +97,7 @@ public partial class FieldView
         }
         CancelFieldWalk();
         DoorCard card = MemorialCard();
-        card.Position = new Vector2(card.Position.X, 12f);
+        card.Position = new Vector2(card.Position.X, 48f);
         BattlefieldRiteMenu.Open(card, _run!, _region);
     }
 
