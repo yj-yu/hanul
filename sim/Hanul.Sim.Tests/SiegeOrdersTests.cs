@@ -636,6 +636,16 @@ public sealed class SiegeOrdersTests
         Assert.Equal(fastest.Id, SiegeOrders.PlanSplitRelief(world, first with { Opening = null }, second,
             pressure, _ => true, [])!.Value.First.Squad.Id);
         Assert.Null(SiegeOrders.PlanSplitRelief(world, first, second, pressure, squad => squad.Id != fastest.Id, []));
+        bool LastReserve(Squad squad) => squad.Id == fastest.Id;
+        Assert.Null(SiegeOrders.PlanSplitRelief(world, first, second, pressure, LastReserve, []));
+        var north = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanWallRelief(world, first.Sector, pressure, LastReserve, []));
+        var south = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanWallRelief(world, second.Sector, pressure, LastReserve, []));
+        Assert.Same(fastest, north.Squad);
+        Assert.Same(fastest, south.Squad);
+        Assert.Equal(first.Sector, north.Sector);
+        Assert.Equal(second.Sector, south.Sector);
+        Assert.True(north.Seconds > 0 && south.Seconds > 0);
+        Assert.NotEqual(north.Post, south.Post);
         Assert.All(world.Squads.Where(squad => squad.Side == 1), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
     }
 
@@ -655,6 +665,9 @@ public sealed class SiegeOrdersTests
         Assert.Null(SiegeOrders.ReserveDepartureRisk(world, reserves[0], firstPost, pressure));
         Assert.Null(SiegeOrders.ReserveDepartureRisk(world, reserves[1], secondPost, pressure));
         Assert.NotNull(SiegeOrders.ReserveDepartureRisk(world, reserves[1], secondPost, pressure, [(reserves[0], firstPost)]));
+        bool SecondReserve(Squad squad) => squad.Id == reserves[1].Id;
+        Assert.NotNull(SiegeOrders.PlanWallRelief(world, second.Sector, pressure, SecondReserve, []));
+        Assert.Null(SiegeOrders.PlanWallRelief(world, second.Sector, pressure, SecondReserve, [(reserves[0], firstPost)]));
         Assert.Null(SiegeOrders.PlanSplitRelief(world, first, second, pressure, _ => true, []));
     }
 

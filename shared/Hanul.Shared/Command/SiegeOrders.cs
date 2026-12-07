@@ -481,6 +481,26 @@ public static class SiegeOrders
             .ThenBy(candidate => candidate.Squad.Id);
     }
 
+    /// <summary>Finds the quickest reserve that can reinforce a sector without exposing its previous post.</summary>
+    public static SiegeReliefDispatch? PlanWallRelief(BattleWorld world, SiegeSector sector,
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        foreach (SiegeReliefDispatch option in WallReliefOptions(world, sector, pressure, AvailableReserves(world).Where(available), leaving))
+            return option;
+        return null;
+    }
+
+    private static IEnumerable<SiegeReliefDispatch> WallReliefOptions(BattleWorld world, SiegeSector sector,
+        IReadOnlyList<SiegePressure> pressure, IEnumerable<Squad> reserves, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        FixVec2 post = ReinforcementPost(world, sector, 5);
+        foreach (var (squad, travel) in RankedReserves(world, post, counter: false, reserves))
+        {
+            if (!ReserveDepartureRisk(world, squad, post, pressure, leaving).HasValue)
+                yield return new SiegeReliefDispatch(squad, sector, post, Math.Max(1, Fix64.Ceiling(travel).FloorToInt()));
+        }
+    }
+
     /// <summary>Finds two distinct reserves that can reach the given posts without stripping a threatened wall.</summary>
     public static SiegeSplitRelief? PlanSplitRelief(BattleWorld world, SiegeReliefNeed first, SiegeReliefNeed second,
         IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
@@ -492,8 +512,8 @@ public static class SiegeOrders
         if (reserves.Length < 2)
             return null;
 
-        SiegeReliefDispatch[] firstOptions = Options(first).ToArray();
-        SiegeReliefDispatch[] secondOptions = Options(second).ToArray();
+        SiegeReliefDispatch[] firstOptions = WallReliefOptions(world, first.Sector, pressure, reserves, leaving).ToArray();
+        SiegeReliefDispatch[] secondOptions = WallReliefOptions(world, second.Sector, pressure, reserves, leaving).ToArray();
         if (firstOptions.Length == 0 || secondOptions.Length == 0)
             return null;
 
@@ -526,14 +546,6 @@ public static class SiegeOrders
             }
         }
         return best;
-
-        IEnumerable<SiegeReliefDispatch> Options(SiegeReliefNeed need)
-        {
-            FixVec2 post = ReinforcementPost(world, need.Sector, 5);
-            foreach (var (squad, travel) in RankedReserves(world, post, counter: false, reserves))
-                if (!ReserveDepartureRisk(world, squad, post, pressure, leaving).HasValue)
-                    yield return new SiegeReliefDispatch(squad, need.Sector, post, Math.Max(1, Fix64.Ceiling(travel).FloorToInt()));
-        }
 
         int Delay(SiegeReliefNeed need, int seconds)
         {
