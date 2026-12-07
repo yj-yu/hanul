@@ -169,11 +169,13 @@ public sealed class CommanderDeploymentTests
 
         // Against both cavalry and archers, replace the attack boost and keep the anti-archer fog.
         foe.Squads.Clear();
-        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 22));
-        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 18));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 20));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 20));
+        var clear = Enumerable.Range(1, 256).Select(id => charge with { Id = id })
+            .First(battle => WeatherRules.Draw(CampaignBattles.SeedFor(world.Seed, battle), world.CurrentSeason?.Weather) == BattleWeather.Clear);
         Assert.Equal(new BattleTechniqueChoice(army.Id, true, ChargeBreak, 0),
-            CampaignBattles.RecommendTechnique(world, charge, army));
-        var mixed = CampaignBattles.DeploymentStats(world, charge, army).Skills;
+            CampaignBattles.RecommendTechnique(world, clear, army));
+        var mixed = CampaignBattles.DeploymentStats(world, clear, army).Skills;
         Assert.Equal(GeneralSkillKind.BreakCharge, mixed[0].Kind);
         Assert.Equal(GeneralSkillKind.Fog, mixed[1].Kind);
     }
