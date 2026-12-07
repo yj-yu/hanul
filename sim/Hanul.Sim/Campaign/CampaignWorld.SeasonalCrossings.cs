@@ -82,18 +82,23 @@ public sealed partial class CampaignWorld
     public int? ForecastSeasonalDeparture(Character hero, int destination)
     {
         int from = hero.Region;
-        if (hero.TravelTo >= 0 || !MayTravel(hero) || SeasonalCrossingSeason(from, destination) is not { } season
+        if (hero.TravelTo >= 0 || !MayTravel(hero) || SeasonalCrossingSeason(from, destination) is null
             || ExplorerOf(hero.Id) is not { } explorer || explorer.Regions[destination] == RegionKnowledge.Unknown)
         {
             return null;
         }
 
-        if (CanCompleteSeasonalCrossing(from, destination, Tick, RideTicks(hero, from, destination)))
-        {
-            return Tick;
-        }
+        return EstimateRoadLegTicks(hero, from, destination, Tick).HasValue ? Tick
+            : NextSeasonalLeg(hero, from, destination, Tick)?.Departure;
+    }
 
-        int day = Day;
+    // Called after an immediate crossing has been ruled out at the projected arrival.
+    private (int Departure, int Ticks)? NextSeasonalLeg(Character hero, int from, int to, int arrival)
+    {
+        if (SeasonalCrossingSeason(from, to) is not { } season)
+            return null;
+
+        int day = arrival / TicksPerDay;
         int lastDay = day + DaysPerYear;
         while (day < lastDay)
         {
@@ -111,9 +116,9 @@ public sealed partial class CampaignWorld
 
             int departure = day * TicksPerDay;
             if (SeasonAt(departure).Season?.Id == season
-                && CanCompleteSeasonalCrossing(from, destination, departure, RideTicksAt(hero, from, destination, departure)))
+                && EstimateRoadLegTicks(hero, from, to, departure) is int ticks)
             {
-                return departure;
+                return (departure, ticks);
             }
         }
 

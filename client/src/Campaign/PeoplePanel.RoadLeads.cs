@@ -225,11 +225,10 @@ public partial class PeoplePanel
                 {
                     Add(Loc.F("현재 머무는 곳은 {0}입니다.", run.RegionName(destination)), UiPalette.Sky, wrap: true, entry: entry);
                 }
-                if (!_showSailingOnly)
-                {
-                    AddSeasonalRoute(entry, run, hero, destination, CurrentDestination, visitLead);
-                }
-                AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly, _mapRoadSchool, visitPerson, trainingActivity: training);
+                bool directSeasonalRoute = !_showSailingOnly
+                    && AddSeasonalRoute(entry, run, hero, destination, CurrentDestination, visitLead);
+                AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly,
+                    _mapRoadSchool, visitPerson, trainingActivity: training, hideDirectSeasonalRoute: directSeasonalRoute);
             }
             Button close = HotkeyButtons.Make(Loc.T(changingFamilyRoute ? "저장한 경로로 돌아가기"
                 : visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
@@ -344,14 +343,14 @@ public partial class PeoplePanel
         }
     }
 
-    private void AddSeasonalRoute(VBoxContainer entry, CampaignRun run, Character hero, int destination,
+    private bool AddSeasonalRoute(VBoxContainer entry, CampaignRun run, Character hero, int destination,
         Func<bool> available, RoadLead? lead)
     {
         CampaignWorld world = run.World;
         if (world.TravelObstacle(hero, destination) != "seasonal_crossing"
             || world.ForecastSeasonalDeparture(hero, destination) is not int departure)
         {
-            return;
+            return false;
         }
 
         bool iceRoad = world.IsIceRoad(world.LocationOf(hero), destination);
@@ -381,7 +380,7 @@ public partial class PeoplePanel
         };
         entry.AddChild(pin);
         if (run.SeasonalRoadDestination is not null || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
-            return;
+            return true;
 
         Button wait = HotkeyButtons.Make(Loc.T("계절길이 열릴 때까지 기다리기"));
         wait.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
@@ -395,6 +394,18 @@ public partial class PeoplePanel
             Rebuild();
         };
         entry.AddChild(wait);
+        return true;
+    }
+
+    private static string SeasonalStopText(CampaignRun run, RoadSeasonalWait wait)
+    {
+        int day = wait.Departure / CampaignWorld.TicksPerDay;
+        string date = run.DayOf(wait.Departure);
+        if (run.World.YearOf(day) > run.World.YearOf(run.World.Day))
+            date = Loc.F("내년 {0}", date);
+
+        return Loc.F("{0}에서 약 {1} 대기. {2}에 {3} 방면으로 건널 수 있다.",
+            run.RegionName(wait.From), TimeText.Duration(wait.Departure - wait.Arrival), date, run.RegionName(wait.To));
     }
 
     internal static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
@@ -525,10 +536,12 @@ public partial class PeoplePanel
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
         RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
         IReadOnlyList<RoadItinerary>? replacementRoutes = null, int? comparedWaitTicks = null, ContentId? trainingActivity = null,
-        int reportedWay = -1, int? comparedPinnedTicks = null)
+        int reportedWay = -1, int? comparedPinnedTicks = null, bool hideDirectSeasonalRoute = false)
     {
         bool replacingPath = replacementRoutes is not null;
         IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly);
+        if (hideDirectSeasonalRoute)
+            routes = routes.Where(route => route.Kind != RoadItineraryKind.SeasonalWait || route.Regions.Count != 1).ToArray();
         if (sailingOnly && routes.Count == 0)
         {
             Add(Loc.T("지금 이 나루에서 확인할 수 있는 해로가 없다."), UiPalette.Muted, wrap: true, entry: entry);
@@ -558,7 +571,10 @@ public partial class PeoplePanel
             card.AddChild(lines);
             string name = route.Kind switch
             {
+                RoadItineraryKind.Fastest when routes.Any(other => other.TravelTicks < route.TravelTicks)
+                    => Loc.T("대기 없이 가는 길"),
                 RoadItineraryKind.Fastest => Loc.T("가장 빠른 길"),
+                RoadItineraryKind.SeasonalWait => Loc.T("계절길을 기다리는 경로"),
                 RoadItineraryKind.Sailing => Loc.T("나루에서 확인한 해로"),
                 RoadItineraryKind.LowestToll => Loc.T("통행료가 가장 적은 길"),
                 RoadItineraryKind.FewerBanditReports => Loc.T("산적 제보가 적은 길"),
@@ -577,6 +593,8 @@ public partial class PeoplePanel
             RouteLine(Loc.F("약 {0}시간, 관문 통행세 은 {1}", route.TravelHours, route.GateToll), UiPalette.Cream);
             var arrival = RoadArrival(run, route.TravelTicks);
             RouteLine(arrival.Text, arrival.Tint);
+            if (route.FirstSeasonalWait is { } seasonal)
+                RouteLine(SeasonalStopText(run, seasonal), UiPalette.GoldHi);
             int next = route.Regions[0];
             if (trainingLesson is not null)
             {
@@ -924,9 +942,11 @@ public partial class PeoplePanel
             {
                 canWaitForSeasonalRoad = departure > world.Tick;
                 Add(SeasonalDepartureText(run, departure, world.IsIceRoad(here, next)), UiPalette.GoldHi, wrap: true, entry: entry);
-                if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, departure) is { } forecast)
+                if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, departure, allowSeasonalWait: true) is { } forecast)
                 {
                     waitedTicks = forecast.Ticks;
+                    if (forecast.FirstSeasonalWait is { } later)
+                        Add(SeasonalStopText(run, later), UiPalette.GoldHi, wrap: true, entry: entry);
                     AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
                     if (trainingLesson is not null)
                         AddTrainingRoadForecast(entry, hero, trainingLesson, forecast.Ticks, forecast.GateToll);
@@ -943,9 +963,15 @@ public partial class PeoplePanel
         }
         else if (!waiting && !ready && plan.Leg >= 0 && (hero.TravelTo < 0 || hero.TravelTo == next) && !world.IsHalted(hero))
         {
-            if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, world.Tick) is { } forecast)
+            if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, world.Tick, allowSeasonalWait: true) is { } forecast)
             {
                 plannedTicks = forecast.Ticks;
+                if (forecast.FirstSeasonalWait is { } later)
+                {
+                    interrupted = true;
+                    waitedTicks = forecast.Ticks;
+                    Add(SeasonalStopText(run, later), UiPalette.GoldHi, wrap: true, entry: entry);
+                }
                 AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp);
                 if (forecast.FirstCamp.HasValue && world.ForecastRoadCampSupplies(hero, next) is { } supplies)
                     Add(run.RoadCampSupplyLine(supplies), supplies.RationsAtBedtime > 0 ? UiPalette.CreamLo : UiPalette.GoldHi,
