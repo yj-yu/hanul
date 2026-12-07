@@ -59,6 +59,31 @@ public sealed class CampaignDelegationTests
     }
 
     [Fact]
+    public void CourtAppointmentsRequireTheirOwnDelegation()
+    {
+        const int faction = 0;
+        var simulation = new Simulation<CampaignWorld>(Border(41));
+        CampaignWorld world = simulation.World;
+        int courtTick = CampaignAi.CourtHour * CampaignWorld.TicksPerHour;
+        while (world.Tick < courtTick)
+            simulation.Step();
+
+        Army army = Mine(world, faction).First(candidate => candidate.State == ArmyState.Idle && candidate.Node >= 0
+            && world.Regions[candidate.Node].Owner == faction);
+        army.General = -1;
+        CampaignAi aide = CampaignAi.ForDelegated(faction, faction);
+        Assert.DoesNotContain(aide.Think(world), order => order is AppointCommand);
+        aide.Delegation = CampaignDelegation.Realm | CampaignDelegation.Diplomacy;
+        Assert.DoesNotContain(aide.Think(world), order => order is AppointCommand);
+        aide.Delegation = CampaignDelegation.Court;
+        var orders = aide.Think(world).ToArray();
+        Assert.Contains(orders, order => order is AppointCommand
+            { Post: Hanul.Sim.Campaign.People.CharacterPost.General, Target: var target } && target == army.Id);
+        Assert.All(orders, order => Assert.Equal(faction, order.PlayerId));
+        Assert.DoesNotContain(orders, order => order is ArmyMoveCommand);
+    }
+
+    [Fact]
     public void AHandedOverArmySurvivesASaveAndChangesTheHash()
     {
         var simulation = new Simulation<CampaignWorld>(Border(42));

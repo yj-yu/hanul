@@ -6216,3 +6216,24 @@ H 도장 수련 보기,H view the training hall
 적 {0}개 부대 중 사격 위협 {1}개,Ranged threats {1} of {0}
 적 {0}개 부대 중 돌격 위협 {1}개,Charge threats {1} of {0}
 아군 {0}개 부대 중 패주 방지 예상 {1}개,Can keep {1} of {0} allied squads from routing
+{0} — 위임 중,{0} — delegated
+{0} — 직접 관리,{0} — manual
+가능한 권한 모두 위임,Delegate all available duties
+"고을 경제와 도로, 신앙과 문화를 맡긴다.","Delegate town economies, roads, faith and culture."
+"고을에서 수련, 생업과 교류 일과를 짠다. 직접 일과를 정하면 회수한다.","Plan training, work and visits while in town. Edit the routine to take it back."
+군 운영,Army operations
+내가 관여한 전투도 세계 지도에서 자동으로 끝낸다.,Resolve your battles automatically on the world map.
+맡길 권한을 고르세요. 시간 진행 중에 위임한 일이 처리됩니다.,Choose which duties to delegate. Advisors act as time advances.
+모든 권한 회수,Reclaim all duties
+"선물, 협정, 전쟁과 책략을 맡긴다.","Delegate gifts, treaties, war and schemes."
+외교와 책략,Diplomacy and schemes
+월간 일과,Monthly routine
+인사와 영지,Appointments and estates
+"임명, 영지 배분, 등용과 가문 관리를 맡긴다.","Delegate appointments, grants, recruitment and household affairs."
+자동 위임,Automatic delegation
+전군 위임과 회수,Delegate or reclaim army
+전군을 부관에게 맡겼다,The lieutenant has command of the army
+전군의 지휘를 되찾았다,You reclaimed command of the army
+전투 자동 해결,Auto-resolve battles
+증원까지 부관에게 맡긴다. 직접 명령한 부대는 즉시 되찾는다.,The lieutenant leads the army and its reinforcements. Issue a squad order to take that squad back.
+"진군, 주둔, 함대, 용병을 맡긴다. 군에 직접 명령하면 군 운영 위임을 해제한다.","Delegate marches, garrisons, fleets and mercenaries. Issuing a direct army order ends this delegation."

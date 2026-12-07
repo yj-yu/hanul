@@ -29,15 +29,6 @@ public sealed partial class HeroScreen : Panel
     private const int PickRows = 17;
     private const float PickRow = 12;
 
-    private static readonly string[] TrainIds = { "core:activity/drill_arms", "core:activity/study", "core:activity/study_formations", "core:activity/clerk_work", "core:activity/tea_ceremony" };
-
-    private static readonly string[] WorkIds =
-    {
-        "core:activity/clerk_work", "core:activity/copy_scrolls", "core:activity/tutor", "core:activity/guard_duty", "core:activity/tavern_chores",
-        "core:activity/haul_sacks", "core:activity/peddle", "core:activity/soup_stall", "core:activity/dock_work", "core:activity/hunt",
-        "core:activity/woodcut", "core:activity/busk",
-    };
-
     private static readonly string[] MapShortcuts =
     {
         "hero.town", "hero.market", "hero.fields", "map.court", "hero.journal", "hero.serve", "hero.recruit", "map.realm",
@@ -807,70 +798,11 @@ public sealed partial class HeroScreen : Panel
             return;
         }
 
-        CampaignWorld world = _run.World;
-        bool sworn = hero.Faction >= 0 && hero.Post != CharacterPost.Ruler;
-        AgendaSlot train = SignaturePractice(world, hero)
-            ?? BestOf(world, hero, TrainIds.Skip(Math.Min((int)hero.BestAbility(), TrainIds.Length - 1)).Take(1).Concat(TrainIds))
-            ?? new AgendaSlot(AgendaKind.Rest);
-        AgendaSlot work = BestOf(world, hero, WorkIds, maxHours: 8) ?? new AgendaSlot(AgendaKind.Rest);
-        _slots[0] = sworn ? new AgendaSlot(AgendaKind.Serve) : train;
-        _slots[1] = sworn ? train : work;
-        _slots[2] = world.AgendaObstacle(hero, new AgendaSlot(AgendaKind.Visit)) is null ? new AgendaSlot(AgendaKind.Visit) : new AgendaSlot(AgendaKind.Rest);
+        HeroAgendaAdvice.Recommend(_run.World, hero).CopyTo(_slots, 0);
         _run.SetAgenda(_slots);
         _run.Note(Loc.T("추천 일과를 받았다"));
         GameAudio.Play("bookFlip1", -10f, 60);
         Refresh();
-    }
-
-    private static AgendaSlot? SignaturePractice(CampaignWorld world, Character hero)
-    {
-        if (hero.Army >= 0 || world.GeneralTrainingOf(hero) is not { NextPracticeLevel: > 0 } training)
-        {
-            return null;
-        }
-
-        ActivityDef? lesson = world.ActivityList
-            .Where(def => !def.Story && !def.Crime && def.Hours <= 8
-                && hero.Silver >= def.Cost + def.Requires.MinSilver
-                && def.PracticeGain(training.PracticeSkill.Id).Max > 0
-                && world.ActivityOffered(hero, def))
-            .OrderBy(def => def.Cost)
-            .ThenByDescending(def => def.PracticeGain(training.PracticeSkill.Id).Min)
-            .ThenBy(def => def.Hours)
-            .FirstOrDefault();
-        return lesson is null ? null : new AgendaSlot(AgendaKind.Activity, lesson.Id);
-    }
-
-    /// <summary>The first activity of the list the hero can do here, best chance first among those open.</summary>
-    private static AgendaSlot? BestOf(CampaignWorld world, Character hero, IEnumerable<string> ids, int maxHours = 8)
-    {
-        AgendaSlot? best = null;
-        int bestChance = -1;
-        int order = 0;
-        foreach (string raw in ids)
-        {
-            var id = ContentId.Parse(raw);
-            if (!world.ActivityList.Any(d => d.Id == id))
-            {
-                continue;
-            }
-
-            ActivityDef def = world.ActivityList.First(d => d.Id == id);
-            if (def.Hours > maxHours || hero.Silver < def.Cost + def.Requires.MinSilver || !world.ActivityOffered(hero, def))
-            {
-                continue;
-            }
-
-            // The first id asked for wins a tie: it is the hero's own best gift.
-            int chance = (def.Check is null ? 100 : world.CheckChance(hero, def.Check)) - order++;
-            if (chance > bestChance)
-            {
-                bestChance = chance;
-                best = new AgendaSlot(AgendaKind.Activity, id);
-            }
-        }
-
-        return best;
     }
 
     private void SendMonth()

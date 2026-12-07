@@ -45,6 +45,7 @@ public partial class CampaignScene
             "map.follow" => mine && !CanFocusExploration,
             "map.next_army" => !ExploringLocally && World.Armies.Any(a => a.IsAlive && run.Commands(a)),
             "map.realm" or "map.council" or "map.city" => run.ViewFaction >= 0 && run.RulesCourt,
+            "map.delegation" => run.AvailableDelegation != CampaignDelegation.None,
             "map.manor" => !run.HeroMode || (hero is not null && World.ManorsOf(hero.Id).Any()),
             "map.found_manor" => CanFoundManor(run),
             "hero.town" => town && _townView is not { Active: true },

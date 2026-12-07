@@ -567,6 +567,39 @@ public sealed class BattleCommandTests
     }
 
     [Fact]
+    public void ArmyDelegationKeepsTheRestOfTheArmyWhenASquadIsReclaimed()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(squad => squad.Side == 0).ToArray();
+        var aide = new BattleAide(0, Seed);
+        aide.SetArmyControl(true);
+        int manual = own[0].Id;
+        aide.TakeBack(manual);
+
+        int sequence = 0;
+        for (int tick = 0; tick < BattleAi.StaggerTicks + SimClock.BattleTicksPerSecond; tick++)
+        {
+            foreach (SimCommand order in aide.Think(sim.World, generalId: 0).Orders)
+            {
+                if (order is SquadOrderCommand move)
+                    Assert.Contains(own.Skip(1), squad => squad.Id == move.SquadId);
+                sim.Submit(CommandStamp(order, sim.World.Tick, sequence++));
+            }
+            sim.Step();
+        }
+
+        Assert.Equal(SquadOrderKind.Hold, own[0].Order);
+        Assert.Contains(own.Skip(1), squad => squad.Order == SquadOrderKind.Attack);
+        int reinforcement = sim.World.Squads.Max(squad => squad.Id) + 1;
+        Assert.True(aide.Leads(reinforcement));
+        Assert.True(aide.Toggle([manual]));
+        Assert.True(aide.Leads(manual));
+        aide.SetArmyControl(false);
+        Assert.False(aide.HasSquadOrders);
+        Assert.False(aide.Leads(reinforcement));
+    }
+
+    [Fact]
     public void TheLieutenantLeadsTheGeneralOnlyWhenAsked()
     {
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));

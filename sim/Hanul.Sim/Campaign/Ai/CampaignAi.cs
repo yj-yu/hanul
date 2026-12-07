@@ -45,27 +45,37 @@ public sealed partial class CampaignAi
     /// <summary>Commands only delegated armies and nothing else.</summary>
     public bool DelegatedOnly { get; private init; }
 
+    /// <summary>Additional responsibilities the player has handed to this court's advisor.</summary>
+    public CampaignDelegation Delegation { get; set; }
+
+    private bool HasAuthority(CampaignDelegation permission) => !DelegatedOnly || (Delegation & permission) != 0;
+
     public int Faction { get; }
 
     public int PlayerId { get; }
 
     /// <summary>Commands for the world's current tick.</summary>
-    public IEnumerable<SimCommand> Think(CampaignWorld world)
+    public IEnumerable<SimCommand> Think(CampaignWorld world, IReadOnlySet<int>? manualMarches = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         // the threat table holds for one look at the world; a caller may change it between two looks
         _threatWorld = null;
         var commands = new List<SimCommand>();
-        if (!DelegatedOnly)
+        if (HasAuthority(CampaignDelegation.Government))
         {
             Court(world, commands);
+        }
+
+        bool managesArmies = HasAuthority(CampaignDelegation.Armies);
+        if (managesArmies)
+        {
             MergeRemnants(world, commands);
         }
 
         IReadOnlyList<Army> armies = world.Armies;
-        int guard = DelegatedOnly ? -1 : Guard(world);
+        int guard = managesArmies ? Guard(world) : -1;
         int capital = Capital(world);
-        if (!DelegatedOnly)
+        if (managesArmies)
         {
             Admiralty(world, commands);
         }
@@ -74,7 +84,7 @@ public sealed partial class CampaignAi
         {
             Army army = armies[i];
             if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0 || world.IsHero(army.General)
-                || (DelegatedOnly && !army.Delegated))
+                || (!managesArmies && !army.Delegated) || manualMarches?.Contains(army.Id) == true)
             {
                 // An army a hero leads is theirs to command.
                 continue;
@@ -332,15 +342,54 @@ public sealed partial class CampaignAi
             return;
         }
 
-        HireBands(world, commands);
-        Navigators(world, commands);
-        Missions(world, commands);
-        Fiefs(world, commands);
-        Realm(world, commands);
-        State(world, commands);
-        Faith(world, commands);
-        Culture(world, commands);
-        Roads(world, commands);
+        bool armies = HasAuthority(CampaignDelegation.Armies);
+        bool realm = HasAuthority(CampaignDelegation.Realm);
+        bool court = HasAuthority(CampaignDelegation.Court);
+        if (armies)
+        {
+            HireBands(world, commands);
+        }
+        if (realm)
+        {
+            Navigators(world, commands);
+        }
+        if (armies)
+        {
+            Missions(world, commands);
+        }
+        if (court)
+        {
+            Fiefs(world, commands);
+        }
+        if (realm)
+        {
+            Realm(world, commands);
+            State(world, commands);
+            Faith(world, commands);
+            Culture(world, commands);
+            Roads(world, commands);
+        }
+
+        Character? ruler = world.RulerOf(Faction);
+        if (court)
+        {
+            AppointmentsAndHouseholds(world, commands, ruler);
+        }
+
+        if (HasAuthority(CampaignDelegation.Diplomacy))
+        {
+            if (ruler is not null && world.Day % 8 == Faction % 8)
+            {
+                Gift(world, ruler, commands);
+            }
+
+            Diplomacy(world, ruler, commands);
+            Intrigue(world, ruler, commands);
+        }
+    }
+
+    private void AppointmentsAndHouseholds(CampaignWorld world, List<SimCommand> commands, Character? ruler)
+    {
         IReadOnlyList<Character> people = world.People;
         var taken = new List<int>();
         int seat = world.CapitalOf(Faction);
@@ -437,7 +486,6 @@ public sealed partial class CampaignAi
             }
         }
 
-        Character? ruler = world.RulerOf(Faction);
         for (int i = 0; i < people.Count; i++)
         {
             Character person = people[i];
@@ -471,14 +519,6 @@ public sealed partial class CampaignAi
                 commands.Add(new EducateCommand { Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = person.Id, Focus = person.BestAbility() });
             }
         }
-
-        if (ruler is not null && world.Day % 8 == Faction % 8)
-        {
-            Gift(world, ruler, commands);
-        }
-
-        Diplomacy(world, ruler, commands);
-        Intrigue(world, ruler, commands);
     }
 
     /// <summary>Every open errand of the court goes to the nearest general who can carry it and is not the capital's guard.</summary>
