@@ -30,7 +30,7 @@ public partial class PeoplePanel
     private bool _showSailingOnly;
     private (int Junction, RoadItinerary Route, int Arrival)? _queuedRoad;
     private int _queuedDestination = -1;
-    private bool _queuedLowestToll;
+    private RoadContinuationPreference _queuedPreference;
     private int[]? _comparingPinnedStops;
     private int _roadArrival = -1;
     private int _unreachableRoadStop = -1;
@@ -53,8 +53,8 @@ public partial class PeoplePanel
 
         _pinnedRoad = (run, hero.Id, plan.Origin, plan.Stops.ToArray(), plan.Lead);
         _queuedDestination = plan.NextDestination;
-        _queuedLowestToll = plan.PreferLowToll;
-        _queuedRoad = _queuedDestination >= 0 ? QuoteRoadContinuation(run, hero, _queuedDestination, _queuedLowestToll) : null;
+        _queuedPreference = plan.NextPreference;
+        _queuedRoad = _queuedDestination >= 0 ? QuoteRoadContinuation(run, hero, _queuedDestination, _queuedPreference) : null;
 
         UpdatePinnedRoad();
     }
@@ -62,7 +62,8 @@ public partial class PeoplePanel
     private void StoreRoadPlan(CampaignRun run)
     {
         run.RoadPlan = _pinnedRoad is { } pin && pin.Run == run
-            ? new CampaignRoadPlan(pin.Hero, pin.Origin, pin.Stops, pin.Lead, _queuedDestination, _queuedDestination >= 0 && _queuedLowestToll)
+            ? new CampaignRoadPlan(pin.Hero, pin.Origin, pin.Stops, pin.Lead, _queuedDestination,
+                _queuedDestination >= 0 ? _queuedPreference : RoadContinuationPreference.Fastest)
             : null;
     }
 
@@ -495,7 +496,7 @@ public partial class PeoplePanel
         }
         else if (_queuedDestination >= 0)
         {
-            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination, _queuedLowestToll);
+            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination, _queuedPreference);
         }
         StoreRoadPlan(run);
         ClearMapRoadDestination();
@@ -743,7 +744,8 @@ public partial class PeoplePanel
         }
     }
 
-    private (int Junction, RoadItinerary Route, int Arrival)? QuoteRoadContinuation(CampaignRun run, Character hero, int destination, bool lowestToll = false)
+    private (int Junction, RoadItinerary Route, int Arrival)? QuoteRoadContinuation(CampaignRun run, Character hero, int destination,
+        RoadContinuationPreference preference = RoadContinuationPreference.Fastest)
     {
         CampaignWorld world = run.World;
         int here = world.LocationOf(hero);
@@ -753,7 +755,7 @@ public partial class PeoplePanel
 
         int junction = plan.Stops[^1];
         int departure = world.Tick + first.Ticks;
-        return world.RoadContinuation(hero, junction, destination, departure, lowestToll) is { } route
+        return world.RoadContinuation(hero, junction, destination, departure, preference) is { } route
             ? (junction, route, departure + route.TravelTicks) : null;
     }
 
@@ -765,16 +767,25 @@ public partial class PeoplePanel
             return;
         }
 
-        var cheaper = QuoteRoadContinuation(run, hero, destination, lowestToll: true);
+        var cheaper = QuoteRoadContinuation(run, hero, destination, RoadContinuationPreference.LowestToll);
         if (cheaper is { } option && option.Route.GateToll >= choice.Route.GateToll)
             cheaper = null;
-        bool compare = cheaper is { } delayed && delayed.Arrival > choice.Arrival;
-        if (cheaper is null || compare)
-            AddChoice(choice, lowestToll: false);
-        if (cheaper is { } low)
-            AddChoice(low, lowestToll: true);
+        var cautious = choice.Route.ReportedLegs > 0
+            ? QuoteRoadContinuation(run, hero, destination, RoadContinuationPreference.FewerBanditReports) : null;
+        if (cautious is { } checkedRoad && checkedRoad.Route.ReportedLegs >= choice.Route.ReportedLegs)
+            cautious = null;
 
-        void AddChoice((int Junction, RoadItinerary Route, int Arrival) quote, bool lowestToll)
+        bool showFastest = cheaper is not { } lowToll || lowToll.Arrival > choice.Arrival
+            || lowToll.Route.ReportedLegs > choice.Route.ReportedLegs;
+        bool compare = cautious.HasValue || showFastest && cheaper.HasValue;
+        if (showFastest)
+            AddChoice(choice, RoadContinuationPreference.Fastest);
+        if (cheaper is { } low)
+            AddChoice(low, RoadContinuationPreference.LowestToll);
+        if (cautious is { } quiet)
+            AddChoice(quiet, RoadContinuationPreference.FewerBanditReports);
+
+        void AddChoice((int Junction, RoadItinerary Route, int Arrival) quote, RoadContinuationPreference preference)
         {
             Add(Loc.F("{0}에 들른 뒤, 약 {1}시간, 통행세 은 {2}", run.RegionName(quote.Junction),
                 quote.Route.TravelHours, quote.Route.GateToll), UiPalette.Cream, wrap: true, entry: entry);
@@ -786,18 +797,23 @@ public partial class PeoplePanel
             if (BanditWarningLine(run.World, quote.Route) is { } warning)
                 Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
 
-            Button set = HotkeyButtons.Make(!compare ? Loc.T("다음 목적지로 정하기")
-                : lowestToll ? Loc.T("통행세가 적은 길로 예약") : Loc.T("빨리 도착하는 길로 예약"));
+            Button set = HotkeyButtons.Make(!compare ? Loc.T("다음 목적지로 정하기") : preference switch
+            {
+                RoadContinuationPreference.LowestToll => Loc.T("통행세가 적은 길로 예약"),
+                RoadContinuationPreference.FewerBanditReports => Loc.T("산적 제보가 적은 길로 예약"),
+                _ => Loc.T("빨리 도착하는 길로 예약"),
+            });
+            set.Name = $"ReserveOnwardRoad{preference}";
             set.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             set.Pressed += () =>
             {
                 if (_run == run && _mapRoadDestination == destination && _showContinuationOnly
-                    && QuoteRoadContinuation(run, hero, destination, lowestToll) is { } current
+                    && QuoteRoadContinuation(run, hero, destination, preference) is { } current
                     && current.Junction == quote.Junction)
                 {
                     _queuedRoad = current;
                     _queuedDestination = destination;
-                    _queuedLowestToll = lowestToll;
+                    _queuedPreference = preference;
                     StoreRoadPlan(run);
                     _mapRoadDestination = -1;
                 }
@@ -857,7 +873,7 @@ public partial class PeoplePanel
             if (_queuedDestination >= 0)
             {
                 int destination = _queuedDestination;
-                if (pin.Run.World.RoadContinuation(hero, where, destination, lowestToll: _queuedLowestToll) is { } updated)
+                if (pin.Run.World.RoadContinuation(hero, where, destination, preference: _queuedPreference) is { } updated)
                 {
                     _pinnedRoad = (pin.Run, hero.Id, where, updated.Regions.ToArray(), null);
                 }
@@ -1170,14 +1186,18 @@ public partial class PeoplePanel
         }
         if (_queuedDestination >= 0)
         {
-            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination, _queuedLowestToll);
+            _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination, _queuedPreference);
             if (_queuedRoad is { } queued)
             {
                 Add(Loc.F("그다음, {0}, 약 {1}시간, 통행세 은 {2}",
                     run.RegionName(_queuedDestination), queued.Route.TravelHours, queued.Route.GateToll),
                     UiPalette.Sky, wrap: true, entry: entry);
-                if (_queuedLowestToll)
+                if (_queuedPreference == RoadContinuationPreference.LowestToll)
                     Add(Loc.T("통행세가 적은 길로 예약됨"), UiPalette.Muted, wrap: true, entry: entry);
+                if (_queuedPreference == RoadContinuationPreference.FewerBanditReports)
+                    Add(Loc.T("산적 제보가 적은 길로 예약됨"), UiPalette.Muted, wrap: true, entry: entry);
+                if (BanditWarningLine(world, queued.Route) is { } warning)
+                    Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
                 var arrival = RoadArrival(run, queued.Arrival - world.Tick);
                 Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
                 if (queued.Route.FirstSeasonalWait is { } wait)

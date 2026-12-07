@@ -164,7 +164,8 @@ public readonly record struct SavedConversationTurn(int Tick, int Actor, int Per
 public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From, int To, ContentId Commodity, int Units);
 
 /// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
-public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1, bool PreferLowToll = false);
+public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1,
+    RoadContinuationPreference NextPreference = RoadContinuationPreference.Fastest);
 
 /// <summary>A school the player intends to visit on a pinned journey or has just reached.</summary>
 public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School);
@@ -196,7 +197,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = DelegationVersion;
+    public const int Version = CautiousOnwardRoadVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -221,6 +222,7 @@ public static class CampaignSaveFile
     private const int BattleSignatureSlotVersion = 22;
     private const int OnwardRoadPreferenceVersion = 23;
     private const int DelegationVersion = 24;
+    private const int CautiousOnwardRoadVersion = 25;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -240,8 +242,10 @@ public static class CampaignSaveFile
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
         SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
-        int version = extras.Delegation != CampaignDelegation.None ? DelegationVersion
-            : extras.RoadPlan is { NextDestination: >= 0, PreferLowToll: true } ? OnwardRoadPreferenceVersion
+        int version = extras.RoadPlan is { NextDestination: >= 0, NextPreference: RoadContinuationPreference.FewerBanditReports }
+            ? CautiousOnwardRoadVersion
+            : extras.Delegation != CampaignDelegation.None ? DelegationVersion
+            : extras.RoadPlan is { NextDestination: >= 0, NextPreference: RoadContinuationPreference.LowestToll } ? OnwardRoadPreferenceVersion
             : extras.BattleTechnique?.Choice.SignatureSlot is not null ? BattleSignatureSlotVersion
             : extras.BattleReviews?.Any(report => report.PursuitArmy >= 0) == true ? BattlePursuitVersion
             : notes is { Length: > 0 } ? RumourNotesVersion
@@ -1128,8 +1132,10 @@ public static class CampaignSaveFile
         }
 
         writer.WriteInt32(plan.NextDestination);
-        if (version >= OnwardRoadPreferenceVersion)
-            writer.WriteBool(plan.PreferLowToll);
+        if (version >= CautiousOnwardRoadVersion)
+            writer.WriteInt32((int)plan.NextPreference);
+        else if (version >= OnwardRoadPreferenceVersion)
+            writer.WriteBool(plan.NextPreference == RoadContinuationPreference.LowestToll);
         writer.WriteInt32(plan.Lead is { } lead ? (int)lead.Kind : -1);
         if (plan.Lead is { } saved)
         {
@@ -1158,7 +1164,12 @@ public static class CampaignSaveFile
         }
 
         int nextDestination = reader.ReadInt32();
-        bool preferLowToll = header.Version >= OnwardRoadPreferenceVersion && reader.ReadBool();
+        RoadContinuationPreference preference = header.Version >= CautiousOnwardRoadVersion
+            ? (RoadContinuationPreference)reader.ReadInt32()
+            : header.Version >= OnwardRoadPreferenceVersion && reader.ReadBool()
+                ? RoadContinuationPreference.LowestToll : RoadContinuationPreference.Fastest;
+        if (!Enum.IsDefined(preference))
+            throw new InvalidDataException("The saved journey has an invalid continuation preference.");
         int kind = reader.ReadInt32();
         RoadLead? lead = null;
         if (kind != -1)
@@ -1180,7 +1191,8 @@ public static class CampaignSaveFile
         }
 
         bool hasNext = ValidRegion(nextDestination) && nextDestination != stops[^1];
-        return new CampaignRoadPlan(hero, origin, stops, lead, hasNext ? nextDestination : -1, hasNext && preferLowToll);
+        return new CampaignRoadPlan(hero, origin, stops, lead, hasNext ? nextDestination : -1,
+            hasNext ? preference : RoadContinuationPreference.Fastest);
 
         bool ValidRegion(int region) => (uint)region < (uint)world.RegionCount;
     }
@@ -1206,7 +1218,7 @@ public static class CampaignSaveFile
         }
 
         return plan.NextDestination >= 0 && explorer.Regions[plan.NextDestination] == RegionKnowledge.Unknown
-            ? plan with { NextDestination = -1, PreferLowToll = false }
+            ? plan with { NextDestination = -1, NextPreference = RoadContinuationPreference.Fastest }
             : plan;
     }
     private static bool ValidDojoVisit(CampaignWorld world, int heroId, CampaignRoadPlan? road, SavedDojoVisit visit) =>
