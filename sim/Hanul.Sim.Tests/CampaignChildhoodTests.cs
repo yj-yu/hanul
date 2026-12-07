@@ -1065,11 +1065,12 @@ public sealed class CampaignChildhoodTests
             int practice = world.LifeOf(heir)?.Practice[trade] ?? 0;
             for (int attempt = 0; attempt < 6 && Entry(result) < 0; attempt++)
             {
-                int deadline = world.Tick + 3 * CampaignWorld.TicksPerDay;
-                while (world.Tick < deadline && world.ActivityObstacle(child, activity) is "encounter" or "busy" or "sleeping")
+                if (world.EncounterOf(heir) is { } encounter)
                 {
-                    world.Advance(Array.Empty<SimCommand>());
+                    AdvanceToDay(world, encounter.ExpiresDay + 1);
                 }
+                // Keep unrelated town encounters from deciding this activity test.
+                world.LifeOrNew(child).BusyUntil = world.Tick;
                 Assert.Null(world.ActivityObstacle(child, activity));
                 world.Advance([new DoActivityCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Activity = activityId }]);
                 Assert.True(world.IsBusy(child));
