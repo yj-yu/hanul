@@ -87,7 +87,7 @@ public sealed partial class CampaignWorld
             const int favor = 8;
             const int omission = 10;
             int regard = witness.Included ? favor + (repair ? omission : 0) : -omission;
-            RememberHouseDeed(patron, person, regard, memorial);
+            ApplyHouseDeed(patron, person, regard, memorial);
         }
     }
 

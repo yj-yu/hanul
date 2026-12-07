@@ -149,8 +149,10 @@ public sealed class CampaignHauntTests
         general.Silver = 500;
         army.Morale = Fix64.FromInt(40);
         int cost = world.RiteCost(region, rite);
-        Assert.Contains(new MemorialWitness(alliedMourner.Id, allies[1].Id, true), world.MemorialWitnesses(general, ownArmyOnly));
-        Assert.Contains(new MemorialWitness(enemyMourner.Id, foes[1].Id, !ownArmyOnly), world.MemorialWitnesses(general, ownArmyOnly));
+        Assert.Contains(world.MemorialWitnesses(general, ownArmyOnly),
+            witness => witness.Person == alliedMourner.Id && witness.Fallen == allies[1].Id && witness.Included);
+        Assert.Contains(world.MemorialWitnesses(general, ownArmyOnly),
+            witness => witness.Person == enemyMourner.Id && witness.Fallen == foes[1].Id && witness.Included == !ownArmyOnly);
         Assert.DoesNotContain(world.MemorialWitnesses(general, ownArmyOnly), witness => witness.Person == absentMourner.Id);
 
         int elsewhere = world.LandRegions.First(place => place != region);
@@ -180,7 +182,8 @@ public sealed class CampaignHauntTests
         Assert.DoesNotContain(world.MemorialWitnesses(general, ownArmyOnly), witness => witness.Person == enemyMourner.Id);
         if (ownArmyOnly)
         {
-            Assert.Contains(new MemorialWitness(enemyMourner.Id, foes[1].Id, true), world.MemorialWitnesses(general, ownArmyOnly: false));
+            Assert.Contains(world.MemorialWitnesses(general, ownArmyOnly: false),
+                witness => witness.Person == enemyMourner.Id && witness.Fallen == foes[1].Id && witness.Included);
             while (!world.IsHaunted(region))
                 world.HauntAfterBattle(foe, region);
             OrderRite(region, 3, includeEveryone: true);

@@ -137,7 +137,9 @@ public sealed partial class CampaignWorld
     private int HouseRegard(HouseConnection tie) => Math.Sign(tie.Regard)
         * Math.Max(0, Math.Abs(tie.Regard) - Math.Max(0, Day - tie.Day) / (4 * DaysPerYear));
 
-    private void RememberHouseDeed(Character a, Character b, int regard, HouseMemorial? memorial = null)
+    private void RememberHouseDeed(Character a, Character b, int regard) => ApplyHouseDeed(a, b, regard, memorial: null);
+
+    private void ApplyHouseDeed(Character a, Character b, int regard, HouseMemorial? memorial)
     {
         if (a.Id == b.Id || a.House == b.House || HouseOf(a) is null || HouseOf(b) is null)
         {
