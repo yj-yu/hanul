@@ -80,6 +80,35 @@ public sealed partial class CampaignRun
         return World.HasTown(where) ? where : -1;
     }
 
+    internal readonly record struct HouseVisitLead(HouseConnection Tie, int Person, string Topic, PersonTrailClue Trail, int TravelTicks);
+
+    internal IReadOnlyList<HouseVisitLead> HouseVisitLeads(Character person)
+    {
+        int here = StationaryTownOf(person);
+        if (Hero?.Id != person.Id || here < 0 || InFields?.Invoke() == true || !World.MayTravel(person))
+            return Array.Empty<HouseVisitLead>();
+
+        var travel = new Dictionary<int, int>();
+        var found = new List<HouseVisitLead>();
+        foreach ((int id, PersonTrailClue trail) in PersonTrailClues(person, here))
+        {
+            if (trail.Region == here || World.CharacterById(id) is not { } other || StationaryTownOf(other) == here
+                || World.HouseMeetingProspect(person, other) is not { } prospect)
+                continue;
+
+            if (!travel.TryGetValue(trail.Region, out int ticks))
+            {
+                ticks = World.RoadItineraries(person, trail.Region).Select(route => route.TravelTicks).DefaultIfEmpty(int.MaxValue).Min();
+                travel.Add(trail.Region, ticks);
+            }
+            if (ticks != int.MaxValue)
+                found.Add(new HouseVisitLead(prospect.Tie, id, prospect.Kind, trail, ticks));
+        }
+
+        return found.OrderByDescending(item => item.Trail.Day).ThenBy(item => item.TravelTicks).ThenBy(item => item.Person)
+            .DistinctBy(item => (item.Tie.HouseA, item.Tie.HouseB)).ToArray();
+    }
+
     internal PersonTrailClue? PersonTrailFor(Character actor, int person, int here) =>
         PersonTrailClues(actor, here).TryGetValue(person, out PersonTrailClue clue) ? clue : null;
 
