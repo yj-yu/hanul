@@ -453,6 +453,9 @@ public partial class PeoplePanel
     {
         var memory = FamilyCard(entry, "well", 6);
         memory.AddChild(FamilyLabel(ExampleName(episode.Example), TextStyle.Body, UiPalette.Cream));
+        if (episode.Example == ChildhoodExample.HouseholdLedger)
+            memory.AddChild(FamilyLabel(Loc.T("쌀값을 적고 나니 남는 은이 얼마 없었다. 아이가 장부를 들여다보며 어디서부터 아끼면 좋겠느냐고 물었다."),
+                TextStyle.Small, UiPalette.CreamLo));
         string when = run.Clock(episode.Day * CampaignWorld.TicksPerDay);
         memory.AddChild(FamilyLabel($"{run.RegionName(episode.Region)} / {when}", TextStyle.Muted, UiPalette.Muted));
         if (episode.Parent != parent.Id)
@@ -626,6 +629,8 @@ public partial class PeoplePanel
         (ChildhoodExample.WaterJourney, ChildhoodResponse.HearThem) => Loc.T("물길 이야기를 나누면 성년기에 지혜와 용기를 얻는다."),
         (ChildhoodExample.WaterJourney, _) => Loc.T("여행 수첩을 맡기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다."),
         (ChildhoodExample.Relief, _) => Loc.T("구호 기록을 맡기면 성년기에 행정과 명예가 자라고 가문의 명망도 오른다."),
+        (ChildhoodExample.HouseholdLedger, ChildhoodResponse.HearThem) => Loc.T("살림 걱정을 나누면 성년기에 지혜와 절제가 자란다."),
+        (ChildhoodExample.HouseholdLedger, _) => Loc.T("장부와 심부름을 맡기면 성년기에 거래 기술과 명예가 자라고 가문의 명망도 오른다."),
         _ => Loc.T("대장간 일을 맡기면 성년기에 대장 기술과 명예가 자라고 가문의 명망도 오른다."),
     };
 
@@ -633,6 +638,7 @@ public partial class PeoplePanel
     {
         ChildhoodExample.Relief => Loc.T("구휼을 지켜봄"),
         ChildhoodExample.WaterJourney => Loc.T("물길을 건넌 이야기"),
+        ChildhoodExample.HouseholdLedger => Loc.T("가계 장부를 펼친 날"),
         _ => Loc.T("대장간 일을 지켜봄"),
     };
 }
