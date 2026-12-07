@@ -766,9 +766,12 @@ public partial class PeoplePanel
         }
 
         var cheaper = QuoteRoadContinuation(run, hero, destination, lowestToll: true);
-        bool canSaveToll = cheaper is { } option && option.Route.GateToll < choice.Route.GateToll;
-        AddChoice(choice, lowestToll: false);
-        if (canSaveToll && cheaper is { } low)
+        if (cheaper is { } option && option.Route.GateToll >= choice.Route.GateToll)
+            cheaper = null;
+        bool compare = cheaper is { } delayed && delayed.Arrival > choice.Arrival;
+        if (cheaper is null || compare)
+            AddChoice(choice, lowestToll: false);
+        if (cheaper is { } low)
             AddChoice(low, lowestToll: true);
 
         void AddChoice((int Junction, RoadItinerary Route, int Arrival) quote, bool lowestToll)
@@ -783,7 +786,7 @@ public partial class PeoplePanel
             if (BanditWarningLine(run.World, quote.Route) is { } warning)
                 Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
 
-            Button set = HotkeyButtons.Make(!canSaveToll ? Loc.T("다음 목적지로 정하기")
+            Button set = HotkeyButtons.Make(!compare ? Loc.T("다음 목적지로 정하기")
                 : lowestToll ? Loc.T("통행세가 적은 길로 예약") : Loc.T("빨리 도착하는 길로 예약"));
             set.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             set.Pressed += () =>
