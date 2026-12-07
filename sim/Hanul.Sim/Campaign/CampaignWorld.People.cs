@@ -221,7 +221,8 @@ public sealed partial class CampaignWorld
     /// gear they wear and the companions riding with them, and cut by hunger and weariness when the general is a played
     /// hero who rode out unfed or unrested. An army nobody leads fights with the plain archetype.
     /// </summary>
-    public GeneralStats GeneralStatsFor(Army army, bool? equipSignature = null, ContentId? signaturePath = null)
+    public GeneralStats GeneralStatsFor(Army army, bool? equipSignature = null, ContentId? signaturePath = null,
+        int? signatureSlot = null)
     {
         ArgumentNullException.ThrowIfNull(army);
         GeneralStats stats = BattleSetup.GeneralStatsOf(_content, army.Culture);
@@ -250,7 +251,7 @@ public sealed partial class CampaignWorld
             Attack = Math.Max(5, attack),
             Defense = Math.Max(0, defense),
             Speed = speed,
-            Skills = GrownSkills(general, stats.Skills, equipSignature, signaturePath),
+            Skills = GrownSkills(general, stats.Skills, equipSignature, signaturePath, signatureSlot),
         };
     }
 
@@ -258,7 +259,7 @@ public sealed partial class CampaignWorld
     /// Culture skills grow with victories. A practiced signature technique can fill or replace one slot.
     /// </summary>
     public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills, bool? equipSignature = null,
-        ContentId? signaturePath = null)
+        ContentId? signaturePath = null, int? signatureSlot = null)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(skills);
@@ -271,7 +272,9 @@ public sealed partial class CampaignWorld
             return skills;
         }
 
-        int techniqueSlot = technique is null ? -1 : TechniqueSlot(skills, technique.Skill);
+        int techniqueSlot = technique is null ? -1
+            : signatureSlot is int requested && CanPlaceSignature(skills, technique.Skill, requested)
+                ? requested : TechniqueSlot(skills, technique.Skill);
         if (techniqueSlot >= 0 && techniqueSlot < skills.Count && !(equipSignature ?? !_preferCultureSkill.Contains(person.Id)))
         {
             techniqueSlot = -1;

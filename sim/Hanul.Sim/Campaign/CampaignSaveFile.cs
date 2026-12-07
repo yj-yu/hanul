@@ -71,7 +71,7 @@ public readonly record struct SavedBattleTechnique(int Battle, BattleTechniqueCh
         Battle == battle.Id && (Choice.ArmyId == battle.ArmyA || Choice.ArmyId == battle.ArmyB)
         && world.ArmyById(Choice.ArmyId) is { IsAlive: true } army
         && (hero >= 0 ? army.General == hero && world.IsHero(hero) : faction >= 0 && army.Faction == faction)
-        && world.CharacterById(army.General) is { IsAlive: true } person
+        && world.CharacterById(army.General) is { IsAlive: true } person && world.FitsSignatureSlot(army, Choice)
         && (Choice.SignaturePath is { } path ? Choice.EquipSignature && world.KnowsTechnique(person, path)
             : world.GeneralTrainingOf(person) is { Learned: true });
 }
@@ -195,7 +195,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattlePursuitVersion;
+    public const int Version = BattleSignatureSlotVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -217,6 +217,7 @@ public static class CampaignSaveFile
     private const int BattleWoundsVersion = 19;
     private const int RumourNotesVersion = 20;
     private const int BattlePursuitVersion = 21;
+    private const int BattleSignatureSlotVersion = 22;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -236,7 +237,8 @@ public static class CampaignSaveFile
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
         SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
-        int version = extras.BattleReviews?.Any(report => report.PursuitArmy >= 0) == true ? BattlePursuitVersion
+        int version = extras.BattleTechnique?.Choice.SignatureSlot is not null ? BattleSignatureSlotVersion
+            : extras.BattleReviews?.Any(report => report.PursuitArmy >= 0) == true ? BattlePursuitVersion
             : notes is { Length: > 0 } ? RumourNotesVersion
             : extras.BattleResults?.Any(result => result.SevereWoundsA.Count > 0 || result.SevereWoundsB.Count > 0) == true ? BattleWoundsVersion
             : extras.RumourVisit.HasValue ? RumourVisitVersion
@@ -374,6 +376,8 @@ public static class CampaignSaveFile
                 writer.WriteBool(technique.Choice.SignaturePath.HasValue);
             if (technique.Choice.SignaturePath is { } signature)
                 writer.WriteString(signature.Value);
+            if (version >= BattleSignatureSlotVersion)
+                writer.WriteInt32(technique.Choice.SignatureSlot ?? -1);
         }
         if (version >= BattleWoundsVersion)
             writer.WriteBool(extras.RumourVisit.HasValue);
@@ -536,7 +540,11 @@ public static class CampaignSaveFile
                         throw new InvalidDataException("The save has an invalid battle technique identifier.");
                     signature = path;
                 }
-                battleTechnique = new SavedBattleTechnique(battle, new BattleTechniqueChoice(army, equip, signature));
+                int slot = header.Version >= BattleSignatureSlotVersion ? reader.ReadInt32() : -1;
+                if (slot < -1 || slot >= GeneralArchetype.MaxSkills)
+                    throw new InvalidDataException("The save has an invalid battle technique slot.");
+                battleTechnique = new SavedBattleTechnique(battle, new BattleTechniqueChoice(army, equip, signature,
+                    slot >= 0 ? slot : null));
             }
             if (header.Version >= RumourVisitVersion
                 && (header.Version < BattleWoundsVersion || reader.ReadBool()))

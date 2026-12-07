@@ -11,7 +11,13 @@ public enum TechniqueFit
     BreakUnsteadyLine,
 }
 
-public readonly record struct SignatureDeployment(ContentId Path, GeneralTraining Training, TechniqueFit Fit, TechniqueFit ReplacedFit);
+public readonly record struct SignaturePlacement(int Slot, TechniqueFit ReplacedFit);
+
+public readonly record struct SignatureDeployment(ContentId Path, GeneralTraining Training, TechniqueFit Fit,
+    IReadOnlyList<SignaturePlacement> Placements)
+{
+    public TechniqueFit ReplacedFit => Placements[0].ReplacedFit;
+}
 public sealed record DeploymentForce(IReadOnlyList<(ContentId Unit, int Count)> Units,
     int Total, int Ranged, int Charging, int Garrison)
 {
@@ -80,17 +86,26 @@ public static partial class CampaignBattles
         foreach (var (path, training) in learned)
         {
             var signature = AssessTechnique(training.Signature, context);
-            TechniqueFit replacedFit = training.Slot < standard.Length ? standard[training.Slot].Fit : TechniqueFit.GeneralUse;
-            signatures.Add(new SignatureDeployment(path, training, signature.Fit, replacedFit));
-            int score = cultureScore + signature.Score
-                - (training.Slot < standard.Length ? standard[training.Slot].Score : 0);
-            if (score > best)
+            var placements = new List<SignaturePlacement> { new(training.Slot, ReplacedFit(training.Slot)) };
+            for (int slot = 0; slot < culture.Count; slot++)
+                if (slot != training.Slot && CampaignWorld.CanPlaceSignature(culture, training.Signature, slot))
+                    placements.Add(new SignaturePlacement(slot, ReplacedFit(slot)));
+
+            signatures.Add(new SignatureDeployment(path, training, signature.Fit, placements));
+            foreach (SignaturePlacement placement in placements)
             {
-                best = score;
-                choice = new BattleTechniqueChoice(army.Id, true, path);
+                int slot = placement.Slot;
+                int score = cultureScore + signature.Score - (slot < standard.Length ? standard[slot].Score : 0);
+                if (score > best)
+                {
+                    best = score;
+                    choice = new BattleTechniqueChoice(army.Id, true, path, slot == training.Slot ? null : slot);
+                }
             }
         }
         return new TechniqueBriefing(culture, cultureFit, signatures, context.Weather, choice, context.Enemy);
+
+        TechniqueFit ReplacedFit(int slot) => slot < standard.Length ? standard[slot].Fit : TechniqueFit.GeneralUse;
     }
 
     private readonly record struct TechniqueContext(Terrain Terrain, BattleWeather Weather, bool Siege, bool Defending,
