@@ -307,6 +307,59 @@ public sealed class BattleCommandTests
         Assert.Fail("No coordinated attack was released after the flank reached its post.");
     }
 
+    [Fact]
+    public void ReadySquadsCanAttackWhileTheFlankContinuesItsMarch()
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(s => s.Side == 0).Take(3).ToArray();
+        int enemy = sim.World.Squads.First(s => s.Side == 1).Id;
+        var queue = new OrderQueue();
+        FixVec2 flank = own[1].Anchor + FixVec2.FromInts(0, 6);
+        queue.Set(own[0].Id, [QueuedStep.StandFast()]);
+        queue.Set(own[1].Id, [QueuedStep.MoveTo(flank), QueuedStep.FaceTo(Fix64.HalfPi)]);
+        queue.CoordinateAttacks(own.ToDictionary(s => s.Id, _ => enemy), SimClock.BattleTicks(25));
+        own[2].State = SquadState.Routing;
+
+        int sequence = 0;
+        Advance(queue.Pump(sim.World));
+        Assert.Equal(1, queue.EarlyAttackCount(sim.World));
+        Assert.Equal(1, queue.SignalReadyAttacks(sim.World));
+        Assert.Equal(0, queue.SignalReadyAttacks(sim.World));
+
+        var orders = queue.Pump(sim.World);
+        var attack = Assert.Single(orders.OfType<SquadOrderCommand>(), order => order.Order == SquadOrderKind.Attack);
+        Assert.Equal(own[0].Id, attack.SquadId);
+        Assert.Equal(enemy, attack.TargetSquadId);
+        Assert.Equal(QueuedStep.MoveTo(flank), queue.Running(own[1].Id));
+        Assert.Equal((0, 1), queue.AssemblyProgress(sim.World));
+        Assert.Equal(0, queue.EarlyAttackCount(sim.World));
+        Advance(orders);
+
+        for (int tick = 0; tick < SimClock.BattleTicks(23); tick++)
+        {
+            orders = queue.Pump(sim.World);
+            if (orders.OfType<SquadOrderCommand>().FirstOrDefault(order => order.Order == SquadOrderKind.Attack) is { } late)
+            {
+                Assert.Equal(own[1].Id, late.SquadId);
+                Assert.Equal(enemy, late.TargetSquadId);
+                Assert.Equal(flank, own[1].Anchor);
+                Assert.Equal((0, 0), queue.AssemblyProgress(sim.World));
+                return;
+            }
+
+            Advance(orders);
+        }
+
+        Assert.Fail("The flank did not attack after reaching its position.");
+
+        void Advance(IEnumerable<SimCommand> commands)
+        {
+            foreach (SimCommand order in commands)
+                sim.Submit(CommandStamp(order, sim.World.Tick, sequence++));
+            sim.Step();
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

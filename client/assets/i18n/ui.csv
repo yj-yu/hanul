@@ -3867,6 +3867,9 @@ D 가능한 만큼 보태기,D Give as much as needed
 동시 협공,Coordinated assault
 기병이 우회하는 동안 정면은 대기한다. 기병이 도착하거나 최대 {0}초가 지나면 함께 공격한다.,The front holds while cavalry goes around. All attack on arrival or after at most {0} seconds.
 협공 신호를 보냈다,Assault signal sent
+"이동 중인 부대는 원래 경로를 따라가고, 준비를 마치면 남은 부대끼리 공격한다.","Squads still on the move follow their orders and attack together once ready."
+"준비된 {0}개 부대에 공격 신호를 보냈다.","Sent the attack signal to {0} squad(s) ready to go."
+"준비된 {0}개 부대부터 공격","Attack with {0} ready"
 "협공 신호, 집결 {0}/{1}","Signal assault, ready {0}/{1}"
 동시 협공은 야전에서만 가능하다,Coordinated assault is available in field battles
 동시 협공에는 기병을 포함해 두 부대 이상 필요하다,Coordinated assault needs two or more squads including cavalry
