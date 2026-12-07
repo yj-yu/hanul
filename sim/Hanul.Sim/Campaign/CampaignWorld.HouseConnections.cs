@@ -6,11 +6,14 @@ using Hanul.Sim.Serialization;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>A remembered deed between households. A child can carry a tie through either parent.</summary>
-public readonly record struct HouseConnection(int HouseA, int HouseB, int WitnessA, int WitnessB, int Day, int Regard)
+public readonly record struct HouseConnection(int HouseA, int HouseB, int WitnessA, int WitnessB, int Day, int Regard,
+    HouseMemorial? Memorial = null)
 {
     public bool IsParentOf(Character person) =>
         person.Father == WitnessA || person.Mother == WitnessA || person.Father == WitnessB || person.Mother == WitnessB;
 }
+
+public readonly record struct HouseMemorial(int Mourner, int Fallen, int Region, bool Included);
 
 public enum HouseTieBranch : byte { Own, Mother, Father, BothParents }
 
@@ -134,7 +137,9 @@ public sealed partial class CampaignWorld
     private int HouseRegard(HouseConnection tie) => Math.Sign(tie.Regard)
         * Math.Max(0, Math.Abs(tie.Regard) - Math.Max(0, Day - tie.Day) / (4 * DaysPerYear));
 
-    private void RememberHouseDeed(Character a, Character b, int regard)
+    private void RememberHouseDeed(Character a, Character b, int regard) => ApplyHouseDeed(a, b, regard, memorial: null);
+
+    private void ApplyHouseDeed(Character a, Character b, int regard, HouseMemorial? memorial)
     {
         if (a.Id == b.Id || a.House == b.House || HouseOf(a) is null || HouseOf(b) is null)
         {
@@ -150,7 +155,12 @@ public sealed partial class CampaignWorld
         {
             return;
         }
-        if (recorded && Math.Sign(before) == Math.Sign(regard) && Day - prior.Day < Math.Max(1, DaysPerYear / 8))
+        if (recorded && memorial is { } newMemorial && prior.Memorial is { } lastMemorial
+            && newMemorial.Fallen == lastMemorial.Fallen && newMemorial.Included == lastMemorial.Included)
+            return;
+
+        if (recorded && Math.Sign(before) == Math.Sign(regard) && (memorial is null || prior.Memorial is not null)
+            && Day - prior.Day < Math.Max(1, DaysPerYear / 8))
         {
             return;
         }
@@ -174,9 +184,9 @@ public sealed partial class CampaignWorld
 
         // A later deed can keep a tie alive without displacing the people who began it.
         _houseConnections[pair] = Math.Sign(before) == Math.Sign(after)
-            ? prior with { Regard = after, Day = Day }
+            ? prior with { Regard = after, Day = Day, Memorial = memorial ?? prior.Memorial }
             : new HouseConnection(pair.A, pair.B, a.House == pair.A ? a.Id : b.Id,
-                a.House == pair.A ? b.Id : a.Id, Day, after);
+                a.House == pair.A ? b.Id : a.Id, Day, after, memorial);
     }
 
     internal bool FeudBarsMarriage(Character a, Character b, HouseConnection tie) =>
@@ -303,6 +313,18 @@ public sealed partial class CampaignWorld
             hasher.Add(key.Other);
             hasher.Add(day);
         }
+
+        foreach (HouseConnection tie in _houseConnections.Values)
+        {
+            if (tie.Memorial is not { } memorial)
+                continue;
+            hasher.Add(tie.HouseA);
+            hasher.Add(tie.HouseB);
+            hasher.Add(memorial.Mourner);
+            hasher.Add(memorial.Fallen);
+            hasher.Add(memorial.Region);
+            hasher.Add(memorial.Included);
+        }
     }
 
     private void SaveHouseConnections(SimWriter writer)
@@ -331,6 +353,22 @@ public sealed partial class CampaignWorld
             block.WriteInt32(key.Person);
             block.WriteInt32(key.Other);
             block.WriteInt32(day);
+        }
+
+        HouseConnection[] memorials = _houseConnections.Values.Where(tie => tie.Memorial.HasValue).ToArray();
+        if (memorials.Length > 0)
+        {
+            block.WriteInt32(memorials.Length);
+            foreach (HouseConnection tie in memorials)
+            {
+                HouseMemorial memorial = tie.Memorial!.Value;
+                block.WriteInt32(tie.HouseA);
+                block.WriteInt32(tie.HouseB);
+                block.WriteInt32(memorial.Mourner);
+                block.WriteInt32(memorial.Fallen);
+                block.WriteInt32(memorial.Region);
+                block.WriteBool(memorial.Included);
+            }
         }
 
         writer.WriteUInt32(HouseConnectionsTag);
@@ -388,7 +426,23 @@ public sealed partial class CampaignWorld
 
         if (!block.EndOfData)
         {
-            throw new InvalidDataException("Unexpected house connections data.");
+            int memorials = block.ReadInt32();
+            if (memorials <= 0 || memorials > count)
+                throw new InvalidDataException("Invalid house memorial count.");
+            for (int i = 0; i < memorials; i++)
+            {
+                var pair = (block.ReadInt32(), block.ReadInt32());
+                var memorial = new HouseMemorial(block.ReadInt32(), block.ReadInt32(), block.ReadInt32(), block.ReadBool());
+                if (!_houseConnections.TryGetValue(pair, out HouseConnection tie) || tie.Memorial is not null
+                    || CharacterById(memorial.Mourner) is null || CharacterById(memorial.Fallen) is not { IsAlive: false } || (uint)memorial.Region >= (uint)RegionCount
+                    || IsSea(memorial.Region))
+                    throw new InvalidDataException("Invalid house memorial.");
+
+                _houseConnections[pair] = tie with { Memorial = memorial };
+            }
         }
+
+        if (!block.EndOfData)
+            throw new InvalidDataException("Unexpected house connections data.");
     }
 }

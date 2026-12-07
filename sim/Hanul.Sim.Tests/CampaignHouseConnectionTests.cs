@@ -81,6 +81,75 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         Assert.DoesNotContain(restored.Events, e => e.CharacterA == child.Id && e.HouseEcho?.Kind == HouseEcho.Faith);
     }
 
+    [Theory]
+    [InlineData(61UL, false)]
+    [InlineData(79UL, true)]
+    public void AChildCarriesTheRitesChoiceThroughTheOtherParentsHouse(ulong seed, bool ownArmyOnly)
+    {
+        CampaignSetup setup = Border(seed);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Army army = world.Armies.First(item => item.Faction == 0 && item.Node >= 0
+            && world.CharacterById(item.General) is { House: >= 0 });
+        Character patron = world.CharacterById(army.General)!;
+        int region = army.Node;
+        int abroad = world.CapitalOf(1);
+        Character mourner = world.People.First(person => person.IsAlive && person.Faction == 1
+            && person.Post == CharacterPost.Courtier && person.Sex == Sex.Female && person.House >= 0
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        Character father = world.People.First(person => person.IsAlive && person.Faction == 1
+            && person.Post == CharacterPost.Courtier && person.Sex == Sex.Male && person.House >= 0 && person.House != mourner.House);
+        mourner.Region = region;
+        mourner.TravelTo = -1;
+        father.Region = abroad;
+        int birth = -18 * world.DaysPerYear;
+        var fallen = (Character)Call(world, "NewChild", father, mourner, birth, 1, region)!;
+        var heir = (Character)Call(world, "NewChild", father, mourner, birth, 1, abroad)!;
+        Assert.NotEqual(mourner.House, heir.House);
+        Call(world, "EnsureSouls");
+        world.Die(fallen, world.Day, CampaignEventKind.CharacterFell, fallen.Faction);
+        Assert.Contains(new MemorialWitness(mourner.Id, fallen.Id, !ownArmyOnly, Family: true),
+            world.MemorialWitnesses(patron, ownArmyOnly));
+        Army foe = world.Armies.First(item => item.Faction == 1 && item.IsAlive);
+        Haunt();
+        int rite = world.RitesAt(region)[0];
+        patron.Silver = 500;
+        world.Advance([new MournFieldCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(patron.Id), Sequence = 1,
+            ExpectedRegion = region, Rite = rite, OwnArmyOnly = ownArmyOnly,
+        }]);
+
+        Assert.Null(world.RememberedMemorial(heir.Id, patron.Id));
+        var memorial = new HouseMemorial(mourner.Id, fallen.Id, region, !ownArmyOnly);
+        Assert.Equal(memorial, world.InheritedMemorialFor(heir, patron));
+        HouseTieRecord inherited = Assert.Single(world.HouseTiesOf(heir));
+        Assert.Equal(HouseTieBranch.Mother, inherited.Branch);
+        Assert.Equal(ownArmyOnly ? -7 : 6, inherited.Connection.Regard);
+        Assert.Equal(memorial, inherited.Connection.Memorial);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(inherited, Assert.Single(restored.HouseTiesOf(restored.CharacterById(heir.Id)!)));
+        Assert.Equal(memorial, restored.InheritedMemorialFor(restored.CharacterById(heir.Id)!, restored.CharacterById(patron.Id)!));
+
+        if (ownArmyOnly)
+        {
+            Haunt();
+            world.LayDeadToRest(patron, rite);
+            Assert.Equal(6, world.HouseConnectionOf(heir, patron)?.Regard);
+            Assert.Equal(memorial with { Included = true }, world.InheritedMemorialFor(heir, patron));
+        }
+
+        void Haunt()
+        {
+            while (!world.IsHaunted(region))
+                world.HauntAfterBattle(foe, region);
+        }
+    }
+
     [Fact]
     public void AChildCanKeepTheirMothersBeliefWhenTheRulerConverts()
     {

@@ -6170,3 +6170,8 @@ H 도장 수련 보기,H view the training hall
 "“{0}도 그 싸움터에서 죽었소. 우리 쪽 이름은 하나도 부르지 않더군요.”","“{0} died on that field too. You didn’t speak a single name from our side.”"
 "원혼 {0}/{1}, 아직 잠잠한 싸움터입니다.","Restless spirits {0}/{1}. The battlefield is still quiet."
 "원혼 {0}/{1}","Restless spirits {0}/{1}"
+"{0} 위령제에서 {1}의 이름을 불렀다.","At the memorial in {0}, they spoke {1}’s name."
+"{0} 위령제에서 {1}의 이름이 빠졌다.","At the memorial in {0}, they left out {1}’s name."
+"“어른들에게 들었어요. 댁에서 {0}의 이름을 기억해 주셨다지요.”","“The elders told me your house remembered {0} by name.”"
+"“어른들이 그날 {0}의 이름을 기다렸다고 했습니다. 끝내 불리지 않았지요.”","“Our elders waited to hear {0}’s name that day. It was never called.”"
+"이 선택은 참석한 유족의 가문에도 전해집니다.","The families in attendance may pass this choice down."
