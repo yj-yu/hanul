@@ -2404,65 +2404,15 @@ public sealed partial class BattleWorld : SimWorld
                 continue;
             }
 
-            UnitType unit = _unitTypes[squad.UnitIndex];
-            Fix64 maxMorale = Fix64.FromInt(unit.Stats.Morale);
             JudgeEncirclement(squad);
-            if (squad.Encirclement == Encirclement.Encircled)
-            {
-                squad.Morale -= Stratagems.EncircledPenalty;
-            }
-
             int lost = squad.AliveAtLastCheck - squad.Alive;
-            squad.AliveAtLastCheck = squad.Alive;
             int shock = lost + squad.ShockLosses;
+            squad.AliveAtLastCheck = squad.Alive;
             squad.ShockLosses = 0;
             if (lost > 0)
-            {
                 CloseRanks(squad);
 
-                // The shock of a loss is measured against the squad's full strength; the strain and pressure
-                // penalties below are what make a shrinking squad break sooner. Weighing losses against the
-                // survivors instead made whichever front rank fell first dissolve the whole squad at once.
-                // Soldiers killed by terrifying enemies or struck down from behind count twice.
-                long scale = (unit.Traits & UnitTraits.Monster) != 0 ? CasualtyMoraleScale / 2 : CasualtyMoraleScale;
-                squad.Morale -= Veterancy.Shock(scale, shock, squad.SoldierCount, squad.Veterans);
-            }
-
-            // Steady recovery; faster when nobody fell and when the general is close.
-            squad.Morale += Fix64.One;
-            if (lost == 0)
-            {
-                squad.Morale += Fix64.One;
-            }
-
-            if (HasOwnGeneralNear(squad))
-            {
-                squad.Morale += Fix64.One;
-                if (lost == 0 && squad.Order == SquadOrderKind.Hold && squad.Encirclement == Encirclement.None
-                    && squad.DisorderTicks == 0 && squad.Morale < maxMorale
-                    && NearestEnemySoldier(squad.Anchor, squad.Side, FleeSearchRadius, current: true) < 0)
-                {
-                    squad.Morale += ReformBonus;
-                }
-            }
-
-            // A general cutting their way through the front line lifts the men beside them. (Unnerving the men facing
-            // them too was tried: it pushed the strongest duelling cultures out of the balance band.)
-            if (OwnGeneralAtFront(squad))
-            {
-                squad.Morale += FrontMorale;
-            }
-
-            if (squad.Alive * 4 < squad.SoldierCount)
-            {
-                squad.Morale -= PressurePenalty;
-            }
-            else if (squad.Alive * 2 < squad.SoldierCount)
-            {
-                squad.Morale -= StrainPenalty;
-            }
-
-            squad.Morale = Fix64.Clamp(squad.Morale, Fix64.Zero, maxMorale);
+            squad.Morale = MoraleAtCheck(squad, squad.Morale, lost, shock);
             if (squad.Morale < RoutMorale && squad.Encirclement == Encirclement.Trapped)
             {
                 // Death ground: nowhere to run, so nobody does.
