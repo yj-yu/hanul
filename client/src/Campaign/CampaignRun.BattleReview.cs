@@ -79,6 +79,28 @@ public sealed partial class CampaignRun
         return true;
     }
 
+    internal Army? WithdrawingArmy(SavedBattleReview review)
+    {
+        if (AwaitingBattle is not null || AutoResolvingBattle is not null || _campWait is not null
+            || review.WinningArmy < 0 || review.WinningArmy == review.Army || review.RetreatTo < 0
+            || RecentBattleReviews.FirstOrDefault(item => item.Army == review.Army) != review
+            || World.ArmyById(review.Army) is not { } army || !CanReadArmySupplyLine(army)
+            || PendingArmyManeuver(army.Id) is not null || !World.CanRedirectWithdrawal(army, review.RetreatTo))
+            return null;
+
+        return army;
+    }
+
+    internal bool OrderWithdrawal(SavedBattleReview review, int destination)
+    {
+        if (WithdrawingArmy(review) is not { } army
+            || !World.WithdrawalRefuges(army, review.RetreatTo, review.Region).Any(refuge => refuge.Region == destination))
+            return false;
+
+        March(army.Id, World.RegionData(destination).Id, World.RegionData(review.RetreatTo).Id);
+        return true;
+    }
+
     private void ObservePlayerBattleReview(CampaignEvent e)
     {
         if (e.LandBattle is not { } result || !_battleReviewsAwaited.Remove(result.BattleId, out var army))

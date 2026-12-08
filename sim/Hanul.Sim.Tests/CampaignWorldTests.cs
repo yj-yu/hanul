@@ -390,6 +390,77 @@ public sealed class CampaignWorldTests
             world.RegionIndexOf(Baeksugwan)), resolved.LandBattle);
     }
 
+    [Theory]
+    [InlineData(5UL, false)]
+    [InlineData(17UL, true)]
+    [InlineData(41UL, true)]
+    public void ADefeatedArmyCanStopAtItsFirstRefugeOrContinueToAnAlliedTown(ulong seed, bool withdrawFarther)
+    {
+        ContentDatabase content = Content.Value;
+        var setup = BorderSetup(content, seed,
+        [
+            new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+            new ArmyPlacement(1, Bukgwan, CampaignSetup.StandardArmy(content, Cheonwon, 2)),
+        ]);
+        var sim = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = sim.World;
+        Army winner = world.Armies[0];
+        Army beaten = world.Armies[1];
+        sim.Submit(Move(winner.Id, 0, Bukgwan, world.Tick));
+        for (int step = 0; step < 20000 && world.PendingBattles.Count == 0; step++)
+            sim.Step();
+
+        PendingBattle battle = Assert.Single(world.PendingBattles);
+        sim.Submit(new BattleResultCommand
+        {
+            Tick = world.Tick, PlayerId = -1, Sequence = 1, BattleId = battle.Id, Winner = 0,
+            SurvivorsA = winner.Squads.Select(squad => squad.Count - 2).ToArray(),
+            SurvivorsB = beaten.Squads.Select(squad => squad.Count / 2).ToArray(),
+        });
+        sim.Step();
+
+        int rally = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.BattleResolved).LandBattle!.Value.RetreatTo;
+        Assert.True(world.CanRedirectWithdrawal(beaten, rally));
+        int next = world.LinksOf(rally).First(region => region != battle.Region && world.CityAt(region) is { Peril: < 2 });
+        world.Regions[next].Owner = beaten.Faction;
+        world.Regions[next].Food = 7;
+        beaten.Food = Fix64.Zero;
+        if (withdrawFarther)
+        {
+            for (int step = 0; step < CampaignWorld.TicksPerHour && beaten.Node >= 0; step++)
+                sim.Step();
+            Assert.Equal(rally, beaten.EdgeTo);
+        }
+
+        ArmyWithdrawalRefuge[] offers = world.WithdrawalRefuges(beaten, rally, battle.Region).ToArray();
+        ArmyWithdrawalRefuge stop = Assert.Single(offers, offer => offer.Region == rally);
+        ArmyWithdrawalRefuge deeper = Assert.Single(offers, offer => offer.Region == next);
+        Assert.True(stop.March.ArrivalTick < deeper.March.ArrivalTick);
+        Assert.Equal(world.WallsOf(next), deeper.Walls);
+        Assert.Equal(Fix64.FromInt(7), deeper.Stores);
+        Assert.DoesNotContain(offers, offer => offer.Region == battle.Region);
+        world.Regions[next].Owner = winner.Faction;
+        Assert.DoesNotContain(world.WithdrawalRefuges(beaten, rally, battle.Region), offer => offer.Region == next);
+        world.Regions[next].Owner = beaten.Faction;
+
+        ArmyWithdrawalRefuge chosen = withdrawFarther ? deeper : stop;
+        sim.Submit(new ArmyMoveCommand
+        {
+            Tick = world.Tick, PlayerId = beaten.Faction, Sequence = 2, ArmyId = beaten.Id,
+            Target = world.RegionData(chosen.Region).Id, Via = world.RegionData(rally).Id,
+        });
+        sim.Step();
+        Assert.Equal(rally, beaten.EdgeTo);
+        while (world.Tick <= chosen.March.ArrivalTick && beaten.Node != chosen.Region)
+            sim.Step();
+
+        Assert.Equal(chosen.Region, beaten.Node);
+        Assert.Empty(beaten.Path);
+        if (beaten.GraceTicks > 0)
+            sim.Run(beaten.GraceTicks);
+        Assert.Empty(world.WithdrawalRefuges(beaten, rally, battle.Region));
+    }
+
     [Fact]
     public void APlannedWaypointSurvivesSavingAndIsVisitedBeforeTheDestination()
     {
