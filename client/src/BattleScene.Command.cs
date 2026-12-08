@@ -73,6 +73,8 @@ public partial class BattleScene
     private Button? _recallSelectedGuards;
     private Button? _deepWithdrawal;
     private Button? _confirmWithdrawal;
+    private OptionButton? _withdrawalGuardPicker;
+    private WithdrawalDepth _withdrawalDepth;
     private Button? _backFromWithdrawal;
     private VBoxContainer? _generalPlans;
     private Label? _withdrawalForecast;
@@ -244,6 +246,16 @@ public partial class BattleScene
         _withdrawalForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _withdrawalForecast.Hide();
         plans.AddChild(_withdrawalForecast);
+        _withdrawalGuardPicker = new OptionButton { Name = "WithdrawalGuardPicker", ClipText = true };
+        _withdrawalGuardPicker.TooltipText = Loc.T("엄호할 보병을 고른다. 단독 엄호를 고르면 다른 부대가 먼저 물러난다.");
+        _withdrawalGuardPicker.ItemSelected += _ =>
+        {
+            _swallowLeft = true;
+            int id = _withdrawalGuardPicker.GetSelectedId();
+            PreviewCoveredWithdrawal(_withdrawalDepth, id > 0 ? id - 1 : null);
+        };
+        _withdrawalGuardPicker.Hide();
+        plans.AddChild(_withdrawalGuardPicker);
         _confirmWithdrawal = Widgets.Button(Loc.T("이 경로로 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _confirmWithdrawal.Name = "ConfirmCoveredWithdrawal";
         _confirmWithdrawal.Alignment = HorizontalAlignment.Left;
@@ -1124,12 +1136,13 @@ public partial class BattleScene
     {
         _withdrawalPreview = null;
         _withdrawalForecast?.Hide();
+        _withdrawalGuardPicker?.Hide();
         _confirmWithdrawal?.Hide();
         _backFromWithdrawal?.Hide();
         _generalPlans?.Show();
     }
 
-    private void PreviewCoveredWithdrawal(WithdrawalDepth depth)
+    private void PreviewCoveredWithdrawal(WithdrawalDepth depth, int? soloGuard = null)
     {
         ClearWithdrawalPreview();
         if (_session is not { Ready: true, AcceptsInput: true } || World.IsSiege || World.IsOver)
@@ -1141,13 +1154,22 @@ public partial class BattleScene
         }
 
         List<Squad> squads = PlanCandidates();
-        if (squads.Count < 2 || !squads.Any(squad => squad.State == SquadState.Steady && GroupOf(squad) == PlanGroup.Foot))
+        Squad[] eligible = squads.Where(squad => squad.State == SquadState.Steady && GroupOf(squad) == PlanGroup.Foot).ToArray();
+        if (squads.Count < 2 || eligible.Length == 0)
         {
             ShowWithdrawalForecast(Loc.T("엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다"));
             return;
         }
 
-        _withdrawalPreview = BattlePlanner.PlanCoveredWithdrawal(World, squads.Select(ToPlan).ToArray(), enemy, depth);
+        _withdrawalDepth = depth;
+        UpdateWithdrawalGuardPicker(eligible, soloGuard);
+        if (soloGuard is int id && !eligible.Any(squad => squad.Id == id))
+        {
+            ShowWithdrawalForecast(Loc.T("고른 부대가 엄호할 수 없다. 다른 부대를 고르자."));
+            return;
+        }
+
+        _withdrawalPreview = BattlePlanner.PlanCoveredWithdrawal(World, squads.Select(ToPlan).ToArray(), enemy, depth, soloGuard);
         if (_withdrawalPreview is not { } plan)
         {
             ShowWithdrawalForecast(depth == WithdrawalDepth.Deep ? Loc.T("먼 후방까지 갈 길이 없다. 가까운 선을 시도해 보자.")
@@ -1160,9 +1182,35 @@ public partial class BattleScene
         string shelter = posts > 0 ? Loc.F("화살을 피할 엄폐 지점 {0}/{1}", posts, plan.Guards.Count + plan.FirstWave.Count)
             : Loc.T("도착 지점에 화살을 피할 엄폐물이 없다");
         string wait = Loc.F("엄호대는 선발대가 도착할 때까지 최대 {0}초 대기", WithdrawalHoldSeconds(plan.TravelSeconds));
-        ShowWithdrawalForecast($"{target}\n{WithdrawalSummary(plan, plan.TravelSeconds)}\n{shelter}\n{wait}\n"
-            + Loc.T("금색은 엄호대, 청록색은 먼저 이동할 부대"));
+        string forecast = $"{target}\n{WithdrawalSummary(plan, plan.TravelSeconds)}\n{shelter}\n{wait}\n"
+            + Loc.T("금색은 엄호대, 청록색은 먼저 이동할 부대");
+        if (soloGuard.HasValue)
+        {
+            FixVec2 guardPost = World.Squads[plan.Guards[0].Id].Anchor;
+            FixVec2 facing = (enemy - guardPost).Normalized();
+            if (plan.FirstWave.Any(move => FixVec2.Dot(World.Squads[move.Id].Anchor - guardPost, facing) > Fix64.One))
+                forecast += "\n" + Loc.T("일부 부대는 엄호선보다 앞에 있어 물러나기 시작할 때 노출된다.");
+        }
+        ShowWithdrawalForecast(forecast);
         _confirmWithdrawal!.Show();
+    }
+
+    private void UpdateWithdrawalGuardPicker(IReadOnlyList<Squad> eligible, int? soloGuard)
+    {
+        if (_withdrawalGuardPicker is not { } picker || eligible.Count < 2 && soloGuard is null)
+            return;
+
+        picker.Clear();
+        picker.AddItem(Loc.T("엄호대 자동 배치"), 0);
+        int selected = soloGuard is null ? 0 : -1;
+        foreach (Squad squad in eligible.OrderBy(squad => squad.Id))
+        {
+            picker.AddItem(Loc.F("{0}번 {1} 단독 엄호", ReliefSquadNumber(squad.Id), Loc.Of(World.UnitTypeOf(squad).Names)), squad.Id + 1);
+            if (squad.Id == soloGuard)
+                selected = picker.ItemCount - 1;
+        }
+        picker.Select(selected);
+        picker.Show();
     }
 
     private void ShowWithdrawalForecast(string text)

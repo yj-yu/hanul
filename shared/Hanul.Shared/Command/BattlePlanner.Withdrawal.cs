@@ -14,7 +14,7 @@ public static partial class BattlePlanner
     private static readonly Fix64 ShelterDetourSeconds = Fix64.FromInt(2);
 
     public static WithdrawalPlan? PlanCoveredWithdrawal(BattleWorld world, IReadOnlyList<PlanSquad> squads,
-        FixVec2 enemy, WithdrawalDepth depth)
+        FixVec2 enemy, WithdrawalDepth depth, int? soloGuard = null)
     {
         if (world.IsSiege || squads.Count < 2)
             return null;
@@ -25,9 +25,11 @@ public static partial class BattlePlanner
             ? world.Squads[squads[0].Id].Side == 0 ? FixVec2.UnitX : -FixVec2.UnitX
             : axis.Normalized();
         var across = new FixVec2(-forward.Y, forward.X);
-        var guardIds = squads.Where(squad => squad.Group == PlanGroup.Foot && world.Squads[squad.Id].State == SquadState.Steady)
-            .OrderByDescending(squad => FixVec2.Dot(squad.Anchor - centre, forward).Raw)
-            .ThenBy(squad => squad.Id).Take(Math.Min(3, (squads.Count + 1) / 3)).Select(squad => squad.Id).ToHashSet();
+        var eligible = squads.Where(squad => squad.Group == PlanGroup.Foot && world.Squads[squad.Id].State == SquadState.Steady);
+        var guardsToUse = soloGuard is int id ? eligible.Where(squad => squad.Id == id)
+            : eligible.OrderByDescending(squad => FixVec2.Dot(squad.Anchor - centre, forward).Raw)
+                .ThenBy(squad => squad.Id).Take(Math.Min(3, (squads.Count + 1) / 3));
+        var guardIds = guardsToUse.Select(squad => squad.Id).ToHashSet();
         if (guardIds.Count == 0)
             return null;
 

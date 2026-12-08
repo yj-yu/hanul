@@ -6346,3 +6346,8 @@ H 도장 수련 보기,H view the training hall
 "세 구역에 예비대 투입","Send reserves to all three sectors"
 "{0}에 배정된 예비대 없음","No reserve assigned to {0}"
 "{0}에 예비대를 보냈다.","Sent reserves to {0}."
+엄호대 자동 배치,Auto-assign the rearguard
+{0}번 {1} 단독 엄호,Formation {0} {1} covers alone
+엄호할 보병을 고른다. 단독 엄호를 고르면 다른 부대가 먼저 물러난다.,Choose infantry to cover the withdrawal. The other units move first.
+고른 부대가 엄호할 수 없다. 다른 부대를 고르자.,This unit cannot cover the withdrawal. Choose another unit.
+일부 부대는 엄호선보다 앞에 있어 물러나기 시작할 때 노출된다.,Units ahead of the rearguard are exposed as they pull back.
