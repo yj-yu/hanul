@@ -54,6 +54,10 @@ internal static class GeneralSkillText
     {
         string points = Loc.F("이번 전투 수련 {0}/{1}점", earned, maximum);
         int remaining = training.NextPractice - training.Practice - earned;
+        if (!training.Learned)
+            return remaining <= 0
+                ? Loc.F("{0}, 전투 뒤 {1} 습득 예상", points, training.Signature.Names.Local())
+                : Loc.F("{0}, {1} 습득까지 {2}점", points, training.Signature.Names.Local(), remaining);
         string next = remaining <= 0 && training.NextMastery is { } mastery
             ? Loc.F("전투 뒤 숙련 {0}단계 예상", mastery.Rank)
             : Loc.F("다음 숙련까지 {0}점", Math.Max(0, remaining));

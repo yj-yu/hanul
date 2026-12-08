@@ -262,32 +262,33 @@ public partial class BattleResultPanel : CanvasLayer
             return bySkill;
 
         General? commander = field.Generals.FirstOrDefault(general => general.Side == side && general.FieldCorps == 0);
-        foreach (BattleTechniquePractice effort in CampaignBattles.TechniquePracticeOf(field, armyBOnLeft: false))
+        var practice = CampaignBattles.TechniquePracticeOf(field, armyBOnLeft: false);
+        foreach (var (effort, training, points) in campaign.World.BattleTechniqueGains(army.General, army.Culture, side, practice))
         {
-            if (effort.Army == side && campaign.World.BattleTechniqueGain(army.General, effort) is { } gain)
+            int progress = training.Practice + points;
+            bool advanced = progress >= training.NextPractice && training.NextMastery is not null;
+            string line = !training.Learned
+                ? progress >= training.RequiredPractice
+                    ? Loc.F("실전 수련 +{0}, {1} 습득", points, training.Signature.Names.Local())
+                    : Loc.F("{0} 수련 +{1} ({2}/{3})", training.Signature.Names.Local(), points, progress, training.NextPractice)
+                : advanced && training.NextMastery is { } next
+                    ? Loc.F("실전 수련 +{0}, 숙련 {1}단계 도달", points, next.Rank)
+                    : Loc.F("실전 수련 +{0} ({1}/{2})", points, progress, training.NextPractice);
+            if (points == BattleTechniquePractice.MaxPoints && commander is not null)
             {
-                GeneralTraining training = gain.Training;
-                int progress = training.Practice + gain.Points;
-                bool advanced = progress >= training.NextPractice && training.NextMastery is not null;
-                string line = advanced && training.NextMastery is { } next
-                    ? Loc.F("실전 수련 +{0}, 숙련 {1}단계 도달", gain.Points, next.Rank)
-                    : Loc.F("실전 수련 +{0} ({1}/{2})", gain.Points, progress, training.NextPractice);
-                if (gain.Points == BattleTechniquePractice.MaxPoints && commander is not null)
+                for (int slot = 0; slot < commander.Stats.Skills.Count; slot++)
                 {
-                    for (int slot = 0; slot < commander.Stats.Skills.Count; slot++)
-                    {
-                        BattleTechniqueTally tally = commander.TechniqueTallyAt(slot);
-                        if (commander.Stats.Skills[slot].Id == effort.Skill && tally.DecisiveCasts > 0
-                            && tally.EffectiveCasts < BattleTechniquePractice.EffectiveCastsForMaxPoints)
-                            line += "\n" + Loc.T(commander.Stats.Skills[slot].Kind == GeneralSkillKind.FieldAid
-                                ? "중상 치료로 추가 수련 +1" : "사기 변화로 추가 수련 +1");
-                    }
+                    BattleTechniqueTally tally = commander.TechniqueTallyAt(slot);
+                    if (commander.Stats.Skills[slot].Id == effort.Skill && tally.DecisiveCasts > 0
+                        && tally.EffectiveCasts < BattleTechniquePractice.EffectiveCastsForMaxPoints)
+                        line += "\n" + Loc.T(commander.Stats.Skills[slot].Kind == GeneralSkillKind.FieldAid
+                            ? "중상 치료로 추가 수련 +1" : "사기 변화로 추가 수련 +1");
                 }
-                if (advanced && training.NextMastery is { } mastered
-                    && GeneralSkillText.AdvanceDetails(new TechniqueAdvance(training.Signature, mastered)) is { Length: > 0 } details)
-                    line += "\n" + details;
-                bySkill[effort.Skill] = line;
             }
+            if (advanced && training.NextMastery is { } mastered
+                && GeneralSkillText.AdvanceDetails(new TechniqueAdvance(training.Signature, mastered)) is { Length: > 0 } details)
+                line += "\n" + details;
+            bySkill[effort.Skill] = line;
         }
         return bySkill;
     }
