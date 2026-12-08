@@ -170,6 +170,12 @@ public partial class CampaignScene
                 Hint: Loc.F("적이 향하는 곳은 {0}입니다.", run.RegionName(chase.Rally))));
         }
 
+        if (_supplyLineBattle is { } defeat && run.WithdrawingArmy(defeat) is not null)
+        {
+            choices.Insert(0, new DoorChoice(Loc.T("퇴각할 곳 고르기"), null,
+                () => card.Open(() => WithdrawalChoices(run, card, defeat)), KeepOpen: true));
+        }
+
         if (run.CanShareArmySpoils(army))
         {
             choices.Add(new DoorChoice(Loc.T("전리품 나누기"), null, () => OpenSpoilsPage(fromOrders: true), KeepOpen: true));
@@ -183,6 +189,41 @@ public partial class CampaignScene
         if (_supplyLineBattle is { } battle)
             body = $"{BattleReviewSummary(run, battle)}\n{body}";
         return (title, notice is null ? body : $"{body}\n{notice}", choices);
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) WithdrawalChoices(CampaignRun run, DoorCard card, SavedBattleReview review)
+    {
+        string title = Loc.T("퇴각할 곳 고르기");
+        var back = new DoorChoice(Loc.T("전투 뒤 명령으로"), null, () => card.Open(SupplyLineChoices), KeepOpen: true);
+        if (run.WithdrawingArmy(review) is not { } army)
+            return (title, Loc.T("부대의 퇴각 상황이 달라졌습니다."), new[] { back });
+
+        var choices = new List<DoorChoice>();
+        foreach (ArmyWithdrawalRefuge refuge in World.WithdrawalRefuges(army, review.RetreatTo, review.Region)
+            .OrderByDescending(option => option.Region == review.RetreatTo)
+            .ThenBy(option => option.March.ArrivalTick).Take(DoorCard.MaxChoices - 1))
+        {
+            string label = refuge.Region == review.RetreatTo
+                ? Loc.F("{0}에서 멈추기", run.RegionName(refuge.Region))
+                : Loc.F("{0}까지 더 물러나기", run.RegionName(refuge.Region));
+            string hint = Loc.F("도착 {0}, 성벽 {1}, 창고 군량 {2:0.#}일분",
+                run.Clock(refuge.March.ArrivalTick), refuge.Walls, refuge.Stores.ToDouble());
+            if (refuge.March.FirstShortfallTick is int shortfall)
+                hint += "\n" + Loc.F("{0}에 군량이 떨어질 수 있습니다.", run.Clock(shortfall));
+            choices.Add(new DoorChoice(label, null, () =>
+            {
+                if (run.OrderWithdrawal(review, refuge.Region))
+                    card.Close();
+                else
+                    card.Notice(Loc.T("부대의 퇴각 상황이 달라졌습니다."));
+            }, Hint: hint, KeepOpen: true));
+        }
+
+        string body = choices.Count == 0 ? Loc.T("지금 확인할 수 있는 퇴각로가 없습니다.")
+            : Loc.F("{0}까지 추격을 피할 시간이 있습니다. 더 물러나면 재정비가 늦어질 수 있습니다.",
+                run.Clock(World.Tick + army.GraceTicks));
+        choices.Add(back);
+        return (title, body, choices);
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) SpoilsRationChoices(CampaignRun run, DoorCard card)
