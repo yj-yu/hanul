@@ -1529,9 +1529,14 @@ public partial class FieldView : Control
             foreach (Character person in VisualFollowers(world, hero))
             {
                 ref var motion = ref _followerMotion[++slot];
-                (motion.Feet, motion.Index) = FieldFollowerMotion.Sample(_hero, _trail, slot * 24f,
+                var sample = FieldFollowerMotion.Sample(_hero, _trail, slot * 24f,
                     static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
-                changed |= motion.Gait.Update(person.Id, motion.Feet.X, motion.Feet.Y);
+                float? pathDistance = _fastRoadTrailRecorded && motion.Gait.Person == person.Id
+                    ? FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,
+                        static (a, b) => a.DistanceTo(b))
+                    : null;
+                (motion.Feet, motion.Index) = sample;
+                changed |= motion.Gait.Update(person.Id, motion.Feet.X, motion.Feet.Y, pathDistance);
             }
         }
 

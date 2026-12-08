@@ -129,6 +129,65 @@ public sealed class FieldFollowerMotionTests
     }
 
     [Fact]
+    public void GaitCountsCrossedCornersRatherThanTheChord()
+    {
+        Vector2[] trail = [new(20, 10), new(10, 10), new(10, 0), Vector2.Zero];
+        Vector2 previous = new(5, 0);
+        Vector2 feet = new(15, 10);
+        float? distance = FieldFollowerMotion.TravelledOnTrail(feet, 1, previous, trail, Vector2.Distance);
+        Assert.Equal(20f, distance);
+        var gait = new FieldFollowerMotion.Gait();
+        gait.Update(1, previous.X, previous.Y);
+        Assert.True(gait.Update(1, feet.X, feet.Y, distance));
+        Assert.Equal(20f, gait.Phase);
+    }
+
+    [Fact]
+    public void ReverseTrailCountsTheSameArcAndStopsAtTheCurrentSample()
+    {
+        Vector2[] trail = [Vector2.Zero, new(10, 0), new(10, 10), new(20, 10)];
+        Vector2 feet = new(5, 0);
+        Vector2 previous = new(15, 10);
+        Assert.Equal(20f, FieldFollowerMotion.TravelledOnTrail(feet, 1, previous, trail, Vector2.Distance));
+        Assert.Equal(0f, FieldFollowerMotion.TravelledOnTrail(feet, 1, feet, trail, Vector2.Distance));
+        Assert.Null(FieldFollowerMotion.TravelledOnTrail(feet, 1, new Vector2(2, 0), trail, Vector2.Distance));
+    }
+
+    [Fact]
+    public void MissingOrOffTrailHistoryFallsBackToDisplacement()
+    {
+        Vector2[] trail = [new(10, 0), Vector2.Zero];
+        Vector2 feet = new(8, 0);
+        Vector2 previous = new(-1, 1);
+        float? distance = FieldFollowerMotion.TravelledOnTrail(feet, 1, previous, trail, Vector2.Distance);
+        Assert.Null(distance);
+        Assert.Null(FieldFollowerMotion.TravelledOnTrail(feet, 1, new Vector2(-1, 0), trail, Vector2.Distance));
+        var gait = new FieldFollowerMotion.Gait();
+        gait.Update(1, 0, 0);
+        gait.Update(1, 3, 4, distance);
+        Assert.Equal(5f, gait.Phase);
+        gait.Update(1, 6, 8, float.NaN);
+        Assert.Equal(10f, gait.Phase);
+        gait.Update(1, 9, 12, 2f);
+        Assert.Equal(15f, gait.Phase);
+    }
+
+    [Fact]
+    public void PathDistanceDoesNotMoveAnIdleOrReplacedFollower()
+    {
+        var gait = new FieldFollowerMotion.Gait();
+        gait.Update(1, 0, 0);
+        gait.Update(1, 3, 4, 29f);
+        Assert.Equal(5f, gait.Phase);
+        Assert.True(gait.Update(1, 3, 4, 12f));
+        Assert.False(gait.Moving);
+        Assert.Equal(5f, gait.Phase);
+        gait.Update(2, 50, 50, 30f);
+        Assert.False(gait.Moving);
+        Assert.Equal(0f, gait.Phase);
+    }
+
+    [Fact]
     public void BothRenderersReadOneMotionSnapshotAndTrailResetClearsIt()
     {
         string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
@@ -138,6 +197,10 @@ public sealed class FieldFollowerMotionTests
         Assert.Contains("changed |= UpdateFollowerMotion(world, hero);", field);
         Assert.Contains("Array.Clear(_followerMotion);", field);
         Assert.Contains("if (!_sea && _trail.Count > 0)", field);
+        Assert.Contains("_fastRoadTrailRecorded && motion.Gait.Person == person.Id", field);
+        Assert.Contains("FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,", field);
+        Assert.Contains("_fastRoadTrailRecorded = false;", way);
+        Assert.Contains("_fastRoadTrailRecorded = fast && TryRecordFastRoadStep(previous, _hero);", way);
         foreach (string source in new[] { field, way, spatial })
         {
             Assert.Contains("motion.Gait.Person != person.Id", source);
