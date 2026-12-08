@@ -135,10 +135,40 @@ public partial class PeoplePanel
                 if (town >= 0 && town == here && !world.CanRevisitSiblingLesson(hero, relative))
                     Add("    " + Loc.T("같은 고을에 있다. 둘 다 시간을 낼 수 있을 때 이야기할 수 있다."), UiPalette.Muted, wrap: true);
                 else if (place is not Button && town >= 0 && here >= 0 && town != here && world.MayTravel(hero))
-                    Add("    " + Loc.T("지금 지도로 확인할 수 있는 길이 없다."), UiPalette.Muted, wrap: true);
+                    AddSiblingDirections(run, hero, relative, town);
             }
             AddSiblingReunion(world, hero, relative);
         }
+    }
+
+    private void AddSiblingDirections(CampaignRun run, Character hero, Character relative, int town)
+    {
+        if (run.AwaitingBattle is not null || run.AutoResolvingBattle is not null
+            || run.World.SiblingRoadDirections(hero, relative, town).Count == 0)
+        {
+            Add("    " + Loc.T("지금 지도로 확인할 수 있는 길이 없다."), UiPalette.Muted, wrap: true);
+            return;
+        }
+
+        Button ask = HotkeyButtons.Make(Loc.F("길을 물어본다, {0}시간", CampaignWorld.AskSiblingRoadHours), "map");
+        ask.Name = $"AskSiblingRoad{relative.Id}";
+        ask.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        ask.TooltipText = Loc.T("고을 사람에게 가까운 육로를 물어 지도에 표시한다.");
+        ask.Pressed += () =>
+        {
+            if (_run != run || _page != FamilyPage || run.Hero != hero || run.AwaitingBattle is not null
+                || run.AutoResolvingBattle is not null || run.StationaryTownOf(relative) != town
+                || run.World.SiblingRoadDirections(hero, relative, town).Count == 0)
+            {
+                Rebuild();
+                return;
+            }
+
+            run.AskSiblingRoad(relative.Id, town);
+            run.StepOnce();
+            Rebuild();
+        };
+        _rows!.AddChild(ask);
     }
 
     private void BuildTruceVisits(CampaignRun run)

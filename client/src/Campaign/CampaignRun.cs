@@ -1723,7 +1723,7 @@ public sealed partial class CampaignRun
                 !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodDiscussed when KnowsSiblingHousehold(e) => false,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied
-                or CampaignEventKind.SiblingLessonReunion =>
+                or CampaignEventKind.SiblingLessonReunion or CampaignEventKind.SiblingRoadDirections =>
                 !Near(e.CharacterA) && !Near(e.CharacterB) && !(RulesCourt && e.Faction >= 0 && e.Faction == ViewFaction),
             CampaignEventKind.MissionPosted when e.CharacterA >= 0 => !Near(e.CharacterA) && !(RulesCourt && e.Faction == ViewFaction),
             CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen or CampaignEventKind.CourtEventOutcome or CampaignEventKind.CommissionBegun => e.CharacterA != me,

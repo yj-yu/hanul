@@ -6371,3 +6371,6 @@ H 도장 수련 보기,H view the training hall
 {0}의 재회 자리 보기,View the reunion with {0}
 같은 고을에 있다. 둘 다 시간을 낼 수 있을 때 이야기할 수 있다.,You are in the same town. You can speak when both of you have time.
 지금 지도로 확인할 수 있는 길이 없다.,The map shows no route there at present.
+{0} {1} {2}까지 길을 물어 지도에 고을 {3}곳을 표시했다.,{0} {1} asked the way to {2} and marked {3} towns on the map.
+"길을 물어본다, {0}시간","Ask for directions, {0} hours"
+고을 사람에게 가까운 육로를 물어 지도에 표시한다.,Ask a local about the road and mark it on your map.

@@ -261,6 +261,36 @@ public sealed class CampaignChildhoodTests
         {
             int player = CampaignWorld.HeroPlayerId(youngerId);
             world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = youngerId }]);
+            // A stranded family visit can gain a charted approach through a nearby road.
+            {
+                younger.Post = CharacterPost.Drifter;
+                younger.Faction = -1;
+                int destination = world.LinksOf(town).First(next => !world.IsSea(next) && world.IsRoad(town, next)
+                    && world.ForecastPinnedRoad(younger, [next], 0, world.Tick + CampaignWorld.TicksPerHour * CampaignWorld.AskSiblingRoadHours) is not null);
+                elder.Region = destination;
+                Explorer explorer = world.ExplorerOf(youngerId)!;
+                explorer.Regions[destination] = RegionKnowledge.Unknown;
+                Assert.Empty(world.RoadItineraries(younger, destination));
+                Assert.Equal(new[] { destination }, world.SiblingRoadDirections(younger, elder, destination));
+                Assert.Equal(RegionKnowledge.Unknown, explorer.Regions[destination]);
+
+                Ask(town);
+                Assert.Equal(RegionKnowledge.Unknown, explorer.Regions[destination]);
+                Ask(destination);
+                Assert.Equal(RegionKnowledge.Known, explorer.Regions[destination]);
+                Assert.True(world.IsBusy(younger));
+                Assert.NotEmpty(world.RoadItineraries(younger, destination));
+                Assert.Equal(SiblingReunionChoice.None, world.SharedSiblingLesson(younger, elder)?.Reunion);
+                Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SiblingRoadDirections
+                    && e.CharacterA == youngerId && e.CharacterB == elderId && e.Value == destination && e.Amount == 1);
+                Assert.Equal(RegionKnowledge.Known, Reload(world, setup).ExplorerOf(youngerId)!.Regions[destination]);
+                world.LifeOrNew(younger).BusyUntil = world.Tick;
+
+                void Ask(int expectedTown) => world.Advance([new AskSiblingRoadCommand
+                {
+                    Tick = world.Tick, PlayerId = player, Sequence = 0, Sibling = elderId, Destination = expectedTown,
+                }]);
+            }
             elder.Region = world.LandRegions.First(region => region != town);
             Revisit(expected);
             Assert.Equal(SiblingReunionChoice.None, world.SharedSiblingLesson(younger, elder)?.Reunion);
