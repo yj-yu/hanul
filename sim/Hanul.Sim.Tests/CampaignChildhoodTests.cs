@@ -166,9 +166,11 @@ public sealed class CampaignChildhoodTests
     }
 
     [Theory]
-    [InlineData(ChildhoodResponse.HearThem, false)]
-    [InlineData(ChildhoodResponse.GiveResponsibility, true)]
-    public void AFormerPupilCanPassTheParentsLessonToAYoungerSibling(ChildhoodResponse response, bool acrossContinents)
+    [InlineData(ChildhoodResponse.HearThem, false, false)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, true, false)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, false, true)]
+    public void AFormerPupilCanPassTheParentsLessonToAYoungerSibling(
+        ChildhoodResponse response, bool acrossContinents, bool npcReunion)
     {
         var (setup, world, parent, elder) = Family(acrossContinents);
         int town = parent.Region, court = parent.Faction;
@@ -241,6 +243,53 @@ public sealed class CampaignChildhoodTests
         Assert.False(Replies.Fits(world, reply, "chat", true, younger, world.CharacterById(parentId)!));
         Assert.Contains(world.Events, entry => entry.Kind == CampaignEventKind.ChildhoodApplied
             && entry.CharacterA == elder.Id && entry.CharacterB == youngerId);
+
+        AtDay(world, world.Day + 30);
+        elder.Region = younger.Region = town;
+        elder.TravelTo = younger.TravelTo = -1;
+        elder.ChangeRelation(younger.Id, 24 - elder.RelationWith(younger.Id));
+        younger.ChangeRelation(elder.Id, 23 - younger.RelationWith(elder.Id));
+        Assert.Equal(SiblingReunionChoice.None, world.SharedSiblingLesson(elder, younger)?.Reunion);
+        Assert.True(world.CanRevisitSiblingLesson(younger, elder));
+        SiblingReunionChoice expected = response == ChildhoodResponse.GiveResponsibility
+            ? SiblingReunionChoice.WorkTogether : SiblingReunionChoice.Remember;
+        if (npcReunion)
+        {
+            world.Meet(elder, younger, town, forced: false);
+        }
+        else
+        {
+            int player = CampaignWorld.HeroPlayerId(youngerId);
+            world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = youngerId }]);
+            elder.Region = world.LandRegions.First(region => region != town);
+            Revisit(expected);
+            Assert.Equal(SiblingReunionChoice.None, world.SharedSiblingLesson(younger, elder)?.Reunion);
+            elder.Region = town;
+            younger.ChangeRelation(elder.Id, -younger.RelationWith(elder.Id));
+            Revisit(SiblingReunionChoice.WorkTogether);
+            Assert.Equal(SiblingReunionChoice.None, world.SharedSiblingLesson(younger, elder)?.Reunion);
+            younger.ChangeRelation(elder.Id, 23 - younger.RelationWith(elder.Id));
+            int prestige = world.HouseOf(younger)!.Prestige;
+            Revisit(expected);
+            int change = expected == SiblingReunionChoice.WorkTogether ? 2 : 6;
+            Assert.Equal(23 + change, younger.RelationWith(elder.Id));
+            Assert.Equal(24 + change, elder.RelationWith(younger.Id));
+            Assert.Equal(prestige + (expected == SiblingReunionChoice.WorkTogether ? 1 : 0), world.HouseOf(younger)!.Prestige);
+
+            void Revisit(SiblingReunionChoice choice) => world.Advance([new RevisitSiblingLessonCommand
+            {
+                Tick = world.Tick, PlayerId = player, Sequence = 0, Sibling = elderId, Choice = choice,
+            }]);
+        }
+
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SiblingLessonReunion
+            && e.CharacterA == elderId && e.CharacterB == youngerId && e.Amount == (int)expected);
+        world = Reload(world, setup);
+        younger = world.CharacterById(youngerId)!;
+        elder = world.CharacterById(elderId)!;
+        AtDay(world, world.Day + 30);
+        Assert.Equal(expected, world.SharedSiblingLesson(younger, elder)?.Reunion);
+        Assert.False(world.CanRevisitSiblingLesson(younger, elder));
     }
 
     [Theory]

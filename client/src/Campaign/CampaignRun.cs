@@ -1722,7 +1722,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodDiscussed when KnowsSiblingHousehold(e) => false,
-            CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>
+            CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied
+                or CampaignEventKind.SiblingLessonReunion =>
                 !Near(e.CharacterA) && !Near(e.CharacterB) && !(RulesCourt && e.Faction >= 0 && e.Faction == ViewFaction),
             CampaignEventKind.MissionPosted when e.CharacterA >= 0 => !Near(e.CharacterA) && !(RulesCourt && e.Faction == ViewFaction),
             CampaignEventKind.CourtEventFired or CampaignEventKind.CourtEventChosen or CampaignEventKind.CourtEventOutcome or CampaignEventKind.CommissionBegun => e.CharacterA != me,

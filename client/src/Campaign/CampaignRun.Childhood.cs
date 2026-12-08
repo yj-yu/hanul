@@ -74,6 +74,12 @@ public sealed partial class CampaignRun
             SiblingLesson = sibling,
         });
 
+    public void RevisitSiblingLesson(int sibling, SiblingReunionChoice choice) =>
+        _simulation.Submit(new RevisitSiblingLessonCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Sibling = sibling, Choice = choice,
+        });
+
     private bool IsSiblingLesson(CampaignEvent e) => World.CharacterById(e.CharacterB) is { } child
         && child.Father != e.CharacterA && child.Mother != e.CharacterA;
 
@@ -83,6 +89,9 @@ public sealed partial class CampaignRun
 
     private string? DescribeChildhood(CampaignEvent e, string when) => e.Kind switch
     {
+        CampaignEventKind.SiblingLessonReunion => Loc.F("{0} {1} {2} {3}에서 다시 만났다. {4}", when,
+            PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region),
+            SoulText.SiblingReunionResult((SiblingReunionChoice)e.Amount)),
         CampaignEventKind.ChildhoodWitnessed when e.Value == (int)ChildhoodExample.HouseholdLedger =>
             Loc.F("{0} {1} {2}에서 부모와 함께 가계 장부를 들여다봤다.",
                 when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region)),

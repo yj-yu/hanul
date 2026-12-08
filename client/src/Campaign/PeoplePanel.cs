@@ -790,6 +790,7 @@ public partial class PeoplePanel : Control
             if (_run.Hero is { } hero)
             {
                 AddPilgrimSupport(world, hero, person);
+                AddSiblingReunion(world, hero, person);
             }
 
             string habit = SoulText.Habit(world, person);
@@ -807,6 +808,44 @@ public partial class PeoplePanel : Control
         if (count == 0)
         {
             Add(Loc.T("이곳에는 이름난 이가 없다."), UiPalette.Muted);
+        }
+    }
+
+    private void AddSiblingReunion(CampaignWorld world, Character hero, Character person)
+    {
+        if (world.SharedSiblingLesson(hero, person) is not { } lesson)
+            return;
+
+        if (lesson.Reunion != SiblingReunionChoice.None)
+        {
+            Add("    " + SoulText.SiblingReunionResult(lesson.Reunion), UiPalette.Muted, wrap: true);
+            return;
+        }
+        if (!world.CanRevisitSiblingLesson(hero, person))
+            return;
+
+        Add("    " + SoulText.SiblingLessonGreeting(world, person, hero, lesson), UiPalette.CreamLo, wrap: true);
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        AddChoice(Loc.T("그날 이야기 나누기"), SiblingReunionChoice.Remember,
+            Loc.F("{0}시간, 서로의 관계 +{1}", CampaignWorld.SiblingReunionHours, 6));
+        if (world.CanContinueSiblingWork(hero, person, lesson))
+            AddChoice(Loc.T("배운 일 함께 이어가기"), SiblingReunionChoice.WorkTogether,
+                Loc.F("{0}시간, 서로의 관계 +{1}, 가문 명성 +1", CampaignWorld.SiblingReunionHours, 2));
+        _rows!.AddChild(row);
+
+        void AddChoice(string text, SiblingReunionChoice choice, string tooltip)
+        {
+            Button button = HotkeyButtons.Make(text);
+            button.Name = choice == SiblingReunionChoice.Remember ? "RememberSiblingLesson" : "ContinueSiblingWork";
+            button.TooltipText = tooltip;
+            button.Pressed += () =>
+            {
+                _run!.RevisitSiblingLesson(person.Id, choice);
+                _run.StepOnce();
+                _builtTick = -1;
+            };
+            row.AddChild(button);
         }
     }
 

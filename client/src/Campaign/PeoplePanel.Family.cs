@@ -65,6 +65,8 @@ public partial class PeoplePanel
         BuildHousehold(run, parent, house, successor, succession);
         BuildTruceVisits(run);
         BuildHouseTies(run, parent);
+        if (run.Hero?.Id == parent.Id)
+            BuildSiblingReunions(world, parent);
 
         var lessons = world.ChildhoodLessonsFor(parent.Id).ToDictionary(episode => episode.Child, episode =>
             run.Actor?.Id == parent.Id
@@ -102,6 +104,22 @@ public partial class PeoplePanel
         }
 
         BuildRememberedChildren(run, parent, family);
+    }
+
+    private void BuildSiblingReunions(CampaignWorld world, Character hero)
+    {
+        var relatives = world.People.Where(person => person.IsAlive
+            && world.SharedSiblingLesson(hero, person) is { } lesson
+            && (lesson.Reunion != SiblingReunionChoice.None || world.CanRevisitSiblingLesson(hero, person))).ToArray();
+        if (relatives.Length == 0)
+            return;
+
+        _rows!.AddChild(FamilyLabel(Loc.T("형제자매와의 재회"), TextStyle.Heading, UiPalette.GoldHi));
+        foreach (Character relative in relatives)
+        {
+            _rows.AddChild(NameButton(relative.Id));
+            AddSiblingReunion(world, hero, relative);
+        }
     }
 
     private void BuildTruceVisits(CampaignRun run)

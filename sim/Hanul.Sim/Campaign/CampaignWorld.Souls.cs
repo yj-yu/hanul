@@ -1998,6 +1998,9 @@ public sealed partial class CampaignWorld
             talk = _marketCoworkerTalk;
         }
         LogTalk(speaker, listener, region, talk);
+        if (!forced && !IsHero(a.Id) && !IsHero(b.Id))
+            TryNpcSiblingReunion(a, b);
+
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SoulsMet, region, -1, -1, -1, speaker.Id, listener.Id, Value: talk, Amount: delta));
 
         if (ab >= 50 && ba >= 50 && sa.LastWith(b.Id, MemoryKind.Befriended) == int.MinValue)

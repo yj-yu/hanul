@@ -163,6 +163,23 @@ public static class SoulText
         return lines;
     }
 
+    public static string SiblingLessonGreeting(CampaignWorld world, Character speaker, Character listener, ChildhoodEpisode lesson)
+    {
+        if (speaker.RelationWith(listener.Id) < 0)
+            return Loc.T("그날 일은 나도 기억해. 다만 그 뒤로 우리가 못다 한 이야기가 많아.");
+        return lesson.Example switch
+        {
+            ChildhoodExample.Relief => Loc.T("그때 곡식을 나눠 주던 이야기 기억나? 한 되도 사람에 따라 하루치 끼니가 되더라."),
+            ChildhoodExample.Smithing => Loc.T("달군 쇠를 모루에 올리면 소리가 어떻게 바뀌는지, 그 이야기를 했었지. 아직도 귀에 선해."),
+            ChildhoodExample.WaterJourney => Loc.T("물 불어난 날 나루를 건넌 이야기를 한참 했잖아. 나루에 설 때면 그 말이 생각나."),
+            _ => Loc.T("장부를 보면서 이야기했지. 같은 한 줄도 누구 몫인지를 알고 나면 다르게 읽힌다고."),
+        };
+    }
+
+    public static string SiblingReunionResult(SiblingReunionChoice choice) => choice == SiblingReunionChoice.WorkTogether
+        ? Loc.T("어릴 적 맡았던 일을 다시 함께 해내 가문의 이름을 높였다.")
+        : Loc.T("그날의 이야기를 다시 나누며 서로 마음을 조금 더 열었다.");
+
     public static string Tone(TalkTone tone) => tone switch
     {
         TalkTone.Greeting => Loc.T("첫인사"),
