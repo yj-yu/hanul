@@ -1,0 +1,76 @@
+using Hanul.Shared.Presentation;
+using Hanul.Sim.Campaign;
+using Hanul.Sim.Content;
+using Xunit;
+
+namespace Hanul.Sim.Tests;
+
+public sealed class TravelSwordVisualTests
+{
+    private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
+
+    [Theory]
+    [InlineData("iron_sword", StowedSwordStyle.Iron)]
+    [InlineData("sword_iron", StowedSwordStyle.Iron)]
+    [InlineData("sword_gilt", StowedSwordStyle.Gilt)]
+    [InlineData("sword_jade", StowedSwordStyle.Jade)]
+    [InlineData("bow_blossom", StowedSwordStyle.None)]
+    [InlineData("steel_spear", StowedSwordStyle.None)]
+    [InlineData("crafted_ring_sword", StowedSwordStyle.None)]
+    [InlineData("leather_coat", StowedSwordStyle.None)]
+    public void OnlyExplicitSwordDefinitionsHaveVisuals(string name, StowedSwordStyle style)
+    {
+        ItemDef def = Content.Value.GetItem(ContentId.Parse("core:item/" + name));
+        Assert.Equal(style, TravelSwordVisual.Of(def));
+        Assert.Equal(StowedSwordStyle.None, TravelSwordVisual.Of(def with { Slot = ItemSlot.Armour }));
+        Assert.Equal(StowedSwordStyle.None, TravelSwordVisual.Of(null));
+    }
+
+    [Fact]
+    public void OnlyTheActualEquippedWeaponDeterminesTheVisual()
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.WorldWar(Content.Value, 7));
+        var person = world.RulerOf(0)!;
+        var other = world.RulerOf(1)!;
+        foreach (var item in world.Items.Where(i => i.Owner == person.Id))
+        {
+            item.Equipped = false;
+        }
+        Assert.Equal(StowedSwordStyle.None, TravelSwordVisual.Resolve(world, person));
+
+        var sword = world.Forge(Content.Value.GetItem(ContentId.Parse("core:item/iron_sword")), person);
+        Assert.True(sword.Equipped);
+        Assert.Equal(StowedSwordStyle.Iron, TravelSwordVisual.Resolve(world, person));
+        sword.Equipped = false;
+        Assert.Equal(StowedSwordStyle.None, TravelSwordVisual.Resolve(world, person));
+
+        var jade = world.Forge(Content.Value.GetItem(ContentId.Parse("core:item/sword_jade")), person);
+        Assert.Equal(StowedSwordStyle.Jade, TravelSwordVisual.Resolve(world, person));
+        jade.Owner = other.Id;
+        Assert.Equal(StowedSwordStyle.None, TravelSwordVisual.Resolve(world, person));
+    }
+
+    [Theory]
+    [InlineData(40, 360, 40, true)]
+    [InlineData(40, 160, 40, true)]
+    [InlineData(40, 800, 40, false)]
+    [InlineData(40, 360, 80, false)]
+    [InlineData(40, 359, 40, false)]
+    [InlineData(32, 288, 32, false)]
+    [InlineData(0, 0, 0, false)]
+    public void PilotRejectsOtherAtlasLayouts(int size, int width, int height, bool fits) =>
+        Assert.Equal(fits, TravelSwordVisual.FitsPilotFrame(size, width, height));
+
+    [Fact]
+    public void FrontAndRearSheathAnchorsMirrorAndStayInsideTheFrame()
+    {
+        for (int step = 0; step < 10; step++)
+        {
+            int front = TravelSwordVisual.SheathX(false, step);
+            int rear = TravelSwordVisual.SheathX(true, step);
+            Assert.Equal(39, front + rear);
+            Assert.InRange(front, 1, 38);
+            Assert.InRange(rear, 1, 38);
+        }
+    }
+}
