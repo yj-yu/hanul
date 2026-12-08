@@ -2863,7 +2863,7 @@ public partial class BattleScene : Node2D
             topHud.PinnedAbilitySlot = _pinnedAbilitySlot;
         }
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
-            _session?.Paused == true, _session?.Speed ?? 1.0);
+            _session?.Paused == true, _session?.Speed ?? 1.0, TacticalAbilityWindows());
         PresentAbilityPreview(elapsed);
         PlaceAbilityPreview();
         UpdateTerrainInspector();

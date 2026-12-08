@@ -6262,6 +6262,9 @@ H 도장 수련 보기,H view the training hall
 기술 목록으로,Back to techniques
 적 {0}개 부대 중 사격 위협 {1}개,Ranged threats {1} of {0}
 적 {0}개 부대 중 돌격 위협 {1}개,Charge threats {1} of {0}
+지금 사격 위협을 막을 수 있다.,You can disrupt incoming fire now.
+지금 다가오는 돌격을 저지할 수 있다.,You can stop an approaching charge now.
+지금 패주하는 아군을 불러 모을 수 있다.,You can rally fleeing allies now.
 아군 {0}개 부대 중 패주 방지 예상 {1}개,Can keep {1} of {0} allied squads from routing
 {0} — 위임 중,{0} — delegated
 {0} — 직접 관리,{0} — manual
