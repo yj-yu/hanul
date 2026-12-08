@@ -83,7 +83,8 @@ public sealed partial class CommanderArt
                 int y = 24 + step;
                 // Keep the authored swinging hand/sleeve in front of the scabbard at its crossing.
                 // This is a pilot-specific mask, not a general skin-colour heuristic.
-                for (int offset = -1; offset <= 1; offset++)
+                int halfWidth = TravelSwordVisual.SheathHalfWidth(step);
+                for (int offset = -halfWidth; offset <= halfWidth; offset++)
                 {
                     int px = x + offset;
                     if (TravelSwordVisual.CanPaintSheathPixel(step, image.GetPixel(px, y).A))
