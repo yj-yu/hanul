@@ -283,8 +283,13 @@ public partial class CampaignScene
             return;
         }
 
-        bool canSpeak = present && run.ContactWith(hero, person) == CampaignRun.PersonContact.Town;
-        string text = canSpeak ? Loc.F("{0} 만나기", PeopleText.Object(person.Shown()))
+        bool reunion = run.PendingSiblingReunion(person) is not null;
+        bool canSpeak = present && (reunion ? World.CanRevisitSiblingLesson(hero, person)
+            : run.ContactWith(hero, person) == CampaignRun.PersonContact.Town);
+        string text = reunion && present
+            ? canSpeak ? Loc.F("{0} 어릴 적 이야기 나누기", PeopleText.With(person.Shown()))
+                : Loc.F("{0}의 재회 자리 보기", person.Shown())
+            : canSpeak ? Loc.F("{0} 만나기", PeopleText.Object(person.Shown()))
             : present ? Loc.F("{0}의 성장 기록 보기", person.Shown())
             : Loc.F("{0} 지금 이 고을에 없다", PeopleText.Topic(person.Shown()));
         _nextUp.Add(new NextUpItem(Loc.T("가족"), canSpeak ? "heart" : "book", text, () =>
@@ -293,6 +298,13 @@ public partial class CampaignScene
                 || run.FamilyVisit != visit || !person.IsAlive || run.StationaryTownOf(hero) != here
                 || run.StationaryTownOf(person) != town)
             {
+                return;
+            }
+
+            if (reunion && run.PendingSiblingReunion(person) is not null)
+            {
+                OpenPeople();
+                _peoplePanel?.ShowFamily(person.Id);
                 return;
             }
 
@@ -308,7 +320,7 @@ public partial class CampaignScene
 
             if (present)
                 run.FamilyVisit = null;
-        }, Identity: $"family-visit:{hero.Id}:{person.Id}:{here}:{visit.Region}:{town}:{canSpeak}"));
+        }, Identity: $"family-visit:{hero.Id}:{person.Id}:{here}:{visit.Region}:{town}:{canSpeak}:{reunion}"));
     }
 
     private bool CanCheckFamilyVisit(CampaignRun run) =>
