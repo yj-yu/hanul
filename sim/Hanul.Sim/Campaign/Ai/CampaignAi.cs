@@ -22,6 +22,7 @@ public sealed partial class CampaignAi
     private int[] _threatBound = Array.Empty<int>();
 
     private const int MinFoodDaysToAdvance = 2;
+    private const int SupplyWithdrawalRange = 2 * CampaignWorld.TicksPerDay;
 
     /// <summary>Below this many men an army waits at home for recruits unless it is already near its establishment.</summary>
     public const int MinAdvanceStrength = 40;
@@ -88,12 +89,21 @@ public sealed partial class CampaignAi
         for (int i = 0; i < armies.Count; i++)
         {
             Army army = armies[i];
-            if (army.Faction != Faction || !army.IsAlive || army.Militia || army.State != ArmyState.Idle || army.Node < 0 || world.IsHero(army.General)
+            if (army.Faction != Faction || !army.IsAlive || army.Militia || world.IsHero(army.General)
                 || (!managesArmies && !army.Delegated) || manualMarches?.Contains(army.Id) == true)
             {
                 // An army a hero leads is theirs to command.
                 continue;
             }
+
+            if (WithdrawAfterDefeat(world, army) is { } retreat)
+            {
+                commands.Add(retreat);
+                continue;
+            }
+
+            if (army.State != ArmyState.Idle || army.Node < 0)
+                continue;
 
             int threat = Threat(world, army.Node);
             bool holdsCapital = army.Node == capital && world.Regions[capital].Owner == Faction;
@@ -1303,6 +1313,42 @@ public sealed partial class CampaignAi
         }
 
         return best;
+    }
+
+    private ArmyMoveCommand? WithdrawAfterDefeat(CampaignWorld world, Army army)
+    {
+        // Check just after a defeat, then once an hour in case the situation at the rally point changes.
+        if (army.GraceTicks <= 0 || (army.GraceTicks < CampaignWorld.RetreatGraceTicks - 1
+                && world.Tick % CampaignWorld.TicksPerHour != 0)
+            || world.WithdrawalOf(army) is not { } retreat)
+            return null;
+
+        int threat = Threat(world, retreat.Rally, includeDestinations: true);
+        bool threatened = Outmatched(world, army, threat);
+        Fix64 stores = world.SupplyAtArmyCamp(army, retreat.Rally)?.RationsAvailable ?? Fix64.Zero;
+        bool shortOfSupply = army.Food < Fix64.One && stores < Fix64.One;
+        if (!threatened && !shortOfSupply)
+            return null;
+
+        ArmyWithdrawalRefuge[] refuges = world.WithdrawalRefuges(army, retreat.Rally, retreat.Battlefield).ToArray();
+        if (refuges.Length == 0)
+            return null;
+
+        ArmyMarchForecast? rallyMarch = refuges[0].Region == retreat.Rally ? refuges[0].March : null;
+        var destination = refuges.Where(refuge => refuge.Region != retreat.Rally
+                && (threatened || (rallyMarch is { } first
+                    && refuge.March.ArrivalTick - first.ArrivalTick <= SupplyWithdrawalRange
+                    && refuge.Stores >= Fix64.Max(Fix64.One, refuge.March.RationsNeeded - first.RationsNeeded))))
+            .Select(refuge => (Refuge: refuge, Threat: Threat(world, refuge.Region, includeDestinations: true)))
+            .Where(option => !Outmatched(world, army, option.Threat))
+            .OrderBy(option => option.Threat)
+            .ThenBy(option => option.Refuge.March.FirstShortfallTick.HasValue)
+            .ThenBy(option => option.Refuge.March.ArrivalTick)
+            .ThenByDescending(option => option.Refuge.Walls)
+            .ThenBy(option => option.Refuge.Region)
+            .Select(option => (int?)option.Refuge.Region).FirstOrDefault();
+        return destination is int target
+            ? Move(world, army, target) with { Via = world.RegionData(retreat.Rally).Id } : null;
     }
 
     private ArmyMoveCommand Move(CampaignWorld world, Army army, int target) => new()
