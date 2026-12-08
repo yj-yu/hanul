@@ -60,6 +60,37 @@ public static class FieldFollowerMotion
         }
     }
 
+    /// <summary>Measure a follower's step along its retained trail, including crossed corners.
+    /// Return null when the previous feet are no longer on the retained path.</summary>
+    public static float? TravelledOnTrail<T>(T feet, int index, T previous, IReadOnlyList<T> trail,
+        Func<T, T, float> distance)
+    {
+        if (distance(feet, previous) <= 0.001f)
+        {
+            return 0f;
+        }
+
+        float travelled = 0f;
+        T newer = feet;
+        for (int i = Math.Max(0, index); i < trail.Count; i++)
+        {
+            T older = trail[i];
+            float length = distance(newer, older);
+            float fromNewer = distance(newer, previous);
+            float toOlder = distance(previous, older);
+            // The previous point must lie on this segment, not on its extension.
+            if (MathF.Abs(fromNewer + toOlder - length) <= 0.001f)
+            {
+                return travelled + fromNewer;
+            }
+
+            travelled += length;
+            newer = older;
+        }
+
+        return null;
+    }
+
     /// <summary>One visible slot's bounded phase; replacing the occupant never inherits movement.</summary>
     public struct Gait
     {
@@ -69,7 +100,7 @@ public static class FieldFollowerMotion
         public float Phase { get; private set; }
         public bool Moving { get; private set; }
 
-        public bool Update(int person, float x, float y)
+        public bool Update(int person, float x, float y, float? pathDistance = null)
         {
             if (Person != person)
             {
@@ -89,7 +120,10 @@ public static class FieldFollowerMotion
             if (Moving)
             {
                 // Same 24-pixel cycle as FieldStepCadence, but followers never emit extra footstep sounds.
-                Phase = (Phase + MathF.Sqrt(squared) % 24f) % 24f;
+                float chord = MathF.Sqrt(squared);
+                float travelled = pathDistance is { } along && float.IsFinite(along)
+                    ? MathF.Max(chord, along) : chord;
+                Phase = (Phase + travelled % 24f) % 24f;
             }
             _x = x;
             _y = y;
