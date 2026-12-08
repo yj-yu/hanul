@@ -23,6 +23,43 @@ public static class FieldFollowerMotion
         return (newer, trail.Count - 1);
     }
 
+    /// <summary>Preserve road corners crossed between visual frames in a bounded, newest-first trail.</summary>
+    public static void RecordRoadStep<T>(List<T> trail, IReadOnlyList<T> road, float fromIndex, float toIndex,
+        T from, T to, Func<T, T, float> distance)
+    {
+        const int limit = 40;
+        // Endpoints have already been checked against the road by the caller.
+        int first = toIndex >= fromIndex ? (int)MathF.Floor(fromIndex) + 1 : (int)MathF.Ceiling(fromIndex) - 1;
+        int direction = toIndex >= fromIndex ? 1 : -1;
+        bool Crosses(int i) => direction > 0 ? i <= toIndex : i >= toIndex;
+
+        if (trail.Count == 0 || Crosses(first))
+        {
+            Push(from);
+        }
+        for (int i = first; i >= 0 && i < road.Count && Crosses(i); i += direction)
+        {
+            Push(road[i]);
+        }
+        if (distance(trail[0], to) > 6f)
+        {
+            Push(to);
+        }
+
+        void Push(T point)
+        {
+            if (trail.Count > 0 && distance(trail[0], point) <= 0.001f)
+            {
+                return;
+            }
+            trail.Insert(0, point);
+            if (trail.Count > limit)
+            {
+                trail.RemoveAt(trail.Count - 1);
+            }
+        }
+    }
+
     /// <summary>One visible slot's bounded phase; replacing the occupant never inherits movement.</summary>
     public struct Gait
     {
