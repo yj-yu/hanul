@@ -15,10 +15,17 @@ public sealed class SpatialGrid
     private readonly int[] _cellStart;
     private readonly int[] _cellCount;
     private readonly ushort[] _cellSide;
+    private readonly (int First, int Last)[]? _enemyColumns;
     private int[] _items;
     private int[] _cellOf;
+    private int[] _occupiedCells;
+    private int _occupiedCount;
 
-    public SpatialGrid(int fieldSize, int cellSize, int capacity)
+    public SpatialGrid(int fieldSize, int cellSize, int capacity) : this(fieldSize, cellSize, capacity, trimEnemyQueries: false)
+    {
+    }
+
+    internal SpatialGrid(int fieldSize, int cellSize, int capacity, bool trimEnemyQueries)
     {
         if (fieldSize <= 0 || cellSize <= 0)
         {
@@ -27,11 +34,14 @@ public sealed class SpatialGrid
 
         _cellSize = cellSize;
         _cellsPerSide = (fieldSize + cellSize - 1) / cellSize;
-        _cellStart = new int[_cellsPerSide * _cellsPerSide + 1];
+        _cellStart = new int[_cellsPerSide * _cellsPerSide];
         _cellCount = new int[_cellsPerSide * _cellsPerSide];
         _cellSide = new ushort[_cellCount.Length];
+        if (trimEnemyQueries)
+            _enemyColumns = new (int, int)[2 * _cellsPerSide];
         _items = new int[System.Math.Max(1, capacity)];
-        _cellOf = new int[System.Math.Max(1, capacity)];
+        _cellOf = new int[_items.Length];
+        _occupiedCells = new int[System.Math.Min(_items.Length, _cellCount.Length)];
     }
 
     public int CellsPerSide => _cellsPerSide;
@@ -44,9 +54,16 @@ public sealed class SpatialGrid
         {
             _items = new int[soldiers.Length];
             _cellOf = new int[soldiers.Length];
+            Array.Resize(ref _occupiedCells, System.Math.Min(soldiers.Length, _cellCount.Length));
         }
 
-        Array.Clear(_cellCount);
+        for (int i = 0; i < _occupiedCount; i++)
+            _cellCount[_occupiedCells[i]] = 0;
+        _occupiedCount = 0;
+
+        if (_enemyColumns is { } columns)
+            Array.Fill(columns, (_cellsPerSide, -1));
+
         for (int i = 0; i < soldiers.Length; i++)
         {
             if (!soldiers[i].IsAlive)
@@ -60,22 +77,28 @@ public sealed class SpatialGrid
             ushort side = soldiers[i].Side;
             if (_cellCount[cell] == 0)
             {
+                _occupiedCells[_occupiedCount++] = cell;
                 _cellSide[cell] = side;
+                IncludeEnemyCell(cell, side);
             }
-            else if (_cellSide[cell] != side)
+            else if (_cellSide[cell] != side && _cellSide[cell] != MixedSides)
             {
                 _cellSide[cell] = MixedSides;
+                IncludeEnemyCell(cell, side);
             }
             _cellCount[cell]++;
         }
 
-        _cellStart[0] = 0;
-        for (int c = 0; c < _cellCount.Length; c++)
+        // Queries determine cell order separately, so only populated buckets need storage.
+        int start = 0;
+        for (int i = 0; i < _occupiedCount; i++)
         {
-            _cellStart[c + 1] = _cellStart[c] + _cellCount[c];
+            int cell = _occupiedCells[i];
+            _cellStart[cell] = start;
+            start += _cellCount[cell];
+            _cellCount[cell] = 0;
         }
 
-        Array.Clear(_cellCount);
         for (int i = 0; i < soldiers.Length; i++)
         {
             int cell = _cellOf[i];
@@ -129,6 +152,37 @@ public sealed class SpatialGrid
 
     internal ReadOnlySpan<int> EnemyCandidatesInCell(int cell, int side) =>
         (uint)side <= byte.MaxValue && _cellSide[cell] == side ? ReadOnlySpan<int>.Empty : CellSoldiers(cell);
+
+    // The bounds cover every cell that can contain an opponent. They also apply when the
+    // query is widened to look up soldiers that moved after the tick-start grid was built.
+    internal void LimitEnemyColumns(int row, int side, ref int first, ref int last)
+    {
+        if (_enemyColumns is not { } columns || (uint)side > 1)
+            return;
+
+        var (min, max) = columns[side * _cellsPerSide + row];
+        first = Math.Max(first, min);
+        last = Math.Min(last, max);
+    }
+
+    private void IncludeEnemyCell(int cell, int occupantSide)
+    {
+        if (_enemyColumns is not { } columns)
+            return;
+
+        int row = cell / _cellsPerSide;
+        int x = cell - row * _cellsPerSide;
+        if (occupantSide != 0)
+            Extend(ref columns[row], x);
+        if (occupantSide != 1)
+            Extend(ref columns[_cellsPerSide + row], x);
+
+        static void Extend(ref (int First, int Last) range, int column)
+        {
+            range.First = Math.Min(range.First, column);
+            range.Last = Math.Max(range.Last, column);
+        }
+    }
 
     internal Fix64 CellAxisDistanceSquared(Fix64 coordinate, int cell)
     {
