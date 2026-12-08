@@ -15,6 +15,28 @@ public static class TravellerIdlePolicy
     public static bool PreferStoryTravel(int frameSize, int height, int oppositeHeight) =>
         frameSize == 40 && HasMatchingRows(frameSize, height, oppositeHeight);
 
+    /// <summary>Keep both headings in the same peaceful outfit; use the local commoner only if story art is incomplete.</summary>
+    public static (T? Front, T? Rear) ResolvePeacefulTravel<T>(int frameSize,
+        Func<bool, T?> story, Func<bool, T?> commoner, Func<T, int> height) where T : class
+    {
+        if (frameSize != 40)
+        {
+            return (null, null);
+        }
+
+        var front = story(false);
+        var rear = story(true);
+        if (front is not null && rear is not null && PreferStoryTravel(frameSize, height(front), height(rear)))
+        {
+            return (front, rear);
+        }
+
+        front = commoner(false);
+        rear = commoner(true);
+        return front is not null && rear is not null && HasMatchingRows(frameSize, height(front), height(rear))
+            ? (front, rear) : (null, null);
+    }
+
     // Validate actual image geometry for callers that do not go through DirectionalSheet.
     public static bool HasTravelGeometry(int frameSize, int width, int height) =>
         frameSize == 40 && width == 360 && height >= 40 && height % 40 == 0;

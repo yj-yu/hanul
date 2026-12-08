@@ -28,6 +28,7 @@ public sealed partial class CommanderArt
     private readonly Dictionary<string, Image> _rows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture> _cache = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture?> _directionalTravel = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Culture, bool Female), (ImageTexture? Front, ImageTexture? Rear)> _peacefulTravel = new();
     private readonly Dictionary<string, ImageTexture?> _directionalBattle = new(StringComparer.Ordinal);
     private readonly int[] _male = { 0 };
     private readonly int[] _female = { 0 };
@@ -229,20 +230,22 @@ public sealed partial class CommanderArt
             return null;
         }
 
-        const string prefix = "directional40/story_";
-        string key = DirectionalKey(person, rear);
-        ImageTexture? story = DirectionalSheet(_directionalTravel, prefix, key, 9);
-        int storyHeight = story?.GetHeight() ?? 0;
-        int oppositeHeight = story is null ? 0
-            : DirectionalSheet(_directionalTravel, prefix, DirectionalKey(person, !rear), 9)?.GetHeight() ?? 0;
-        if (TravellerIdlePolicy.PreferStoryTravel(_frameSize, storyHeight, oppositeHeight))
+        bool female = person.Sex == Sex.Female;
+        var key = (person.Culture.Value, female);
+        if (!_peacefulTravel.TryGetValue(key, out var pair))
         {
-            return story;
+            // Resolve once per culture/body, not per walking frame. Both headings must use the same outfit.
+            pair = TravellerIdlePolicy.ResolvePeacefulTravel(_frameSize,
+                heading => DirectionalSheet(_directionalTravel, "directional40/story_", DirectionalKey(person, heading), 9),
+                heading => DirectionalSheet(_directionalTravel, "directional40/folk_",
+                    $"{person.Culture.Name}_commoner_{(female ? "female" : "male")}_{(heading ? "rear" : "front")}", 20),
+                sheet => sheet.GetHeight());
+            _peacefulTravel[key] = pair;
         }
 
-        // A battle outfit is only a fallback when there is no complete peaceful pair.
-        // Keep the same atlas family and palette rows in either heading.
-        return DirectionalCommander(world, person, rear, allowLegacy: false, requirePair: true);
+        // Only use battle art when neither the story nor the local civilian pair is usable.
+        return (rear ? pair.Rear : pair.Front)
+            ?? DirectionalCommander(world, person, rear, allowLegacy: false, requirePair: true);
     }
 
     public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true, bool requirePair = false)
