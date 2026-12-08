@@ -584,8 +584,9 @@ public partial class FieldView
             Vector2 target = RoadAt(WayProgress());
             // Keep the usual smoothing at normal speed. During fast-forward the road follows
             // the simulated progress so a short journey cannot end while the figure is far behind.
-            Vector2 visualPosition = _run.Time.LocalWalkMultiplier > 1
-                ? target : _hero.MoveToward(target, HeroSpeed * 3f * delta);
+            bool fast = _run.Time.LocalWalkMultiplier > 1;
+            Vector2 visualPosition = fast ? target : _hero.MoveToward(target, HeroSpeed * 3f * delta);
+            Vector2 previous = _hero;
             Vector2 step = visualPosition - _hero;
             _hero += step;
             _moving = step.LengthSquared() > 0.0004f;
@@ -594,7 +595,8 @@ public partial class FieldView
                 FaceTravel(step);
             }
             AdvanceFieldStride(step.Length());
-            if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
+            if (!(fast && TryRecordFastRoadStep(previous, _hero)) &&
+                (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6))
             {
                 _trail.Insert(0, _hero);
                 if (_trail.Count > 40)
@@ -629,6 +631,29 @@ public partial class FieldView
         UpdateTrailMealButton(hero);
         UpdateRoadCampButton(hero);
         LayoutRoadActionRow();
+        return true;
+    }
+
+    // The generated road is monotonic in X. Only reconstruct a step whose two endpoints
+    // are on that road; a snap back from free exploration must not invent road history.
+    private bool TryRecordFastRoadStep(Vector2 from, Vector2 to)
+    {
+        if (_wayRoad.Length < 2)
+        {
+            return false;
+        }
+
+        float width = _wayRoad[^1].X - _wayRoad[0].X;
+        float fromT = Mathf.Clamp((from.X - _wayRoad[0].X) / width, 0f, 1f);
+        float toT = Mathf.Clamp((to.X - _wayRoad[0].X) / width, 0f, 1f);
+        if (from.DistanceSquaredTo(RoadAt(fromT)) > 0.0001f ||
+            to.DistanceSquaredTo(RoadAt(toT)) > 0.0001f)
+        {
+            return false;
+        }
+
+        FieldFollowerMotion.RecordRoadStep(_trail, _wayRoad, fromT * (_wayRoad.Length - 1),
+            toT * (_wayRoad.Length - 1), from, to, static (a, b) => a.DistanceTo(b));
         return true;
     }
 
