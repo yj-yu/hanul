@@ -1487,6 +1487,9 @@ public sealed partial class CampaignWorld : SimWorld
             case ChildhoodLessonCommand lesson:
                 TeachChildhoodLesson(lesson);
                 break;
+            case RevisitSiblingLessonCommand reunion:
+                RevisitSiblingLesson(reunion);
+                break;
             case SupportPilgrimCommand patronage:
                 SupportPilgrim(patronage);
                 break;
