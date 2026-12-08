@@ -1399,6 +1399,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA learned a road to CharacterB in region Value and marked Amount settlements.</summary>
     SiblingRoadDirections,
+
+    /// <summary>CharacterB told CharacterA about bandits on way Amount while meeting on way Value.</summary>
+    RoadFoodWarningShared,
 }
 
 /// <summary>Why a band's contract ended.</summary>

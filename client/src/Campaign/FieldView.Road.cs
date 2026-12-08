@@ -296,11 +296,22 @@ public partial class FieldView
             _roadTitle!.Text = rider.Shown();
             _roadSub!.Text = Loc.F("{0}로 가는 길", _run.RegionName(rider.TravelTo));
             int home = world.RefugeeReturnDestination(rider);
-            if (repayment is { } provision)
+            if (repayment is { } thanks)
             {
-                _roadBody!.Text = Loc.T("“그날 얻어먹은 한 끼를 잊지 않았어요. 이번엔 제 몫에서 가져가세요.”");
-                Add(Loc.F("길양식 {0}끼 받기", CampaignWorld.RoadFoodRepaymentRations), null,
-                    () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(provision)));
+                _roadBody!.Text = thanks.WarningWay < 0
+                    ? Loc.T("“그날 얻어먹은 한 끼를 잊지 않았어요. 이번엔 제 몫에서 가져가세요.”")
+                    : thanks.Provisions
+                        ? Loc.T("“그날은 그 한 끼로 버텼어요. 양식을 드릴까요, 아니면 산적 얘기를 들으실래요?”")
+                        : Loc.T("“그날은 그 한 끼로 버텼어요. 앞길 어디에 산적이 있는지 알려 드릴게요.”");
+                if (thanks.Provisions)
+                {
+                    Add(Loc.F("길양식 {0}끼 받기", CampaignWorld.RoadFoodRepaymentRations), null,
+                        () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks)));
+                }
+                if (thanks.WarningWay >= 0)
+                {
+                    Add(Loc.T("산적 소식 듣기"), null, () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks, askForWarning: true)));
+                }
                 Add(Loc.T("다음에 이야기한다"), null, CloseRoadCard);
             }
             else
@@ -524,6 +535,9 @@ public partial class FieldView
                 break;
             case CampaignEventKind.RoadFoodRepaid when e.Value == _way:
                 _fieldReceipt = _run.RoadFoodRepaymentLine(e.CharacterB, e.Amount);
+                break;
+            case CampaignEventKind.RoadFoodWarningShared when e.Value == _way:
+                _fieldReceipt = _run.RoadFoodWarningLine(e.CharacterB, e.Amount);
                 break;
             case CampaignEventKind.PasserMet when e.Amount != (int)PasserAct.News:
                 Toast(e.Amount switch
