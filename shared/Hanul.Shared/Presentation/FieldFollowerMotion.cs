@@ -23,6 +23,30 @@ public static class FieldFollowerMotion
         return (newer, trail.Count - 1);
     }
 
+    /// <summary>Share short retained trails between the visible companions without inventing off-path positions.</summary>
+    public static float Spacing<T>(T leader, IReadOnlyList<T> trail, int followers, float preferred,
+        Func<T, T, float> distance)
+    {
+        if (followers <= 0)
+        {
+            return 0f;
+        }
+
+        float available = 0f;
+        float needed = followers * preferred;
+        T newer = leader;
+        foreach (T older in trail)
+        {
+            available += distance(newer, older);
+            if (available >= needed)
+            {
+                return preferred;
+            }
+            newer = older;
+        }
+        return available / followers;
+    }
+
     /// <summary>Preserve road corners crossed between visual frames in a bounded, newest-first trail.</summary>
     public static void RecordRoadStep<T>(List<T> trail, IReadOnlyList<T> road, float fromIndex, float toIndex,
         T from, T to, Func<T, T, float> distance)
