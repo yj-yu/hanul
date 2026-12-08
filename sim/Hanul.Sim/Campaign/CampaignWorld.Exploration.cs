@@ -309,6 +309,9 @@ public sealed partial class CampaignWorld
                 RememberExplorerArrival(hero, explorer, where);
             }
 
+            if (_banditClearances.Count > 0 && (arrived || (Tick + 1) % TicksPerHour == 0))
+                HearBanditClearances(hero, explorer, where);
+
             if (arrived || daily)
             {
                 if (_travelLinks.TryGetValue(where, out var crossings))

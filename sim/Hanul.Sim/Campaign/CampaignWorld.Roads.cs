@@ -164,6 +164,7 @@ public sealed partial class CampaignWorld
             TollsAndRewards(i, way);
         }
 
+        ExpireBanditClearances();
         SetOutPassers();
     }
 
@@ -524,6 +525,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        _banditClearances.Remove(index);
         way.Camp = 3 + _roadRandom.NextInt(3);
         way.Gang = _roadRandom.NextInt(Math.Max(1, _passerDefs[_banditKind].Gangs.Count));
         way.Loot = 0;
@@ -1042,6 +1044,8 @@ public sealed partial class CampaignWorld
         if (_roadRandom.NextInt(100) < BanditOdds(hero, wayIndex) + edge)
         {
             int prize = way.Loot + (way.Camp * 8) + way.Reward;
+            if (way.Reward > 0)
+                PostBanditClearance(wayIndex, hero.Id);
             way.Reward = 0;
             way.RewardBy = -1;
             hero.Silver += prize;

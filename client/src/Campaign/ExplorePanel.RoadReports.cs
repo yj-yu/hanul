@@ -12,7 +12,7 @@ public partial class ExplorePanel
 
     internal static Way? ChartedBanditReport(CampaignRun run, JournalEntry entry)
     {
-        if (!entry.IsBanditReport || run.Explorer is not { } explorer
+        if ((!entry.IsBanditReport && !entry.IsBanditClearance) || run.Explorer is not { } explorer
             || (uint)entry.Value >= (uint)run.World.Ways.Count)
         {
             return null;
@@ -40,18 +40,25 @@ public partial class ExplorePanel
         var row = new VBoxContainer();
         _rows!.AddChild(row);
         Way? way = ChartedBanditReport(run, entry);
-        string line = entry.Kind == JournalKind.BanditRetreat && way is not null
+        bool cleared = entry.Kind == JournalKind.BanditClearanceHeard;
+        string line = cleared
+            ? entry.Site >= 0
+                ? Loc.F("{0} {1}의 산적 소굴을 토벌했다는 소식을 {2}에서 들었다.", PeopleText.Subject(run.PersonName(entry.Site)),
+                    run.WayName(entry.Value), run.RegionName(entry.Region))
+                : Loc.F("{0}의 산적 소굴이 사라져 현상금을 거뒀다는 소식을 {1}에서 들었다.",
+                    run.WayName(entry.Value), run.RegionName(entry.Region))
+            : entry.Kind == JournalKind.BanditRetreat && way is not null
             ? Loc.F("길을 막은 산적을 피해 돌아왔다, {0}", run.WayName(entry.Value))
             : entry.Kind == JournalKind.BanditEncountered && way is not null
             ? Loc.F("길에서 직접 산적을 만났다, {0}", run.WayName(entry.Value))
             : way is null
             ? Loc.T("산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.")
             : Loc.F("산적 소굴 소식, {0}", run.WayName(entry.Value));
-        if (superseded)
-        {
-            line = Loc.F("{0}, 이후 직접 토벌했다", line);
-        }
-        row.AddChild(Row($"{run.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {line}", superseded ? UiPalette.Muted : UiPalette.Sky, wrap: true));
+        if (superseded && !cleared)
+            line = Loc.F("{0}, 이후 소굴이 사라졌다", line);
+
+        Color color = superseded ? UiPalette.Muted : cleared ? UiPalette.Jade : UiPalette.Sky;
+        row.AddChild(Row($"{run.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {line}", color, wrap: true));
 
         if (way is null || superseded)
         {
@@ -65,7 +72,8 @@ public partial class ExplorePanel
         int destination = BanditReportDestination(run, way);
         if (destination >= 0)
         {
-            AddAction(Loc.F("{0}까지 경로 비교", run.RegionName(destination)), compare: true, offeredDestination: destination);
+            AddAction(Loc.F(cleared ? "{0}까지 경로 다시 비교" : "{0}까지 경로 비교", run.RegionName(destination)),
+                compare: true, offeredDestination: destination);
         }
 
         if (entry.Kind is JournalKind.BanditEncountered or JournalKind.BanditRetreat

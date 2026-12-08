@@ -232,6 +232,8 @@ public sealed partial class CampaignWorld
 
         if (way.Camp <= 0)
         {
+            if (way.Reward > 0)
+                PostBanditClearance(index, hunter: -1);
             ReturnReward(way);
             return;
         }
@@ -253,6 +255,7 @@ public sealed partial class CampaignWorld
             int prize = way.Loot + way.Reward;
             hunter.Silver += prize;
             hunter.Fame += 3;
+            PostBanditClearance(index, hunter.Id);
             way.Camp = 0;
             way.Loot = 0;
             way.Reward = 0;

@@ -946,6 +946,7 @@ public sealed partial class CampaignWorld : SimWorld
         HashHouseSettlements(hasher);
         HashGeneralTraining(hasher);
         HashArmyWithdrawals(hasher);
+        HashBanditClearances(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -1091,6 +1092,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveHouseSettlements(writer);
         SaveGeneralTraining(writer);
         SaveArmyWithdrawals(writer);
+        SaveBanditClearances(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1247,6 +1249,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadHouseSettlements(reader);
         LoadGeneralTraining(reader);
         LoadArmyWithdrawals(reader);
+        LoadBanditClearances(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");

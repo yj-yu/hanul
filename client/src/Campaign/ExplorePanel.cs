@@ -544,6 +544,7 @@ public partial class ExplorePanel : Control
 
         int shown = 0;
         var cleared = new HashSet<int>();
+        var latestRoadNews = new HashSet<int>();
         var travellers = new HashSet<int>();
         var complaints = new HashSet<int>();
         var markets = new HashSet<int>();
@@ -551,7 +552,7 @@ public partial class ExplorePanel : Control
         {
             JournalEntry entry = explorer.Journal[i];
             int first = _rows!.GetChildCount();
-            BuildJournalEntry(world, explorer, entry, cleared, travellers, markets, complaints);
+            BuildJournalEntry(world, explorer, entry, cleared, latestRoadNews, travellers, markets, complaints);
             long revision = explorer.JournalRevision - (explorer.Journal.Count - 1 - i);
             for (int child = first; child < _rows.GetChildCount(); child++)
             {
@@ -561,11 +562,12 @@ public partial class ExplorePanel : Control
     }
 
     private void BuildJournalEntry(CampaignWorld world, Explorer explorer, JournalEntry entry,
-        HashSet<int> cleared, HashSet<int> travellers, HashSet<int> markets, HashSet<int> complaints)
+        HashSet<int> cleared, HashSet<int> latestRoadNews, HashSet<int> travellers, HashSet<int> markets, HashSet<int> complaints)
     {
         if (entry.Kind == JournalKind.BanditCampCleared)
         {
             cleared.Add(entry.Value);
+            latestRoadNews.Add(entry.Value);
             _rows!.AddChild(Row(Loc.F("{0}  직접 산적 소굴을 흩뜨렸다, {1}", _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay),
                 _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
             return;
@@ -577,8 +579,15 @@ public partial class ExplorePanel : Control
                 _run.WayName(entry.Value), entry.Site), UiPalette.Jade, wrap: true));
             return;
         }
+        if (entry.Kind == JournalKind.BanditClearanceHeard)
+        {
+            cleared.Add(entry.Value);
+            BuildBanditReport(entry, !latestRoadNews.Add(entry.Value), complaints);
+            return;
+        }
         if (entry.IsBanditReport)
         {
+            latestRoadNews.Add(entry.Value);
             BuildBanditReport(entry, cleared.Contains(entry.Value), complaints);
             return;
         }
