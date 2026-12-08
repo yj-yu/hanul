@@ -35,6 +35,9 @@ public static class TravelSwordVisual
 
     public static int SheathX(bool rear, int step) => rear ? 14 - step / 2 : 25 + step / 2;
 
+    /// <summary>Keep the scabbard shaft three pixels wide, but taper its last row to a single fitted tip.</summary>
+    public static int SheathHalfWidth(int step) => step == 9 ? 0 : 1;
+
     /// <summary>In the pilot's hand band (y=26–27), the authored sleeve and hand sit in front of the scabbard.
     /// Only paint empty pixels there; outside the band the scabbard is drawn over the robe.</summary>
     public static bool CanPaintSheathPixel(int step, float sourceAlpha) =>
