@@ -1482,7 +1482,11 @@ public partial class FieldView : Control
 
         FaceTravel(travelled);
         AdvanceFieldStride(travelled.Length());
-        if (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6)
+        if (_trail.Count == 0)
+        {
+            _trail.Add(from);
+        }
+        if (_trail[0].DistanceTo(_hero) > 6)
         {
             _trail.Insert(0, _hero);
             if (_trail.Count > 40)
@@ -1526,10 +1530,13 @@ public partial class FieldView : Control
         int slot = 0;
         if (!_sea && _trail.Count > 0)
         {
-            foreach (Character person in VisualFollowers(world, hero))
+            var followers = VisualFollowers(world, hero);
+            float spacing = FieldFollowerMotion.Spacing(_hero, _trail, followers.Count, 24f,
+                static (a, b) => a.DistanceTo(b));
+            foreach (Character person in followers)
             {
                 ref var motion = ref _followerMotion[++slot];
-                var sample = FieldFollowerMotion.Sample(_hero, _trail, slot * 24f,
+                var sample = FieldFollowerMotion.Sample(_hero, _trail, slot * spacing,
                     static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
                 float? pathDistance = _fastRoadTrailRecorded && motion.Gait.Person == person.Id
                     ? FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,

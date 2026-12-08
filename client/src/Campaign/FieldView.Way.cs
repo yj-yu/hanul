@@ -598,8 +598,11 @@ public partial class FieldView
             }
             AdvanceFieldStride(step.Length());
             _fastRoadTrailRecorded = fast && TryRecordFastRoadStep(previous, _hero);
-            if (!_fastRoadTrailRecorded &&
-                (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6))
+            if (!_fastRoadTrailRecorded && _trail.Count == 0 && step.LengthSquared() > 0.000001f)
+            {
+                _trail.Add(previous);
+            }
+            if (!_fastRoadTrailRecorded && _trail.Count > 0 && _trail[0].DistanceTo(_hero) > 6)
             {
                 _trail.Insert(0, _hero);
                 if (_trail.Count > 40)
