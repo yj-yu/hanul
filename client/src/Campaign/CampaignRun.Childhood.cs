@@ -40,6 +40,12 @@ public sealed partial class CampaignRun
         return travel;
     }
 
+    internal ChildhoodEpisode? PendingSiblingReunion(Character relative) =>
+        Hero is { IsAlive: true } hero && relative.IsAlive && hero.IsAdultAt(World.Day, World.DaysPerYear)
+        && relative.IsAdultAt(World.Day, World.DaysPerYear)
+        && World.SharedSiblingLesson(hero, relative) is { Reunion: SiblingReunionChoice.None } lesson
+            ? lesson : null;
+
     internal bool BeforeChildhoodDeadline(Character child, int travelTicks) =>
         (long)World.Tick + travelTicks < (long)World.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay;
 

@@ -36,6 +36,10 @@ public partial class PeoplePanel
             Control entry = card.GetChild<Control>(0);
             _ = RevealFamilyRow(entry.GetNodeOrNull<Control>("CurrentChildhoodLesson") ?? entry.GetChild<Control>(0));
         }
+        else if (_rows.GetNodeOrNull<Control>($"SiblingReunion{person}") is { } reunion)
+        {
+            _ = RevealFamilyRow(reunion);
+        }
     }
 
     private void BuildFamily(CampaignRun run)
@@ -66,7 +70,7 @@ public partial class PeoplePanel
         BuildTruceVisits(run);
         BuildHouseTies(run, parent);
         if (run.Hero?.Id == parent.Id)
-            BuildSiblingReunions(world, parent);
+            BuildSiblingReunions(run, parent);
 
         var lessons = world.ChildhoodLessonsFor(parent.Id).ToDictionary(episode => episode.Child, episode =>
             run.Actor?.Id == parent.Id
@@ -106,18 +110,33 @@ public partial class PeoplePanel
         BuildRememberedChildren(run, parent, family);
     }
 
-    private void BuildSiblingReunions(CampaignWorld world, Character hero)
+    private void BuildSiblingReunions(CampaignRun run, Character hero)
     {
+        CampaignWorld world = run.World;
         var relatives = world.People.Where(person => person.IsAlive
-            && world.SharedSiblingLesson(hero, person) is { } lesson
-            && (lesson.Reunion != SiblingReunionChoice.None || world.CanRevisitSiblingLesson(hero, person))).ToArray();
+            && (run.PendingSiblingReunion(person) is not null
+                || world.SharedSiblingLesson(hero, person) is { Reunion: not SiblingReunionChoice.None })).ToArray();
         if (relatives.Length == 0)
             return;
 
         _rows!.AddChild(FamilyLabel(Loc.T("형제자매와의 재회"), TextStyle.Heading, UiPalette.GoldHi));
         foreach (Character relative in relatives)
         {
-            _rows.AddChild(NameButton(relative.Id));
+            var heading = new HBoxContainer { Name = $"SiblingReunion{relative.Id}" };
+            heading.AddThemeConstantOverride("separation", 8);
+            heading.AddChild(NameButton(relative.Id));
+            _rows.AddChild(heading);
+            if (run.PendingSiblingReunion(relative) is not null)
+            {
+                Control place = FamilyPlace(run, relative, FamilyWhere(run, relative), TextStyle.Small, reunion: true);
+                heading.AddChild(place);
+                int town = run.StationaryTownOf(relative);
+                int here = run.StationaryTownOf(hero);
+                if (town >= 0 && town == here && !world.CanRevisitSiblingLesson(hero, relative))
+                    Add("    " + Loc.T("같은 고을에 있다. 둘 다 시간을 낼 수 있을 때 이야기할 수 있다."), UiPalette.Muted, wrap: true);
+                else if (place is not Button && town >= 0 && here >= 0 && town != here && world.MayTravel(hero))
+                    Add("    " + Loc.T("지금 지도로 확인할 수 있는 길이 없다."), UiPalette.Muted, wrap: true);
+            }
             AddSiblingReunion(world, hero, relative);
         }
     }
@@ -556,7 +575,7 @@ public partial class PeoplePanel
         }
     }
 
-    private Control FamilyPlace(CampaignRun run, Character person, string caption, TextStyle style)
+    private Control FamilyPlace(CampaignRun run, Character person, string caption, TextStyle style, bool reunion = false)
     {
         if (!TryFamilyVisit(run, person, out _))
         {
@@ -570,9 +589,11 @@ public partial class PeoplePanel
         visit.TooltipText = Loc.F("{0} 만나러 가는 길", PeopleText.Object(person.Shown()));
         visit.Pressed += () =>
         {
-            if (_run == run && _page == FamilyPage && TryFamilyVisit(run, person, out int current))
+            if (_run == run && _page == FamilyPage && (!reunion || run.PendingSiblingReunion(person) is not null)
+                && TryFamilyVisit(run, person, out int current))
             {
-                OpenRoadDestination(run, current, visitPerson: person.Id);
+                OpenRoadDestination(run, current, reason: reunion ? Loc.T("형제자매에게 어린 시절의 이야기를 꺼내는 길") : null,
+                    visitPerson: person.Id);
             }
             else
             {
