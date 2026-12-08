@@ -21,6 +21,7 @@ public sealed partial class BattleWorld : SimWorld
     public const int ChargeTicks = 10;
     private const int GridCellSize = 4;
     private const int ContactCellSize = 2;
+    private const int DenseContactCellSize = 1;
     private const int ContactGridMinSoldiers = 2048;
     private const int DrawWinner = 2;
 
@@ -242,12 +243,15 @@ public sealed partial class BattleWorld : SimWorld
         _soldiers = soldiers;
         _squads = squads;
         _generals = generals;
-        _grid = new SpatialGrid(setup.FieldSize, GridCellSize, soldiers.Length);
+        _grid = new SpatialGrid(setup.FieldSize, GridCellSize, soldiers.Length, trimEnemyQueries: true);
         int contactCellsPerSide = (setup.FieldSize - 1) / ContactCellSize + 1;
         // Local repulsion benefits from small buckets. Cap their memory by troop count on large, sparse maps.
-        if (soldiers.Length >= ContactGridMinSoldiers && (long)contactCellsPerSide * contactCellsPerSide <= 8L * soldiers.Length)
+        if (soldiers.Length >= ContactGridMinSoldiers)
         {
-            _contactGrid = new SpatialGrid(setup.FieldSize, ContactCellSize, soldiers.Length);
+            if ((long)setup.FieldSize * setup.FieldSize <= 32L * soldiers.Length)
+                _contactGrid = new SpatialGrid(setup.FieldSize, DenseContactCellSize, soldiers.Length);
+            else if ((long)contactCellsPerSide * contactCellsPerSide <= 8L * soldiers.Length)
+                _contactGrid = new SpatialGrid(setup.FieldSize, ContactCellSize, soldiers.Length);
         }
     }
 
@@ -3109,8 +3113,13 @@ public sealed partial class BattleWorld : SimWorld
         Fix64 bestDistance = radius * radius;
         for (int y = minY; y <= maxY; y++)
         {
+            int first = minX, last = maxX;
+            _grid.LimitEnemyColumns(y, side, ref first, ref last);
+            if (first > last)
+                continue;
+
             Fix64 rowDistance = current ? Fix64.Zero : _grid.CellAxisDistanceSquared(position.Y, y);
-            for (int x = minX; x <= maxX; x++)
+            for (int x = first; x <= last; x++)
             {
                 ReadOnlySpan<int> candidates = _grid.EnemyCandidatesInCell(y * _grid.CellsPerSide + x, side);
                 // Only snapshot positions are still inside their indexed cell.

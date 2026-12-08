@@ -106,6 +106,37 @@ public class FormationAndGridTests
         Assert.Equal(new[] { 0, 1, 3 }, results);
     }
 
+    [Fact]
+    public void EnemyRowBoundsKeepMixedCellsAndForgetDeadOrMovedSoldiers()
+    {
+        Soldier[] soldiers = [Alive(0, 1, 9), Alive(1, 9, 10), Alive(2, 9, 11), Alive(3, 22, 10)];
+        soldiers[2].Side = 1;
+        soldiers[3].Side = 2;
+        var grid = new SpatialGrid(32, 4, soldiers.Length, trimEnemyQueries: true);
+        grid.Rebuild(soldiers);
+
+        Assert.Equal((2, 5), Bounds(2, side: 0));
+        Assert.Equal((0, 5), Bounds(2, side: 1));
+        Assert.Equal((3, 5), Bounds(2, side: 1, first: 3));
+        Assert.Equal((0, 7), Bounds(2, side: 2));
+
+        soldiers[2].State = SoldierState.Dead;
+        soldiers[3].Position = FixVec2.FromInts(31, 31);
+        grid.Rebuild(soldiers);
+
+        var empty = Bounds(2, side: 0);
+        Assert.True(empty.First > empty.Last);
+        Assert.Equal((0, 2), Bounds(2, side: 1));
+        Assert.Equal((7, 7), Bounds(7, side: 0));
+        Assert.Equal((7, 7), Bounds(7, side: 1));
+
+        (int First, int Last) Bounds(int row, int side, int first = 0, int last = 7)
+        {
+            grid.LimitEnemyColumns(row, side, ref first, ref last);
+            return (first, last);
+        }
+    }
+
     [Theory]
     [InlineData(1, 8, 0)]
     [InlineData(1, 9, 1)]
