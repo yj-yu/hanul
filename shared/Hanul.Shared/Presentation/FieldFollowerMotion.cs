@@ -52,6 +52,11 @@ public static class FieldFollowerMotion
         T from, T to, Func<T, T, float> distance)
     {
         const int limit = 40;
+        if (trail.Count == 0 && fromIndex == toIndex && distance(from, to) <= 0.001f)
+        {
+            return;
+        }
+
         // Endpoints have already been checked against the road by the caller.
         int first = toIndex >= fromIndex ? (int)MathF.Floor(fromIndex) + 1 : (int)MathF.Ceiling(fromIndex) - 1;
         int direction = toIndex >= fromIndex ? 1 : -1;
