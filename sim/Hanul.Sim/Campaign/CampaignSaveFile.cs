@@ -1220,13 +1220,18 @@ public static class CampaignSaveFile
 
     private static CampaignRoadPlan? ValidateRoadPlan(CampaignWorld world, CampaignRoadPlan? plan)
     {
-        if (plan is null || !world.IsHero(plan.Hero) || world.CharacterById(plan.Hero) is not { IsAlive: true }
+        if (plan is null || !world.IsHero(plan.Hero) || world.CharacterById(plan.Hero) is not { IsAlive: true } hero
             || world.ExplorerOf(plan.Hero) is not { } explorer || explorer.Regions[plan.Origin] == RegionKnowledge.Unknown)
         {
             return null;
         }
 
-        var distinct = new HashSet<int> { plan.Origin };
+        // A reroute can return through the start after the leg already under way has landed.
+        bool finishingFirstLeg = hero.Region == plan.Origin && hero.TravelTo == plan.Stops[0]
+            || hero.Region == plan.Stops[0] && hero.TravelTo < 0;
+        var distinct = new HashSet<int>();
+        if (!finishingFirstLeg)
+            distinct.Add(plan.Origin);
         int previous = plan.Origin;
         foreach (int stop in plan.Stops)
         {

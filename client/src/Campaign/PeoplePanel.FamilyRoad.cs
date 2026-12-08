@@ -7,7 +7,7 @@ namespace Hanul.Client.Campaign;
 
 public partial class PeoplePanel
 {
-    private readonly record struct FamilyRouteLocation(SavedFamilyVisit Visit, int Town, int Origin, bool Moving);
+    private readonly record struct FamilyRouteLocation(SavedFamilyVisit Visit, int Town, int Origin, int Junction, int Arrival);
 
     private FamilyRouteLocation? _builtPinnedFamilyVisit;
 
@@ -20,7 +20,7 @@ public partial class PeoplePanel
             return null;
         }
 
-        return new FamilyRouteLocation(visit, run.StationaryTownOf(relative), here, hero.TravelTo >= 0);
+        return new FamilyRouteLocation(visit, run.StationaryTownOf(relative), here, hero.TravelTo, hero.ArriveTick);
     }
 
     private bool PinnedFamilyVisitChanged(CampaignRun run) =>
@@ -41,9 +41,9 @@ public partial class PeoplePanel
         }
 
         Add(Loc.F("현재 머무는 곳은 {0}입니다.", run.RegionName(town)), UiPalette.GoldHi, wrap: true, entry: entry);
-        if (location.Moving)
+        if (location.Junction >= 0)
         {
-            Add(Loc.T("지금 가는 구간을 마치면 새 경로를 비교할 수 있습니다."), UiPalette.Muted, wrap: true, entry: entry);
+            AddFamilyRouteWhileTravelling(entry, run, hero, location);
             return;
         }
 
@@ -76,5 +76,60 @@ public partial class PeoplePanel
             }
         };
         entry.AddChild(action);
+    }
+
+    private void AddFamilyRouteWhileTravelling(VBoxContainer entry, CampaignRun run, Character hero, FamilyRouteLocation location)
+    {
+        CampaignWorld world = run.World;
+        if (world.RoadAfterCurrentLeg(hero, location.Town) is not { } fastest)
+        {
+            Add(Loc.F("{0}에서 이어 갈 길을 아직 모릅니다.", run.RegionName(location.Junction)),
+                UiPalette.Muted, wrap: true, entry: entry);
+            return;
+        }
+
+        RoadLead? deadline = run.ChildhoodVisitLead(location.Visit.Person, location.Town, _pinnedRoad?.Lead);
+        bool meetOnArrival = location.Junction == location.Town;
+        string next = run.RegionName(location.Junction);
+        Add(meetOnArrival ? Loc.F("{0}에 도착하면 가족을 만날 수 있습니다.", next)
+            : Loc.F("{0}까지는 그대로 갑니다. 새 경로는 그곳부터 시작합니다.", next),
+            UiPalette.Muted, wrap: true, entry: entry);
+        AddOption(fastest, RoadContinuationPreference.Fastest, Loc.T("도착 후 가장 빠른 길"));
+        if (fastest.GateToll > 0
+            && world.RoadAfterCurrentLeg(hero, location.Town, RoadContinuationPreference.LowestToll) is { } cheaper
+            && cheaper.GateToll < fastest.GateToll)
+        {
+            AddOption(cheaper, RoadContinuationPreference.LowestToll, Loc.T("도착 후 통행세가 적은 길"));
+        }
+
+        void AddOption(RoadItinerary route, RoadContinuationPreference preference, string title)
+        {
+            var arrival = RoadArrival(run, route.TravelTicks);
+            Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
+            if (JourneyDeadline(world, deadline, route.TravelTicks) is { } urgency)
+                Add(urgency.Text, urgency.Tint, wrap: true, entry: entry);
+            if (route.FirstSeasonalWait is { } wait)
+                Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
+
+            string label = meetOnArrival ? Loc.T("다음 고을에서 만나기")
+                : Loc.F("{0} 예약 (통행세 은 {1}푼)", title, route.GateToll);
+            Button choose = HotkeyButtons.Make(label, "map");
+            choose.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            choose.Pressed += () =>
+            {
+                if (_run != run || !BookOpen || _page != RoadPage || PinnedFamilyVisit(run, hero, Here(run)) != location
+                    || world.RoadAfterCurrentLeg(hero, location.Town, preference) is not { } current
+                    || current.GateToll != route.GateToll || !current.Regions.SequenceEqual(route.Regions))
+                {
+                    Rebuild();
+                    return;
+                }
+
+                PinRoad(run, hero, location.Origin, current.Regions.ToArray(), deadline,
+                    visitPerson: location.Visit.Person, replacingPath: true);
+                Rebuild();
+            };
+            entry.AddChild(choose);
+        }
     }
 }

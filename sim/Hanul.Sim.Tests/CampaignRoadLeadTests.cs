@@ -239,6 +239,57 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void AnOnwardQuoteKeepsTheLegAlreadyInProgress()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int origin = hero.Region;
+        int junction = Nearby(world, hero);
+        int goal = world.LinksOf(junction).First(region => region != origin);
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+
+        var loop = new CampaignRoadPlan(hero.Id, origin, [junction, origin], null, goal);
+        Assert.Null(RestoredPlan());
+        Assert.Null(world.RoadAfterCurrentLeg(hero, goal));
+        world.Advance([new TravelCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Region = junction,
+        }]);
+        Assert.Equal(junction, hero.TravelTo);
+        var before = new StateHasher();
+        world.WriteHash(before);
+
+        var landing = Assert.IsType<RoadItinerary>(world.RoadAfterCurrentLeg(hero, junction));
+        Assert.Equal(new[] { junction }, landing.Regions);
+        Assert.Equal(hero.ArriveTick - world.Tick, landing.TravelTicks);
+        Assert.Equal(0, landing.GateToll);
+
+        var onward = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, junction, goal, hero.ArriveTick));
+        var route = Assert.IsType<RoadItinerary>(world.RoadAfterCurrentLeg(hero, goal));
+        Assert.Equal(new[] { junction }.Concat(onward.Regions), route.Regions);
+        Assert.Equal(landing.TravelTicks + onward.TravelTicks, route.TravelTicks);
+        Assert.Equal(onward.GateToll, route.GateToll);
+        var returnRoad = Assert.IsType<RoadItinerary>(world.RoadAfterCurrentLeg(hero, origin));
+        Assert.Equal(new[] { junction, origin }, returnRoad.Regions);
+        CampaignRoadPlan saved = Assert.IsType<CampaignRoadPlan>(RestoredPlan());
+        Assert.Equal(returnRoad.Regions, saved.Stops);
+        Assert.Equal(goal, saved.NextDestination);
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+
+        explorer.Regions[goal] = RegionKnowledge.Unknown;
+        Assert.Null(world.RoadAfterCurrentLeg(hero, goal));
+
+        CampaignRoadPlan? RestoredPlan()
+        {
+            var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+                world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+            byte[] bytes = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: loop), world);
+            return CampaignSaveFile.Restore(Content.Value, bytes).Extras.RoadPlan;
+        }
+    }
+
+    [Fact]
     public void TheOtherRoadCanTradeTimeForLowerGateTolls()
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start();

@@ -481,6 +481,23 @@ public sealed partial class CampaignWorld
             departure: start, includeSeasonalWait: true);
     }
 
+    /// <summary>Keep the leg in progress and estimate the remaining route from its landing. The current leg has already been paid.</summary>
+    public RoadItinerary? RoadAfterCurrentLeg(Character hero, int destination,
+        RoadContinuationPreference preference = RoadContinuationPreference.Fastest)
+    {
+        if (!IsHero(hero.Id) || !MayTravel(hero) || hero.TravelTo < 0 || hero.ArriveTick < Tick)
+            return null;
+
+        int junction = hero.TravelTo;
+        int remaining = hero.ArriveTick - Tick;
+        if (junction == destination)
+            return new RoadItinerary([junction], remaining, 0, RoadItineraryKind.Fastest);
+
+        return RoadContinuation(hero, junction, destination, hero.ArriveTick, preference) is { } onward
+            ? onward with { Regions = [junction, .. onward.Regions], TravelTicks = remaining + onward.TravelTicks }
+            : null;
+    }
+
     private Dictionary<int, int> KnownBanditReports(Explorer explorer)
     {
         var latest = new Dictionary<int, JournalEntry>();
