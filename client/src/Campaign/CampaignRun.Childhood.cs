@@ -80,6 +80,12 @@ public sealed partial class CampaignRun
             SiblingLesson = sibling,
         });
 
+    internal void AskSiblingRoad(int sibling, int destination) =>
+        _simulation.Submit(new AskSiblingRoadCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Sibling = sibling, Destination = destination,
+        });
+
     public void RevisitSiblingLesson(int sibling, SiblingReunionChoice choice) =>
         _simulation.Submit(new RevisitSiblingLessonCommand
         {
@@ -95,6 +101,8 @@ public sealed partial class CampaignRun
 
     private string? DescribeChildhood(CampaignEvent e, string when) => e.Kind switch
     {
+        CampaignEventKind.SiblingRoadDirections => Loc.F("{0} {1} {2}까지 길을 물어 지도에 고을 {3}곳을 표시했다.",
+            when, PeopleText.Subject(PersonName(e.CharacterA)), RegionName(e.Value), e.Amount),
         CampaignEventKind.SiblingLessonReunion => Loc.F("{0} {1} {2} {3}에서 다시 만났다. {4}", when,
             PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region),
             SoulText.SiblingReunionResult((SiblingReunionChoice)e.Amount)),

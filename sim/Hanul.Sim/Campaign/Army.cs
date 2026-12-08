@@ -1396,6 +1396,9 @@ public enum CampaignEventKind
 
     /// <summary>Adult siblings met again. CharacterA taught CharacterB, Value is the lesson and Amount is the choice.</summary>
     SiblingLessonReunion,
+
+    /// <summary>CharacterA learned a road to CharacterB in region Value and marked Amount settlements.</summary>
+    SiblingRoadDirections,
 }
 
 /// <summary>Why a band's contract ended.</summary>
