@@ -461,6 +461,93 @@ public sealed class CampaignWorldTests
         Assert.Empty(world.WithdrawalRefuges(beaten, rally, battle.Region));
     }
 
+    [Theory]
+    [InlineData(97UL, 0, false, false, true)]
+    [InlineData(103UL, 3, true, false, true)]
+    [InlineData(107UL, 3, false, false, false)]
+    [InlineData(109UL, 0, true, true, false)]
+    public void TheAiRedirectsADefeatedArmyOnlyForDangerOrSupplies(
+        ulong seed, int carried, bool enemyApproaches, bool draw, bool reroutes)
+    {
+        ContentDatabase content = Content.Value;
+        var setup = BorderSetup(content, seed,
+        [
+            new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 2)),
+            new ArmyPlacement(1, Bukgwan, CampaignSetup.StandardArmy(content, Cheonwon, 1)),
+        ]);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Army enemy = world.Armies[0];
+        Army army = world.Armies[1];
+        int battlefield = world.RegionIndexOf(Bukgwan);
+        var pending = new PendingBattle(901, enemy.Id, army.Id, battlefield, world.Tick);
+        ((List<PendingBattle>)world.PendingBattles).Add(pending);
+        world.ResolveBattle(pending.Id, new BattleOutcome(draw ? -1 : 0,
+            enemy.Squads.Select(squad => squad.Count).ToArray(), army.Squads.Select(squad => squad.Count / 2).ToArray()));
+
+        if (draw)
+        {
+            Assert.Null(world.WithdrawalOf(army));
+            Assert.DoesNotContain(new CampaignAi(1, 1).Think(world),
+                order => order is ArmyMoveCommand { Via: not null } move && move.ArmyId == army.Id);
+            return;
+        }
+
+        var withdrawal = Assert.IsType<ArmyWithdrawal>(world.WithdrawalOf(army));
+        int rally = withdrawal.Rally;
+        world.Regions[rally].Food = carried == 0 ? 0 : 8;
+        army.Food = Fix64.FromInt(carried);
+        foreach (int next in world.LinksOf(rally).Where(region => region != battlefield && world.CityAt(region) is not null))
+        {
+            world.Regions[next].Owner = army.Faction;
+            world.Regions[next].Food = 8;
+            world.CityAt(next)!.Peril = 0;
+        }
+        if (enemyApproaches)
+        {
+            enemy.Path.Clear();
+            enemy.Node = -1;
+            enemy.EdgeFrom = battlefield;
+            enemy.EdgeTo = rally;
+            enemy.Progress = Fix64.Zero;
+            enemy.State = ArmyState.Marching;
+        }
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld loaded = CampaignWorld.Create(setup);
+        loaded.Load(new SimReader(writer.WrittenMemory));
+        var checksum = new StateHasher();
+        var restoredHash = new StateHasher();
+        world.WriteHash(checksum);
+        loaded.WriteHash(restoredHash);
+        Assert.Equal(checksum.Finish(), restoredHash.Finish());
+
+        Army savedArmy = loaded.ArmyById(army.Id)!;
+        Assert.Equal(withdrawal, loaded.WithdrawalOf(savedArmy));
+        Assert.DoesNotContain(CampaignAi.ForDelegated(1, 1).Think(loaded),
+            command => command is ArmyMoveCommand move && move.ArmyId == savedArmy.Id);
+        Assert.DoesNotContain(new CampaignAi(1, 1).Think(loaded, new HashSet<int> { savedArmy.Id }),
+            command => command is ArmyMoveCommand move && move.ArmyId == savedArmy.Id);
+        ArmyMoveCommand[] orders = new CampaignAi(1, 1).Think(loaded).OfType<ArmyMoveCommand>()
+            .Where(command => command.ArmyId == savedArmy.Id).ToArray();
+        if (!reroutes)
+        {
+            Assert.Empty(orders);
+            return;
+        }
+
+        ArmyMoveCommand order = Assert.Single(orders);
+        Assert.Equal(loaded.RegionData(rally).Id, order.Via);
+        int target = loaded.RegionIndexOf(order.Target);
+        Assert.NotEqual(rally, target);
+        Assert.NotEqual(battlefield, target);
+        Assert.Equal(savedArmy.Faction, loaded.Regions[target].Owner);
+        loaded.Advance([order]);
+        Assert.Equal(rally, savedArmy.EdgeTo);
+        Assert.Equal(target, savedArmy.Path[^1]);
+        Assert.Null(loaded.WithdrawalOf(savedArmy));
+    }
+
     [Fact]
     public void APlannedWaypointSurvivesSavingAndIsVisitedBeforeTheDestination()
     {

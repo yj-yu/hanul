@@ -713,6 +713,8 @@ public sealed partial class CampaignWorld : SimWorld
 
         Army? winner = outcome.Winner == 0 ? a : outcome.Winner == 1 ? b : null;
         Army? loser = outcome.Winner == 0 ? b : outcome.Winner == 1 ? a : null;
+        _armyWithdrawals.Remove(a.Id);
+        _armyWithdrawals.Remove(b.Id);
         if (winner is not null && loser is not null)
         {
             winner.Victories++;
@@ -744,6 +746,9 @@ public sealed partial class CampaignWorld : SimWorld
         {
             retreatTo = loser.Node < 0 ? loser.EdgeTo : loser.Path.Count > 0 ? loser.Path[0] : -1;
         }
+
+        if (loser is not null && retreatTo >= 0 && !IsSea(retreatTo))
+            _armyWithdrawals[loser.Id] = new ArmyWithdrawal(battle.Region, retreatTo);
 
         var resolution = new LandBattleResolution(battle.Id, winner?.Id ?? -1, a.Strength, b.Strength, retreatTo);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner),
@@ -920,6 +925,7 @@ public sealed partial class CampaignWorld : SimWorld
         HashHouseConnections(hasher);
         HashHouseSettlements(hasher);
         HashGeneralTraining(hasher);
+        HashArmyWithdrawals(hasher);
     }
 
     public override void Save(SimWriter writer)
@@ -1064,6 +1070,7 @@ public sealed partial class CampaignWorld : SimWorld
         SaveHouseConnections(writer);
         SaveHouseSettlements(writer);
         SaveGeneralTraining(writer);
+        SaveArmyWithdrawals(writer);
     }
 
     public override void Load(SimReader reader)
@@ -1219,6 +1226,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadHouseConnections(reader);
         LoadHouseSettlements(reader);
         LoadGeneralTraining(reader);
+        LoadArmyWithdrawals(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1266,6 +1274,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                _armyWithdrawals.Remove(army.Id);
                 army.Pursuing = -1;
                 army.Raiding = false;
                 SetPath(army, path);
@@ -1299,6 +1308,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                _armyWithdrawals.Remove(army.Id);
                 army.Pursuing = -1;
                 army.Raiding = false;
                 army.Path.Clear();
@@ -1319,6 +1329,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                _armyWithdrawals.Remove(army.Id);
                 army.Raiding = false;
                 army.Pursuing = quarry.Id;
                 Chase(army);
@@ -1353,6 +1364,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                _armyWithdrawals.Remove(army.Id);
                 army.Pursuing = -1;
                 army.Path.Clear();
                 army.State = ArmyState.Idle;
@@ -1963,10 +1975,8 @@ public sealed partial class CampaignWorld : SimWorld
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
-            if (army.GraceTicks > 0)
-            {
-                army.GraceTicks--;
-            }
+            if (army.GraceTicks > 0 && --army.GraceTicks == 0)
+                _armyWithdrawals.Remove(army.Id);
 
             if (army.Pursuing >= 0 && army.IsAlive && army.State != ArmyState.InBattle)
             {
@@ -2168,6 +2178,7 @@ public sealed partial class CampaignWorld : SimWorld
     /// <summary>The army's men go into the region's recruits and the army is struck off.</summary>
     private void Disband(Army army)
     {
+        _armyWithdrawals.Remove(army.Id);
         Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         int region = RegionOf(army);
@@ -2669,6 +2680,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     private void Destroy(Army army)
     {
+        _armyWithdrawals.Remove(army.Id);
         Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         army.State = ArmyState.Destroyed;
@@ -2899,6 +2911,7 @@ public sealed partial class CampaignWorld : SimWorld
         source.Path.Clear();
         source.Pursuing = -1;
         source.Raiding = false;
+        _armyWithdrawals.Remove(source.Id);
         source.State = ArmyState.Destroyed;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyMerged, region, source.Id, into.Id, into.Faction));
     }
