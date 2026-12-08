@@ -156,6 +156,9 @@ public partial class PeoplePanel
         }
 
         CampaignWorld world = run.World;
+        if (_mapRoadDestination < 0 && _mapRoadVisitPerson < 0 && _comparingPinnedStops is null)
+            AddBanditHunts(run, hero);
+
         _builtPinnedFamilyVisit = PinnedFamilyVisit(run, hero, here);
         if (!_changingFamilyRoute)
         {

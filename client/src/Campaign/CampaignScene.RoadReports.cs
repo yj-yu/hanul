@@ -52,9 +52,9 @@ public partial class CampaignScene
             return;
         }
 
-        Color amber = new(UiPalette.GoldHi, 0.9f * (1f - age));
-        DrawMapRouteLeg(canvas, way.A, way.B, amber, 2.5f, 0f, preview: true);
+        Color color = new(report.Entry.IsBanditClearance ? UiPalette.Jade : UiPalette.GoldHi, 0.9f * (1f - age));
+        DrawMapRouteLeg(canvas, way.A, way.B, color, 2.5f, 0f, preview: true);
         Vector2 centre = Screen(MapTravelPoint(way.A, way.B, 0.5f));
-        canvas.DrawArc(centre, 6f + (12f * age), 0f, Mathf.Tau, 24, amber, 1.4f, antialiased: true);
+        canvas.DrawArc(centre, 6f + (12f * age), 0f, Mathf.Tau, 24, color, 1.4f, antialiased: true);
     }
 }

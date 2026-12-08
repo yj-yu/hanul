@@ -907,6 +907,118 @@ public sealed class CampaignRoadsTests
         Assert.Equal(-1, way.TollBy);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APostedHuntQuotesTheDirectRoadAndRejectsAChangedReward(bool fromFarEnd)
+    {
+        var (simulation, hero, sequence) = Hero(17);
+        CampaignWorld world = simulation.World;
+        int first = hero.Region;
+        int second = world.LinksOf(first).First(next => world.WayBetween(first, next) >= 0 && world.CityAt(next) is not null);
+        int index = world.WayBetween(first, second);
+        Way way = world.Ways[index];
+        way.Camp = 3;
+        Assert.Empty(world.BanditHuntOffers(hero));
+        int publisher = world.Regions[first].Owner;
+        int start = fromFarEnd ? second : first;
+        int target = fromFarEnd ? first : second;
+        hero.Region = start;
+        world.Factions[publisher].Silver = 100;
+        Submit(simulation, new PostRewardCommand
+        {
+            Tick = world.Tick, PlayerId = publisher, Sequence = 0, Way = index, Silver = 12,
+        });
+
+        ulong before = Hash(world);
+        BanditHuntOffer hunt = Assert.Single(world.BanditHuntOffers(hero));
+        Assert.Equal(before, Hash(world));
+        Assert.Equal((index, start, target, publisher, 12), (hunt.Way, hunt.Town, hunt.Destination, hunt.Court, hunt.Silver));
+        Assert.Equal(world.BanditOdds(hero, index), hunt.FightChance);
+        Assert.Equal(world.QuoteRoadDeparture(hero, target), hunt.Road);
+
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        var travel = new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = target, BanditHunt = hunt };
+        way.Reward = 0;
+        Submit(simulation, travel);
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Empty(world.BanditHuntOffers(hero));
+        way.Reward = 15;
+        Submit(simulation, travel with { Tick = world.Tick, Sequence = sequence++ });
+        Assert.Equal(-1, hero.TravelTo);
+
+        var updated = Assert.IsType<BanditHuntOffer>(world.QuoteBanditHunt(hero, index));
+        int departure = world.Tick, purse = hero.Silver;
+        Submit(simulation, travel with { Tick = departure, Sequence = sequence, BanditHunt = updated });
+        Assert.Equal(target, hero.TravelTo);
+        Assert.Equal(departure + updated.Road.TravelTicks, hero.ArriveTick);
+        Assert.Equal(purse - updated.Road.GateSilver - updated.Road.RationSilver, hero.Silver);
+        Assert.NotNull(world.WayfarerOf(hero.Id));
+        Assert.True(world.WayfarerOf(hero.Id)!.CampAt > world.Tick);
+        Assert.Empty(world.BanditHuntOffers(hero));
+        Assert.Equal(15, way.Reward);
+    }
+
+    [Fact]
+    public void AClosedBountyUpdatesKnownRoadsOnlyAfterHearingTheNewsInTown()
+    {
+        const ulong seed = 7;
+        var (simulation, hero, sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int town = hero.Region;
+        int destination = world.LinksOf(town).First(region => world.WayBetween(town, region) >= 0);
+        int wayIndex = world.WayBetween(town, destination);
+        Way way = world.Ways[wayIndex];
+        way.Camp = 3;
+        int court = world.Regions[town].Owner;
+        world.Factions[court].Silver = 100;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.Regions[destination] = RegionKnowledge.Known;
+        var retreat = new JournalEntry(world.Day, JournalKind.BanditRetreat, town, world.Tick, wayIndex);
+        explorer.AppendJournal(retreat);
+        var offer = Assert.IsType<BanditComplaint>(world.QuoteBanditComplaint(hero, wayIndex));
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(simulation, new SubmitBanditComplaintCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence, Complaint = offer,
+        });
+        Assert.Equal(offer.Silver, way.Reward);
+        Assert.Equal(retreat, world.RecentBanditRetreat(hero));
+
+        int distant = Enumerable.Range(0, world.RegionCount).First(region => region != town && region != destination
+            && world.CityAt(region) is not null);
+        hero.Region = distant;
+        way.Camp = 0;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, CampaignWorld.TicksPerDay - 1);
+        simulation.Step();
+        Assert.Equal(0, way.Reward);
+        Assert.DoesNotContain(explorer.Journal, entry => entry.Kind == JournalKind.BanditClearanceHeard);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(copy));
+        var restored = copy.CharacterById(hero.Id)!;
+        restored.TravelTo = town;
+        restored.ArriveTick = copy.Tick;
+        copy.Advance([]);
+
+        var journal = copy.ExplorerOf(restored.Id)!.Journal;
+        var news = Assert.Single(journal, entry => entry.Kind == JournalKind.BanditClearanceHeard);
+        Assert.Equal((town, -1, wayIndex), (news.Region, news.Site, news.Value));
+        Assert.Null(copy.RecentBanditRetreat(restored));
+        var routes = copy.RoadItineraries(restored, destination);
+        Assert.NotEmpty(routes);
+        Assert.All(routes, route => Assert.Equal(0, route.ReportedLegs));
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(copy, copy.Tick + CampaignWorld.TicksPerHour - 2);
+        copy.Advance([]);
+        Assert.Single(journal, entry => entry.Kind == JournalKind.BanditClearanceHeard);
+        journal.Add(new JournalEntry(copy.Day, JournalKind.BanditReport, town, -1, wayIndex));
+        Assert.Equal(1, copy.RoadItineraries(restored, destination)[0].ReportedLegs);
+    }
+
     [Fact]
     public void ABoldDrifterAtTheWaysEndTakesUpTheRewardAndBreaksTheCamp()
     {
@@ -944,6 +1056,17 @@ public sealed class CampaignRoadsTests
                 Assert.True(e.Amount >= 30 + 20);
                 Assert.Equal(0, way.Reward);
                 Assert.Equal(0, way.Camp);
+                Explorer explorer = world.ExplorerOf(hero.Id)!;
+                explorer.AppendJournal(new JournalEntry(e.Tick / CampaignWorld.TicksPerDay,
+                    JournalKind.BanditReport, way.A, -1, w));
+                hero.Region = world.CityAt(way.A) is not null ? way.A : way.B;
+                hero.TravelTo = -1;
+                int windowEnd = world.Tick + CampaignWorld.TicksPerHour;
+                while (world.Tick < windowEnd)
+                    simulation.Step();
+                var notice = Assert.Single(explorer.Journal, entry => entry.Kind == JournalKind.BanditClearanceHeard
+                    && entry.Value == w);
+                Assert.Equal(e.CharacterA, notice.Site);
             }
         }
 

@@ -171,7 +171,7 @@ public sealed partial class CampaignRun
 
     /// <summary>Requests a player-directed departure, with the view's follow-up deferred until departure is accepted.</summary>
     internal void RequestTravel(int region, bool cliffPath = false, Action? afterSubmit = null,
-        ReliefEscortDeparture? reliefEscort = null)
+        ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null)
     {
         if (Hero is not { } hero || !CanDepart())
             return;
@@ -188,7 +188,8 @@ public sealed partial class CampaignRun
         bool CanDepart() => AwaitingBattle is null && AutoResolvingBattle is null
             && World.TravelObstacle(hero, region) is null
             && (!cliffPath || World.QuoteRoadDeparture(hero, region, cliffPath: true) is not null)
-            && (reliefEscort is not { } escort || World.QuoteReliefEscortDeparture(hero, escort.Wagon) == escort);
+            && (reliefEscort is not { } escort || World.QuoteReliefEscortDeparture(hero, escort.Wagon) == escort)
+            && (banditHunt is not { } hunt || World.QuoteBanditHunt(hero, hunt.Way) == hunt);
 
         bool SubmitDeparture()
         {
@@ -198,7 +199,7 @@ public sealed partial class CampaignRun
                 return false;
             }
 
-            Travel(region, cliffPath, abandonTraining: course is not null, reliefEscort: reliefEscort);
+            Travel(region, cliffPath, abandonTraining: course is not null, reliefEscort: reliefEscort, banditHunt: banditHunt);
             return true;
         }
     }

@@ -417,7 +417,7 @@ public sealed partial class CampaignWorld
                 continue;
 
             if (RecentRoadLegs(hero.Id).Any(leg => leg.Departure > entry.Site)
-                || explorer.Journal.Skip(i + 1).Any(newer => newer.Kind == JournalKind.BanditCampCleared && newer.Value == entry.Value))
+                || explorer.Journal.Skip(i + 1).Any(newer => newer.IsBanditClearance && newer.Value == entry.Value))
                 return null;
 
             Way way = _ways[entry.Value];
@@ -504,7 +504,7 @@ public sealed partial class CampaignWorld
         for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
             JournalEntry entry = explorer.Journal[i];
-            if ((entry.IsBanditReport || entry.Kind == JournalKind.BanditCampCleared)
+            if ((entry.IsBanditReport || entry.IsBanditClearance)
                 && entry.Day >= 0 && Day - entry.Day is >= 0 and <= RoadReportRecentDays
                 && (uint)entry.Value < (uint)_ways.Count
                 && (!latest.TryGetValue(entry.Value, out JournalEntry newer) || entry.Day > newer.Day))

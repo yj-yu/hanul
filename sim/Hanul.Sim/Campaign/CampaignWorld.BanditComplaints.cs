@@ -46,6 +46,7 @@ public sealed partial class CampaignWorld
             {
                 case JournalKind.BanditComplaint:
                 case JournalKind.BanditCampCleared:
+                case JournalKind.BanditClearanceHeard:
                     return oldRetreat is { } retreat
                         ? new BanditComplaint(wayIndex, town, court, retreat.Day, silver) : null;
                 case JournalKind.BanditEncountered:

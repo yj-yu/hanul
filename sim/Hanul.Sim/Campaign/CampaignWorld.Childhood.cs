@@ -9,14 +9,17 @@ namespace Hanul.Sim.Campaign;
 public enum ChildhoodExample : byte { Relief, Smithing, WaterJourney, HouseholdLedger }
 public enum ChildhoodResponse : byte { Unresolved, HearThem, GiveResponsibility }
 
-public readonly record struct ChildhoodEpisode(int Child, int Parent, int Region, int Day, int Stage,
+public readonly record struct ChildhoodEpisode(int Child, int Witness, int Region, int Day, int Stage,
     ChildhoodExample Example, ChildhoodResponse Response = ChildhoodResponse.Unresolved, int Teacher = -1);
+
+public readonly record struct SiblingChildhoodLesson(int Teacher, int SourceStage, ChildhoodResponse Response);
 
 public sealed record ChildhoodLessonCommand : SimCommand
 {
     public required int Child { get; init; }
     public required int Stage { get; init; }
     public required ChildhoodResponse Response { get; init; }
+    public SiblingChildhoodLesson? SiblingLesson { get; init; }
 }
 
 public sealed partial class CampaignWorld
@@ -24,7 +27,9 @@ public sealed partial class CampaignWorld
     public const int FirstChildhoodAge = 8;
     public const int SecondChildhoodAge = 12;
     private const int HouseholdLessonInterval = 7;
+    private const int SiblingCareDelay = 2 * HouseholdLessonInterval;
     private const int HouseholdLessonAgeOffset = 2;
+    private const int SiblingLedgerAgeOffset = HouseholdLessonAgeOffset + 1;
     public const int HearChildHours = 3;
     public const int ResponsibilityHours = 2;
     public const int ResponsibilitySilver = 6;
@@ -103,6 +108,7 @@ public sealed partial class CampaignWorld
             return;
 
         var recorded = _childhood.Select(episode => (episode.Child, episode.Stage)).ToHashSet();
+        ILookup<int, ChildhoodEpisode>? taughtLessons = null;
         foreach (Character child in _people)
         {
             if (!child.IsAlive || child.Post != CharacterPost.Child || child.HeldBy >= 0 || IsJailed(child))
@@ -114,8 +120,23 @@ public sealed partial class CampaignWorld
                 continue;
 
             int region = ChildhoodPlace(child);
-            if (region >= 0 && HasTown(region) && HouseholdTeacher(child, region) is { } parent)
+            if (region < 0 || !HasTown(region))
+                continue;
+            if (HouseholdTeacher(child, region) is { } parent)
+            {
                 RecordChildhood(parent, child, region, stage, ChildhoodExample.HouseholdLedger);
+                continue;
+            }
+
+            // A local parent may simply be busy. Give the family another year before a sibling starts the ledger.
+            if (child.AgeAt(Day, DaysPerYear) < startAge + SiblingLedgerAgeOffset
+                || PlayerFamily(child) || ParentLivesHere(child.Father, region) || ParentLivesHere(child.Mother, region)
+                || FindSibling(child, ChildhoodExample.HouseholdLedger, minimumRegard: 1) is not { } lesson)
+                continue;
+
+            int index = _childhood.Count;
+            _childhood.Add(new ChildhoodEpisode(child.Id, lesson.Teacher, region, Day, stage, ChildhoodExample.HouseholdLedger));
+            ResolveChildhoodLesson(index, _people[lesson.Teacher], child, lesson.Response);
         }
 
         for (int index = 0; index < _childhood.Count; index++)
@@ -123,12 +144,22 @@ public sealed partial class CampaignWorld
             ChildhoodEpisode episode = _childhood[index];
             if (episode.Response != ChildhoodResponse.Unresolved || Day - episode.Day < HouseholdLessonInterval
                 || CharacterById(episode.Child) is not { IsAlive: true } child || ChildhoodStageOf(child) != episode.Stage
-                || IsPlayerParent(child.Father) || IsPlayerParent(child.Mother))
+                || PlayerFamily(child))
                 continue;
 
             int region = ChildhoodPlace(child);
-            if (region < 0 || HouseholdTeacher(child, region) is not { } parent)
+            if (region < 0)
                 continue;
+
+            if (HouseholdTeacher(child, region) is not { } parent)
+            {
+                if (Day - episode.Day < SiblingCareDelay || !HasTown(region))
+                    continue;
+
+                if (FindSibling(child, episode.Example, minimumRegard: 0) is { } sibling)
+                    ResolveChildhoodLesson(index, _people[sibling.Teacher], child, sibling.Response);
+                continue;
+            }
 
             Soul? soul = SoulOf(parent.Id);
             int practical = parent.Governance / 4 + (soul?.FacetOf(Facet.Honor) ?? 0);
@@ -138,7 +169,26 @@ public sealed partial class CampaignWorld
             if (PresentChildhoodLessonObstacle(parent, child, response) is null)
                 ResolveChildhoodLesson(index, parent, child, response);
         }
+
+        SiblingChildhoodLesson? FindSibling(Character child, ChildhoodExample example, int minimumRegard)
+        {
+            // Newly completed lessons today belong to children and cannot produce an adult teacher on this pass.
+            taughtLessons ??= _childhood.Where(source => source.Teacher >= 0
+                && source.Response != ChildhoodResponse.Unresolved).ToLookup(source => source.Teacher);
+            var householdLessons = taughtLessons[child.Father].Concat(taughtLessons[child.Mother]);
+            return SiblingLessons(child, example, householdLessons)
+                .Where(offer => !IsPlayerParent(offer.Teacher) && child.RelationWith(offer.Teacher) >= minimumRegard)
+                .OrderByDescending(offer => child.RelationWith(offer.Teacher) + _people[offer.Teacher].RelationWith(child.Id))
+                .ThenBy(offer => offer.Teacher)
+                .Select(offer => (SiblingChildhoodLesson?)offer)
+                .FirstOrDefault();
+        }
     }
+
+    private bool ParentLivesHere(int id, int region) =>
+        CharacterById(id) is { IsAlive: true } parent && LocationOf(parent) == region;
+
+    private bool PlayerFamily(Character child) => IsPlayerParent(child.Father) || IsPlayerParent(child.Mother);
 
     private bool IsPlayerParent(int id) =>
         CharacterById(id) is { IsAlive: true } parent && (IsHero(id) || parent.Post == CharacterPost.Ruler);
@@ -170,6 +220,37 @@ public sealed partial class CampaignWorld
         return PresentChildhoodLessonObstacle(parent, child, response);
     }
 
+    /// <summary>Adult siblings who can pass on a lesson they received from this parent.</summary>
+    public IEnumerable<SiblingChildhoodLesson> SiblingChildhoodLessons(Character parent, ChildhoodEpisode episode) =>
+        ChildhoodLessonObstacle(parent, episode, ChildhoodResponse.HearThem) is null
+            && CharacterById(episode.Child) is { } child
+            ? SiblingLessons(child, episode.Example, _childhood.Where(source => source.Teacher == parent.Id))
+            : Array.Empty<SiblingChildhoodLesson>();
+
+    private IEnumerable<SiblingChildhoodLesson> SiblingLessons(Character child, ChildhoodExample example,
+        IEnumerable<ChildhoodEpisode> householdLessons)
+    {
+        var lessons = householdLessons
+            .Where(source => source.Example == example && source.Response != ChildhoodResponse.Unresolved
+                && source.Child != child.Id)
+            .GroupBy(source => source.Child)
+            .Select(group => group.OrderByDescending(source => source.Stage).First())
+            .OrderBy(source => source.Child);
+        foreach (ChildhoodEpisode source in lessons)
+        {
+            if (CharacterById(source.Child) is { IsAlive: true } sibling
+                && (sibling.Father == source.Teacher || sibling.Mother == source.Teacher)
+                && sibling.Post != CharacterPost.Child && sibling.IsAdultAt(Day, DaysPerYear) && !IsHero(sibling.Id)
+                && ArmyById(sibling.Army) is not { IsAlive: true, State: not ArmyState.Idle }
+                && sibling.RelationWith(child.Id) >= 0 && sibling.RelationWith(source.Teacher) >= 0
+                && PresentChildhoodLessonObstacle(sibling, child, source.Response) is null)
+                yield return new SiblingChildhoodLesson(sibling.Id, source.Stage, source.Response);
+        }
+    }
+
+    private static bool SharesParent(Character sibling, Character child) => sibling.Id != child.Id
+        && ((sibling.Father >= 0 && sibling.Father == child.Father) || (sibling.Mother >= 0 && sibling.Mother == child.Mother));
+
     private string? PresentChildhoodLessonObstacle(Character parent, Character child, ChildhoodResponse response)
     {
         if (LifeStateObstacle(parent) is { } obstacle)
@@ -191,30 +272,40 @@ public sealed partial class CampaignWorld
         Character? parent = CharacterById(HeroOf(command.PlayerId))
             ?? (ValidFaction(command.PlayerId) ? RulerOf(command.PlayerId) : null);
         int index = _childhood.FindIndex(e => e.Child == command.Child && e.Stage == command.Stage);
-        if (parent is null || index < 0 || ChildhoodLessonObstacle(parent, _childhood[index], command.Response) is not null)
-        {
+        if (parent is null || index < 0)
             return;
-        }
 
-        ResolveChildhoodLesson(index, parent, _people[_childhood[index].Child], command.Response);
+        ChildhoodEpisode episode = _childhood[index];
+        Character teacher = parent;
+        if (command.SiblingLesson is { } sibling)
+        {
+            if (command.Response != sibling.Response || !SiblingChildhoodLessons(parent, episode).Contains(sibling))
+                return;
+
+            teacher = _people[sibling.Teacher];
+        }
+        else if (ChildhoodLessonObstacle(parent, episode, command.Response) is not null)
+            return;
+
+        ResolveChildhoodLesson(index, teacher, _people[episode.Child], command.Response);
     }
 
-    private void ResolveChildhoodLesson(int index, Character parent, Character child, ChildhoodResponse response)
+    private void ResolveChildhoodLesson(int index, Character teacher, Character child, ChildhoodResponse response)
     {
         ChildhoodEpisode episode = _childhood[index];
-        _childhood[index] = episode with { Response = response, Teacher = parent.Id };
+        _childhood[index] = episode with { Response = response, Teacher = teacher.Id };
         bool hearing = response == ChildhoodResponse.HearThem;
         if (!hearing)
         {
-            parent.Silver -= ResponsibilitySilver;
+            teacher.Silver -= ResponsibilitySilver;
         }
 
         int hours = hearing ? HearChildHours : ResponsibilityHours;
-        Life(parent).BusyUntil = Tick + hours * TicksPerHour;
-        child.ChangeRelation(parent.Id, hearing ? 8 : 3);
-        parent.ChangeRelation(child.Id, hearing ? 5 : 2);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ChildhoodDiscussed, LocationOf(parent), -1, -1,
-            parent.Faction, parent.Id, child.Id, Value: (int)episode.Example, Amount: (int)response));
+        Life(teacher).BusyUntil = Tick + hours * TicksPerHour;
+        child.ChangeRelation(teacher.Id, hearing ? 8 : 3);
+        teacher.ChangeRelation(child.Id, hearing ? 5 : 2);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ChildhoodDiscussed, LocationOf(teacher), -1, -1,
+            teacher.Faction, teacher.Id, child.Id, Value: (int)episode.Example, Amount: (int)response));
     }
 
     private void ApplyChildhood(Character child)
@@ -303,7 +394,7 @@ public sealed partial class CampaignWorld
         foreach (ChildhoodEpisode entry in _childhood)
         {
             hasher.Add(entry.Child);
-            hasher.Add(entry.Parent);
+            hasher.Add(entry.Witness);
             hasher.Add(entry.Region);
             hasher.Add(entry.Day);
             hasher.Add(entry.Stage);
@@ -326,7 +417,7 @@ public sealed partial class CampaignWorld
         foreach (ChildhoodEpisode entry in _childhood)
         {
             block.WriteInt32(entry.Child);
-            block.WriteInt32(entry.Parent);
+            block.WriteInt32(entry.Witness);
             block.WriteInt32(entry.Region);
             block.WriteInt32(entry.Day);
             block.WriteByte((byte)entry.Stage);
@@ -360,11 +451,13 @@ public sealed partial class CampaignWorld
         {
             var entry = new ChildhoodEpisode(block.ReadInt32(), block.ReadInt32(), block.ReadInt32(), block.ReadInt32(),
                 block.ReadByte(), (ChildhoodExample)block.ReadByte(), (ChildhoodResponse)block.ReadByte(), block.ReadInt32());
-            if (CharacterById(entry.Child) is not { } child || CharacterById(entry.Parent) is not { } parent
-                || !IsParent(parent, child) || (uint)entry.Region >= (uint)_regions.Length || entry.Stage > 1
+            if (CharacterById(entry.Child) is not { } child || CharacterById(entry.Witness) is not { } witness
+                || (!IsParent(witness, child) && !(entry.Example == ChildhoodExample.HouseholdLedger
+                    && entry.Response != ChildhoodResponse.Unresolved && entry.Teacher == witness.Id && SharesParent(witness, child)))
+                || (uint)entry.Region >= (uint)_regions.Length || entry.Stage > 1
                 || !Enum.IsDefined(entry.Example) || !Enum.IsDefined(entry.Response) || !stages.Add((entry.Child, entry.Stage))
                 || (entry.Response == ChildhoodResponse.Unresolved ? entry.Teacher != -1
-                    : CharacterById(entry.Teacher) is not { } teacher || !IsParent(teacher, child)))
+                    : CharacterById(entry.Teacher) is not { } teacher || (!IsParent(teacher, child) && !SharesParent(teacher, child))))
             {
                 throw new InvalidDataException("Invalid childhood episode.");
             }

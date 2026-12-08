@@ -294,6 +294,10 @@ public sealed partial class CampaignWorld
             || QuoteReliefEscortDeparture(hero, escort.Wagon) != escort))
             return;
 
+        if (command.BanditHunt is { } hunt && (command.CliffPath || command.ReliefEscort.HasValue
+            || hunt.Destination != command.Region || QuoteBanditHunt(hero, hunt.Way) != hunt))
+            return;
+
         if (hero.TravelTo >= 0)
             ReleaseReliefEscort(hero);
 
@@ -443,6 +447,8 @@ public sealed partial class CampaignWorld
             person.Region = to;
             person.TravelTo = -1;
             person.ArriveTick = -1;
+            if (_banditClearances.Count > 0 && ExplorerOf(person.Id) is { } explorer)
+                HearBanditClearances(person, explorer, to);
             // Arrival listeners can present the town approach that the person actually used.
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.Arrived, to, -1, -1, -1, person.Id, Value: from));
             if (retreat)
