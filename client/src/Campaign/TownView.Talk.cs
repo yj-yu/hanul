@@ -110,7 +110,8 @@ public sealed partial class TownView
         }
         else
         {
-            if (npc.Talked == 1)
+            bool siblingGreeting = npc.Talked == 1 && AddSiblingLessonGreeting(npc, hero);
+            if (npc.Talked == 1 && !siblingGreeting)
             {
                 if (!AddLines(famous && _rng.Next(3) > 0 ? "famous" : hero is { Fame: < 5 } && _rng.Next(3) == 0 ? "stranger" : "greeting", trade, npc))
                 {
@@ -118,9 +119,9 @@ public sealed partial class TownView
                 }
             }
 
-            if (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
+            if (!siblingGreeting && (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
                 (!AddMarketReliefWitness(npc) && !AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
-                    && !AddMarketMovementWitness(npc) && !AddWaitingRefugeeWitness(npc) && !AddMarketWorkWitness(npc)))
+                    && !AddMarketMovementWitness(npc) && !AddWaitingRefugeeWitness(npc) && !AddMarketWorkWitness(npc))))
             {
                 string topic = PickTopic(npc, trade);
                 if (!AddLines(topic, trade, npc))
@@ -144,6 +145,20 @@ public sealed partial class TownView
         FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
+    }
+
+    private bool AddSiblingLessonGreeting(Npc npc, Character? hero)
+    {
+        CampaignWorld world = _run!.World;
+        if (hero is null || world.CharacterById(npc.Id) is not { } relative
+            || world.SharedSiblingLesson(relative, hero) is not { } lesson
+            || !hero.IsAdultAt(world.Day, world.DaysPerYear) || !relative.IsAdultAt(world.Day, world.DaysPerYear))
+            return false;
+
+        _chatLines.Add(SoulText.SiblingLessonGreeting(world, relative, hero, lesson));
+        if (lesson.Reunion != SiblingReunionChoice.None)
+            _chatLines.Add(SoulText.SiblingReunionResult(lesson.Reunion));
+        return true;
     }
 
     private Memory? RecentMarketAidWitness(int person)

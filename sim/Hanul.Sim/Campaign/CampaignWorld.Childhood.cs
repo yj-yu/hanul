@@ -8,9 +8,11 @@ namespace Hanul.Sim.Campaign;
 
 public enum ChildhoodExample : byte { Relief, Smithing, WaterJourney, HouseholdLedger }
 public enum ChildhoodResponse : byte { Unresolved, HearThem, GiveResponsibility }
+public enum SiblingReunionChoice : byte { None, Remember, WorkTogether }
 
 public readonly record struct ChildhoodEpisode(int Child, int Witness, int Region, int Day, int Stage,
-    ChildhoodExample Example, ChildhoodResponse Response = ChildhoodResponse.Unresolved, int Teacher = -1);
+    ChildhoodExample Example, ChildhoodResponse Response = ChildhoodResponse.Unresolved, int Teacher = -1,
+    SiblingReunionChoice Reunion = SiblingReunionChoice.None);
 
 public readonly record struct SiblingChildhoodLesson(int Teacher, int SourceStage, ChildhoodResponse Response);
 
@@ -35,7 +37,7 @@ public sealed partial class CampaignWorld
     public const int ResponsibilitySilver = 6;
 
     private const uint ChildhoodSaveTag = 0x444C4843; // CHLD
-    private const int ChildhoodSaveVersion = 1;
+    private const int ChildhoodSaveVersion = 2;
     private static readonly ContentId SmithingSkill = ContentId.Parse("core:skill/smithing");
     private static readonly ContentId LettersSkill = ContentId.Parse("core:skill/letters");
     private readonly List<ChildhoodEpisode> _childhood = new();
@@ -402,6 +404,16 @@ public sealed partial class CampaignWorld
             hasher.Add((int)entry.Response);
             hasher.Add(entry.Teacher);
         }
+
+        for (int i = 0; i < _childhood.Count; i++)
+        {
+            if (_childhood[i].Reunion == SiblingReunionChoice.None)
+                continue;
+
+            hasher.Add(ChildhoodSaveVersion);
+            hasher.Add(i);
+            hasher.Add((int)_childhood[i].Reunion);
+        }
     }
 
     private void SaveChildhood(SimWriter writer)
@@ -412,7 +424,8 @@ public sealed partial class CampaignWorld
         }
 
         var block = new SimWriter();
-        block.WriteInt32(ChildhoodSaveVersion);
+        int version = _childhood.Any(entry => entry.Reunion != SiblingReunionChoice.None) ? ChildhoodSaveVersion : 1;
+        block.WriteInt32(version);
         block.WriteInt32(_childhood.Count);
         foreach (ChildhoodEpisode entry in _childhood)
         {
@@ -424,6 +437,8 @@ public sealed partial class CampaignWorld
             block.WriteByte((byte)entry.Example);
             block.WriteByte((byte)entry.Response);
             block.WriteInt32(entry.Teacher);
+            if (version >= 2)
+                block.WriteByte((byte)entry.Reunion);
         }
 
         writer.WriteUInt32(ChildhoodSaveTag);
@@ -441,7 +456,7 @@ public sealed partial class CampaignWorld
         var block = new SimReader(reader.ReadBytes());
         int version = block.ReadInt32();
         int count = block.ReadInt32();
-        if (version != ChildhoodSaveVersion || count < 0 || count > _people.Count * 2)
+        if (version is < 1 or > ChildhoodSaveVersion || count < 0 || count > _people.Count * 2)
         {
             throw new InvalidDataException("Invalid childhood snapshot section.");
         }
@@ -450,12 +465,17 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < count; i++)
         {
             var entry = new ChildhoodEpisode(block.ReadInt32(), block.ReadInt32(), block.ReadInt32(), block.ReadInt32(),
-                block.ReadByte(), (ChildhoodExample)block.ReadByte(), (ChildhoodResponse)block.ReadByte(), block.ReadInt32());
+                block.ReadByte(), (ChildhoodExample)block.ReadByte(), (ChildhoodResponse)block.ReadByte(), block.ReadInt32(),
+                version >= 2 ? (SiblingReunionChoice)block.ReadByte() : SiblingReunionChoice.None);
             if (CharacterById(entry.Child) is not { } child || CharacterById(entry.Witness) is not { } witness
                 || (!IsParent(witness, child) && !(entry.Example == ChildhoodExample.HouseholdLedger
                     && entry.Response != ChildhoodResponse.Unresolved && entry.Teacher == witness.Id && SharesParent(witness, child)))
                 || (uint)entry.Region >= (uint)_regions.Length || entry.Stage > 1
-                || !Enum.IsDefined(entry.Example) || !Enum.IsDefined(entry.Response) || !stages.Add((entry.Child, entry.Stage))
+                || !Enum.IsDefined(entry.Example) || !Enum.IsDefined(entry.Response) || !Enum.IsDefined(entry.Reunion)
+                || (entry.Reunion != SiblingReunionChoice.None && (entry.Response == ChildhoodResponse.Unresolved
+                    || CharacterById(entry.Teacher) is not { } sibling || !SharesParent(sibling, child)
+                    || entry.Reunion == SiblingReunionChoice.WorkTogether && entry.Response != ChildhoodResponse.GiveResponsibility))
+                || !stages.Add((entry.Child, entry.Stage))
                 || (entry.Response == ChildhoodResponse.Unresolved ? entry.Teacher != -1
                     : CharacterById(entry.Teacher) is not { } teacher || (!IsParent(teacher, child) && !SharesParent(teacher, child))))
             {

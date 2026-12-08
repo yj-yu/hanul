@@ -1393,6 +1393,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA paid Amount silver from ArmyA's spoils for rations at Region.</summary>
     ArmyRationsBoughtWithSpoils,
+
+    /// <summary>Adult siblings met again. CharacterA taught CharacterB, Value is the lesson and Amount is the choice.</summary>
+    SiblingLessonReunion,
 }
 
 /// <summary>Why a band's contract ended.</summary>
