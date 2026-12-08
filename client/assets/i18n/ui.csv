@@ -6379,3 +6379,13 @@ H 도장 수련 보기,H view the training hall
 “그날은 그 한 끼로 버텼어요. 앞길 어디에 산적이 있는지 알려 드릴게요.”,“That meal got me through the day. I can tell you where the bandits are.”
 산적 소식 듣기,Hear bandit warning
 전에 끼니를 나눴던 {0}에게 산적이 있다는 말을 들었다. 수첩에 적었다. ({1}),"{0}, the traveler I shared a meal with, warned me of bandits. I noted it in my journal. ({1})"
+첫째 기술 바꾸기 ({0}),Change first skill ({0})
+둘째 기술 바꾸기 ({0}),Change second skill ({0})
+추천 편성 적용,Use recommended skills
+기본 기술로 되돌리기,Restore standard skills
+{0} 복원,Restore {0}
+이 기술 칸 비우기,Empty this skill slot
+출전 편성으로,Back to deployment
+첫째 기술 고르기,Choose first skill
+둘째 기술 고르기,Choose second skill
+장착한 기술 {0},Equipped skills {0}

@@ -29,7 +29,7 @@ public sealed record DeploymentForce(IReadOnlyList<(ContentId Unit, int Count)> 
         : 0;
 }
 
-public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, TechniqueFit CultureFit,
+public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, IReadOnlyList<TechniqueFit> CultureFits,
     IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy);
 
 public static partial class CampaignBattles
@@ -83,13 +83,12 @@ public static partial class CampaignBattles
             DeploymentForceOf(world, enemy, assault, SpiritIn(world, battle, enemy).Total));
         var culture = world.GeneralStatsFor(army, equipSignature: false).Skills;
         var standard = culture.Select(skill => AssessTechnique(skill, context)).ToArray();
-        TechniqueFit cultureFit = standard.Where(item => item.Fit is not (TechniqueFit.NoArchers or TechniqueFit.NoCavalry
-            or TechniqueFit.RestrictedCavalry or TechniqueFit.WeatherDampenedCharge or TechniqueFit.PoorVisibility or TechniqueFit.GeneralUse))
-            .OrderByDescending(item => item.Score).Select(item => item.Fit).FirstOrDefault();
+        TechniqueFit[] cultureFits = standard.Select(item => item.Fit).ToArray();
         int cultureScore = standard.Sum(item => item.Score);
         int best = cultureScore;
         BattleTechniqueChoice choice = new(army.Id, false);
         var signatures = new List<SignatureDeployment>(learned.Length);
+        var signatureScores = new List<int>(learned.Length);
         foreach (var (path, training) in learned)
         {
             var signature = AssessTechnique(training.Signature, context);
@@ -99,6 +98,7 @@ public static partial class CampaignBattles
                     placements.Add(new SignaturePlacement(slot, ReplacedFit(slot)));
 
             signatures.Add(new SignatureDeployment(path, training, signature.Fit, placements));
+            signatureScores.Add(signature.Score);
             foreach (SignaturePlacement placement in placements)
             {
                 int slot = placement.Slot;
@@ -110,7 +110,26 @@ public static partial class CampaignBattles
                 }
             }
         }
-        return new TechniqueBriefing(culture, cultureFit, signatures, context.Weather, choice, context.Enemy);
+        BattleTechniqueChoice bestSingle = choice;
+        for (int first = 0; first < signatures.Count; first++)
+        {
+            for (int second = first + 1; second < signatures.Count; second++)
+            {
+                SignatureDeployment a = signatures[first], b = signatures[second];
+                int score = signatureScores[first] + signatureScores[second];
+                if (score <= best || a.Training.Signature.Kind == b.Training.Signature.Kind)
+                    continue;
+
+                // Keep the strongest single choice in its familiar slot when adding a second signature.
+                if (bestSingle.SignaturePath == b.Path)
+                    (a, b) = (b, a);
+                int slot = bestSingle.SignaturePath == a.Path
+                    ? bestSingle.SignatureSlot ?? a.Training.Slot : a.Training.Slot;
+                best = score;
+                choice = new BattleTechniqueChoice(army.Id, true, a.Path, slot, b.Path);
+            }
+        }
+        return new TechniqueBriefing(culture, cultureFits, signatures, context.Weather, choice, context.Enemy);
 
         TechniqueFit ReplacedFit(int slot) => slot < standard.Length ? standard[slot].Fit : TechniqueFit.GeneralUse;
     }
