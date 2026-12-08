@@ -156,6 +156,19 @@ public sealed class FieldFollowerMotionTests
     }
 
     [Fact]
+    public void StationaryFastRoadDoesNotStartAStackedParty()
+    {
+        Vector2[] road = [Vector2.Zero, new(10, 0)];
+        var trail = new List<Vector2>();
+        FieldFollowerMotion.RecordRoadStep(trail, road, 0f, 0f, road[0], road[0], Vector2.Distance);
+        Assert.Empty(trail);
+        FieldFollowerMotion.RecordRoadStep(trail, road, 0f, 0.1f, road[0], new(1, 0), Vector2.Distance);
+        Assert.Single(trail);
+        Assert.Equal(Vector2.Zero, trail[0]);
+        Assert.Equal(0.5f, FieldFollowerMotion.Spacing(new Vector2(1, 0), trail, 2, 24f, Vector2.Distance));
+    }
+
+    [Fact]
     public void FastRoadStepRetainsOnlyLatestFortyPointsAndDoesNotGrowWhileStopped()
     {
         Vector2[] road = Enumerable.Range(0, 121).Select(i => new Vector2(i * 12, 0)).ToArray();
