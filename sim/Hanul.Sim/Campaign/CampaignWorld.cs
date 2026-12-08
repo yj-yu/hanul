@@ -752,7 +752,7 @@ public sealed partial class CampaignWorld : SimWorld
         ApplyBattleWoundBurden(b, generalB, battle.Region, woundsB);
         BattleOnWays(battle.Region);
         SpendAmbushes(battle.Region, a, b, generalA, generalB);
-        ApplyBattleTechniquePractice(battle.Region, generalA, generalB, outcome.TechniquePractice);
+        ApplyBattleTechniquePractice(battle.Region, generalA, generalB, a.Culture, b.Culture, outcome.TechniquePractice);
         AfterBattle(a, b, generalA, generalB, winner, loser, battle.Region);
         if (winner is not null && loser is not null)
         {

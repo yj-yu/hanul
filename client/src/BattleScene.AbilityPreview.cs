@@ -389,7 +389,7 @@ public partial class BattleScene
             return cached.Quote;
 
         var quote = CampaignHandoff.ArmyOnSide(caster.Side) is { } army
-            ? campaign.World.BattleTechniqueGain(army.General,
+            ? campaign.World.BattleTechniqueGain(army.General, army.Culture,
                 new BattleTechniquePractice(caster.Side, caster.Stats.Skills[slot].Id, BattleTechniquePractice.MaxPoints))
             : null;
         _abilityPracticeQuote = (World, caster.Id, slot, quote);

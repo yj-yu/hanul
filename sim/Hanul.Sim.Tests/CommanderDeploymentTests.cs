@@ -113,6 +113,80 @@ public sealed class CommanderDeploymentTests
     }
 
     [Theory]
+    [InlineData(19, Facet.Compassion, GeneralSkillKind.Fervour)]
+    [InlineData(31, Facet.Ambition, GeneralSkillKind.Fervour)]
+    [InlineData(73, Facet.Piety, GeneralSkillKind.Fog)]
+    public void FamiliarBattleTechniquesAdvanceARelatedStudyThatHasAlreadyBegun(
+        int seed, Facet aptitude, GeneralSkillKind kind)
+    {
+        var (world, mine, enemy, commander) = Fixture(seed);
+        int player = CampaignWorld.HeroPlayerId(commander.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = commander.Id }]);
+        Soul soul = world.SoulOf(commander.Id)!;
+        Array.Fill(soul.Facets, (sbyte)0);
+        soul.Facets[(int)aptitude] = 95;
+        GeneralTraining student = world.GeneralTrainingOf(commander)!;
+        Assert.False(student.Learned);
+        Assert.Equal(kind, student.Signature.Kind);
+        GeneralStats standards = BattleSetup.GeneralStatsOf(Content.Value, mine.Culture);
+        GeneralSkill skill = Assert.Single(standards.Skills, standard => standard.Kind == kind);
+
+        var battlefield = new Simulation<BattleWorld>(BattleWorld.Create(new BattleSetup(Content.Value, (ulong)seed,
+            new ArmySetup(0, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 12,
+                FixVec2.FromInts(100, 101), Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_archer"), 12,
+                FixVec2.FromInts(104, 101), Fix64.Pi)]),
+            [new GeneralSetup(0, 0, FixVec2.FromInts(100, 100), Fix64.Zero, standards with { Skills = [skill] })],
+            weather: BattleWeather.Clear)));
+        Squad ally = battlefield.World.Squads[0];
+        ally.Morale = Fix64.FromInt(39);
+        ally.State = SquadState.Wavering;
+        Assert.Empty(CampaignBattles.TechniquePracticeOf(battlefield.World, false));
+        battlefield.Submit(new GeneralInputCommand
+        {
+            Tick = battlefield.World.Tick, GeneralId = 0, PlayerId = 0, Sequence = 0, Buttons = GeneralButtons.Skill1,
+        });
+        battlefield.Step();
+        BattleTechniquePractice effort = Assert.Single(CampaignBattles.TechniquePracticeOf(battlefield.World, false));
+        Assert.Equal(skill.Id, effort.Skill);
+        Assert.Null(world.BattleTechniqueGain(commander.Id, mine.Culture, effort));
+
+        int discipline = world.SkillIndex(student.PracticeSkill.Id);
+        world.LifeOrNew(commander).Practice[discipline] = student.RequiredPractice - 1;
+        var quote = world.BattleTechniqueGain(commander.Id, mine.Culture, effort);
+        Assert.Equal(1, quote?.Points);
+        Assert.Equal(student.Technique, quote?.Training.Technique);
+        Assert.Null(world.BattleTechniqueGain(commander.Id, mine.Culture, effort with { Skill = "unknown" }));
+        Assert.Null(world.BattleTechniqueGain(commander.Id, mine.Culture, effort with { Points = 0 }));
+        GeneralSkill otherSkill = Assert.Single(standards.Skills, standard => standard.Kind != kind);
+        Assert.Null(world.BattleTechniqueGain(commander.Id, mine.Culture, effort with { Skill = otherSkill.Id }));
+
+        var battle = new PendingBattle(90, mine.Id, enemy.Id, world.LocationOf(commander), world.Tick);
+        ((List<PendingBattle>)world.PendingBattles).Add(battle);
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), Hanmoe.Value, Cheonwon.Value,
+            world.Seed, -1, commander.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var result = new SavedBattleResult(battle.Id, BattleOutcome.Draw, mine.Squads.Select(s => s.Count).ToArray(),
+            enemy.Squads.Select(s => s.Count).ToArray(), true)
+        {
+            TechniquePractice = world.EligibleBattleTechniquePractice(battle, [effort, effort]),
+        };
+        Assert.Equal(effort, Assert.Single(result.TechniquePractice));
+        byte[] saved = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [battle.Id], BattleResults: [result]), world);
+        var restored = CampaignSaveFile.Restore(Content.Value, saved);
+        var queued = Assert.Single(restored.Extras.BattleResults!);
+        CampaignWorld loaded = restored.World;
+        Character veteran = loaded.CharacterById(commander.Id)!;
+        loaded.Advance([queued.Command(loaded.Tick, -1, 0)]);
+        GeneralTraining learned = loaded.GeneralTrainingForPractice(veteran, student.PracticeSkill.Id)!;
+        Assert.True(learned.Learned);
+        Assert.Equal(student.RequiredPractice, learned.Practice);
+        Assert.Single(loaded.Events, e => e.Kind == CampaignEventKind.GeneralTechniquePractised && e.Amount == 1);
+        Assert.Single(loaded.Events, e => e.Kind == CampaignEventKind.GeneralTechniqueLearned);
+        loaded.Advance([queued.Command(loaded.Tick, -1, 1)]);
+        Assert.Equal(learned.Practice, loaded.GeneralTrainingForPractice(veteran, student.PracticeSkill.Id)?.Practice);
+    }
+
+    [Theory]
     [InlineData(19)]
     [InlineData(31)]
     [InlineData(73)]

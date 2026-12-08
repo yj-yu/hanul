@@ -101,7 +101,7 @@ public sealed partial class CampaignWorld
             || _additionalTechniques.TryGetValue(person.Id, out var others) && others.Contains(path))
         && FindTechniquePath(path)?.Technique is not null;
 
-    public (GeneralTraining Training, int Points)? BattleTechniqueGain(int commander, BattleTechniquePractice effort)
+    public (GeneralTraining Training, int Points)? BattleTechniqueGain(int commander, ContentId culture, BattleTechniquePractice effort)
     {
         if (effort.Points is < 1 or > BattleTechniquePractice.MaxPoints
             || CharacterById(commander) is not { IsAlive: true } person)
@@ -113,7 +113,33 @@ public sealed partial class CampaignWorld
                 continue;
             return (training, Math.Min(effort.Points, LifeRecord.LevelPractice[LifeRecord.MaxLevel] - training.Practice));
         }
+
+        foreach (GeneralSkill standard in BattleSetup.GeneralStatsOf(_content, culture).Skills)
+        {
+            if (standard.Id != effort.Skill)
+                continue;
+
+            foreach (SkillPathDef path in UnlearnedTechniquePaths(person))
+            {
+                if (path.Technique?.Skill.Kind == standard.Kind
+                    && TrainingFor(person, path, learned: false) is { Practice: > 0 } student
+                    && student.Practice < student.RequiredPractice)
+                    return (student, 1);
+            }
+        }
         return null;
+    }
+
+    public IEnumerable<(BattleTechniquePractice Effort, GeneralTraining Training, int Points)> BattleTechniqueGains(
+        int commander, ContentId culture, int side, IReadOnlyList<BattleTechniquePractice> practice)
+    {
+        var studied = new HashSet<ContentId>();
+        foreach (BattleTechniquePractice effort in practice)
+        {
+            if (effort.Army == side && BattleTechniqueGain(commander, culture, effort) is { } gain
+                && studied.Add(gain.Training.PracticeSkill.Id))
+                yield return (effort, gain.Training, gain.Points);
+        }
     }
 
     public IReadOnlyList<BattleTechniquePractice> EligibleBattleTechniquePractice(PendingBattle battle, IReadOnlyList<BattleTechniquePractice> practice)
@@ -121,29 +147,32 @@ public sealed partial class CampaignWorld
         if (practice.Count == 0)
             return practice;
 
-        int generalA = ArmyById(battle.ArmyA)?.General ?? -1;
-        int generalB = ArmyById(battle.ArmyB)?.General ?? -1;
-        return practice.Where(effort => effort.Army is 0 or 1
-            && BattleTechniqueGain(effort.Army == 0 ? generalA : generalB, effort) is not null).ToArray();
+        return Eligible(ArmyById(battle.ArmyA), 0).Concat(Eligible(ArmyById(battle.ArmyB), 1)).ToArray();
+
+        IEnumerable<BattleTechniquePractice> Eligible(Army? army, int side) => army is null ? []
+            : BattleTechniqueGains(army.General, army.Culture, side, practice).Select(gain => gain.Effort);
     }
 
-    private void ApplyBattleTechniquePractice(int region, int generalA, int generalB, IReadOnlyList<BattleTechniquePractice> practice)
+    private void ApplyBattleTechniquePractice(int region, int generalA, int generalB, ContentId cultureA, ContentId cultureB,
+        IReadOnlyList<BattleTechniquePractice> practice)
     {
         if (practice.Count == 0)
             return;
-        var seen = new HashSet<(int Commander, string Skill)>();
-        foreach (BattleTechniquePractice effort in practice)
+
+        // Use the paths available before applying any of this battle's practice.
+        var gains = BattleTechniqueGains(generalA, cultureA, 0, practice)
+            .Concat(BattleTechniqueGains(generalB, cultureB, 1, practice)).ToArray();
+        foreach (var (effort, training, points) in gains)
         {
-            int commander = effort.Army switch { 0 => generalA, 1 => generalB, _ => -1 };
-            if (commander < 0 || BattleTechniqueGain(commander, effort) is not { } gain || !seen.Add((commander, effort.Skill)))
-                continue;
+            int commander = effort.Army == 0 ? generalA : generalB;
             Character person = CharacterById(commander)!;
-            Practise(person, SkillIndex(gain.Training.PracticeSkill.Id), gain.Points);
+            Practise(person, SkillIndex(training.PracticeSkill.Id), points);
             if (IsHero(commander))
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GeneralTechniquePractised, region,
-                    -1, -1, person.Faction, commander, Amount: gain.Points, TechniqueName: gain.Training.Signature.Names));
+                    -1, -1, person.Faction, commander, Amount: points, TechniqueName: training.Signature.Names));
         }
     }
+
 
     public GeneralTraining? GeneralTrainingForPractice(Character person, ContentId practice) =>
         GeneralTrainingOptionsOf(person).FirstOrDefault(training => training.PracticeSkill.Id == practice);
