@@ -27,6 +27,7 @@ public sealed partial class CampaignWorld
     public const int FirstChildhoodAge = 8;
     public const int SecondChildhoodAge = 12;
     private const int HouseholdLessonInterval = 7;
+    private const int SiblingCareDelay = 2 * HouseholdLessonInterval;
     private const int HouseholdLessonAgeOffset = 2;
     public const int HearChildHours = 3;
     public const int ResponsibilityHours = 2;
@@ -130,8 +131,25 @@ public sealed partial class CampaignWorld
                 continue;
 
             int region = ChildhoodPlace(child);
-            if (region < 0 || HouseholdTeacher(child, region) is not { } parent)
+            if (region < 0)
                 continue;
+
+            if (HouseholdTeacher(child, region) is not { } parent)
+            {
+                if (Day - episode.Day < SiblingCareDelay || !HasTown(region))
+                    continue;
+
+                SiblingChildhoodLesson? offer = SiblingLessons(child, episode.Example)
+                    .Where(candidate => !IsPlayerParent(candidate.Teacher))
+                    .OrderByDescending(offer => child.RelationWith(offer.Teacher)
+                        + _people[offer.Teacher].RelationWith(child.Id))
+                    .ThenBy(offer => offer.Teacher)
+                    .Select(offer => (SiblingChildhoodLesson?)offer)
+                    .FirstOrDefault();
+                if (offer is { } sibling)
+                    ResolveChildhoodLesson(index, _people[sibling.Teacher], child, sibling.Response);
+                continue;
+            }
 
             Soul? soul = SoulOf(parent.Id);
             int practical = parent.Governance / 4 + (soul?.FacetOf(Facet.Honor) ?? 0);
@@ -174,24 +192,27 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Adult siblings who can pass on a lesson they received from this parent.</summary>
-    public IEnumerable<SiblingChildhoodLesson> SiblingChildhoodLessons(Character parent, ChildhoodEpisode episode)
-    {
-        if (ChildhoodLessonObstacle(parent, episode, ChildhoodResponse.HearThem) is not null
-            || CharacterById(episode.Child) is not { } child)
-            yield break;
+    public IEnumerable<SiblingChildhoodLesson> SiblingChildhoodLessons(Character parent, ChildhoodEpisode episode) =>
+        ChildhoodLessonObstacle(parent, episode, ChildhoodResponse.HearThem) is null
+            && CharacterById(episode.Child) is { } child
+            ? SiblingLessons(child, episode.Example, parent.Id)
+            : Array.Empty<SiblingChildhoodLesson>();
 
+    private IEnumerable<SiblingChildhoodLesson> SiblingLessons(Character child, ChildhoodExample example, int? parent = null)
+    {
         var lessons = _childhood
-            .Where(source => source.Teacher == parent.Id && source.Example == episode.Example
+            .Where(source => source.Teacher >= 0 && (source.Teacher == child.Father || source.Teacher == child.Mother)
+                && (!parent.HasValue || source.Teacher == parent) && source.Example == example
                 && source.Response != ChildhoodResponse.Unresolved && source.Child != child.Id)
             .GroupBy(source => source.Child)
             .Select(group => group.OrderByDescending(source => source.Stage).First())
             .OrderBy(source => source.Child);
         foreach (ChildhoodEpisode source in lessons)
         {
-            if (CharacterById(source.Child) is { IsAlive: true } sibling && IsParent(parent, sibling)
-                && SharesParent(sibling, child) && sibling.Post != CharacterPost.Child
-                && sibling.IsAdultAt(Day, DaysPerYear) && !IsHero(sibling.Id)
-                && sibling.RelationWith(child.Id) >= 0 && sibling.RelationWith(parent.Id) >= 0
+            if (CharacterById(source.Child) is { IsAlive: true } sibling
+                && (sibling.Father == source.Teacher || sibling.Mother == source.Teacher)
+                && sibling.Post != CharacterPost.Child && sibling.IsAdultAt(Day, DaysPerYear) && !IsHero(sibling.Id)
+                && sibling.RelationWith(child.Id) >= 0 && sibling.RelationWith(source.Teacher) >= 0
                 && PresentChildhoodLessonObstacle(sibling, child, source.Response) is null)
                 yield return new SiblingChildhoodLesson(sibling.Id, source.Stage, source.Response);
         }

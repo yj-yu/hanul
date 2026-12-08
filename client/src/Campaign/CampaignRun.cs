@@ -409,6 +409,7 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.SoulsMet or CampaignEventKind.SwornKinship or CampaignEventKind.Duelled or CampaignEventKind.PersonalSupport
                 or CampaignEventKind.PersonalFavorRepaid or CampaignEventKind.CourtReferral
                 or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.DiscipleTaken
+                or CampaignEventKind.ChildhoodDiscussed
                 => [e.CharacterA, e.CharacterB],
             CampaignEventKind.ComingOfAge or CampaignEventKind.BloodTraitBorn or CampaignEventKind.CharacterDied
                 or CampaignEventKind.CharacterFell or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterLeft
@@ -1720,6 +1721,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.ChildhoodDiscussed when KnowsSiblingHousehold(e) => false,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied =>
                 !Near(e.CharacterA) && !Near(e.CharacterB) && !(RulesCourt && e.Faction >= 0 && e.Faction == ViewFaction),
             CampaignEventKind.MissionPosted when e.CharacterA >= 0 => !Near(e.CharacterA) && !(RulesCourt && e.Faction == ViewFaction),
