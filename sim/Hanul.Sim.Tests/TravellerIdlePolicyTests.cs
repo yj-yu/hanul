@@ -67,6 +67,69 @@ public sealed class TravellerIdlePolicyTests
         Assert.Equal(expected, TravellerIdlePolicy.PreferStoryTravel(size, opposite, height));
     }
 
+    private sealed record Sheet(string Outfit, int Height);
+
+    private static Sheet? WithHeight(string outfit, int height) => height > 0 ? new Sheet(outfit, height) : null;
+
+    [Fact]
+    public void CompleteStoryPairWinsWithoutLoadingCommonerArt()
+    {
+        var front = new Sheet("story-front", 40);
+        var rear = new Sheet("story-rear", 40);
+        var pair = TravellerIdlePolicy.ResolvePeacefulTravel<Sheet>(40,
+            heading => heading ? rear : front,
+            _ => throw new InvalidOperationException("Unneeded fallback"), sheet => sheet.Height);
+
+        Assert.Same(front, pair.Front);
+        Assert.Same(rear, pair.Rear);
+    }
+
+    [Theory]
+    [InlineData(40, 0)]
+    [InlineData(0, 40)]
+    [InlineData(40, 160)]
+    [InlineData(41, 41)]
+    [InlineData(0, 0)]
+    public void IncompleteStoryUsesBothLocalCivilianHeadings(int frontHeight, int rearHeight)
+    {
+        var front = new Sheet("commoner-front", 160);
+        var rear = new Sheet("commoner-rear", 160);
+        var pair = TravellerIdlePolicy.ResolvePeacefulTravel<Sheet>(40,
+            heading => WithHeight("story", heading ? rearHeight : frontHeight),
+            heading => heading ? rear : front, sheet => sheet.Height);
+
+        Assert.Same(front, pair.Front);
+        Assert.Same(rear, pair.Rear);
+    }
+
+    [Theory]
+    [InlineData(40, 0)]
+    [InlineData(0, 40)]
+    [InlineData(40, 160)]
+    [InlineData(41, 41)]
+    [InlineData(0, 0)]
+    public void IncompleteCivilianPairDoesNotMixPeacefulAndBattleHeadings(int frontHeight, int rearHeight)
+    {
+        var pair = TravellerIdlePolicy.ResolvePeacefulTravel<Sheet>(40,
+            _ => null,
+            heading => WithHeight("commoner", heading ? rearHeight : frontHeight),
+            sheet => sheet.Height);
+
+        Assert.Null(pair.Front);
+        Assert.Null(pair.Rear);
+    }
+
+    [Fact]
+    public void LegacyFrameSizeDoesNotLoadNativePeacefulSheets()
+    {
+        var pair = TravellerIdlePolicy.ResolvePeacefulTravel<Sheet>(32,
+            _ => throw new InvalidOperationException("Native story art"),
+            _ => throw new InvalidOperationException("Native commoner art"), sheet => sheet.Height);
+
+        Assert.Null(pair.Front);
+        Assert.Null(pair.Rear);
+    }
+
     [Theory]
     [InlineData(1f, 1f, true)]
     [InlineData(0f, 1f, false)]
