@@ -3237,6 +3237,13 @@ E 물때표 읽기,E Read tide staff
 "{0}, 정산 {1}","{0}, payment {1}"
 {0}: 길에서 뵌 분이군요. 여기서 또 만나네요.,{0}: We met on the road. Good to see you again.
 {0}까지 경로 비교,Compare routes to {0}
+"{0}  {1}에 알렸다. {2} 산적 현상금 은 {3}","{0}  Reported to {1}. Bounty of {3} silver on the bandits at {2}"
+"길에서 직접 산적을 만났다, {0}","Encountered bandits on the road at {0}."
+"고을에 산적 제보","Report the bandits"
+"이 고을이 토벌 현상금으로 은 {0}을 겁니다.","The town will put up a bounty of {0} silver."
+"지금은 이 길의 산적을 제보할 수 없습니다.","You cannot report the bandits on this road now."
+"고을에 제보를 전합니다.","Sending the report to the town."
+"{0}에 제보했다. 고을에서 토벌 현상금으로 은 {1}을 걸었다.","Reported to {0}. The town posted a bounty of {1} silver."
 "산적 소굴 소식, {0}","Traveller's bandit camp report, {0}"
 산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.,A traveller reported a bandit camp. Discover both towns to see the stretch of road.
 지도에 표시,Show on map

@@ -468,6 +468,82 @@ public sealed class CampaignRoadsTests
         Assert.Equal(Hash(world), Hash(resumed));
     }
 
+    [Theory]
+    [InlineData(7UL, BanditAnswer.TurnBack)]
+    [InlineData(17UL, BanditAnswer.Pay)]
+    public void FirsthandBanditTestimonyCanFundAHuntFromEitherEndOfTheRoad(ulong seed, BanditAnswer answer)
+    {
+        var (simulation, hero, sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int from = hero.Region;
+        int to = world.LinksOf(from).First(region => world.WayBetween(from, region) >= 0
+            && world.CityAt(region) is not null && world.Regions[region].Owner >= 0);
+        int wayIndex = world.WayBetween(from, to);
+        Way way = world.Ways[wayIndex];
+        way.Camp = 3;
+        way.LastRobbed = world.Day;
+        world.ExplorerOf(hero.Id)!.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditReport, from, -1, wayIndex));
+        Assert.Null(world.QuoteBanditComplaint(hero, wayIndex));
+
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = to });
+        while (world.WayfarerOf(hero.Id) is { Held: false } && hero.TravelTo >= 0)
+            simulation.Step();
+
+        Assert.True(world.WayfarerOf(hero.Id)!.Held);
+        Assert.Contains(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.BanditEncountered && entry.Value == wayIndex);
+        Assert.Null(world.QuoteBanditComplaint(hero, wayIndex));
+        Submit(simulation, new FaceBanditsCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence++, Way = wayIndex, Answer = answer,
+        });
+        while (hero.TravelTo >= 0)
+            simulation.Step();
+
+        int town = answer == BanditAnswer.Pay ? to : from;
+        Assert.Equal(town, hero.Region);
+        int court = world.Regions[town].Owner;
+        Assert.True(court >= 0);
+        world.Factions[court].Silver = 100;
+        int trueGang = way.Gang;
+        way.Gang++;
+        Assert.Null(world.QuoteBanditComplaint(hero, wayIndex));
+        way.Gang = trueGang;
+        var offer = Assert.IsType<BanditComplaint>(world.QuoteBanditComplaint(hero, wayIndex));
+        Assert.Equal(town, offer.Town);
+
+        world.Factions[court].Silver = offer.Silver;
+        Assert.Null(world.QuoteBanditComplaint(hero, wayIndex));
+        world.Factions[court].Silver = 100;
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Character copy = restored.CharacterById(hero.Id)!;
+        Assert.Equal(offer, restored.QuoteBanditComplaint(copy, wayIndex));
+
+        int purse = hero.Silver;
+        var command = new SubmitBanditComplaintCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence, Complaint = offer };
+        Submit(simulation, command with { Complaint = offer with { Silver = offer.Silver + 1 } });
+        Assert.Equal(0, way.Reward);
+        command = command with { Tick = world.Tick };
+        Submit(simulation, command);
+        Assert.Equal(offer.Silver, way.Reward);
+        Assert.Equal(court, way.RewardBy);
+        Assert.Equal(100 - offer.Silver, world.Factions[court].Silver);
+        Assert.Equal(purse, hero.Silver);
+        Assert.True(way.Camp > 0);
+
+        // A save made before the complaint settles the same bounty when the command is replayed.
+        restored.Advance([command with { Tick = restored.Tick }]);
+        Assert.Equal(offer.Silver, restored.Ways[wayIndex].Reward);
+        var receipt = Assert.Single(world.ExplorerOf(hero.Id)!.Journal, entry => entry.Kind == JournalKind.BanditComplaint);
+        Assert.Equal((town, offer.Silver, wayIndex), (receipt.Region, receipt.Site, receipt.Value));
+        Assert.Null(world.QuoteBanditComplaint(hero, wayIndex));
+        way.Reward = 0;
+        Assert.Null(world.QuoteBanditComplaint(hero, wayIndex));
+    }
+
     [Fact]
     public void AHeroWhoBreaksACampTakesItsLootAndOneWhoLosesIsRobbed()
     {

@@ -959,6 +959,7 @@ public sealed partial class CampaignWorld
 
         wayfarer.Held = true;
         wayfarer.Halted = true;
+        RecordBanditEncounter(hero, w);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditsBarred, LocationOf(hero), -1, -1, -1, hero.Id, Value: w, Amount: _ways[w].Camp));
     }
 
@@ -972,6 +973,8 @@ public sealed partial class CampaignWorld
         Way way = _ways[command.Way];
         Wayfarer wayfarer = WayfarerFor(hero);
         bool held = wayfarer.Held;
+        if (!held)
+            RecordBanditEncounter(hero, command.Way);
         wayfarer.Held = false;
         if (held)
         {

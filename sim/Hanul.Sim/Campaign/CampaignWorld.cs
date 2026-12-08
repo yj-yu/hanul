@@ -1668,6 +1668,10 @@ public sealed partial class CampaignWorld : SimWorld
             case PostRewardCommand reward:
                 PostReward(reward);
                 break;
+
+            case SubmitBanditComplaintCommand complaint:
+                SubmitBanditComplaint(complaint);
+                break;
             case ExploreSiteCommand explore:
                 ExploreSite(explore);
                 break;

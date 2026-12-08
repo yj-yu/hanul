@@ -34,7 +34,7 @@ public partial class ExplorePanel
         return way.A == here || way.B == here ? way.Other(here) : -1;
     }
 
-    private void BuildBanditReport(JournalEntry entry, bool superseded)
+    private void BuildBanditReport(JournalEntry entry, bool superseded, HashSet<int> complaints)
     {
         CampaignRun run = _run!;
         var row = new VBoxContainer();
@@ -42,6 +42,8 @@ public partial class ExplorePanel
         Way? way = ChartedBanditReport(run, entry);
         string line = entry.Kind == JournalKind.BanditRetreat && way is not null
             ? Loc.F("길을 막은 산적을 피해 돌아왔다, {0}", run.WayName(entry.Value))
+            : entry.Kind == JournalKind.BanditEncountered && way is not null
+            ? Loc.F("길에서 직접 산적을 만났다, {0}", run.WayName(entry.Value))
             : way is null
             ? Loc.T("산적 소굴 소식을 들었다. 양쪽 고을을 지도에서 확인하면 구간을 볼 수 있다.")
             : Loc.F("산적 소굴 소식, {0}", run.WayName(entry.Value));
@@ -64,6 +66,23 @@ public partial class ExplorePanel
         if (destination >= 0)
         {
             AddAction(Loc.F("{0}까지 경로 비교", run.RegionName(destination)), compare: true, offeredDestination: destination);
+        }
+
+        if (entry.Kind is JournalKind.BanditEncountered or JournalKind.BanditRetreat
+            && run.Hero is { } hero && run.World.QuoteBanditComplaint(hero, entry.Value) is { } offer
+            && offer.EvidenceDay == entry.Day && complaints.Add(entry.Value))
+        {
+            Button complaint = HotkeyButtons.Make(Loc.T("고을에 산적 제보"), "book");
+            complaint.TooltipText = Loc.F("이 고을이 토벌 현상금으로 은 {0}을 겁니다.", offer.Silver);
+            complaint.Pressed += () =>
+            {
+                if (!BookOpen || !ReferenceEquals(_run, run) || run.HeroId != offeredHero)
+                    return;
+
+                Notice(run.RequestBanditBounty(offer));
+                Rebuild();
+            };
+            actions.AddChild(complaint);
         }
 
         void AddAction(string label, bool compare, int offeredDestination = -1)
