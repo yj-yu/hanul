@@ -25,11 +25,11 @@ public enum HouseEcho : byte
     Marriage, MarriageRefused, Inheritance, Faith, Pact, PactRefused, Repayment, Aid, AidDeferred,
     Reconciliation, ReconciliationRefused, RetaliationWon, RetaliationLost, Reproach, AidRefused,
     Truce, TruceRefused, TruceBroken, TruceRenewed, TruceRenewalRefused, TruceReconciliationRefused,
-    MemorialRestored, MemorialRefused, PactRenewed, PactRenewalRefused,
+    MemorialRestored, MemorialRefused, PactRenewed, PactRenewalRefused, Mediated,
 }
 
 public readonly record struct HouseEchoDetails(HouseEcho Kind, HouseConnection Connection, bool ReachedAChild, int Silver = 0,
-    int CourtEvent = -1, bool SupportDecidedPact = false, bool TruceDecidedReconciliation = false);
+    int CourtEvent = -1, bool SupportDecidedPact = false, bool TruceDecidedReconciliation = false, int Mediator = -1);
 
 public sealed partial class CampaignWorld
 {
@@ -279,12 +279,13 @@ public sealed partial class CampaignWorld
     }
 
     private void NoteHouseEcho(Character person, Character other, HouseConnection tie, HouseEcho echo, int region, int silver = 0,
-        int courtEvent = -1, bool supportDecidedPact = false, bool truceDecidedReconciliation = false)
+        int courtEvent = -1, bool supportDecidedPact = false, bool truceDecidedReconciliation = false, int mediator = -1)
     {
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.HouseTieEchoed, region, -1, -1,
             person.Faction, person.Id, other.Id,
             HouseEcho: new HouseEchoDetails(echo, tie,
-                DescendedFromHouseWitness(person, tie) || DescendedFromHouseWitness(other, tie), silver, courtEvent, supportDecidedPact, truceDecidedReconciliation)));
+                DescendedFromHouseWitness(person, tie) || DescendedFromHouseWitness(other, tie), silver, courtEvent,
+                supportDecidedPact, truceDecidedReconciliation, mediator)));
     }
 
     private void HashHouseConnections(StateHasher hasher)

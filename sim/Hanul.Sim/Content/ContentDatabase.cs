@@ -1686,6 +1686,7 @@ public sealed partial class ContentDatabase
                         def.Other is "house_feud" or "house_truce_review" or "house_memorial" && effect.Amount == 0,
                     CourtEffectKind.HouseRetaliation => def.Other is "house_feud" or "house_memorial" && effect.Amount == 0,
                     CourtEffectKind.HouseMemorial => def.Other == "house_memorial" && effect.Amount == 0,
+                    CourtEffectKind.HouseMediation => def.Other == "house_feud" && effect.Amount == 0,
                     _ => !houseMatter,
                 };
                 if (!validHouseEffect)

@@ -606,7 +606,7 @@ public partial class CourtPanel : Panel
                 return NameSuccessorAsHero(world, person);
             }
 
-            if (_page == Page.Drifters && key.Keycode is >= Key.Key1 and <= Key.Key4)
+            if (_page == Page.Drifters && key.Keycode is >= Key.Key1 and <= Key.Key5)
             {
                 return AnswerRoadEvent(world, (int)(key.Keycode - Key.Key1));
             }
@@ -1634,7 +1634,7 @@ public partial class CourtPanel : Panel
         return true;
     }
 
-    /// <summary>1~4 on the road: the hero answers the event of the road waiting on them.</summary>
+    /// <summary>The hero answers an event waiting on them.</summary>
     private bool AnswerRoadEvent(CampaignWorld world, int option)
     {
         PendingCourtEvent? pending = _run!.HeroPendingEvent();
@@ -1645,14 +1645,17 @@ public partial class CourtPanel : Panel
         }
 
         CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
-        if (option < 0 || option >= def.Options.Count)
+        Character? mediator = _run.EventMediator(pending, def);
+        int count = def.Options.Count(choice => mediator is not null || !CampaignRun.IsMediationOption(choice));
+        if (option < 0 || option >= count)
         {
-            Notice(Loc.F("이 사건의 답은 1~{0}", def.Options.Count));
+            Notice(Loc.F("이 사건의 답은 1~{0}", count));
             return true;
         }
 
-        _run.ChooseCourtEvent(pending.Id, option);
-        Notice(Loc.F("{0}: {1} 쪽을 택했다", def.Names.Local(), def.Options[option].Names.Local()));
+        CourtEventOption answer = def.Options[option];
+        _run.ChooseCourtEvent(pending.Id, option, CampaignRun.IsMediationOption(answer) ? mediator!.Id : -1);
+        Notice(Loc.F("{0}: {1} 쪽을 택했다", def.Names.Local(), _run.CourtOptionName(answer, mediator)));
         GameAudio.PlayInterface("click", 3, -8f);
         return true;
     }

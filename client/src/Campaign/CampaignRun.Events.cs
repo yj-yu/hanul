@@ -154,6 +154,16 @@ public partial class CampaignRun
             ? terms.TrimEnd('.') + ". " + Loc.T("상대 집안은 예전에 받은 도움을 기억하고 있다.") : terms;
     }
 
+    internal static bool IsMediationOption(CourtEventOption option) =>
+        option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation);
+
+    internal Character? EventMediator(PendingCourtEvent pending, CourtEventDef def) =>
+        def.Options.Any(IsMediationOption) ? World.HouseMediatorFor(pending) : null;
+
+    internal string CourtOptionName(CourtEventOption option, Character? mediator) =>
+        IsMediationOption(option) && mediator is not null
+            ? Loc.F("{0}에게 중재를 청한다", PersonName(mediator.Id)) : option.Names.Local();
+
     /// <summary>The short words of one effect, as the event window shows it under an answer ("금고 −60").</summary>
     public string EffectWords(CourtEffect effect, PendingCourtEvent pending)
     {
@@ -173,6 +183,7 @@ public partial class CampaignRun
             CourtEffectKind.HouseReconciliation => Loc.T("서로 동의하면 가문의 원한이 끝난다"),
             CourtEffectKind.HouseTruce => Loc.T("서로 동의하면 1년간 보복과 집안의 혼담 반대가 멎는다"),
             CourtEffectKind.HouseMemorial => Loc.T("동의하면 빠진 이름을 함께 부른다. 그 일로 생긴 원한이 풀린다."),
+            CourtEffectKind.HouseMediation => Loc.T("서로의 말을 듣고 원한을 누그러뜨린다. 다음 회담이 앞당겨진다."),
             CourtEffectKind.HouseRetaliation => Loc.T("공개 결투를 청한다. 상대가 거절해도 원한은 깊어진다."),
             CourtEffectKind.Treasury => Loc.F("금고 {0}", n),
             CourtEffectKind.Prestige => Loc.F("가문 위세 {0}", n),

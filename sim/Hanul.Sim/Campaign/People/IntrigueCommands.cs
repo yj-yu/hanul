@@ -78,6 +78,8 @@ public sealed record ChooseCourtEventCommand : SimCommand
     public required int EventId { get; init; }
 
     public required int Option { get; init; }
+
+    public int Mediator { get; init; } = -1;
 }
 
 /// <summary>A hero or ruler brings up an inherited connection in person.</summary>

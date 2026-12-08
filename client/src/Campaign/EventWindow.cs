@@ -22,7 +22,7 @@ public partial class EventWindow : Panel
     private const int ArtW = W - 8;
     private const int ArtH = 104;
     private const int Face = 40;
-    private const int MaxOptions = 4;
+    private const int MaxOptions = 5;
     private const int OptionTop = 200;
     private const int OptionHigh = 29;
 
@@ -30,6 +30,7 @@ public partial class EventWindow : Panel
     private PendingCourtEvent? _pending;
     private CourtEventDef? _def;
     private int _chosen = -1;
+    private int _mediator = -1;
     private int _dismissed = -1;
     private bool _outcome;
     private TextureRect? _art;
@@ -241,7 +242,7 @@ public partial class EventWindow : Panel
         if (world.HouseConnectionForMeeting(pending.Id) is { } tie)
             _kind.Text = Loc.F("가문 사건, {0} {1} 사이에서 시작된 일",
                 PeopleText.With(run.PersonName(tie.WitnessA)), run.PersonName(tie.WitnessB));
-        _text!.Text = run.EventWords(def.Text.Local(), pending);
+        _text!.Text = run.CourtEventText(pending);
         _verdict!.Text = string.Empty;
         _outcomeText!.Text = string.Empty;
         _outcomeEffects!.Text = string.Empty;
@@ -281,10 +282,14 @@ public partial class EventWindow : Panel
             _faces.AddChild(Widgets.Text(new string('★', CampaignWorld.StageOf(item)), TextStyle.Small, new Vector2(2, y + 32), new Vector2(44, 10), UiPalette.Gold, HorizontalAlignment.Center));
         }
 
+        Character? mediator = run.EventMediator(pending, def);
+        _mediator = mediator?.Id ?? -1;
+        bool compact = mediator is not null && def.Options.Count >= MaxOptions;
+        _text.Size = new Vector2(_text.Size.X, compact ? 76f : 82f);
         for (int i = 0; i < _options.Count; i++)
         {
             (Button button, Label name, Label effects, Label odds) = _options[i];
-            if (subject is null || i >= def.Options.Count)
+            if (subject is null || i >= def.Options.Count || CampaignRun.IsMediationOption(def.Options[i]) && mediator is null)
             {
                 button.Visible = false;
                 continue;
@@ -293,8 +298,11 @@ public partial class EventWindow : Panel
             CourtEventOption option = def.Options[i];
             button.Visible = true;
             button.Disabled = false;
+            button.Position = new Vector2(10, compact ? 192 + i * 25 : OptionTop + i * OptionHigh);
+            button.Size = new Vector2(W - 20, compact ? 24 : OptionHigh - 3);
             string nature = run.NatureWords(option, subject);
-            name.Text = $"{i + 1}  {option.Names.Local()}{(nature.Length > 0 ? "   " + nature : string.Empty)}";
+            string caption = run.CourtOptionName(option, mediator);
+            name.Text = $"{i + 1}  {caption}{(nature.Length > 0 ? "   " + nature : string.Empty)}";
             name.AddThemeColorOverride("font_color", nature.Contains('★') ? UiPalette.GoldHi : nature.Contains('✕') ? new Color("#f08a80") : UiPalette.Cream);
             string what = run.EffectsLine(option.Effects, pending);
             effects.Text = what.Length > 0 ? what : Loc.T("별일 없다");
@@ -317,16 +325,16 @@ public partial class EventWindow : Panel
                 HouseNegotiationMood.Opposed => new Color("#f08a80"),
                 _ => chance >= 70 ? UiPalette.Jade : chance >= 40 ? UiPalette.Gold : new Color("#f08a80"),
             });
-            button.TooltipText = Tooltip(option, pending, subject, response);
+            button.TooltipText = Tooltip(option, pending, subject, response, caption);
         }
 
         RefreshFooter();
     }
 
-    private string Tooltip(CourtEventOption option, PendingCourtEvent pending, Character subject, string response)
+    private string Tooltip(CourtEventOption option, PendingCourtEvent pending, Character subject, string response, string caption)
     {
         CampaignRun run = _run!;
-        var lines = new List<string> { option.Names.Local() };
+        var lines = new List<string> { caption };
         string effects = run.EffectsLine(option.Effects, pending);
         if (option.Check is not null)
         {
@@ -369,7 +377,7 @@ public partial class EventWindow : Panel
         }
 
         int left = Math.Max(0, _pending.ExpiresDay - _run.World.Day);
-        _footer.Text = Loc.F("1~{0} 또는 클릭으로 답한다, Esc 미루기, {1}일 안에 답하지 않으면 성품대로 정해진다", Math.Min(MaxOptions, _def?.Options.Count ?? MaxOptions), left);
+        _footer.Text = Loc.F("1~{0} 또는 클릭으로 답한다, Esc 미루기, {1}일 안에 답하지 않으면 성품대로 정해진다", _options.Count(option => option.Button.Visible), left);
     }
 
     private void ShowOutcome()
@@ -404,6 +412,7 @@ public partial class EventWindow : Panel
         {
             (_verdict.Text, verdictColor) = house.Kind switch
             {
+                HouseEcho.Mediated => (Loc.T("중재로 서로의 이야기를 들었다"), UiPalette.Jade),
                 HouseEcho.MemorialRestored => (Loc.T("빠졌던 이름을 함께 불렀다"), UiPalette.Jade),
                 HouseEcho.MemorialRefused => (Loc.T("함께 추모할 수 없었다"), UiPalette.Vermilion),
                 HouseEcho.Reconciliation => (Loc.T("화해가 이루어졌다"), UiPalette.Jade),
@@ -426,13 +435,14 @@ public partial class EventWindow : Panel
             }
             else
             {
-                _outcomeEffects.Text = house.Kind is HouseEcho.ReconciliationRefused or HouseEcho.TruceRefused or HouseEcho.PactRefused
+                _outcomeEffects.Text = house.Kind is HouseEcho.Mediated or HouseEcho.ReconciliationRefused or HouseEcho.TruceRefused or HouseEcho.PactRefused
                     or HouseEcho.MemorialRefused && run.World.HouseDiscussionResume(house.Connection) is > 0 and var reopen
                     ? run.HouseDiscussionWait(reopen) : string.Empty;
             }
         }
         else if (option.Effects.Any(effect => effect.Kind is CourtEffectKind.HousePact or CourtEffectKind.HouseRepayment
-            or CourtEffectKind.HouseAid or CourtEffectKind.HouseMemorial or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce))
+            or CourtEffectKind.HouseAid or CourtEffectKind.HouseMemorial or CourtEffectKind.HouseMediation
+            or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseRetaliation or CourtEffectKind.HouseTruce))
         {
             _verdict.Text = Loc.T("두 집안의 회담");
             _outcomeText.Text = Loc.T("이야기가 끊겨 아무 약속도 맺지 못했다.");
@@ -458,14 +468,25 @@ public partial class EventWindow : Panel
             return;
         }
 
+        bool mediation = CampaignRun.IsMediationOption(_def.Options[option]);
+        if (mediation && (_mediator < 0 || _run.World.HouseMediatorFor(_pending)?.Id != _mediator))
+        {
+            Fill();
+            return;
+        }
+
         _chosen = option;
         foreach ((Button button, _, _, _) in _options)
         {
             button.Disabled = true;
         }
 
-        _run.ChooseCourtEvent(_pending.Id, option);
-        _run.StepOnce();
+        _run.ChooseCourtEvent(_pending.Id, option, mediation ? _mediator : -1);
+        if (_run.StepOnce() && mediation && _run.World.PendingCourtEventById(_pending.Id) is not null)
+        {
+            _chosen = -1;
+            Fill();
+        }
         GameAudio.Play("select_002", -8f, 60);
     }
 
@@ -514,6 +535,7 @@ public partial class EventWindow : Panel
             Key.Key2 or Key.Kp2 => 1,
             Key.Key3 or Key.Kp3 => 2,
             Key.Key4 or Key.Kp4 => 3,
+            Key.Key5 or Key.Kp5 => 4,
             _ => -1,
         };
         if (option >= 0)
