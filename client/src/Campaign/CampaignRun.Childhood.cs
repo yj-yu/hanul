@@ -84,6 +84,10 @@ public sealed partial class CampaignRun
                 when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region)),
         CampaignEventKind.ChildhoodWitnessed => Loc.F("{0} {1} {2}에서 부모가 하는 일을 지켜봤다. {3}.",
             when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region), PeoplePanel.ExampleName((ChildhoodExample)e.Value)),
+        CampaignEventKind.ChildhoodDiscussed when World.CharacterById(e.CharacterB) is { } child
+            && child.Father != e.CharacterA && child.Mother != e.CharacterA =>
+            Loc.F("{0} {1} 어린 형제자매 {2}에게 어릴 적 배운 것을 전했다.",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB)),
         CampaignEventKind.ChildhoodDiscussed => Loc.F("{0} {1} {2} 그날 본 일을 되짚었다",
             when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.With(PersonName(e.CharacterB))),
         CampaignEventKind.ChildhoodApplied => Loc.F("{0} {1} 성년이 되어 {2}에서의 가르침을 기억했다",
