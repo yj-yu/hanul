@@ -5664,6 +5664,8 @@ T/Esc 닫기,T/Esc Close
 추가 효과 없는 부대 {0}개,Formations with no added effect ({0})
 지원받은 아군 {0}개 부대,Allied formations supported ({0})
 재집결한 부대 {0}개,Formations regrouped ({0})
+재집결한 {0}개 부대 재배치,Redeploy regrouped units ({0})
+집결한 부대를 선택합니다. 전장에서 다시 설 자리를 고르세요.,Selects the regrouped units. Choose where they should form up.
 약화된 적 {0}개 부대,Enemy formations disrupted ({0})
 숙련 효과를 받은 부대 {0}개,Formations receiving mastery effects ({0})
 장수의 기력이 회복됨,Commander stamina recovered

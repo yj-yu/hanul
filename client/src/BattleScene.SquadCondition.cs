@@ -14,6 +14,9 @@ public partial class BattleScene
     private Button? _rallyRouted;
     private Button? _selectRouted;
     private int _routedFocus = -1;
+    private const int RegroupPlacementTicks = 10 * SimClock.BattleTicksPerSecond;
+    private Button? _redeployRegrouped;
+    private readonly List<int> _regroupedForPlacement = new();
 
     private readonly record struct RoutingReview(Squad? First, Squad? Nearest, int Routed, int Eligible, int InReach, Fix64 Distance);
 
@@ -47,6 +50,59 @@ public partial class BattleScene
         _rallyRouted.Pressed += RallyRoutedSquads;
         _squadCondition.AddChild(_rallyRouted);
         return _squadCondition;
+    }
+
+    private Control BuildRegroupedAction()
+    {
+        Button button = HotkeyButtons.Make(string.Empty);
+        button.Name = "RedeployRegroupedSquads";
+        button.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+        button.TooltipText = Loc.T("집결한 부대를 선택합니다. 전장에서 다시 설 자리를 고르세요.");
+        button.Pressed += RedeployRegroupedSquads;
+        button.Hide();
+        _redeployRegrouped = button;
+        return button;
+    }
+
+    private void FindRegroupedForPlacement()
+    {
+        _regroupedForPlacement.Clear();
+        if (MoveTargeting || _resultShown || _session is not { Ready: true, AcceptsInput: true } || World.IsOver
+            || PlayerCommander()?.AbilityImpactAt(0) is not { } impact || impact.Tick >= World.Tick
+            || World.Tick - impact.Tick > RegroupPlacementTicks)
+            return;
+
+        foreach (BattleAbilityTarget target in impact.Targets)
+        {
+            if (target.Effect != BattleAbilityEffect.Recover)
+                continue;
+
+            Squad squad = World.Squads[target.Subject];
+            if (squad.Side == LocalSide && squad.IsFighting && squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id))
+                _regroupedForPlacement.Add(squad.Id);
+        }
+    }
+
+    private void UpdateRegroupedAction()
+    {
+        if (_redeployRegrouped is not { } button)
+            return;
+
+        FindRegroupedForPlacement();
+        button.Visible = _regroupedForPlacement.Count > 0;
+        if (button.Visible)
+            button.Text = Loc.F("재집결한 {0}개 부대 재배치", _regroupedForPlacement.Count);
+    }
+
+    private void RedeployRegroupedSquads()
+    {
+        FindRegroupedForPlacement();
+        if (_regroupedForPlacement.Count == 0)
+            return;
+
+        _selectedSquads.Clear();
+        _selectedSquads.UnionWith(_regroupedForPlacement);
+        ToggleMoveTarget();
     }
 
     private RoutingReview ReviewRouting(General? commander)
