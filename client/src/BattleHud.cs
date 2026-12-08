@@ -613,6 +613,8 @@ public partial class BattleTopHud : Control
         public bool Ready { get; set; } = true;
 
         public bool Pinned { get; set; }
+
+        public bool Opportunity { get; set; }
     }
 
     public override void _Ready()
@@ -793,7 +795,7 @@ public partial class BattleTopHud : Control
 
     /// <summary>Reads the general and both armies for this frame.</summary>
     public void Present(BattleWorld world, int localSide, int localGeneral, Color accentUs, Color accentThem,
-        string lastOrder, bool paused, double speed)
+        string lastOrder, bool paused, double speed, int techniqueWindows = 0)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(lastOrder);
@@ -851,7 +853,7 @@ public partial class BattleTopHud : Control
             _stamina.Size = new Vector2(MathF.Round((BarWidth - 2) * stamina), 3);
             _hpText.Text = $"{general.Hp}";
             _kills.Text = general.Kills > 0 ? Loc.F("격파 {0}", general.Kills) : string.Empty;
-            PresentSlots(general);
+            PresentSlots(general, techniqueWindows);
         }
         else
         {
@@ -870,14 +872,14 @@ public partial class BattleTopHud : Control
         }
     }
 
-    private void PresentSlots(General general)
+    private void PresentSlots(General general, int techniqueWindows)
     {
         int shown = 0;
         string rally = Loc.T("집결");
         string rallyTip = Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다") + "\n"
             + Loc.F("기력 {0}, 재사용 {1}초", General.RallyStaminaCost, SecondsRemaining(BattleWorld.RallyCooldownTicks));
         Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), rally, general.RallyStatus, BattleWorld.RallyCooldownTicks,
-            general.Stamina.FloorToInt(), rallyTip, null);
+            general.Stamina.FloorToInt(), rallyTip, null, techniqueWindows);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
@@ -886,7 +888,7 @@ public partial class BattleTopHud : Control
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
             string tip = SkillDetails(skill);
             Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)),
-                Loc.Of(skill.Names) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind);
+                Loc.Of(skill.Names) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind, techniqueWindows);
         }
 
         float x = 3;
@@ -915,7 +917,7 @@ public partial class BattleTopHud : Control
     private static int SecondsRemaining(int ticks) =>
         (ticks + Sim.Core.SimClock.BattleTicksPerSecond - 1) / Sim.Core.SimClock.BattleTicksPerSecond;
 
-    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip, GeneralSkillKind? kind)
+    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip, GeneralSkillKind? kind, int techniqueWindows)
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
@@ -925,7 +927,15 @@ public partial class BattleTopHud : Control
         string previewHelp = _clockPaused
             ? Loc.T("왼쪽이나 오른쪽 클릭으로 범위 고정 또는 해제")
             : Loc.T("왼쪽 클릭으로 발동, 오른쪽 클릭으로 범위 고정 또는 해제");
-        slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
+        bool opportunity = status.Ready && (techniqueWindows & (1 << index)) != 0;
+        string timelyUse = opportunity ? kind switch
+        {
+            GeneralSkillKind.Fog => Loc.T("지금 사격 위협을 막을 수 있다."),
+            GeneralSkillKind.BreakCharge => Loc.T("지금 다가오는 돌격을 저지할 수 있다."),
+            _ => Loc.T("지금 패주하는 아군을 불러 모을 수 있다."),
+        } : string.Empty;
+        slot.Panel.TooltipText = opportunity ? $"{tooltip}  [{key}]\n{timelyUse}\n{previewHelp}"
+            : $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
         slot.Icon.SetKind(kind);
         if (!string.Equals(slot.Name.Text, name, StringComparison.Ordinal))
         {
@@ -941,33 +951,35 @@ public partial class BattleTopHud : Control
         {
             GeneralAbilityBlocker.Cooldown => $"{key}  {Loc.F("{0}초", seconds)}",
             GeneralAbilityBlocker.Stamina => $"{key} −{shortfall}",
-            _ => key,
+            _ => opportunity ? $"!  {key}" : key,
         };
-        slot.Status.Modulate = status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
+        slot.Status.Modulate = opportunity ? UiPalette.GoldHi
+            : status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)status.CooldownTicks / total, 0f, 1f);
         float shadeSize = slot.Icon.Size.X + 2;
         slot.Shade.Size = new Vector2(shadeSize, MathF.Round(shadeSize * fraction));
         slot.Shade.Position = new Vector2(3, 3 + shadeSize - slot.Shade.Size.Y);
         bool ready = status.Ready;
         bool pinned = index == PinnedAbilitySlot;
-        if (ready != slot.Ready || pinned != slot.Pinned)
+        if (ready != slot.Ready || pinned != slot.Pinned || opportunity != slot.Opportunity)
         {
             if (ready && !slot.Ready)
                 UiFx.Punch(slot.Panel, 0.25f);
 
             slot.Ready = ready;
             slot.Pinned = pinned;
-            slot.Panel.AddThemeStyleboxOverride("panel", TechniqueCardStyle(ready, pinned));
+            slot.Opportunity = opportunity;
+            slot.Panel.AddThemeStyleboxOverride("panel", TechniqueCardStyle(ready, pinned, opportunity));
             slot.Name.AddThemeColorOverride("font_color", pinned ? UiPalette.Sky : UiPalette.Cream);
         }
 
         slot.Icon.Modulate = new Color(Colors.White, ready ? 1f : 0.65f);
     }
 
-    private static StyleBoxFlat TechniqueCardStyle(bool ready, bool pinned)
+    private static StyleBoxFlat TechniqueCardStyle(bool ready, bool pinned, bool opportunity = false)
     {
         Color border = pinned ? new Color(UiPalette.Sky, 0.8f)
-            : ready ? new Color(UiPalette.Gold, 0.42f) : UiTheme.HairlineStrong;
+            : opportunity ? UiPalette.GoldHi : ready ? new Color(UiPalette.Gold, 0.42f) : UiTheme.HairlineStrong;
         return UiTheme.Flat(UiTheme.Glass, border, UiTheme.RadiusSmall);
     }
 
@@ -995,6 +1007,7 @@ public partial class BattleTopHud : Control
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             panel.AddChild(name);
             Label status = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(SlotTextX, 11));
+            status.Name = "TechniqueStatus";
             status.AddThemeFontSizeOverride("font_size", 6);
             status.ClipText = true;
             status.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;

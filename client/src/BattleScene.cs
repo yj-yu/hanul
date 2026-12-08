@@ -2250,6 +2250,7 @@ public partial class BattleScene : Node2D
         var rows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         rows.AddThemeConstantOverride("separation", 2);
         _orderPlate.AddChild(rows);
+        rows.AddChild(BuildRegroupedAction());
         rows.AddChild(BuildSquadCondition());
         rows.AddChild(BuildMoveReceipt());
         rows.AddChild(BuildBattleGroupBar());
@@ -2380,6 +2381,7 @@ public partial class BattleScene : Node2D
         }
 
         UpdateBattleGroups(fighting);
+        UpdateRegroupedAction();
         UpdateSquadCondition();
         UpdateOrderReview(moving);
         UpdateMoveReceipt();
@@ -2394,7 +2396,7 @@ public partial class BattleScene : Node2D
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
         _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
-        _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition ? 1f : 0.7f);
+        _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition || _redeployRegrouped is { Visible: true } ? 1f : 0.7f);
         PositionOrderReview();
     }
 
@@ -2863,7 +2865,7 @@ public partial class BattleScene : Node2D
             topHud.PinnedAbilitySlot = _pinnedAbilitySlot;
         }
         _topHud?.Present(World, LocalSide, LocalGeneralId, accentUs, accentThem, _lastOrder,
-            _session?.Paused == true, _session?.Speed ?? 1.0);
+            _session?.Paused == true, _session?.Speed ?? 1.0, TacticalAbilityWindows());
         PresentAbilityPreview(elapsed);
         PlaceAbilityPreview();
         UpdateTerrainInspector();

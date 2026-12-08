@@ -3189,7 +3189,6 @@ E 물때표 읽기,E Read tide staff
 여정기,Travels
 여행 일지,Travel journal
 "{0}  직접 산적 소굴을 흩뜨렸다, {1}","{0}  Cleared the bandit camp in person, {1}"
-"{0}, 이후 직접 토벌했다","{0}, Later cleared in person"
 "호위 품삯을 받았다, 은 {0}","Escort paid, {0} silver"
 정산에서 호위 품삯을 받지 못했다.,No escort payment was recorded.
 정산까지 대기,Wait for payment
@@ -5664,6 +5663,8 @@ T/Esc 닫기,T/Esc Close
 추가 효과 없는 부대 {0}개,Formations with no added effect ({0})
 지원받은 아군 {0}개 부대,Allied formations supported ({0})
 재집결한 부대 {0}개,Formations regrouped ({0})
+재집결한 {0}개 부대 재배치,Redeploy regrouped units ({0})
+집결한 부대를 선택합니다. 전장에서 다시 설 자리를 고르세요.,Selects the regrouped units. Choose where they should form up.
 약화된 적 {0}개 부대,Enemy formations disrupted ({0})
 숙련 효과를 받은 부대 {0}개,Formations receiving mastery effects ({0})
 장수의 기력이 회복됨,Commander stamina recovered
@@ -6051,10 +6052,8 @@ H 도장 수련 보기,H view the training hall
 {0} 내 이름을 공개하며 소문을 바로잡았다,{0} publicly named me while correcting the rumour
 {0}에서 {1} 지난 소문 이야기를 나눴다,"In {0}, I talked with {1} about the old rumour"
 두 구역에 예비대 투입,Send reserves to both sectors
-대기 중인 두 부대에 각각 배치 명령을 내린다.,Send two idle formations to separate defensive posts.
 "{0}에 {1}번 부대, 약 {2}초","{0}, formation {1} in about {2}s"
 예비대 배치 예상이 바뀌었다. 다시 확인하세요.,Reserve assignments changed. Review the new estimate.
-"{0}, {1}에 예비대를 보냈다.",Reserves dispatched to {0} and {1}.
 대체 통로로 재집결,Regroup at open crossings
 우회가 끊긴 부대 {0}개,Crossing lost for {0} formations
 성벽에서 물러나는 중 {0}개,{0} still withdrawing from the wall
@@ -6262,6 +6261,9 @@ H 도장 수련 보기,H view the training hall
 기술 목록으로,Back to techniques
 적 {0}개 부대 중 사격 위협 {1}개,Ranged threats {1} of {0}
 적 {0}개 부대 중 돌격 위협 {1}개,Charge threats {1} of {0}
+지금 사격 위협을 막을 수 있다.,You can disrupt incoming fire now.
+지금 다가오는 돌격을 저지할 수 있다.,You can stop an approaching charge now.
+지금 패주하는 아군을 불러 모을 수 있다.,You can rally fleeing allies now.
 아군 {0}개 부대 중 패주 방지 예상 {1}개,Can keep {1} of {0} allied squads from routing
 {0} — 위임 중,{0} — delegated
 {0} — 직접 관리,{0} — manual
@@ -6338,3 +6340,11 @@ H 도장 수련 보기,H view the training hall
 "{0} 이야기를 들어준다. {1}시간","{0} will listen. Takes {1} hours."
 "{0} 일을 맡겨 본다. 은 {1}과 {2}시간을 들인다.","{0} will give them a task, spending {1} silver and {2} hours."
 "{0} {1} 어린 형제자매 {2}에게 어릴 적 배운 것을 전했다.","{0} {1} passed on a childhood lesson to their younger sibling {2}."
+"세 구역에 예비대 투입","Send reserves to all three sectors"
+"{0}에 배정된 예비대 없음","No reserve assigned to {0}"
+"{0}에 예비대를 보냈다.","Sent reserves to {0}."
+엄호대 자동 배치,Auto-assign the rearguard
+{0}번 {1} 단독 엄호,Formation {0} {1} covers alone
+엄호할 보병을 고른다. 단독 엄호를 고르면 다른 부대가 먼저 물러난다.,Choose infantry to cover the withdrawal. The other units move first.
+고른 부대가 엄호할 수 없다. 다른 부대를 고르자.,This unit cannot cover the withdrawal. Choose another unit.
+일부 부대는 엄호선보다 앞에 있어 물러나기 시작할 때 노출된다.,Units ahead of the rearguard are exposed as they pull back.

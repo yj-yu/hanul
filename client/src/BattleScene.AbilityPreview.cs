@@ -15,6 +15,8 @@ public partial class BattleScene
     private const int AbilityOutlineSegments = 64;
     private const double AbilityImpactSeconds = 2.5;
     private readonly Vector2[] _abilityOutline = new Vector2[AbilityOutlineSegments + 1];
+    private (BattleWorld World, int Tick, int Caster)? _abilityWindowsFor;
+    private int _abilityWindows;
     private int _pinnedAbilitySlot = -1;
     private int _abilityFocusSlot = -1;
     private BattleAbilityImpact? _latestAbilityImpact;
@@ -59,6 +61,32 @@ public partial class BattleScene
         && _menu is not { IsOpen: true } && _session is { Ready: true, AcceptsInput: true }
         && LocalGeneralId >= 0 && LocalGeneralId < World.Generals.Count
         && World.Generals[LocalGeneralId] is { IsAlive: true } caster ? caster : null;
+
+    private int TacticalAbilityWindows()
+    {
+        if (PreviewCaster() is not { } caster)
+            return 0;
+
+        var key = (World, World.Tick, caster.Id);
+        if (_abilityWindowsFor == key)
+            return _abilityWindows;
+
+        _abilityWindowsFor = key;
+        _abilityWindows = 0;
+        if (caster.RallyStatus.Ready && World.Squads.Any(squad =>
+            squad.State == SquadState.Routing && World.IsRallyShoutSquadTarget(caster, squad)))
+            _abilityWindows |= 1;
+
+        for (int slot = 0; slot < Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
+        {
+            GeneralSkill skill = caster.Stats.Skills[slot];
+            if (skill.Kind is (GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge)
+                && caster.SkillStatus(slot).Ready
+                && World.Squads.Any(squad => squad.Side != caster.Side && World.IsImmediateCounterTarget(caster, skill, squad)))
+                _abilityWindows |= 1 << (slot + 1);
+        }
+        return _abilityWindows;
+    }
 
     private void CycleAbilityPreview()
     {

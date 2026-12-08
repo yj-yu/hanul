@@ -505,47 +505,84 @@ public static class SiegeOrders
     public static SiegeSplitRelief? PlanSplitRelief(BattleWorld world, SiegeReliefNeed first, SiegeReliefNeed second,
         IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
     {
-        if (first.Sector == second.Sector)
-            return null;
+        var plan = PlanJointRelief(world, [first, second], pressure, available, leaving);
+        return plan.Count == 2 ? new SiegeSplitRelief(plan[0], plan[1]) : null;
+    }
+
+    /// <summary>Reinforces all requested sectors if possible, otherwise the first feasible pair in priority order.</summary>
+    public static IReadOnlyList<SiegeReliefDispatch> PlanJointRelief(BattleWorld world, IReadOnlyList<SiegeReliefNeed> needs,
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        if (needs.Count is < 2 or > 3 || needs.Select(need => need.Sector).Distinct().Count() != needs.Count)
+            return Array.Empty<SiegeReliefDispatch>();
 
         Squad[] reserves = AvailableReserves(world).Where(available).ToArray();
         if (reserves.Length < 2)
-            return null;
+            return Array.Empty<SiegeReliefDispatch>();
 
-        SiegeReliefDispatch[] firstOptions = WallReliefOptions(world, first.Sector, pressure, reserves, leaving).ToArray();
-        SiegeReliefDispatch[] secondOptions = WallReliefOptions(world, second.Sector, pressure, reserves, leaving).ToArray();
-        if (firstOptions.Length == 0 || secondOptions.Length == 0)
-            return null;
+        SiegeReliefDispatch[][] options = needs.Select(need =>
+            WallReliefOptions(world, need.Sector, pressure, reserves, leaving).ToArray()).ToArray();
+        if (needs.Count == 3 && reserves.Length >= 3 && Assign([0, 1, 2]) is { } full)
+            return full;
 
-        var departures = new (Squad Squad, FixVec2 Post)[leaving.Count + 2];
-        for (int i = 0; i < leaving.Count; i++)
-            departures[i] = leaving[i];
+        for (int first = 0; first < needs.Count - 1; first++)
+            for (int second = first + 1; second < needs.Count; second++)
+                if (Assign([first, second]) is { } pair)
+                    return pair;
 
-        SiegeSplitRelief? best = null;
-        // The first need is the higher priority. Only trade its time away if it can still meet its deadline.
-        (int FirstDelay, int SecondDelay, int LastArrival, int Total) bestScore = (int.MaxValue, 0, 0, 0);
-        foreach (SiegeReliefDispatch a in firstOptions)
+        return Array.Empty<SiegeReliefDispatch>();
+
+        SiegeReliefDispatch[]? Assign(int[] sectors)
         {
-            foreach (SiegeReliefDispatch b in secondOptions)
-            {
-                if (a.Squad.Id == b.Squad.Id)
-                    continue;
-                departures[^2] = (a.Squad, a.Post);
-                departures[^1] = (b.Squad, b.Post);
-                if (SectorOf(world, a.Squad.Anchor) == SectorOf(world, b.Squad.Anchor)
-                    && (ReserveDepartureRisk(world, a.Squad, a.Post, pressure, departures).HasValue
-                        || ReserveDepartureRisk(world, b.Squad, b.Post, pressure, departures).HasValue))
-                    continue;
+            if (sectors.Any(index => options[index].Length == 0))
+                return null;
 
-                var score = (Delay(first, a.Seconds), Delay(second, b.Seconds),
-                    Math.Max(a.Seconds, b.Seconds), a.Seconds + b.Seconds);
-                if (score.CompareTo(bestScore) >= 0)
-                    continue;
-                bestScore = score;
-                best = new SiegeSplitRelief(a, b);
+            var departures = new List<(Squad Squad, FixVec2 Post)>(leaving);
+            var chosen = new SiegeReliefDispatch[sectors.Length];
+            SiegeReliefDispatch[]? best = null;
+            var bestScore = (FirstDelay: int.MaxValue, SecondDelay: 0, ThirdDelay: 0, LastArrival: 0, Total: 0);
+            Search(0, (0, 0, 0, 0, 0));
+            return best;
+
+            void Search(int depth, (int FirstDelay, int SecondDelay, int ThirdDelay, int LastArrival, int Total) score)
+            {
+                if (depth == chosen.Length)
+                {
+                    best = (SiegeReliefDispatch[])chosen.Clone();
+                    bestScore = score;
+                    return;
+                }
+
+                int sector = sectors[depth];
+                foreach (SiegeReliefDispatch candidate in options[sector])
+                {
+                    var next = score;
+                    int late = Delay(needs[sector], candidate.Seconds);
+                    switch (depth)
+                    {
+                        case 0: next.FirstDelay = late; break;
+                        case 1: next.SecondDelay = late; break;
+                        default: next.ThirdDelay = late; break;
+                    }
+                    next.LastArrival = Math.Max(next.LastArrival, candidate.Seconds);
+                    next.Total += candidate.Seconds;
+                    // Unassigned sectors can only increase this lower bound.
+                    if (next.CompareTo(bestScore) >= 0)
+                        break;
+
+                    bool used = false;
+                    for (int i = 0; i < depth; i++)
+                        used |= chosen[i].Squad.Id == candidate.Squad.Id;
+                    if (used || ReserveDepartureRisk(world, candidate.Squad, candidate.Post, pressure, departures).HasValue)
+                        continue;
+
+                    chosen[depth] = candidate;
+                    departures.Add((candidate.Squad, candidate.Post));
+                    Search(depth + 1, next);
+                    departures.RemoveAt(departures.Count - 1);
+                }
             }
         }
-        return best;
 
         int Delay(SiegeReliefNeed need, int seconds)
         {
