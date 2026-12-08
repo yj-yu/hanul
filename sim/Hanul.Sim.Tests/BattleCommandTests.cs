@@ -415,6 +415,47 @@ public sealed class BattleCommandTests
     }
 
     [Theory]
+    [InlineData(WithdrawalDepth.Near)]
+    [InlineData(WithdrawalDepth.Deep)]
+    public void CoveredWithdrawalCanLeaveAChosenSteadyInfantryFormationOnGuard(WithdrawalDepth depth)
+    {
+        ContentId foot = ContentId.Parse("core:unit/hanmoe_infantry");
+        ContentId archer = ContentId.Parse("core:unit/hanmoe_archer");
+        var setup = new BattleSetup(Content.Value, Seed,
+            new ArmySetup(0, Hanmoe, [
+                new SquadSetup(foot, 16, FixVec2.FromInts(85, 98), Fix64.Zero),
+                new SquadSetup(foot, 16, FixVec2.FromInts(80, 102), Fix64.Zero),
+                new SquadSetup(archer, 16, FixVec2.FromInts(77, 99), Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [
+                new SquadSetup(foot, 16, FixVec2.FromInts(105, 100), Fix64.Pi)]),
+            []);
+        BattleWorld world = BattleWorld.Create(setup);
+        PlanSquad[] units = world.Squads.Take(3).Select(squad =>
+            new PlanSquad(squad.Id, squad.Anchor, Fix64.FromInt(4), squad.Id == 2 ? PlanGroup.Ranged : PlanGroup.Foot)).ToArray();
+        FixVec2 enemy = world.Squads[3].Anchor;
+        var automatic = Assert.IsType<WithdrawalPlan>(BattlePlanner.PlanCoveredWithdrawal(world, units, enemy, depth));
+        Assert.Equal(0, Assert.Single(automatic.Guards).Id);
+
+        var chosen = Assert.IsType<WithdrawalPlan>(BattlePlanner.PlanCoveredWithdrawal(world, units, enemy, depth, soloGuard: 1));
+        Assert.Equal(1, Assert.Single(chosen.Guards).Id);
+        Assert.Equal(new[] { 0, 2 }, chosen.FirstWave.Select(move => move.Id));
+        Assert.All(chosen.FirstWave, move => Assert.True(move.Target.X < world.Squads[move.Id].Anchor.X));
+        Assert.Null(BattlePlanner.PlanCoveredWithdrawal(world, units, enemy, depth, soloGuard: 2));
+        Assert.Null(BattlePlanner.PlanCoveredWithdrawal(world, units, enemy, depth, soloGuard: 3));
+
+        var queue = new OrderQueue();
+        queue.CoverWithdrawal(chosen.Guards, chosen.FirstWave, SimClock.BattleTicks(24));
+        var orders = queue.Pump(world).OfType<SquadOrderCommand>().ToDictionary(order => order.SquadId, order => order.Order);
+        Assert.Equal(SquadOrderKind.Hold, orders[1]);
+        Assert.Equal(SquadOrderKind.MoveTo, orders[0]);
+        Assert.Equal(SquadOrderKind.MoveTo, orders[2]);
+
+        world.Squads[1].State = SquadState.Wavering;
+        Assert.Null(BattlePlanner.RecheckCoveredWithdrawal(world, chosen, enemy));
+        Assert.Null(BattlePlanner.PlanCoveredWithdrawal(world, units, enemy, depth, soloGuard: 1));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void CoveredWithdrawalOffersADifferentDepthOnlyWhenTheWholeGroupCanReachIt(bool blocked)
