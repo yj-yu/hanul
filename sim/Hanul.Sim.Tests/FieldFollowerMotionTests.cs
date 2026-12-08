@@ -81,6 +81,54 @@ public sealed class FieldFollowerMotionTests
     }
 
     [Fact]
+    public void FastRoadStepKeepsCornersAndPartialEndpoints()
+    {
+        Vector2[] road = [new(0, 0), new(10, 0), new(10, 10), new(30, 10)];
+        var trail = new List<Vector2>();
+        Vector2 from = new(5, 0), to = new(20, 10);
+        FieldFollowerMotion.RecordRoadStep(trail, road, 0.5f, 2.5f, from, to, Vector2.Distance);
+        Assert.Equal(new[] { to, road[2], road[1], from }, trail.ToArray());
+        Assert.Equal(new Vector2(10, 6), Sample(to, trail, 14f).Feet);
+        Assert.Equal(from, Sample(to, trail, 100f).Feet);
+    }
+
+    [Fact]
+    public void ReverseRoadStepKeepsCornersInTravelOrder()
+    {
+        Vector2[] road = [new(0, 0), new(10, 0), new(10, 10), new(30, 10)];
+        var trail = new List<Vector2>();
+        Vector2 from = new(20, 10), to = new(5, 0);
+        FieldFollowerMotion.RecordRoadStep(trail, road, 2.5f, 0.5f, from, to, Vector2.Distance);
+        Assert.Equal(new[] { road[1], road[2], from }, trail.ToArray());
+        Assert.Equal(new Vector2(10, 9), Sample(to, trail, 14f).Feet);
+    }
+
+    [Fact]
+    public void RoadStepEndingAtACornerKeepsItEvenBelowBreadcrumbSpacing()
+    {
+        Vector2[] road = [new(0, 0), new(10, 0), new(10, 10)];
+        var trail = new List<Vector2>();
+        FieldFollowerMotion.RecordRoadStep(trail, road, 0.9f, 1f, new(9, 0), road[1], Vector2.Distance);
+        FieldFollowerMotion.RecordRoadStep(trail, road, 1f, 1.2f, road[1], new(10, 2), Vector2.Distance);
+        Assert.Equal(new[] { road[1], new Vector2(9, 0) }, trail.ToArray());
+        Assert.Equal(new Vector2(9.5f, 0), Sample(new(10, 2), trail, 2.5f).Feet);
+    }
+
+    [Fact]
+    public void FastRoadStepRetainsOnlyLatestFortyPointsAndDoesNotGrowWhileStopped()
+    {
+        Vector2[] road = Enumerable.Range(0, 121).Select(i => new Vector2(i * 12, 0)).ToArray();
+        var trail = new List<Vector2>();
+        FieldFollowerMotion.RecordRoadStep(trail, road, 0f, 120f, road[0], road[^1], Vector2.Distance);
+        Assert.Equal(40, trail.Count);
+        Assert.Equal(road[^1], trail[0]);
+        Assert.Equal(road[81], trail[^1]);
+        FieldFollowerMotion.RecordRoadStep(trail, road, 120f, 120f, road[^1], road[^1], Vector2.Distance);
+        Assert.Equal(40, trail.Count);
+        Assert.Equal(road[114], Sample(road[^1], trail, 72f).Feet);
+    }
+
+    [Fact]
     public void BothRenderersReadOneMotionSnapshotAndTrailResetClearsIt()
     {
         string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
