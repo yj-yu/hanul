@@ -522,6 +522,91 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL)]
+    [InlineData(79UL)]
+    [InlineData(173UL)]
+    public void AnHeirCanHearTheOtherHouseWithAMutuallyTrustedWitnessThenReturnToReconcile(ulong seed)
+    {
+        var (setup, world, hero, _) = LocalStory(seed, favor: false);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_feud");
+        Character other = world.CharacterById(meeting.Other)!;
+        Call(world, "EnsureSouls");
+        Soul soul = world.SoulOf(other.Id)!;
+        soul.Facets[(int)Facet.Compassion] = soul.Facets[(int)Facet.Temperance] = 0;
+        HouseConnection inherited = world.HouseConnectionOf(hero, other)!.Value;
+        int regard = -5 - 27 - inherited.Regard;
+        other.ChangeRelation(hero.Id, regard - other.RelationWith(hero.Id));
+
+        Character[] neighbours = world.People.Where(person => person.Id != hero.Id && person.Id != other.Id
+            && person.IsAlive && person.Post == CharacterPost.Drifter && person.IsAdultAt(world.Day, world.DaysPerYear)
+            && person.House != inherited.HouseA && person.House != inherited.HouseB).Take(2).ToArray();
+        Character witness = neighbours[0], partial = neighbours[1];
+        foreach (Character person in neighbours)
+        {
+            person.Region = hero.Region;
+            person.TravelTo = person.ArriveTick = -1;
+            person.ChangeRelation(hero.Id, 20 - person.RelationWith(hero.Id));
+            person.ChangeRelation(other.Id, 20 - person.RelationWith(other.Id));
+        }
+
+        hero.ChangeRelation(witness.Id, 40 - hero.RelationWith(witness.Id));
+        other.ChangeRelation(witness.Id, 35 - other.RelationWith(witness.Id));
+        hero.ChangeRelation(partial.Id, 60 - hero.RelationWith(partial.Id));
+        other.ChangeRelation(partial.Id, -25 - other.RelationWith(partial.Id));
+        Assert.Equal(witness.Id, world.HouseMediatorFor(meeting)?.Id);
+
+        int option = world.Content.GetCourtEvent(meeting.EventId).Options.ToList().FindIndex(item =>
+            item.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation));
+        Assert.True(option >= 0);
+        var reloaded = Reload(world, setup);
+        Assert.Equal(witness.Id, reloaded.HouseMediatorFor(meeting)?.Id);
+        Choose(world, partial.Id);
+        Assert.NotNull(world.PendingCourtEventById(meeting.Id));
+
+        witness.TravelTo = world.LinksOf(witness.Region).First();
+        witness.ArriveTick = world.Tick + 100;
+        Assert.Null(world.HouseMediatorFor(meeting));
+        Assert.NotEqual(option, world.CourtEventAiChoice(meeting));
+        Choose(world, witness.Id);
+        Assert.NotNull(world.PendingCourtEventById(meeting.Id));
+        witness.TravelTo = witness.ArriveTick = -1;
+
+        Choose(world, witness.Id);
+        Assert.Null(world.PendingCourtEventById(meeting.Id));
+        Assert.Equal(regard + 5, other.RelationWith(hero.Id));
+        HouseConnection eased = Assert.IsType<HouseConnection>(world.HouseConnectionOf(hero, other));
+        Assert.InRange(eased.Regard, inherited.Regard + 1, -6);
+        Assert.Equal((inherited.WitnessA, inherited.WitnessB), (eased.WitnessA, eased.WitnessB));
+        Assert.Equal(0, world.HouseTruceEndOf(hero, other));
+        Assert.Contains(world.SoulOf(other.Id)!.Memories, memory =>
+            memory.Kind == MemoryKind.HouseAccountsHeard && memory.Other == hero.Id && memory.Value == witness.Id);
+        Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.Mediated, ReachedAChild: true } heard
+            && heard.Mediator == witness.Id && heard.CourtEvent == meeting.Id);
+
+        int reopen = world.HouseDiscussionResume(eased);
+        Assert.Equal(world.Day + Math.Max(1, world.DaysPerYear / 4), reopen);
+        Assert.Null(world.HouseMeetingWith(hero, other));
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        other = world.CharacterById(other.Id)!;
+        Assert.Equal(reopen, world.HouseDiscussionResume(eased));
+        Assert.Contains(world.SoulOf(hero.Id)!.Memories, memory =>
+            memory.Kind == MemoryKind.HouseAccountsHeard && memory.Other == other.Id && memory.Value == witness.Id);
+
+        SetDay(world, reopen);
+        PendingCourtEvent followup = WaitFor(world, hero, "house_feud");
+        Assert.Null(world.HouseMediatorFor(followup));
+        Answer(world, followup, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        Assert.Null(world.HouseConnectionOf(hero, other));
+
+        void Choose(CampaignWorld current, int mediator) => current.Advance([new ChooseCourtEventCommand
+        {
+            Tick = current.Tick, PlayerId = CircuitPlayer(hero), Sequence = current.Tick,
+            EventId = meeting.Id, Option = option, Mediator = mediator,
+        }]);
+    }
+
+    [Theory]
     [InlineData(51UL, CourtEffectKind.HouseReconciliation, -6, HouseEcho.Reconciliation)]
     [InlineData(79UL, CourtEffectKind.HouseReconciliation, -26, HouseEcho.TruceReconciliationRefused)]
     [InlineData(173UL, CourtEffectKind.HouseTruce, 12, HouseEcho.TruceRenewed)]

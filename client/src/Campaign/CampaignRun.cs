@@ -1692,13 +1692,27 @@ public sealed partial class CampaignRun
     public void UnlockLegacy(int houseId, LegacyTrack track) =>
         _simulation.Submit(new UnlockLegacyCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, HouseId = houseId, Track = track });
 
-    public void ChooseCourtEvent(int eventId, int option) =>
-        _simulation.Submit(new ChooseCourtEventCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, EventId = eventId, Option = option });
+    public void ChooseCourtEvent(int eventId, int option, int mediator = -1) =>
+        _simulation.Submit(new ChooseCourtEventCommand
+        {
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, EventId = eventId, Option = option, Mediator = mediator,
+        });
 
     /// <summary>A court event's text with the people's names filled in.</summary>
     public string CourtEventText(PendingCourtEvent pending)
     {
         CourtEventDef def = Content.GetCourtEvent(pending.EventId);
+        if (def.Other == "house_feud" && World.SoulOf(pending.Subject) is { } soul)
+        {
+            for (int i = soul.Memories.Count - 1; i >= 0; i--)
+            {
+                Memory memory = soul.Memories[i];
+                if (memory.Other == pending.Other && memory.Kind == MemoryKind.HouseAccountsHeard
+                    && World.Day - memory.Day <= World.DaysPerYear)
+                    return Loc.F("지난번 {0} 앞에서 나눈 이야기부터 다시 꺼냈다. 그날 들은 상대의 말이 아직 귀에 남아 있다.",
+                        PersonName(memory.Value));
+            }
+        }
         return EventWords(def.Text.Local(), pending);
     }
 
@@ -2222,6 +2236,8 @@ public sealed partial class CampaignRun
             HouseEcho.Aid => Loc.F("{0} 집안끼리 맺은 서약을 지켜 {1}에게 은 {2}푼을 건넸다", PeopleText.Subject(a), b, details.Silver),
             HouseEcho.AidDeferred => Loc.F("{0} 형편이 어려워 {1}에게 건넬 은을 마련하지 못했다", PeopleText.Subject(a), b),
             HouseEcho.AidRefused => Loc.F("{0} 가문 서약을 들어 도움을 청한 {1}의 부탁을 거절했다", PeopleText.Subject(a), b),
+            HouseEcho.Mediated => Loc.F("{0} {1} 앞에서 {2} 서로의 이야기를 끝까지 들었다.",
+                PeopleText.Subject(a), PersonName(details.Mediator), PeopleText.With(b)),
             HouseEcho.Reconciliation => Loc.F("{0} {1} 만나 두 집안이 물려받은 원한을 끝냈다", PeopleText.Subject(a), PeopleText.Object(b)),
             HouseEcho.ReconciliationRefused => Loc.F("{0} 내민 손을 {1} 잡지 않았다. 두 집안의 원한은 남았다", PeopleText.Subject(a), PeopleText.Subject(b)),
             HouseEcho.Truce => Loc.F("{0} {1} 한 해 동안 집안의 원한을 이유로 보복하거나 혼담을 막지 않기로 했다", PeopleText.Subject(a), PeopleText.With(b)),

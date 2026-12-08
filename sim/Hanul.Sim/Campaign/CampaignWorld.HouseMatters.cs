@@ -18,6 +18,7 @@ public sealed partial class CampaignWorld
     private const string HousePactReview = "house_pact_review";
     private const string HouseMemorialMeeting = "house_memorial";
     private const int HouseHesitationMargin = 6;
+    private const int HouseMediatorTrust = 12;
     private int HouseTruceReviewDays => Math.Max(1, DaysPerYear / 4);
     private int HouseReconciliationRetryDays => Math.Max(1, DaysPerYear / 4);
     private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0,
@@ -275,7 +276,7 @@ public sealed partial class CampaignWorld
         if (waitForPlayer)
             _pendingCourtEvents.Add(pending);
         else
-            Resolve(pending, NaturalChoice(def, subject));
+            Resolve(pending, NaturalChoice(def, subject, pending));
         return true;
     }
 
@@ -443,6 +444,40 @@ public sealed partial class CampaignWorld
         };
     }
 
+    /// <summary>A neutral adult both representatives trust, while the other house is unwilling to reconcile directly.</summary>
+    public Character? HouseMediatorFor(PendingCourtEvent pending)
+    {
+        if (!_content.TryGetCourtEvent(pending.EventId, out var def) || def?.Other != "house_feud"
+            || CharacterById(pending.Subject) is not { } subject || CharacterById(pending.Other) is not { } other
+            || ActiveHouseMatter(pending, def, subject, other) is not { } matter
+            || HouseMatterKind(subject, other, matter.Tie, matter.Settlement) != "house_feud"
+            || HouseConsent(subject, other, matter.Tie, matter.Settlement, CourtEffectKind.HouseReconciliation, def.Other).Margin >= 0)
+            return null;
+
+        int where = LocationOf(subject);
+        Character? best = null;
+        int bestTrust = HouseMediatorTrust - 1;
+        foreach (Character person in _people)
+        {
+            int trust = Math.Min(subject.RelationWith(person.Id), other.RelationWith(person.Id));
+            if (trust < HouseMediatorTrust || trust < bestTrust || person.Id == subject.Id || person.Id == other.Id
+                || IsHero(person.Id) || !CanDiscussHouseMatter(person) || LocationOf(person) != where
+                || person.House == matter.Tie.HouseA || person.House == matter.Tie.HouseB
+                || AreKin(person, subject) || AreKin(person, other)
+                || person.RelationWith(subject.Id) < 0 || person.RelationWith(other.Id) < 0
+                || (person.Faction >= 0 && (subject.Faction >= 0 && AtWar(person.Faction, subject.Faction)
+                    || other.Faction >= 0 && AtWar(person.Faction, other.Faction))))
+                continue;
+
+            if (best is null || trust > bestTrust || trust == bestTrust && person.Wisdom > best.Wisdom)
+            {
+                best = person;
+                bestTrust = trust;
+            }
+        }
+        return best;
+    }
+
     private static bool RequiresHouseConsent(CourtEffectKind kind) =>
         kind is CourtEffectKind.HousePact or CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseMemorial;
 
@@ -475,6 +510,10 @@ public sealed partial class CampaignWorld
         }
 
         var (tie, state) = matter;
+        Character? mediator = effect.Kind == CourtEffectKind.HouseMediation ? HouseMediatorFor(pending) : null;
+        if (effect.Kind == CourtEffectKind.HouseMediation && mediator is null)
+            return;
+
         var key = (tie.HouseA, tie.HouseB);
         _houseSettlements[key] = state with { Pending = -1 };
         int paid = 0;
@@ -567,6 +606,16 @@ public sealed partial class CampaignWorld
                 echo = reviewingTruce ? HouseEcho.TruceRenewed : HouseEcho.Truce;
                 break;
 
+            case CourtEffectKind.HouseMediation:
+                // Keep the original witnesses and any memorial while easing the feud.
+                int easing = Math.Clamp(-HouseConnectionThreshold - tie.Regard, 0, 4);
+                StrengthenHouseTie(subject, other, tie, 5, easing);
+                tie = _houseConnections[key];
+                _houseSettlements[key] = state with { Pending = -1, ReviewDay = Day + HouseReconciliationRetryDays };
+                SoulOf(subject.Id)?.Remember(new Memory(Day, MemoryKind.HouseAccountsHeard, other.Id, where, mediator!.Id));
+                SoulOf(other.Id)?.Remember(new Memory(Day, MemoryKind.HouseAccountsHeard, subject.Id, where, mediator!.Id));
+                echo = HouseEcho.Mediated;
+                break;
             case CourtEffectKind.HouseReconciliation:
                 _houseConnections.Remove(key);
                 _houseSettlements[key] = new HouseSettlement(Day + 2 * DaysPerYear, 0, -1);
@@ -599,7 +648,7 @@ public sealed partial class CampaignWorld
 
         NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id,
             (echo is HouseEcho.Pact or HouseEcho.PactRenewed) && consentMargin < 0,
-            echo == HouseEcho.Reconciliation && consentMargin < 0);
+            echo == HouseEcho.Reconciliation && consentMargin < 0, mediator?.Id ?? -1);
     }
 
     private void StrengthenHouseTie(Character subject, Character other, HouseConnection tie, int personal, int house)
