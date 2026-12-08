@@ -430,7 +430,10 @@ public partial class PeoplePanel
                 _firstExpandedMemory ??= memory;
                 if (episode.Response != ChildhoodResponse.Unresolved)
                 {
-                    memory.AddChild(FamilyLabel(Loc.F("고른 가르침은 ‘{0}’이다.", ChildhoodChoice(episode.Response)), TextStyle.Small, UiPalette.Jade));
+                    string lessonText = episode.Teacher != child.Father && episode.Teacher != child.Mother
+                        ? Loc.F("{0}에게서 ‘{1}’ 가르침을 받았다.", run.PersonName(episode.Teacher), ChildhoodChoice(episode.Response))
+                        : Loc.F("고른 가르침은 ‘{0}’이다.", ChildhoodChoice(episode.Response));
+                    memory.AddChild(FamilyLabel(lessonText, TextStyle.Small, UiPalette.Jade));
                     if (child.IsAlive)
                     {
                         memory.AddChild(FamilyLabel(ChildhoodOutcome(episode.Example, episode.Response), TextStyle.Small, UiPalette.CreamLo));
@@ -518,6 +521,21 @@ public partial class PeoplePanel
             memory.AddChild(FamilyLabel(Loc.F("역할을 맡기려면 은 {0}이 필요하다.", CampaignWorld.ResponsibilitySilver),
                 TextStyle.Muted, UiPalette.Muted));
         }
+
+        foreach (SiblingChildhoodLesson sibling in run.World.SiblingChildhoodLessons(parent, lesson.Episode))
+        {
+            string name = run.PersonName(sibling.Teacher);
+            Button option = HotkeyButtons.Make(Loc.F("{0}에게 가르침을 맡긴다", name), "book");
+            option.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            option.TooltipText = ChildhoodOutcome(lesson.Episode.Example, sibling.Response);
+            option.Pressed += () => SubmitFamilyLesson(parent, lesson.Episode, sibling.Response, sibling);
+            memory.AddChild(option);
+            string terms = sibling.Response == ChildhoodResponse.HearThem
+                ? Loc.F("{0} 이야기를 들어준다. {1}시간", PeopleText.Subject(name), CampaignWorld.HearChildHours)
+                : Loc.F("{0} 일을 맡겨 본다. 은 {1}과 {2}시간을 들인다.", PeopleText.Subject(name),
+                    CampaignWorld.ResponsibilitySilver, CampaignWorld.ResponsibilityHours);
+            memory.AddChild(FamilyLabel(terms, TextStyle.Small, UiPalette.CreamLo));
+        }
     }
 
     private Control FamilyPlace(CampaignRun run, Character person, string caption, TextStyle style)
@@ -564,25 +582,7 @@ public partial class PeoplePanel
         Button option = Widgets.Button(ChildhoodChoice(response), Vector2.Zero, new Vector2(104, 20), small: true);
         option.CustomMinimumSize = new Vector2(104, 20);
         option.TooltipText = ChildhoodOutcome(episode.Example, response);
-        option.Pressed += () =>
-        {
-            CampaignRun run = _run!;
-            if (_familyLessonTick == run.World.Tick || run.Actor?.Id != parent.Id || FamilyLessonObstacle(run, parent, episode, response) is not null)
-            {
-                Rebuild();
-                return;
-            }
-
-            _familyLessonTick = run.World.Tick;
-            _familyLessonChild = episode.Child;
-            run.TeachChildhood(episode.Child, episode.Stage, response);
-            if (!run.Time.Running)
-            {
-                run.StepOnce(wait: false);
-            }
-            GameAudio.UiConfirm();
-            Rebuild();
-        };
+        option.Pressed += () => SubmitFamilyLesson(parent, episode, response);
         action.AddChild(option);
 
         string cost = response == ChildhoodResponse.HearThem ? Loc.F("{0}시간", CampaignWorld.HearChildHours)
@@ -592,6 +592,29 @@ public partial class PeoplePanel
         duration.VerticalAlignment = VerticalAlignment.Center;
         action.AddChild(duration);
         column.AddChild(FamilyLabel(ChildhoodOutcome(episode.Example, response), TextStyle.Small, UiPalette.Cream));
+    }
+
+    private void SubmitFamilyLesson(Character parent, ChildhoodEpisode episode, ChildhoodResponse response,
+        SiblingChildhoodLesson? sibling = null)
+    {
+        CampaignRun run = _run!;
+        bool available = sibling is { } other
+            ? FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem) is null
+                && run.World.SiblingChildhoodLessons(parent, episode).Contains(other)
+            : FamilyLessonObstacle(run, parent, episode, response) is null;
+        if (_familyLessonTick == run.World.Tick || run.Actor?.Id != parent.Id || !available)
+        {
+            Rebuild();
+            return;
+        }
+
+        _familyLessonTick = run.World.Tick;
+        _familyLessonChild = episode.Child;
+        run.TeachChildhood(episode.Child, episode.Stage, response, sibling);
+        if (!run.Time.Running)
+            run.StepOnce(wait: false);
+        GameAudio.UiConfirm();
+        Rebuild();
     }
 
     private static VBoxContainer FamilyCard(Container parent, string skin, int padding)

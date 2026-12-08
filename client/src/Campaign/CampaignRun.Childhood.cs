@@ -67,10 +67,11 @@ public sealed partial class CampaignRun
     private int ChildhoodDeadline(Character child, int stage) =>
         World.ChildhoodStageEndDay(child, stage) - 1;
 
-    public void TeachChildhood(int child, int stage, ChildhoodResponse response) =>
+    public void TeachChildhood(int child, int stage, ChildhoodResponse response, SiblingChildhoodLesson? sibling = null) =>
         _simulation.Submit(new ChildhoodLessonCommand
         {
             Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Child = child, Stage = stage, Response = response,
+            SiblingLesson = sibling,
         });
 
     private string? DescribeChildhood(CampaignEvent e, string when) => e.Kind switch
