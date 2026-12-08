@@ -222,7 +222,7 @@ public sealed partial class CampaignWorld
     /// hero who rode out unfed or unrested. An army nobody leads fights with the plain archetype.
     /// </summary>
     public GeneralStats GeneralStatsFor(Army army, bool? equipSignature = null, ContentId? signaturePath = null,
-        int? signatureSlot = null)
+        int? signatureSlot = null, ContentId? secondSignaturePath = null)
     {
         ArgumentNullException.ThrowIfNull(army);
         GeneralStats stats = BattleSetup.GeneralStatsOf(_content, army.Culture);
@@ -251,15 +251,15 @@ public sealed partial class CampaignWorld
             Attack = Math.Max(5, attack),
             Defense = Math.Max(0, defense),
             Speed = speed,
-            Skills = GrownSkills(general, stats.Skills, equipSignature, signaturePath, signatureSlot),
+            Skills = GrownSkills(general, stats.Skills, equipSignature, signaturePath, signatureSlot, secondSignaturePath),
         };
     }
 
     /// <summary>
-    /// Culture skills grow with victories. A practiced signature technique can fill or replace one slot.
+    /// Culture skills and learned signatures grow with victories and practice.
     /// </summary>
     public IReadOnlyList<GeneralSkill> GrownSkills(Character person, IReadOnlyList<GeneralSkill> skills, bool? equipSignature = null,
-        ContentId? signaturePath = null, int? signatureSlot = null)
+        ContentId? signaturePath = null, int? signatureSlot = null, ContentId? secondSignaturePath = null)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(skills);
@@ -267,6 +267,15 @@ public sealed partial class CampaignWorld
         SkillPathDef? learnedPath = equipSignature == false ? null : signaturePath is { } chosen
             ? KnowsTechnique(person, chosen) ? FindTechniquePath(chosen) : null : LearnedTechniquePath(person);
         TrainingTechniqueDef? technique = learnedPath?.Technique;
+        if (technique is not null && learnedPath is not null && equipSignature == true && signatureSlot is 0 or 1
+            && secondSignaturePath is { } second && KnowsTechnique(person, second)
+            && FindTechniquePath(second) is { Technique: { } other } otherPath && technique.Skill.Kind != other.Skill.Kind)
+        {
+            GeneralSkill firstSkill = GrowTechnique(learnedPath, technique, rank, TechniquePractice(person, technique));
+            GeneralSkill secondSkill = GrowTechnique(otherPath, other, rank, TechniquePractice(person, other));
+            return signatureSlot == 0 ? [firstSkill, secondSkill] : [secondSkill, firstSkill];
+        }
+
         if (technique is null && skills.Count == 0)
         {
             return skills;

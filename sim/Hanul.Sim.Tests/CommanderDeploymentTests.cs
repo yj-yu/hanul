@@ -20,9 +20,11 @@ public sealed class CommanderDeploymentTests
     private static readonly ContentId Echo = ContentId.Parse("core:skillpath/wide");
 
     [Theory]
-    [InlineData(null)]
-    [InlineData(0)]
-    public void MultipleSignaturesAndTheSelectedDeploymentSurviveAResume(int? slot)
+    [InlineData(null, false)]
+    [InlineData(0, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void MultipleSignaturesAndTheSelectedDeploymentSurviveAResume(int? slot, bool both)
     {
         var (world, mine, enemy, commander) = Fixture(19);
         world.Advance([new ClaimHeroCommand
@@ -37,12 +39,12 @@ public sealed class CommanderDeploymentTests
         ((List<PendingBattle>)world.PendingBattles).Add(battle);
         var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), Hanmoe.Value, Cheonwon.Value,
             world.Seed, -1, commander.Id, Content.Value.Version, "Test", "", "", world.Tick);
-        var choice = new BattleTechniqueChoice(mine.Id, true, Medic, slot);
+        var choice = new BattleTechniqueChoice(mine.Id, true, Medic, slot, both ? ChargeBreak : null);
         var extras = new CampaignSaveExtras([], [], BattleTechnique: new SavedBattleTechnique(battle.Id, choice));
         byte[] saved = CampaignSaveFile.Write(header, extras, world);
         var restored = CampaignSaveFile.Restore(Content.Value, saved);
         var restoredCommander = restored.World.CharacterById(commander.Id)!;
-        Assert.Equal(slot.HasValue ? 22 : 16, restored.Header.Version);
+        Assert.Equal(both ? 27 : slot.HasValue ? 22 : 16, restored.Header.Version);
         Assert.Equal(extras.BattleTechnique, restored.Extras.BattleTechnique);
         Assert.Equal(saved, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
         Assert.Equal(3, restored.World.LearnedTechniquesOf(restoredCommander).Count());
@@ -53,7 +55,9 @@ public sealed class CommanderDeploymentTests
             BattleSetup field = CampaignBattles.Setup(restored.World, battle, 19, reverse, choice);
             var skills = field.Generals.Single(general => general.Side == (reverse ? 1 : 0) && general.FieldCorps == 0).Stats!.Skills;
             Assert.Equal(GeneralSkillKind.FieldAid, skills[slot ?? 1].Kind);
-            Assert.Equal(slot == 0 ? GeneralSkillKind.Fog : GeneralSkillKind.Fervour, skills[slot == 0 ? 1 : 0].Kind);
+            GeneralSkillKind other = both ? GeneralSkillKind.BreakCharge
+                : slot == 0 ? GeneralSkillKind.Fog : GeneralSkillKind.Fervour;
+            Assert.Equal(other, skills[slot == 0 ? 1 : 0].Kind);
             Assert.DoesNotContain(skills, skill => skill.Kind == GeneralSkillKind.Sweep);
         }
     }
@@ -397,6 +401,63 @@ public sealed class CommanderDeploymentTests
         sim.Step();
         Assert.True(sim.World.Squads[0].ChargeBreakTicks > 0);
         Assert.Equal(0, sim.World.Squads[1].ChargeBreakTicks);
+    }
+
+    [Theory]
+    [InlineData(19, 0)]
+    [InlineData(31, 1)]
+    [InlineData(73, 0)]
+    public void ACommanderCanDisruptAChargeThenTreatTheWoundedUsingBothLearnedSkills(int seed, int chargeSlot)
+    {
+        var (world, army, foe, commander) = Fixture(seed);
+        LearnThree(world, commander);
+        int open = world.LandRegions.First(region => world.RegionData(region).Terrain == Terrain.Plain);
+        PendingBattle battle = BattleWithChargeDivisor(world, army, foe, open, 1);
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 96));
+        BattleTechniqueChoice suggested = Assert.IsType<BattleTechniqueChoice>(CampaignBattles.RecommendTechnique(world, battle, army));
+        Assert.Equal(ChargeBreak, suggested.SignaturePath);
+        Assert.NotNull(suggested.SecondSignaturePath);
+        var direct = CampaignBattles.Setup(world, battle, (ulong)seed);
+        var scaled = CampaignBattles.ScaledSetup(world, battle, (ulong)seed, 2);
+        Assert.Equal(direct.Generals[0].Stats!.Skills, scaled.Generals[0].Stats!.Skills);
+
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 96));
+        var archers = CampaignBattles.DeploymentStats(world, battle, army).Skills;
+        Assert.Contains(archers, skill => skill.Kind == GeneralSkillKind.Fog);
+        Assert.DoesNotContain(archers, skill => skill.Kind == GeneralSkillKind.BreakCharge);
+
+        var choice = new BattleTechniqueChoice(army.Id, true, ChargeBreak, chargeSlot, Medic);
+        Assert.True(world.FitsTechniqueChoice(army, choice));
+        Assert.False(world.FitsTechniqueChoice(army, choice with { SecondSignaturePath = ChargeBreak }));
+        Assert.False(world.FitsTechniqueChoice(army, choice with { SecondSignaturePath = Banner }));
+        Assert.False(world.FitsTechniqueChoice(army, choice with { SignatureSlot = null }));
+        GeneralStats stats = CampaignBattles.DeploymentStats(world, battle, army, choice);
+
+        var setup = new BattleSetup(Content.Value, (ulong)seed,
+            new ArmySetup(0, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_cavalry"), 16, FixVec2.FromInts(106, 101), Fix64.Pi)]),
+            new ArmySetup(1, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(100, 101), Fix64.Zero)]),
+            [new GeneralSetup(1, 1, FixVec2.FromInts(100, 100), Fix64.Zero, stats)]);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        var ai = new BattleAi(1, 1, (ulong)seed);
+        Squad cavalry = sim.World.Squads[0], infantry = sim.World.Squads[1];
+        cavalry.Order = SquadOrderKind.Attack;
+        var cast = ai.Think(sim.World).OfType<GeneralInputCommand>().Single();
+        Assert.True(cast.Buttons.HasFlag(chargeSlot == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2));
+        sim.Submit(cast);
+        sim.Step();
+        Assert.True(cavalry.ChargeBreakTicks > 0);
+
+        cavalry.Order = SquadOrderKind.Hold;
+        int hp = sim.World.UnitTypeOf(infantry).Stats.Hp;
+        sim.World.SetHpForTests(infantry.FirstSoldier, hp / 2);
+        sim.World.SetHpForTests(infantry.FirstSoldier + 1, hp / 2);
+        cast = ai.Think(sim.World).OfType<GeneralInputCommand>().Single();
+        Assert.True(cast.Buttons.HasFlag(chargeSlot == 0 ? GeneralButtons.Skill2 : GeneralButtons.Skill1));
+        sim.Submit(cast);
+        sim.Step();
+        Assert.Equal(2, sim.World.Generals.Single().TechniqueTallyAt(1 - chargeSlot).SevereWoundsCleared);
     }
 
     [Theory]

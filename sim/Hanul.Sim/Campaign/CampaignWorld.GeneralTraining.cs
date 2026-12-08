@@ -423,14 +423,24 @@ public sealed partial class CampaignWorld
             -1, -1, person.Faction, person.Id, TechniqueAdvance: advance));
     }
 
-    internal bool FitsSignatureSlot(Army army, BattleTechniqueChoice choice)
+    public bool FitsTechniqueChoice(Army army, BattleTechniqueChoice choice)
     {
-        if (choice.SignatureSlot is not int slot)
-            return true;
-        return choice.EquipSignature && choice.SignaturePath is { } path
-            && CharacterById(army.General) is { IsAlive: true } general && KnowsTechnique(general, path)
-            && FindTechniquePath(path)?.Technique is { } technique
-            && CanPlaceSignature(BattleSetup.GeneralStatsOf(_content, army.Culture).Skills, technique.Skill, slot);
+        if (choice.ArmyId != army.Id)
+            return false;
+        if (choice.SignaturePath is not { } path)
+            return choice.SignatureSlot is null && choice.SecondSignaturePath is null;
+        if (!choice.EquipSignature || CharacterById(army.General) is not { IsAlive: true } general
+            || !KnowsTechnique(general, path) || FindTechniquePath(path)?.Technique is not { } technique)
+            return false;
+
+        if (choice.SecondSignaturePath is { } second)
+        {
+            return choice.SignatureSlot is >= 0 and < GeneralArchetype.MaxSkills && KnowsTechnique(general, second)
+                && FindTechniquePath(second)?.Technique is { } other && technique.Skill.Kind != other.Skill.Kind;
+        }
+
+        return choice.SignatureSlot is not int slot
+            || CanPlaceSignature(BattleSetup.GeneralStatsOf(_content, army.Culture).Skills, technique.Skill, slot);
     }
 
     internal static bool CanPlaceSignature(IReadOnlyList<GeneralSkill> skills, GeneralSkill technique, int slot)

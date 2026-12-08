@@ -22,35 +22,11 @@ public partial class CampaignScene
 
         BattleTechniqueChoice? current = CampaignBattles.DeploymentChoice(world, battle, army, run.TechniqueFor(battle));
         BattleTechniqueChoice recommended = assessment.Recommended;
-        ContentId? active = current?.EquipSignature == false ? null
-            : current?.SignaturePath ?? assessment.Signatures.Where(option => current?.EquipSignature == true || option.Training.Equipped)
-                .Select(option => (ContentId?)option.Path).FirstOrDefault();
-        string culture = string.Join('\n', assessment.CultureSkills.Select(skill =>
-            $"{skill.Names.Local()} / {GeneralSkillText.Effect(skill)}"));
-        string cultureFit = TechniqueFitText(assessment.CultureFit);
-        var options = new List<DoorChoice>
-        {
-            new(Mark(Loc.T("기본 기술"), active is null, !recommended.EquipSignature), null,
-                () => SelectTechnique(new BattleTechniqueChoice(army.Id, false)), JoinHint(culture, cultureFit)),
-        };
-        SignatureDeployment? editing = null;
-        foreach (SignatureDeployment option in assessment.Signatures)
-        {
-            GeneralSkill skill = option.Training.Signature;
-            string label = Mark(skill.Names.Local(), active == option.Path, recommended.SignaturePath == option.Path);
-            bool chooseSlot = option.Placements.Count > 1;
-            string hint = chooseSlot
-                ? JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit),
-                    Loc.T("어느 기본 기술을 바꿀지 고른다."), GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training))
-                : PlacementHint(option, option.Placements[0]);
-            options.Add(new DoorChoice(label, null, () =>
-            {
-                if (chooseSlot)
-                    editing = option;
-                else
-                    SelectTechnique(new BattleTechniqueChoice(army.Id, true, option.Path));
-            }, hint, KeepOpen: chooseSlot));
-        }
+        ContentId?[] equipped = PathsOf(current);
+        ContentId?[] suggested = PathsOf(recommended);
+        var byPath = assessment.Signatures.ToDictionary(option => option.Path);
+        int editingSlot = -1;
+        int page = 0;
 
         DeploymentForce force = assessment.Enemy;
         string[] troops = force.Units.Where(unit => unit.Count > 0).GroupBy(unit => unit.Unit)
@@ -67,55 +43,138 @@ public partial class CampaignScene
             threat += "  " + Loc.F("수비대 {0}명 포함", force.Garrison);
         string briefing = string.Join('\n', Loc.F("지형 {0}, 날씨 {1}", terrain, BattleWeatherFx.NameOf(assessment.Weather)),
             threat, Loc.F("주력 병종 {0}", enemy));
-        const int pageSize = 4;
-        int selected = active is { } equipped ? assessment.Signatures.TakeWhile(option => option.Path != equipped).Count() + 1 : 0;
-        int page = selected / pageSize;
+        const int pageSize = 3;
         _hudView!.ShowDeployment(() =>
         {
-            if (editing is { } option)
+            if (editingSlot < 0)
             {
-                int activeSlot = current?.SignatureSlot ?? option.Training.Slot;
-                int recommendedSlot = recommended.SignatureSlot ?? option.Training.Slot;
-                var placements = new List<DoorChoice>();
-                foreach (SignaturePlacement placement in option.Placements.OrderBy(item => item.Slot))
+                var slots = new List<DoorChoice>();
+                for (int i = 0; i < equipped.Length; i++)
                 {
-                    int slot = placement.Slot;
-                    string label = Loc.F("{0} 대신 장착", assessment.CultureSkills[slot].Names.Local());
-                    label = Mark(label, active == option.Path && activeSlot == slot,
-                        recommended.SignaturePath == option.Path && recommendedSlot == slot);
-                    placements.Add(new DoorChoice(label, null,
-                        () => SelectTechnique(new BattleTechniqueChoice(army.Id, true, option.Path, slot == option.Training.Slot ? null : slot)),
-                        PlacementHint(option, placement)));
+                    int slot = i;
+                    if (!assessment.Signatures.Any(option => equipped[slot] != option.Path && ChoiceFor(slot, option.Path).HasValue)
+                        && !(equipped[slot].HasValue && ChoiceFor(slot, null).HasValue))
+                        continue;
+
+                    string name = SkillName(SkillAt(slot));
+                    string label = slot == 0 ? Loc.F("첫째 기술 바꾸기 ({0})", name) : Loc.F("둘째 기술 바꾸기 ({0})", name);
+                    slots.Add(new DoorChoice(label, null, () => { editingSlot = slot; page = 0; },
+                        SlotHint(slot), KeepOpen: true));
                 }
-                placements.Add(new DoorChoice(Loc.T("기술 목록으로"), null, () => editing = null, KeepOpen: true));
-                return (option.Training.Signature.Names.Local(), briefing, placements);
+                if (!equipped.SequenceEqual(suggested))
+                {
+                    string hint = LoadoutNames(suggested);
+                    slots.Add(new DoorChoice(Loc.T("추천 편성 적용"), null, () => Apply(recommended), hint, KeepOpen: true));
+                }
+                if (equipped.Any(path => path.HasValue) && suggested.Any(path => path.HasValue))
+                {
+                    slots.Add(new DoorChoice(Loc.T("기본 기술로 되돌리기"), null,
+                        () => Apply(new BattleTechniqueChoice(army.Id, false)), KeepOpen: true));
+                }
+                return (Loc.T("출전 기술 고르기"), JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped))), slots);
             }
 
-            var rows = options.Skip(page * pageSize).Take(pageSize).ToList();
+            int target = editingSlot;
+            var choices = new List<DoorChoice>();
+            foreach (SignatureDeployment option in assessment.Signatures)
+            {
+                if (ChoiceFor(target, option.Path) is not { } candidate)
+                    continue;
+
+                GeneralSkill skill = option.Training.Signature;
+                string label = Mark(skill.Names.Local(), equipped[target] == option.Path, suggested[target] == option.Path);
+                string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit), ReplacementHint(target, option),
+                    GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
+                choices.Add(new DoorChoice(label, null, () => Apply(candidate), hint, KeepOpen: true));
+            }
+
+            page = Math.Min(page, Math.Max(0, (choices.Count - 1) / pageSize));
+            var rows = choices.Skip(page * pageSize).Take(pageSize).ToList();
             if (page > 0)
                 rows.Add(new DoorChoice(Loc.T("이전 기술"), null, () => page--, KeepOpen: true));
-            if ((page + 1) * pageSize < options.Count)
+            if ((page + 1) * pageSize < choices.Count)
                 rows.Add(new DoorChoice(Loc.T("다음 기술"), null, () => page++, KeepOpen: true));
-            return (Loc.T("출전 기술 고르기"), briefing, rows);
-        }, selected % pageSize);
+            if (equipped[target].HasValue && ChoiceFor(target, null) is { } cultureChoice)
+            {
+                string label = CultureAt(target) is { } standard ? Loc.F("{0} 복원", standard.Names.Local()) : Loc.T("이 기술 칸 비우기");
+                rows.Add(new DoorChoice(label, null, () => Apply(cultureChoice), KeepOpen: true));
+            }
+            rows.Add(new DoorChoice(Loc.T("출전 편성으로"), null, () => editingSlot = -1, KeepOpen: true));
+            return (target == 0 ? Loc.T("첫째 기술 고르기") : Loc.T("둘째 기술 고르기"), briefing, rows);
+        }, 0);
 
-        string PlacementHint(SignatureDeployment option, SignaturePlacement placement)
+        ContentId?[] PathsOf(BattleTechniqueChoice? choice)
         {
-            GeneralSkill skill = option.Training.Signature;
-            GeneralSkill? replaced = placement.Slot < assessment.CultureSkills.Count
-                ? assessment.CultureSkills[placement.Slot] : null;
-            string swap = replaced is not null
-                ? Loc.F("{0} 대신 장착. 빠지는 효과는 {1}", replaced.Names.Local(), GeneralSkillText.Effect(replaced))
-                : Loc.T("빈 기술 칸에 장착");
-            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit), swap,
-                ReplacedTechniqueFitText(placement.ReplacedFit), GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
+            var paths = new ContentId?[GeneralArchetype.MaxSkills];
+            if (choice?.EquipSignature == false)
+                return paths;
+
+            foreach (SignatureDeployment option in assessment.Signatures)
+            {
+                bool active = choice?.SignaturePath is { } path ? path == option.Path
+                    : choice?.EquipSignature == true || option.Training.Equipped;
+                if (!active)
+                    continue;
+
+                int slot = choice?.SignatureSlot ?? option.Training.Slot;
+                paths[slot] = option.Path;
+                paths[1 - slot] = choice?.SecondSignaturePath;
+                break;
+            }
+            return paths;
         }
 
-        void SelectTechnique(BattleTechniqueChoice choice)
+        BattleTechniqueChoice? ChoiceFor(int slot, ContentId? path)
         {
-            if (_run != run || run.AwaitingBattle?.Id != battle.Id || army.General != commander.Id || !commander.IsAlive)
+            ContentId? other = equipped[1 - slot];
+            BattleTechniqueChoice choice = path is { } selected
+                ? new BattleTechniqueChoice(army.Id, true, selected, slot, other)
+                : other is { } kept ? new BattleTechniqueChoice(army.Id, true, kept, 1 - slot)
+                : new BattleTechniqueChoice(army.Id, false);
+            return world.FitsTechniqueChoice(army, choice) ? choice : null;
+        }
+
+        string LoadoutNames(ContentId?[] paths) =>
+            string.Join(" / ", paths.Select((path, slot) => SkillName(SkillFor(path, slot))));
+
+        GeneralSkill? CultureAt(int slot) => slot < assessment.CultureSkills.Count ? assessment.CultureSkills[slot] : null;
+
+        GeneralSkill? SkillFor(ContentId? path, int slot) =>
+            path is { } id ? byPath[id].Training.Signature : CultureAt(slot);
+
+        GeneralSkill? SkillAt(int slot) => SkillFor(equipped[slot], slot);
+
+        static string SkillName(GeneralSkill? skill) => skill is null ? Loc.T("빈 기술 칸") : skill.Names.Local();
+
+        string SlotHint(int slot)
+        {
+            if (SkillAt(slot) is not { } skill)
+                return string.Empty;
+
+            TechniqueFit fit = equipped[slot] is { } path ? byPath[path].Fit : assessment.CultureFits[slot];
+            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), GeneralSkillText.Terms(skill));
+        }
+
+        string ReplacementHint(int slot, SignatureDeployment option)
+        {
+            if (equipped[slot] == option.Path || SkillAt(slot) is not { } replaced)
+                return string.Empty;
+
+            TechniqueFit fit = equipped[slot] is { } prior ? byPath[prior].Fit
+                : assessment.CultureFits[slot];
+            return JoinHint(Loc.F("{0} 대신 장착. 빠지는 효과는 {1}", replaced.Names.Local(), GeneralSkillText.Effect(replaced)),
+                ReplacedTechniqueFitText(fit));
+        }
+
+        void Apply(BattleTechniqueChoice choice)
+        {
+            if (_run != run || run.AwaitingBattle?.Id != battle.Id || army.General != commander.Id || !commander.IsAlive
+                || !world.FitsTechniqueChoice(army, choice))
                 return;
+
             run.ChooseTechnique(battle, choice);
+            equipped = PathsOf(choice);
+            editingSlot = -1;
             UpdateWaitingBattleSkills(run, battle, army);
             UpdatePrompt();
         }
