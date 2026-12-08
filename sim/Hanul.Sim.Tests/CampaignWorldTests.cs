@@ -1100,18 +1100,89 @@ public sealed class CampaignWorldTests
         var forecast = Assert.IsType<ArmyPursuitForecast>(world.ForecastPursuit(hunter, quarry));
         Assert.Equal(rally, forecast.Rally);
         Assert.Equal(forecast.Chase, forecast.AdvanceToRally);
-        Assert.True(forecast.Chase.ArrivalTick > world.Tick);
-        Assert.Equal(Math.Max(forecast.Chase.ArrivalTick, world.Tick + grace), forecast.EarliestClash);
+        var chase = Assert.IsType<ArmyMarchForecast>(forecast.Chase);
+        Assert.True(chase.ArrivalTick > world.Tick);
+        Assert.Equal(Math.Max(chase.ArrivalTick, world.Tick + grace), forecast.EarliestClash);
 
         simulation.Submit(Move(hunter.Id, 0, Nakunseong, tick: 0));
         simulation.Submit(Move(quarry.Id, 1, Taegyeong, tick: 0));
-        for (int step = 0; step < forecast.Chase.ArrivalTick + CampaignWorld.TicksPerDay; step++)
+        for (int step = 0; step < chase.ArrivalTick + CampaignWorld.TicksPerDay; step++)
             simulation.Step();
 
         Assert.Equal(rally, hunter.Node);
         Assert.Empty(hunter.Path);
         Assert.Equal(-1, hunter.Pursuing);
         Assert.DoesNotContain(world.PendingBattles, battle => battle.ArmyA == hunter.Id || battle.ArmyB == hunter.Id);
+    }
+
+    [Fact]
+    public void PursuitShowsTheNextRoadWithoutMovingThePointWhereTheArmyCanStop()
+    {
+        ContentDatabase content = Content.Value;
+        var setup = BorderSetup(content, 67,
+        [
+            new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1), FoodDays: 0),
+            new ArmyPlacement(1, Nakunseong, CampaignSetup.StandardArmy(content, Cheonwon, 2)),
+        ]);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Army hunter = world.Armies[0];
+        Army quarry = world.Armies[1];
+        int rally = world.RegionIndexOf(Nakunseong);
+        int next = world.RegionIndexOf(Taegyeong);
+        int farther = world.LinksOf(next).First(region => region != rally && !world.IsSea(region));
+        quarry.Path.AddRange([next, farther]);
+        quarry.State = ArmyState.Marching;
+
+        var beforeDeparture = Assert.IsType<ArmyPursuitForecast>(world.ForecastPursuit(hunter, quarry, rally));
+        Assert.Equal(rally, beforeDeparture.Rally);
+        Assert.Equal(next, beforeDeparture.ChaseRegion);
+        var chase = Assert.IsType<ArmyMarchForecast>(beforeDeparture.Chase);
+        var advance = Assert.IsType<ArmyMarchForecast>(beforeDeparture.AdvanceToRally);
+        Assert.True(chase.ArrivalTick > advance.ArrivalTick);
+        Assert.True(chase.ArrivalFatigue > advance.ArrivalFatigue);
+        Assert.Equal(chase.RationsNeeded > hunter.Food, chase.FirstShortfallTick.HasValue);
+        Assert.True(beforeDeparture.EarliestClash >= chase.ArrivalTick);
+
+        world.Advance([Move(hunter.Id, 0, Taegyeong, world.Tick) with { Via = Nakunseong }]);
+        Assert.Equal(rally, hunter.EdgeTo);
+        Assert.Equal(next, quarry.EdgeTo);
+        var departed = Assert.IsType<ArmyPursuitForecast>(world.ForecastPursuit(hunter, quarry, rally));
+        Assert.Equal(next, departed.ChaseRegion);
+        Assert.Equal(rally, departed.Rally);
+        Assert.NotNull(departed.AdvanceToRally);
+
+        world.Advance([Move(hunter.Id, 0, Nakunseong, world.Tick)]);
+        Assert.Equal(rally, hunter.EdgeTo);
+        Assert.Empty(hunter.Path);
+        Assert.Equal(-1, hunter.Pursuing);
+        Assert.Null(world.ForecastPursuit(hunter, quarry, farther));
+    }
+
+    [Fact]
+    public void PursuitStopsAnExistingMarchBeyondTheQuarry()
+    {
+        ContentDatabase content = Content.Value;
+        var setup = BorderSetup(content, 71,
+        [
+            new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1)),
+            new ArmyPlacement(1, Nakunseong, CampaignSetup.StandardArmy(content, Cheonwon, 2)),
+        ]);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Army hunter = world.Armies[0];
+        Army quarry = world.Armies[1];
+        world.Advance([Move(hunter.Id, 0, Taegyeong, world.Tick) with { Via = Nakunseong }]);
+        Assert.Equal(quarry.Node, hunter.EdgeTo);
+        Assert.Equal(world.RegionIndexOf(Taegyeong), hunter.Path[^1]);
+
+        world.Advance([new ArmyPursueCommand
+        {
+            Tick = world.Tick, PlayerId = 0, Sequence = 0, ArmyId = hunter.Id, TargetArmyId = quarry.Id,
+        }]);
+
+        Assert.Equal(quarry.Node, hunter.EdgeTo);
+        Assert.Empty(hunter.Path);
+        Assert.Equal(quarry.Id, hunter.Pursuing);
+        Assert.Equal(ArmyState.Marching, hunter.State);
     }
 
     [Fact]

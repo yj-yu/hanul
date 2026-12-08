@@ -211,8 +211,8 @@ public readonly record struct ArmyCampSupply(int Region, bool IsLocal, Fix64 Rat
 public readonly record struct ArmyMarchForecast(int ArrivalTick, Fix64 RationsNeeded, int? FirstShortfallTick, Fix64 ArrivalFatigue);
 
 /// <summary>Approach to the quarry's current destination and the earliest meeting there if it stays.</summary>
-public readonly record struct ArmyPursuitForecast(ArmyMarchForecast Chase, int Rally, int EarliestClash,
-    ArmyMarchForecast? AdvanceToRally);
+public readonly record struct ArmyPursuitForecast(ArmyMarchForecast? Chase, int ChaseRegion, int Rally,
+    int? EarliestClash, ArmyMarchForecast? AdvanceToRally);
 
 /// <summary>How long an army will rest, how much fatigue will remain, and when it might run out of food.</summary>
 public readonly record struct ArmyCampRest(int UntilTick, Fix64 FatigueAfter, int? FirstShortfallTick);

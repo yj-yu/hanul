@@ -522,32 +522,52 @@ public sealed partial class CampaignWorld : SimWorld
         return new ArmyMarchForecast(arrival, rations, shortfall, fatigue);
     }
 
-    /// <summary>Forecasts the chase to the quarry's first rally point, without assuming its orders beyond that point.</summary>
-    public ArmyPursuitForecast? ForecastPursuit(Army pursuer, Army quarry)
+    /// <summary>Compares halting at the first refuge with following the enemy along its next road.</summary>
+    public ArmyPursuitForecast? ForecastPursuit(Army pursuer, Army quarry, int? firstRally = null)
     {
         if (pursuer is not { IsAlive: true, Militia: false, State: ArmyState.Idle or ArmyState.Marching }
             || quarry is not { IsAlive: true, State: ArmyState.Idle or ArmyState.Marching }
             || IsDazed(pursuer) || !Hostile(pursuer, quarry))
-        {
             return null;
-        }
 
         int from = pursuer.Node >= 0 ? pursuer.Node : pursuer.EdgeTo;
-        int rally = quarry.Node >= 0 ? quarry.Node : quarry.EdgeTo;
-        List<int>? marchPath = from == rally ? [] : FindPath(pursuer, from, rally);
-        bool keepRoute = from != rally && pursuer.Path.Count > 0 && pursuer.Path[^1] == rally;
-        IReadOnlyList<int>? chasePath = keepRoute ? pursuer.Path : marchPath;
-        if (chasePath is null || ForecastMarch(pursuer, chasePath, newOrder: !keepRoute) is not { } chase
-            || ForecastMarch(quarry, Array.Empty<int>()) is not { } retreat)
-        {
+        int current = quarry.Node >= 0 ? quarry.Node : quarry.EdgeTo;
+        int rally = firstRally ?? current;
+        if (current != rally && (quarry.Node >= 0 || quarry.EdgeFrom != rally))
             return null;
+
+        ArmyMarchForecast? advance = null;
+        if ((from != rally || pursuer.Pursuing >= 0 || pursuer.Path.Any(stop => stop != rally))
+            && RouteTo(rally) is { } advancePath)
+            advance = ForecastMarch(pursuer, advancePath, newOrder: true);
+
+        int region = current;
+        bool keepRoute = from != region && pursuer.Path.Count > 0 && pursuer.Path[^1] == region;
+        IReadOnlyList<int>? chasePath = keepRoute ? pursuer.Path : RouteTo(region);
+        ArmyMarchForecast? chase = chasePath is null ? null : ForecastMarch(pursuer, chasePath, newOrder: !keepRoute);
+        ArmyMarchForecast? retreat = ForecastMarch(quarry, Array.Empty<int>());
+
+        // Show only the next ordered leg. Following the enemy after that still depends on what it does.
+        int onward = firstRally.HasValue && current == rally ? quarry.Path.FirstOrDefault(stop => stop != rally, -1) : -1;
+        if (chase.HasValue && onward >= 0 && ForecastMarch(quarry, [onward]) is { } onwardRetreat
+            && (from == onward ? [] : MarchThrough(pursuer, from, rally, onward)?.Path) is { } onwardPath
+            && ForecastMarch(pursuer, onwardPath, newOrder: true) is { } onwardChase)
+        {
+            region = onward;
+            chase = onwardChase;
+            retreat = onwardRetreat;
         }
 
+        if (chase is null && advance is null)
+            return null;
+
         long protectedUntil = (long)Tick + Math.Max(pursuer.GraceTicks, quarry.GraceTicks);
-        int clash = (int)Math.Min(int.MaxValue, Math.Max(protectedUntil, Math.Max(chase.ArrivalTick, retreat.ArrivalTick)));
-        ArmyMarchForecast? advance = from == rally || marchPath is null ? null
-            : keepRoute ? ForecastMarch(pursuer, marchPath, newOrder: true) : chase;
-        return new ArmyPursuitForecast(chase, rally, clash, advance);
+        int? clash = chase is { } hunter && retreat is { } quarryArrival
+            ? (int)Math.Min(int.MaxValue, Math.Max(protectedUntil, Math.Max(hunter.ArrivalTick, quarryArrival.ArrivalTick)))
+            : null;
+        return new ArmyPursuitForecast(chase, region, rally, clash, advance);
+
+        List<int>? RouteTo(int target) => from == target ? [] : FindPath(pursuer, from, target);
     }
 
     /// <summary>Forecasts a rest through up to the next six hourly recovery steps at the army's current camp.</summary>
@@ -2772,11 +2792,8 @@ public sealed partial class CampaignWorld : SimWorld
         int from = army.Node >= 0 ? army.Node : army.EdgeTo;
         if (from == goal)
         {
-            if (army.Node >= 0 && army.State == ArmyState.Marching)
-            {
-                army.Path.Clear();
-                army.State = ArmyState.Idle;
-            }
+            if (army.Path.Count > 0 || army.Node >= 0 && army.State == ArmyState.Marching)
+                SetPath(army, []);
 
             return;
         }
