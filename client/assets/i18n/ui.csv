@@ -6338,3 +6338,6 @@ H 도장 수련 보기,H view the training hall
 "{0} 이야기를 들어준다. {1}시간","{0} will listen. Takes {1} hours."
 "{0} 일을 맡겨 본다. 은 {1}과 {2}시간을 들인다.","{0} will give them a task, spending {1} silver and {2} hours."
 "{0} {1} 어린 형제자매 {2}에게 어릴 적 배운 것을 전했다.","{0} {1} passed on a childhood lesson to their younger sibling {2}."
+"세 구역에 예비대 투입","Send reserves to all three sectors"
+"{0}에 배정된 예비대 없음","No reserve assigned to {0}"
+"{0}에 예비대를 보냈다.","Sent reserves to {0}."

@@ -649,6 +649,39 @@ public sealed class SiegeOrdersTests
         Assert.All(world.Squads.Where(squad => squad.Side == 1), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
     }
 
+    [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(3, 2, BattleWeather.Rain)]
+    [InlineData(5, 4, BattleWeather.Snow)]
+    public void AThreeFrontReliefUsesDistinctReservesAndContinuesWithTheBestFeasiblePair(
+        int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(169, 100),
+            secondAttacker: FixVec2.FromInts(170, 78), thirdAttacker: FixVec2.FromInts(170, 122),
+            defender: FixVec2.FromInts(190, 76), secondReserve: FixVec2.FromInts(192, 99),
+            thirdReserve: FixVec2.FromInts(195, 126), thickness: thickness, bastions: bastions, weather: weather);
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        Assert.All(pressure, sector => Assert.True(sector.Critical));
+        SiegeReliefNeed[] needs = [new(SiegeSector.Gate, null), new(SiegeSector.North, null), new(SiegeSector.South, null)];
+        FixVec2 gate = SiegeOrders.ReinforcementPost(world, SiegeSector.Gate, depth: 5);
+        Squad quickestToGate = SiegeOrders.ReservesFor(world, gate, counter: false).First();
+
+        var full = SiegeOrders.PlanJointRelief(world, needs, pressure, _ => true, []);
+        Assert.Equal(new[] { SiegeSector.Gate, SiegeSector.North, SiegeSector.South }, full.Select(order => order.Sector));
+        Assert.Equal(3, full.Select(order => order.Squad.Id).Distinct().Count());
+        Assert.Equal(quickestToGate.Id, full[0].Squad.Id);
+        Assert.All(full, order => Assert.True(order.Seconds > 0));
+
+        bool SouthReserveUnavailable(Squad squad) => squad.Id != full[2].Squad.Id;
+        var pair = SiegeOrders.PlanJointRelief(world, needs, pressure, SouthReserveUnavailable, []);
+        Assert.Equal(new[] { SiegeSector.Gate, SiegeSector.North }, pair.Select(order => order.Sector));
+        Assert.Equal(2, pair.Select(order => order.Squad.Id).Distinct().Count());
+        Assert.Empty(SiegeOrders.PlanJointRelief(world, needs, pressure, squad => squad.Id == quickestToGate.Id, []));
+        Assert.All(needs, need => Assert.NotNull(SiegeOrders.PlanWallRelief(world, need.Sector, pressure,
+            squad => squad.Id == quickestToGate.Id, [])));
+        Assert.All(world.Squads.Where(squad => squad.Side == 1), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
+    }
+
     [Fact]
     public void TwoIndividuallySafeDeparturesCannotTogetherStripAThirdSector()
     {
@@ -827,7 +860,7 @@ public sealed class SiegeOrdersTests
 
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
-        Battlefield? field = null, FixVec2? secondAttacker = null)
+        Battlefield? field = null, FixVec2? secondAttacker = null, FixVec2? thirdAttacker = null, FixVec2? thirdReserve = null)
     {
         ContentId hanmoe = ContentId.Parse("core:culture/hanmoe");
         ContentId cheonwon = ContentId.Parse("core:culture/cheonwon");
@@ -839,6 +872,9 @@ public sealed class SiegeOrdersTests
             attackers.Add(new SquadSetup(attackerType, 18, secondAttacker.Value, Fix64.Zero));
         }
 
+        if (thirdAttacker.HasValue)
+            attackers.Add(new SquadSetup(attackerType, 18, thirdAttacker.Value, Fix64.Zero));
+
         var attack = new ArmySetup(0, hanmoe, attackers);
         var defenders = new List<SquadSetup>
         {
@@ -849,6 +885,9 @@ public sealed class SiegeOrdersTests
         {
             defenders.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 24, secondReserve.Value, Fix64.Pi));
         }
+
+        if (thirdReserve.HasValue)
+            defenders.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 26, thirdReserve.Value, Fix64.Pi));
 
         var defense = new ArmySetup(1, cheonwon, defenders);
         return BattleWorld.Create(new BattleSetup(Content.Value, 8, attack, defense, field: field, weather: weather)
