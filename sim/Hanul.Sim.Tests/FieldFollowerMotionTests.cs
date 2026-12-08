@@ -26,6 +26,47 @@ public sealed class FieldFollowerMotionTests
     }
 
     [Fact]
+    public void ShortDepartureTrailSharesTheAvailableSpaceInOrder()
+    {
+        Vector2[] trail = [Vector2.Zero];
+        for (int x = 1; x <= 100; x++)
+        {
+            Vector2 leader = new(x, 0);
+            float spacing = FieldFollowerMotion.Spacing(leader, trail, 3, 24f, Vector2.Distance);
+            Assert.Equal(Math.Min(24f, x / 3f), spacing, 4);
+            float last = x;
+            for (int slot = 1; slot <= 3; slot++)
+            {
+                float feet = Sample(leader, trail, slot * spacing).Feet.X;
+                Assert.True(feet < last);
+                Assert.Equal(Math.Max(0f, x - slot * spacing), feet, 4);
+                last = feet;
+            }
+        }
+    }
+
+    [Fact]
+    public void CompressedSpacingUsesTheActualCurveAndRestoresTheUsualGap()
+    {
+        Vector2 leader = new(10, 10);
+        Vector2[] trail = [new(10, 0), Vector2.Zero, Vector2.Zero];
+        float spacing = FieldFollowerMotion.Spacing(leader, trail, 2, 24f, Vector2.Distance);
+        Assert.Equal(10f, spacing);
+        Assert.Equal(new Vector2(10, 0), Sample(leader, trail, spacing).Feet);
+        Assert.Equal(Vector2.Zero, Sample(leader, trail, 2 * spacing).Feet);
+        Assert.Equal(24f, FieldFollowerMotion.Spacing(new Vector2(72, 0), [Vector2.Zero], 3, 24f, Vector2.Distance));
+        Assert.Equal(20f, FieldFollowerMotion.Spacing(leader, trail, 1, 24f, Vector2.Distance));
+    }
+
+    [Fact]
+    public void EmptyOrCoincidentHistoryAndNoFollowersHaveZeroSpacing()
+    {
+        Assert.Equal(0f, FieldFollowerMotion.Spacing(Vector2.One, Array.Empty<Vector2>(), 3, 24f, Vector2.Distance));
+        Assert.Equal(0f, FieldFollowerMotion.Spacing(Vector2.One, [Vector2.One, Vector2.One], 3, 24f, Vector2.Distance));
+        Assert.Equal(0f, FieldFollowerMotion.Spacing(Vector2.One, [Vector2.Zero], 0, 24f, Vector2.Distance));
+    }
+
+    [Fact]
     public void CornerSamplingFollowsTheRecordedSegments()
     {
         Vector2[] trail = [new(8, 0), Vector2.Zero, new(0, -20)];
@@ -197,6 +238,10 @@ public sealed class FieldFollowerMotionTests
         Assert.Contains("changed |= UpdateFollowerMotion(world, hero);", field);
         Assert.Contains("Array.Clear(_followerMotion);", field);
         Assert.Contains("if (!_sea && _trail.Count > 0)", field);
+        Assert.Contains("_trail.Add(from);", field);
+        Assert.Contains("_trail.Add(previous);", way);
+        Assert.Contains("FieldFollowerMotion.Spacing(_hero, _trail, followers.Count, 24f,", field);
+        Assert.Contains("FieldFollowerMotion.Sample(_hero, _trail, slot * spacing,", field);
         Assert.Contains("_fastRoadTrailRecorded && motion.Gait.Person == person.Id", field);
         Assert.Contains("FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,", field);
         Assert.Contains("_fastRoadTrailRecorded = false;", way);
