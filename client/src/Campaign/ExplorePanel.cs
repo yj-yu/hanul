@@ -545,12 +545,13 @@ public partial class ExplorePanel : Control
         int shown = 0;
         var cleared = new HashSet<int>();
         var travellers = new HashSet<int>();
+        var complaints = new HashSet<int>();
         var markets = new HashSet<int>();
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
             int first = _rows!.GetChildCount();
-            BuildJournalEntry(world, explorer, entry, cleared, travellers, markets);
+            BuildJournalEntry(world, explorer, entry, cleared, travellers, markets, complaints);
             long revision = explorer.JournalRevision - (explorer.Journal.Count - 1 - i);
             for (int child = first; child < _rows.GetChildCount(); child++)
             {
@@ -560,7 +561,7 @@ public partial class ExplorePanel : Control
     }
 
     private void BuildJournalEntry(CampaignWorld world, Explorer explorer, JournalEntry entry,
-        HashSet<int> cleared, HashSet<int> travellers, HashSet<int> markets)
+        HashSet<int> cleared, HashSet<int> travellers, HashSet<int> markets, HashSet<int> complaints)
     {
         if (entry.Kind == JournalKind.BanditCampCleared)
         {
@@ -569,9 +570,16 @@ public partial class ExplorePanel : Control
                 _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
             return;
         }
+        if (entry.Kind == JournalKind.BanditComplaint)
+        {
+            _rows!.AddChild(Row(Loc.F("{0}  {1}에 알렸다. {2} 산적 현상금 은 {3}",
+                _run!.DayOf(entry.Day * CampaignWorld.TicksPerDay), _run.RegionName(entry.Region),
+                _run.WayName(entry.Value), entry.Site), UiPalette.Jade, wrap: true));
+            return;
+        }
         if (entry.IsBanditReport)
         {
-            BuildBanditReport(entry, cleared.Contains(entry.Value));
+            BuildBanditReport(entry, cleared.Contains(entry.Value), complaints);
             return;
         }
 

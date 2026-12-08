@@ -101,6 +101,27 @@ public sealed partial class CampaignRun
         }
     }
 
+    internal string RequestBanditBounty(BanditComplaint offer)
+    {
+        if (AwaitingBattle is not null || AutoResolvingBattle is not null || Hero is not { } hero
+            || World.QuoteBanditComplaint(hero, offer.Way) != offer)
+            return Loc.T("지금은 이 길의 산적을 제보할 수 없습니다.");
+
+        int reportedOn = World.Day;
+        _simulation.Submit(new SubmitBanditComplaintCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Complaint = offer,
+        });
+        if (Time.Running || !StepOnce(wait: false))
+            return Loc.T("고을에 제보를 전합니다.");
+
+        bool accepted = World.ExplorerOf(hero.Id)?.Journal.Any(entry => entry.Kind == JournalKind.BanditComplaint
+            && entry.Day == reportedOn && entry.Region == offer.Town && entry.Value == offer.Way) == true;
+        return accepted
+            ? Loc.F("{0}에 제보했다. 고을에서 토벌 현상금으로 은 {1}을 걸었다.", RegionName(offer.Town), offer.Silver)
+            : Loc.T("지금은 이 길의 산적을 제보할 수 없습니다.");
+    }
+
     internal void AcceptRoadFoodRepayment(RoadFoodRepayment offer)
     {
         _simulation.Submit(new AcceptRoadFoodRepaymentCommand
