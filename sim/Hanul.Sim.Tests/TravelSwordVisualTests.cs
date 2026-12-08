@@ -75,6 +75,17 @@ public sealed class TravelSwordVisualTests
     }
 
     [Fact]
+    public void ScabbardTipTapersWithoutNarrowingTheShaft()
+    {
+        for (int step = 0; step < 9; step++)
+        {
+            Assert.Equal(1, TravelSwordVisual.SheathHalfWidth(step));
+        }
+        Assert.Equal(0, TravelSwordVisual.SheathHalfWidth(9));
+        Assert.True(TravelSwordVisual.CanPaintSheathPixel(9, 0f));
+    }
+
+    [Fact]
     public void FrontAndRearSheathAnchorsMirrorAndStayInsideTheFrame()
     {
         for (int step = 0; step < 10; step++)
