@@ -89,7 +89,10 @@ public partial class PeoplePanel
         }
 
         RoadLead? deadline = run.ChildhoodVisitLead(location.Visit.Person, location.Town, _pinnedRoad?.Lead);
-        Add(Loc.F("{0}까지는 그대로 갑니다. 그곳부터 새 경로를 따릅니다.", run.RegionName(location.Junction)),
+        bool meetOnArrival = location.Junction == location.Town;
+        string next = run.RegionName(location.Junction);
+        Add(meetOnArrival ? Loc.F("{0}에 도착하면 가족을 만날 수 있습니다.", next)
+            : Loc.F("{0}까지는 그대로 갑니다. 새 경로는 그곳부터 시작합니다.", next),
             UiPalette.Muted, wrap: true, entry: entry);
         AddOption(fastest, RoadContinuationPreference.Fastest, Loc.T("도착 후 가장 빠른 길"));
         if (fastest.GateToll > 0
@@ -108,7 +111,9 @@ public partial class PeoplePanel
             if (route.FirstSeasonalWait is { } wait)
                 Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
 
-            Button choose = HotkeyButtons.Make(Loc.F("{0} 예약 (통행세 은 {1}푼)", title, route.GateToll), "map");
+            string label = meetOnArrival ? Loc.T("다음 고을에서 만나기")
+                : Loc.F("{0} 예약 (통행세 은 {1}푼)", title, route.GateToll);
+            Button choose = HotkeyButtons.Make(label, "map");
             choose.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
             choose.Pressed += () =>
             {
