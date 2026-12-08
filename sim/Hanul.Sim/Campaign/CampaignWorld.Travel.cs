@@ -294,6 +294,10 @@ public sealed partial class CampaignWorld
             || QuoteReliefEscortDeparture(hero, escort.Wagon) != escort))
             return;
 
+        if (command.BanditHunt is { } hunt && (command.CliffPath || command.ReliefEscort.HasValue
+            || hunt.Destination != command.Region || QuoteBanditHunt(hero, hunt.Way) != hunt))
+            return;
+
         if (hero.TravelTo >= 0)
             ReleaseReliefEscort(hero);
 

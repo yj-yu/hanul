@@ -907,6 +907,58 @@ public sealed class CampaignRoadsTests
         Assert.Equal(-1, way.TollBy);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void APostedHuntQuotesTheDirectRoadAndRejectsAChangedReward(bool fromFarEnd)
+    {
+        var (simulation, hero, sequence) = Hero(17);
+        CampaignWorld world = simulation.World;
+        int first = hero.Region;
+        int second = world.LinksOf(first).First(next => world.WayBetween(first, next) >= 0 && world.CityAt(next) is not null);
+        int index = world.WayBetween(first, second);
+        Way way = world.Ways[index];
+        way.Camp = 3;
+        Assert.Empty(world.BanditHuntOffers(hero));
+        int publisher = world.Regions[first].Owner;
+        int start = fromFarEnd ? second : first;
+        int target = fromFarEnd ? first : second;
+        hero.Region = start;
+        world.Factions[publisher].Silver = 100;
+        Submit(simulation, new PostRewardCommand
+        {
+            Tick = world.Tick, PlayerId = publisher, Sequence = 0, Way = index, Silver = 12,
+        });
+
+        ulong before = Hash(world);
+        BanditHuntOffer hunt = Assert.Single(world.BanditHuntOffers(hero));
+        Assert.Equal(before, Hash(world));
+        Assert.Equal((index, start, target, publisher, 12), (hunt.Way, hunt.Town, hunt.Destination, hunt.Court, hunt.Silver));
+        Assert.Equal(world.BanditOdds(hero, index), hunt.FightChance);
+        Assert.Equal(world.QuoteRoadDeparture(hero, target), hunt.Road);
+
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        var travel = new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = target, BanditHunt = hunt };
+        way.Reward = 0;
+        Submit(simulation, travel);
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Empty(world.BanditHuntOffers(hero));
+        way.Reward = 15;
+        Submit(simulation, travel with { Tick = world.Tick, Sequence = sequence++ });
+        Assert.Equal(-1, hero.TravelTo);
+
+        var updated = Assert.IsType<BanditHuntOffer>(world.QuoteBanditHunt(hero, index));
+        int departure = world.Tick, purse = hero.Silver;
+        Submit(simulation, travel with { Tick = departure, Sequence = sequence, BanditHunt = updated });
+        Assert.Equal(target, hero.TravelTo);
+        Assert.Equal(departure + updated.Road.TravelTicks, hero.ArriveTick);
+        Assert.Equal(purse - updated.Road.GateSilver - updated.Road.RationSilver, hero.Silver);
+        Assert.NotNull(world.WayfarerOf(hero.Id));
+        Assert.True(world.WayfarerOf(hero.Id)!.CampAt > world.Tick);
+        Assert.Empty(world.BanditHuntOffers(hero));
+        Assert.Equal(15, way.Reward);
+    }
+
     [Fact]
     public void AClosedBountyUpdatesKnownRoadsOnlyAfterHearingTheNewsInTown()
     {
