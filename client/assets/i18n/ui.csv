@@ -6294,3 +6294,8 @@ H 도장 수련 보기,H view the training hall
 "군량 {0:0.##}일분까지 (은 {1}푼)","Top up to {0:0.##} days ({1} silver)"
 "{0}에서 군량 {1:0.##}일분 구입, 전리품 은 {2}푼 남음","Buy {1:0.##} days in {0}. {2} silver in spoils left."
 "바로 출발하는 경로보다 통행세 은 {0}푼 절약","Save {0} silver in tolls compared with leaving now"
+"{0}에서 이어 갈 길을 아직 모릅니다.","No onward route from {0} is known yet."
+"{0}까지는 그대로 갑니다. 그곳부터 새 경로를 따릅니다.","Continue to {0}, then follow the new route."
+"도착 후 가장 빠른 길","Fastest route after arrival"
+"도착 후 통행세가 적은 길","Lower-toll route after arrival"
+"{0} 예약 (통행세 은 {1}푼)","Plan: {0} ({1} silver in tolls)"

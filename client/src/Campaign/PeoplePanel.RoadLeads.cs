@@ -490,7 +490,7 @@ public partial class PeoplePanel
         }
         else if (run.TrainingVisit is { } training && origin != training.Region && stops[^1] != training.Region)
             run.TrainingVisit = null;
-        if (!replacingPath)
+        if (!replacingPath || _queuedDestination == stops[^1])
         {
             _queuedRoad = null;
             _queuedDestination = -1;
@@ -846,7 +846,7 @@ public partial class PeoplePanel
     // The pinned itinerary belongs to this hero's campaign. It can be consulted even after its lead expires.
     internal (IReadOnlyList<int> Stops, int Leg)? PinnedRoad(CampaignRun run, Character hero, int here)
     {
-        if (_pinnedRoad is not { } pin || pin.Run != run || pin.Hero != hero.Id || here == pin.Stops[^1])
+        if (_pinnedRoad is not { } pin || pin.Run != run || pin.Hero != hero.Id || here == pin.Stops[^1] && hero.TravelTo < 0)
         {
             return null;
         }
@@ -873,6 +873,15 @@ public partial class PeoplePanel
         }
 
         int where = pin.Run.World.LocationOf(hero);
+        if (hero.TravelTo < 0 && where == pin.Stops[0] && Array.IndexOf(pin.Stops, pin.Origin) > 0)
+        {
+            // A reroute from the next stop can pass back through the original starting point.
+            _pinnedRoad = (pin.Run, pin.Hero, where, pin.Stops[1..], pin.Lead);
+            StoreRoadPlan(pin.Run);
+            if (BookOpen && _page == RoadPage)
+                Rebuild();
+            return;
+        }
         if (where == pin.Stops[^1] && hero.TravelTo < 0)
         {
             _roadArrival = where;
