@@ -42,6 +42,8 @@ public sealed class OrderQueue
     private readonly SortedDictionary<int, Queue<QueuedStep>> _steps = new();
     private readonly Dictionary<int, (QueuedStep Step, int Tick)> _running = new();
     private readonly List<AttackAssembly> _assemblies = new();
+    public const int WithdrawalExtensionSeconds = 6;
+
     private CoveredWithdrawal? _withdrawal;
 
     private sealed class AttackAssembly(SortedDictionary<int, int> targets, int deadline)
@@ -56,6 +58,7 @@ public sealed class OrderQueue
         public HashSet<int> Guards { get; } = guards;
         public Dictionary<int, FixVec2> Withdrawing { get; } = withdrawing;
         public int Deadline { get; set; } = deadline;
+        public bool Extended { get; set; }
     }
 
     /// <summary>True when the squad has steps still waiting or running.</summary>
@@ -91,6 +94,27 @@ public sealed class OrderQueue
 
     public int WaveringWithdrawalGuards(BattleWorld world) =>
         _withdrawal?.Guards.Count(id => world.Squads[id].State == SquadState.Wavering) ?? 0;
+
+    public int WithdrawalTicksLeft(BattleWorld world) =>
+        _withdrawal is { } plan ? Math.Max(0, plan.Deadline - world.Tick) : 0;
+
+    public bool CanExtendWithdrawal(BattleWorld world) =>
+        !world.IsOver && _withdrawal is { Extended: false } plan
+        && WithdrawalTicksLeft(world) is > 0 and <= SimClock.BattleTicksPerSecond * WithdrawalExtensionSeconds
+        && plan.Guards.Count > 0
+        && plan.Guards.All(id => Fighting(world, id) && world.Squads[id].State == SquadState.Steady)
+        && plan.Withdrawing.Any(move => Fighting(world, move.Key) && world.Squads[move.Key].Anchor != move.Value);
+
+    /// <summary>Lets a steady rearguard hold once more without delaying its recall when the first wave arrives.</summary>
+    public bool ExtendWithdrawal(BattleWorld world)
+    {
+        if (_withdrawal is not { } plan || !CanExtendWithdrawal(world))
+            return false;
+
+        plan.Deadline += SimClock.BattleTicks(WithdrawalExtensionSeconds);
+        plan.Extended = true;
+        return true;
+    }
 
     /// <summary>Frees selected guards to follow their queued withdrawal while the rest keep covering.</summary>
     public int CallInSelectedGuards(BattleWorld world, IEnumerable<int> ids)

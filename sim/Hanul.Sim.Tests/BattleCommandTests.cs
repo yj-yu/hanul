@@ -629,6 +629,61 @@ public sealed class BattleCommandTests
         Assert.Equal(Plan(own[0]).Target, move.TargetPosition);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SteadyGuardsCanExtendCoverOnceUntilTheDeadlineOrArrival(bool firstWaveArrives)
+    {
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, Hanmoe, Cheonwon)));
+        Squad[] own = sim.World.Squads.Where(squad => squad.Side == 0).Take(2).ToArray();
+        var queue = new OrderQueue();
+        int extension = SimClock.BattleTicks(OrderQueue.WithdrawalExtensionSeconds);
+        int deadline = sim.World.Tick + extension + 1;
+        var guard = new PlannedMove(own[0].Id, own[0].Anchor + FixVec2.FromInts(0, 5), Fix64.Zero);
+        var first = new PlannedMove(own[1].Id, own[1].Anchor + FixVec2.FromInts(0, 60), Fix64.Zero);
+        queue.CoverWithdrawal(new[] { guard }, new[] { first }, deadline);
+
+        Assert.False(queue.ExtendWithdrawal(sim.World));
+        int sequence = 0;
+        List<SimCommand> Advance()
+        {
+            List<SimCommand> commands = queue.Pump(sim.World);
+            foreach (SimCommand command in commands)
+                sim.Submit(CommandStamp(command, sim.World.Tick, sequence++));
+            sim.Step();
+            return commands;
+        }
+
+        Advance();
+        Assert.Equal(extension, queue.WithdrawalTicksLeft(sim.World));
+        own[0].State = SquadState.Wavering;
+        Assert.False(queue.ExtendWithdrawal(sim.World));
+        own[0].State = SquadState.Steady;
+        Assert.True(queue.ExtendWithdrawal(sim.World));
+        Assert.Equal(extension * 2, queue.WithdrawalTicksLeft(sim.World));
+
+        while (sim.World.Tick < deadline)
+            Assert.DoesNotContain(Advance().OfType<SquadOrderCommand>(), order => order.SquadId == guard.Id);
+
+        Assert.True(queue.IsWithdrawalGuard(guard.Id));
+        Assert.Equal(extension, queue.WithdrawalTicksLeft(sim.World));
+        Assert.False(queue.ExtendWithdrawal(sim.World));
+        if (firstWaveArrives)
+        {
+            own[1].Anchor = first.Target;
+        }
+        else
+        {
+            while (sim.World.Tick < deadline + extension)
+                Assert.DoesNotContain(Advance().OfType<SquadOrderCommand>(), order => order.SquadId == guard.Id);
+        }
+
+        var recall = Assert.Single(Advance().OfType<SquadOrderCommand>(), order => order.SquadId == guard.Id);
+        Assert.Equal(SquadOrderKind.MoveTo, recall.Order);
+        Assert.Equal(guard.Target, recall.TargetPosition);
+        Assert.Equal(0, queue.WithdrawalTicksLeft(sim.World));
+    }
+
     [Fact]
     public void SelectedGuardsWithdrawWhileTheRestCoverTheFirstWave()
     {

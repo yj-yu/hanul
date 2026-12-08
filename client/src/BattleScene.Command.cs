@@ -70,6 +70,8 @@ public partial class BattleScene
     private Button? _jointAttack;
     private Button? _earlyJointAttack;
     private Button? _coveredWithdrawal;
+    private Label? _withdrawalActiveStatus;
+    private Button? _extendWithdrawal;
     private Button? _recallSelectedGuards;
     private Button? _deepWithdrawal;
     private Button? _confirmWithdrawal;
@@ -212,6 +214,11 @@ public partial class BattleScene
         };
         _earlyJointAttack.Hide();
         _generalPlans.AddChild(_earlyJointAttack);
+        _withdrawalActiveStatus = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _withdrawalActiveStatus.Name = "WithdrawalActiveStatus";
+        _withdrawalActiveStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _withdrawalActiveStatus.Hide();
+        plans.AddChild(_withdrawalActiveStatus);
         _coveredWithdrawal = Widgets.Button(Loc.T("가까운 선으로 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _coveredWithdrawal.Name = "NearCoveredWithdrawal";
         _coveredWithdrawal.Alignment = HorizontalAlignment.Left;
@@ -236,6 +243,18 @@ public partial class BattleScene
         _recallSelectedGuards.Pressed += RecallSelectedGuards;
         _recallSelectedGuards.Hide();
         plans.AddChild(_recallSelectedGuards);
+        _extendWithdrawal = Widgets.Button(Loc.F("엄호 {0}초 연장", OrderQueue.WithdrawalExtensionSeconds),
+            Vector2.Zero, Vector2.Zero, small: true);
+        _extendWithdrawal.Name = "ExtendWithdrawalCover";
+        _extendWithdrawal.Alignment = HorizontalAlignment.Left;
+        _extendWithdrawal.TooltipText = Loc.T("엄호대가 자리를 더 지킨다. 선발대가 도착하면 바로 복귀한다.");
+        _extendWithdrawal.Pressed += () =>
+        {
+            if (_session is { Ready: true, AcceptsInput: true } && _queue.ExtendWithdrawal(World))
+                _lastOrder = Loc.F("엄호 시간을 {0}초 늘렸다", OrderQueue.WithdrawalExtensionSeconds);
+        };
+        _extendWithdrawal.Hide();
+        plans.AddChild(_extendWithdrawal);
         _deepWithdrawal = Widgets.Button(Loc.T("후방까지 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _deepWithdrawal.Name = "DeepCoveredWithdrawal";
         _deepWithdrawal.Alignment = HorizontalAlignment.Left;
@@ -400,12 +419,17 @@ public partial class BattleScene
                     early.Text = release;
             }
         }
-        if (_coveredWithdrawal is { } cover && _deepWithdrawal is { } deep && _recallSelectedGuards is { } recall)
+        if (_coveredWithdrawal is { } cover && _deepWithdrawal is { } deep && _recallSelectedGuards is { } recall
+            && _withdrawalActiveStatus is { } withdrawalStatus && _extendWithdrawal is { } extend)
         {
             (int moving, int guards) = _queue.WithdrawalProgress;
             cover.Visible = !World.IsSiege;
             deep.Visible = cover.Visible && guards == 0;
-            int selected = cover.IsVisibleInTree() && guards > 1 && _session is { AcceptsInput: true } && !World.IsOver
+            bool active = cover.IsVisibleInTree() && guards > 0;
+            bool canOrder = _session is { Ready: true, AcceptsInput: true } && !World.IsOver;
+            withdrawalStatus.Visible = active;
+            extend.Visible = active && canOrder && _queue.CanExtendWithdrawal(World);
+            int selected = active && guards > 1 && canOrder
                 ? OwnSelected().Count(squad => _queue.IsWithdrawalGuard(squad.Id)) : 0;
             recall.Visible = selected > 0 && selected < guards;
             if (recall.Visible)
@@ -417,8 +441,18 @@ public partial class BattleScene
             if (cover.IsVisibleInTree())
             {
                 int wavering = _queue.WaveringWithdrawalGuards(World);
-                string status = wavering > 0 ? Loc.F("엄호대 복귀, {0}개 부대 흔들림", wavering)
-                    : guards > 0 ? Loc.F("엄호대 복귀, 이동 중 {0}", moving) : Loc.T("가까운 선으로 엄호 후퇴");
+                if (active)
+                {
+                    int seconds = (_queue.WithdrawalTicksLeft(World) + SimClock.BattleTicksPerSecond - 1)
+                        / SimClock.BattleTicksPerSecond;
+                    string progress = Loc.F("이동 중 {0}개 부대, 엄호 종료까지 {1}초", moving, seconds);
+                    if (wavering > 0)
+                        progress += "\n" + Loc.F("엄호대 {0}개 부대의 대열이 흔들린다", wavering);
+                    if (withdrawalStatus.Text != progress)
+                        withdrawalStatus.Text = progress;
+                    withdrawalStatus.Modulate = wavering > 0 ? UiPalette.GoldHi : Colors.White;
+                }
+                string status = active ? Loc.T("엄호대 복귀") : Loc.T("가까운 선으로 엄호 후퇴");
                 if (cover.Text != status)
                     cover.Text = status;
                 cover.Modulate = wavering > 0 ? UiPalette.GoldHi : Colors.White;

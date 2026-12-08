@@ -3915,7 +3915,6 @@ D 가능한 만큼 보태기,D Give as much as needed
 제때 우회할 기병이 부족해 협공할 수 없다,Too few riders can reach the flank in time for a coordinated attack
 엄호 후퇴,Covered withdrawal
 엄호 후퇴에는 대열을 지킬 근접 부대와 먼저 물러날 부대가 필요하다,Choose steady infantry and at least one other squad
-"엄호대 복귀, 이동 중 {0}","Recall guard, {0} still moving"
 엄호대에 후퇴 신호를 보냈다,Withdrawal signal sent to the guard
 전력,Power
 전력 {0} 대 우리 {1},Power {0} vs our {1}
@@ -5963,7 +5962,6 @@ X 수련 계획 취소,X cancel training plan
 화살을 피할 엄폐 지점 {0}/{1},Arrow cover at {0}/{1} rally positions
 도착 지점에 화살을 피할 엄폐물이 없다,No arrow cover at the rally positions
 엄호대는 선발대가 도착할 때까지 최대 {0}초 대기,Rearguard holds up to {0}s while the first wave moves
-"엄호대 복귀, {0}개 부대 흔들림",Recall rearguard ({0} wavering)
 선택한 엄호 부대 {0}개 복귀,Recall selected rearguard ({0})
 선택한 엄호대가 후퇴하고 나머지는 선발대가 도착할 때까지 자리를 지킨다.,The selected guards withdraw while the others cover the first wave.
 엄호대 {0}개 부대에 먼저 후퇴하라고 지시했다,Early withdrawal signaled ({0})
@@ -6371,3 +6369,9 @@ H 도장 수련 보기,H view the training hall
 {0} {1} {2}까지 길을 물어 지도에 고을 {3}곳을 표시했다.,{0} {1} asked the way to {2} and marked {3} towns on the map.
 "길을 물어본다, {0}시간","Ask for directions, {0} hours"
 고을 사람에게 가까운 육로를 물어 지도에 표시한다.,Ask a local about the road and mark it on your map.
+엄호대 복귀,Recall rearguard
+"이동 중 {0}개 부대, 엄호 종료까지 {1}초","Units still moving ({0}), cover ends in {1}s"
+엄호대 {0}개 부대의 대열이 흔들린다,Wavering rearguard units ({0})
+엄호 {0}초 연장,Extend cover by {0}s
+엄호대가 자리를 더 지킨다. 선발대가 도착하면 바로 복귀한다.,The rearguard holds longer and falls back as soon as the first wave arrives.
+엄호 시간을 {0}초 늘렸다,Extended cover by {0}s
