@@ -14,12 +14,20 @@ public sealed partial class CampaignWorld
     private bool RepaymentIsCurrent(HouseRepayment? repayment) =>
         repayment is { } deed && Day - deed.Day < 12 * DaysPerYear;
 
-    // The family that received the silver remembers. The story can pass independently down either side.
-    public bool RemembersHouseRepayment(Character recipient, Character payer) =>
-        HouseConnectionOf(payer, recipient) is { Regard: > 0 } tie
-        && HouseRepaymentCredit(payer, recipient, _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB))) > 0;
+    private HouseSettlement RememberHouseSupport(HouseSettlement settlement, HouseConnection tie,
+        Character payer, Character recipient, int silver)
+    {
+        var deed = new HouseRepayment(payer.Id, recipient.Id, Day, silver);
+        return InHouseLine(payer, tie.HouseA) && InHouseLine(recipient, tie.HouseB)
+            ? settlement with { FromA = deed } : settlement with { FromB = deed };
+    }
 
-    private int HouseRepaymentCredit(Character payer, Character recipient, HouseSettlement state) =>
+    // The family that received the silver remembers. The story can pass independently down either side.
+    public bool RemembersHouseSupport(Character recipient, Character payer) =>
+        HouseConnectionOf(payer, recipient) is { Regard: > 0 } tie
+        && HouseSupportCredit(payer, recipient, _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB))) > 0;
+
+    private int HouseSupportCredit(Character payer, Character recipient, HouseSettlement state) =>
         Math.Max(CreditForRepayment(state.FromA, payer, recipient), CreditForRepayment(state.FromB, payer, recipient));
 
     private int CreditForRepayment(HouseRepayment? repayment, Character payer, Character recipient)

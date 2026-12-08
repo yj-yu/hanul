@@ -144,6 +144,16 @@ public partial class CampaignRun
         return $"{when}  {what}";
     }
 
+    private string HousePactWords(PendingCourtEvent pending)
+    {
+        string terms = World.Content.GetCourtEvent(pending.EventId).Other == "house_pact_review"
+            ? Loc.T("합의하면 지금 약속이 끝나는 날부터 4년 더 서로 돕는다.")
+            : Loc.T("성사되면 4년 동안 서로 돕는다");
+        return World.CharacterById(pending.Subject) is { } subject
+            && World.CharacterById(pending.Other) is { } recipient && World.RemembersHouseSupport(recipient, subject)
+            ? terms.TrimEnd('.') + ". " + Loc.T("상대 집안은 예전에 받은 도움을 기억하고 있다.") : terms;
+    }
+
     /// <summary>The short words of one effect, as the event window shows it under an answer ("금고 −60").</summary>
     public string EffectWords(CourtEffect effect, PendingCourtEvent pending)
     {
@@ -154,12 +164,7 @@ public partial class CampaignRun
             CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
             CourtEffectKind.Silver => Loc.F("은 {0}", n),
             CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
-            CourtEffectKind.HousePact when World.Content.GetCourtEvent(pending.EventId).Other == "house_pact_review"
-                => Loc.T("합의하면 지금 약속이 끝나는 날부터 4년 더 서로 돕는다."),
-            CourtEffectKind.HousePact when World.CharacterById(pending.Subject) is { } subject
-                && World.CharacterById(pending.Other) is { } recipient && World.RemembersHouseRepayment(recipient, subject)
-                => Loc.T("성사되면 4년 동안 서로 돕는다. 은혜를 갚은 일이 마음을 여는 데 보탬이 된다."),
-            CourtEffectKind.HousePact => Loc.T("성사되면 4년 동안 서로 돕는다"),
+            CourtEffectKind.HousePact => HousePactWords(pending),
             CourtEffectKind.HouseAid or CourtEffectKind.HouseRepayment => Loc.F("보낼 은은 최대 {0}푼", effect.Amount),
             CourtEffectKind.HouseReconciliation when World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review"
                 => Loc.T("합의하면 원한이 끝난다. 지켜 온 휴전이 화해에 도움이 된다."),

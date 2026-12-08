@@ -43,6 +43,7 @@ public sealed partial class CampaignWorld
         if (paid > 0)
         {
             GiveHouseSupport(donor, petitioner, tie, paid);
+            state = RememberHouseSupport(state, tie, donor, petitioner, paid);
             echo = HouseEcho.Aid;
         }
         else if (available == 0)
