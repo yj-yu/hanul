@@ -841,8 +841,12 @@ public partial class PeoplePanel : Control
             button.TooltipText = tooltip;
             button.Pressed += () =>
             {
-                _run!.RevisitSiblingLesson(person.Id, choice);
-                _run.StepOnce();
+                CampaignRun run = _run!;
+                run.RevisitSiblingLesson(person.Id, choice);
+                run.StepOnce();
+                if (run.FamilyVisit is { } visit && visit.Hero == hero.Id && visit.Person == person.Id
+                    && world.SharedSiblingLesson(hero, person)?.Reunion == choice)
+                    run.FamilyVisit = null;
                 _builtTick = -1;
             };
             row.AddChild(button);

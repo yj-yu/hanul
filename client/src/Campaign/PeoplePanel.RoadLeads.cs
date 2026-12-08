@@ -951,6 +951,8 @@ public partial class PeoplePanel
         if (run.FamilyVisit is { } family && family.Region == plan.Stops[^1])
         {
             Add(Loc.F("{0} 만나러 가는 길", PeopleText.Object(run.PersonName(family.Person))), UiPalette.Sky, wrap: true, entry: entry);
+            if (run.World.CharacterById(family.Person) is { } relative && run.PendingSiblingReunion(relative) is not null)
+                Add(Loc.T("형제자매에게 어린 시절의 이야기를 꺼내는 길"), UiPalette.CreamLo, wrap: true, entry: entry);
             if (lead is null or { Kind: RoadLeadKind.ChildhoodLesson })
                 lead = run.ChildhoodVisitLead(family.Person, family.Region, lead);
             AddChildhoodVisitDeadline(entry, run, lead);
