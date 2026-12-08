@@ -48,22 +48,23 @@ public sealed partial class CampaignRun
     {
         if (AwaitingBattle is not null || AutoResolvingBattle is not null || _campWait is not null
             || review.PursuitArmy < 0 || review.WinningArmy != review.Army || review.RetreatTo < 0
-            || World.Tick - review.Tick >= CampaignWorld.RetreatGraceTicks
             || RecentBattleReviews.FirstOrDefault(item => item.Army == review.Army) != review
             || World.ArmyById(review.Army) is not { Militia: false } army || !CanReadArmySupplyLine(army)
-            || World.IsDazed(army) || army.Pursuing == review.PursuitArmy || PendingArmyManeuver(army.Id) is not null
-            || World.ArmyById(review.PursuitArmy) is not { IsAlive: true, GraceTicks: > 0 } quarry
-            || !World.Hostile(army, quarry) || ArmySupplyCamp(quarry) != review.RetreatTo)
+            || PendingArmyManeuver(army.Id) is not null
+            || World.ArmyById(review.PursuitArmy) is not { } quarry)
         {
             return null;
         }
 
-        return World.ForecastPursuit(army, quarry);
+        ArmyPursuitForecast? forecast = World.ForecastPursuit(army, quarry, review.RetreatTo);
+        return forecast is { AdvanceToRally: not null } || forecast is { Chase: not null } && army.Pursuing != quarry.Id
+            ? forecast : null;
     }
 
     internal bool PursueBattleRetreat(SavedBattleReview review)
     {
-        if (QuoteBattlePursuit(review) is null)
+        if (QuoteBattlePursuit(review) is not { Chase: not null }
+            || World.ArmyById(review.Army)?.Pursuing == review.PursuitArmy)
             return false;
 
         Pursue(review.Army, review.PursuitArmy);

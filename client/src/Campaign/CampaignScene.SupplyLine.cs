@@ -167,7 +167,9 @@ public partial class CampaignScene
         {
             choices.Insert(0, new DoorChoice(Loc.F("{0}의 퇴각에 대응", run.ArmyLabel(pursuit.PursuitArmy)), null,
                 () => card.Open(() => BattlePursuitChoices(run, card, pursuit)), KeepOpen: true,
-                Hint: Loc.F("적이 향하는 곳은 {0}입니다.", run.RegionName(chase.Rally))));
+                Hint: chase.ChaseRegion != chase.Rally
+                    ? Loc.F("적의 퇴각로가 {0} 쪽으로 이어집니다.", run.RegionName(chase.ChaseRegion))
+                    : Loc.F("적이 향하는 곳은 {0}입니다.", run.RegionName(chase.Rally))));
         }
 
         if (_supplyLineBattle is { } defeat && run.WithdrawingArmy(defeat) is not null)
@@ -266,12 +268,20 @@ public partial class CampaignScene
             return (title, Loc.T("지금은 이 부대를 추격할 수 없습니다."), new[] { back });
 
         string rally = run.RegionName(pursuit.Rally);
-        string body = Loc.F("{0}에 적이 머물면 {1}부터 다시 맞붙을 수 있습니다.", rally, run.Clock(pursuit.EarliestClash));
-        var choices = new List<DoorChoice>
+        string chaseRegion = run.RegionName(pursuit.ChaseRegion);
+        string body = pursuit.ChaseRegion == pursuit.Rally
+            ? Loc.F("적의 첫 퇴각지는 {0}입니다.", rally)
+            : Loc.F("적의 퇴각로가 {0} 너머 {1} 쪽으로 이어집니다.", rally, chaseRegion);
+        if (pursuit.EarliestClash is int earliest)
+            body += "\n" + Loc.F("{0}에 적이 머물면 {1}부터 다시 맞붙을 수 있습니다.",
+                chaseRegion, run.Clock(earliest));
+
+        var choices = new List<DoorChoice>();
+        if (pursuit.Chase is { } chase && run.World.ArmyById(review.Army)?.Pursuing != review.PursuitArmy)
         {
-            new(Loc.T("적을 계속 추격"), null, () => Order(run.PursueBattleRetreat(review)),
-                Hint: MarchHint(pursuit.Chase), KeepOpen: true),
-        };
+            choices.Add(new DoorChoice(Loc.T("적을 계속 추격"), null, () => Order(run.PursueBattleRetreat(review)),
+                Hint: Loc.F("{0}까지 {1}", chaseRegion, MarchHint(chase)), KeepOpen: true));
+        }
         if (pursuit.AdvanceToRally is { } advance)
         {
             choices.Add(new DoorChoice(Loc.F("{0}까지만 진군", rally), null, () => Order(run.AdvanceToBattleRally(review)),
