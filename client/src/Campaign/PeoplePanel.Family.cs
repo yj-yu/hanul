@@ -125,14 +125,19 @@ public partial class PeoplePanel
             var heading = new HBoxContainer { Name = $"SiblingReunion{relative.Id}" };
             heading.AddThemeConstantOverride("separation", 8);
             heading.AddChild(NameButton(relative.Id));
-            if (run.PendingSiblingReunion(relative) is not null)
-                heading.AddChild(FamilyPlace(run, relative, FamilyWhere(run, relative), TextStyle.Small, reunion: true));
             _rows.AddChild(heading);
+            if (run.PendingSiblingReunion(relative) is not null)
+            {
+                Control place = FamilyPlace(run, relative, FamilyWhere(run, relative), TextStyle.Small, reunion: true);
+                heading.AddChild(place);
+                int town = run.StationaryTownOf(relative);
+                int here = run.StationaryTownOf(hero);
+                if (town >= 0 && town == here && !world.CanRevisitSiblingLesson(hero, relative))
+                    Add("    " + Loc.T("같은 고을에 있다. 둘 다 시간을 낼 수 있을 때 이야기할 수 있다."), UiPalette.Muted, wrap: true);
+                else if (place is not Button && town >= 0 && here >= 0 && town != here && world.MayTravel(hero))
+                    Add("    " + Loc.T("지금 지도로 확인할 수 있는 길이 없다."), UiPalette.Muted, wrap: true);
+            }
             AddSiblingReunion(world, hero, relative);
-            int town = run.StationaryTownOf(relative);
-            if (run.PendingSiblingReunion(relative) is not null && town >= 0 && town == run.StationaryTownOf(hero)
-                && !world.CanRevisitSiblingLesson(hero, relative))
-                Add("    " + Loc.T("같은 고을에 있다. 둘 다 시간을 낼 수 있을 때 이야기할 수 있다."), UiPalette.Muted, wrap: true);
         }
     }
 
