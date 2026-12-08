@@ -20,7 +20,7 @@ public static class TravelSwordVisual
             ? Of(world.ItemDefOf(weapon)) : StowedSwordStyle.None;
 
     public static StowedSwordStyle Of(ItemDef? def) =>
-        def?.Slot != ItemSlot.Weapon ? StowedSwordStyle.None : def.Id.Value switch
+        def is null || def.Slot != ItemSlot.Weapon ? StowedSwordStyle.None : def.Id.Value switch
         {
             "core:item/iron_sword" or "core:item/sword_iron" => StowedSwordStyle.Iron,
             "core:item/sword_gilt" => StowedSwordStyle.Gilt,
