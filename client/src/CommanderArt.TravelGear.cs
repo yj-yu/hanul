@@ -81,9 +81,16 @@ public sealed partial class CommanderArt
             {
                 int x = column + TravelSwordVisual.SheathX(rear, step);
                 int y = 24 + step;
-                image.SetPixel(x - 1, y, edge);
-                image.SetPixel(x + 1, y, edge);
-                image.SetPixel(x, y, step is 0 or 9 ? fittings : leather);
+                // Keep the authored swinging hand/sleeve in front of the scabbard at its crossing.
+                // This is a pilot-specific mask, not a general skin-colour heuristic.
+                for (int offset = -1; offset <= 1; offset++)
+                {
+                    int px = x + offset;
+                    if (TravelSwordVisual.CanPaintSheathPixel(step, image.GetPixel(px, y).A))
+                    {
+                        image.SetPixel(px, y, offset != 0 ? edge : step is 0 or 9 ? fittings : leather);
+                    }
+                }
             }
         }
 
