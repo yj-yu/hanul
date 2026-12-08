@@ -34,4 +34,9 @@ public static class TravelSwordVisual
         height == frameSize && (width / frameSize is 9 or 4);
 
     public static int SheathX(bool rear, int step) => rear ? 14 - step / 2 : 25 + step / 2;
+
+    /// <summary>In the pilot's hand band (y=26–27), the authored sleeve and hand sit in front of the scabbard.
+    /// Only paint empty pixels there; outside the band the scabbard is drawn over the robe.</summary>
+    public static bool CanPaintSheathPixel(int step, float sourceAlpha) =>
+        step is not (2 or 3) || sourceAlpha <= 0f;
 }

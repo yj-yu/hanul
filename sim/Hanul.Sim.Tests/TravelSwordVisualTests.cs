@@ -62,6 +62,19 @@ public sealed class TravelSwordVisualTests
         Assert.Equal(fits, TravelSwordVisual.FitsPilotFrame(size, width, height));
 
     [Fact]
+    public void AuthoredHandBandOccludesSheathButEmptyPixelsAndOtherRowsStayVisible()
+    {
+        for (int step = 0; step < 10; step++)
+        {
+            Assert.True(TravelSwordVisual.CanPaintSheathPixel(step, 0f));
+            bool outsideHandBand = step != 2 && step != 3;
+            Assert.Equal(outsideHandBand, TravelSwordVisual.CanPaintSheathPixel(step, 1f / 255f));
+            Assert.Equal(outsideHandBand, TravelSwordVisual.CanPaintSheathPixel(step, 0.5f));
+            Assert.Equal(outsideHandBand, TravelSwordVisual.CanPaintSheathPixel(step, 1f));
+        }
+    }
+
+    [Fact]
     public void FrontAndRearSheathAnchorsMirrorAndStayInsideTheFrame()
     {
         for (int step = 0; step < 10; step++)
