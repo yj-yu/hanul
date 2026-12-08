@@ -32,6 +32,7 @@ public partial class FieldView
     private readonly List<Vector2> _leavings = new();
     private Vector2[] _wayRoad = Array.Empty<Vector2>();
     private float[] _roadDistance = Array.Empty<float>();
+    private bool _fastRoadTrailRecorded;
     private int _way = -1;
     private int _wayFrom = -1;
     private int _wayTo = -1;
@@ -505,6 +506,7 @@ public partial class FieldView
     /// <summary>Steps the way: switches the field in and out of way mode with the journey, walks the hero along or lets them roam, and moves the beasts.</summary>
     private bool ProcessWay(float delta, Character hero)
     {
+        _fastRoadTrailRecorded = false;
         CampaignWorld world = _run!.World;
         int travelWay = world.WayOfTraveller(hero);
         if (travelWay >= 0 && (travelWay != _way || hero.Region != _wayFrom || hero.TravelTo != _wayTo
@@ -595,7 +597,8 @@ public partial class FieldView
                 FaceTravel(step);
             }
             AdvanceFieldStride(step.Length());
-            if (!(fast && TryRecordFastRoadStep(previous, _hero)) &&
+            _fastRoadTrailRecorded = fast && TryRecordFastRoadStep(previous, _hero);
+            if (!_fastRoadTrailRecorded &&
                 (_trail.Count == 0 || _trail[0].DistanceTo(_hero) > 6))
             {
                 _trail.Insert(0, _hero);
