@@ -2236,7 +2236,7 @@ public sealed partial class CampaignRun
             _ => throw new ArgumentOutOfRangeException(nameof(e)),
         };
 
-        if (details.RepaymentDecidedPact)
+        if (details.SupportDecidedPact)
             line += ". " + Loc.T("예전에 받은 도움이 마음을 돌렸다.");
 
         if (details.TruceDecidedReconciliation)

@@ -454,7 +454,7 @@ public sealed partial class CampaignWorld
         int mercy = soul?.FacetOf(Facet.Compassion) ?? 0;
         if (kind == CourtEffectKind.HousePact)
             return (regard + tie.Regard * 2 + mercy / 4 + 5 + (topic == HousePactReview ? KeptPactTrust : 0),
-                HouseRepaymentCredit(subject, other, state));
+                HouseSupportCredit(subject, other, state));
 
         int patience = soul?.FacetOf(Facet.Temperance) ?? 0;
         int baseMargin = regard + (mercy + patience) / 4 + tie.Regard;
@@ -536,17 +536,10 @@ public sealed partial class CampaignWorld
                 }
 
                 GiveHouseSupport(subject, other, tie, paid);
-                if (honoringPact)
-                {
-                    _houseSettlements[key] = state with { Pending = -1, NextAidDay = Day + Math.Max(1, DaysPerYear / 2) };
-                }
-                else
-                {
-                    var repayment = new HouseRepayment(subject.Id, other.Id, Day, paid);
-                    HouseSettlement closed = _houseSettlements[key];
-                    _houseSettlements[key] = InHouseLine(subject, tie.HouseA) && InHouseLine(other, tie.HouseB)
-                        ? closed with { FromA = repayment } : closed with { FromB = repayment };
-                }
+                HouseSettlement remembered = RememberHouseSupport(state with { Pending = -1 }, tie, subject, other, paid);
+                _houseSettlements[key] = honoringPact
+                    ? remembered with { NextAidDay = Day + Math.Max(1, DaysPerYear / 2) }
+                    : remembered;
                 echo = honoringPact ? HouseEcho.Aid : HouseEcho.Repayment;
                 break;
 
