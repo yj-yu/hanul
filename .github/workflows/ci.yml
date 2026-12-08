@@ -41,6 +41,11 @@ jobs:
       - name: Build
         run: dotnet build Hanul.sln --configuration Release --no-restore
 
+      # The client is outside Hanul.sln; catch Godot C# compile failures before main exports.
+      - name: Build Godot client before merge
+        if: github.event_name == 'pull_request'
+        run: dotnet build client/Hanul.Client.csproj -c Release
+
       - name: Server tests
         run: dotnet test server/Hanul.Server.Tests --configuration Release --no-build --logger "trx;LogFileName=server.trx" --results-directory TestResults
 

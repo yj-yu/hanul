@@ -2937,16 +2937,23 @@ public partial class FieldView : Control
             return (null, default);
         }
 
+        bool facingRear = (rear ?? _faceRear) && !_sea;
         ImageTexture? directional = person is not null
-            ? _sprites.ForCampaignCommander(world, culture, person, (rear ?? _faceRear) && !_sea) : null;
+            ? _sprites.ForCampaignCommander(world, culture, person, facingRear) : null;
         ImageTexture? sheet = directional ?? (person is not null ? _sprites.Commanders.Of(world, person) : null)
             ?? _sprites.ForGeneral(culture);
         bool walking = FieldStepCadence.IsWalking(moving, _sea);
         int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
         Rect2 source = _sprites.CommanderFrameRect(frame, sheet, world, person);
-        return !walking && person is not null
+        var art = !walking && person is not null
             ? _sprites.Commanders.TravellerIdle(sheet, source, _time, person.Id)
-            : (sheet, source);
+            : (Sheet: sheet, Source: source);
+        // Keep the first equipment-art pilot in peaceful land travel, including both render paths.
+        if (!_sea && person is not null)
+        {
+            art.Sheet = _sprites.Commanders.WithStowedTravelSword(world, person, facingRear, directional, art.Sheet);
+        }
+        return art;
     }
 
     private float FieldHour => FieldClock(_run!.World).Hour;

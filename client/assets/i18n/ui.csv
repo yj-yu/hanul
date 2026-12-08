@@ -3189,7 +3189,6 @@ E 물때표 읽기,E Read tide staff
 여정기,Travels
 여행 일지,Travel journal
 "{0}  직접 산적 소굴을 흩뜨렸다, {1}","{0}  Cleared the bandit camp in person, {1}"
-"{0}, 이후 직접 토벌했다","{0}, Later cleared in person"
 "호위 품삯을 받았다, 은 {0}","Escort paid, {0} silver"
 정산에서 호위 품삯을 받지 못했다.,No escort payment was recorded.
 정산까지 대기,Wait for payment
@@ -6053,10 +6052,8 @@ H 도장 수련 보기,H view the training hall
 {0} 내 이름을 공개하며 소문을 바로잡았다,{0} publicly named me while correcting the rumour
 {0}에서 {1} 지난 소문 이야기를 나눴다,"In {0}, I talked with {1} about the old rumour"
 두 구역에 예비대 투입,Send reserves to both sectors
-대기 중인 두 부대에 각각 배치 명령을 내린다.,Send two idle formations to separate defensive posts.
 "{0}에 {1}번 부대, 약 {2}초","{0}, formation {1} in about {2}s"
 예비대 배치 예상이 바뀌었다. 다시 확인하세요.,Reserve assignments changed. Review the new estimate.
-"{0}, {1}에 예비대를 보냈다.",Reserves dispatched to {0} and {1}.
 대체 통로로 재집결,Regroup at open crossings
 우회가 끊긴 부대 {0}개,Crossing lost for {0} formations
 성벽에서 물러나는 중 {0}개,{0} still withdrawing from the wall
