@@ -2284,13 +2284,17 @@ public partial class CampaignScene : Node2D
         _peoplePanel.RoadMapRequested += OpenRoadMap;
         _peoplePanel.RoadPreviewRequested += OpenRoadPreview;
         _peoplePanel.RoadDepartureRequested += DepartPlannedRoad;
+        _peoplePanel.BanditHuntDepartureRequested += DepartForBanditHunt;
         _peoplePanel.SeasonalRoadWaitStarted += () => _heroScreen?.Close();
         _peoplePanel.RoadFieldsRequested += () => EnterFields();
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
         _peoplePanel.HouseTieTalkRequested += person => OpenActionMenu(person, offeredVerb: "discuss_house_tie");
     }
 
-    private void DepartPlannedRoad(int region, bool cliffPath, Action? onDeparture = null)
+    private void DepartPlannedRoad(int region, bool cliffPath, Action? onDeparture = null) =>
+        DepartRoad(region, cliffPath, onDeparture);
+
+    private void DepartRoad(int region, bool cliffPath, Action? onDeparture, BanditHuntOffer? banditHunt = null)
     {
         if (_run is not { Hero: { TravelTo: < 0 } hero } run || run.World.QuoteRoadDeparture(hero, region, cliffPath) is null)
         {
@@ -2303,7 +2307,7 @@ public partial class CampaignScene : Node2D
             OpenRoadMap(region);
             if (!run.Time.Running)
                 run.StepOnce(wait: false);
-        });
+        }, banditHunt: banditHunt);
     }
 
     private void OpenRoadMap(int region)

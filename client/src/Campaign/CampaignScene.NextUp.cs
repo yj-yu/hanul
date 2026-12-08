@@ -168,6 +168,14 @@ public partial class CampaignScene
 
         AddFamilyVisitReminder(run, hero);
         AddHouseTruceReminder(run, hero);
+        if (!WalkingField && World.BanditHuntOffers(hero).Any())
+        {
+            _nextUp.Add(new NextUpItem(group, "scroll", Loc.T("고을에 붙은 산적 현상금 보기"), () =>
+            {
+                if (_run == run && !CampaignOverlayOpen && run.Hero == hero && run.AwaitingBattle is null)
+                    _peoplePanel?.OpenBanditHunts(run);
+            }, Identity: $"bandit-bounties:{hero.Id}:{hero.Region}"));
+        }
         if (World.RecentBanditRetreat(hero) is { } retreat && ExplorePanel.ChartedBanditReport(run, retreat) is { } blockedWay
             && ExplorePanel.BanditReportDestination(run, blockedWay) is >= 0 and var blockedDestination)
         {
