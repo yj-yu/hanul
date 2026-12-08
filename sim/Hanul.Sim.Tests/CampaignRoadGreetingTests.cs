@@ -286,6 +286,77 @@ public sealed class CampaignRoadGreetingTests
         }
     }
 
+    [Theory]
+    [InlineData(630UL, true)]
+    [InlineData(17UL, false)]
+    public void TheReturningTravellerCanReportBanditsInsteadOfGivingProvisions(ulong seed, bool provisions)
+    {
+        var (setup, world, hero, traveller) = Prepare(opposite: false, needs: true, seed);
+        Halt(world, hero);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        world.WayfarerOf(hero.Id)!.Satchel[fish] = 1;
+        RoadFoodGift gift = Assert.IsType<RoadFoodGift>(world.QuoteRoadFoodGift(hero, traveller));
+        Give(world, hero, gift);
+
+        // The recipient has set out back toward the place where they were first fed.
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, CampaignWorld.TicksPerDay);
+        (traveller.Region, traveller.TravelTo) = (traveller.TravelTo, traveller.Region);
+        traveller.ArriveTick = world.Tick + world.TravelTicks(traveller.Region, traveller.TravelTo) * 48 / 100;
+        hero.ArriveTick = world.Tick + world.RideTicks(hero, hero.Region, hero.TravelTo) * 52 / 100;
+        traveller.Silver = provisions ? (CampaignWorld.RoadFoodRepaymentRations + 1) * CampaignWorld.MealPrice : 0;
+        world.DailyOf(hero.Id)!.Rations = 0;
+        int way = provisions ? gift.Contact.Way : Enumerable.Range(0, world.Ways.Count).First(i =>
+            i != gift.Contact.Way && !world.WildOf(world.Ways[i]).Sea
+            && (world.Ways[i].A == hero.TravelTo || world.Ways[i].B == hero.TravelTo));
+        world.Ways[way].Camp = 4;
+        int[] stops = provisions ? [hero.TravelTo] : [hero.TravelTo, world.Ways[way].Other(hero.TravelTo)];
+
+        Assert.Null(world.FirstReportedBanditLeg(hero, stops, 0));
+        RoadFoodRepayment offer = Assert.IsType<RoadFoodRepayment>(world.QuoteRoadFoodRepayment(hero, traveller));
+        Assert.Equal(way, offer.WarningWay);
+        Assert.Equal(provisions, offer.Provisions);
+        int silver = traveller.Silver;
+        CampaignWorld resumed = Reload(setup, Save(world));
+        Character resumedHero = resumed.CharacterById(hero.Id)!;
+        Character resumedTraveller = resumed.CharacterById(traveller.Id)!;
+        Assert.Equal(offer, resumed.QuoteRoadFoodRepayment(resumedHero, resumedTraveller));
+
+        // An offer made before a camp was cleared cannot be used to file a stale report.
+        CampaignWorld changed = Reload(setup, Save(world));
+        changed.Ways[way].Camp = 0;
+        AcceptRepayment(changed, changed.CharacterById(hero.Id)!, offer, askForWarning: true);
+        Assert.Null(changed.FirstReportedBanditLeg(changed.CharacterById(hero.Id)!, stops, 0));
+        Assert.DoesNotContain(changed.Events, item => item.Kind == CampaignEventKind.RoadFoodWarningShared);
+
+        if (provisions)
+        {
+            AcceptRepayment(resumed, resumedHero, offer);
+            Assert.Equal(CampaignWorld.RoadFoodRepaymentRations, resumed.DailyOf(hero.Id)!.Rations);
+            Assert.Null(resumed.FirstReportedBanditLeg(resumedHero, stops, 0));
+            Assert.Null(resumed.QuoteRoadFoodRepayment(resumedHero, resumedTraveller));
+        }
+        else
+        {
+            AcceptRepayment(resumed, resumedHero, offer);
+            Assert.Equal(0, resumed.DailyOf(hero.Id)!.Rations);
+            Assert.Equal(offer.Contact.Person, resumed.QuoteRoadFoodRepayment(resumedHero, resumedTraveller)?.Contact.Person);
+        }
+
+        AcceptRepayment(world, hero, offer, askForWarning: true);
+        ReportedBanditLeg report = Assert.IsType<ReportedBanditLeg>(world.FirstReportedBanditLeg(hero, stops, 0));
+        Assert.Equal(way, report.Way);
+        Assert.Equal(world.Day, report.Day);
+        Assert.Equal(0, world.DailyOf(hero.Id)!.Rations);
+        Assert.Equal(silver, traveller.Silver);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.RoadFoodWarningShared
+            && item.CharacterA == hero.Id && item.CharacterB == traveller.Id && item.Value == offer.Contact.Way && item.Amount == way);
+        Assert.Null(world.QuoteRoadFoodRepayment(hero, traveller));
+        CampaignWorld reloaded = Reload(setup, Save(world));
+        Character copy = reloaded.CharacterById(hero.Id)!;
+        Assert.Equal(report, reloaded.FirstReportedBanditLeg(copy, stops, 0));
+        Assert.Null(reloaded.QuoteRoadFoodRepayment(copy, reloaded.CharacterById(traveller.Id)!));
+    }
+
     [Fact]
     public void AChangedLegOrMissingFoodDoesNotConsumeAnythingOrEarnRegard()
     {
@@ -330,9 +401,9 @@ public sealed class CampaignRoadGreetingTests
         Assert.DoesNotContain(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
     }
 
-    private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Traveller) Prepare(bool opposite, bool needs = false)
+    private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Traveller) Prepare(bool opposite, bool needs = false, ulong seed = 630)
     {
-        var setup = CampaignSetup.BorderWar(Content.Value, 630, ContentId.Parse("core:culture/hanmoe"),
+        var setup = CampaignSetup.BorderWar(Content.Value, seed, ContentId.Parse("core:culture/hanmoe"),
             ContentId.Parse("core:culture/cheonwon"));
         CampaignWorld world = CampaignWorld.Create(setup);
         Character[] riders = world.People.Where(world.MayTravel).Take(2).ToArray();
@@ -370,10 +441,10 @@ public sealed class CampaignRoadGreetingTests
             new GiveRoadFoodCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Gift = quote },
         });
 
-    private static void AcceptRepayment(CampaignWorld world, Character hero, RoadFoodRepayment offer) =>
+    private static void AcceptRepayment(CampaignWorld world, Character hero, RoadFoodRepayment offer, bool askForWarning = false) =>
         world.Advance([new AcceptRoadFoodRepaymentCommand
         {
-            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Offer = offer,
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Offer = offer, AskForWarning = askForWarning,
         }]);
 
     private static byte[] Save(CampaignWorld world)

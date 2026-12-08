@@ -122,11 +122,11 @@ public sealed partial class CampaignRun
             : Loc.T("지금은 이 길의 산적을 제보할 수 없습니다.");
     }
 
-    internal void AcceptRoadFoodRepayment(RoadFoodRepayment offer)
+    internal void AcceptRoadFoodRepayment(RoadFoodRepayment offer, bool askForWarning = false)
     {
         _simulation.Submit(new AcceptRoadFoodRepaymentCommand
         {
-            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Offer = offer,
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer, AskForWarning = askForWarning,
         });
     }
 
@@ -215,6 +215,9 @@ public sealed partial class CampaignRun
     internal string RoadFoodRepaymentLine(int person, int rations) =>
         Loc.F("전에 끼니를 나눴던 {0}에게서 길양식 {1}끼를 받았다.", PersonName(person), rations);
 
+    internal string RoadFoodWarningLine(int person, int way) =>
+        Loc.F("전에 끼니를 나눴던 {0}에게 산적이 있다는 말을 들었다. 수첩에 적었다. ({1})", PersonName(person), WayName(way));
+
     private ActionExecution RunRoadFoodGift(RoadFoodGift? chosen)
     {
         if (chosen is not { } gift || Hero is not { } hero || World.CharacterById(gift.Contact.Person) is not { } traveller ||
@@ -293,6 +296,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.FrontierReliefDispatched or CampaignEventKind.MarketCargoPosted when e.ReliefCargo is { } cargo =>
                 $"{when} {FrontierReliefChronicle(e, cargo)}",
             CampaignEventKind.RoadFoodRepaid => $"{when} {RoadFoodRepaymentLine(e.CharacterB, e.Amount)}",
+            CampaignEventKind.RoadFoodWarningShared => $"{when} {RoadFoodWarningLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.EscortPaid when e.ReliefCargo.HasValue =>
                 Loc.F("{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}", when,
                     RegionName(e.Region), e.Amount, World.GratitudeOf(e.CharacterA, e.Region)),

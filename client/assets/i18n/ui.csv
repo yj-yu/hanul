@@ -6375,3 +6375,7 @@ H 도장 수련 보기,H view the training hall
 엄호 {0}초 연장,Extend cover by {0}s
 엄호대가 자리를 더 지킨다. 선발대가 도착하면 바로 복귀한다.,The rearguard holds longer and falls back as soon as the first wave arrives.
 엄호 시간을 {0}초 늘렸다,Extended cover by {0}s
+"“그날은 그 한 끼로 버텼어요. 양식을 드릴까요, 아니면 산적 얘기를 들으실래요?”","“That meal got me through the day. Will you take provisions or hear about the bandits?”"
+“그날은 그 한 끼로 버텼어요. 앞길 어디에 산적이 있는지 알려 드릴게요.”,“That meal got me through the day. I can tell you where the bandits are.”
+산적 소식 듣기,Hear bandit warning
+전에 끼니를 나눴던 {0}에게 산적이 있다는 말을 들었다. 수첩에 적었다. ({1}),"{0}, the traveler I shared a meal with, warned me of bandits. I noted it in my journal. ({1})"
