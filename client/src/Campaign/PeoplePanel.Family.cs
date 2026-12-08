@@ -461,9 +461,9 @@ public partial class PeoplePanel
                 TextStyle.Small, UiPalette.CreamLo));
         string when = run.Clock(episode.Day * CampaignWorld.TicksPerDay);
         memory.AddChild(FamilyLabel($"{run.RegionName(episode.Region)} / {when}", TextStyle.Muted, UiPalette.Muted));
-        if (episode.Parent != parent.Id)
+        if (episode.Witness != parent.Id)
         {
-            memory.AddChild(FamilyLabel(Loc.F("{0} 곁에서 본 일이다.", run.PersonName(episode.Parent)), TextStyle.Muted, UiPalette.Muted));
+            memory.AddChild(FamilyLabel(Loc.F("{0} 곁에서 본 일이다.", run.PersonName(episode.Witness)), TextStyle.Muted, UiPalette.Muted));
         }
         return memory;
     }

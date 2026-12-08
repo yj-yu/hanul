@@ -251,49 +251,11 @@ public sealed class CampaignChildhoodTests
     public void AdultSiblingsFillAnAutonomousHouseholdsGapAfterParentsHaveTimeToReturn(
         bool acrossContinents, bool parentReturns, bool claimParent)
     {
-        var (setup, world, ruler, _) = Family(acrossContinents);
-        int town = ruler.Region;
+        var (setup, world, father, mother, elder, younger) = FamilyWithGrownSibling(acrossContinents);
+        int town = younger.Region;
         int away = world.LandRegions.First(region => region != town);
-        Character father = world.People.First(person => person.IsAlive && person.Sex == Sex.Male
-            && person.Post == CharacterPost.Courtier && person.HeldBy < 0 && person.Army < 0
-            && person.IsAdultAt(world.Day, world.DaysPerYear));
-        Character mother = world.People.First(person => person.IsAlive && person.Sex == Sex.Female
-            && person.Post == CharacterPost.Courtier && person.HeldBy < 0 && person.Army < 0
-            && person.IsAdultAt(world.Day, world.DaysPerYear));
-        father.Region = mother.Region = town;
-        father.Silver = 0;
-        mother.Silver = 0;
-        var makeChild = typeof(CampaignWorld).GetMethod("NewChild", System.Reflection.BindingFlags.NonPublic
-            | System.Reflection.BindingFlags.Instance)!;
-        var childhoodDay = typeof(CampaignWorld).GetMethod("ChildhoodDaily", System.Reflection.BindingFlags.NonPublic
-            | System.Reflection.BindingFlags.Instance)!;
-
-        Character NewChild() => (Character)makeChild.Invoke(world,
-            new object[] { father, mother, world.Day - 10 * world.DaysPerYear, father.Faction, town })!;
-        void RunChildhoodDay(int day)
-        {
-            AtDay(world, day);
-            childhoodDay.Invoke(world, new object[] { day });
-        }
-
-        Character elder = NewChild();
-        RunChildhoodDay(7);
-        RunChildhoodDay(14);
-        var oldLesson = Assert.Single(world.ChildhoodOf(elder.Id));
-        Assert.Equal(ChildhoodResponse.HearThem, oldLesson.Response);
-        Assert.Contains(oldLesson.Teacher, new[] { father.Id, mother.Id });
-
-        int adulthood = elder.BirthDay + Character.AdultAge * world.DaysPerYear;
-        AtDay(world, adulthood);
-        world.PeopleDaily(adulthood);
-        Assert.NotEqual(CharacterPost.Child, elder.Post);
-        father.Region = mother.Region = elder.Region = town;
-        father.TravelTo = mother.TravelTo = elder.TravelTo = -1;
-        var younger = NewChild();
-        elder.ChangeRelation(younger.Id, 20 - elder.RelationWith(younger.Id));
-        elder.ChangeRelation(oldLesson.Teacher, 20 - elder.RelationWith(oldLesson.Teacher));
         int start = ((world.Day + 6) / 7) * 7;
-        RunChildhoodDay(start);
+        RunChildhoodDay(world, start);
         var lesson = Assert.Single(world.ChildhoodOf(younger.Id));
         Assert.Equal(ChildhoodResponse.Unresolved, lesson.Response);
 
@@ -305,7 +267,7 @@ public sealed class CampaignChildhoodTests
         }
 
         father.Region = mother.Region = away;
-        RunChildhoodDay(start + 7);
+        RunChildhoodDay(world, start + 7);
         Assert.Equal(ChildhoodResponse.Unresolved, Assert.Single(world.ChildhoodOf(younger.Id)).Response);
         if (parentReturns)
             mother.Region = town;
@@ -314,7 +276,7 @@ public sealed class CampaignChildhoodTests
         mother = world.CharacterById(mother.Id)!;
         elder = world.CharacterById(elder.Id)!;
         younger = world.CharacterById(younger.Id)!;
-        RunChildhoodDay(start + 14);
+        RunChildhoodDay(world, start + 14);
 
         var outcome = Assert.Single(world.ChildhoodOf(younger.Id));
         if (claimParent)
@@ -327,8 +289,55 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(ChildhoodResponse.HearThem, outcome.Response);
         Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.ChildhoodDiscussed
             && item.CharacterA == outcome.Teacher && item.CharacterB == younger.Id);
-        RunChildhoodDay(start + 21);
+        RunChildhoodDay(world, start + 21);
         Assert.Equal(outcome, Assert.Single(world.ChildhoodOf(younger.Id)));
+    }
+
+    [Theory]
+    [InlineData(false, false, 0)]
+    [InlineData(true, false, 1)]
+    [InlineData(false, true, 0)]
+    public void ATrustedAdultSiblingCanStartTheFirstLedgerLessonWhenParentsLiveElsewhere(
+        bool acrossContinents, bool parentReturns, int stage)
+    {
+        int normalAge = (stage == 0 ? CampaignWorld.FirstChildhoodAge : CampaignWorld.SecondChildhoodAge) + 2;
+        var (setup, world, father, mother, elder, younger) = FamilyWithGrownSibling(acrossContinents, normalAge);
+        int town = younger.Region;
+        int away = world.LandRegions.First(region => region != town);
+        father.Region = mother.Region = away;
+        int normalStart = ((world.Day + 6) / 7) * 7;
+
+        RunChildhoodDay(world, normalStart);
+        Assert.Empty(world.ChildhoodOf(younger.Id));
+        int olderAge = ((younger.BirthDay + (normalAge + 1) * world.DaysPerYear + 6) / 7) * 7;
+        younger.ChangeRelation(elder.Id, -younger.RelationWith(elder.Id));
+        RunChildhoodDay(world, olderAge);
+        Assert.Empty(world.ChildhoodOf(younger.Id));
+
+        younger.ChangeRelation(elder.Id, 25);
+        if (parentReturns)
+            mother.Region = town;
+        int relation = younger.RelationWith(elder.Id);
+        RunChildhoodDay(world, olderAge + 7);
+        var lesson = Assert.Single(world.ChildhoodOf(younger.Id));
+        Assert.Equal((stage, ChildhoodExample.HouseholdLedger, town), (lesson.Stage, lesson.Example, lesson.Region));
+        if (parentReturns)
+        {
+            Assert.Equal(mother.Id, lesson.Witness);
+            Assert.Equal(ChildhoodResponse.Unresolved, lesson.Response);
+            return;
+        }
+
+        Assert.Equal((elder.Id, elder.Id, ChildhoodResponse.HearThem), (lesson.Witness, lesson.Teacher, lesson.Response));
+        Assert.Equal(relation + 8, younger.RelationWith(elder.Id));
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.ChildhoodDiscussed
+            && item.CharacterA == elder.Id && item.CharacterB == younger.Id);
+        Assert.DoesNotContain(world.Events, item => item.Kind == CampaignEventKind.ChildhoodWitnessed && item.CharacterB == younger.Id);
+
+        world = Reload(world, setup);
+        Assert.Equal(lesson, Assert.Single(world.ChildhoodOf(younger.Id)));
+        RunChildhoodDay(world, olderAge + 14);
+        Assert.Equal(lesson, Assert.Single(world.ChildhoodOf(younger.Id)));
     }
 
     [Fact]
@@ -1038,7 +1047,7 @@ public sealed class CampaignChildhoodTests
         AddFamine(world, witness.Region);
         Relieve(world, witness.Faction, witness.Region);
         ChildhoodEpisode seen = Assert.Single(world.ChildhoodOf(child.Id));
-        Assert.Equal(witness.Id, seen.Parent);
+        Assert.Equal(witness.Id, seen.Witness);
         Assert.Contains(seen, world.ChildhoodLessonsFor(otherId));
         Assert.Null(world.ChildhoodLessonObstacle(other, seen, ChildhoodResponse.GiveResponsibility));
         LifeRecord childLife = world.LifeOrNew(child);
@@ -1054,7 +1063,7 @@ public sealed class CampaignChildhoodTests
         Teach(world, hero, child.Id, seen.Stage, ChildhoodResponse.GiveResponsibility);
         Teach(world, witness.Faction, child.Id, seen.Stage, ChildhoodResponse.HearThem);
         ChildhoodEpisode taught = Assert.Single(world.ChildhoodOf(child.Id));
-        Assert.Equal(witness.Id, taught.Parent);
+        Assert.Equal(witness.Id, taught.Witness);
         Assert.Equal(otherId, taught.Teacher);
         Assert.Equal(ChildhoodResponse.GiveResponsibility, taught.Response);
         Assert.Equal(100 - CampaignWorld.ResponsibilitySilver, other.Silver);
@@ -1285,6 +1294,53 @@ public sealed class CampaignChildhoodTests
         }
 
         throw new InvalidOperationException("No eligible household in the deterministic fixtures.");
+    }
+
+    private static (CampaignSetup Setup, CampaignWorld World, Character Father, Character Mother, Character Elder,
+        Character Younger) FamilyWithGrownSibling(bool acrossContinents, int youngerAge = 10)
+    {
+        var (setup, world, ruler, _) = Family(acrossContinents);
+        int town = ruler.Region;
+        Character father = world.People.First(person => person.IsAlive && person.Sex == Sex.Male
+            && person.Post == CharacterPost.Courtier && person.HeldBy < 0 && person.Army < 0
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        Character mother = world.People.First(person => person.IsAlive && person.Sex == Sex.Female
+            && person.Post == CharacterPost.Courtier && person.HeldBy < 0 && person.Army < 0
+            && person.IsAdultAt(world.Day, world.DaysPerYear));
+        father.Region = mother.Region = town;
+        father.Silver = 0;
+        mother.Silver = 0;
+        var makeChild = typeof(CampaignWorld).GetMethod("NewChild", System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Instance)!;
+        var childhoodDay = typeof(CampaignWorld).GetMethod("ChildhoodDaily", System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Instance)!;
+
+        Character NewChild(int age) => (Character)makeChild.Invoke(world,
+            new object[] { father, mother, world.Day - age * world.DaysPerYear, father.Faction, town })!;
+        Character elder = NewChild(10);
+        RunChildhoodDay(world, 7);
+        RunChildhoodDay(world, 14);
+        var oldLesson = Assert.Single(world.ChildhoodOf(elder.Id));
+        Assert.Equal(ChildhoodResponse.HearThem, oldLesson.Response);
+        Assert.Contains(oldLesson.Teacher, new[] { father.Id, mother.Id });
+
+        int adulthood = elder.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(world, adulthood);
+        world.PeopleDaily(adulthood);
+        Assert.NotEqual(CharacterPost.Child, elder.Post);
+        father.Region = mother.Region = elder.Region = town;
+        father.TravelTo = mother.TravelTo = elder.TravelTo = -1;
+        var younger = NewChild(youngerAge);
+        elder.ChangeRelation(younger.Id, 20 - elder.RelationWith(younger.Id));
+        elder.ChangeRelation(oldLesson.Teacher, 20 - elder.RelationWith(oldLesson.Teacher));
+        return (setup, world, father, mother, elder, younger);
+    }
+
+    private static void RunChildhoodDay(CampaignWorld world, int day)
+    {
+        AtDay(world, day);
+        typeof(CampaignWorld).GetMethod("ChildhoodDaily", System.Reflection.BindingFlags.NonPublic
+            | System.Reflection.BindingFlags.Instance)!.Invoke(world, new object[] { day });
     }
 
     private static void AddFamine(CampaignWorld world, int region)
