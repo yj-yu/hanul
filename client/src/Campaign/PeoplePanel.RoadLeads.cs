@@ -67,6 +67,13 @@ public partial class PeoplePanel
             : null;
     }
 
+    private void PauseRoadWaitOnLeave()
+    {
+        _run?.ClearRoadEbb();
+        if (_run?.SeasonalRoadDestination is not null)
+            _run.Time.Pause();
+    }
+
     private void StopRoadWait()
     {
         _run?.ClearRoadEbb();
@@ -1140,9 +1147,14 @@ public partial class PeoplePanel
                     if (paused)
                     {
                         if (waitingSeasonal)
-                            run.ResumeSeasonalRoadWait(next);
+                        {
+                            if (run.ResumeSeasonalRoadWait(next))
+                                SeasonalRoadWaitStarted?.Invoke();
+                        }
                         else
+                        {
                             run.ResumeRoadEbb(next);
+                        }
                     }
                     else
                     {

@@ -209,7 +209,7 @@ public sealed partial class CampaignRun
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, BattleReviewsForSave(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
             FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes, Delegation & AvailableDelegation,
-            _delegatedRoutineMonth, StewardId, PreferredFieldAdvisor), World);
+            _delegatedRoutineMonth, StewardId, PreferredFieldAdvisor, _seasonalRoadWait ?? _readySeasonalRoad), World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -226,6 +226,13 @@ public sealed partial class CampaignRun
         run.Time.SetLevel(GameOptions.ClockLevel);
         run.Time.Pause();
         run.AwaitingBattle = world.PendingBattles.FirstOrDefault(battle => !run._answeredBattles.Contains(battle.Id) && run.InvolvesPlayer(battle));
+        if (run.AwaitingBattle is null && extras.SeasonalRoadWait is { } wait)
+        {
+            if (wait.Opening > world.Tick)
+                run._seasonalRoadWait = wait;
+            else
+                run._readySeasonalRoad = wait;
+        }
         return run;
     }
 
