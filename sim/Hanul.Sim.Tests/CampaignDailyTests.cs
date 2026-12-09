@@ -392,11 +392,14 @@ public sealed class CampaignDailyTests
             simulation.Advance();
         Assert.Equal(stop.FatigueAfter, daily.Fatigue);
         Assert.Null(world.TravelObstacle(hero, road.To));
+        int arrivalAtWake = world.Tick + world.RideTicks(hero, road.From, road.To);
+        // The road can change overnight, so the last quote uses conditions at departure.
+        Assert.InRange(Math.Abs(arrivalAtWake - (before + stop.TravelTicks!.Value)), 0, CampaignWorld.TicksPerHour - 1);
         Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand
         {
             Tick = t, PlayerId = p, Sequence = q, Region = road.To,
         });
-        Assert.Equal(before + stop.TravelTicks, hero.ArriveTick);
+        Assert.Equal(arrivalAtWake, hero.ArriveTick);
     }
 
     [Fact]

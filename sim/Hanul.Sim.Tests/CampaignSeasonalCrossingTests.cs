@@ -30,7 +30,7 @@ public sealed class CampaignSeasonalCrossingTests
         int issuer = CampaignWorld.HeroPlayerId(hero.Id);
         world.Advance(new SimCommand[]
         {
-            new ClaimHeroCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, CharacterId = hero.Id },
+            new ClaimHeroCommand { Tick = world.Tick, PlayerId = issuer, Sequence = 0, CharacterId = hero.Id, Needs = true },
         });
         hero.Region = from;
         Explorer explorer = world.ExplorerOf(hero.Id)!;
@@ -122,7 +122,7 @@ public sealed class CampaignSeasonalCrossingTests
         hero.TravelTo = -1;
         // A short stop still catches the crossing. A full night's rest means waiting another year.
         Assert.True(world.HasTown(to));
-        DailyRecord daily = world.DailyOf(hero.Id)!;
+        var daily = Assert.IsType<DailyRecord>(world.DailyOf(hero.Id));
         daily.Home = to;
         daily.Fatigue = CampaignWorld.WearyFatigue;
         JumpTo(world, lastPossibleArrival - 3 * CampaignWorld.TicksPerHour);
