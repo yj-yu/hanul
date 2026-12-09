@@ -13,6 +13,8 @@ public partial class BattleScene
     private readonly Button[] _bridgeheadButtons = new Button[BridgeheadDirections.Length];
     private readonly SiegeBridgeheadRoute?[] _bridgeheadPlans = new SiegeBridgeheadRoute[BridgeheadDirections.Length];
     private Label _bridgeheadForecast = null!;
+    private Button _wallEntryButton = null!;
+    private bool _wallEntryResumeShown;
     private readonly List<FixVec2> _bridgeheadRoute = new();
     private readonly List<int> _bridgeheadSelection = new();
     private BattleWorld? _bridgeheadWorld;
@@ -43,6 +45,68 @@ public partial class BattleScene
             _bridgeheadControls.AddChild(button);
         }
         panel.AddChild(_bridgeheadControls);
+
+        _wallEntryButton = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+        _wallEntryButton.Name = "WallEntryHold";
+        _wallEntryButton.Hide();
+        _wallEntryButton.Alignment = HorizontalAlignment.Left;
+        _wallEntryButton.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _wallEntryButton.Pressed += ToggleWallEntry;
+        panel.AddChild(_wallEntryButton);
+    }
+
+    private IEnumerable<int> WallEntryFollowers(SiegeSector sector, bool held) =>
+        _siegeManeuvers.Where(pair => pair.Value is { Crossing: false } order && order.EntryHeld == held
+            && IsActiveAssault(World.Squads[pair.Key], order, sector))
+        .Select(pair => pair.Key);
+
+    private void UpdateWallEntryControl(bool canOrder)
+    {
+        int held = 0, queued = 0;
+        if (canOrder && _siegeSector != SiegeSector.Gate)
+        {
+            held = WallEntryFollowers(_siegeSector, held: true).Count();
+            if (held == 0)
+                queued = WallEntryFollowers(_siegeSector, held: false).Count();
+        }
+
+        bool visible = held + queued > 0;
+        if (_wallEntryButton.Visible != visible)
+        {
+            _wallEntryButton.Visible = visible;
+            _siegePanel!.CallDeferred(Control.MethodName.ResetSize);
+        }
+        if (!visible)
+            return;
+
+        _wallEntryResumeShown = held > 0;
+        _wallEntryButton.Text = held > 0 ? Loc.F("후속대 {0}개 진입 재개", held) : Loc.F("후속대 {0}개 진입 보류", queued);
+        _wallEntryButton.TooltipText = held > 0
+            ? Loc.T("보류한 부대가 기존 순서대로 이 성벽을 건넌다.")
+            : Loc.T("아직 다리에 오르지 않은 부대가 집결지에서 기다린다.");
+    }
+
+    private void ToggleWallEntry()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 0 || !World.IsSiege || World.IsOver
+            || _siegeSector == SiegeSector.Gate || !_wallEntryButton.Visible)
+            return;
+
+        bool resume = _wallEntryResumeShown;
+        int[] followers = WallEntryFollowers(_siegeSector, held: resume).ToArray();
+        if (followers.Length == 0)
+        {
+            UpdateSiegePanel();
+            return;
+        }
+
+        foreach (int id in followers)
+            _siegeManeuvers[id] = _siegeManeuvers[id] with { EntryHeld = !resume };
+
+        _swallowLeft = true;
+        _lastOrder = resume ? Loc.F("후속대 {0}개가 진입을 재개한다", followers.Length)
+            : Loc.F("후속대 {0}개가 집결지에서 기다린다", followers.Length);
+        UpdateSiegePanel();
     }
 
     private IEnumerable<Squad> BridgeheadCandidates(IReadOnlyList<Squad> selected) =>
@@ -101,8 +165,12 @@ public partial class BattleScene
         if (!_bridgeheadControls.Visible)
             return;
 
-        int followers = _siegeManeuvers.Count(pair => IsActiveAssault(World.Squads[pair.Key], pair.Value, _siegeSector));
-        _bridgeheadForecast.Text = followers == 0 ? Loc.T("이 길로 들어오는 후속 부대 없음") : Loc.F("후속 부대 {0}개 진입 중", followers);
+        _bridgeheadForecast.Visible = _siegeSector == SiegeSector.Gate;
+        if (_bridgeheadForecast.Visible)
+        {
+            int followers = _siegeManeuvers.Count(pair => IsActiveAssault(World.Squads[pair.Key], pair.Value, _siegeSector));
+            _bridgeheadForecast.Text = followers == 0 ? Loc.T("이 길로 들어오는 후속 부대 없음") : Loc.F("후속 부대 {0}개 진입 중", followers);
+        }
         int largest = _bridgeheadPlans.Max(plan => plan?.Advances.Count ?? 0);
         foreach (SiegeBridgeheadDirection direction in BridgeheadDirections)
         {

@@ -6455,3 +6455,10 @@ H 도장 수련 보기,H view the training hall
 "적의 도착 시각을 가늠할 수 없다.","The enemy's arrival time is unclear."
 "적이 이미 이 방어선보다 깊이 들어왔다.","The enemy has already passed this line."
 "적이 곧장 오면 약 {0}초. {1}","About {0}s if the enemy heads straight there. {1}"
+진입 보류 {0}개,Held at crossing ({0})
+후속대 {0}개 진입 재개,Resume crossing ({0})
+후속대 {0}개 진입 보류,Hold reinforcements ({0})
+보류한 부대가 기존 순서대로 이 성벽을 건넌다.,The held squads cross in their original order.
+아직 다리에 오르지 않은 부대가 집결지에서 기다린다.,Squads that have yet to step onto the bridge wait at their staging positions.
+후속대 {0}개가 진입을 재개한다,Reinforcements ordered across ({0})
+후속대 {0}개가 집결지에서 기다린다,Reinforcements holding at staging positions ({0})

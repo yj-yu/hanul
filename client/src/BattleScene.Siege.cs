@@ -35,7 +35,7 @@ public partial class BattleScene
 
     private readonly record struct SiegeManeuver(SiegeEngine? Engine, SiegeSector Sector, int TargetId, FixVec2 ReturnTo,
         bool Crossing = false, long QueueOrder = 0, FixVec2? Staging = null, bool FollowsEngine = false, bool Withdrawing = false,
-        bool AwaitingBreach = false, bool EnteringGate = false, SiegeCounterattack? Counterattack = null);
+        bool AwaitingBreach = false, bool EnteringGate = false, SiegeCounterattack? Counterattack = null, bool EntryHeld = false);
 
     private void BuildSiegePanel()
     {
@@ -386,6 +386,7 @@ public partial class BattleScene
         {
             UpdateAssaultFallback(canOrder);
             UpdateBridgehead(canOrder && canOrderSelection, selected);
+            UpdateWallEntryControl(canOrder);
             _reliefControls.Hide();
             _splitReliefButton.Hide();
             _splitReliefForecast.Hide();
@@ -402,6 +403,7 @@ public partial class BattleScene
             _assaultFallbackButton.Hide();
             _assaultFallbackNotice.Hide();
             _bridgeheadControls.Hide();
+            _wallEntryButton.Hide();
         }
 
         UpdateGateBracePanel(defending && gate, canOrder && canOrderSelection, selected);
@@ -411,7 +413,7 @@ public partial class BattleScene
 
     private void UpdateAssaultProgress(SiegeSector sector)
     {
-        int approaching = 0, waiting = 0, crossing = 0;
+        int approaching = 0, waiting = 0, crossing = 0, held = 0;
         bool gate = sector == SiegeSector.Gate;
         foreach ((int id, SiegeManeuver order) in _siegeManeuvers)
         {
@@ -432,6 +434,10 @@ public partial class BattleScene
             {
                 crossing++;
             }
+            else if (order.EntryHeld)
+            {
+                held++;
+            }
             else if (order.Staging is { } staging && !_queue.Has(id)
                 && FixVec2.DistanceSquared(squad.Anchor, staging) <= Fix64.One)
             {
@@ -444,7 +450,7 @@ public partial class BattleScene
         }
 
         Button progress = _assaultProgressButtons[(int)sector];
-        bool visible = approaching + waiting + crossing > 0;
+        bool visible = approaching + waiting + crossing + held > 0;
         if (progress.Visible != visible)
         {
             progress.Visible = visible;
@@ -463,13 +469,15 @@ public partial class BattleScene
             return;
         }
 
-        var status = new List<string>(3);
+        var status = new List<string>(4);
         if (approaching > 0)
             status.Add(Loc.F("접근 {0}개", approaching));
         if (waiting > 0)
             status.Add(Loc.F("대기 {0}개", waiting));
         if (crossing > 0)
             status.Add(Loc.F("건너는 중 {0}개", crossing));
+        if (held > 0)
+            status.Add(Loc.F("진입 보류 {0}개", held));
         progress.Text = string.Join(", ", status);
     }
 
@@ -1195,7 +1203,7 @@ public partial class BattleScene
                         _siegeManeuvers[id] = order with { Sector = dockSector, ReturnTo = engine.Dock, Staging = staging };
                         _queue.Set(id, new[] { QueuedStep.MoveTo(staging) });
                     }
-                    else if (setback == Fix64.Zero && engine.State == SiegeEngineState.Docked && !_queue.Has(id)
+                    else if (!order.EntryHeld && setback == Fix64.Zero && engine.State == SiegeEngineState.Docked && !_queue.Has(id)
                         && FixVec2.DistanceSquared(squad.Anchor, staging) <= Fix64.One)
                     {
                         _siegeManeuvers[id] = order with { Crossing = true };
