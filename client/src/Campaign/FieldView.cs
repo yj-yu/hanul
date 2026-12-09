@@ -387,6 +387,7 @@ public partial class FieldView : Control
     public void Leave()
     {
         HideTrailMeal();
+        _reportedRoadRetreatButton?.Hide();
         HideRoadCamp();
         HideRoadWake();
         _roadReturnButton?.Hide();
@@ -408,6 +409,7 @@ public partial class FieldView : Control
     public void Suspend()
     {
         HideTrailMeal();
+        _reportedRoadRetreatButton?.Hide();
         HideRoadCamp();
         HideRoadWake();
         _roadReturnButton?.Hide();

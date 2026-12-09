@@ -541,6 +541,9 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
             && person.IsAlive && person.Post == CharacterPost.Drifter && person.IsAdultAt(world.Day, world.DaysPerYear)
             && person.House != inherited.HouseA && person.House != inherited.HouseB).Take(2).ToArray();
         Character witness = neighbours[0], partial = neighbours[1];
+        foreach (Character stranger in world.People.Where(person => person.Id != hero.Id && person.Id != other.Id
+            && person.Id != witness.Id && person.Id != partial.Id))
+            other.ChangeRelation(stranger.Id, -20 - other.RelationWith(stranger.Id));
         foreach (Character person in neighbours)
         {
             person.Region = hero.Region;
@@ -552,12 +555,28 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         hero.ChangeRelation(witness.Id, 40 - hero.RelationWith(witness.Id));
         other.ChangeRelation(witness.Id, 35 - other.RelationWith(witness.Id));
         hero.ChangeRelation(partial.Id, 60 - hero.RelationWith(partial.Id));
-        other.ChangeRelation(partial.Id, -25 - other.RelationWith(partial.Id));
-        Assert.Equal(witness.Id, world.HouseMediatorFor(meeting)?.Id);
+        other.ChangeRelation(partial.Id, -other.RelationWith(partial.Id));
+        partial.Set(Ability.Wisdom, 90);
+        partial.TraitA = CharacterTrait.Scholarly;
+        partial.TraitB = CharacterTrait.Cautious;
+        Assert.Equal(new HouseMediatorOffer(witness, HouseMediatorStanding.MutualTrust), world.QuoteHouseMediator(meeting));
 
         int option = world.Content.GetCourtEvent(meeting.EventId).Options.ToList().FindIndex(item =>
             item.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation));
         Assert.True(option >= 0);
+        hero.TraitA = CharacterTrait.Kind;
+        hero.TraitB = CharacterTrait.Cautious;
+        Soul heroSoul = world.SoulOf(hero.Id)!;
+        heroSoul.Facets[(int)Facet.Compassion] = 90;
+        heroSoul.Facets[(int)Facet.Temperance] = 80;
+        Assert.Equal(option, world.CourtEventAiChoice(meeting));
+        hero.TraitA = CharacterTrait.Brave;
+        hero.TraitB = CharacterTrait.Cruel;
+        heroSoul.Facets[(int)Facet.Compassion] = -90;
+        heroSoul.Facets[(int)Facet.Temperance] = -80;
+        heroSoul.Facets[(int)Facet.Courage] = 90;
+        Assert.Contains(world.Content.GetCourtEvent(meeting.EventId).Options[world.CourtEventAiChoice(meeting)].Effects,
+            effect => effect.Kind == CourtEffectKind.HouseRetaliation);
         var reloaded = Reload(world, setup);
         Assert.Equal(witness.Id, reloaded.HouseMediatorFor(meeting)?.Id);
         Choose(world, partial.Id);
@@ -565,10 +584,23 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
 
         witness.TravelTo = world.LinksOf(witness.Region).First();
         witness.ArriveTick = world.Tick + 100;
-        Assert.Null(world.HouseMediatorFor(meeting));
-        Assert.NotEqual(option, world.CourtEventAiChoice(meeting));
+        Assert.Equal(new HouseMediatorOffer(partial, HouseMediatorStanding.LocalWisdom), world.QuoteHouseMediator(meeting));
+        partial.Set(Ability.Wisdom, 40);
+        Assert.Null(world.QuoteHouseMediator(meeting));
+        partial.Post = CharacterPost.Courtier;
+        partial.Faction = world.Regions[partial.Region].Owner;
+        ContentId seat = ContentId.Parse("core:seat/chaplain");
+        world.Advance([new AppointMinisterCommand
+        {
+            Tick = world.Tick, PlayerId = partial.Faction, Sequence = world.Tick, Seat = seat, CharacterId = partial.Id,
+        }]);
+        Assert.Equal(partial.Id, world.MinisterOf(partial.Faction, world.SeatIndexOf(seat))?.Id);
+        Assert.Equal(new HouseMediatorOffer(partial, HouseMediatorStanding.LocalOffice), world.QuoteHouseMediator(meeting));
         Choose(world, witness.Id);
         Assert.NotNull(world.PendingCourtEventById(meeting.Id));
+        other.ChangeRelation(partial.Id, -25);
+        Assert.Null(world.HouseMediatorFor(meeting));
+        Assert.NotEqual(option, world.CourtEventAiChoice(meeting));
         witness.TravelTo = witness.ArriveTick = -1;
 
         Choose(world, witness.Id);
@@ -909,6 +941,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
 
         output.WriteLine($"Seed {seed}, {world.Day} days, {world.People.Count} people, {royalAlliances} royal alliances: {string.Join(", ", outcomes.Select(x => $"{x.Key}: {x.Value}"))}");
         Assert.True(outcomes.GetValueOrDefault(HouseEcho.Pact) > 0);
+        Assert.True(outcomes.GetValueOrDefault(HouseEcho.Mediated) > 0, "No descendants sought mediation during the simulated years.");
         if (continents)
         {
             Assert.True(outcomes.GetValueOrDefault(HouseEcho.Reconciliation) > 0);

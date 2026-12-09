@@ -29,7 +29,7 @@ public partial class BattleScene
     private readonly Label[] _reliefNotes = new Label[3];
     private readonly int[] _reliefPriority = new int[3];
     private readonly SiegeOpening?[] _reliefOpenings = new SiegeOpening?[3];
-    private readonly bool[] _reliefCovered = new bool[3];
+    private readonly SiegeReliefNeed?[] _reliefNeeds = new SiegeReliefNeed?[3];
     private VBoxContainer _reliefControls = null!;
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
@@ -220,8 +220,10 @@ public partial class BattleScene
             SiegeOpening? opening = SiegeOrders.EstimateOpening(World, pressure, _reliefRoute);
             _reliefOpenings[index] = opening;
             int scheduled = arriving < int.MaxValue ? arriving : -1;
-            _reliefCovered[index] = posted > 0 || scheduled > 0;
-            _reliefPriority[index] = SiegeOrders.DefencePriority(pressure, opening, scheduled, posted > 0);
+            int firstCommitted = Math.Min(arriving, handoffArrivals[index]);
+            int committed = firstCommitted == int.MaxValue ? -1 : firstCommitted;
+            _reliefNeeds[index] = SiegeOrders.UrgentReliefNeed(sector, pressure, opening, committed, posted > 0);
+            _reliefPriority[index] = SiegeOrders.DefencePriority(pressure, opening, committed, posted > 0);
             progress.Visible = statuses.Count > 0;
             if (progress.Visible)
             {

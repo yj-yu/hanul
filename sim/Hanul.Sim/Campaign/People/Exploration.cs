@@ -144,6 +144,9 @@ public enum JournalKind : byte
 
     /// <summary>Heard at Region that the camp on way Value is gone. Site is the hunter, or -1 for a returned bounty.</summary>
     BanditClearanceHeard,
+
+    /// <summary>Returned to Region at tick Site because of a report about way Value.</summary>
+    BanditReportRetreat,
 }
 
 /// <summary>One line of the travel journal.</summary>

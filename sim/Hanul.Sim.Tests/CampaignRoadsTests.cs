@@ -469,6 +469,77 @@ public sealed class CampaignRoadsTests
     }
 
     [Theory]
+    [InlineData(7UL, 6)]
+    [InlineData(17UL, 0)]
+    public void TurningBackOnAWarningPreservesTravelTimeAndIsNotFirsthandEvidence(ulong seed, int camp)
+    {
+        var (simulation, hero, sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        int home = hero.Region;
+        int destination = world.LinksOf(home).First(n => world.WayBetween(home, n) >= 0 && !world.IsSea(n));
+        int way = world.WayBetween(home, destination);
+        int reportDay = world.Day;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Ways[way].Camp = camp;
+        Assert.Null(world.QuoteReportedRoadRetreat(hero));
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = destination });
+        Assert.Null(world.QuoteReportedRoadRetreat(hero));
+
+        explorer.AppendJournal(new JournalEntry(reportDay, JournalKind.BanditReport, home, -1, way));
+        ReportedRoadRetreat offer = Assert.IsType<ReportedRoadRetreat>(world.QuoteReportedRoadRetreat(hero));
+        SubmitRetreat(offer with { Departure = offer.Departure - 1 });
+        Assert.Equal(destination, hero.TravelTo);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld resumed = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        resumed.Load(new SimReader(writer.WrittenMemory));
+        Character traveler = resumed.CharacterById(hero.Id)!;
+        resumed.ExplorerOf(hero.Id)!.AppendJournal(new JournalEntry(reportDay, JournalKind.BanditClearanceHeard, home, -1, way));
+        Assert.Null(resumed.QuoteReportedRoadRetreat(traveler));
+
+        int start = world.Tick;
+        int silver = hero.Silver;
+        int progress = Assert.IsType<int>(world.RecordedRoadProgress(hero));
+        offer = Assert.IsType<ReportedRoadRetreat>(world.QuoteReportedRoadRetreat(hero));
+        SubmitRetreat(offer);
+        Assert.Equal(home, hero.TravelTo);
+        Assert.Equal(start + offer.ReturnTicks, hero.ArriveTick);
+        Assert.InRange(Assert.IsType<int>(world.RecordedRoadProgress(hero)), 1000 - progress - 2, 1000 - progress + 150);
+        Assert.Null(world.QuoteReportedRoadRetreat(hero));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.TurnedBackOnBanditReport && e.Region == home);
+
+        writer = new SimWriter();
+        world.Save(writer);
+        resumed.Load(new SimReader(writer.WrittenMemory));
+        traveler = resumed.CharacterById(hero.Id)!;
+        Assert.Equal(Hash(world), Hash(resumed));
+        var twin = new Simulation<CampaignWorld>(resumed);
+        while (hero.TravelTo >= 0)
+        {
+            simulation.Step();
+            twin.Step();
+        }
+        Assert.Equal(home, hero.Region);
+        Assert.Equal(home, traveler.Region);
+        Assert.Equal(silver, hero.Silver);
+        Assert.Empty(world.RecentRoadLegs(hero.Id));
+        Assert.Null(world.QuoteBanditComplaint(hero, way));
+        Assert.Equal(JournalKind.BanditReportRetreat, world.RecentBanditRetreat(hero)?.Kind);
+        Assert.DoesNotContain(explorer.Journal, e => e.Kind is JournalKind.BanditEncountered or JournalKind.BanditRetreat);
+        Assert.Equal(reportDay, Assert.Single(explorer.Journal, e => e.IsBanditReport && e.Value == way).Day);
+        Assert.Equal(Hash(world), Hash(resumed));
+
+        void SubmitRetreat(ReportedRoadRetreat quote) =>
+            Submit(simulation, new TurnBackOnRoadReportCommand
+            {
+                Tick = world.Tick, PlayerId = player, Sequence = sequence++, Way = quote.Way,
+                Departure = quote.Departure, ReportDay = quote.ReportDay,
+            });
+    }
+
+    [Theory]
     [InlineData(7UL, BanditAnswer.TurnBack)]
     [InlineData(17UL, BanditAnswer.Pay)]
     public void FirsthandBanditTestimonyCanFundAHuntFromEitherEndOfTheRoad(ulong seed, BanditAnswer answer)

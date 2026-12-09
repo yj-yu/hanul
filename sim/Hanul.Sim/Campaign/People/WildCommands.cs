@@ -72,6 +72,16 @@ public sealed record AcceptRoadFoodRepaymentCommand : SimCommand
     public bool AskForWarning { get; init; }
 }
 
+public readonly record struct ReportedRoadRetreat(int Way, int Departure, int ReportDay, int ReturnTicks);
+
+/// <summary>Return along this exact journey leg while the warning on it is still current.</summary>
+public sealed record TurnBackOnRoadReportCommand : SimCommand
+{
+    public required int Way { get; init; }
+    public required int Departure { get; init; }
+    public required int ReportDay { get; init; }
+}
+
 /// <summary>The hero answers the bandits of a way: pays their toll, fights them (also from either end of the way, to break the camp), or tries to slip by.</summary>
 public sealed record FaceBanditsCommand : SimCommand
 {

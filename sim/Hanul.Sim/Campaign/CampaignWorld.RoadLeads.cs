@@ -412,7 +412,7 @@ public sealed partial class CampaignWorld
             JournalEntry entry = explorer.Journal[i];
             if (Day - entry.Day >= BanditRetreatFollowUpDays)
                 break;
-            if (entry.Kind != JournalKind.BanditRetreat || entry.Region != hero.Region
+            if (entry.Kind is not (JournalKind.BanditRetreat or JournalKind.BanditReportRetreat) || entry.Region != hero.Region
                 || (uint)entry.Value >= (uint)_ways.Count)
                 continue;
 

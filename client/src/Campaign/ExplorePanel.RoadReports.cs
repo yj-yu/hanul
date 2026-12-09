@@ -12,7 +12,7 @@ public partial class ExplorePanel
 
     internal static Way? ChartedBanditReport(CampaignRun run, JournalEntry entry)
     {
-        if ((!entry.IsBanditReport && !entry.IsBanditClearance) || run.Explorer is not { } explorer
+        if ((!entry.IsBanditReport && !entry.IsBanditClearance && entry.Kind != JournalKind.BanditReportRetreat) || run.Explorer is not { } explorer
             || (uint)entry.Value >= (uint)run.World.Ways.Count)
         {
             return null;
@@ -47,6 +47,10 @@ public partial class ExplorePanel
                     run.WayName(entry.Value), run.RegionName(entry.Region))
                 : Loc.F("{0}의 산적 소굴이 사라져 현상금을 거뒀다는 소식을 {1}에서 들었다.",
                     run.WayName(entry.Value), run.RegionName(entry.Region))
+            : entry.Kind == JournalKind.BanditReportRetreat
+                ? way is null
+                    ? Loc.T("산적 소식을 듣고 발길을 돌렸다.")
+                    : Loc.F("산적 소식을 듣고 돌아온 길, {0}", run.WayName(entry.Value))
             : entry.Kind == JournalKind.BanditRetreat && way is not null
             ? Loc.F("길을 막은 산적을 피해 돌아왔다, {0}", run.WayName(entry.Value))
             : entry.Kind == JournalKind.BanditEncountered && way is not null

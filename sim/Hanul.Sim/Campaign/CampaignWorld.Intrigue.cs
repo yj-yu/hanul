@@ -545,6 +545,7 @@ public sealed partial class CampaignWorld
     {
         int best = 0;
         int bestScore = int.MinValue;
+        int mediationOption = -1;
         for (int o = 0; o < def.Options.Count; o++)
         {
             CourtEventOption option = def.Options[o];
@@ -553,9 +554,12 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation)
-                && (pending is null || HouseMediatorFor(pending) is null))
-                continue;
+            if (option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation))
+            {
+                if (pending is null || HouseMediatorFor(pending) is null)
+                    continue;
+                mediationOption = o;
+            }
 
             int score = FacetLean(subject, option);
             foreach (KeyValuePair<string, int> lean in option.Traits)
@@ -592,6 +596,10 @@ public sealed partial class CampaignWorld
             }
         }
 
+
+        // Someone who seeks peace can prepare another talk when an immediate offer would fail.
+        if (mediationOption >= 0 && def.Options[best].Effects.Any(effect => effect.Kind == CourtEffectKind.HouseReconciliation))
+            best = mediationOption;
         return best;
     }
 

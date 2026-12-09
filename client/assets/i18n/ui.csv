@@ -6390,3 +6390,17 @@ H 도장 수련 보기,H view the training hall
 중재로 서로의 이야기를 들었다,The mediator heard both houses
 "{0} {1} 앞에서 {2} 서로의 이야기를 끝까지 들었다.","{0} and {2} heard each other out with {1} there to mediate."
 지난번 {0} 앞에서 나눈 이야기부터 다시 꺼냈다. 그날 들은 상대의 말이 아직 귀에 남아 있다.,You return to the conversation {0} helped you start. You still remember what the other house had to say.
+양쪽의 신뢰,Trusted by both
+고을의 관원,Local official
+식견 있는 주민,Respected for judgement
+{0}에 더 빠른 예비대 투입,Send a faster reserve to {0}
+기존 지원보다 약 {0}초 빠름,about {0}s ahead of current relief
+{0}에 먼저 닿을 예비대 없음,No faster reserve for {0}
+먼저 닿을 부대를 추가로 보낸다. 이동 중인 부대도 계속 전진한다.,Send a squad that can arrive sooner. The first reserve keeps moving.
+"제보를 듣고 돌아가기 ({0})","Turn back after the warning ({0})"
+"산적 제보를 참고해 출발지인 {0}까지 돌아갑니다.","Head back to {0} after hearing a bandit warning."
+"{0} {1}의 산적 소식을 듣고 {2} 쪽으로 발길을 돌렸다.","{0} Turned back toward {2} after hearing of bandits on {1}."
+"산적 제보를 듣고 {0} 쪽으로 발길을 돌렸다.","Turned back toward {0} after hearing a bandit warning."
+"산적 소식을 듣고 발길을 돌렸다.","Turned back after hearing of bandits."
+"산적 소식을 듣고 돌아온 길, {0}","Turned back after hearing of bandits on {0}"
+"산적 제보를 듣고 돌아온 길, {0}까지 경로 비교","Turned back after a bandit warning. Compare routes to {0}"
