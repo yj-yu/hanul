@@ -1147,9 +1147,14 @@ public partial class PeoplePanel
                     if (paused)
                     {
                         if (waitingSeasonal)
-                            run.ResumeSeasonalRoadWait(next);
+                        {
+                            if (run.ResumeSeasonalRoadWait(next))
+                                SeasonalRoadWaitStarted?.Invoke();
+                        }
                         else
+                        {
                             run.ResumeRoadEbb(next);
+                        }
                     }
                     else
                     {
