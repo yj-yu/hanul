@@ -42,7 +42,7 @@ public sealed partial class BattleWorld
         Fix64 bestCost = directDistance + exposure * 2;
         var spans = new List<EngineRouteThreats.Span>();
         var waypoints = new FixVec2[] { entry, exit, goal };
-        ReadOnlySpan<int> offsets = [8, -8, 16, -16, 28, -28, 40, -40];
+        ReadOnlySpan<int> offsets = [6, -6, 8, -8, 10, -10, 12, -12, 16, -16, 24, -24, 32, -32, 40, -40];
         foreach (int offset in offsets)
         {
             FixVec2 viaIn = entry + lateral * Fix64.FromInt(offset);
