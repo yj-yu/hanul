@@ -435,11 +435,54 @@ public class BattleAiTests
         Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
     }
 
+    [Fact]
+    public void ArchersReachAndHoldADefensibleWoodlineWithoutPikes()
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena(woodEdge: 109);
+        Squad archers = world.Squads[0];
+        world.Squads[1].State = SquadState.Routing;
+        Squad riders = world.Squads[2];
+        archers.Order = SquadOrderKind.MoveTo;
+        archers.TargetPosition = FixVec2.FromInts(104, 100);
+
+        SquadOrderCommand cover = ArcherOrder(world, ai);
+        Assert.Equal(SquadOrderKind.MoveTo, cover.Order);
+        Assert.True(cover.TargetPosition.X >= Fix64.FromInt(106));
+        Assert.Equal(Ground.Forest, world.GroundAt(cover.TargetPosition));
+
+        world.Advance(new SimCommand[] { cover });
+        for (int i = 0; i < 4 * SimClock.BattleTicksPerSecond; i++)
+            world.Advance(Array.Empty<SimCommand>());
+        AdvanceToDecision(world);
+
+        Assert.Equal(Ground.Forest, world.GroundAt(archers.Anchor));
+        Assert.Equal(SquadOrderKind.Hold, archers.Order);
+        riders.Anchor = FixVec2.FromInts(96, 100);
+        riders.Order = SquadOrderKind.Attack;
+        riders.TargetSquadId = 0;
+        riders.Facing = Fix64.Zero;
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == archers.Id);
+    }
+
+    [Theory]
+    [InlineData(104, false, 86)]
+    [InlineData(109, true, 86)]
+    [InlineData(109, false, 96)]
+    public void ArchersDoNotChaseThinCutOffOrUnreachableWoods(int woodEdge, bool water, int horseX)
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena(woodEdge: woodEdge, floodedWoodline: water);
+        world.Squads[1].State = SquadState.Routing;
+        world.Squads[2].Anchor = FixVec2.FromInts(horseX, 100);
+
+        Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
+    }
+
     private static SquadOrderCommand ArcherOrder(BattleWorld world, BattleAi ai) =>
         Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == 0);
 
     private static (BattleWorld World, BattleAi Ai) ArcherScreenArena(
-        bool water = false, bool square = false, bool twoLanes = false, bool twoScreens = false)
+        bool water = false, bool square = false, bool twoLanes = false, bool twoScreens = false,
+        int woodEdge = 0, bool floodedWoodline = false)
     {
         Battlefield field = Battlefield.Flat(200);
         if (water)
@@ -447,6 +490,17 @@ public class BattleAiTests
             byte[] cells = field.Cells.ToArray();
             Array.Fill(cells, (byte)Ground.Water, 103 * 200, 8 * 200);
             field = Battlefield.FromCells(200, Terrain.River, cells);
+        }
+        if (woodEdge >= 104)
+        {
+            byte[] cells = field.Cells.ToArray();
+            for (int y = 90; y <= 110; y++)
+            {
+                Array.Fill(cells, (byte)Ground.Forest, y * 200 + 104, woodEdge - 103);
+                if (floodedWoodline)
+                    cells[y * 200 + 103] = (byte)Ground.Water;
+            }
+            field = Battlefield.FromCells(200, Terrain.Forest, cells);
         }
 
         var allies = new List<SquadSetup>
