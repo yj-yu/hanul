@@ -441,14 +441,14 @@ public sealed partial class CampaignWorld : SimWorld
     }
 
     /// <summary>Rations that fall due over the coming ticks, before taking any future resupply into account.</summary>
-    public Fix64 MarchRationsNeeded(int ticks) => ForecastMarchRations(ticks, Fix64.MaxValue).Needed;
+    public Fix64 MarchRationsNeeded(int ticks) => ForecastMarchRations(Tick, Tick + (long)Math.Max(0, ticks), Fix64.MaxValue).Needed;
 
-    private (Fix64 Needed, int? Shortfall) ForecastMarchRations(int ticks, Fix64 carried)
+    private (Fix64 Needed, int? Shortfall) ForecastMarchRations(int fromTick, long throughTick, Fix64 carried)
     {
-        long endDay = (Tick + (long)Math.Max(0, ticks)) / TicksPerDay;
+        long endDay = throughTick / TicksPerDay;
         Fix64 needed = Fix64.Zero;
         int? shortfall = null;
-        for (int day = Day; day < endDay; day++)
+        for (int day = fromTick / TicksPerDay; day < endDay; day++)
         {
             // The daily charge runs on the final step of the departing day, before Tick increments.
             needed += ArmyRation(SeasonOf(day).Season);
@@ -473,7 +473,13 @@ public sealed partial class CampaignWorld : SimWorld
     {
         ArgumentNullException.ThrowIfNull(army);
         ArgumentNullException.ThrowIfNull(path);
-        int arrival = Tick;
+        return ForecastMarch(army, path, newOrder, Tick, army.Fatigue, army.Food);
+    }
+
+    private ArmyMarchForecast? ForecastMarch(Army army, IReadOnlyList<int> path, bool newOrder,
+        int departure, Fix64 fatigueAtDeparture, Fix64 foodAtDeparture)
+    {
+        int arrival = departure;
         int from = army.Node;
         int nextLeg = 0;
         Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
@@ -511,19 +517,31 @@ public sealed partial class CampaignWorld : SimWorld
             from = to;
         }
 
-        (Fix64 rations, int? shortfall) = ForecastMarchRations(arrival - Tick, army.Food);
-        int hours = arrival / TicksPerHour - Tick / TicksPerHour;
-        bool arrivesOnTheHour = arrival > Tick && arrival % TicksPerHour == 0;
+        (Fix64 rations, int? shortfall) = ForecastMarchRations(departure, arrival, foodAtDeparture);
+        int hours = arrival / TicksPerHour - departure / TicksPerHour;
+        bool arrivesOnTheHour = arrival > departure && arrival % TicksPerHour == 0;
         // The final march step changes the army to Idle before hourly upkeep.
         int marchingHours = hours - (arrivesOnTheHour ? 1 : 0);
-        Fix64 fatigue = Fix64.Min(Fix64.FromInt(MaxFatigue), army.Fatigue + MarchFatiguePerHour * marchingHours);
+        Fix64 fatigue = Fix64.Min(Fix64.FromInt(MaxFatigue), fatigueAtDeparture + MarchFatiguePerHour * marchingHours);
         if (arrivesOnTheHour)
             fatigue = RecoverArmyFatigue(fatigue, 1);
         return new ArmyMarchForecast(arrival, rations, shortfall, fatigue);
     }
 
     /// <summary>Compares halting at the first refuge with following the enemy along its next road.</summary>
-    public ArmyPursuitForecast? ForecastPursuit(Army pursuer, Army quarry, int? firstRally = null)
+    public ArmyPursuitForecast? ForecastPursuit(Army pursuer, Army quarry, int? firstRally = null) =>
+        ForecastPursuit(pursuer, quarry, firstRally, rest: null);
+
+    /// <summary>Compares resting first under the assumption that the quarry stays on its current orders.</summary>
+    public ArmyPursuitRestForecast? ForecastPursuitAfterRest(Army pursuer, Army quarry, int firstRally, int hours)
+    {
+        if (ForecastArmyRest(pursuer, hours) is not { } rest || ForecastPursuit(pursuer, quarry, firstRally)?.Chase is null)
+            return null;
+
+        return new ArmyPursuitRestForecast(rest, ForecastPursuit(pursuer, quarry, firstRally, rest));
+    }
+
+    private ArmyPursuitForecast? ForecastPursuit(Army pursuer, Army quarry, int? firstRally, ArmyCampRest? rest)
     {
         if (pursuer is not { IsAlive: true, Militia: false, State: ArmyState.Idle or ArmyState.Marching }
             || quarry is not { IsAlive: true, State: ArmyState.Idle or ArmyState.Marching }
@@ -536,25 +554,30 @@ public sealed partial class CampaignWorld : SimWorld
         if (current != rally && (quarry.Node >= 0 || quarry.EdgeFrom != rally))
             return null;
 
+        int depart = rest?.UntilTick ?? Tick;
+        Fix64 food = pursuer.Food;
+        if (rest.HasValue)
+            food = Fix64.Max(Fix64.Zero, food - ForecastMarchRations(Tick, depart, food).Needed);
+
         ArmyMarchForecast? advance = null;
         if ((from != rally || pursuer.Pursuing >= 0 || pursuer.Path.Any(stop => stop != rally))
             && RouteTo(rally) is { } advancePath)
-            advance = ForecastMarch(pursuer, advancePath, newOrder: true);
+            advance = ForecastApproach(advancePath, newOrder: true);
 
         int region = current;
         bool keepRoute = from != region && pursuer.Path.Count > 0 && pursuer.Path[^1] == region;
         IReadOnlyList<int>? chasePath = keepRoute ? pursuer.Path : RouteTo(region);
-        ArmyMarchForecast? chase = chasePath is null ? null : ForecastMarch(pursuer, chasePath, newOrder: !keepRoute);
+        ArmyMarchForecast? chase = chasePath is null ? null : ForecastApproach(chasePath, newOrder: !keepRoute);
         ArmyMarchForecast? retreat = ForecastMarch(quarry, Array.Empty<int>());
 
         // Show only the next ordered leg. Following the enemy after that still depends on what it does.
         int onward = firstRally.HasValue && current == rally ? quarry.Path.FirstOrDefault(stop => stop != rally, -1) : -1;
         if (chase.HasValue && onward >= 0 && ForecastMarch(quarry, [onward]) is { } onwardRetreat
             && (from == onward ? [] : MarchThrough(pursuer, from, rally, onward)?.Path) is { } onwardPath
-            && ForecastMarch(pursuer, onwardPath, newOrder: true) is { } onwardChase)
+            && ForecastMarch(pursuer, onwardPath, newOrder: true) is { } immediateOnward)
         {
             region = onward;
-            chase = onwardChase;
+            chase = rest.HasValue ? ForecastApproach(onwardPath, newOrder: true) : immediateOnward;
             retreat = onwardRetreat;
         }
 
@@ -568,6 +591,8 @@ public sealed partial class CampaignWorld : SimWorld
         return new ArmyPursuitForecast(chase, region, rally, clash, advance);
 
         List<int>? RouteTo(int target) => from == target ? [] : FindPath(pursuer, from, target);
+        ArmyMarchForecast? ForecastApproach(IReadOnlyList<int> path, bool newOrder) =>
+            ForecastMarch(pursuer, path, newOrder, depart, rest?.FatigueAfter ?? pursuer.Fatigue, food);
     }
 
     /// <summary>Forecasts a rest through up to the next six hourly recovery steps at the army's current camp.</summary>
@@ -582,7 +607,7 @@ public sealed partial class CampaignWorld : SimWorld
 
         int sustainableHours = Math.Min(hours, Fix64.Ceiling(army.Fatigue / RestFatiguePerHour).FloorToInt());
         int until = (Tick / TicksPerHour + sustainableHours) * TicksPerHour;
-        var (_, shortfall) = ForecastMarchRations(until - Tick, army.Food);
+        var (_, shortfall) = ForecastMarchRations(Tick, until, army.Food);
         return new ArmyCampRest(until, RecoverArmyFatigue(army.Fatigue, sustainableHours), shortfall);
     }
 
