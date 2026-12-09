@@ -16,7 +16,7 @@ public partial class BattleScene
     private const double AbilityImpactSeconds = 2.5;
     private readonly Vector2[] _abilityOutline = new Vector2[AbilityOutlineSegments + 1];
     private (BattleWorld World, int Tick, int Caster)? _abilityWindowsFor;
-    private int _abilityWindows;
+    private BattleAbilityWindows _abilityWindows;
     private int _pinnedAbilitySlot = -1;
     private int _abilityFocusSlot = -1;
     private BattleAbilityImpact? _latestAbilityImpact;
@@ -62,21 +62,29 @@ public partial class BattleScene
         && LocalGeneralId >= 0 && LocalGeneralId < World.Generals.Count
         && World.Generals[LocalGeneralId] is { IsAlive: true } caster ? caster : null;
 
-    private int TacticalAbilityWindows()
+    private BattleAbilityWindows TacticalAbilityWindows()
     {
         if (PreviewCaster() is not { } caster)
-            return 0;
+            return default;
 
         var key = (World, World.Tick, caster.Id);
         if (_abilityWindowsFor == key)
             return _abilityWindows;
 
         _abilityWindowsFor = key;
-        _abilityWindows = 0;
-        if (caster.RallyStatus.Ready && World.Squads.Any(squad =>
-            squad.State == SquadState.Routing && World.IsRallyShoutSquadTarget(caster, squad)))
-            _abilityWindows |= 1;
+        int rallyPreventions = 0, rallyRecoveries = 0;
+        if (caster.RallyStatus.Ready)
+        {
+            foreach (Squad squad in World.Squads)
+            {
+                if (squad.State == SquadState.Routing && World.IsRallyShoutSquadTarget(caster, squad))
+                    rallyRecoveries++;
+                else if (World.PreventsRoutAtNextCheck(caster, null, squad))
+                    rallyPreventions++;
+            }
+        }
 
+        int techniqueSlots = 0;
         for (int slot = 0; slot < Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
             GeneralSkill skill = caster.Stats.Skills[slot];
@@ -94,8 +102,10 @@ public partial class BattleScene
                 _ => false,
             };
             if (opportunity)
-                _abilityWindows |= 1 << (slot + 1);
+                techniqueSlots |= 1 << (slot + 1);
         }
+
+        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries);
         return _abilityWindows;
     }
 
@@ -320,7 +330,7 @@ public partial class BattleScene
                 {
                     morale = morale.Include(change);
                 }
-                if (count.Length == 0)
+                if (count.Length == 0 && kind != AbilityMarkKind.Recovering)
                     count = MoraleMark(change.Points);
             }
             Vector2 position = ToPixels(fallback);

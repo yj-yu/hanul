@@ -521,6 +521,8 @@ public partial class BattleHud : Control
     }
 }
 
+public readonly record struct BattleAbilityWindows(int TechniqueSlots, int RallyPreventions, int RallyRecoveries);
+
 /// <summary>
 /// The top strip of the battle HUD: the general's health, stamina and skill slots on a glass plate beside the
 /// portrait, the clock and the balance of men between the two armies in a centre chip, and a toast for the last
@@ -795,7 +797,7 @@ public partial class BattleTopHud : Control
 
     /// <summary>Reads the general and both armies for this frame.</summary>
     public void Present(BattleWorld world, int localSide, int localGeneral, Color accentUs, Color accentThem,
-        string lastOrder, bool paused, double speed, int techniqueWindows = 0)
+        string lastOrder, bool paused, double speed, BattleAbilityWindows windows = default)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(lastOrder);
@@ -853,7 +855,7 @@ public partial class BattleTopHud : Control
             _stamina.Size = new Vector2(MathF.Round((BarWidth - 2) * stamina), 3);
             _hpText.Text = $"{general.Hp}";
             _kills.Text = general.Kills > 0 ? Loc.F("격파 {0}", general.Kills) : string.Empty;
-            PresentSlots(general, techniqueWindows);
+            PresentSlots(general, windows);
         }
         else
         {
@@ -872,14 +874,14 @@ public partial class BattleTopHud : Control
         }
     }
 
-    private void PresentSlots(General general, int techniqueWindows)
+    private void PresentSlots(General general, BattleAbilityWindows windows)
     {
         int shown = 0;
         string rally = Loc.T("집결");
         string rallyTip = Loc.T("집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다") + "\n"
             + Loc.F("기력 {0}, 재사용 {1}초", General.RallyStaminaCost, SecondsRemaining(BattleWorld.RallyCooldownTicks));
         Fill(shown++, KeyBinds.Label(KeyBinds.Of(GeneralKey.Rally)), rally, general.RallyStatus, BattleWorld.RallyCooldownTicks,
-            general.Stamina.FloorToInt(), rallyTip, null, techniqueWindows);
+            general.Stamina.FloorToInt(), rallyTip, null, windows);
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
@@ -888,7 +890,7 @@ public partial class BattleTopHud : Control
             string stars = skill.Rank > 0 ? new string('★', skill.Rank) : string.Empty;
             string tip = SkillDetails(skill);
             Fill(shown++, KeyBinds.Label(KeyBinds.Of(k == 0 ? GeneralKey.Skill1 : GeneralKey.Skill2)),
-                Loc.Of(skill.Names) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind, techniqueWindows);
+                Loc.Of(skill.Names) + stars, general.SkillStatus(k), total, general.Stamina.FloorToInt(), tip, skill.Kind, windows);
         }
 
         float x = 3;
@@ -917,7 +919,7 @@ public partial class BattleTopHud : Control
     private static int SecondsRemaining(int ticks) =>
         (ticks + Sim.Core.SimClock.BattleTicksPerSecond - 1) / Sim.Core.SimClock.BattleTicksPerSecond;
 
-    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip, GeneralSkillKind? kind, int techniqueWindows)
+    private void Fill(int index, string key, string name, GeneralAbilityStatus status, int total, int stamina, string tooltip, GeneralSkillKind? kind, BattleAbilityWindows windows)
     {
         Slot slot = SlotAt(index);
         slot.Panel.Visible = true;
@@ -927,7 +929,9 @@ public partial class BattleTopHud : Control
         string previewHelp = _clockPaused
             ? Loc.T("왼쪽이나 오른쪽 클릭으로 범위 고정 또는 해제")
             : Loc.T("왼쪽 클릭으로 발동, 오른쪽 클릭으로 범위 고정 또는 해제");
-        bool opportunity = status.Ready && (techniqueWindows & (1 << index)) != 0;
+        bool rallyPrevention = kind is null && windows.RallyPreventions > 0;
+        bool rallyRecovery = kind is null && windows.RallyRecoveries > 0;
+        bool opportunity = status.Ready && (rallyPrevention || rallyRecovery || (windows.TechniqueSlots & (1 << index)) != 0);
         string timelyUse = opportunity ? kind switch
         {
             GeneralSkillKind.Fog => Loc.T("지금 사격 위협을 막을 수 있다."),
@@ -935,7 +939,10 @@ public partial class BattleTopHud : Control
             GeneralSkillKind.Bind or GeneralSkillKind.Fervour => Loc.T("지금 쓰면 아군의 패주를 막을 수 있다."),
             GeneralSkillKind.Terror => Loc.T("지금 쓰면 적 부대를 패주시킬 수 있다."),
             GeneralSkillKind.FieldAid => Loc.T("지금 중상병 여러 명을 회복시킬 수 있다."),
-            _ => Loc.T("지금 패주하는 아군을 불러 모을 수 있다."),
+            _ when rallyPrevention && rallyRecovery => Loc.F("패주 방지 {0}개 부대, 재집결 {1}개 부대",
+                windows.RallyPreventions, windows.RallyRecoveries),
+            _ when rallyPrevention => Loc.F("아군 {0}개 부대의 패주를 막을 수 있다.", windows.RallyPreventions),
+            _ => Loc.F("패주한 아군 {0}개 부대를 다시 모을 수 있다.", windows.RallyRecoveries),
         } : string.Empty;
         slot.Panel.TooltipText = opportunity ? $"{tooltip}  [{key}]\n{timelyUse}\n{previewHelp}"
             : $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
@@ -954,6 +961,7 @@ public partial class BattleTopHud : Control
         {
             GeneralAbilityBlocker.Cooldown => $"{key}  {Loc.F("{0}초", seconds)}",
             GeneralAbilityBlocker.Stamina => $"{key} −{shortfall}",
+            _ when opportunity && rallyRecovery && !rallyPrevention => $"↑  {key}",
             _ => opportunity ? $"!  {key}" : key,
         };
         slot.Status.Modulate = opportunity ? UiPalette.GoldHi
