@@ -522,6 +522,134 @@ public sealed class CampaignMoonWitnessTests
         }
     }
 
+    [Theory]
+    [InlineData(731UL, 0, true, "봉투는 비어")]
+    [InlineData(733UL, 1, false, "빈 곡식 자루")]
+    [InlineData(737UL, 2, true, "기억하는 날짜")]
+    public void TheThirdWorkerCanReopenHerWorkshopWithoutMarkingHerWagesPaid(
+        ulong seed, int earlierChoice, bool advanceFee, string rememberedText)
+    {
+        CampaignSetup Setup(ContentDatabase content) => CampaignSetup.BorderWar(content, seed,
+            ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
+        CampaignSetup previousSetup = Setup(BeforeLoomRepair.Value);
+        CampaignSetup setup = Setup(Content.Value);
+        CampaignWorld world = CampaignWorld.Create(previousSetup);
+        int dolgol = Region(world, "dolgol");
+        Character hero = Claim(world, dolgol);
+        int heroId = hero.Id;
+        int owner = world.Regions[dolgol].Owner;
+        Fire(world, Ledger("03_wages"), owner, hero);
+        int wages = Entry(world, heroId, Ledger("03_wages"));
+        world.Factions[owner].Silver = 100;
+        world.Regions[dolgol].Food = 100;
+        Answer(world, heroId, wages, earlierChoice);
+        Assert.Equal(earlierChoice, world.SagaChosen(wages));
+
+        // A save made before the workshop existed still remembers the earlier judgment.
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        wages = Entry(world, heroId, Ledger("03_wages"));
+        Assert.Equal(earlierChoice, world.SagaChosen(wages));
+        int earliest = world.SagaLog[wages].Day + (earlierChoice == 2 ? 20 : 15);
+        ContentId opening = Ledger("05_shuttle");
+        ContentId outcome = Ledger(earlierChoice == 0 ? "04_paid" : earlierChoice == 1 ? "04_grain" : "04_reply");
+        Morning(world, earliest - 1);
+        Invoke(world, "SagaDaily");
+        Assert.Equal(-1, Entry(world, heroId, opening));
+        Morning(world, earliest);
+        int destination = Region(world, earlierChoice == 0 ? "dolgol" : earlierChoice == 1 ? "baramjae" : "baeksugwan");
+        if (destination != dolgol)
+            RideTo(world, hero, destination);
+        Invoke(world, "SagaDaily");
+        int priorOutcome = Entry(world, heroId, outcome);
+        Assert.True(priorOutcome >= 0);
+        if (destination != dolgol)
+        {
+            Assert.Equal(-1, Entry(world, heroId, opening));
+            Assert.Contains(new SagaVisit(priorOutcome, dolgol, world.SagaLog[priorOutcome].Day), world.PromisedSagaVisits(heroId));
+            RideTo(world, hero, dolgol);
+            Invoke(world, "SagaDaily");
+        }
+
+        int entry = Entry(world, heroId, opening);
+        Assert.True(entry >= 0);
+        SagaEntry invitation = world.SagaLog[entry];
+        Assert.NotEqual(heroId, invitation.Subject);
+        Character witness = Assert.IsType<Character>(world.CharacterById(invitation.Subject));
+        string passage = world.SagaBeats[invitation.Beat].RememberedChoice!.Passages
+            .Single(pass => pass.Option == world.SagaChosen(wages)).Text.Ko;
+        Assert.Contains(rememberedText, passage);
+        int regard = witness.RelationWith(heroId);
+        int choice = advanceFee ? 0 : 1;
+        ContentId activity = ContentId.Parse("core:activity/zz_inherited_work_ledger_repair_loom");
+        ContentId ending = Ledger(advanceFee ? "06_advance" : "06_repaired");
+        ContentId other = Ledger(advanceFee ? "06_repaired" : "06_advance");
+        world.Factions[owner].Silver = 17;
+        var options = world.SagaBeats[invitation.Beat].Options;
+        Assert.Equal("silver", world.SagaChoiceObstacle(invitation, options[0]));
+        Assert.Null(world.SagaChoiceObstacle(invitation, options[1]));
+        world.Factions[owner].Silver = 60;
+        world.RealmOf(dolgol).Order = 50;
+        Answer(world, heroId, entry, choice);
+        Assert.Equal(choice, world.SagaChosen(entry));
+        Assert.Equal(regard + (advanceFee ? 4 : 2), witness.RelationWith(heroId));
+        Assert.Equal(advanceFee ? 42 : 60, world.Factions[owner].Silver);
+        Assert.Equal(advanceFee ? 54 : 50, world.RealmOf(dolgol).Order);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        SagaVisit followup = Assert.Single(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == entry);
+        Assert.Equal(dolgol, followup.Region);
+        Assert.Equal(advanceFee ? (ContentId?)null : activity, followup.Activity);
+        if (advanceFee)
+        {
+            Assert.Equal(invitation.Day + 8, followup.EarliestDay);
+            Assert.DoesNotContain(world.ActivitiesFor(hero), task => task.Id == activity);
+            Morning(world, invitation.Day + 7);
+            Invoke(world, "SagaDaily");
+            Assert.Equal(-1, Entry(world, heroId, ending));
+            Morning(world, invitation.Day + 8);
+            Invoke(world, "SagaDaily");
+        }
+        else
+        {
+            Assert.Equal(-1, Entry(world, heroId, ending));
+            Assert.True(world.CanPerformSagaActivity(heroId, followup));
+            int smithing = world.SkillIndex(ContentId.Parse("core:skill/smithing"));
+            int practice = world.LifeOf(heroId)?.Practice[smithing] ?? 0;
+            int began = world.Tick;
+            world.Advance([new DoActivityCommand
+            {
+                Tick = began, PlayerId = CampaignWorld.HeroPlayerId(heroId), Sequence = 0, Activity = activity,
+            }]);
+            Assert.Equal(practice + 2, world.LifeOf(heroId)!.Practice[smithing]);
+            Assert.Equal(began + 3 * CampaignWorld.TicksPerHour, world.LifeOf(heroId)!.BusyUntil);
+            Assert.DoesNotContain(world.ActivitiesFor(hero), task => task.Id == activity);
+        }
+
+        int settled = Entry(world, heroId, ending);
+        Assert.True(settled >= 0);
+        Assert.Equal(witness.Id, world.SagaLog[settled].Subject);
+        Assert.NotNull(world.SagaBeats[world.SagaLog[settled].Beat].SubjectGreeting);
+        Assert.Equal(-1, Entry(world, heroId, other));
+        Assert.DoesNotContain(world.PromisedSagaVisits(heroId), visit => visit.SourceEntry == entry);
+        Assert.Equal(earlierChoice, world.SagaChosen(wages));
+        var annals = new WorldLegacy();
+        Assert.Equal(AgeArchiveChange.Recorded, annals.RecordConclusion(world, "loom-repair", Scenario,
+            heroId, AgeEnding.LaidDown, new PlainLegacyNames(Content.Value)));
+        Assert.Equal(ending, Assert.Single(annals.Ages[0].Decisions, item => item.Beat == opening).EchoBeat);
+        CampaignWorld later = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(annals.ToBytes())));
+        AgeSite memorial = Assert.Single(later.AgeSites, site => site.Kind == AgeSiteKind.Memorial && site.Outcome == ending);
+        Assert.Equal(dolgol, later.Sites[memorial.Site].Region);
+    }
+
+    private static readonly Lazy<ContentDatabase> BeforeLoomRepair = new(() => ContentDatabase.Load(
+        Directory.EnumerateFiles(Path.Combine(RepoPaths.ContentRoot, "core"), "*.json", SearchOption.AllDirectories)
+            .Where(path => Path.GetFileName(path) is not ("zz_inherited_work_ledger_05_shuttle.json"
+                or "zz_inherited_work_ledger_06_advance.json" or "zz_inherited_work_ledger_06_repaired.json"
+                or "zz_inherited_work_ledger_repair_loom.json"))
+            .Select(path => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, path).Replace('\\', '/'), File.ReadAllBytes(path)))));
+
     private static ContentId Ledger(string suffix) => ContentId.Parse("core:saga/zz_inherited_work_ledger_" + suffix);
 
     private static ContentId Sky(string suffix) => ContentId.Parse("core:saga/zz_moon_height_" + suffix);

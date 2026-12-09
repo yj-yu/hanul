@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_06_advance",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "서로 다른 두 줄",
+    "en": "Two Lines in Different Books"
+  },
+  "text": {
+    "ko": "베틀이 처음 돌아가자 수리공은 나무가 떨리는 소리가 가라앉을 때까지 손을 대고 있었다. 일꾼은 조카 옷의 폭을 다시 쟀다. 하진이 가져온 장부에는 수리비를 받은 사람이 먼저 적혀 있었고, 날짜가 어긋난 품삯 칸은 전과 같이 열려 있었다.\n\n일꾼은 첫 천을 조카에게 주기로 했다. {subject} 이름도 베틀이 다시 돌던 날을 적은 종이에 남겼다.",
+    "en": "When the loom first starts, the repairer keeps his hand on the frame until the trembling settles. The ropemaker measures her niece’s coat again. In Hajin’s book, the repairer is named as the one who received the fee. The wage claim with the disputed date stays open.\n\nThe ropemaker puts the first length aside for her niece. She leaves the name of {subject} on the sheet recording the day the loom started again."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "subjectFrom": "core:saga/zz_inherited_work_ledger_05_shuttle",
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_05_shuttle",
+        "days": 8
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_05_shuttle",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "첫 천은 조카 옷이 됐어요. 다음 천을 보러 갈 때는 먼저 값을 물을 거예요. 관아에서 치른 돈이 얼마인지와는 다른 값이니까요.",
+    "en": "The first cloth went into her niece’s coat. I’ll ask the price of the next length before I take it. The money from the office was for something else."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_inherited_work_ledger_05_shuttle",
+    "text": {
+      "ko": "돌골이 수리비를 앞서 내 베틀을 다시 돌렸다. 돈을 받은 사람과 여전히 품삯을 청구할 사람의 이름은 두 책에 따로 남았다.",
+      "en": "Dolgol advanced the repair fee. The repairer’s payment and the ropemaker’s outstanding wage claim stayed in different books."
+    },
+    "memorial": {
+      "region": "core:region/dolgol",
+      "names": {
+        "ko": "두 장부를 펼쳤던 책상",
+        "en": "The Desk Where Two Books Lay Open"
+      },
+      "text": {
+        "ko": "책상에는 서로 닿지 않는 두 권의 책이 파여 있다. 한쪽에는 베틀을 되살린 돈을, 다른 쪽에는 아직 받을 삯을 적었다.",
+        "en": "Two books are carved into the desk with a space between them. One held the fee that restored the loom. The other held the wages still owed."
+      }
+    }
+  }
+}
