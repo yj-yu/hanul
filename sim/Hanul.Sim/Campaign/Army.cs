@@ -1402,6 +1402,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterB told CharacterA about bandits on way Amount while meeting on way Value.</summary>
     RoadFoodWarningShared,
+
+    /// <summary>CharacterA read a warning about way Value and set out back to Region.</summary>
+    TurnedBackOnBanditReport,
 }
 
 /// <summary>Why a band's contract ended.</summary>

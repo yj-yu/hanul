@@ -577,6 +577,9 @@ public partial class FieldView
             case CampaignEventKind.BanditsSlipped when e.Value == _way:
                 Toast(Loc.T("풀숲에 숨어 소굴을 지나쳤다"));
                 break;
+            case CampaignEventKind.TurnedBackOnBanditReport when e.Value == _way:
+                _fieldReceipt = Loc.F("산적 제보를 듣고 {0} 쪽으로 발길을 돌렸다.", _run.RegionName(e.Region));
+                break;
             case CampaignEventKind.TurnedBackFromBandits when e.Value == _way:
                 _fieldReceipt = Loc.F("산적을 피해 {0} 쪽으로 발길을 돌렸다.", _run.RegionName(e.Region));
                 break;

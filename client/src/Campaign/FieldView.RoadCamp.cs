@@ -9,6 +9,39 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private Button? _roadCampButton;
+    private Button? _reportedRoadRetreatButton;
+
+    private void UpdateReportedRoadRetreatButton(Character hero)
+    {
+        if (!CanUseRoadControls || _resuming || _run!.World.QuoteReportedRoadRetreat(hero) is not { } offer)
+        {
+            _reportedRoadRetreatButton?.Hide();
+            return;
+        }
+
+        if (_reportedRoadRetreatButton is null)
+        {
+            _reportedRoadRetreatButton = Widgets.Button("", Vector2.Zero, new Vector2(0, 16), small: true);
+            _reportedRoadRetreatButton.Name = "TurnBackOnRoadReport";
+            _reportedRoadRetreatButton.Pressed += TurnBackOnRoadReport;
+            RoadActionRow().AddChild(_reportedRoadRetreatButton);
+        }
+        _reportedRoadRetreatButton.Text = Loc.F("제보를 듣고 돌아가기 ({0})", TimeText.JourneyDuration(offer.ReturnTicks));
+        _reportedRoadRetreatButton.TooltipText = Loc.F("산적 제보를 참고해 출발지인 {0}까지 돌아갑니다.", _run.RegionName(hero.Region));
+        _reportedRoadRetreatButton.Show();
+    }
+
+    private void TurnBackOnRoadReport()
+    {
+        if (!CanUseRoadControls || _resuming || _run?.Hero is not { } hero
+            || _run.World.QuoteReportedRoadRetreat(hero) is not { } offer)
+            return;
+
+        CancelFieldWalk();
+        _moving = false;
+        _run.TurnBackOnRoadReport(offer);
+    }
+
     private DoorCard? _roadCampCard;
 
     internal bool RoadCampOpen => _roadCampCard is { IsOpen: true };
