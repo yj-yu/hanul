@@ -8,7 +8,7 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownPanel
 {
-    private readonly record struct TrainingJourney(int Town, int TravelTicks, int GateToll, ActivityDef Activity, TechniquePracticePreview Preview)
+    internal readonly record struct TrainingJourney(int Town, int TravelTicks, int GateToll, ActivityDef Activity, TechniquePracticePreview Preview)
     {
         public long CompletionTicks => TravelTicks + (long)Activity.Hours * CampaignWorld.TicksPerHour;
         public int RequiredSilver => Activity.Requires.MinSilver + Activity.Cost;
@@ -32,10 +32,10 @@ public partial class TownPanel
         return run.World.GeneralTrainingForPractice(hero, practice.Id) is { NextPracticeLevel: > 0 } training ? training : null;
     }
 
-    private IReadOnlyList<TrainingJourney> TrainingJourneys(CampaignRun run, Character hero, GeneralTraining training)
+    internal IReadOnlyList<TrainingJourney> TrainingJourneys(CampaignRun run, Character hero, GeneralTraining training)
     {
         int origin = run.StationaryTownOf(hero);
-        if (origin < 0 || training.NextPracticeLevel <= 0)
+        if (origin < 0 || !run.World.MayTravel(hero) || training.NextPracticeLevel <= 0)
             return Array.Empty<TrainingJourney>();
 
         var key = (run, hero.Id, origin, run.World.Tick, hero.Silver, training.PracticeSkill.Id, training.Practice, training.NextPractice);
@@ -103,38 +103,44 @@ public partial class TownPanel
             {
                 foreach (TrainingJourney journey in TrainingJourneys(run, hero, current))
                 {
-                    string caption = Loc.F("{0}, 마치기까지 약 {1}", run.RegionName(journey.Town), TimeText.JourneyDuration(journey.CompletionTicks));
-                    string outcome = GeneralSkillText.PracticeResult(current, journey.Preview);
-                    string lesson = Loc.F("{0}, 이동 {1}, 수련 {2}", journey.Activity.Names.Local(),
-                        TimeText.JourneyDuration(journey.TravelTicks), TimeText.JourneyDuration((long)journey.Activity.Hours * CampaignWorld.TicksPerHour));
-                    var details = new List<string>(5);
-                    int shortfall = journey.SilverShortfall(hero.Silver);
-                    if (shortfall > 0)
-                        details.Add(Loc.F("수련에 은 {0} 부족", shortfall));
-                    else if (journey.FastRouteShortfall(hero.Silver) is > 0 and var routeShortfall)
-                        details.Add(Loc.F("빠른 길로 가면 은 {0} 부족", routeShortfall));
-                    if (journey.Activity.Cost > 0)
-                        details.Add(Loc.F("수련비 은 {0}", journey.Activity.Cost));
-                    if (journey.Activity.Requires.MinSilver > 0)
-                        details.Add(Loc.F("수련 뒤 남겨야 할 은 {0}", journey.Activity.Requires.MinSilver));
-                    if (journey.GateToll > 0)
-                        details.Add(Loc.F("빠른 길 통행료 은 {0}", journey.GateToll));
-                    details.Add(outcome);
-                    details.Add(lesson);
-                    string hint = string.Join(", ", details);
-                    choices.Add(new DoorChoice(caption, null, () =>
+                    choices.Add(TrainingJourneyChoice(run, hero, current, journey, () =>
                     {
                         if (_run == run && run.Hero == hero
-                            && run.World.GeneralTrainingForPractice(hero, current.PracticeSkill.Id) is { NextPracticeLevel: > 0 }
-                            && run.World.ActivityOfferedAt(hero, journey.Activity, journey.Town)
+                            && run.World.GeneralTrainingForPractice(hero, current.PracticeSkill.Id) is { NextPracticeLevel: > 0 } live
+                            && TrainingJourneys(run, hero, live).Any(candidate => candidate.Town == journey.Town && candidate.Activity.Id == journey.Activity.Id)
                             && TrainingRoadRequested?.Invoke(journey.Town, journey.Activity.Id, $"{purpose}, {journey.Activity.Names.Local()}") == true)
                             Close();
-                    }, hint));
+                    }));
                 }
             }
             string body = choices.Count > 0 ? Loc.T("지금 소지금으로 가능한 수련을 먼저 보여 줍니다.")
                 : Loc.T("지금 알려진 길로 갈 수 있는 수련처가 없다.");
             return (title, body, choices);
         });
+    }
+
+    internal static DoorChoice TrainingJourneyChoice(CampaignRun run, Character hero, GeneralTraining training,
+        TrainingJourney journey, Action previewRoad)
+    {
+        string caption = Loc.F("{0}, 마치기까지 약 {1}", run.RegionName(journey.Town), TimeText.JourneyDuration(journey.CompletionTicks));
+        string outcome = GeneralSkillText.PracticeResult(training, journey.Preview);
+        string lesson = Loc.F("{0}, 이동 {1}, 수련 {2}", journey.Activity.Names.Local(),
+            TimeText.JourneyDuration(journey.TravelTicks), TimeText.JourneyDuration((long)journey.Activity.Hours * CampaignWorld.TicksPerHour));
+        var details = new List<string>(5);
+        int shortfall = journey.SilverShortfall(hero.Silver);
+        if (shortfall > 0)
+            details.Add(Loc.F("수련에 은 {0} 부족", shortfall));
+        else if (journey.FastRouteShortfall(hero.Silver) is > 0 and var routeShortfall)
+            details.Add(Loc.F("빠른 길로 가면 은 {0} 부족", routeShortfall));
+        if (journey.Activity.Cost > 0)
+            details.Add(Loc.F("수련비 은 {0}", journey.Activity.Cost));
+        if (journey.Activity.Requires.MinSilver > 0)
+            details.Add(Loc.F("수련 뒤 남겨야 할 은 {0}", journey.Activity.Requires.MinSilver));
+        if (journey.GateToll > 0)
+            details.Add(Loc.F("빠른 길 통행료 은 {0}", journey.GateToll));
+        details.Add(outcome);
+        details.Add(lesson);
+        string hint = string.Join(", ", details);
+        return new DoorChoice(caption, null, previewRoad, hint);
     }
 }

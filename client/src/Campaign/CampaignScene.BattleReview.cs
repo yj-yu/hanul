@@ -149,13 +149,14 @@ public partial class CampaignScene
     private (string, string, IReadOnlyList<DoorChoice>) TechniqueReviewChoices(CampaignRun run, DoorCard card, SavedBattleReview review)
     {
         var choices = new List<DoorChoice>();
-        foreach (var option in run.BattlePracticeOptions(review).OrderByDescending(item => item.Use.Casts - item.Use.EffectiveCasts))
+        foreach (var option in AvailableBattlePractice(run, review).OrderByDescending(item => item.Use.Casts - item.Use.EffectiveCasts))
         {
             string title = Loc.F("{0} 보완 수련 찾기", Loc.Of(option.Use.Names));
             string location = option.Lesson is { } lesson
                 ? Loc.F("{0}, {1}", lesson.Names.Local(),
                     GeneralSkillText.PracticeResult(option.Training, option.Training.PreviewPractice(lesson)))
-                : Loc.F("{0}의 수련 보기", option.Hall!.Names.Local());
+                : option.Hall is { } hall ? Loc.F("{0}의 수련 보기", hall.Names.Local())
+                    : Loc.T("다른 고을의 수련처와 걸리는 시간을 비교합니다.");
             string hint = Loc.F("지난 전투에서 효과 없이 끝난 사용 {0}회", option.Use.Casts - option.Use.EffectiveCasts) + "\n" + location;
             choices.Add(new DoorChoice(title, null, () => OpenBattlePractice(run, card, review, option.Use.Skill), KeepOpen: true, Hint: hint));
         }
@@ -169,7 +170,7 @@ public partial class CampaignScene
     private void OpenBattlePractice(CampaignRun run, DoorCard card, SavedBattleReview review, string skill)
     {
         if (_run != run || _supplyLineBattle != review
-            || run.BattlePracticeOptions(review).FirstOrDefault(item => item.Use.Skill == skill) is not { Training: not null } option)
+            || AvailableBattlePractice(run, review).FirstOrDefault(item => item.Use.Skill == skill) is not { Training: not null } option)
         {
             card.Open(() => TechniqueReviewChoices(run, card, review));
             return;
@@ -180,11 +181,89 @@ public partial class CampaignScene
             card.Close();
             OpenDojos(preferred: null, school: hall.Id);
         }
-        else if (_town is { } town)
+        else if (option.Lesson is not null && _town is { } town)
         {
             card.Close();
             town.OpenBattlePractice(run, option);
         }
+        else
+        {
+            card.Open(() => BattleTrainingJourneyChoices(run, card, review, skill));
+        }
+    }
+
+    private IEnumerable<CampaignRun.BattlePracticeOption> AvailableBattlePractice(CampaignRun run, SavedBattleReview review) =>
+        run.BattlePracticeOptions(review).Where(option => option.CanPractiseHere
+            || run.Hero is { } hero && (_town?.TrainingJourneys(run, hero, option.Training).Count > 0
+                || run.BattlePracticeSchools(hero, option.Training).Any()));
+
+    private (string, string, IReadOnlyList<DoorChoice>) BattleTrainingJourneyChoices(CampaignRun run, DoorCard card,
+        SavedBattleReview review, string skill)
+    {
+        var roads = new List<(bool AtDojo, bool Affordable, long Completion, int Town, DoorChoice Choice)>();
+        if (_run == run && _supplyLineBattle == review && run.Hero is { } hero && _town is { } town
+            && run.BattlePracticeOptions(review).FirstOrDefault(item => item.Use.Skill == skill) is { Training: not null } option)
+        {
+            foreach (TownPanel.TrainingJourney journey in town.TrainingJourneys(run, hero, option.Training))
+            {
+                DoorChoice choice = TownPanel.TrainingJourneyChoice(run, hero, option.Training, journey,
+                    () => OpenBattleTrainingRoad(run, card, review, skill, journey));
+                roads.Add((false, journey.FastRouteShortfall(hero.Silver) == 0, journey.CompletionTicks, journey.Town, choice));
+            }
+
+            foreach (DojoJourney school in run.BattlePracticeSchools(hero, option.Training))
+            {
+                var hall = run.World.DojoDefs[school.Dojo];
+                int days = CampaignWorld.DojoDays(hero, hall);
+                int fee = CampaignWorld.DojoFee(hero, hall);
+                long completion = school.TravelTicks + (long)days * CampaignWorld.TicksPerDay;
+                int points = run.World.DojoPracticeOf(hero, hall)!.Value.Points;
+                var preview = new TechniquePracticePreview(option.Training.Practice, option.Training.NextPractice, points, points);
+                string caption = Loc.F("{0}, {1}", run.RegionName(school.Region), hall.Names.Local());
+                string hint = Loc.F("이동 약 {0}시간, 수련 {1}일, 은 {2}", school.TravelHours, days, fee)
+                    + "\n" + GeneralSkillText.PracticeResult(option.Training, preview);
+                if (fee > hero.Silver)
+                    hint += "\n" + Loc.F("수련에 은 {0} 부족", fee - hero.Silver);
+                var choice = new DoorChoice(caption, null, () => OpenBattleSchoolRoad(run, card, review, skill, school), hint);
+                roads.Add((true, fee <= hero.Silver, completion, school.Region, choice));
+            }
+        }
+
+        var ranked = roads.OrderByDescending(road => road.Affordable).ThenBy(road => road.Completion).ThenBy(road => road.Town).ToArray();
+        var represented = ranked.DistinctBy(road => road.AtDojo).Concat(ranked).Distinct().Take(DoorCard.MaxChoices - 1).ToHashSet();
+        var choices = ranked.Where(represented.Contains).Select(road => road.Choice).ToList();
+        string body = choices.Count > 0 ? Loc.T("이 기술을 보완할 수련과 마치기까지 걸리는 시간을 비교하세요.")
+            : Loc.T("지금 알려진 길로 갈 수 있는 수련처가 없다.");
+        choices.Add(new DoorChoice(Loc.T("기술 사용 기록"), null, () => card.Open(() => TechniqueReviewChoices(run, card, review)), KeepOpen: true));
+        return (Loc.T("다른 고을 수련"), body, choices);
+    }
+
+    private void OpenBattleTrainingRoad(CampaignRun run, DoorCard card, SavedBattleReview review, string skill,
+        TownPanel.TrainingJourney shown)
+    {
+        if (_run != run || _supplyLineBattle != review || run.Hero is not { } hero || _town is not { } town
+            || run.BattlePracticeOptions(review).FirstOrDefault(item => item.Use.Skill == skill) is not { Training: not null } option
+            || !town.TrainingJourneys(run, hero, option.Training).Any(journey => journey.Town == shown.Town && journey.Activity.Id == shown.Activity.Id))
+            return;
+
+        string purpose = Loc.F("{0} 보완 수련", Loc.Of(option.Use.Names));
+        string reason = Loc.F("{0}, {1}", purpose, shown.Activity.Names.Local());
+        if (_peoplePanel?.OpenRoadDestination(run, shown.Town, reason: reason, trainingActivity: shown.Activity.Id) == true)
+            card.Close();
+    }
+
+    private void OpenBattleSchoolRoad(CampaignRun run, DoorCard card, SavedBattleReview review, string skill, DojoJourney shown)
+    {
+        if (_run != run || _supplyLineBattle != review || run.Hero is not { } hero
+            || run.BattlePracticeOptions(review).FirstOrDefault(item => item.Use.Skill == skill) is not { Training: not null } option
+            || !run.BattlePracticeSchools(hero, option.Training).Any(school => school.Region == shown.Region && school.Dojo == shown.Dojo))
+            return;
+
+        var hall = run.World.DojoDefs[shown.Dojo];
+        string purpose = Loc.F("{0} 보완 수련", Loc.Of(option.Use.Names));
+        string reason = Loc.F("{0}, {1}", purpose, hall.Names.Local());
+        if (_peoplePanel?.OpenRoadDestination(run, shown.Region, reason: reason, school: hall.Id) == true)
+            card.Close();
     }
 
     private static string TechniqueUseText(BattleTechniqueUse use)

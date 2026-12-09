@@ -6490,3 +6490,6 @@ H 도장 수련 보기,H view the training hall
 지난 전투에서 효과 없이 끝난 사용 {0}회,Last battle uses with no effect {0}
 "지난 실전, {0}에서 {1}회 중 {2}회 효과","Last used in {0}, {2} effective out of {1}"
 {0}의 수련 보기,View training at {0}
+다른 고을의 수련처와 걸리는 시간을 비교합니다.,Compare training and travel time in other towns.
+이 기술을 보완할 수련과 마치기까지 걸리는 시간을 비교하세요.,Compare ways to practise this technique and how long each takes.
+{0} 보완 수련,Practice for {0}

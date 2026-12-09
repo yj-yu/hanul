@@ -49,7 +49,10 @@ public sealed partial class CampaignRun
     }
 
     internal readonly record struct BattlePracticeOption(BattleTechniqueUse Use, GeneralTraining Training, ActivityDef? Lesson,
-        DojoDef? Hall);
+        DojoDef? Hall)
+    {
+        public bool CanPractiseHere => Lesson is not null || Hall is not null;
+    }
 
     internal IEnumerable<BattlePracticeOption> BattlePracticeOptions(SavedBattleReview review)
     {
@@ -74,8 +77,22 @@ public sealed partial class CampaignRun
                 .Where(index => World.DojoObstacle(hero, index) is null)
                 .Select(index => World.DojoDefs[index])
                 .FirstOrDefault(dojo => dojo.Curriculum?.Skill == training.PracticeSkill.Id && World.DojoPracticeOf(hero, dojo).HasValue);
-            if (lesson is not null || hall is not null)
-                yield return new BattlePracticeOption(use, training, lesson, hall);
+            yield return new BattlePracticeOption(use, training, lesson, hall);
+        }
+    }
+
+    internal IEnumerable<DojoJourney> BattlePracticeSchools(Character hero, GeneralTraining training)
+    {
+        var abilities = World.DojoDefs.Where(hall => hall.Curriculum?.Skill == training.PracticeSkill.Id)
+            .Select(CampaignWorld.DojoAbility).Distinct();
+        foreach (Ability ability in abilities)
+        {
+            foreach (DojoJourney school in World.DojosByRoad(hero, ability))
+            {
+                DojoDef hall = World.DojoDefs[school.Dojo];
+                if (hall.Curriculum?.Skill == training.PracticeSkill.Id && World.DojoPracticeOf(hero, hall).HasValue)
+                    yield return school;
+            }
         }
     }
 
