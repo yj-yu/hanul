@@ -318,9 +318,12 @@ public partial class BattleScene
         _interiorReliefButton.Visible = defending && canOrder && canOrderSelection && (_interiorRelief.HasValue || _fallbackRelief.HasValue);
         if (_interiorReliefButton.Visible && _interiorRelief is { } interior)
         {
-            _interiorReliefButton.Text = Loc.F("성 안쪽 차단 (약 {0}초)", interior.Seconds);
-            _interiorReliefButton.TooltipText = Loc.F("{0} ({1}명)이 성벽을 넘어 깊이 들어온 적의 앞길을 막는다.",
-                Loc.Of(World.UnitTypeOf(interior.Squad).Names), interior.Squad.Alive);
+            SiegeReliefDispatch dispatch = interior.Dispatch;
+            _interiorReliefButton.Text = Loc.F(interior.DeeperPost ? "뒤쪽 길목 선점 (약 {0}초)"
+                : interior.Timing == SiegeReliefTiming.AfterOpening ? "성 안쪽 길목에서 맞서기 (약 {0}초)" : "성 안쪽 차단 (약 {0}초)", dispatch.Seconds);
+            _interiorReliefButton.TooltipText = Loc.F("{0} ({1}명), 안쪽 길목 도착 약 {2}초",
+                Loc.Of(World.UnitTypeOf(dispatch.Squad).Names), dispatch.Squad.Alive, dispatch.Seconds)
+                + "\n" + InteriorBlockTimingText(interior);
         }
 
         else if (_interiorReliefButton.Visible && _fallbackRelief is { } fallback)
@@ -676,6 +679,14 @@ public partial class BattleScene
             return;
         }
 
+        if (_interiorReliefButton.Visible && _interiorRelief is { } block)
+        {
+            Vector2 point = ToPixels(block.Dispatch.Post);
+            Color tint = block.Timing == SiegeReliefTiming.BeforeOpening ? UiPalette.Jade : UiPalette.GoldHi;
+            DrawArc(point, 8f / _zoom, 0, Mathf.Tau, 20, tint, 1.5f / _zoom);
+            DrawLine(point + new Vector2(0f, -5f / _zoom), point + new Vector2(0f, 5f / _zoom), tint, 1.5f / _zoom);
+        }
+
         if (_siegeSector == SiegeSector.Gate && World.GateBraceBuilder is { } builder)
         {
             Vector2 post = ToPixels(World.GateBracePost);
@@ -694,6 +705,23 @@ public partial class BattleScene
             Vector2 position = ToPixels(World.SortieApron(row));
             DrawArc(position, 5f, 0, Mathf.Tau, 12, UiPalette.Jade, 1.5f / _zoom);
         }
+    }
+
+    private static string InteriorBlockTimingText(SiegeInteriorBlock block)
+    {
+        string timing = block.Timing switch
+        {
+            SiegeReliefTiming.BeforeOpening => Loc.T("예비대가 먼저 자리를 잡을 수 있다."),
+            SiegeReliefTiming.NearOpening => Loc.T("양쪽이 거의 동시에 닿을 수 있다."),
+            SiegeReliefTiming.AfterOpening => Loc.T("적이 먼저 닿을 수 있다."),
+            _ => Loc.T("적의 도착 시각을 가늠할 수 없다."),
+        };
+        return block.EnemySeconds switch
+        {
+            0 => Loc.T("적이 이미 이 방어선보다 깊이 들어왔다."),
+            int eta => Loc.F("적이 곧장 오면 약 {0}초. {1}", eta, timing),
+            _ => timing,
+        };
     }
 
     private int GatePercent()

@@ -33,6 +33,16 @@ public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? 
 }
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
+
+public readonly record struct SiegeInteriorBlock(SiegeReliefDispatch Dispatch, SiegeInteriorThreat Threat,
+    Fix64? EnemyTravel, bool DeeperPost)
+{
+    public int? EnemySeconds => EnemyTravel is { } travel ? Fix64.Ceiling(travel).FloorToInt() : null;
+    public SiegeReliefTiming Timing => EnemyTravel is not { } arrival ? SiegeReliefTiming.Unknown
+        : arrival == Fix64.Zero || arrival + Fix64.One < Fix64.FromInt(Dispatch.Seconds) ? SiegeReliefTiming.AfterOpening
+        : arrival > Fix64.FromInt(Dispatch.Seconds + 1) ? SiegeReliefTiming.BeforeOpening
+        : SiegeReliefTiming.NearOpening;
+}
 public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Sector, FixVec2 Post)
 {
     public bool HasMoved(SiegeSector sector, FixVec2 previousPost) =>
@@ -221,6 +231,49 @@ public static class SiegeOrders
                 return new SiegeReliefDispatch(squad, sector, post, Math.Max(1, Fix64.Ceiling(travel).FloorToInt()));
         }
         return null;
+    }
+
+    /// <summary>Prefer the nearest post a reserve can reach before the visible advance. If none can be won cleanly, keep the nearest possible position.</summary>
+    public static SiegeInteriorBlock? PlanInteriorBlock(BattleWorld world, SiegeInteriorThreat threat,
+        IReadOnlyList<SiegePressure> pressure, IEnumerable<Squad> candidates, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving,
+        bool reposition = false)
+    {
+        Squad[] reserves = candidates.ToArray();
+        if (reserves.Length == 0)
+            return null;
+
+        Squad[] approaching = world.Squads.Where(enemy => enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden
+            && world.InsideWalls(enemy.Anchor) && Fix64.Abs(enemy.Anchor.Y - threat.Post.Y) <= Fix64.FromInt(12)).ToArray();
+        var route = new List<FixVec2>();
+        SiegeInteriorBlock? nearest = null;
+        foreach (int depth in new[] { 0, 6, 12 })
+        {
+            FixVec2 post = threat.Post + FixVec2.FromInts(depth, 0);
+            if (post.X >= Fix64.FromInt(world.FieldSize - 1) || !world.InsideWalls(post) || world.GroundAt(post) == Ground.Cliff
+                || PlanInteriorRelief(world, threat.Sector, post, pressure, reserves, leaving, reposition) is not { } dispatch)
+                continue;
+
+            Fix64 enemyTravel = Fix64.MaxValue;
+            foreach (Squad enemy in approaching)
+            {
+                if (enemy.Anchor.X >= post.X)
+                {
+                    enemyTravel = Fix64.Zero;
+                    break;
+                }
+
+                world.PreviewMarchRoute(enemy, post, route);
+                if (route.Count > 0 && route[^1] == post && route.All(world.InsideWalls))
+                    enemyTravel = Fix64.Min(enemyTravel, world.SiegeReinforcementTravelSeconds(enemy, post, plannedRoute: route));
+            }
+
+            var block = new SiegeInteriorBlock(dispatch, threat, enemyTravel < Fix64.MaxValue ? enemyTravel : null, depth > 0);
+            nearest ??= block;
+            if (block.Timing == SiegeReliefTiming.BeforeOpening)
+                return block;
+        }
+
+        return nearest;
     }
 
     /// <summary>Finds a second line when an exposed crossing is likely to open before relief reaches it.</summary>

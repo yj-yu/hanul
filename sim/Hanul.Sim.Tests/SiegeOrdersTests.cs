@@ -933,6 +933,56 @@ public sealed class SiegeOrdersTests
         Assert.True(line.Seconds + 2 <= direct.Seconds);
     }
 
+    [Theory]
+    [InlineData(SiegeSector.North, 77, BattleWeather.Clear, 2)]
+    [InlineData(SiegeSector.Gate, 100, BattleWeather.Rain, 4)]
+    [InlineData(SiegeSector.South, 122, BattleWeather.Fog, 5)]
+    public void AnInteriorReserveTakesTheNearestPostItCanReachFirst(SiegeSector sector, int row, BattleWeather weather, int thickness)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(159, row),
+            defender: FixVec2.FromInts(146, 100), secondReserve: FixVec2.FromInts(180, row), thickness: thickness, weather: weather);
+        Squad attacker = world.Squads[0];
+        Squad reserve = world.Squads.Last(squad => squad.Side == 1);
+        var threat = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreat(world, attacker.Id));
+        Assert.Equal(sector, threat.Sector);
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        var direct = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanInteriorRelief(world, sector, threat.Post, pressure, [reserve], []));
+        var race = Assert.IsType<SiegeInteriorBlock>(SiegeOrders.PlanInteriorBlock(world, threat, pressure, [reserve], []));
+
+        Assert.Equal(SiegeReliefTiming.BeforeOpening, race.Timing);
+        Assert.True(race.DeeperPost);
+        Assert.Equal(threat, race.Threat);
+        Assert.True(race.Dispatch.Post.X > direct.Post.X);
+        Assert.Equal(sector, SiegeOrders.SectorOf(world, race.Dispatch.Post));
+        Assert.True(race.EnemySeconds > race.Dispatch.Seconds);
+        Assert.Empty(reserve.Path);
+
+        reserve.Anchor = threat.Post + FixVec2.FromInts(0, 1);
+        race = Assert.IsType<SiegeInteriorBlock>(
+            SiegeOrders.PlanInteriorBlock(world, threat, SiegeOrders.Inspect(world), [reserve], [], reposition: true));
+        Assert.False(race.DeeperPost);
+        Assert.Equal(SiegeReliefTiming.BeforeOpening, race.Timing);
+    }
+
+    [Fact]
+    public void OnlyVisibleIntrudersCountWhenTheNearerPostIsAlreadyContested()
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(159, 100),
+            defender: FixVec2.FromInts(180, 118), secondAttacker: FixVec2.FromInts(181, 103));
+        Squad reserve = world.Squads.First(squad => squad.Side == 1);
+        var threat = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreat(world, 0));
+        var crowded = Assert.IsType<SiegeInteriorBlock>(
+            SiegeOrders.PlanInteriorBlock(world, threat, SiegeOrders.Inspect(world), [reserve], []));
+        Assert.Equal(SiegeReliefTiming.AfterOpening, crowded.Timing);
+        Assert.Equal(0, crowded.EnemySeconds);
+        Assert.Equal(threat.Post, crowded.Dispatch.Post);
+
+        world.Squads[1].Hidden = true;
+        var clear = Assert.IsType<SiegeInteriorBlock>(SiegeOrders.PlanInteriorBlock(world, threat, SiegeOrders.Inspect(world), [reserve], []));
+        Assert.NotEqual(0, clear.EnemySeconds);
+        Assert.True(clear.EnemySeconds > crowded.EnemySeconds);
+    }
+
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
         Battlefield? field = null, FixVec2? secondAttacker = null, FixVec2? thirdAttacker = null, FixVec2? thirdReserve = null)
