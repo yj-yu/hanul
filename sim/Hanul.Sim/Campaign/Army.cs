@@ -217,6 +217,9 @@ public readonly record struct ArmyPursuitForecast(ArmyMarchForecast? Chase, int 
 /// <summary>How long an army will rest, how much fatigue will remain, and when it might run out of food.</summary>
 public readonly record struct ArmyCampRest(int UntilTick, Fix64 FatigueAfter, int? FirstShortfallTick);
 
+/// <summary>A short rest followed by a projected chase along the currently known retreat route.</summary>
+public readonly record struct ArmyPursuitRestForecast(ArmyCampRest Rest, ArmyPursuitForecast? AfterRest);
+
 /// <summary>Who holds a region now and how far an intruder has come toward taking it.</summary>
 public sealed class RegionState
 {

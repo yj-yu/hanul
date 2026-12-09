@@ -288,6 +288,24 @@ public partial class CampaignScene
                 Hint: MarchHint(advance), KeepOpen: true));
         }
 
+        if (run.QuoteBattlePursuitRest(review) is { } rest)
+        {
+            string hint = rest.AfterRest?.Chase is { } after
+                ? Loc.F("휴식 후 출발하면 {0} 도착 예상 {1}, 피로 {2}", run.RegionName(rest.AfterRest.Value.ChaseRegion),
+                    run.Clock(after.ArrivalTick), after.ArrivalFatigue.FloorToInt())
+                : Loc.T("휴식을 마치면 지금 경로로는 추격하기 어렵습니다.");
+            if (rest.Rest.FirstShortfallTick is not null || rest.AfterRest?.Chase?.FirstShortfallTick is not null)
+                hint += "\n" + Loc.T("새 보급이 없으면 군량이 떨어질 수 있습니다.");
+
+            choices.Add(new DoorChoice(Loc.F("{0}까지 쉬고 다시 판단", run.Clock(rest.Rest.UntilTick)), null, () =>
+            {
+                if (run.RestBeforePursuit(review, rest))
+                    card.Open(SupplyLineChoices);
+                else
+                    card.Notice(Loc.T("퇴각로 상황이 달라졌습니다."));
+            }, Hint: hint, KeepOpen: true));
+        }
+
         choices.Add(back);
         return (title, body, choices);
 
