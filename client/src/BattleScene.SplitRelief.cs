@@ -7,9 +7,9 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
-    private Button _splitReliefButton = null!;
+    private readonly Button[] _splitReliefButtons = new Button[3];
     private Label _splitReliefForecast = null!;
-    private IReadOnlyList<SiegeReliefDispatch> _splitReliefPlan = [];
+    private IReadOnlyList<SiegeReliefDispatch[]> _splitReliefPlans = [];
     private readonly Button[] _singleReliefButtons = new Button[3];
     private readonly SiegeReliefDispatch?[] _singleReliefChoices = new SiegeReliefDispatch?[3];
 
@@ -21,11 +21,16 @@ public partial class BattleScene
         _splitReliefForecast.Hide();
         panel.AddChild(_splitReliefForecast);
 
-        _splitReliefButton = Widgets.Button(Loc.T("두 구역에 예비대 투입"), Vector2.Zero, Vector2.Zero, small: true);
-        _splitReliefButton.Name = "DispatchSplitReserves";
-        _splitReliefButton.Pressed += IssueSplitRelief;
-        _splitReliefButton.Hide();
-        panel.AddChild(_splitReliefButton);
+        for (int index = 0; index < _splitReliefButtons.Length; index++)
+        {
+            int choice = index;
+            Button button = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
+            button.Name = choice == 0 ? "DispatchSplitReserves" : $"DispatchSplitReserves{choice}";
+            button.Pressed += () => IssueSplitRelief(choice);
+            button.Hide();
+            panel.AddChild(button);
+            _splitReliefButtons[index] = button;
+        }
 
         for (int index = 0; index < _singleReliefButtons.Length; index++)
         {
@@ -44,29 +49,47 @@ public partial class BattleScene
         SiegeReliefNeed[] needs = _reliefNeeds.OfType<SiegeReliefNeed>()
             .OrderByDescending(need => _reliefPriority[(int)need.Sector]).ThenBy(need => need.Sector).ToArray();
         Array.Clear(_singleReliefChoices);
-        foreach (Button button in _singleReliefButtons)
-            button.Hide();
         _splitReliefForecast.Visible = needs.Length >= 2;
-        _splitReliefButton.Hide();
-        _splitReliefPlan = [];
+        _splitReliefPlans = [];
         if (needs.Length == 0 || (needs.Length == 1 && needs[0].CommittedSeconds <= 0))
+        {
+            foreach (Button button in _splitReliefButtons)
+                button.Hide();
+            foreach (Button button in _singleReliefButtons)
+                button.Hide();
             return;
+        }
 
         bool canOrder = _session is { Ready: true, AcceptsInput: true } && !World.IsOver;
         var leaving = DepartingSiegeReserves().ToArray();
         bool Available(Squad squad) => !HasSiegeAssignment(squad);
-        _splitReliefPlan = SiegeOrders.PlanJointRelief(World, needs, _siegePressure, Available, leaving);
-        if (_splitReliefPlan.Count >= 2)
+        _splitReliefPlans = SiegeOrders.JointReliefOptions(World, needs, _siegePressure, Available, leaving);
+        for (int i = 0; i < _splitReliefButtons.Length; i++)
+            _splitReliefButtons[i].Visible = canOrder && i < _splitReliefPlans.Count;
+        if (_splitReliefPlans.Count > 0)
         {
-            var preview = _splitReliefPlan.Select(DispatchLine).ToList();
-            foreach (SiegeReliefNeed need in needs.Where(need => !_splitReliefPlan.Any(order => order.Sector == need.Sector)))
-                preview.Add(need.CommittedSeconds > 0 ? UnavailableReliefLine(need)
-                    : Loc.F("{0}에 배정된 예비대 없음", SiegeSectorName(need.Sector)));
+            foreach (Button button in _singleReliefButtons)
+                button.Hide();
+            for (int i = 0; i < _splitReliefPlans.Count; i++)
+            {
+                SiegeReliefDispatch[] plan = _splitReliefPlans[i];
+                Button button = _splitReliefButtons[i];
+                var preview = plan.Select(DispatchLine).ToList();
+                foreach (SiegeReliefNeed need in needs.Where(need => !plan.Any(order => order.Sector == need.Sector)))
+                {
+                    string sector = SiegeSectorName(need.Sector);
+                    preview.Add(need.CommittedSeconds > 0 ? Loc.F("{0} 기존 지원 약 {1}초", sector, need.CommittedSeconds)
+                        : Loc.F("{0}에 배정된 예비대 없음", sector));
+                }
 
-            _splitReliefForecast.Text = string.Join('\n', preview);
-            _splitReliefButton.Text = _splitReliefPlan.Count == 3 ? Loc.T("세 구역에 예비대 투입") : Loc.T("두 구역에 예비대 투입");
-            _splitReliefButton.TooltipText = _splitReliefForecast.Text;
-            _splitReliefButton.Visible = canOrder;
+                button.TooltipText = string.Join('\n', preview);
+                button.Text = plan.Length == 3 ? Loc.T("세 구역에 예비대 투입")
+                    : needs.Length == 2 ? Loc.T("두 구역에 예비대 투입")
+                    : Loc.F("{0} {1}초 / {2} {3}초 지원", SiegeSectorName(plan[0].Sector), plan[0].Seconds,
+                        SiegeSectorName(plan[1].Sector), plan[1].Seconds);
+            }
+
+            _splitReliefForecast.Text = _splitReliefButtons[0].TooltipText;
             return;
         }
 
@@ -90,8 +113,9 @@ public partial class BattleScene
             button.TooltipText = need.CommittedSeconds > 0
                 ? Loc.T("먼저 닿을 부대를 추가로 보낸다. 이동 중인 부대도 계속 전진한다.")
                 : Loc.F("{0} 지원을 우선해 예비대를 보낸다.", SiegeSectorName(sector));
-            button.Visible = canOrder;
         }
+        for (int i = 0; i < _singleReliefButtons.Length; i++)
+            _singleReliefButtons[i].Visible = canOrder && _singleReliefChoices[i].HasValue;
         if (needs.Length == 1)
         {
             _splitReliefForecast.Visible = _singleReliefChoices[0].HasValue;
@@ -143,17 +167,18 @@ public partial class BattleScene
         SelectSiegeSector(plan.Sector);
     }
 
-    private void IssueSplitRelief()
+    private void IssueSplitRelief(int index)
     {
         if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || !World.IsSiege || World.IsOver
-            || _splitReliefPlan.Count < 2)
+            || (uint)index >= (uint)_splitReliefPlans.Count)
             return;
 
-        var shown = _splitReliefPlan;
+        SiegeReliefDispatch[] shown = _splitReliefPlans[index];
         _siegeObservedTick = _reliefDisplayTick = int.MinValue / 2;
         UpdateSiegePanel();
-        var plan = _splitReliefPlan;
-        if (shown.Count != plan.Count || !shown.Zip(plan, SameAssignments).All(matches => matches))
+        SiegeReliefDispatch[]? plan = _splitReliefPlans.FirstOrDefault(current => current.Length == shown.Length
+            && shown.All(before => current.Any(after => SameAssignments(before, after))));
+        if (plan is null)
         {
             _lastOrder = Loc.T("예비대 배치 예상이 바뀌었다. 다시 확인하세요.");
             return;

@@ -682,11 +682,25 @@ public sealed class SiegeOrdersTests
         Assert.Equal(3, full.Select(order => order.Squad.Id).Distinct().Count());
         Assert.Equal(quickestToGate.Id, full[0].Squad.Id);
         Assert.All(full, order => Assert.True(order.Seconds > 0));
+        Assert.Equal(full, Assert.Single(SiegeOrders.JointReliefOptions(world, needs, pressure, _ => true, [])));
 
         bool SouthReserveUnavailable(Squad squad) => squad.Id != full[2].Squad.Id;
         var pair = SiegeOrders.PlanJointRelief(world, needs, pressure, SouthReserveUnavailable, []);
         Assert.Equal(new[] { SiegeSector.Gate, SiegeSector.North }, pair.Select(order => order.Sector));
         Assert.Equal(2, pair.Select(order => order.Squad.Id).Distinct().Count());
+        var choices = SiegeOrders.JointReliefOptions(world, needs, pressure, SouthReserveUnavailable, []);
+        Assert.Collection(choices,
+            plan => Assert.Equal(new[] { SiegeSector.Gate, SiegeSector.North }, plan.Select(order => order.Sector)),
+            plan => Assert.Equal(new[] { SiegeSector.Gate, SiegeSector.South }, plan.Select(order => order.Sector)),
+            plan => Assert.Equal(new[] { SiegeSector.North, SiegeSector.South }, plan.Select(order => order.Sector)));
+        Assert.Equal(pair, choices[0]);
+        Assert.All(choices, plan =>
+        {
+            Assert.Equal(2, plan.Select(order => order.Squad.Id).Distinct().Count());
+            Assert.All(plan, order => Assert.True(order.Seconds > 0 && SouthReserveUnavailable(order.Squad)));
+            Assert.Null(SiegeOrders.ReserveDepartureRisk(world, plan[1].Squad, plan[1].Post, pressure, [(plan[0].Squad, plan[0].Post)]));
+        });
+        Assert.Empty(SiegeOrders.JointReliefOptions(world, needs, pressure, squad => squad.Id == quickestToGate.Id, []));
         Assert.Empty(SiegeOrders.PlanJointRelief(world, needs, pressure, squad => squad.Id == quickestToGate.Id, []));
         Assert.All(needs, need => Assert.NotNull(SiegeOrders.PlanWallRelief(world, need.Sector, pressure,
             squad => squad.Id == quickestToGate.Id, [])));

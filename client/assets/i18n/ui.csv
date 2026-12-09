@@ -6052,6 +6052,8 @@ H 도장 수련 보기,H view the training hall
 {0} 내 이름을 공개하며 소문을 바로잡았다,{0} publicly named me while correcting the rumour
 {0}에서 {1} 지난 소문 이야기를 나눴다,"In {0}, I talked with {1} about the old rumour"
 두 구역에 예비대 투입,Send reserves to both sectors
+{0} {1}초 / {2} {3}초 지원,Relieve {0} {1}s / {2} {3}s
+{0} 기존 지원 약 {1}초,{0} current relief about {1}s
 "{0}에 {1}번 부대, 약 {2}초","{0}, formation {1} in about {2}s"
 예비대 배치 예상이 바뀌었다. 다시 확인하세요.,Reserve assignments changed. Review the new estimate.
 대체 통로로 재집결,Regroup at open crossings
