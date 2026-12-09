@@ -155,6 +155,32 @@ public sealed partial class CampaignWorld
         return ((long)day + 1) * TicksPerDay - Tick - actionTicks - travelTicks;
     }
 
+    /// <summary>The destination and deadline of a solo errand that can be planned from the mission board.</summary>
+    public RoadLead? MissionRoadLead(Character hero, Mission mission)
+    {
+        if (!IsHero(hero.Id) || hero.TravelTo >= 0 || !MayTravel(hero)
+            || !_missions.Contains(mission) || Day > mission.DueDay
+            || mission.Kind is not (MissionKind.Courier or MissionKind.DeliverRelief or MissionKind.Introduce)
+            || !(mission.State == MissionState.Taken && mission.Assignee == hero.Id
+                || mission.State == MissionState.Open && TakeObstacle(hero, mission) is null
+                    && (mission.OfferedTo == hero.Id || _regions[hero.Region].Owner == mission.Faction)))
+        {
+            return null;
+        }
+
+        // An introduction only has a travel destination once the companion joins.
+        if (mission.Kind == MissionKind.Introduce && CharacterById(mission.TargetCharacter)?.Follows != hero.Id)
+            return null;
+
+        int destination = MissionRoadDestination(mission);
+        return (uint)destination < (uint)RegionCount && destination != LocationOf(hero)
+            ? new RoadLead(RoadLeadKind.Mission, mission.Id, destination, null, -1, mission.DueDay)
+            : null;
+    }
+
+    private int MissionRoadDestination(Mission mission) =>
+        mission.Kind == MissionKind.Introduce ? CapitalOf(mission.Faction) : mission.Region;
+
     /// <summary>Local offers, promises already made, talk heard here, and sites on the traveller's map.</summary>
     public IReadOnlyList<RoadLead> RoadLeads(Character hero, RoadIntent intent, IReadOnlyList<SavedRumourNote>? notes = null)
     {
@@ -218,8 +244,7 @@ public sealed partial class CampaignWorld
                 priority += 20;
             }
 
-            int destination = mission.Kind == MissionKind.Introduce ? CapitalOf(mission.Faction) : mission.Region;
-            Add(RoadLeadKind.Mission, mission.Id, destination, mission.DueDay, priority, active: active);
+            Add(RoadLeadKind.Mission, mission.Id, MissionRoadDestination(mission), mission.DueDay, priority, active: active);
         }
 
         var noted = notes is { Count: > 0 }
