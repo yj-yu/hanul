@@ -99,6 +99,63 @@ public sealed class CampaignRoadLeadTests
     }
 
     [Fact]
+    public void TravellersDirectionsOfferTheirActualJunctionUntilTheDestinationIsVisited()
+    {
+        var (world, hero, explorer) = Start();
+        var paths = (
+            from start in Enumerable.Range(0, world.RegionCount)
+            where !world.IsSea(start)
+            from via in world.LinksOf(start)
+            from alternate in world.LinksOf(start)
+            where via != alternate && !world.IsSea(via) && !world.IsSea(alternate)
+                && world.WayBetween(start, via) >= 0 && world.WayBetween(start, alternate) >= 0
+            from destination in world.LinksOf(via)
+            where destination != start && destination != alternate && !world.IsSea(destination)
+                && world.WayBetween(via, destination) >= 0 && world.WayBetween(alternate, destination) >= 0
+            select (Home: start, Via: via, Alternate: alternate, Goal: destination)).First();
+        int here = hero.Region = paths.Home;
+        Character guide = world.People.First(person => person.Id != hero.Id);
+
+        Array.Clear(explorer.Regions);
+        explorer.Regions[here] = RegionKnowledge.Visited;
+        explorer.Regions[paths.Via] = explorer.Regions[paths.Alternate] = explorer.Regions[paths.Goal] = RegionKnowledge.Known;
+        var note = new JournalEntry(world.Day, JournalKind.RoadFoodDirections, paths.Goal, guide.Id, paths.Via);
+        explorer.AppendJournal(note);
+        explorer.AppendJournal(note);
+
+        RoadLead lead = Assert.Single(world.RoadLeads(hero, RoadIntent.Explore),
+            item => item.Kind == RoadLeadKind.TravellerDirections);
+        Assert.Equal((guide.Id, paths.Goal), (lead.Id, lead.Region));
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.KeepPromises),
+            item => item.Kind == RoadLeadKind.TravellerDirections);
+        Assert.DoesNotContain(world.RoadItineraries(hero, paths.Goal),
+            route => route.Kind == RoadItineraryKind.TravellerDirections);
+
+        var hash = new StateHasher();
+        world.WriteHash(hash);
+        IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, paths.Goal, includeDirections: true);
+        var unchanged = new StateHasher();
+        world.WriteHash(unchanged);
+        Assert.Equal(hash.Finish(), unchanged.Finish());
+        RoadItinerary directions = Assert.Single(routes, route => route.Kind == RoadItineraryKind.TravellerDirections);
+        Assert.Equal(new[] { paths.Via, paths.Goal }, directions.Regions);
+        Assert.Contains(routes, route => route.Regions.SequenceEqual(new[] { paths.Alternate, paths.Goal }));
+        PinnedRoadForecast expected = Assert.IsType<PinnedRoadForecast>(
+            world.ForecastPinnedRoad(hero, directions.Regions, 0, world.Tick, allowSeasonalWait: true));
+        Assert.Equal((expected.Ticks, expected.GateToll), (directions.TravelTicks, directions.GateToll));
+
+        explorer.Regions[paths.Via] = RegionKnowledge.Unknown;
+        Assert.DoesNotContain(world.RoadItineraries(hero, paths.Goal, includeDirections: true),
+            route => route.Kind == RoadItineraryKind.TravellerDirections);
+        explorer.Regions[paths.Via] = RegionKnowledge.Known;
+        explorer.Regions[paths.Goal] = RegionKnowledge.Visited;
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.Explore),
+            item => item.Kind == RoadLeadKind.TravellerDirections);
+        Assert.Null(world.RoadDirectionsFor(hero, paths.Goal));
+        Assert.Contains(note, explorer.Journal);
+    }
+
+    [Fact]
     public void ARecentRetreatComparesAgainstADetourThatAvoidsTheExactCamp()
     {
         var (world, hero, explorer) = Start();

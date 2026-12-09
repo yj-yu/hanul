@@ -533,7 +533,7 @@ public partial class PeoplePanel
 
     private static IReadOnlyList<RoadItinerary> RoadRoutes(CampaignWorld world, Character hero, int destination, bool sailingOnly) =>
         sailingOnly ? world.SailingItineraries(hero).Where(route => route.Regions[^1] == destination).ToArray()
-            : world.RoadItineraries(hero, destination);
+            : world.RoadItineraries(hero, destination, includeDirections: true);
 
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
         RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
@@ -562,14 +562,24 @@ public partial class PeoplePanel
         }
 
         ActivityDef? trainingLesson = TrainingRoadLesson(run, trainingActivity);
-        var comparison = new HBoxContainer();
-        comparison.AddThemeConstantOverride("separation", 5);
-        entry.AddChild(comparison);
-        foreach (RoadItinerary route in routes)
+        int cardsPerRow = routes.Count > 3 ? 2 : 3;
+        var comparisons = new VBoxContainer();
+        comparisons.AddThemeConstantOverride("separation", 5);
+        entry.AddChild(comparisons);
+        HBoxContainer? comparison = null;
+        for (int index = 0; index < routes.Count; index++)
         {
+            if (index % cardsPerRow == 0)
+            {
+                comparison = new HBoxContainer();
+                comparison.AddThemeConstantOverride("separation", 5);
+                comparisons.AddChild(comparison);
+            }
+
+            RoadItinerary route = routes[index];
             var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             card.AddThemeStyleboxOverride("panel", UiKit.Box("well", 5));
-            comparison.AddChild(card);
+            comparison!.AddChild(card);
             var lines = new VBoxContainer();
             lines.AddThemeConstantOverride("separation", 2);
             card.AddChild(lines);
@@ -579,6 +589,7 @@ public partial class PeoplePanel
                     => Loc.T("대기 없이 가는 길"),
                 RoadItineraryKind.Fastest => Loc.T("가장 빠른 길"),
                 RoadItineraryKind.SeasonalWait => Loc.T("계절길을 기다리는 경로"),
+                RoadItineraryKind.TravellerDirections => Loc.T("길손이 알려 준 길"),
                 RoadItineraryKind.Sailing => Loc.T("나루에서 확인한 해로"),
                 RoadItineraryKind.LowestToll => Loc.T("통행료가 가장 적은 길"),
                 RoadItineraryKind.FewerBanditReports => Loc.T("산적 제보가 적은 길"),
@@ -947,6 +958,8 @@ public partial class PeoplePanel
         }
         if (lead is { Kind: RoadLeadKind.MemorialVisit } memorial)
             Add(Loc.F("유족의 전갈, {0}", run.PersonName(memorial.Id)), UiPalette.Sky, wrap: true, entry: entry);
+        if (lead is { Kind: RoadLeadKind.TravellerDirections } directions)
+            Add(Loc.F("길손 {0}에게 들은 행선지", run.PersonName(directions.Id)), UiPalette.Sky, wrap: true, entry: entry);
 
         ActivityDef? trainingLesson = run.TrainingVisit is { } studyTrip && studyTrip.Region == plan.Stops[^1]
             ? TrainingRoadLesson(run, studyTrip.Activity) : null;
@@ -1570,6 +1583,10 @@ public partial class PeoplePanel
         else if (lead.Kind == RoadLeadKind.MemorialVisit)
         {
             title = Loc.F("유족의 전갈, {0}", run.PersonName(lead.Id));
+        }
+        else if (lead.Kind == RoadLeadKind.TravellerDirections)
+        {
+            title = Loc.F("길손 {0}에게 들은 행선지", run.PersonName(lead.Id));
         }
         else if (lead.Kind == RoadLeadKind.Pilgrim)
         {
