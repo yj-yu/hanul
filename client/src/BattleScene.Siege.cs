@@ -676,6 +676,7 @@ public partial class BattleScene
 
         if (LocalSide != 1)
         {
+            DrawBridgeheadPreview();
             return;
         }
 

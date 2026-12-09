@@ -1,4 +1,3 @@
-using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 
@@ -8,7 +7,6 @@ public sealed partial class BattleAi
 {
     private static readonly Fix64 BridgeheadSupportSquared = Fix64.FromInt(16 * 16);
     private static readonly Fix64 BridgeheadFightSquared = Fix64.FromInt(12 * 12);
-    private static readonly Fix64 BridgeheadScreenSquared = Fix64.FromInt(8 * 8);
     private readonly List<FixVec2> _bridgeheadMarch = new();
 
     private bool TryBridgeheadOrder(BattleWorld world, Squad squad, AssaultAssignment entry, int tick, out SimCommand? order)
@@ -121,23 +119,8 @@ public sealed partial class BattleAi
         int pressure = 0;
         foreach (Squad guard in world.Squads)
         {
-            if (guard.Side == _side || guard.Hidden || !guard.IsFighting || !world.InsideWalls(guard.Anchor))
-                continue;
-
-            UnitType unit = world.UnitTypeOf(guard);
-            bool shooting = unit.Stats.IsRanged && guard.BlindTicks == 0 && world.HasAmmunition(guard);
-            Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(world.GroundAt(guard.Anchor)) * WeatherRules.RangeFactor(world.Weather);
-            Fix64 limit = shooting ? range * range : BridgeheadScreenSquared;
-            FixVec2 previous = from;
-            foreach (FixVec2 step in _bridgeheadMarch)
-            {
-                if (DistanceToLegSquared(guard.Anchor, previous, step) <= limit)
-                {
-                    pressure += shooting ? (guard.Alive + 1) / 2 : guard.Alive;
-                    break;
-                }
-                previous = step;
-            }
+            if (world.BridgeheadThreatensRoute(guard, from, _bridgeheadMarch, out bool shooting))
+                pressure += shooting ? (guard.Alive + 1) / 2 : guard.Alive;
         }
         return pressure;
     }

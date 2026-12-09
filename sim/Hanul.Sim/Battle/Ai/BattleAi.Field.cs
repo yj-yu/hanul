@@ -281,8 +281,8 @@ public sealed partial class BattleAi
             }
 
             Fix64 radius = Fix64.FromInt(3 + Math.Min(5, (guard.Width + 1) / 2));
-            Fix64 distanceSquared = Fix64.Min(DistanceToLegSquared(guard.Anchor, rider.Anchor, wing),
-                DistanceToLegSquared(guard.Anchor, wing, target.Anchor));
+            Fix64 distanceSquared = Fix64.Min(FixVec2.DistanceToSegmentSquared(guard.Anchor, rider.Anchor, wing),
+                FixVec2.DistanceToSegmentSquared(guard.Anchor, wing, target.Anchor));
             if (distanceSquared >= radius * radius)
             {
                 continue;
@@ -297,19 +297,6 @@ public sealed partial class BattleAi
             risk = Fix64.Max(risk, strength * coverage);
         }
         return risk;
-    }
-
-    private static Fix64 DistanceToLegSquared(FixVec2 point, FixVec2 from, FixVec2 to)
-    {
-        FixVec2 leg = to - from;
-        Fix64 lengthSquared = leg.LengthSquared;
-        if (lengthSquared <= Fix64.Zero)
-        {
-            return FixVec2.DistanceSquared(point, from);
-        }
-
-        Fix64 along = Fix64.Clamp(FixVec2.Dot(point - from, leg) / lengthSquared, Fix64.Zero, Fix64.One);
-        return FixVec2.DistanceSquared(point, from + leg * along);
     }
 
     private static StrikeAspect FlankingAspect(Squad friend, Squad enemy) =>

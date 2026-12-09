@@ -35,6 +35,28 @@ public sealed partial class BattleWorld
         return travel + MarchLegSeconds(from, post, unit, mounted, speed);
     }
 
+    /// <summary>Whether a visible defender can cover any part of an interior advance.</summary>
+    public bool BridgeheadThreatensRoute(Squad guard, FixVec2 from, IReadOnlyList<FixVec2> route, out bool shooting)
+    {
+        shooting = false;
+        if (guard.Side != 1 || guard.Hidden || !guard.IsFighting || !InsideWalls(guard.Anchor))
+            return false;
+
+        UnitType unit = UnitTypeOf(guard);
+        shooting = unit.Stats.IsRanged && guard.BlindTicks == 0 && HasAmmunition(guard);
+        Fix64 range = shooting
+            ? unit.Stats.Range * Battlefield.RangeFactor(GroundAt(guard.Anchor)) * WeatherRules.RangeFactor(Weather)
+            : Fix64.FromInt(8);
+        Fix64 limit = range * range;
+        foreach (FixVec2 step in route)
+        {
+            if (FixVec2.DistanceToSegmentSquared(guard.Anchor, from, step) <= limit)
+                return true;
+            from = step;
+        }
+        return false;
+    }
+
     /// <summary>Plots an open route for a field tactic without changing the squad's orders or path.</summary>
     public bool TryPlotFieldMarch(Squad squad, FixVec2 from, FixVec2 to, List<FixVec2> route, out Fix64 seconds)
     {

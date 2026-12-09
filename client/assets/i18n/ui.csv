@@ -6106,12 +6106,15 @@ H 도장 수련 보기,H view the training hall
 차단할 적이 보이지 않음,Intruders out of sight
 길목 변경 (약 {0}초),Shift blocking line (about {0}s)
 같은 예비대를 {0}의 새 차단 위치로 보낸다.,Send this reserve to the new blocking position in {0}.
-교두보에서 전진,Advance from the bridgehead
-"선봉 {0}명, 앞에 보이는 적 {1}명","Vanguard {0}, visible defenders ahead {1}"
 이 길로 들어오는 후속 부대 없음,No reinforcements using this crossing
 후속 부대 {0}개 진입 중,{0} follow-up formations entering
-교두보에서 전진 (약 {0}초),Advance inland (about {0}s)
-성벽을 다 건넌 부대를 안쪽으로 보내 후속 부대가 들어올 자리를 비운다.,Advance formations that have fully crossed to make room for the troops following them.
+"북쪽 옆길","North lane"
+"남쪽 옆길","South lane"
+"정면 진격","Straight advance"
+"{0} ({1}개 부대)","{0} ({1} formations)"
+"{0}, 약 {1}초, 적 {2}명","{0}, about {1}s, {2} defenders"
+"선봉 {0}명, 진격로에서 보이는 수비대 {1}명","{0} vanguard troops, {1} visible defenders along the route"
+"성벽을 다 건넌 부대만 전진해 후속대가 들어올 자리를 비운다.","Only formations fully across the wall advance and make room for followers."
 선봉 {0}개 부대가 성 안으로 전진한다,{0} vanguard formations advance inland
 야영할 때 길양식 {0}끼가 남을 전망이다.,Expect {0} meals left at camp.
 야영 전에 길양식이 떨어져 피로가 더디게 풀릴 전망이다.,"Food will run out before camp, so rest will be less effective."

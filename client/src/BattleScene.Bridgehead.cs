@@ -8,14 +8,16 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
+    private static readonly SiegeBridgeheadDirection[] BridgeheadDirections = Enum.GetValues<SiegeBridgeheadDirection>();
     private VBoxContainer _bridgeheadControls = null!;
-    private Button _bridgeheadAdvance = null!;
+    private readonly Button[] _bridgeheadButtons = new Button[BridgeheadDirections.Length];
+    private readonly SiegeBridgeheadRoute?[] _bridgeheadPlans = new SiegeBridgeheadRoute[BridgeheadDirections.Length];
     private Label _bridgeheadForecast = null!;
     private readonly List<FixVec2> _bridgeheadRoute = new();
     private readonly List<int> _bridgeheadSelection = new();
-    private List<SiegeBridgeheadAdvance> _bridgeheadPlans = new();
     private BattleWorld? _bridgeheadWorld;
     private SiegeSector _bridgeheadSector;
+    private SiegeBridgeheadDirection? _bridgeheadPreview;
     private int _bridgeheadTick = int.MinValue / 2;
 
     private void BuildBridgeheadControls(VBoxContainer panel)
@@ -26,10 +28,20 @@ public partial class BattleScene
         _bridgeheadForecast.Name = "BridgeheadForecast";
         _bridgeheadForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _bridgeheadControls.AddChild(_bridgeheadForecast);
-        _bridgeheadAdvance = Widgets.Button(Loc.T("교두보에서 전진"), Vector2.Zero, Vector2.Zero, small: true, padding: 3);
-        _bridgeheadAdvance.Name = "AdvanceBridgehead";
-        _bridgeheadAdvance.Pressed += AdvanceBridgehead;
-        _bridgeheadControls.AddChild(_bridgeheadAdvance);
+        foreach (SiegeBridgeheadDirection direction in BridgeheadDirections)
+        {
+            Button button = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+            button.Name = direction == SiegeBridgeheadDirection.Forward ? "AdvanceBridgehead" : $"AdvanceBridgehead{direction}";
+            button.Alignment = HorizontalAlignment.Left;
+            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            button.MouseEntered += () => PreviewBridgehead(direction);
+            button.MouseExited += () => { if (_bridgeheadPreview == direction && !button.HasFocus()) PreviewBridgehead(null); };
+            button.FocusEntered += () => PreviewBridgehead(direction);
+            button.FocusExited += () => { if (_bridgeheadPreview == direction) PreviewBridgehead(null); };
+            button.Pressed += () => AdvanceBridgehead(direction);
+            _bridgeheadButtons[(int)direction] = button;
+            _bridgeheadControls.AddChild(button);
+        }
         panel.AddChild(_bridgeheadControls);
     }
 
@@ -37,57 +49,131 @@ public partial class BattleScene
         (selected.Count == 0 ? World.Squads.Where(squad => squad.Order == SquadOrderKind.Hold) : selected)
         .Where(squad => !_queue.Has(squad.Id) && !_siegeManeuvers.ContainsKey(squad.Id));
 
+    private static bool SameBridgeheadPosts(SiegeBridgeheadRoute first, SiegeBridgeheadRoute second)
+    {
+        if (first.Advances.Count != second.Advances.Count)
+            return false;
+
+        for (int i = 0; i < first.Advances.Count; i++)
+        {
+            SiegeBridgeheadAdvance a = first.Advances[i];
+            SiegeBridgeheadAdvance b = second.Advances[i];
+            if (a.Squad.Id != b.Squad.Id || a.Destination != b.Destination)
+                return false;
+        }
+        return true;
+    }
+
+    private static string BridgeheadRouteName(SiegeBridgeheadDirection direction) => direction switch
+    {
+        SiegeBridgeheadDirection.North => Loc.T("북쪽 옆길"),
+        SiegeBridgeheadDirection.South => Loc.T("남쪽 옆길"),
+        _ => Loc.T("정면 진격"),
+    };
+
     private void UpdateBridgehead(bool canOrder, IReadOnlyList<Squad> selected)
     {
         bool refresh = !ReferenceEquals(_bridgeheadWorld, World) || _bridgeheadSector != _siegeSector
             || World.Tick - _bridgeheadTick >= 5 || !_bridgeheadSelection.SequenceEqual(selected.Select(squad => squad.Id));
         if (canOrder && refresh)
         {
+            if (_bridgeheadWorld != World || _bridgeheadSector != _siegeSector)
+                _bridgeheadPreview = null;
             _bridgeheadWorld = World;
             _bridgeheadTick = World.Tick;
             _bridgeheadSector = _siegeSector;
             _bridgeheadSelection.Clear();
             _bridgeheadSelection.AddRange(selected.Select(squad => squad.Id));
-            _bridgeheadPlans = SiegeOrders.PlanBridgeheadAdvance(World, _siegeSector, BridgeheadCandidates(selected), _bridgeheadRoute);
+            Squad[] candidates = BridgeheadCandidates(selected).Where(squad => SiegeOrders.AtBridgehead(World, squad, _siegeSector)).ToArray();
+            Array.Clear(_bridgeheadPlans);
+            if (candidates.Length > 0)
+            {
+                foreach (SiegeBridgeheadDirection direction in BridgeheadDirections)
+                {
+                    SiegeBridgeheadRoute plan = SiegeOrders.PlanBridgeheadRoute(World, _siegeSector, candidates, _bridgeheadRoute, direction);
+                    if (plan.Advances.Count > 0 && !_bridgeheadPlans.Any(other => other is not null && SameBridgeheadPosts(other, plan)))
+                        _bridgeheadPlans[(int)direction] = plan;
+                }
+            }
         }
 
-        _bridgeheadControls.Visible = canOrder && _bridgeheadPlans.Count > 0;
+        _bridgeheadControls.Visible = canOrder && _bridgeheadPlans.Any(plan => plan is not null);
         if (!_bridgeheadControls.Visible)
             return;
 
-        int ready = _bridgeheadPlans.Sum(plan => plan.Squad.Alive);
-        int visible = World.Squads.Where(enemy => enemy.Side == 1 && enemy.IsFighting && !enemy.Hidden
-            && World.InsideWalls(enemy.Anchor) && _bridgeheadPlans.Any(plan =>
-                FixVec2.DistanceSquared(plan.Destination, enemy.Anchor) <= Fix64.FromInt(13 * 13))).Sum(enemy => enemy.Alive);
         int followers = _siegeManeuvers.Count(pair => IsActiveAssault(World.Squads[pair.Key], pair.Value, _siegeSector));
-        int seconds = Math.Max(1, Fix64.Ceiling(_bridgeheadPlans.Max(plan => plan.Seconds)).FloorToInt());
-        _bridgeheadForecast.Text = Loc.F("선봉 {0}명, 앞에 보이는 적 {1}명", ready, visible) + "\n"
-            + (followers == 0 ? Loc.T("이 길로 들어오는 후속 부대 없음") : Loc.F("후속 부대 {0}개 진입 중", followers));
-        _bridgeheadAdvance.Text = Loc.F("교두보에서 전진 (약 {0}초)", seconds);
-        _bridgeheadAdvance.TooltipText = Loc.T("성벽을 다 건넌 부대를 안쪽으로 보내 후속 부대가 들어올 자리를 비운다.");
+        _bridgeheadForecast.Text = followers == 0 ? Loc.T("이 길로 들어오는 후속 부대 없음") : Loc.F("후속 부대 {0}개 진입 중", followers);
+        int largest = _bridgeheadPlans.Max(plan => plan?.Advances.Count ?? 0);
+        foreach (SiegeBridgeheadDirection direction in BridgeheadDirections)
+        {
+            Button button = _bridgeheadButtons[(int)direction];
+            SiegeBridgeheadRoute? plan = _bridgeheadPlans[(int)direction];
+            button.Visible = plan is not null;
+            if (plan is null)
+                continue;
+
+            string name = BridgeheadRouteName(direction);
+            if (plan.Advances.Count < largest)
+                name = Loc.F("{0} ({1}개 부대)", name, plan.Advances.Count);
+            button.Text = Loc.F("{0}, 약 {1}초, 적 {2}명", name, plan.Seconds, plan.VisibleDefenders);
+            int ready = plan.Advances.Sum(advance => advance.Squad.Alive);
+            button.TooltipText = Loc.F("선봉 {0}명, 진격로에서 보이는 수비대 {1}명", ready, plan.VisibleDefenders)
+                + "\n" + Loc.T("성벽을 다 건넌 부대만 전진해 후속대가 들어올 자리를 비운다.");
+        }
     }
 
-    private void AdvanceBridgehead()
+    private void AdvanceBridgehead(SiegeBridgeheadDirection direction)
     {
-        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 0 || !World.IsSiege || World.IsOver)
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 0 || !World.IsSiege || World.IsOver
+            || _bridgeheadPlans[(int)direction] is not { } shown)
             return;
 
         Squad[] selected = OwnSelected().ToArray();
         if (_selectedSquads.Count != 0 && selected.Length == 0)
             return;
 
-        List<SiegeBridgeheadAdvance> plans = SiegeOrders.PlanBridgeheadAdvance(World, _siegeSector,
-            BridgeheadCandidates(selected), _bridgeheadRoute);
-        if (plans.Count == 0)
+        SiegeBridgeheadRoute current = SiegeOrders.PlanBridgeheadRoute(World, _siegeSector,
+            BridgeheadCandidates(selected), _bridgeheadRoute, direction);
+        if (!SameBridgeheadPosts(shown, current) || current.VisibleDefenders != shown.VisibleDefenders)
+        {
+            _bridgeheadTick = int.MinValue / 2;
+            UpdateSiegePanel();
             return;
+        }
 
-        foreach (SiegeBridgeheadAdvance plan in plans)
-            Give(plan.Squad.Id, new[] { QueuedStep.MoveTo(plan.Destination) }, append: false);
+        foreach (SiegeBridgeheadAdvance advance in current.Advances)
+            Give(advance.Squad.Id, new[] { QueuedStep.MoveTo(advance.Destination) }, append: false);
 
         _swallowLeft = true;
         _moveTargetSquads.Clear();
         _bridgeheadTick = int.MinValue / 2;
-        _lastOrder = Loc.F("선봉 {0}개 부대가 성 안으로 전진한다", plans.Count);
+        _lastOrder = Loc.F("선봉 {0}개 부대가 성 안으로 전진한다", current.Advances.Count);
         UpdateSiegePanel();
+    }
+
+    private void PreviewBridgehead(SiegeBridgeheadDirection? direction)
+    {
+        _bridgeheadPreview = direction;
+        QueueRedraw();
+    }
+
+    private void DrawBridgeheadPreview()
+    {
+        if (!_bridgeheadControls.Visible || _bridgeheadPreview is not { } direction
+            || _bridgeheadPlans[(int)direction] is not { } plan)
+            return;
+
+        Color tint = plan.VisibleDefenders > 0 ? UiPalette.GoldHi : UiPalette.Jade;
+        foreach (SiegeBridgeheadAdvance advance in plan.Advances)
+        {
+            Vector2 from = ToPixels(advance.Squad.Anchor);
+            foreach (FixVec2 step in advance.Path)
+            {
+                Vector2 to = ToPixels(step);
+                DrawDashedLine(from, to, tint, 1.5f / _zoom, 5f);
+                from = to;
+            }
+            DrawArc(from, 6f / _zoom, 0, Mathf.Tau, 16, tint, 1.5f / _zoom);
+        }
     }
 }
