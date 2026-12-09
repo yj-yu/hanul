@@ -32,8 +32,8 @@
   "annalsEcho": {
     "beat": "core:saga/zz_pilgrim_audience_01_letter",
     "text": {
-      "ko": "서기는 돌아간 두 사람의 청도 묶음에 넣었다. 당신에게는 받아 적은 삯으로 은 다섯 푼을 주었다.",
-      "en": "The clerk includes both petitions in the bundle. He pays you five silver for taking them down."
+      "ko": "당신의 이름이 장부에 올랐다. 문에서 돌아간 두 사람의 청도 묶음에 실렸다.",
+      "en": "Your name went on the roll. The bundle also carried the petitions of two people turned away at the door."
     }
   },
   "options": [
@@ -47,6 +47,17 @@
         "en": "The clerk includes both petitions in the bundle. He pays you five silver for taking them down."
       },
       "silver": 5
+    },
+    {
+      "names": {
+        "ko": "삯을 두 사람의 문서값에 보탠다",
+        "en": "Put the pay toward their papers"
+      },
+      "text": {
+        "ko": "당신은 두 사람이 접수증을 한 부씩 가져갈 수 있도록 삯을 서기에게 돌려준다. 다음에 문간에 와도 같은 말을 처음부터 꺼낼 필요는 없을 것이다.",
+        "en": "You return the wages to pay for both petitioners to have a receipt. When they come back to the door, they will have somewhere to begin."
+      },
+      "repute": 3
     }
   ]
 }

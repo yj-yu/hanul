@@ -32,8 +32,8 @@
   "annalsEcho": {
     "beat": "core:saga/zz_pilgrim_audience_01_letter",
     "text": {
-      "ko": "문 앞에서 기다리던 사람들이, 저녁에 자기 말을 적어 줄 사람을 마련한 이가 당신이었다는 것을 알았다.",
-      "en": "Those who had been waiting at the door learned who had made sure someone would write down their words after dusk."
+      "ko": "저녁에 받은 첫 장부에 여인과 일터 주인의 말이 나란히 적혔다. 창고의 품삯 대장을 함께 펼 날짜를 잡았다.",
+      "en": "The first evening roll carried the woman's account alongside the employer's. They set a day to open the wage roll together."
     }
   },
   "options": [
@@ -47,6 +47,17 @@
         "en": "Those who had been waiting at the door learned who had made sure someone would write down their words after dusk."
       },
       "repute": 6
+    },
+    {
+      "names": {
+        "ko": "내 이름을 빼고 장부를 남긴다",
+        "en": "Leave your name off the roll"
+      },
+      "text": {
+        "ko": "서기는 삯을 낸 사람의 이름을 빈칸으로 둔다. 그 아래에는 여인과 일터 주인이 서로의 말을 들으러 올 날짜를 그대로 적어 둔다.",
+        "en": "The clerk leaves the patron's name blank. Below it he keeps the date when the woman and the employer are to come and hear each other."
+      },
+      "piety": 2
     }
   ]
 }
