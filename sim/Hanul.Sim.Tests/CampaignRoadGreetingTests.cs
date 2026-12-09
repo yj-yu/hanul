@@ -214,6 +214,107 @@ public sealed class CampaignRoadGreetingTests
     }
 
     [Theory]
+    [InlineData(17UL, 0, "_market", 3)]
+    [InlineData(630UL, 1, "_word", 6)]
+    public void VisitingTheMarkedRoadLeadsToADifferentReunionByChoice(ulong seed, int option, string ending, int regard)
+    {
+        var (setup, world, hero, guide) = Prepare(opposite: false, seed: seed);
+        int town = hero.Region;
+        int destination = hero.TravelTo;
+        Assert.NotNull(world.CityAt(town));
+        hero.TravelTo = guide.TravelTo = -1;
+        guide.Region = town;
+        Soul traveller = world.SoulOf(guide.Id)!;
+        traveller.Aim = Enumerable.Range(0, world.AimList.Count).First(i => world.AimList[i].Kind == AimKind.Fortune);
+        traveller.RestUntil = 30;
+        Explorer map = world.ExplorerOf(hero.Id)!;
+        map.Regions[destination] = RegionKnowledge.Known;
+        map.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadFoodDirections, destination, guide.Id, town));
+        ContentId story = ContentId.Parse("core:event/zzz_living_directions");
+
+        AdvanceDay(world, 2);
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.EventId == story);
+        foreach (PendingCourtEvent earlier in world.PendingCourtEvents.Where(item => item.Subject == hero.Id).ToArray())
+            Choose(world, hero, earlier.Id, 0);
+
+        map.Regions[destination] = RegionKnowledge.Visited;
+        AdvanceDay(world, 3);
+        PendingCourtEvent scene = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        Assert.Equal(guide.Id, scene.Other);
+        Assert.Equal(destination, world.RoadDirectionsReunionDestination(hero.Id, guide.Id, scene.Day));
+        Assert.Single(map.Journal, entry => entry.Kind == JournalKind.RoadDirectionsDiscussed && entry.Region == destination);
+
+        CampaignWorld resumed = Reload(setup, Save(world));
+        Character actor = resumed.CharacterById(hero.Id)!;
+        Character contact = resumed.CharacterById(guide.Id)!;
+        Assert.Equal(destination, resumed.RoadDirectionsReunionDestination(actor.Id, contact.Id, scene.Day));
+        int fame = actor.Fame;
+        int before = contact.RelationWith(actor.Id);
+        Choose(resumed, actor, scene.Id, option);
+        Assert.Equal(fame + (option == 0 ? 2 : 0), actor.Fame);
+        Assert.Equal(before + regard, contact.RelationWith(actor.Id));
+
+        ContentId continuation = ContentId.Parse(story.Value + ending);
+        ScheduledCourtEvent follow = Assert.Single(resumed.ScheduledCourtEvents, item => item.Subject == actor.Id && item.EventId == continuation);
+        Assert.Equal(contact.Id, follow.Other);
+        AdvanceDay(resumed, follow.Day + 1);
+        Assert.Single(resumed.PendingCourtEvents, item => item.EventId == continuation && item.Subject == actor.Id && item.Other == contact.Id);
+        Assert.DoesNotContain(resumed.PendingCourtEvents, item => item.EventId == story);
+        Assert.Single(resumed.ExplorerOf(actor.Id)!.Journal, entry => entry.Kind == JournalKind.RoadDirectionsDiscussed);
+
+        static void AdvanceDay(CampaignWorld campaign, int day)
+        {
+            typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(campaign, day * CampaignWorld.TicksPerDay - 1);
+            campaign.Advance([]);
+        }
+
+        static void Choose(CampaignWorld campaign, Character actor, int eventId, int option) =>
+            campaign.Advance([new ChooseCourtEventCommand
+            {
+                Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(actor.Id), Sequence = campaign.Tick,
+                EventId = eventId, Option = option,
+            }]);
+    }
+
+    [Fact]
+    public void AnExistingTravelJournalCanStartTheNewReunionAfterAContentUpdate()
+    {
+        var legacyFiles = Directory.EnumerateDirectories(RepoPaths.ContentRoot)
+            .Where(folder => File.Exists(Path.Combine(folder, "pack.json")))
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories))
+            .Select(file => new ContentFile(Path.GetRelativePath(RepoPaths.ContentRoot, file).Replace('\\', '/'), File.ReadAllBytes(file)))
+            .Where(file => !file.RelativePath.StartsWith("core/events/zzz_living_directions", StringComparison.Ordinal));
+        ContentDatabase legacy = ContentDatabase.Load(legacyFiles);
+        ContentId left = ContentId.Parse("core:culture/hanmoe");
+        ContentId right = ContentId.Parse("core:culture/cheonwon");
+        const ulong seed = 630;
+        CampaignWorld old = CampaignWorld.Create(CampaignSetup.BorderWar(legacy, seed, left, right));
+        Character[] pair = old.People.Where(old.MayTravel).Take(2).ToArray();
+        Character hero = pair[0];
+        Character guide = pair[1];
+        old.Advance([new ClaimHeroCommand
+        {
+            Tick = old.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        }]);
+        Way road = old.Ways.First(way => !old.WildOf(way).Sea && old.HasTown(way.A) && old.HasTown(way.B));
+        hero.Region = guide.Region = road.A;
+        hero.TravelTo = guide.TravelTo = -1;
+        old.SoulOf(guide.Id)!.RestUntil = 20;
+        Explorer map = old.ExplorerOf(hero.Id)!;
+        map.Regions[road.B] = RegionKnowledge.Visited;
+        var note = new JournalEntry(old.Day, JournalKind.RoadFoodDirections, road.B, guide.Id, road.A);
+        map.AppendJournal(note);
+
+        CampaignWorld updated = Reload(CampaignSetup.BorderWar(Content.Value, seed, left, right), Save(old));
+        Assert.Contains(note, updated.ExplorerOf(hero.Id)!.Journal);
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(updated, 2 * CampaignWorld.TicksPerDay - 1);
+        updated.Advance([]);
+        ContentId story = ContentId.Parse("core:event/zzz_living_directions");
+        Assert.Single(updated.PendingCourtEvents,
+            item => item.Subject == hero.Id && item.Other == guide.Id && item.EventId == story);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ASecondJourneyCanReturnAFoodGiftOnceAndSurvivesReload(bool opposite)

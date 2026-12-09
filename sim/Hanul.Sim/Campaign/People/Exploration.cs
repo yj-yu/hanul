@@ -150,6 +150,9 @@ public enum JournalKind : byte
 
     /// <summary>The traveller in Site marked a road through Value to Region in return for food.</summary>
     RoadFoodDirections,
+
+    /// <summary>Discussed visiting Region with the guide in Site. Value is the day the directions were given.</summary>
+    RoadDirectionsDiscussed,
 }
 
 /// <summary>One line of the travel journal.</summary>

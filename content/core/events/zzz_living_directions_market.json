@@ -1,0 +1,34 @@
+{
+  "id": "core:event/zzz_living_directions_market",
+  "names": {
+    "ko": "우물과 문 사이",
+    "en": "Between the Well and the Door"
+  },
+  "text": {
+    "ko": "{other:이} 새 지도를 들고 돌아왔다. 우물을 찾던 일행이 초가에 들르지 않고 물을 떠갔고, 어머니는 모처럼 저녁에 창을 열어 두셨다고 한다. 그런데 장터에서 옮겨 그린 지도에는 당신 이름만 적혀 있다. 길손은 이름을 빼 달라는 말을 전하러 온 게 아니라고 했다. “다음에 길을 물으러 오면, 그 물은 주인 없이 솟는 게 아니라고만 말해 주세요.”",
+    "en": "{other} returns with the new map. A party found water without passing the cottage, and their mother left her window open in the evening for the first time in a while. But the copy at the market credits only you. The traveller has not come to ask you to erase your name. “Next time someone asks for the way, just tell them the water doesn’t keep itself clean.”"
+  },
+  "subject": "road",
+  "other": "same_traveller",
+  "chainOnly": true,
+  "art": "market",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "우물을 돌봐 온 사람도 있다는 말을 덧붙인다",
+        "en": "Tell them someone has been tending the well"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 3
+        }
+      ],
+      "successText": {
+        "ko": "길손은 마른 계절에 우물 바닥을 쓸어 내는 법부터 알려 주었다.",
+        "en": "The traveller starts by explaining how the bottom of the well is swept in the dry months."
+      }
+    }
+  ]
+}
