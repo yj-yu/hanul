@@ -585,9 +585,10 @@ public partial class ExplorePanel : Control
             BuildBanditReport(entry, !latestRoadNews.Add(entry.Value), complaints);
             return;
         }
-        if (entry.IsBanditReport)
+        if (entry.IsBanditReport || entry.Kind == JournalKind.BanditReportRetreat)
         {
-            latestRoadNews.Add(entry.Value);
+            if (entry.IsBanditReport)
+                latestRoadNews.Add(entry.Value);
             BuildBanditReport(entry, cleared.Contains(entry.Value), complaints);
             return;
         }

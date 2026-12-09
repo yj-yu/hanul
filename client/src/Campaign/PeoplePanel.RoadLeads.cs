@@ -1079,7 +1079,8 @@ public partial class PeoplePanel
         ReportedBanditLeg? report = world.FirstReportedBanditLeg(hero, plan.Stops, plan.Leg);
         if (report is { } warning)
         {
-            string line = world.RecentBanditRetreat(hero)?.Value == warning.Way
+            string line = world.RecentBanditRetreat(hero) is { Kind: JournalKind.BanditRetreat } retreat
+                && retreat.Value == warning.Way
                 ? Loc.F("{0} 방면에서 산적이 길을 막았다.", run.RegionName(warning.To))
                 : Loc.F("산적 제보, {0}에서 {1}로 가는 길 ({2})",
                     run.RegionName(warning.From), run.RegionName(warning.To), run.DayOf(warning.Day * CampaignWorld.TicksPerDay));

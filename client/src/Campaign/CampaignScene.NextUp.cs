@@ -181,7 +181,9 @@ public partial class CampaignScene
         {
             int destination = _peoplePanel?.PinnedRoad(run, hero, hero.Region) is { Leg: >= 0 } plan
                 && plan.Stops[plan.Leg] == blockedDestination ? plan.Stops[^1] : blockedDestination;
-            string text = Loc.F("산적을 피해 돌아온 길, {0}까지 경로 비교", run.RegionName(destination));
+            string text = Loc.F(retreat.Kind == JournalKind.BanditReportRetreat
+                ? "산적 제보를 듣고 돌아온 길, {0}까지 경로 비교"
+                : "산적을 피해 돌아온 길, {0}까지 경로 비교", run.RegionName(destination));
             _nextUp.Add(new NextUpItem(group, "map", text, () =>
             {
                 if (_run == run && run.Hero == hero && run.AwaitingBattle is null && World.RecentBanditRetreat(hero) == retreat)

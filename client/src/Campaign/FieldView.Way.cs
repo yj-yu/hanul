@@ -513,6 +513,7 @@ public partial class FieldView
             || world.IsFollowingCliffDetour(hero) != _wayCliffDetour))
         {
             HideTrailMeal();
+            _reportedRoadRetreatButton?.Hide();
             HideRoadCamp();
             HideRoadWake();
             LayOutWay(travelWay, hero.Region, hero.TravelTo);
@@ -530,6 +531,7 @@ public partial class FieldView
         {
             CloseRoadCard();
             HideTrailMeal();
+            _reportedRoadRetreatButton?.Hide();
             HideRoadCamp();
             HideRoadWake();
             _roadReturnButton?.Hide();
@@ -636,6 +638,7 @@ public partial class FieldView
         UpdateRoadReturnButton(hero);
         UpdateTrailMealButton(hero);
         UpdateRoadCampButton(hero);
+        UpdateReportedRoadRetreatButton(hero);
         LayoutRoadActionRow();
         return true;
     }
@@ -1077,7 +1080,8 @@ public partial class FieldView
             return;
         }
 
-        row.Visible = _roadReturnButton is { Visible: true } || _trailMealButton is { Visible: true } || _roadCampButton is { Visible: true };
+        row.Visible = _roadReturnButton is { Visible: true } || _trailMealButton is { Visible: true } || _roadCampButton is { Visible: true }
+            || _reportedRoadRetreatButton is { Visible: true };
         if (row.Visible)
         {
             float right = _roadWakePanel is { Visible: true } camp ? camp.Position.X : Width;

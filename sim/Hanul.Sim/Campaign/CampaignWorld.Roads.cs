@@ -910,6 +910,39 @@ public sealed partial class CampaignWorld
     public int? BanditRetreatTicks(Character hero, int wayIndex) =>
         BanditObstacle(hero, wayIndex, BanditAnswer.TurnBack) is null ? RetreatTicks(hero) : null;
 
+    /// <summary>Time to turn back on a recorded report before reaching the dangerous stretch.</summary>
+    public ReportedRoadRetreat? QuoteReportedRoadRetreat(Character hero)
+    {
+        int way = WayOfTraveller(hero);
+        if (way < 0 || !IsHero(hero.Id) || !MayTravel(hero) || IsBusy(hero) || IsAsleep(hero) || IsAfloat(hero)
+            || WayfarerOf(hero.Id) is { Held: true } || !_roadDepartures.TryGetValue(hero.Id, out RoadLeg leg)
+            || !OnRecordedLeg(hero, leg) || leg.RetreatLeadTicks > 0 || RecordedRoadProgress(hero) is not < 500
+            || ExplorerOf(hero.Id) is not { } explorer || !KnownBanditReports(explorer).TryGetValue(way, out int reportDay))
+            return null;
+
+        int back = RetreatTicks(hero);
+        return (long)Tick + back <= int.MaxValue ? new ReportedRoadRetreat(way, leg.Departure, reportDay, back) : null;
+    }
+
+    private void TurnBackOnRoadReport(TurnBackOnRoadReportCommand command)
+    {
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteReportedRoadRetreat(hero) is not { } quote
+            || quote.Way != command.Way || quote.Departure != command.Departure || quote.ReportDay != command.ReportDay)
+            return;
+
+        if (WayfarerOf(hero.Id) is { } wayfarer)
+        {
+            wayfarer.Halted = false;
+            wayfarer.CampAt = -1;
+        }
+
+        int home = hero.Region;
+        ReverseRoadTrip(hero, quote.ReturnTicks);
+        AddJournal(ExplorerFor(hero), JournalKind.BanditReportRetreat, home, site: Tick, value: quote.Way);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.TurnedBackOnBanditReport, home, -1, -1, -1, hero.Id,
+            Value: quote.Way, Amount: quote.ReturnTicks));
+    }
+
     private int RetreatTicks(Character hero)
     {
         if (_roadDepartures.TryGetValue(hero.Id, out RoadLeg leg) && OnRecordedLeg(hero, leg))
@@ -1015,6 +1048,18 @@ public sealed partial class CampaignWorld
         int home = hero.Region;
         int away = hero.TravelTo;
         int back = RetreatTicks(hero);
+        ReverseRoadTrip(hero, back);
+        Explorer explorer = ExplorerFor(hero);
+        See(explorer, away, RegionKnowledge.Known);
+        AddJournal(explorer, JournalKind.BanditRetreat, home, site: Tick, value: way);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.TurnedBackFromBandits, home, -1, -1, -1, hero.Id,
+            Value: way, Amount: back));
+    }
+
+    private void ReverseRoadTrip(Character hero, int back)
+    {
+        int home = hero.Region;
+        int away = hero.TravelTo;
         int lead = Math.Max(1, hero.ArriveTick - Tick);
         bool cliff = IsFollowingCliffDetour(hero);
         ReleaseReliefEscort(hero);
@@ -1022,11 +1067,6 @@ public sealed partial class CampaignWorld
         hero.TravelTo = home;
         hero.ArriveTick = Tick + back;
         _roadDepartures[hero.Id] = new RoadLeg(away, home, Tick, back, -1, CliffPath: cliff) { RetreatLeadTicks = lead };
-        Explorer explorer = ExplorerFor(hero);
-        See(explorer, away, RegionKnowledge.Known);
-        AddJournal(explorer, JournalKind.BanditRetreat, home, site: Tick, value: way);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.TurnedBackFromBandits, home, -1, -1, -1, hero.Id,
-            Value: way, Amount: back));
     }
 
     private void Fight(Character hero, Wayfarer wayfarer, int wayIndex, int edge)

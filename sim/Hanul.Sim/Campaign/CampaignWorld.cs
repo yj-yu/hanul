@@ -1668,6 +1668,9 @@ public sealed partial class CampaignWorld : SimWorld
             case AcceptRoadFoodRepaymentCommand acceptRoadFood:
                 AcceptRoadFoodRepayment(acceptRoadFood);
                 break;
+            case TurnBackOnRoadReportCommand retreat:
+                TurnBackOnRoadReport(retreat);
+                break;
             case FaceBanditsCommand face:
                 FaceBandits(face);
                 break;
