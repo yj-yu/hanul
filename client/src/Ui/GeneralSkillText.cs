@@ -155,6 +155,17 @@ internal static class GeneralSkillText
         return string.Join(", ", EffectChanges(before, after).Take(2));
     }
 
+    public static string BattleProfileChanges(BattleTechniqueProfile profile, GeneralSkill current)
+    {
+        GeneralSkill previous = profile.ApplyTo(current);
+        List<string> changes = EffectChanges(previous, current);
+        if (current.Rank != previous.Rank)
+            changes.Insert(0, Loc.F("숙련 {0} → {1}단계", previous.Rank, current.Rank));
+        if (current.Flourish != previous.Flourish && Flourish(current) is { Length: > 0 } bonus)
+            changes.Add(bonus);
+        return changes.Count > 0 ? Loc.F("지난 전투와 비교, {0}", string.Join(", ", changes)) : string.Empty;
+    }
+
     private static List<string> EffectChanges(GeneralSkill before, GeneralSkill after)
     {
         var changes = new List<string>(5);

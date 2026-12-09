@@ -31,17 +31,20 @@ public sealed partial class CampaignRun
     internal SavedBattleReview? PreviousTechniqueReview(int commander) =>
         _recentBattleReviews.LastOrDefault(review => review.Commander == commander && review.HasRecentTechniqueUse(World.Tick));
 
-    internal (SavedBattleReview Review, BattleTechniqueUse Use)? RecentBattlePractice(Character hero, GeneralTraining training)
+    internal (SavedBattleReview Review, BattleTechniqueUse Use)? RecentBattlePractice(Character hero, GeneralTraining training) =>
+        PreviousTechniqueUse(hero.Id, training.Signature.Id, castOnly: true);
+
+    internal (SavedBattleReview Review, BattleTechniqueUse Use)? PreviousTechniqueUse(int commander, string skill, bool castOnly = false)
     {
         for (int i = _recentBattleReviews.Count - 1; i >= 0; i--)
         {
             SavedBattleReview review = _recentBattleReviews[i];
-            if (review.Commander != hero.Id || !review.HasRecentTechniqueUse(World.Tick))
+            if (review.Commander != commander || !review.HasRecentTechniqueUse(World.Tick))
                 continue;
 
             foreach (BattleTechniqueUse use in review.TechniqueUses)
             {
-                if (use.Skill == training.Signature.Id && use.Casts > 0)
+                if (use.Skill == skill && (!castOnly || use.Casts > 0))
                     return (review, use);
             }
         }

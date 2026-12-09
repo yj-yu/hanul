@@ -40,7 +40,7 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(default, sim.World.PreviewFieldAid(general, skill, far));
         Assert.Equal(default, sim.World.PreviewFieldAid(general, skill, enemy));
         Assert.Equal(full - skill.Power - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
-        Assert.Contains(new BattleTechniqueUse(0, skill.Id, skill.Names, 0, 0, 0),
+        Assert.Contains(new BattleTechniqueUse(0, skill.Id, skill.Names, 0, 0, 0) { Profile = BattleTechniqueProfile.Of(skill) },
             CampaignBattles.Outcome(sim.World, 2).TechniqueUses);
         Cast(sim);
         Assert.Equal(full - 2, sim.World.Soldiers[near.FirstSoldier].Hp);
@@ -65,7 +65,7 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(1, CampaignBattles.TechniquePracticePoints(restored.Generals[0].TechniqueTallyAt(0)));
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
-        var used = new BattleTechniqueUse(0, skill.Id, skill.Names, 2, 1, 0);
+        var used = new BattleTechniqueUse(0, skill.Id, skill.Names, 2, 1, 0) { Profile = BattleTechniqueProfile.Of(skill) };
         Assert.Contains(used, CampaignBattles.Outcome(sim.World, 2).TechniqueUses);
         Assert.Contains(used with { Army = 1 }, CampaignBattles.Outcome(sim.World, 2, armyBOnLeft: true).TechniqueUses);
         for (int treatment = 0; treatment < 3; treatment++)
