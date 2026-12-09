@@ -299,7 +299,9 @@ public sealed class CampaignRoadGreetingTests
         Way road = old.Ways.First(way => !old.WildOf(way).Sea && old.HasTown(way.A) && old.HasTown(way.B));
         hero.Region = guide.Region = road.A;
         hero.TravelTo = guide.TravelTo = -1;
-        old.SoulOf(guide.Id)!.RestUntil = 20;
+        Soul guideSoul = old.SoulOf(guide.Id)!;
+        guideSoul.Aim = Enumerable.Range(0, old.AimList.Count).First(i => old.AimList[i].Kind == AimKind.Fortune);
+        guideSoul.RestUntil = 20;
         Explorer map = old.ExplorerOf(hero.Id)!;
         map.Regions[road.B] = RegionKnowledge.Visited;
         var note = new JournalEntry(old.Day, JournalKind.RoadFoodDirections, road.B, guide.Id, road.A);
