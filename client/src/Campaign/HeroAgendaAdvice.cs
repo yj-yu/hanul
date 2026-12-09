@@ -18,7 +18,10 @@ internal static class HeroAgendaAdvice
 
     public static AgendaSlot[] Recommend(CampaignWorld world, Character hero)
     {
-        bool sworn = hero.Faction >= 0 && hero.Post != CharacterPost.Ruler;
+        // A monthly plan should fit the place, without treating temporary fatigue or the current hour as permanent.
+        int where = world.LocationOf(hero);
+        bool canAttendCourt = hero.Faction >= 0 && hero.Post != CharacterPost.Ruler
+            && where >= 0 && world.Regions[where].Owner == hero.Faction;
         AgendaSlot train = SignaturePractice(world, hero)
             ?? BestOf(world, hero, TrainIds.Skip(Math.Min((int)hero.BestAbility(), TrainIds.Length - 1)).Take(1).Concat(TrainIds))
             ?? new AgendaSlot(AgendaKind.Rest);
@@ -26,8 +29,8 @@ internal static class HeroAgendaAdvice
         var visit = new AgendaSlot(AgendaKind.Visit);
         return new[]
         {
-            sworn ? new AgendaSlot(AgendaKind.Serve) : train,
-            sworn ? train : work,
+            canAttendCourt ? new AgendaSlot(AgendaKind.Serve) : train,
+            canAttendCourt ? train : work,
             world.AgendaObstacle(hero, visit) is null ? visit : new AgendaSlot(AgendaKind.Rest),
         };
     }
