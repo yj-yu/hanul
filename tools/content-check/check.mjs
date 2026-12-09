@@ -916,6 +916,7 @@ for (const [id, { file, courtEvent }] of events) {
         house_repayment: ["house_favor"],
         house_aid: ["house_aid"],
         house_retaliation: ["house_feud", "house_memorial"],
+        house_mediation: ["house_feud"],
         house_memorial: ["house_memorial"],
         house_reconciliation: ["house_feud", "house_truce_review"],
         house_truce: ["house_feud", "house_truce_review", "house_memorial"],
