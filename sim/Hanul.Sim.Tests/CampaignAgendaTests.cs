@@ -1,3 +1,4 @@
+using Hanul.Client.Campaign;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -123,6 +124,29 @@ public sealed class CampaignAgendaTests
         Assert.True(world.AgendaOf(hero.Id)!.Served > 0 || world.AgendaOf(hero.Id)!.Last!.Served > 0, "the hero never attended court");
         Assert.True(hero.Merit >= merit + world.MonthDays - 2, $"a month at court earned only {hero.Merit - merit} merit");
         WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
+    public void RoutineAdviceOnlySchedulesCourtAttendanceInTheServedCourtsLand()
+    {
+        (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Start(308);
+        CampaignWorld world = simulation.World;
+        Assert.DoesNotContain(HeroAgendaAdvice.Recommend(world, hero), slot => slot.Kind == AgendaKind.Serve);
+
+        int court = world.Regions[hero.Region].Owner;
+        Assert.True(court >= 0);
+        Submit(simulation, hero, ref sequence, (t, p, q) => new EnterServiceCommand { Tick = t, PlayerId = p, Sequence = q, Faction = court });
+        Assert.Equal(court, hero.Faction);
+        Assert.Equal(AgendaKind.Serve, HeroAgendaAdvice.Recommend(world, hero)[0].Kind);
+
+        int home = hero.Region;
+        hero.Region = world.Regions.Select((region, i) => (region, i)).First(entry => entry.region.Owner >= 0 && entry.region.Owner != court).i;
+        Assert.DoesNotContain(HeroAgendaAdvice.Recommend(world, hero), slot => slot.Kind == AgendaKind.Serve);
+
+        hero.Region = home;
+        Assert.Equal(AgendaKind.Serve, HeroAgendaAdvice.Recommend(world, hero)[0].Kind);
+        hero.Post = CharacterPost.Ruler;
+        Assert.DoesNotContain(HeroAgendaAdvice.Recommend(world, hero), slot => slot.Kind == AgendaKind.Serve);
     }
 
     [Fact]
