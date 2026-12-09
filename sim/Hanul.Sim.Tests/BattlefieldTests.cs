@@ -111,8 +111,8 @@ public class BattlefieldTests
         Fix64 exposure = threats.CollectMarchExposedSpans(from, [to], spans);
         Assert.Equal(2, spans.Count);
         Assert.True(spans[0].To.X < centre.X && spans[1].From.X > centre.X);
-        Assert.InRange(exposure, (reach - Fix64.FromInt(2)) * 2 - Fix64.FromFraction(1, 10),
-            (reach - Fix64.FromInt(2)) * 2 + Fix64.FromFraction(1, 10));
+        Fix64 expected = (reach - Fix64.FromInt(2)) * 2;
+        Assert.True(Fix64.Abs(exposure - expected) <= Fix64.FromFraction(1, 10));
 
         second.Hidden = true;
         threats.ObserveMarchArchers(world, marching.Side);
