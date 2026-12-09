@@ -925,6 +925,11 @@ for (const [id, { file, courtEvent }] of events) {
       if (expected ? !expected.includes(courtEvent.other) || !amountFits : house) {
         errors.push(file + ": the effect must match the kind of house meeting");
       }
+      if (kind === "share_market_shift" && (courtEvent.other !== "same_traveller" || (effect.amount ?? 0) !== 0
+        || option.check || (option.effects?.length ?? 0) !== 1 || (option.failure?.length ?? 0) !== 0
+        || courtEvent.options.every(choice => choice.effects?.some(item => item.kind === kind)))) {
+        errors.push(file + ": a shared market shift needs the same traveler, a single unconditional effect, and another choice");
+      }
       if (effect.kind === "receive_other_silver" && (!courtEvent.other || !(effect.amount > 0))) errors.push(file + ": taking silver needs a named payer and a positive amount");
       if (effect.kind === "relation_other" && !courtEvent.other) errors.push(`${file}: event ${id} changes the relation with an other it never names`);
       if (effect.kind === "ability" && !effect.ability) errors.push(`${file}: event ${id} raises an ability without naming it`);

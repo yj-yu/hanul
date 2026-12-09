@@ -180,6 +180,60 @@ public sealed class CampaignRoadGreetingTests
     }
 
     [Theory]
+    [InlineData(17UL)]
+    [InlineData(630UL)]
+    public void TheTravellersWorkLeadStartsAnActualPaidShiftAndChecksTheLiveMarket(ulong seed)
+    {
+        var (setup, world, hero, traveller) = Prepare(opposite: false, seed: seed);
+        int town = hero.Region;
+        hero.TravelTo = traveller.TravelTo = -1;
+        traveller.Region = town;
+        int workDay = 7;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world,
+            workDay * CampaignWorld.TicksPerDay + 9 * CampaignWorld.TicksPerHour);
+        var market = world.CityAt(town)!;
+        market.Coffer = 3000;
+        market.Peril = market.Hard = 0;
+        var follow = ContentId.Parse("core:event/zzz_living_food_receipt");
+        CourtEventDef story = world.Content.GetCourtEvent(follow);
+        int acceptWork = story.Options.ToList().FindIndex(option =>
+            option.Effects.Any(effect => effect.Kind == CourtEffectKind.ShareMarketShift));
+        Assert.True(acceptWork > 0);
+        world.FireChainStep(story, hero, new ScheduledCourtEvent(follow, hero.Id, traveller.Id, -1, world.Day));
+        PendingCourtEvent pending = Assert.Single(world.PendingCourtEvents, item => item.EventId == follow);
+        CampaignWorld restored = Reload(setup, Save(world));
+        Assert.Equal(world.CourtMarketShiftOffer(pending), restored.CourtMarketShiftOffer(pending));
+        Assert.NotNull(world.CourtMarketShiftOffer(pending));
+
+        traveller.TravelTo = world.TravelLinksOf(town)[0];
+        traveller.ArriveTick = world.Tick + CampaignWorld.TicksPerHour;
+        Assert.False(world.CanChooseCourtOption(pending, story.Options[acceptWork]));
+        world.Advance([Choose(world)]);
+        Assert.Contains(world.PendingCourtEvents, item => item.Id == pending.Id);
+        Assert.False(world.IsWorkingMarketShift(hero));
+        Assert.Equal(3000, market.Coffer);
+
+        Character restoredHero = restored.CharacterById(hero.Id)!;
+        Character restoredTraveller = restored.CharacterById(traveller.Id)!;
+        int heroSilver = restoredHero.Silver, partnerSilver = restoredTraveller.Silver;
+        restored.Advance([Choose(restored), Choose(restored) with { Sequence = 1 }]);
+        Assert.DoesNotContain(restored.PendingCourtEvents, item => item.Id == pending.Id);
+        Assert.Equal(heroSilver + CampaignWorld.MarketShiftWage, restoredHero.Silver);
+        Assert.Equal(partnerSilver + CampaignWorld.MarketShiftWage, restoredTraveller.Silver);
+        Assert.Equal(2000, restored.CityAt(town)!.Coffer);
+        Assert.Equal(traveller.Id, restored.ActiveMarketPartnerOf(restoredHero));
+        Assert.Equal(hero.Id, restored.ActiveMarketPartnerOf(restoredTraveller));
+        Assert.Contains(restored.SoulOf(hero.Id)!.Memories,
+            memory => memory.Kind == MemoryKind.SharedMarketShift && memory.Other == traveller.Id);
+
+        ChooseCourtEventCommand Choose(CampaignWorld run) => new()
+        {
+            Tick = run.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0,
+            EventId = pending.Id, Option = acceptWork,
+        };
+    }
+
+    [Theory]
     [InlineData(0, "_names")]
     [InlineData(1, "_stones")]
     public void ARealRoadGreetingTurnsIntoAChoiceAboutTheMemorial(int option, string ending)

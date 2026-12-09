@@ -5329,6 +5329,7 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 {0} 또는 방향키:카메라 이동|Shift:빠르게 이동,{0} or arrows:Pan|Shift:Pan faster
 고향,home
 {0}에게서 은을 받는다,Receive silver from {0}
+"{0}시간 장터 일, 각자 은 {1}푼","{0}h market shift, {1} silver each"
 {0} {1}의 집안에 입은 은혜를 기억해 혼인을 맺었다,"Remembering a favor owed to the house of {1}, {0} married into it."
 {0} {1} 혼인하며 두 집안의 오랜 앙금을 누그러뜨렸다,"{0} married {1}, easing the old feud between their houses."
 두 집안의 원한 때문에 {0} {1}의 혼담이 멎었다,An old feud put an end to talk of a marriage between {0} and {1}.
