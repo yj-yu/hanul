@@ -538,6 +538,7 @@ public sealed class CampaignMoonWitnessTests
         Character hero = Claim(world, dolgol);
         int heroId = hero.Id;
         int owner = world.Regions[dolgol].Owner;
+        Invoke(world, "SagaDaily");
         Fire(world, Ledger("03_wages"), owner, hero);
         int wages = Entry(world, heroId, Ledger("03_wages"));
         world.Factions[owner].Silver = 100;
