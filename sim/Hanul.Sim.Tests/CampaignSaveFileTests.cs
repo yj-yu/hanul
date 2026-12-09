@@ -243,6 +243,25 @@ public sealed class CampaignSaveFileTests
         var restoredResult = Assert.Single(restoredRecords.Extras.BattleResults!);
         Assert.Equal(technique, Assert.Single(restoredResult.Command(world.Tick, -1, 0).TechniqueUses));
         Assert.Equal(currentFile, CampaignSaveFile.Write(restoredRecords.Header, restoredRecords.Extras, restoredRecords.World));
+
+        var profile = new BattleTechniqueProfile(2, 9, 7, Fix64.FromFraction(21, 2), 41, 24, SkillFlourish.Ward);
+        var profiled = technique with { Profile = profile };
+        var withProfile = queuedWithTechniques with
+        {
+            BattleResults = [completed with { TechniqueUses = [profiled] }],
+            BattleReviews = [prior with { TechniqueUses = [technique, profiled with { Skill = "test-ward" }] }],
+        };
+        byte[] profileFile = CampaignSaveFile.Write(header, withProfile, world);
+        var restoredProfiles = CampaignSaveFile.Restore(Content.Value, profileFile);
+        Assert.Equal(29, restoredProfiles.Header.Version);
+        Assert.Equal(withProfile.BattleReviews![0].TechniqueUses, Assert.Single(restoredProfiles.Extras.BattleReviews!).TechniqueUses);
+        Assert.Equal(profiled, Assert.Single(Assert.Single(restoredProfiles.Extras.BattleResults!).TechniqueUses));
+        Assert.Equal(profileFile, CampaignSaveFile.Write(restoredProfiles.Header, restoredProfiles.Extras, restoredProfiles.World));
+        Assert.Throws<ArgumentException>(() => CampaignSaveFile.Write(header, withProfile with
+        {
+            BattleReviews = [prior with { TechniqueUses = [profiled with { Profile = profile with { Rank = 255 } }] }],
+        }, world));
+
         var campaignWithTechniques = new Simulation<CampaignWorld>(restoredRecords.World);
         campaignWithTechniques.Submit(restoredResult.Command(world.Tick, -1, 0));
         campaignWithTechniques.Submit(later.Command(world.Tick, -1, 1));

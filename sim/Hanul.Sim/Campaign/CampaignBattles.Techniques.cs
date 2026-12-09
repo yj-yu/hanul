@@ -75,7 +75,7 @@ public static partial class CampaignBattles
                 GeneralSkill skill = commander.Stats.Skills[slot];
                 BattleTechniqueTally tally = commander.TechniqueTallyAt(slot);
                 uses.Add(new BattleTechniqueUse(army, skill.Id, skill.Names,
-                    tally.Casts, tally.EffectiveCasts, tally.DecisiveCasts));
+                    tally.Casts, tally.EffectiveCasts, tally.DecisiveCasts) { Profile = BattleTechniqueProfile.Of(skill) });
             }
         }
         return uses;

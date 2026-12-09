@@ -256,7 +256,24 @@ public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IR
 
 /// <summary>One main commander's equipped technique and actual casts. Army uses campaign battle order, A then B.</summary>
 public readonly record struct BattleTechniqueUse(int Army, string Skill, LocalizedText Names,
-    int Casts, int EffectiveCasts, int DecisiveCasts);
+    int Casts, int EffectiveCasts, int DecisiveCasts)
+{
+    public BattleTechniqueProfile? Profile { get; init; }
+}
+
+/// <summary>The technique values the commander actually carried into this battle.</summary>
+public readonly record struct BattleTechniqueProfile(int Rank, int Power, int Duration, Fix64 Radius, int Cooldown, int Stamina,
+    SkillFlourish Flourish)
+{
+    public static BattleTechniqueProfile Of(GeneralSkill skill) =>
+        new(skill.Rank, skill.Power, skill.Duration, skill.Radius, skill.Cooldown, skill.Stamina, skill.Flourish);
+
+    public GeneralSkill ApplyTo(GeneralSkill skill) => skill with
+    {
+        Rank = Rank, Power = Power, Duration = Duration, Radius = Radius,
+        Cooldown = Cooldown, Stamina = Stamina, Flourish = Flourish,
+    };
+}
 
 /// <summary>Eligible practice from the surviving commander of army A (0) or B (1).</summary>
 public readonly record struct BattleTechniquePractice(int Army, string Skill, int Points)

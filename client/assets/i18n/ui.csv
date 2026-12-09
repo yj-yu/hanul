@@ -6431,7 +6431,6 @@ H 도장 수련 보기,H view the training hall
 "{0}, 결정적 효과 {1}회","{0}, {1} decisive uses"
 "기술 사용 기록","Technique record"
 "지난 전투 기술 기록","Previous battle’s techniques"
-"지난 전투, {0}","Previous battle, {0}"
 "사용하지 않음","Not used"
 "{0}의 전갈","Word from {0}"
 "유족의 전갈, {0}","A family's invitation, {0}"
@@ -6494,3 +6493,6 @@ H 도장 수련 보기,H view the training hall
 이 기술을 보완할 수련과 마치기까지 걸리는 시간을 비교하세요.,Compare ways to practise this technique and how long each takes.
 {0} 보완 수련,Practice for {0}
 {0} 수련을 다른 고을에서 찾기,Find training out of town for {0}
+숙련 {0} → {1}단계,Mastery {0} → {1}
+"지난 전투와 비교, {0}","Compared with the last battle, {0}"
+"지난 기록, {0}에서 {1}","Past battle in {0}, {1}"

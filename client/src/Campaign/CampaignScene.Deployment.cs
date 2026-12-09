@@ -96,8 +96,8 @@ public partial class CampaignScene
 
                 GeneralSkill skill = option.Training.Signature;
                 string label = Mark(skill.Names.Local(), equipped[target] == option.Path, suggested[target] == option.Path);
-                string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit), ReplacementHint(target, option),
-                    GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training), LastUse(skill));
+                string hint = JoinHint(GeneralSkillText.Effect(skill), LastUse(skill), TechniqueFitText(option.Fit),
+                    ReplacementHint(target, option), GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
                 choices.Add(new DoorChoice(label, null, () => Apply(candidate), hint, KeepOpen: true));
             }
 
@@ -165,19 +165,16 @@ public partial class CampaignScene
                 return string.Empty;
 
             TechniqueFit fit = equipped[slot] is { } path ? byPath[path].Fit : assessment.CultureFits[slot];
-            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), GeneralSkillText.Terms(skill), LastUse(skill));
+            return JoinHint(GeneralSkillText.Effect(skill), LastUse(skill), TechniqueFitText(fit), GeneralSkillText.Terms(skill));
         }
 
         string LastUse(GeneralSkill skill)
         {
-            if (history is { } last)
-            {
-                foreach (BattleTechniqueUse use in last.TechniqueUses)
-                    if (use.Skill == skill.Id)
-                        return Loc.F("지난 전투, {0}", TechniqueUseText(use));
-            }
+            if (run.PreviousTechniqueUse(commander.Id, skill.Id) is not { } last)
+                return string.Empty;
 
-            return string.Empty;
+            string changes = last.Use.Profile is { } profile ? GeneralSkillText.BattleProfileChanges(profile, skill) : string.Empty;
+            return JoinHint(changes, Loc.F("지난 기록, {0}에서 {1}", run.RegionName(last.Review.Region), TechniqueUseText(last.Use)));
         }
 
         string ReplacementHint(int slot, SignatureDeployment option)
