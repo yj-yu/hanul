@@ -6100,7 +6100,6 @@ H 도장 수련 보기,H view the training hall
 성 안쪽 차단 중,Holding the interior line
 {0}번 부대에 성 안쪽 길목을 맡긴다,Squad {0} will block the interior approach
 성 안쪽 차단 (약 {0}초),Block interior (about {0}s)
-{0} ({1}명)이 성벽을 넘어 깊이 들어온 적의 앞길을 막는다.,{0} ({1} soldiers) will block enemies who have pushed past the wall.
 침입 병력 이동,Intruders changed direction
 차단할 적이 보이지 않음,Intruders out of sight
 길목 변경 (약 {0}초),Shift blocking line (about {0}s)
