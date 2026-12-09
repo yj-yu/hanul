@@ -1252,6 +1252,21 @@ public partial class TownPanel : Panel
         Refresh();
     }
 
+    internal void OpenBattlePractice(CampaignRun run, CampaignRun.BattlePracticeOption option)
+    {
+        Open(run);
+        ShowTechniquePractice(option.Training.PracticeSkill);
+        if (option.Lesson is { } lesson)
+        {
+            int row = _rows.IndexOf(IndexOf(run.World.ActivityList, lesson));
+            if (row >= 0)
+            {
+                _selected = row;
+                Refresh();
+            }
+        }
+    }
+
     internal bool OpenReadyPractice(CampaignRun run, CampaignRun.PracticeAppointment ready)
     {
         if (run.ReadyPractice != ready || run.Hero is not { } hero || run.PracticeSkillOf(hero, ready.Lesson) is not { } practice)
@@ -1503,7 +1518,7 @@ public partial class TownPanel : Panel
         }
     }
 
-    private static string GeneralTechniqueDetail(CampaignWorld world, Character hero, GeneralTraining training)
+    private string GeneralTechniqueDetail(CampaignWorld world, Character hero, GeneralTraining training)
     {
         if (!training.Learned)
         {
@@ -1535,7 +1550,10 @@ public partial class TownPanel : Panel
         string comparison = training.Replaces is { } culture ? $"\n{LoadoutLine(culture)}" : string.Empty;
         string next = GeneralSkillText.NextMasteryEffects(training);
         string forecast = next.Length == 0 ? string.Empty : $"\n{next}";
-        return $"{active}\n{mastery}{forecast}\n{LoadoutLine(training.Signature)}{comparison}";
+        string fieldLesson = _run!.RecentBattlePractice(hero, training) is { } last
+            ? "\n" + Loc.F("지난 실전, {0}에서 {1}회 중 {2}회 효과", _run.RegionName(last.Review.Region), last.Use.Casts, last.Use.EffectiveCasts)
+            : string.Empty;
+        return $"{active}\n{mastery}{forecast}\n{LoadoutLine(training.Signature)}{comparison}{fieldLesson}";
 
         static string LoadoutLine(GeneralSkill skill) =>
             $"{skill.Names.Local()}  /  {GeneralSkillText.Effect(skill)}  /  {GeneralSkillText.Terms(skill)}";

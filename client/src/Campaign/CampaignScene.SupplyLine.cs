@@ -23,7 +23,10 @@ public partial class CampaignScene
 
         int heroArmy = run.Hero is { } hero ? World.ArmyLedBy(hero.Id)?.Id ?? -1 : -1;
         int armyId = spoils ? heroArmy : battle?.Army ?? (_selectedArmy >= 0 ? _selectedArmy : heroArmy);
-        if (World.ArmyById(armyId) is not { } army || !(spoils ? run.CanShareArmySpoils(army) : run.CanReadArmySupplyLine(army)))
+        bool canReadArmy = World.ArmyById(armyId) is { } army
+            && (spoils ? run.CanShareArmySpoils(army) : run.CanReadArmySupplyLine(army));
+        bool canReadTechniques = !spoils && battle is { } report && report.HasRecentTechniqueUse(run.World.Tick);
+        if (!canReadArmy && !canReadTechniques)
             return;
 
         if (_supplyLineCard is null)
@@ -46,8 +49,10 @@ public partial class CampaignScene
         _explorePanel?.DismissArrival();
         if (spoils)
             OpenSpoilsPage(fromOrders: false);
-        else
+        else if (canReadArmy)
             _supplyLineCard.Open(SupplyLineChoices);
+        else if (battle is { } techniqueReview)
+            _supplyLineCard.Open(() => TechniqueReviewChoices(run, _supplyLineCard, techniqueReview));
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) SupplyLineChoices()
@@ -185,8 +190,7 @@ public partial class CampaignScene
         if (choices.Count < DoorCard.MaxChoices - 1 && _supplyLineBattle is { TechniqueUses.Count: > 0 } techniqueReview)
         {
             choices.Add(new DoorChoice(Loc.T("기술 사용 기록"), null,
-                () => card.Open(() => (Loc.T("기술 사용 기록"), TechniqueReviewText(techniqueReview),
-                    new[] { new DoorChoice(Loc.T("전투 뒤 명령으로"), null, () => card.Open(SupplyLineChoices), KeepOpen: true) })),
+                () => card.Open(() => TechniqueReviewChoices(run, card, techniqueReview)),
                 KeepOpen: true));
         }
 

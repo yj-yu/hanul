@@ -94,21 +94,23 @@ public partial class CampaignScene
         label.HorizontalAlignment = multiple ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Font font = label.GetThemeFont("font");
         int fontSize = label.GetThemeFontSize("font_size");
-        bool canGiveOrders = CanReviewPostbattleOrders(run, review);
+        bool hasOrders = CanReviewPostbattleOrders(run, review);
+        bool hasActions = hasOrders || review.HasRecentTechniqueUse(run.World.Tick);
         Button orders = _battleReviewOrders!;
-        float ordersWidth = canGiveOrders ? Mathf.Ceil(orders.GetMinimumSize().X) + 6f : 0f;
+        orders.Text = hasOrders ? Loc.T("전투 뒤 명령") : Loc.T("기술 사용 기록");
+        float ordersWidth = hasActions ? Mathf.Ceil(orders.GetMinimumSize().X) + 6f : 0f;
         const float closeWidth = BattleReviewButtonWidth + 6f;
         float longest = multiple
             ? _shownBattleReviews.Max(item => font.GetStringSize(BattleReviewText(run, item), fontSize: fontSize).X)
             : font.GetStringSize(text, fontSize: fontSize).X;
-        float navWidth = multiple ? BattleReviewControlsWidth : canGiveOrders ? closeWidth : 0f;
+        float navWidth = multiple ? BattleReviewControlsWidth : hasActions ? closeWidth : 0f;
         float controls = ordersWidth + navWidth;
         float width = Mathf.Clamp(Mathf.Ceil(longest) + 18f + controls, 120f, MapFrame.Size.X - 24f);
         _battleReviewNotice!.Position = new Vector2(Mathf.Round(MapFrame.GetCenter().X - width / 2f), MapFrame.End.Y + 5f);
         _battleReviewNotice.Size = new Vector2(width, BattleReviewHeight);
         label.Size = new Vector2(width - 12f - controls, BattleReviewHeight - 2f);
 
-        orders.Visible = canGiveOrders;
+        orders.Visible = hasActions;
         orders.Position = new Vector2(width - controls, 3f);
         orders.Size = new Vector2(ordersWidth - 4f, 17f);
         float nav = width - navWidth;
@@ -117,7 +119,7 @@ public partial class CampaignScene
         _battleReviewNext!.Position = new Vector2(nav + 50f, 3f);
         _battleReviewClose!.Position = new Vector2(multiple ? nav + 72f : nav, 3f);
         _battleReviewPrevious.Visible = _battleReviewNext.Visible = _battleReviewPage.Visible = multiple;
-        _battleReviewClose.Visible = multiple || canGiveOrders;
+        _battleReviewClose.Visible = multiple || hasActions;
         _battleReviewPrevious.Disabled = index == 0;
         _battleReviewNext.Disabled = index == _shownBattleReviews.Length - 1;
         _battleReviewPage.Text = $"{index + 1} / {_shownBattleReviews.Length}";
@@ -125,7 +127,7 @@ public partial class CampaignScene
         _battleReviewFade?.Kill();
         _battleReviewNotice.Modulate = Colors.White;
         _battleReviewNotice.Show();
-        if (!multiple && !canGiveOrders)
+        if (!multiple && !hasActions)
         {
             _battleReviewFade = _battleReviewNotice.CreateTween();
             _battleReviewFade.TweenInterval(6);
@@ -143,6 +145,47 @@ public partial class CampaignScene
     private static string TechniqueReviewText(SavedBattleReview review) =>
         string.Join('\n', review.TechniqueUses.Select(use =>
             Loc.F("{0}, {1}", Loc.Of(use.Names), TechniqueUseText(use))));
+
+    private (string, string, IReadOnlyList<DoorChoice>) TechniqueReviewChoices(CampaignRun run, DoorCard card, SavedBattleReview review)
+    {
+        var choices = new List<DoorChoice>();
+        foreach (var option in run.BattlePracticeOptions(review).OrderByDescending(item => item.Use.Casts - item.Use.EffectiveCasts))
+        {
+            string title = Loc.F("{0} 보완 수련 찾기", Loc.Of(option.Use.Names));
+            string location = option.Lesson is { } lesson
+                ? Loc.F("{0}, {1}", lesson.Names.Local(),
+                    GeneralSkillText.PracticeResult(option.Training, option.Training.PreviewPractice(lesson)))
+                : Loc.F("{0}의 수련 보기", option.Hall!.Names.Local());
+            string hint = Loc.F("지난 전투에서 효과 없이 끝난 사용 {0}회", option.Use.Casts - option.Use.EffectiveCasts) + "\n" + location;
+            choices.Add(new DoorChoice(title, null, () => OpenBattlePractice(run, card, review, option.Use.Skill), KeepOpen: true, Hint: hint));
+        }
+
+        choices.Add(CanReviewPostbattleOrders(run, review)
+            ? new DoorChoice(Loc.T("전투 뒤 명령으로"), null, () => card.Open(SupplyLineChoices), KeepOpen: true)
+            : new DoorChoice(Loc.T("닫기"), null, card.Close));
+        return (Loc.T("기술 사용 기록"), TechniqueReviewText(review), choices);
+    }
+
+    private void OpenBattlePractice(CampaignRun run, DoorCard card, SavedBattleReview review, string skill)
+    {
+        if (_run != run || _supplyLineBattle != review
+            || run.BattlePracticeOptions(review).FirstOrDefault(item => item.Use.Skill == skill) is not { Training: not null } option)
+        {
+            card.Open(() => TechniqueReviewChoices(run, card, review));
+            return;
+        }
+
+        if (option.Hall is { } hall)
+        {
+            card.Close();
+            OpenDojos(preferred: null, school: hall.Id);
+        }
+        else if (_town is { } town)
+        {
+            card.Close();
+            town.OpenBattlePractice(run, option);
+        }
+    }
 
     private static string TechniqueUseText(BattleTechniqueUse use)
     {
@@ -162,7 +205,7 @@ public partial class CampaignScene
         }
 
         SavedBattleReview review = _shownBattleReviews[_battleReviewIndex];
-        if (!CanReviewPostbattleOrders(run, review))
+        if (!CanReviewPostbattleOrders(run, review) && !review.HasRecentTechniqueUse(run.World.Tick))
             return;
 
         OpenSupplyLine(review);
