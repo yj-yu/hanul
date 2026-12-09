@@ -6146,6 +6146,7 @@ H 도장 수련 보기,H view the training hall
 R 경로 비교,R Compare routes
 이 의뢰의 여정을 지금은 계획할 수 없다.,You cannot plan a route for this errand right now.
 의뢰판에서 이 의뢰 보기,View this errand on the board
+{0} (수락 전),{0} (awaiting acceptance)
 쉬고 난 뒤의 도착 시각을 계산할 수 없다.,The arrival time after resting is unknown.
 여관에서 쉬기 (은 {0}),Rest at the inn ({0} silver)
 숙소에서 쉬기,Rest at your lodging

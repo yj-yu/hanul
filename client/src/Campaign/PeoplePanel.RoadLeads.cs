@@ -261,7 +261,9 @@ public partial class PeoplePanel
                     Add(Loc.F("현재 머무는 곳은 {0}입니다.", run.RegionName(destination)), UiPalette.Sky, wrap: true, entry: entry);
                 }
                 AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly,
-                    _mapRoadSchool, visitPerson, trainingActivity: training, showDirectSeasonalRoute: !_showSailingOnly && directions is null);
+                    _mapRoadSchool, visitPerson, trainingActivity: training,
+                    showDirectSeasonalRoute: !_showSailingOnly && directions is null && mission is not { State: MissionState.Open },
+                    previewOnly: mission is { State: MissionState.Open });
             }
             Button close = HotkeyButtons.Make(Loc.T(changingFamilyRoute ? "저장한 경로로 돌아가기"
                 : visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
@@ -560,9 +562,12 @@ public partial class PeoplePanel
             return;
         }
 
+        bool previewOnly = lead.Kind == RoadLeadKind.Mission
+            && run.World.Missions.Any(mission => mission.Id == lead.Id && mission.State == MissionState.Open);
         AddRouteChoices(entry, run, hero, lead.Region, lead, () =>
             run.World.RoadLeads(hero, _roadIntent, run.RumourNotes).Any(current =>
-                current.Kind == lead.Kind && current.Id == lead.Id && current.Region == lead.Region));
+                current.Kind == lead.Kind && current.Id == lead.Id && current.Region == lead.Region),
+            previewOnly: previewOnly);
     }
 
     private static IReadOnlyList<RoadItinerary> RoadRoutes(CampaignWorld world, Character hero, int destination, bool sailingOnly) =>
@@ -572,7 +577,7 @@ public partial class PeoplePanel
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
         RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
         IReadOnlyList<RoadItinerary>? replacementRoutes = null, int? comparedWaitTicks = null, ContentId? trainingActivity = null,
-        int reportedWay = -1, int? comparedPinnedTicks = null, bool showDirectSeasonalRoute = false)
+        int reportedWay = -1, int? comparedPinnedTicks = null, bool showDirectSeasonalRoute = false, bool previewOnly = false)
     {
         bool replacingPath = replacementRoutes is not null;
         IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly);
@@ -715,7 +720,7 @@ public partial class PeoplePanel
             }
             var actions = new VBoxContainer();
             lines.AddChild(actions);
-            if (campSupplies is { CanBuyBeforeLeaving: > 0 } stock)
+            if (!previewOnly && campSupplies is { CanBuyBeforeLeaving: > 0 } stock)
             {
                 Button pack = HotkeyButtons.Make(Loc.F("야영용 길양식 {0}끼 사기 (은 {1})",
                     stock.CanBuyBeforeLeaving, stock.CanBuyBeforeLeaving * CampaignWorld.MealPrice));
@@ -738,11 +743,14 @@ public partial class PeoplePanel
             Button show = HotkeyButtons.Make(replacingPath ? Loc.T("이 경로로 바꾸기") : Loc.T("이 경로를 지도에 표시"));
             show.Pressed += () => SelectRoute(RoadChoice.Preview);
             actions.AddChild(show);
-            Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
-            leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
-            leave.Pressed += () => SelectRoute(RoadChoice.Depart);
-            actions.AddChild(leave);
-            if (route.FirstSeasonalWait is { } crossing && crossing.From == hero.Region && crossing.To == next
+            if (!previewOnly)
+            {
+                Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
+                leave.Disabled = hero.TravelTo >= 0 || run.World.TravelObstacle(hero, next) is not null;
+                leave.Pressed += () => SelectRoute(RoadChoice.Depart);
+                actions.AddChild(leave);
+            }
+            if (!previewOnly && route.FirstSeasonalWait is { } crossing && crossing.From == hero.Region && crossing.To == next
                 && hero.TravelTo < 0 && run.SeasonalRoadDestination is null && run.AwaitingBattle is null
                 && run.AutoResolvingBattle is null && run.World.TravelObstacle(hero, next) == "seasonal_crossing")
             {
@@ -750,7 +758,7 @@ public partial class PeoplePanel
                 wait.Pressed += () => SelectRoute(RoadChoice.WaitForSeasonalCrossing);
                 actions.AddChild(wait);
             }
-            if (outlook is not null && !run.World.IsLowTide(run.World.Tick) && run.RoadEbbDestination is null)
+            if (!previewOnly && outlook is not null && !run.World.IsLowTide(run.World.Tick) && run.RoadEbbDestination is null)
             {
                 Button wait = HotkeyButtons.Make(Loc.T("다음 썰물까지 기다리기"));
                 wait.Pressed += () => SelectRoute(RoadChoice.WaitForEbb);
@@ -1771,7 +1779,8 @@ public partial class PeoplePanel
 
     private void AddMissionRoadLink(VBoxContainer entry, CampaignRun run, Mission mission)
     {
-        Add(MissionLeadTitle(run, mission), UiPalette.Sky, wrap: true, entry: entry);
+        string title = MissionLeadTitle(run, mission);
+        Add(mission.State == MissionState.Open ? Loc.F("{0} (수락 전)", title) : title, UiPalette.Sky, wrap: true, entry: entry);
         Button board = HotkeyButtons.Make(Loc.T("의뢰판에서 이 의뢰 보기"), "book");
         board.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         board.Pressed += () =>
