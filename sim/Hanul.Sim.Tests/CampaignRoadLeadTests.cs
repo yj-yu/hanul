@@ -666,6 +666,56 @@ public sealed class CampaignRoadLeadTests
         Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.HelpPeople, [note]), lead => lead.Id == rumour.Id);
     }
 
+    [Theory]
+    [InlineData(711)]
+    [InlineData(719)]
+    [InlineData(728)]
+    public void AFirstInterviewOpensTheQuickestAndMostTrustedWitnessJourneys(int seed)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start((ulong)seed);
+        int here = hero.Region;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        explorer.Regions[here] = RegionKnowledge.Visited;
+        var roads = world.KnownRoadTravelTicks(hero);
+        int[] towns = Enumerable.Range(0, world.RegionCount)
+            .Where(town => town != here && world.HasTown(town) && roads[town] < CampaignWorld.TicksPerDay * 2)
+            .OrderBy(town => roads[town]).ThenBy(town => town).Take(4).ToArray();
+        Assert.Equal(4, towns.Length);
+        int closest = towns[0], ignored = towns[1], trusted = towns[2], source = towns[3];
+        var rumour = new Rumour(995, world.Day, RumourKind.Slander, -1, -1, source, -1, -1, 3);
+        foreach (int town in towns.Append(here))
+            rumour.Tell(town);
+        Assert.IsType<List<Rumour>>(world.Rumours).Add(rumour);
+        world.AddRepute(hero, trusted, 80);
+
+        RoadLead[] Leads() => world.RoadLeads(hero, RoadIntent.HelpPeople)
+            .Where(lead => lead.Kind == RoadLeadKind.Rumour && lead.Id == rumour.Id).ToArray();
+
+        Assert.Equal(source, Assert.Single(Leads()).Region);
+        Soul soul = world.SoulOf(hero.Id)!;
+        soul.Memories.Add(new Memory(world.Day, MemoryKind.RumourUnclear, -1, source, rumour.Id));
+        var leads = Leads();
+        Assert.Contains(leads, lead => lead.Region == here && lead.TravelHours == 0);
+        Assert.Contains(leads, lead => lead.Region == trusted && lead.TravelHours > 0);
+        Assert.DoesNotContain(leads, lead => lead.Region == source || lead.Region == ignored);
+
+        // Move to a place where the tale was never heard. The first interview still gives us a lead.
+        rumour.Regions.Remove(here);
+        Assert.False(world.RumourKnownAt(rumour, here));
+        leads = Leads();
+        Assert.Equal(new[] { closest, trusted }.Order(), leads.Select(lead => lead.Region).Order());
+        Assert.All(leads, lead => Assert.True(world.RoadDeadlineMargin(lead, roads[lead.Region]) > 0));
+        Assert.True(new SavedRumourVisit(hero.Id, trusted, rumour.Id).Fits(world, hero.Id));
+
+        explorer.Regions[trusted] = RegionKnowledge.Unknown;
+        Assert.Equal(closest, Assert.Single(Leads()).Region);
+        hero.Silver = 0;
+        Assert.Empty(Leads());
+        hero.Silver = 50;
+        soul.Memories.Add(new Memory(world.Day, MemoryKind.RumourCorroborated, -1, closest, rumour.Id));
+        Assert.Empty(Leads());
+    }
+
     [Fact]
     public void WitnessInquiryNeedsEnoughTimeToFinishOnTheLastDay()
     {

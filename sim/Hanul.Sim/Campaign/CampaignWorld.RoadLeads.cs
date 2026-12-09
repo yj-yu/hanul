@@ -237,6 +237,38 @@ public sealed partial class CampaignWorld
             Add(RoadLeadKind.Rumour, rumour.Id, rumour.Region, rumour.Day + RumourDays, priority + (writtenDown ? 20 : 0));
         }
 
+        if (hero.TravelTo < 0 && hero.Silver >= RumourInquiryFee && SoulOf(hero.Id) is { } soul)
+        {
+            var openCases = soul.Memories
+                .Where(memory => memory.Kind is MemoryKind.RumourUnclear or MemoryKind.RumourFabricated)
+                .Select(memory => memory.Value).ToHashSet();
+            foreach (Rumour rumour in _rumours)
+            {
+                if (!openCases.Contains(rumour.Id) || !CanSeekRumourWitness(hero, rumour))
+                    continue;
+
+                int[] towns = rumour.Regions
+                    .Where(town => (uint)town < (uint)ticks.Length && ticks[town] < int.MaxValue
+                        && RoadDeadlineMargin(RumourWitnessLead(rumour, town), ticks[town]) is > 0
+                        && (town == here
+                            ? RumourInquiryObstacle(hero, rumour, RumourInquiryAction.CheckWitness) is null or "busy"
+                            : CanFollowRumourLead(hero, rumour, town)))
+                    .OrderBy(town => ticks[town]).ThenByDescending(town => RumourWitnessTrust(hero, town))
+                    .ThenBy(town => town).ToArray();
+                if (towns.Length == 0)
+                    continue;
+
+                // The quickest interview and the town most willing to talk can be different trips.
+                int quickest = towns[0];
+                int friendliest = towns.MaxBy(town => RumourWitnessTrust(hero, town));
+                int priority = intent == RoadIntent.HelpPeople ? 81 : 43;
+                int due = rumour.Day + RumourDays;
+                Add(RoadLeadKind.Rumour, rumour.Id, quickest, due, priority);
+                if (friendliest != quickest)
+                    Add(RoadLeadKind.Rumour, rumour.Id, friendliest, due, priority);
+            }
+        }
+
         foreach (MemorialInvitation invitation in MemorialInvitations(hero))
             Add(RoadLeadKind.MemorialVisit, invitation.Mourner, invitation.Town, invitation.DueDay,
                 intent == RoadIntent.HelpPeople ? 82 : 42);

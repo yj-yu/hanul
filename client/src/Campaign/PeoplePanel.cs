@@ -560,6 +560,13 @@ public partial class PeoplePanel : Control
             AddRumourWitnesses(world, hero, rumour, here);
     }
 
+    private static string RumourWitnessOpenness(int trust) => trust switch
+    {
+        >= 4 => Loc.T("주민들이 말을 잘 해 줌"),
+        < 0 => Loc.T("주민들이 말을 아낌"),
+        _ => Loc.T("평판 보통"),
+    };
+
     private void AddRumourWitnesses(CampaignWorld world, Character hero, Rumour rumour, int here)
     {
         CampaignRun run = _run!;
@@ -588,12 +595,7 @@ public partial class PeoplePanel : Control
         {
             int trust = world.RumourWitnessTrust(hero, town);
             string name = run.RegionName(town);
-            string openness = trust switch
-            {
-                >= 4 => Loc.T("주민들이 말을 잘 해 줌"),
-                < 0 => Loc.T("주민들이 말을 아낌"),
-                _ => Loc.T("평판 보통"),
-            };
+            string openness = RumourWitnessOpenness(trust);
             Button button;
             if (town == here)
             {

@@ -4823,6 +4823,8 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 "맡은 일, {0}","Commitment, {0}"
 "의뢰, {0}","Commission, {0}"
 "소문 확인, {0}","Check a rumour, {0}"
+"다른 증언 듣기, {0} ({1})","Hear another account, {0} ({1})"
+다른 증언 확인,Check another account
 "탐방, {0}","Explore, {0}"
 이곳,Here
 길 약 {0}시간,About {0}h by road
