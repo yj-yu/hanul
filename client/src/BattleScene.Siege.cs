@@ -403,7 +403,7 @@ public partial class BattleScene
             _assaultFallbackButton.Hide();
             _assaultFallbackNotice.Hide();
             _bridgeheadControls.Hide();
-            _wallEntryButton.Hide();
+            UpdateWallEntryControl(canOrder: false);
         }
 
         UpdateGateBracePanel(defending && gate, canOrder && canOrderSelection, selected);
@@ -685,6 +685,7 @@ public partial class BattleScene
         if (LocalSide != 1)
         {
             DrawBridgeheadPreview();
+            DrawWallEntryPreview();
             return;
         }
 

@@ -6462,3 +6462,7 @@ H 도장 수련 보기,H view the training hall
 아직 다리에 오르지 않은 부대가 집결지에서 기다린다.,Squads that have yet to step onto the bridge wait at their staging positions.
 후속대 {0}개가 진입을 재개한다,Reinforcements ordered across ({0})
 후속대 {0}개가 집결지에서 기다린다,Reinforcements holding at staging positions ({0})
+진입을 재개할 길을 고릅니다.,Choose which crossing to reopen for reinforcements.
+"{0}, 수비대 {1}명","{0}, visible defenders {1}"
+"진입 지점 주변에 아군 {0}개 부대, 확인된 수비대 {1}명","Landing area, allied squads {0}, visible defenders {1}"
+장비가 성벽에 닿으면 진입합니다.,Squads will cross once the siege equipment reaches the wall.

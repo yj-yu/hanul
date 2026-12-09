@@ -53,6 +53,8 @@ public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Secto
 public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, Fix64 ApproachSeconds);
 public enum SiegeBridgeheadDirection { Forward, North, South }
 
+public readonly record struct SiegeWallLanding(FixVec2 InsideEdge, FixVec2 Landing, int FriendlySquads, int VisibleDefenders);
+
 public readonly record struct SiegeBridgeheadAdvance(Squad Squad, FixVec2 Destination, Fix64 Seconds)
 {
     public IReadOnlyList<FixVec2> Path { get; init; } = [];
@@ -487,6 +489,27 @@ public static class SiegeOrders
 
     public static FixVec2 Landing(BattleWorld world, int row) =>
         new(Post(world, SiegeSector.Gate).X, Fix64.FromInt(row) + Fix64.Half);
+
+    public static SiegeWallLanding InspectWallLanding(BattleWorld world, int row)
+    {
+        FixVec2 landing = Landing(world, row);
+        var edge = new FixVec2(Fix64.FromInt(world.WallInsideX(row)) + Fix64.Half, landing.Y);
+        FixVec2[] route = [landing];
+        int friendly = 0, defenders = 0;
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side == 0 && squad.IsFighting && world.InsideWalls(squad.Anchor)
+                && FixVec2.DistanceToSegmentSquared(squad.Anchor, edge, landing) <= Fix64.FromInt(16))
+            {
+                friendly++;
+            }
+            else if (world.BridgeheadThreatensRoute(squad, edge, route, out _))
+            {
+                defenders += squad.Alive;
+            }
+        }
+        return new SiegeWallLanding(edge, landing, friendly, defenders);
+    }
 
     public static bool AtBridgehead(BattleWorld world, Squad squad, SiegeSector sector)
     {

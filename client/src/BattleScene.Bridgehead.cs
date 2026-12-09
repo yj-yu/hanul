@@ -14,7 +14,11 @@ public partial class BattleScene
     private readonly SiegeBridgeheadRoute?[] _bridgeheadPlans = new SiegeBridgeheadRoute[BridgeheadDirections.Length];
     private Label _bridgeheadForecast = null!;
     private Button _wallEntryButton = null!;
-    private bool _wallEntryResumeShown;
+    private OptionButton _wallEntryPicker = null!;
+    private Label _wallEntryForecast = null!;
+    private SiegeWallLanding? _wallEntryLanding;
+    private int? _wallEntryRow;
+    private bool _wallEntryDocked;
     private readonly List<FixVec2> _bridgeheadRoute = new();
     private readonly List<int> _bridgeheadSelection = new();
     private BattleWorld? _bridgeheadWorld;
@@ -46,6 +50,18 @@ public partial class BattleScene
         }
         panel.AddChild(_bridgeheadControls);
 
+        _wallEntryPicker = EnginePicker(Loc.T("진입을 재개할 길을 고릅니다."));
+        _wallEntryPicker.Name = "WallEntryCrossing";
+        _wallEntryPicker.FitToLongestItem = false;
+        _wallEntryPicker.FocusMode = Control.FocusModeEnum.All;
+        _wallEntryPicker.Hide();
+        _wallEntryPicker.ItemSelected += _ => UpdateSiegePanel();
+        panel.AddChild(_wallEntryPicker);
+        _wallEntryForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _wallEntryForecast.Name = "WallEntryForecast";
+        _wallEntryForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _wallEntryForecast.Hide();
+        panel.AddChild(_wallEntryForecast);
         _wallEntryButton = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _wallEntryButton.Name = "WallEntryHold";
         _wallEntryButton.Hide();
@@ -55,35 +71,88 @@ public partial class BattleScene
         panel.AddChild(_wallEntryButton);
     }
 
-    private IEnumerable<int> WallEntryFollowers(SiegeSector sector, bool held) =>
-        _siegeManeuvers.Where(pair => pair.Value is { Crossing: false } order && order.EntryHeld == held
-            && IsActiveAssault(World.Squads[pair.Key], order, sector))
-        .Select(pair => pair.Key);
+    private IEnumerable<KeyValuePair<int, SiegeManeuver>> WallEntryFollowers(SiegeSector sector, bool held) =>
+        _siegeManeuvers.Where(pair => pair.Value is { Crossing: false, Engine: { } engine } order && order.EntryHeld == held
+            && SiegeOrders.SectorOf(World, engine.Dock) == sector && IsActiveAssault(World.Squads[pair.Key], order, sector));
 
     private void UpdateWallEntryControl(bool canOrder)
     {
-        int held = 0, queued = 0;
-        if (canOrder && _siegeSector != SiegeSector.Gate)
+        bool allowed = canOrder && _siegeSector != SiegeSector.Gate;
+        var lanes = allowed ? WallEntryFollowers(_siegeSector, held: true)
+            .GroupBy(pair => pair.Value.Engine!.Dock.Y.FloorToInt()).OrderBy(lane => lane.Key).ToArray() : [];
+        int queued = allowed && lanes.Length == 0 ? WallEntryFollowers(_siegeSector, held: false).Count() : 0;
+        bool multiple = lanes.Length > 1;
+        bool hasHeld = lanes.Length > 0;
+        bool visible = hasHeld || queued > 0;
+        if (_wallEntryButton.Visible != visible || _wallEntryPicker.Visible != multiple || _wallEntryForecast.Visible != hasHeld)
+            _siegePanel!.CallDeferred(Control.MethodName.ResetSize);
+
+        _wallEntryButton.Visible = visible;
+        _wallEntryPicker.Visible = multiple;
+        _wallEntryForecast.Visible = hasHeld;
+        if (!hasHeld)
         {
-            held = WallEntryFollowers(_siegeSector, held: true).Count();
-            if (held == 0)
-                queued = WallEntryFollowers(_siegeSector, held: false).Count();
+            _wallEntryPicker.Clear();
+            _wallEntryRow = null;
+            _wallEntryLanding = null;
+            if (visible)
+            {
+                _wallEntryButton.Text = Loc.F("후속대 {0}개 진입 보류", queued);
+                _wallEntryButton.TooltipText = Loc.T("아직 다리에 오르지 않은 부대가 집결지에서 기다린다.");
+            }
+            return;
         }
 
-        bool visible = held + queued > 0;
-        if (_wallEntryButton.Visible != visible)
+        int previous = _wallEntryPicker.Selected >= 0 ? _wallEntryPicker.GetSelectedId() : -1;
+        int selected = 0;
+        var landings = new SiegeWallLanding[lanes.Length];
+        for (int i = 0; i < lanes.Length; i++)
         {
-            _wallEntryButton.Visible = visible;
-            _siegePanel!.CallDeferred(Control.MethodName.ResetSize);
+            int row = lanes[i].Key;
+            if (row == previous)
+                selected = i;
+            landings[i] = SiegeOrders.InspectWallLanding(World, row);
+            SiegeEngine engine = lanes[i].MinBy(pair => pair.Value.Engine!.Id).Value.Engine!;
+            string label = Loc.F("{0}, 수비대 {1}명", EngineDisplayName(engine), landings[i].VisibleDefenders);
+            if (i == _wallEntryPicker.ItemCount)
+                _wallEntryPicker.AddItem(label, row);
+            else
+            {
+                _wallEntryPicker.SetItemId(i, row);
+                if (_wallEntryPicker.GetItemText(i) != label)
+                    _wallEntryPicker.SetItemText(i, label);
+            }
         }
-        if (!visible)
+
+        for (int i = _wallEntryPicker.ItemCount - 1; i >= lanes.Length; i--)
+            _wallEntryPicker.RemoveItem(i);
+        if (_wallEntryPicker.Selected != selected)
+            _wallEntryPicker.Select(selected);
+
+        var lane = lanes[selected];
+        SiegeWallLanding landing = landings[selected];
+        _wallEntryRow = lane.Key;
+        _wallEntryLanding = landing;
+        _wallEntryDocked = lane.Any(pair => pair.Value.Engine!.State == SiegeEngineState.Docked);
+        _wallEntryForecast.Text = Loc.F("진입 지점 주변에 아군 {0}개 부대, 확인된 수비대 {1}명", landing.FriendlySquads, landing.VisibleDefenders);
+        if (!_wallEntryDocked)
+            _wallEntryForecast.Text += "\n" + Loc.T("장비가 성벽에 닿으면 진입합니다.");
+        _wallEntryButton.Text = Loc.F("후속대 {0}개 진입 재개", lane.Count());
+        _wallEntryButton.TooltipText = Loc.T("보류한 부대가 기존 순서대로 이 성벽을 건넌다.");
+    }
+
+    private void DrawWallEntryPreview()
+    {
+        if (!_wallEntryForecast.Visible || _wallEntryLanding is not { } landing)
             return;
 
-        _wallEntryResumeShown = held > 0;
-        _wallEntryButton.Text = held > 0 ? Loc.F("후속대 {0}개 진입 재개", held) : Loc.F("후속대 {0}개 진입 보류", queued);
-        _wallEntryButton.TooltipText = held > 0
-            ? Loc.T("보류한 부대가 기존 순서대로 이 성벽을 건넌다.")
-            : Loc.T("아직 다리에 오르지 않은 부대가 집결지에서 기다린다.");
+        Color tint = landing.VisibleDefenders > 0 || landing.FriendlySquads > 0 ? UiPalette.GoldHi : UiPalette.CreamLo;
+        if (!_wallEntryDocked)
+            tint = UiPalette.CreamLo;
+        Vector2 from = ToPixels(landing.InsideEdge);
+        Vector2 to = ToPixels(landing.Landing);
+        DrawDashedLine(from, to, tint, 1.5f / _zoom, 5f);
+        DrawArc(to, 6f / _zoom, 0, Mathf.Tau, 16, tint, 1.5f / _zoom);
     }
 
     private void ToggleWallEntry()
@@ -92,8 +161,10 @@ public partial class BattleScene
             || _siegeSector == SiegeSector.Gate || !_wallEntryButton.Visible)
             return;
 
-        bool resume = _wallEntryResumeShown;
-        int[] followers = WallEntryFollowers(_siegeSector, held: resume).ToArray();
+        bool resume = _wallEntryRow.HasValue;
+        int[] followers = WallEntryFollowers(_siegeSector, held: resume)
+            .Where(pair => !resume || pair.Value.Engine!.Dock.Y.FloorToInt() == _wallEntryRow)
+            .Select(pair => pair.Key).ToArray();
         if (followers.Length == 0)
         {
             UpdateSiegePanel();
