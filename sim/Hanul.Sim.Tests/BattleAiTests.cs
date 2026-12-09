@@ -1,3 +1,4 @@
+using Hanul.Shared.Command;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Battle.Ai;
@@ -114,6 +115,21 @@ public class BattleAiTests
         horse.TargetPosition = world.Squads[2].Anchor;
         horse.Hidden = situation == "hidden";
 
+        Squad guarded = world.Squads[2];
+        FieldScreenPlan? playerPlan = BattlePlanner.PlanFieldScreen(world, guarded, id => id == reserve.Id);
+        if (situation is "front" or "hidden")
+        {
+            Assert.Null(playerPlan);
+        }
+        else
+        {
+            var quote = Assert.IsType<FieldScreenPlan>(playerPlan);
+            Assert.Equal(horse.Id, quote.Approach.Attacker);
+            Assert.Equal(guarded.Id, quote.Approach.Guarded);
+            Assert.Equal(situation == "flank", quote.CanDispatch);
+            Assert.False(BattlePlanner.PlanFieldScreen(world, guarded, _ => false)!.CanDispatch);
+        }
+
         List<SquadOrderCommand> response = ai.Think(world).OfType<SquadOrderCommand>().Where(o => o.SquadId == reserve.Id).ToList();
         if (situation != "flank")
         {
@@ -124,6 +140,8 @@ public class BattleAiTests
         SquadOrderCommand screen = Assert.Single(response);
         Assert.Equal(SquadOrderKind.MoveTo, screen.Order);
         Assert.InRange(screen.TargetPosition.Y.FloorToInt(), 94, 96);
+        Assert.Equal(screen.TargetPosition, playerPlan!.Route[^1]);
+        Assert.True(playerPlan.MarchSeconds <= playerPlan.Approach.EnemySeconds);
         world.Advance(new SimCommand[] { screen });
         Assert.Equal(SquadOrderKind.MoveTo, reserve.Order);
 

@@ -31,7 +31,7 @@ public sealed partial class BattleAi
         }
 
         FixVec2 approach = archers.Anchor - horse.Anchor;
-        Fix64 horsePace = CoverMarchPace(world, horse, world.GroundAt(horse.Anchor), mounted: true);
+        Fix64 horsePace = world.FieldMarchPace(horse, world.GroundAt(horse.Anchor), mounted: true);
         Fix64 bestTime = Fix64.MaxValue;
         FixVec2? bestPost = null;
         foreach (Squad guard in screens)
@@ -89,7 +89,7 @@ public sealed partial class BattleAi
                 if (ground is Ground.Water or Ground.Gate or Ground.Wall or Ground.Cliff)
                     return;
 
-                Fix64 pace = CoverMarchPace(world, archers, ground, mounted: false);
+                Fix64 pace = world.FieldMarchPace(archers, ground, mounted: false);
                 if (pace <= Fix64.Zero)
                     return;
                 seconds += distance / checkpoints / pace;
@@ -165,10 +165,4 @@ public sealed partial class BattleAi
         }
     }
 
-    private static Fix64 CoverMarchPace(BattleWorld world, Squad squad, Ground ground, bool mounted)
-    {
-        UnitType unit = world.UnitTypeOf(squad);
-        return unit.Stats.Speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted)
-            * WeatherRules.SpeedFactor(world.Weather, mounted) * Flanking.SpeedFactor(squad.Formation);
-    }
 }

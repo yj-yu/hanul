@@ -2253,6 +2253,7 @@ public partial class BattleScene : Node2D
         _orderPlate.AddChild(rows);
         rows.AddChild(BuildRegroupedAction());
         rows.AddChild(BuildSquadCondition());
+        rows.AddChild(BuildFieldScreen());
         rows.AddChild(BuildMoveReceipt());
         rows.AddChild(BuildBattleGroupBar());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
@@ -2384,6 +2385,7 @@ public partial class BattleScene : Node2D
         UpdateBattleGroups(fighting);
         UpdateRegroupedAction();
         UpdateSquadCondition();
+        RefreshFieldScreen();
         UpdateOrderReview(moving);
         UpdateMoveReceipt();
         bool hasCondition = _squadCondition is { Visible: true };

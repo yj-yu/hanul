@@ -107,6 +107,10 @@ public partial class BattleScene
         _locatedSquad = -1;
         _moveTargetSquads.Clear();
         ClearMoveReceipt();
+        _fieldScreenTick = -4;
+        _fieldScreenTarget = -1;
+        _fieldScreenMap = false;
+        _fieldScreenPlan = _fieldScreenIssued = null;
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
         _interruptedAssaults.Clear();
@@ -1569,6 +1573,7 @@ public partial class BattleScene
         int focusedRoute = VisiblePendingMove?.Squad ?? -1;
         DrawTerrainContour(px);
         DrawWithdrawalPreview(overlayView, px);
+        DrawFieldScreen(px);
         foreach (Squad squad in World.Squads)
         {
             if (squad.Side != LocalSide || !squad.IsFighting)
