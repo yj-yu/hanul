@@ -12,21 +12,24 @@ public sealed partial class CommanderArt
     private int _travelSwordPerson = -1;
     private StowedSwordStyle _travelSwordStyle;
 
-    // Two authored directions, one walking and optional idle sheet each, three styles: at most 12 small textures.
+    // Two authored body types, two directions, one walking and optional idle sheet each, three styles: at most 24 small textures.
     private readonly Dictionary<(ImageTexture Sheet, bool Rear, StowedSwordStyle Style), ImageTexture> _stowedTravelSwords = new();
 
     internal ImageTexture? WithStowedTravelSword(CampaignWorld world, Character person, bool rear,
         ImageTexture? directional, ImageTexture? sheet)
     {
         if (sheet is null || directional is null || !world.IsHero(person.Id) ||
-            person.Culture.Value != "core:culture/misttower" || person.Sex != Sex.Male)
+            person.Culture.Value != "core:culture/misttower" || person.Sex is not (Sex.Male or Sex.Female))
         {
             return sheet;
         }
 
         // Never add a second weapon to a combat fallback, civilian substitute, or an unsupported authored silhouette.
-        string path = UnitSprites.Root + $"directional40/story_misttower_m_{(rear ? "rear" : "front")}.png";
+        bool female = person.Sex == Sex.Female;
+        string path = UnitSprites.Root + $"directional40/story_misttower_{(female ? "f" : "m")}_{(rear ? "rear" : "front")}.png";
         if (!_directionalTravel.TryGetValue(path, out var authored) || !ReferenceEquals(authored, directional) ||
+            (!ReferenceEquals(sheet, directional) &&
+                (!_idleSources.TryGetValue(directional, out var idle) || !ReferenceEquals(sheet, idle))) ||
             !TravelSwordVisual.FitsPilotFrame(_frameSize, sheet.GetWidth(), sheet.GetHeight()))
         {
             return sheet;
@@ -70,7 +73,7 @@ public sealed partial class CommanderArt
         // A short diagonal scabbard at the hip, with the blade entirely covered; no combat-hand pose.
         for (int column = 0; column < image.GetWidth(); column += _frameSize)
         {
-            int hilt = column + TravelSwordVisual.SheathX(rear, 0);
+            int hilt = column + TravelSwordVisual.SheathX(rear, 0, female);
             image.SetPixel(hilt, 20, fittings);
             image.SetPixel(hilt, 21, grip);
             image.SetPixel(hilt, 22, grip);
@@ -79,15 +82,15 @@ public sealed partial class CommanderArt
             image.SetPixel(hilt + 1, 23, fittings);
             for (int step = 0; step < 10; step++)
             {
-                int x = column + TravelSwordVisual.SheathX(rear, step);
+                int x = column + TravelSwordVisual.SheathX(rear, step, female);
                 int y = 24 + step;
-                // Keep the authored swinging hand/sleeve in front of the scabbard at its crossing.
+                // Keep the male swinging hand/sleeve in front of the scabbard at its crossing.
                 // This is a pilot-specific mask, not a general skin-colour heuristic.
                 int halfWidth = TravelSwordVisual.SheathHalfWidth(step);
                 for (int offset = -halfWidth; offset <= halfWidth; offset++)
                 {
                     int px = x + offset;
-                    if (TravelSwordVisual.CanPaintSheathPixel(step, image.GetPixel(px, y).A))
+                    if (TravelSwordVisual.CanPaintSheathPixel(step, image.GetPixel(px, y).A, female))
                     {
                         image.SetPixel(px, y, offset != 0 ? edge : step is 0 or 9 ? fittings : leather);
                     }
