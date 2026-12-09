@@ -120,6 +120,20 @@ public sealed class CampaignSeasonalCrossingTests
             world.RoadDeadlineMargin(rumour, beforeClosure.Value.Ticks));
         hero.Region = to;
         hero.TravelTo = -1;
+        // A short stop still catches the crossing. A full night's rest means waiting another year.
+        Assert.True(world.HasTown(to));
+        DailyRecord daily = world.DailyOf(hero.Id)!;
+        daily.Home = to;
+        daily.Fatigue = CampaignWorld.WearyFatigue;
+        JumpTo(world, lastPossibleArrival - 3 * CampaignWorld.TicksPerHour);
+        var shortRest = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStop(hero, [from], 0, hours: 2));
+        var longRest = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStop(hero, [from], 0, hours: 8));
+        Assert.Null(shortRest.FirstSeasonalWait);
+        Assert.Equal(new RoadSeasonalWait(to, from, longRest.Wake, nextYear), longRest.FirstSeasonalWait);
+        Assert.Equal(nextYear - world.Tick + world.EstimateRoadLegTicks(hero, to, from, nextYear), longRest.TravelTicks);
+        Assert.Null(longRest.NextLegCamp);
+        Assert.True(shortRest.TravelTicks < longRest.TravelTicks);
+
         JumpTo(world, closing - 1);
         Assert.True(world.CanCompleteSeasonalCrossing(to, from, world.Tick, 1));
         Assert.Null(world.EstimateRoadLegTicks(hero, to, from, world.Tick));

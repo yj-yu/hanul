@@ -41,6 +41,7 @@ public partial class PeoplePanel
     private int? _builtReadySeasonalDestination;
     private bool _builtRoadWaitPaused;
     private bool _builtRoadSleeping;
+    private int _roadInnHours = 4;
     private Label? _roadWaitCountdown;
     private enum RoadChoice { Preview, Depart, WaitForEbb, WaitForSeasonalCrossing }
 
@@ -1042,6 +1043,7 @@ public partial class PeoplePanel
         bool interrupted = plan.Leg < 0 || seasonalClosure;
         int? waitedTicks = null;
         int? plannedTicks = null;
+        bool plannedCamp = false;
         bool canWaitForSeasonalRoad = false;
         CampaignWorld world = run.World;
         bool sleepingHere = hero.TravelTo < 0 && world.IsAsleep(hero);
@@ -1079,6 +1081,7 @@ public partial class PeoplePanel
             if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, world.Tick, allowSeasonalWait: true) is { } forecast)
             {
                 plannedTicks = forecast.Ticks;
+                plannedCamp = forecast.FirstCamp.HasValue;
                 if (forecast.FirstSeasonalWait is { } later)
                 {
                     interrupted = true;
@@ -1237,11 +1240,18 @@ public partial class PeoplePanel
             && run.AwaitingBattle is null && run.AutoResolvingBattle is null
             && world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg) is { } stop)
         {
-            AddInnStop(entry, run, stop, lead, () => SamePlannedLeg() && run.InFields?.Invoke() != true
+            var stops = new List<RoadInnStop>(3);
+            if (world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours: 2) is { } shortRest)
+                stops.Add(shortRest);
+            stops.Add(stop);
+            if (world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours: 8) is { } longRest)
+                stops.Add(longRest);
+
+            AddInnStop(entry, run, stops, lead, plannedTicks ?? waitedTicks, plannedCamp, hours =>
+                SamePlannedLeg() && run.InFields?.Invoke() != true
                 && run.AwaitingBattle is null && run.AutoResolvingBattle is null
-                && world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg) is { } fresh
-                && fresh.Hours == stop.Hours && fresh.Silver == stop.Silver
-                && fresh.TravelTicks.HasValue == stop.TravelTicks.HasValue);
+                    ? world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours)
+                    : null);
         }
 
         bool StillWaiting() => waitingSeasonal ? run.SeasonalRoadDestination == next : run.RoadEbbDestination == next;
@@ -1410,49 +1420,102 @@ public partial class PeoplePanel
             Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
     }
 
-    private void AddInnStop(VBoxContainer entry, CampaignRun run, RoadInnStop stop, RoadLead? lead, Func<bool> available)
+    private void AddInnStop(VBoxContainer entry, CampaignRun run, IReadOnlyList<RoadInnStop> stops,
+        RoadLead? lead, int? plannedTicks, bool plannedCamp, Func<int, RoadInnStop?> refresh)
     {
-        var lines = new List<string>
+        var row = new HBoxContainer();
+        entry.AddChild(row);
+        var duration = new OptionButton { Name = "RoadInnDuration", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        int selected = 0;
+        for (int i = 0; i < stops.Count; i++)
         {
-            Loc.F("{0}에 기상, 피로 {1} 예상", run.Clock(stop.Wake), stop.FatigueAfter),
-        };
-        Color tint = UiPalette.CreamLo;
-        if (stop.TravelTicks is int ticks)
-        {
-            lines.Add(RoadArrival(run, ticks).Text);
-            if (stop.NextLegCamp.HasValue)
-                lines.Add(Loc.T("쉬고 떠나도 다음 구간에서 야영할 전망이다."));
-            if (JourneyDeadline(run.World, lead, ticks) is { } deadline)
-            {
-                lines.Add(deadline.Text);
-                tint = deadline.Tint;
-            }
+            RoadInnStop offer = stops[i];
+            duration.AddItem(Loc.F("{0}시간", offer.Hours));
+            if (offer.Hours == _roadInnHours)
+                selected = i;
         }
-        else
-        {
-            lines.Add(Loc.T("쉬고 떠나면 가는 길이 도중에 닫힐 전망이다."));
-            tint = UiPalette.Vermilion;
-        }
+        duration.Select(selected);
+        row.AddChild(duration);
 
-        Button rest = HotkeyButtons.Make(stop.Silver > 0
-            ? Loc.F("여관에서 {0}시간 쉬기 (은 {1})", stop.Hours, stop.Silver)
-            : Loc.F("숙소에서 {0}시간 쉬기", stop.Hours));
+        Button rest = HotkeyButtons.Make(string.Empty);
         rest.Name = "RestBeforeRoad";
-        rest.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        rest.TooltipText = string.Join("\n", lines);
+        row.AddChild(rest);
+
+        float width = _rows!.CustomMinimumSize.X - 4;
+        Label details = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, new Vector2(width, 12), UiPalette.CreamLo);
+        details.Name = "RoadInnForecast";
+        details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        entry.AddChild(details);
+        duration.ItemSelected += index =>
+        {
+            _roadInnHours = stops[(int)index].Hours;
+            UpdateForecast();
+        };
         rest.Pressed += () =>
         {
-            if (available())
+            RoadInnStop shown = stops[duration.Selected];
+            if (refresh(shown.Hours) is { } current && current.Silver == shown.Silver
+                && current.TravelTicks.HasValue == shown.TravelTicks.HasValue
+                && current.FirstSeasonalWait?.Departure == shown.FirstSeasonalWait?.Departure
+                && MeetsDeadline(current) == MeetsDeadline(shown))
             {
-                run.Sleep(stop.Hours);
+                run.Sleep(current.Hours);
                 run.StepOnce();
                 if (run.Sleeping)
                     run.Time.Resume();
             }
             Rebuild();
         };
-        entry.AddChild(rest);
-        Add(string.Join("\n", lines), tint, wrap: true, entry: entry);
+        UpdateForecast();
+
+        bool? MeetsDeadline(RoadInnStop stop) =>
+            lead is { DueDay: not null } timeLimit && stop.TravelTicks is int ticks
+                ? run.World.RoadDeadlineMargin(timeLimit, ticks) > 0
+                : null;
+
+        void UpdateForecast()
+        {
+            RoadInnStop stop = stops[duration.Selected];
+            rest.Text = stop.Silver > 0 ? Loc.F("여관에서 쉬기 (은 {0})", stop.Silver) : Loc.T("숙소에서 쉬기");
+            var lines = new List<string> { Loc.F("{0}에 기상, 피로 {1} 예상", run.Clock(stop.Wake), stop.FatigueAfter) };
+            Color tint = UiPalette.CreamLo;
+            if (stop.TravelTicks is int ticks)
+            {
+                lines.Add(RoadArrival(run, ticks).Text);
+                if (plannedTicks is int planned)
+                {
+                    long difference = (long)ticks - planned;
+                    lines.Add(difference switch
+                    {
+                        < 0 => Loc.F("기존 계획보다 {0} 먼저 도착", TimeText.JourneyDuration(-difference)),
+                        > 0 => Loc.F("기존 계획보다 {0} 늦게 도착", TimeText.JourneyDuration(difference)),
+                        _ => Loc.T("기존 계획과 도착 시각이 같다."),
+                    });
+                }
+                if (stop.FirstSeasonalWait is { } wait)
+                {
+                    lines.Add(SeasonalStopText(run, wait));
+                    tint = UiPalette.GoldHi;
+                }
+                if (stop.NextLegCamp.HasValue)
+                    lines.Add(Loc.T("쉬고 떠나도 다음 구간에서 야영할 전망이다."));
+                else if (plannedCamp && stop.FirstSeasonalWait is null)
+                    lines.Add(Loc.T("다음 구간은 야영 없이 지날 전망이다."));
+                if (JourneyDeadline(run.World, lead, ticks) is { } deadline)
+                {
+                    lines.Add(deadline.Text);
+                    tint = deadline.Tint;
+                }
+            }
+            else
+            {
+                lines.Add(Loc.T("쉬고 난 뒤의 도착 시각을 계산할 수 없다."));
+                tint = UiPalette.Vermilion;
+            }
+            details.Text = string.Join("\n", lines);
+            details.AddThemeColorOverride("font_color", tint);
+            rest.TooltipText = details.Text;
+        }
     }
 
     private static ActivityDef? TrainingRoadLesson(CampaignRun run, ContentId? activity) =>

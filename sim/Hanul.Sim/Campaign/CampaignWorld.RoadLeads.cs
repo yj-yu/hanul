@@ -16,7 +16,7 @@ public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, in
 public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCampForecast? FirstCamp,
     RoadSeasonalWait? FirstSeasonalWait);
 public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter, int Silver, int? TravelTicks,
-    RoadCampForecast? NextLegCamp);
+    RoadCampForecast? NextLegCamp, RoadSeasonalWait? FirstSeasonalWait);
 
 public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll, RoadItineraryKind Kind)
 {
@@ -47,14 +47,13 @@ public sealed partial class CampaignWorld
         ForecastPinnedRoad(hero, stops, firstLeg, departure, currentLegArrival, departureFatigue: null, allowSeasonalWait);
 
     /// <summary>Prices a bed at the current stop and estimates the pinned ride if the traveller departs when they wake.</summary>
-    public RoadInnStop? ForecastRoadInnStop(Character hero, IReadOnlyList<int> stops, int firstLeg)
+    public RoadInnStop? ForecastRoadInnStop(Character hero, IReadOnlyList<int> stops, int firstLeg, int hours = 4)
     {
-        if ((uint)firstLeg >= (uint)stops.Count || !IsHero(hero.Id) || !MayTravel(hero) || hero.TravelTo >= 0
-            || DailyObstacle(hero) is not null || DailyOf(hero.Id) is not { Fatigue: >= RestPerHour } daily
+        if (hours is < 1 or > 16 || (uint)firstLeg >= (uint)stops.Count || !IsHero(hero.Id) || !MayTravel(hero)
+            || hero.TravelTo >= 0 || DailyObstacle(hero) is not null || DailyOf(hero.Id) is not { Fatigue: >= RestPerHour } daily
             || !TravelLinksOf(hero.Region).Contains(stops[firstLeg]))
             return null;
 
-        const int hours = 4;
         int price = HasPaidBed(daily, hero.Region, Day) ? 0 : InnPrice(hero.Region);
         long wake = (long)Tick + 1 + hours * TicksPerHour;
         if (hero.Silver < price || wake > int.MaxValue)
@@ -62,8 +61,9 @@ public sealed partial class CampaignWorld
 
         int restHours = (int)(wake / TicksPerHour - Tick / TicksPerHour);
         int fatigue = Math.Max(0, daily.Fatigue - restHours * RestPerHour);
-        var trip = ForecastPinnedRoad(hero, stops, firstLeg, (int)wake, currentLegArrival: null, departureFatigue: fatigue);
-        return new RoadInnStop(hours, (int)wake, fatigue, price, trip?.Ticks, trip?.FirstCamp);
+        var trip = ForecastPinnedRoad(hero, stops, firstLeg, (int)wake, currentLegArrival: null,
+            departureFatigue: fatigue, allowSeasonalWait: true);
+        return new RoadInnStop(hours, (int)wake, fatigue, price, trip?.Ticks, trip?.FirstCamp, trip?.FirstSeasonalWait);
     }
 
     private PinnedRoadForecast? ForecastPinnedRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
@@ -104,7 +104,8 @@ public sealed partial class CampaignWorld
             }
             else
             {
-                if (EstimateRoadLegTicks(hero, from, to, (int)arrives) is not int legTicks)
+                int legDeparture = (int)arrives;
+                if (EstimateRoadLegTicks(hero, from, to, legDeparture) is not int legTicks)
                 {
                     if (!allowSeasonalWait || NextSeasonalLeg(hero, from, to, (int)arrives) is not { } crossing)
                         return null;
@@ -118,7 +119,9 @@ public sealed partial class CampaignWorld
 
                 int way = WayBetween(from, to);
                 toll += HeroToll(hero, way, to, (int)arrives);
-                if (leg == firstLeg && departureFatigue is int rested && way >= 0 && !WildOf(_ways[way]).Sea)
+                // A rest quote knows fatigue at wake-up, before any wait for a crossing.
+                if (leg == firstLeg && arrives == legDeparture && departureFatigue is int rested
+                    && way >= 0 && !WildOf(_ways[way]).Sea)
                     firstCamp = ForecastRoadCampAt(rested, (int)arrives, arrives + legTicks);
                 arrives += legTicks;
                 if (leg == firstLeg && firstCamp is { } overnight)
