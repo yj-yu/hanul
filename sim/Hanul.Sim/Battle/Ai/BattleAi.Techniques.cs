@@ -87,12 +87,11 @@ public sealed partial class BattleAi
                     moralePriority = Math.Max(moralePriority, 30);
                     break;
                 case GeneralSkillKind.Terror:
-                    FormationMoraleEffect strike = world.PreviewFormationMorale(general, skill, squad);
-                    if (strike.CrossedRoutLine && world.CanBreakAtNextCheck(squad))
+                    if (world.CanForceRoutAtNextCheck(general, skill, squad, out bool alreadyBreaking))
                         return 76;
-                    if (!CanFollowThroughOnMorale(world, squad))
+                    if (alreadyBreaking || !CanFollowThroughOnMorale(world, squad))
                         break;
-                    if (strike.CrossedWaveringLine)
+                    if (world.PreviewFormationMorale(general, skill, squad).CrossedWaveringLine)
                         moralePriority = Math.Max(moralePriority, 58);
                     else if (++threats >= 2)
                         moralePriority = Math.Max(moralePriority, 40);
