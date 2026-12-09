@@ -639,6 +639,83 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, false)]
+    [InlineData(79UL, true)]
+    public void AfterARefusalAMediatorCanBringTheNextMeetingForward(ulong seed, bool allowFirstInvitationToExpire)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: false);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        other.ChangeRelation(hero.Id, -100);
+        PendingCourtEvent initial = Ask(world, hero, other, "house_feud");
+        Answer(world, initial, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.ReconciliationRefused } echo
+            && echo.CourtEvent == initial.Id);
+        HouseConnection tie = world.HouseConnectionOf(hero, other)!.Value;
+        int originalReview = world.HouseDiscussionResume(tie);
+
+        Character witness = world.People.First(person => person.Id != hero.Id && person.Id != other.Id && person.IsAlive
+            && person.Post == CharacterPost.Drifter && person.IsAdultAt(world.Day, world.DaysPerYear)
+            && person.House != tie.HouseA && person.House != tie.HouseB);
+        foreach (Character person in world.People.Where(person => person.Id != hero.Id && person.Id != other.Id))
+            other.ChangeRelation(person.Id, -40 - other.RelationWith(person.Id));
+        Assert.Null(world.HouseMeetingWith(hero, other));
+        witness.Region = hero.Region;
+        witness.TravelTo = witness.ArriveTick = -1;
+        witness.ChangeRelation(hero.Id, 35 - witness.RelationWith(hero.Id));
+        witness.ChangeRelation(other.Id, 30 - witness.RelationWith(other.Id));
+        hero.ChangeRelation(witness.Id, 30 - hero.RelationWith(witness.Id));
+        other.ChangeRelation(witness.Id, 35 - other.RelationWith(witness.Id));
+
+        PendingCourtEvent mediation = Ask(world, hero, other, "house_feud_mediation");
+        Assert.Equal(originalReview, world.HouseDiscussionResume(tie));
+        if (allowFirstInvitationToExpire)
+        {
+            CampaignWorld expired = Reload(world, setup);
+            SetDay(expired, mediation.ExpiresDay);
+            Call(expired, "CourtEventsDaily");
+            Assert.Null(expired.PendingCourtEventById(mediation.Id));
+            Assert.Equal(tie, expired.HouseConnectionOf(expired.CharacterById(hero.Id)!, expired.CharacterById(other.Id)!));
+            Assert.Equal(originalReview, expired.HouseDiscussionResume(tie));
+        }
+
+        Assert.Equal(witness.Id, world.HouseMediatorFor(mediation)?.Id);
+        Assert.Equal(witness.Id, Reload(world, setup).HouseMediatorFor(mediation)?.Id);
+        witness.TravelTo = world.LinksOf(witness.Region).First();
+        witness.ArriveTick = world.Tick + 100;
+        Answer(world, mediation, CircuitPlayer(hero), CourtEffectKind.HouseMediation);
+        Assert.NotNull(world.PendingCourtEventById(mediation.Id));
+        witness.TravelTo = witness.ArriveTick = -1;
+        Answer(world, mediation, CircuitPlayer(hero), CourtEffectKind.HouseMediation);
+
+        HouseConnection remaining = world.HouseConnectionOf(hero, other)!.Value;
+        Assert.True(remaining.Regard > tie.Regard);
+        Assert.Equal((tie.WitnessA, tie.WitnessB), (remaining.WitnessA, remaining.WitnessB));
+        int earlier = world.HouseDiscussionResume(remaining);
+        Assert.InRange(earlier, world.Day + 1, originalReview - 1);
+        Assert.Null(world.HouseMeetingWith(hero, other));
+        Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.Mediated } echo
+            && echo.CourtEvent == mediation.Id && echo.Mediator == witness.Id);
+
+        SetDay(world, earlier);
+        other.ChangeRelation(hero.Id, 100 - other.RelationWith(hero.Id));
+        PendingCourtEvent next = Ask(world, hero, other, "house_feud");
+        Answer(world, next, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        Assert.Null(world.HouseConnectionOf(hero, other));
+
+        static PendingCourtEvent Ask(CampaignWorld world, Character hero, Character other, string topic)
+        {
+            Assert.Equal(topic, world.HouseMeetingWith(hero, other)?.Kind);
+            world.Advance([new DiscussHouseTieCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = other.Id,
+            }]);
+            PendingCourtEvent pending = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id);
+            Assert.Equal(topic, world.Content.GetCourtEvent(pending.EventId).Other);
+            return pending;
+        }
+    }
+
+    [Theory]
     [InlineData(51UL, CourtEffectKind.HouseReconciliation, -6, HouseEcho.Reconciliation)]
     [InlineData(79UL, CourtEffectKind.HouseReconciliation, -26, HouseEcho.TruceReconciliationRefused)]
     [InlineData(173UL, CourtEffectKind.HouseTruce, 12, HouseEcho.TruceRenewed)]

@@ -234,7 +234,7 @@ public partial class EventWindow : Panel
         _kind!.Text = def switch
         {
             { Artifact: true } => Loc.T("보물 이야기"),
-            { Other: "house_crown" or "house_favor" or "house_feud" or "house_aid" or "house_truce_review" or "house_memorial" or "house_pact_review" } => Loc.T("가문 사건"),
+            { Other: "house_crown" or "house_favor" or "house_feud" or "house_aid" or "house_truce_review" or "house_memorial" or "house_pact_review" or "house_feud_mediation" } => Loc.T("가문 사건"),
             { Subject: CourtEventSubject.Road } => Loc.T("길 위의 사건"),
             _ => Loc.T("궁정 사건"),
         };

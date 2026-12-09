@@ -6475,3 +6475,5 @@ H 도장 수련 보기,H view the training hall
 만날 사람 고르기 ({0}명),Choose whom to meet ({0})
 "{0}, 당신에게 우호적이다","{0}, friendly toward you"
 "{0}, 당신을 경계한다","{0}, wary of you"
+"{0}에게 중재를 제안하기","Propose mediation to {0}"
+중재자와 함께 다음 회담을 준비합니다.,Prepare for the next meeting with a mediator.

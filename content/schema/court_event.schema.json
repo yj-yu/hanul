@@ -14,7 +14,7 @@
     "weight": { "type": "integer", "minimum": 1, "maximum": 100 },
     "minStress": { "type": "integer", "minimum": 0, "maximum": 100 },
     "requiresTraits": { "type": "array", "items": { "$ref": "#/$defs/trait" } },
-    "other": { "type": "string", "enum": ["rival", "friend", "displaced", "shared_shift", "road_food", "road_greeting", "same_traveller", "house_favor", "house_crown", "house_feud", "house_aid", "house_truce_review", "house_memorial", "house_pact_review"], "description": "A friend or rival, someone who actually fled, shared work, received food or was greeted on the road, or the same traveler for a road follow-up." },
+    "other": { "type": "string", "enum": ["rival", "friend", "displaced", "shared_shift", "road_food", "road_greeting", "same_traveller", "house_favor", "house_crown", "house_feud", "house_aid", "house_truce_review", "house_memorial", "house_pact_review", "house_feud_mediation"], "description": "A friend or rival, someone who actually fled, shared work, received food or was greeted on the road, or the same traveler for a road follow-up." },
     "married": { "type": "boolean" },
     "chainOnly": { "type": "boolean", "description": "Happens only as the next step of another event, never drawn on its own." },
     "tone": { "type": "string", "enum": ["neutral", "trouble", "relief"], "description": "What the event does to a court's story; the storyteller offers relief under strain and trouble in a calm." },
