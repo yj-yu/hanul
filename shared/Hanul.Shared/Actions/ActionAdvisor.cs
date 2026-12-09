@@ -302,7 +302,9 @@ public sealed class ActionAdvisor
                     {
                         "core:intent/faith" => soul.FacetOf(Facet.Piety),
                         "core:intent/study" or "core:intent/explore" => soul.FacetOf(Facet.Curiosity),
-                        "core:intent/train" => soul.FacetOf(Facet.Courage),
+                        // Search also tags generic ability gains as training (e.g. studying letters).
+                        // Courage should only suggest a martial pastime, not an unrelated lesson.
+                        "core:intent/train" when IsMartialPractice(context.World.ActivityList[option.Entry.Index]) => soul.FacetOf(Facet.Courage),
                         _ => 0,
                     };
                     if (affinity > best)
@@ -321,6 +323,11 @@ public sealed class ActionAdvisor
 
         return picked;
     }
+
+    private static bool IsMartialPractice(ActivityDef activity) => activity.Venue == "yard"
+        || activity.Success.Any(effect => effect.Amount > 0 &&
+            (effect.Kind == LifeEffectKind.Ability && effect.Ability is ("valour" or "command")
+                || effect.Kind == LifeEffectKind.Skill && effect.Skill == ContentId.Parse("core:skill/arms")));
 
     // The player may choose shady work explicitly, but a generic need such as earning
     // silver is not consent to a crime. Keep these entries in Options and typed search.
