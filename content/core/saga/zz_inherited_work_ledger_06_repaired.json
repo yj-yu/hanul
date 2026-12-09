@@ -1,0 +1,55 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_06_repaired",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "북을 건네는 손",
+    "en": "A Hand for the Shuttle"
+  },
+  "text": {
+    "ko": "이슬은 쇠핀 표면이 매끈해진 자리를 엄지로 쓸었다. 일꾼은 북에 실을 채우다 말고 이제 발판을 자기가 밟겠다고 했다. 당신은 북이 돌아오는 쪽에 손을 놓아 봤다. 한 번 놓치고 나자 얼마나 빨리 도로 오는지 알았다.\n\n하진은 누가 철을 내고 누가 시간을 냈는지 작업대에 붙은 종이에 적었다. 맨 위에는 먼저 쇠를 내주기로 한 {subject}의 이름이 있었다. 일꾼은 하진에게 “품삯 장부 쪽 빈칸은 제가 보러 갈 때까지 두세요” 하고 말했다.",
+    "en": "Iseul runs her thumb over the filed part of the pin. The ropemaker stops winding thread onto the shuttle and says she will take the treadle now. You put out your hand on the side where the shuttle returns. After you miss it once, you learn how quickly it comes back.\n\nHajin lists who gave iron and who gave time on the sheet pinned to the bench. At the top is the name of {subject}, who first offered the iron. “Leave the space in the wage book for me until I come to look,” the ropemaker tells Hajin."
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "subjectFrom": "core:saga/zz_inherited_work_ledger_05_shuttle",
+    "after": [
+      "core:saga/zz_inherited_work_ledger_05_shuttle"
+    ],
+    "performedActivity": "core:activity/zz_inherited_work_ledger_repair_loom",
+    "chose": [
+      {
+        "beat": "core:saga/zz_inherited_work_ledger_05_shuttle",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "쇠핀을 내놓은 날에는 그 집을 한 번 도운 줄 알았어요. 다음에는 제가 줄질을 배워 보고 싶어요. 헌 핀은 또 생길 테니까요.",
+    "en": "I thought I was helping one household when I gave them the pin. Next time I’d like to learn how to file it. There will be another worn pin."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_inherited_work_ledger_05_shuttle",
+    "text": {
+      "ko": "돌골에서 낡은 쇠핀을 함께 갈아 베틀을 고쳤다. 서로 낸 철과 시간을 적은 종이는 품삯 장부와 따로 두었다.",
+      "en": "At Dolgol they filed an old pin together and repaired the loom. The sheet naming who gave iron and time stayed apart from the wage book."
+    },
+    "memorial": {
+      "region": "core:region/dolgol",
+      "names": {
+        "ko": "줄자국이 남은 작업대",
+        "en": "The Bench with the File Marks"
+      },
+      "text": {
+        "ko": "먼저 쇠를 내놓은 집과 작업대를 내준 집 이름이 남아 있다. 맨 아래 줄에는 낡은 부품을 가진 이가 가져오면 같이 맞춰 보자고 적혀 있다.",
+        "en": "It names the household that brought the iron and the one that gave them a bench. The last line invites anyone with a worn part to bring it and try fitting it together."
+      }
+    }
+  }
+}

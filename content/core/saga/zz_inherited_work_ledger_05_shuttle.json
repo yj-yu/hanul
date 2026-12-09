@@ -1,0 +1,86 @@
+{
+  "id": "core:saga/zz_inherited_work_ledger_05_shuttle",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "names": {
+    "ko": "북이 멈춘 베틀",
+    "en": "The Loom with a Stilled Shuttle"
+  },
+  "text": {
+    "ko": "이슬은 남의 베틀을 빌릴 때마다 자기 몫의 천을 한 자씩 떼어 줬다. 세 번째 일꾼은 그날도 옆에서 발판만 밟아 줬다. 자기 집 베틀은 북이 지나는 길을 받치는 쇠핀이 휘어 돌아가지 않았다. 수리공은 부품을 다른 집에 넘기기 전에 일부라도 값을 받아야 했다. 아들이 겨울에 앓고 난 뒤로는 철을 외상으로 들이지 못한다고 했다.\n\n하진은 관아가 먼저 수리비를 댈 수 있다고 했다. 지급 장부에 이 집의 이름이 돌아오는 셈이다. 일꾼은 이름이 다시 쓰여도 좋지만 이번에는 무엇을 받았는지 자기가 읽어 본 뒤 도장을 찍겠다고 했다. 마침 일을 지켜보던 {subjectTopic} 손으로 갈아 끼울 수 있는 낡은 쇠핀 하나가 집에 있다고 했다. 돈 대신 일을 보탠다면 오늘 작업대 하나를 비울 수 있다고 했다.",
+    "en": "Whenever Iseul borrows a loom she leaves a length of her woven cloth in payment. Today the third ropemaker works only the treadle. The iron pin that supports the shuttle’s track on her own loom has bent. The repairer wants part of the price before he lets another household have the new pin. Since his son fell ill last winter, he has been unable to buy iron on credit.\n\nHajin can advance the repair money from the office. It would put the household back in the payments ledger. The ropemaker will let them write her name again, provided she can read what she received before she sets her seal to it. {subject}, who has been watching them work, has an old pin at home that can be fitted by hand. If you can put in the work, a bench can be cleared today."
+  },
+  "rememberedChoice": {
+    "beat": "core:saga/zz_inherited_work_ledger_03_wages",
+    "passages": [
+      {
+        "option": 0,
+        "text": {
+          "ko": "두 집에 삯이 나간 뒤에도 세 번째 봉투는 비어 있었다. 이슬은 그 집에 빵 반죽을 맡겨 본 일을 어느 지급 장부에도 올리지 않았다.\n\n이슬은 남의 베틀을 빌릴 때마다 자기 몫의 천을 한 자씩 떼어 줬다. 세 번째 일꾼은 그날도 옆에서 발판만 밟아 줬다. 자기 집 베틀은 북이 지나는 길을 받치는 쇠핀이 휘어 돌아가지 않았다. 수리공은 부품을 다른 집에 넘기기 전에 일부라도 값을 받아야 했다. 아들이 겨울에 앓고 난 뒤로는 철을 외상으로 들이지 못한다고 했다.\n\n하진은 관아가 먼저 수리비를 댈 수 있다고 했다. 지급 장부에 이 집의 이름이 돌아오는 셈이다. 일꾼은 이름이 다시 쓰여도 좋지만 이번에는 무엇을 받았는지 자기가 읽어 본 뒤 도장을 찍겠다고 했다. 마침 일을 지켜보던 {subjectTopic} 손으로 갈아 끼울 수 있는 낡은 쇠핀 하나가 집에 있다고 했다. 돈 대신 일을 보탠다면 오늘 작업대 하나를 비울 수 있다고 했다.",
+          "en": "Two households have been paid. The third envelope is still empty. Iseul did not enter their morning spent kneading bread in any book of payments.\n\nWhenever Iseul borrows a loom she leaves a length of her woven cloth in payment. Today the third ropemaker works only the treadle. The iron pin that supports the shuttle’s track on her own loom has bent. The repairer wants part of the price before he lets another household have the new pin. Since his son fell ill last winter, he has been unable to buy iron on credit.\n\nHajin can advance the repair money from the office. It would put the household back in the payments ledger. The ropemaker will let them write her name again, provided she can read what she received before she sets her seal to it. {subject}, who has been watching them work, has an old pin at home that can be fitted by hand. If you can put in the work, a bench can be cleared today."
+        }
+      },
+      {
+        "option": 1,
+        "text": {
+          "ko": "바람재에서 돌아온 빈 곡식 자루가 베틀 밑에 깔려 있었다. 세 집이 저녁을 먹은 날, 수리공도 빌려 준 철값을 달라는 쪽지를 보냈다.\n\n이슬은 남의 베틀을 빌릴 때마다 자기 몫의 천을 한 자씩 떼어 줬다. 세 번째 일꾼은 그날도 옆에서 발판만 밟아 줬다. 자기 집 베틀은 북이 지나는 길을 받치는 쇠핀이 휘어 돌아가지 않았다. 수리공은 부품을 다른 집에 넘기기 전에 일부라도 값을 받아야 했다. 아들이 겨울에 앓고 난 뒤로는 철을 외상으로 들이지 못한다고 했다.\n\n하진은 관아가 먼저 수리비를 댈 수 있다고 했다. 지급 장부에 이 집의 이름이 돌아오는 셈이다. 일꾼은 이름이 다시 쓰여도 좋지만 이번에는 무엇을 받았는지 자기가 읽어 본 뒤 도장을 찍겠다고 했다. 마침 일을 지켜보던 {subjectTopic} 손으로 갈아 끼울 수 있는 낡은 쇠핀 하나가 집에 있다고 했다. 돈 대신 일을 보탠다면 오늘 작업대 하나를 비울 수 있다고 했다.",
+          "en": "The empty grain sack from Baramjae now lies under the loom. On the day all three households cooked supper, the repairer sent a note asking to be paid for the iron he had lent out.\n\nWhenever Iseul borrows a loom she leaves a length of her woven cloth in payment. Today the third ropemaker works only the treadle. The iron pin that supports the shuttle’s track on her own loom has bent. The repairer wants part of the price before he lets another household have the new pin. Since his son fell ill last winter, he has been unable to buy iron on credit.\n\nHajin can advance the repair money from the office. It would put the household back in the payments ledger. The ropemaker will let them write her name again, provided she can read what she received before she sets her seal to it. {subject}, who has been watching them work, has an old pin at home that can be fitted by hand. If you can put in the work, a bench can be cleared today."
+        }
+      },
+      {
+        "option": 2,
+        "text": {
+          "ko": "백수관에서 답장을 받았지만 서로 기억하는 날짜는 여전히 달랐다. 일감을 구하러 떠났던 사람은 조카 옷이라도 마저 짜려고 돌골로 돌아왔다.\n\n이슬은 남의 베틀을 빌릴 때마다 자기 몫의 천을 한 자씩 떼어 줬다. 세 번째 일꾼은 그날도 옆에서 발판만 밟아 줬다. 자기 집 베틀은 북이 지나는 길을 받치는 쇠핀이 휘어 돌아가지 않았다. 수리공은 부품을 다른 집에 넘기기 전에 일부라도 값을 받아야 했다. 아들이 겨울에 앓고 난 뒤로는 철을 외상으로 들이지 못한다고 했다.\n\n하진은 관아가 먼저 수리비를 댈 수 있다고 했다. 지급 장부에 이 집의 이름이 돌아오는 셈이다. 일꾼은 이름이 다시 쓰여도 좋지만 이번에는 무엇을 받았는지 자기가 읽어 본 뒤 도장을 찍겠다고 했다. 마침 일을 지켜보던 {subjectTopic} 손으로 갈아 끼울 수 있는 낡은 쇠핀 하나가 집에 있다고 했다. 돈 대신 일을 보탠다면 오늘 작업대 하나를 비울 수 있다고 했다.",
+          "en": "The reply came from Baeksu, but the people involved still remembered different dates. The ropemaker who left to look for work has come back to Dolgol to finish a coat for her niece.\n\nWhenever Iseul borrows a loom she leaves a length of her woven cloth in payment. Today the third ropemaker works only the treadle. The iron pin that supports the shuttle’s track on her own loom has bent. The repairer wants part of the price before he lets another household have the new pin. Since his son fell ill last winter, he has been unable to buy iron on credit.\n\nHajin can advance the repair money from the office. It would put the household back in the payments ledger. The ropemaker will let them write her name again, provided she can read what she received before she sets her seal to it. {subject}, who has been watching them work, has an old pin at home that can be fitted by hand. If you can put in the work, a bench can be cleared today."
+        }
+      }
+    ]
+  },
+  "when": {
+    "atRest": true,
+    "reach": [
+      "core:region/dolgol"
+    ],
+    "localWitness": true,
+    "afterAny": [
+      "core:saga/zz_inherited_work_ledger_04_paid",
+      "core:saga/zz_inherited_work_ledger_04_grain",
+      "core:saga/zz_inherited_work_ledger_04_reply"
+    ]
+  },
+  "promisedVisit": true,
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 8,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "수리비를 선금으로 내고 품삯 장부와 나눈다",
+        "en": "Advance the repair money and keep the wage claim separate"
+      },
+      "text": {
+        "ko": "관아가 수리비를 먼저 내고, 하진이 두 종이에 다른 제목을 붙였다. 돈을 받은 사람은 수리공이라고 썼다. 일꾼은 그 줄을 끝까지 읽고 자기 집 장부 사본을 먼저 받아 갔다. 하진은 처음 장부를 편 날로부터 여드레가 지나면 돌골에서 베틀을 돌려 보자고 했다.",
+        "en": "The office advances the repair fee. Hajin gives each sheet a different heading and names the repairer as the one who received the money. The ropemaker reads the line through and takes home her copy first. Hajin asks you to return to Dolgol eight days after the meeting opened to see the loom run."
+      },
+      "regionalJudgment": {
+        "cost": 18,
+        "order": 4
+      },
+      "subjectRelation": 4
+    },
+    {
+      "names": {
+        "ko": "작업대에서 낡은 쇠핀을 맞춰 본다",
+        "en": "Fit the old pin at the workbench"
+      },
+      "text": {
+        "ko": "{subjectTopic} 철을 꺼내 오는 동안 일꾼이 베틀의 치수를 실에 매듭으로 남겼다. 이슬이 당신에게 작업대를 비워 주었다. 돌골 작업장에서 쇠핀을 맞추는 데 세 시간이 든다.",
+        "en": "While {subject} fetches the iron, the ropemaker marks the loom’s measurements with knots in a thread. Iseul clears the bench for you. Fitting the pin at the Dolgol workshop takes three hours."
+      },
+      "subjectRelation": 2
+    }
+  ]
+}
