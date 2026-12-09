@@ -8,8 +8,8 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
-    private readonly SortedSet<int> _interruptedAssaults = new();
-    private readonly List<(Squad Squad, SiegeAssaultFallback Route)> _assaultFallback = new();
+    private readonly SortedDictionary<int, bool> _interruptedAssaults = new();
+    private readonly List<(Squad Squad, SiegeAssaultFallback Route, bool EntryHeld)> _assaultFallback = new();
     private readonly List<FixVec2> _assaultFallbackRoute = new();
     private int _assaultFallbackTick = int.MinValue / 2;
     private int _assaultsWithdrawing;
@@ -53,6 +53,9 @@ public partial class BattleScene
             return;
 
         string text = Loc.F("우회가 끊긴 부대 {0}개", _interruptedAssaults.Count);
+        int held = _interruptedAssaults.Values.Count(entryHeld => entryHeld);
+        if (held > 0)
+            text += "\n" + Loc.F("진입 보류 중인 {0}개 부대는 옮겨도 집결지에서 기다립니다.", held);
         if (_assaultsWithdrawing > 0)
             text += "\n" + Loc.F("성벽에서 물러나는 중 {0}개", _assaultsWithdrawing);
         if (_assaultFallback.Count > 0)
@@ -78,8 +81,11 @@ public partial class BattleScene
         _assaultFallbackTick = World.Tick;
         _assaultFallback.Clear();
         _assaultsWithdrawing = 0;
-        _interruptedAssaults.RemoveWhere(id => !World.Squads[id].IsFighting || World.InsideWalls(World.Squads[id].Anchor));
-        foreach (int id in _interruptedAssaults)
+        foreach (int id in _interruptedAssaults.Keys.Where(id => !World.Squads[id].IsFighting
+            || World.InsideWalls(World.Squads[id].Anchor)).ToArray())
+            _interruptedAssaults.Remove(id);
+
+        foreach ((int id, bool entryHeld) in _interruptedAssaults)
         {
             if (_siegeManeuvers.TryGetValue(id, out SiegeManeuver order) && order.Withdrawing)
             {
@@ -89,7 +95,7 @@ public partial class BattleScene
 
             Squad squad = World.Squads[id];
             if (SiegeOrders.FindAssaultFallback(World, squad, _assaultFallbackRoute) is { } route)
-                _assaultFallback.Add((squad, route));
+                _assaultFallback.Add((squad, route, entryHeld));
         }
     }
 
@@ -99,9 +105,9 @@ public partial class BattleScene
             || World.IsOver || _assaultFallback.Count == 0)
             return;
 
-        var shown = _assaultFallback.Select(order => (order.Squad.Id, order.Route.Engine?.Id)).ToArray();
+        var shown = _assaultFallback.Select(order => (order.Squad.Id, order.Route.Engine?.Id, order.Route.Approach, order.EntryHeld)).ToArray();
         PlanAssaultFallback();
-        if (!shown.SequenceEqual(_assaultFallback.Select(order => (order.Squad.Id, order.Route.Engine?.Id))))
+        if (!shown.SequenceEqual(_assaultFallback.Select(order => (order.Squad.Id, order.Route.Engine?.Id, order.Route.Approach, order.EntryHeld))))
         {
             _lastOrder = Loc.T("대체 통로 상황이 바뀌었다. 다시 확인하세요.");
             UpdateSiegePanel();
@@ -110,15 +116,27 @@ public partial class BattleScene
 
         _swallowLeft = true;
         _moveTargetSquads.Clear();
-        Squad[] gate = _assaultFallback.Where(order => order.Route.Engine is null).Select(order => order.Squad).ToArray();
+        Squad[] gate = _assaultFallback.Where(order => order.Route.Engine is null && !order.EntryHeld).Select(order => order.Squad).ToArray();
         int issued = gate.Length > 0 ? IssueSiegeAssault(gate, SiegeSector.Gate) : 0;
-        foreach (var (squad, route) in _assaultFallback)
+        var occupiedGateRows = _siegeManeuvers.Values.Where(order => order is { Sector: SiegeSector.Gate, EntryHeld: true })
+            .Select(order => order.ReturnTo.Y.FloorToInt()).ToList();
+        foreach (var (squad, route, entryHeld) in _assaultFallback.OrderBy(order => order.EntryHeld))
         {
-            if (route.Engine is not { } engine)
-                continue;
-
-            QueueBridgeAssault(squad, engine, route.Sector, followsEngine: false);
-            issued++;
+            if (route.Engine is { } engine)
+            {
+                QueueBridgeAssault(squad, engine, route.Sector, followsEngine: false, entryHeld: entryHeld);
+                issued++;
+            }
+            else if (entryHeld)
+            {
+                int row = World.GateAssaultRow(squad.Anchor, occupiedGateRows);
+                int others = occupiedGateRows.Count(occupied => occupied == row);
+                occupiedGateRows.Add(row);
+                FixVec2 staging = SiegeOrders.Staging(World, row, SiegeRules.AssaultQueueSpacing(squad) * others);
+                Give(squad.Id, new[] { QueuedStep.MoveTo(staging) }, append: false);
+                _siegeManeuvers[squad.Id] = new SiegeManeuver(null, SiegeSector.Gate, -1, staging, EntryHeld: true);
+                issued++;
+            }
         }
         if (issued > 0)
             _lastOrder = Loc.F("{0}개 부대에 대체 통로로 재집결을 명령했다.", issued);

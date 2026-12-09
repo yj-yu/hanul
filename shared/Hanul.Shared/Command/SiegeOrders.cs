@@ -50,7 +50,7 @@ public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Secto
 }
 
 /// <summary>A usable entry for an assault formation waiting outside, and its march time to the approach.</summary>
-public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, Fix64 ApproachSeconds);
+public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, FixVec2 Approach, Fix64 ApproachSeconds);
 public enum SiegeBridgeheadDirection { Forward, North, South }
 
 public readonly record struct SiegeWallLanding(FixVec2 InsideEdge, FixVec2 Landing, int FriendlySquads, int VisibleDefenders);
@@ -790,7 +790,7 @@ public static class SiegeOrders
                 travel = world.SiegeReinforcementTravelSeconds(squad, approach, plannedRoute: route);
             }
             if (travel < Fix64.MaxValue && (best is null || travel < best.Value.ApproachSeconds))
-                best = new SiegeAssaultFallback(sector, engine, travel);
+                best = new SiegeAssaultFallback(sector, engine, approach, travel);
         }
     }
 
