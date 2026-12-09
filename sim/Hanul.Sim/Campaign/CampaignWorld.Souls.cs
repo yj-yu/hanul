@@ -2307,8 +2307,13 @@ public sealed partial class CampaignWorld
                     case var kind when IsSpoilsImpression(kind) && Day - memory.Day <= SpoilsRegardDays:
                         spoils = memory.Value;
                         break;
-                    case MemoryKind.HonoredMyFallen or MemoryKind.PassedOverMyFallen when Day - memory.Day <= MemorialRegardDays:
-                        memorial = memory.Kind == MemoryKind.HonoredMyFallen ? 8 : -6;
+                    case var memorialKind when IsMemorialWitnessMemory(memorialKind) && Day - memory.Day <= MemorialRegardDays:
+                        memorial = memorialKind switch
+                        {
+                            MemoryKind.HonoredMyFallen => 8,
+                            MemoryKind.HeardMyFallenHonored => DistantMemorialFavor,
+                            _ => -6,
+                        };
                         break;
                     default:
                         break;

@@ -6251,7 +6251,9 @@ H 도장 수련 보기,H view the training hall
 두 집안을 갈라놓던 원한이 풀렸다.,The grievance that divided the two houses has been settled.
 {0}에서 {1} 양쪽 전몰자의 이름을 불렀다더라.,They say {1} named the fallen on both sides at {0}.
 위령제 소식,News of a battlefield memorial
-소식이 닿는 이웃 고을에서 평판을 얻습니다,Gain reputation in nearby towns that hear the news
+"위령제 소식이 이웃 고을에 닿으면 평판이 오르고, 오지 못한 유족도 그 일을 기억합니다.","When word reaches nearby towns, you gain standing and families who could not attend remember the rite."
+"{0}의 위령제에서 {1} {2} 기렸다는 소식을 들었다","Heard that at the rites in {0}, {1} honored {2}"
+"“장터에서 위령제 이야기를 들었어요. {0}도 함께 기려 주셨다지요. 이제야 그날 일을 집에서 이야기할 수 있겠어요.”","“Word of the rite reached our market. You honored {0}, too. I think I can finally speak of that day at home.”"
 “{0}에서 양편의 이름을 불러 주셨다지요. 여기 장터까지 그 이야기가 돌더군요.”,“We heard you spoke the names of the dead on both sides at {0}. Word of it reached our market.”
 내가 지낸 위령제다,I held this memorial.
 어느 기본 기술을 바꿀지 고른다.,Choose which standard technique to replace.

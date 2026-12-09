@@ -202,6 +202,9 @@ public enum MemoryKind : byte
 
     /// <summary>Heard the other house's account of the feud with Value as the mediator.</summary>
     HouseAccountsHeard,
+
+    /// <summary>News of the shared rite reached a mourner elsewhere. Value is the fallen person.</summary>
+    HeardMyFallenHonored,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

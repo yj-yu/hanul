@@ -55,7 +55,7 @@ internal static class BattlefieldRiteMenu
                 {
                     if (!run.MournField(region, rite, ownArmyOnly))
                         card.Notice(Loc.T("지금은 위령제를 지낼 수 없다"));
-                }, ownArmyOnly ? null : Loc.T("소식이 닿는 이웃 고을에서 평판을 얻습니다"), KeepOpen: true);
+                }, ownArmyOnly ? null : Loc.T("위령제 소식이 이웃 고을에 닿으면 평판이 오르고, 오지 못한 유족도 그 일을 기억합니다."), KeepOpen: true);
             }
         }
 
