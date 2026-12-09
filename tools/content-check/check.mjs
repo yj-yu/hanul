@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { sagaPrerequisiteErrors, isInheritedChildhoodExample, promisedStoryActivityKeys } from "./saga-prerequisites.mjs";
+import { sagaPrerequisiteErrors, isInheritedChildhoodExample, promisedStoryActivityKeys, hasElapsedSagaChoiceRequirement, promisedInvitationVisitKeys } from "./saga-prerequisites.mjs";
 
 const toolDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1752,7 +1752,7 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: this promised visit needs a destination and answers to earlier hero invitations`);
       }
     } else if (entry.promisedVisit && when.afterAny?.length) {
-      const visitConditions = new Set(["reach", "atRest", "season", "afterAny"]);
+      const visitConditions = promisedInvitationVisitKeys();
       if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.afterAny.some(beat => story.saga.get(beat)?.entry.scope !== "hero")
           || Object.keys(when).some(key => !visitConditions.has(key))) {
@@ -1981,7 +1981,7 @@ for (const [id, { file, scenario }] of scenarios) {
       const earlier = story.saga.get(memory.beat)?.entry;
       const options = memory.passages.map(passage => passage.option);
       if (scope === "world" || memory.beat === id || (earlier?.scope ?? "world") !== scope || !earlier.options?.length
-          || !when.afterDays?.some(delay => delay.beat === memory.beat && delay.days >= (earlier.wait ?? 10))
+          || !hasElapsedSagaChoiceRequirement(entry, earlier, story.saga)
           || new Set(options).size !== options.length || options.some(option => option >= earlier.options.length)) {
         errors.push(`${file}: remembered narration needs distinct passages for an earlier choice of the same scope whose deadline has passed`);
       }

@@ -79,6 +79,7 @@ public partial class PeoplePanel
     public event Action<int, IReadOnlyList<int>>? RoadPreviewRequested;
     public event Action<int, int>? RoadBoardRequested;
     public event Action? RoadFieldsRequested;
+    public event Action<MemorialInvitation>? MemorialVisitRequested;
 
     internal static bool HasSeasonalDeparture(CampaignRun run, Character hero, int destination) =>
         run.World.TravelObstacle(hero, destination) == "seasonal_crossing"
@@ -944,6 +945,9 @@ public partial class PeoplePanel
             else
                 Add(Loc.T("이 소문은 더 이상 조사할 수 없다."), UiPalette.CreamLo, wrap: true, entry: entry);
         }
+        if (lead is { Kind: RoadLeadKind.MemorialVisit } memorial)
+            Add(Loc.F("유족의 전갈, {0}", run.PersonName(memorial.Id)), UiPalette.Sky, wrap: true, entry: entry);
+
         ActivityDef? trainingLesson = run.TrainingVisit is { } studyTrip && studyTrip.Region == plan.Stops[^1]
             ? TrainingRoadLesson(run, studyTrip.Activity) : null;
         if (trainingLesson is { } lesson)
@@ -1563,6 +1567,10 @@ public partial class PeoplePanel
             Rumour rumour = world.Rumours.First(r => r.Id == lead.Id);
             title = Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, run.RumourAccountRegion(rumour, world.LocationOf(run.Hero!))));
         }
+        else if (lead.Kind == RoadLeadKind.MemorialVisit)
+        {
+            title = Loc.F("유족의 전갈, {0}", run.PersonName(lead.Id));
+        }
         else if (lead.Kind == RoadLeadKind.Pilgrim)
         {
             Character pilgrim = world.CharacterById(lead.Id)!;
@@ -1603,6 +1611,27 @@ public partial class PeoplePanel
         {
             label = Loc.T("이곳 들판으로 나간다");
             go = () => { Close(); RoadFieldsRequested?.Invoke(); };
+        }
+        else if (lead.Kind == RoadLeadKind.MemorialVisit && here == lead.Region)
+        {
+            if (world.MemorialInvitations(hero).FirstOrDefault(visit => visit.Mourner == lead.Id && visit.Town == here) is not { DueDay: > 0 } visit
+                || _run?.InFields?.Invoke() == true || !world.CanHearMemorialStory(hero, visit))
+            {
+                Add(Loc.T("지금은 유족을 만날 수 없다."), UiPalette.Muted, wrap: true, entry: entry);
+                return;
+            }
+
+            label = Loc.F("{0} 만나러 가기", PeopleText.Object(_run!.PersonName(lead.Id)));
+            go = () =>
+            {
+                if (_run?.InFields?.Invoke() == true || !world.CanHearMemorialStory(hero, visit))
+                {
+                    Rebuild();
+                    return;
+                }
+                Close();
+                MemorialVisitRequested?.Invoke(visit);
+            };
         }
         else if (lead.Kind == RoadLeadKind.Rumour && here == lead.Region)
         {

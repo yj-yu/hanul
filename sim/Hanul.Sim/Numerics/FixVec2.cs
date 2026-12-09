@@ -45,6 +45,17 @@ public readonly record struct FixVec2(Fix64 X, Fix64 Y)
 
     public static Fix64 DistanceSquared(FixVec2 a, FixVec2 b) => (a - b).LengthSquared;
 
+    public static Fix64 DistanceToSegmentSquared(FixVec2 point, FixVec2 from, FixVec2 to)
+    {
+        FixVec2 segment = to - from;
+        Fix64 lengthSquared = segment.LengthSquared;
+        if (lengthSquared <= Fix64.Zero)
+            return DistanceSquared(point, from);
+
+        Fix64 along = Fix64.Clamp(Dot(point - from, segment) / lengthSquared, Fix64.Zero, Fix64.One);
+        return DistanceSquared(point, from + segment * along);
+    }
+
     public static FixVec2 Lerp(FixVec2 a, FixVec2 b, Fix64 t) => a + (b - a) * t;
 
     public static FixVec2 operator +(FixVec2 a, FixVec2 b) => new(a.X + b.X, a.Y + b.Y);

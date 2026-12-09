@@ -655,9 +655,79 @@ public sealed class CampaignRoadLeadTests
     }
 
 
-    private static (CampaignWorld World, Character Hero, Explorer Explorer) Start()
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(853UL)]
+    public void AFamilyInvitationNamesATownAndLeadsToOneConversationAfterReload(ulong seed)
     {
-        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 711,
+        var (world, hero, explorer) = Start(seed);
+        int field = world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        int town = world.RegionIndexOf(ContentId.Parse("core:region/cheonghahyeon"));
+        hero.Region = field;
+        explorer.Regions[field] = RegionKnowledge.Visited;
+        var participants = world.People.Where(person => person.IsAlive && person.Id != hero.Id
+            && person.Post == CharacterPost.Courtier && person.Army < 0 && person.IsAdultAt(world.Day, world.DaysPerYear)).Take(2).ToArray();
+        Character mourner = participants[0], fallen = participants[1];
+        mourner.Region = town;
+        fallen.Region = field;
+        world.Die(fallen, world.Day, CampaignEventKind.CharacterFell, fallen.Faction);
+        world.SoulOf(mourner.Id)!.Remember(new Memory(world.Day, MemoryKind.MournedBattleDead, fallen.Id, field, (int)BondKind.Kin));
+        hero.Silver = 500;
+        while (!world.IsHaunted(field))
+            world.HauntAfterBattle(world.Armies.First(army => army.IsAlive), field);
+        world.LayDeadToRest(hero, world.RitesAt(field)[0]);
+
+        Assert.Empty(world.MemorialInvitations(hero));
+        explorer.Regions[town] = RegionKnowledge.Unknown;
+        Rumour news = Assert.Single(world.RumoursHeardAt(field), item => item.Kind == RumourKind.SharedMemorial);
+        typeof(CampaignWorld).GetMethod("TellRumour", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(world, [news, town]);
+        MemorialInvitation visit = Assert.Single(world.MemorialInvitations(hero));
+        Assert.Equal(town, visit.Town);
+        Assert.Equal(RegionKnowledge.Known, explorer.Regions[town]);
+        RoadLead lead = Assert.Single(world.RoadLeads(hero, RoadIntent.HelpPeople), item => item.Kind == RoadLeadKind.MemorialVisit);
+        Assert.Equal(mourner.Id, lead.Id);
+        Assert.Equal(town, lead.NextRegion);
+        Assert.Equal(visit.DueDay, lead.DueDay);
+
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var plan = new CampaignRoadPlan(hero.Id, field, [town], lead);
+        var loaded = CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: plan), world));
+        Assert.Equal(lead, loaded.Extras.RoadPlan?.Lead);
+        world = loaded.World;
+        hero = world.CharacterById(hero.Id)!;
+        mourner = world.CharacterById(mourner.Id)!;
+        Assert.Equal(visit, Assert.Single(world.MemorialInvitations(hero)));
+        Assert.False(world.CanHearMemorialStory(hero, visit));
+        hero.Region = town;
+        mourner.Region = field;
+        Assert.False(world.CanHearMemorialStory(hero, visit));
+        Assert.Equal(town, Assert.Single(world.MemorialInvitations(hero)).Town);
+        mourner.Region = town;
+        Assert.True(world.CanHearMemorialStory(hero, visit));
+        int before = mourner.RelationWith(hero.Id);
+
+        Hear(1);
+        Assert.Equal(before + 7, mourner.RelationWith(hero.Id));
+        Assert.True(world.IsBusy(hero));
+        Assert.Empty(world.MemorialInvitations(hero));
+        Assert.Contains(world.SoulOf(hero.Id)!.Memories,
+            memory => memory.Kind == MemoryKind.MemorialStoryHeard && memory.Value == fallen.Id);
+        Assert.Contains(world.SoulOf(mourner.Id)!.Memories,
+            memory => memory.Kind == MemoryKind.MemorialStoryShared && memory.Other == hero.Id && memory.Value == fallen.Id);
+        Hear(2);
+        Assert.Equal(before + 7, mourner.RelationWith(hero.Id));
+
+        void Hear(int sequence) => world.Advance([new HearMemorialStoryCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Invitation = visit,
+        }]);
+    }
+
+    private static (CampaignWorld World, Character Hero, Explorer Explorer) Start(ulong seed = 711)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, seed,
             ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
         CampaignWorld world = CampaignWorld.Create(setup);
         Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter

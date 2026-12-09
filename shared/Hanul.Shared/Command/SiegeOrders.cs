@@ -33,6 +33,16 @@ public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? 
 }
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
+
+public readonly record struct SiegeInteriorBlock(SiegeReliefDispatch Dispatch, SiegeInteriorThreat Threat,
+    Fix64? EnemyTravel, bool DeeperPost)
+{
+    public int? EnemySeconds => EnemyTravel is { } travel ? Fix64.Ceiling(travel).FloorToInt() : null;
+    public SiegeReliefTiming Timing => EnemyTravel is not { } arrival ? SiegeReliefTiming.Unknown
+        : arrival == Fix64.Zero || arrival + Fix64.One < Fix64.FromInt(Dispatch.Seconds) ? SiegeReliefTiming.AfterOpening
+        : arrival > Fix64.FromInt(Dispatch.Seconds + 1) ? SiegeReliefTiming.BeforeOpening
+        : SiegeReliefTiming.NearOpening;
+}
 public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Sector, FixVec2 Post)
 {
     public bool HasMoved(SiegeSector sector, FixVec2 previousPost) =>
@@ -41,7 +51,18 @@ public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Secto
 
 /// <summary>A usable entry for an assault formation waiting outside, and its march time to the approach.</summary>
 public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, Fix64 ApproachSeconds);
-public readonly record struct SiegeBridgeheadAdvance(Squad Squad, FixVec2 Destination, Fix64 Seconds);
+public enum SiegeBridgeheadDirection { Forward, North, South }
+
+public readonly record struct SiegeBridgeheadAdvance(Squad Squad, FixVec2 Destination, Fix64 Seconds)
+{
+    public IReadOnlyList<FixVec2> Path { get; init; } = [];
+}
+
+public sealed record SiegeBridgeheadRoute(SiegeBridgeheadDirection Direction, IReadOnlyList<SiegeBridgeheadAdvance> Advances,
+    int VisibleDefenders)
+{
+    public int Seconds => Advances.Count == 0 ? 0 : Math.Max(1, Fix64.Ceiling(Advances.Max(advance => advance.Seconds)).FloorToInt());
+}
 
 public readonly record struct SiegePressure(int Attackers, int Defenders, int Intruders, bool Open, SiegeEngine? ThreateningEngine)
 {
@@ -221,6 +242,49 @@ public static class SiegeOrders
                 return new SiegeReliefDispatch(squad, sector, post, Math.Max(1, Fix64.Ceiling(travel).FloorToInt()));
         }
         return null;
+    }
+
+    /// <summary>Prefer the nearest post a reserve can reach before the visible advance. If none can be won cleanly, keep the nearest possible position.</summary>
+    public static SiegeInteriorBlock? PlanInteriorBlock(BattleWorld world, SiegeInteriorThreat threat,
+        IReadOnlyList<SiegePressure> pressure, IEnumerable<Squad> candidates, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving,
+        bool reposition = false)
+    {
+        Squad[] reserves = candidates.ToArray();
+        if (reserves.Length == 0)
+            return null;
+
+        Squad[] approaching = world.Squads.Where(enemy => enemy.Side == 0 && enemy.IsFighting && !enemy.Hidden
+            && world.InsideWalls(enemy.Anchor) && Fix64.Abs(enemy.Anchor.Y - threat.Post.Y) <= Fix64.FromInt(12)).ToArray();
+        var route = new List<FixVec2>();
+        SiegeInteriorBlock? nearest = null;
+        foreach (int depth in new[] { 0, 6, 12 })
+        {
+            FixVec2 post = threat.Post + FixVec2.FromInts(depth, 0);
+            if (post.X >= Fix64.FromInt(world.FieldSize - 1) || !world.InsideWalls(post) || world.GroundAt(post) == Ground.Cliff
+                || PlanInteriorRelief(world, threat.Sector, post, pressure, reserves, leaving, reposition) is not { } dispatch)
+                continue;
+
+            Fix64 enemyTravel = Fix64.MaxValue;
+            foreach (Squad enemy in approaching)
+            {
+                if (enemy.Anchor.X >= post.X)
+                {
+                    enemyTravel = Fix64.Zero;
+                    break;
+                }
+
+                world.PreviewMarchRoute(enemy, post, route);
+                if (route.Count > 0 && route[^1] == post && route.All(world.InsideWalls))
+                    enemyTravel = Fix64.Min(enemyTravel, world.SiegeReinforcementTravelSeconds(enemy, post, plannedRoute: route));
+            }
+
+            var block = new SiegeInteriorBlock(dispatch, threat, enemyTravel < Fix64.MaxValue ? enemyTravel : null, depth > 0);
+            nearest ??= block;
+            if (block.Timing == SiegeReliefTiming.BeforeOpening)
+                return block;
+        }
+
+        return nearest;
     }
 
     /// <summary>Finds a second line when an exposed crossing is likely to open before relief reaches it.</summary>
@@ -435,13 +499,23 @@ public static class SiegeOrders
 
     /// <summary>Move fully landed formations clear of the crossing without sending them back out through the gate.</summary>
     public static List<SiegeBridgeheadAdvance> PlanBridgeheadAdvance(BattleWorld world, SiegeSector sector,
-        IEnumerable<Squad> candidates, List<FixVec2> route)
+        IEnumerable<Squad> candidates, List<FixVec2> route) =>
+        PlanBridgeheadRoute(world, sector, candidates, route).Advances.ToList();
+
+    public static SiegeBridgeheadRoute PlanBridgeheadRoute(BattleWorld world, SiegeSector sector,
+        IEnumerable<Squad> candidates, List<FixVec2> route, SiegeBridgeheadDirection direction = SiegeBridgeheadDirection.Forward)
     {
         var plans = new List<SiegeBridgeheadAdvance>();
+        var covering = new HashSet<int>();
+        ReadOnlySpan<int> offsets = direction switch
+        {
+            SiegeBridgeheadDirection.North => [-8, -12, -6],
+            SiegeBridgeheadDirection.South => [8, 12, 6],
+            _ => [0, -4, 4, -8, 8],
+        };
         foreach (Squad squad in candidates.Where(squad => AtBridgehead(world, squad, sector)).OrderBy(squad => squad.Id))
         {
             int row = squad.Anchor.Y.FloorToInt();
-            ReadOnlySpan<int> offsets = [0, -4, 4, -8, 8];
             foreach (int offset in offsets)
             {
                 int targetRow = row + offset;
@@ -451,7 +525,8 @@ public static class SiegeOrders
 
                 int x = Math.Max(squad.Anchor.X.FloorToInt() + 6, inner + 15);
                 FixVec2 destination = new(Fix64.FromInt(x), Fix64.FromInt(targetRow) + Fix64.Half);
-                if (x >= world.FieldSize - 1 || SectorOf(world, destination) != sector || world.GroundAt(destination) == Ground.Cliff
+                if (x >= world.FieldSize - 1 || !world.InsideWalls(destination) || world.GroundAt(destination) == Ground.Cliff
+                    || direction == SiegeBridgeheadDirection.Forward && SectorOf(world, destination) != sector
                     || plans.Any(plan => FixVec2.DistanceSquared(plan.Destination, destination) < Fix64.FromInt(16)))
                     continue;
 
@@ -462,12 +537,17 @@ public static class SiegeOrders
                 Fix64 seconds = world.SiegeReinforcementTravelSeconds(squad, destination, plannedRoute: route);
                 if (seconds < Fix64.MaxValue)
                 {
-                    plans.Add(new SiegeBridgeheadAdvance(squad, destination, seconds));
+                    plans.Add(new SiegeBridgeheadAdvance(squad, destination, seconds) { Path = route.ToArray() });
+                    foreach (Squad guard in world.Squads)
+                    {
+                        if (world.BridgeheadThreatensRoute(guard, squad.Anchor, route, out _))
+                            covering.Add(guard.Id);
+                    }
                     break;
                 }
             }
         }
-        return plans;
+        return new SiegeBridgeheadRoute(direction, plans, covering.Sum(id => world.Squads[id].Alive));
     }
 
     /// <summary>Time for the front rank to traverse only the wall section, at its current formation pace.</summary>

@@ -12,16 +12,18 @@ public sealed partial class BattleAi
     private bool TryBridgeheadOrder(BattleWorld world, Squad squad, AssaultAssignment entry, int tick, out SimCommand? order)
     {
         order = null;
-        if (entry.InlandPost is { } destination)
-            return squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == destination
-                && FixVec2.DistanceSquared(squad.Anchor, destination) > WingDriftSquared;
+        bool committed = entry.InlandPost.HasValue;
+        if (entry.InlandPost is { } inland && (squad.Order != SquadOrderKind.MoveTo || squad.TargetPosition != inland
+            || FixVec2.DistanceSquared(squad.Anchor, inland) <= WingDriftSquared))
+            return false;
 
-        if (!EntryStillOpen(world, entry) || !HasApproachingFollower(world, squad, entry))
+        bool supportComing = EntryStillOpen(world, entry) && HasApproachingFollower(world, squad, entry);
+        if (!committed && !supportComing)
             return false;
 
         int row = squad.Anchor.Y.FloorToInt();
         int depth = squad.Anchor.X.FloorToInt() - world.WallInsideX(row);
-        if (depth > 9)
+        if (!committed && depth > 9)
             return false;
 
         if (!world.SquadFullyInsideWalls(squad))
@@ -55,22 +57,72 @@ public sealed partial class BattleAi
                 defenders += other.Alive;
         }
 
-        if (defenders > friendly + friendly / 3)
+        int tolerance = friendly + friendly / 3;
+        if (!committed && defenders > tolerance)
+            return HoldBridgehead(squad, entry, tick, out order);
+
+        FixVec2 forward = entry.InlandPost ?? new FixVec2(
+            Fix64.FromInt(Math.Max(squad.Anchor.X.FloorToInt() + 4, world.WallInsideX(row) + 12)), squad.Anchor.Y);
+        if (TryBridgeheadAdvance(world, squad, forward, entry.Row, tolerance, committed, out FixVec2 post, out bool hasRoute))
         {
-            // Keep the landing under control while the rest of the assault comes through.
-            order = squad.Order == SquadOrderKind.Hold ? null : FieldCommand(squad, SquadOrderKind.Hold, tick);
+            if (entry.InlandPost != post)
+            {
+                _assaultLanes[squad.Id] = entry with { InlandPost = post };
+                order = MoveOrder(squad, post, tick);
+            }
             return true;
         }
 
-        // Clear the landing with a short move so the vanguard stays close enough to support the next squad.
-        int x = Math.Max(squad.Anchor.X.FloorToInt() + 4, world.WallInsideX(row) + 12);
-        FixVec2 post = new(Fix64.FromInt(x), squad.Anchor.Y);
-        if (x >= world.FieldSize - 1 || !TryBridgeheadMarch(world, squad, post))
-            return false;
+        return hasRoute && supportComing && HoldBridgehead(squad, entry, tick, out order);
+    }
 
-        _assaultLanes[squad.Id] = entry with { InlandPost = post };
-        order = MoveOrder(squad, post, tick);
+    private bool HoldBridgehead(Squad squad, AssaultAssignment entry, int tick, out SimCommand? order)
+    {
+        _assaultLanes[squad.Id] = entry with { InlandPost = null };
+        order = squad.Order == SquadOrderKind.Hold ? null : FieldCommand(squad, SquadOrderKind.Hold, tick);
         return true;
+    }
+
+    private bool TryBridgeheadAdvance(BattleWorld world, Squad squad, FixVec2 forward, int entryRow, int tolerance, bool committed,
+        out FixVec2 best, out bool hasRoute)
+    {
+        best = default;
+        hasRoute = false;
+        int bestPressure = int.MaxValue;
+        // Compare short lateral routes from the same landing area. A committed squad changes course only if screened.
+        ReadOnlySpan<int> offsets = [0, -6, 6, -10, 10];
+        foreach (int offset in offsets)
+        {
+            FixVec2 post = forward + FixVec2.FromInts(0, offset);
+            if (post.X < squad.Anchor.X || Math.Abs(post.Y.FloorToInt() - entryRow) > 15
+                || !TryBridgeheadMarch(world, squad, post))
+                continue;
+
+            hasRoute = true;
+            int pressure = BridgeheadRoutePressure(world, squad.Anchor);
+            if (offset == 0 && pressure <= (committed ? tolerance : tolerance / 4))
+            {
+                best = forward;
+                return true;
+            }
+            if (pressure <= tolerance && (bestPressure == int.MaxValue || pressure + 4 <= bestPressure))
+            {
+                best = post;
+                bestPressure = pressure;
+            }
+        }
+        return bestPressure < int.MaxValue;
+    }
+
+    private int BridgeheadRoutePressure(BattleWorld world, FixVec2 from)
+    {
+        int pressure = 0;
+        foreach (Squad guard in world.Squads)
+        {
+            if (world.BridgeheadThreatensRoute(guard, from, _bridgeheadMarch, out bool shooting))
+                pressure += shooting ? (guard.Alive + 1) / 2 : guard.Alive;
+        }
+        return pressure;
     }
 
     private bool TryBridgeheadMarch(BattleWorld world, Squad squad, FixVec2 post)

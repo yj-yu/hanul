@@ -794,6 +794,43 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(2, BattleWeather.Clear)]
+    [InlineData(4, BattleWeather.Rain)]
+    [InlineData(5, BattleWeather.Fog)]
+    public void ABridgeheadOffersDistinctInteriorLanesAndCountsVisibleDefendersOnlyOnce(int thickness, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(146, 100),
+            secondAttacker: FixVec2.FromInts(146, 96), thirdAttacker: FixVec2.FromInts(127, 100),
+            defender: FixVec2.FromInts(158, 102), thickness: thickness, weather: weather);
+        Squad guard = world.Squads.First(squad => squad.Side == 1);
+        world.Squads.Single(squad => squad.Side == 1 && world.UnitTypeOf(squad).Stats.IsRanged).Anchor = FixVec2.FromInts(192, 140);
+        Squad[] candidates = world.Squads.Where(squad => squad.Side == 0).ToArray();
+        var forward = SiegeOrders.PlanBridgeheadRoute(world, SiegeSector.Gate, candidates, [], SiegeBridgeheadDirection.Forward);
+        var north = SiegeOrders.PlanBridgeheadRoute(world, SiegeSector.Gate, candidates, [], SiegeBridgeheadDirection.North);
+        var south = SiegeOrders.PlanBridgeheadRoute(world, SiegeSector.Gate, candidates, [], SiegeBridgeheadDirection.South);
+
+        Assert.Equal(2, forward.Advances.Count);
+        Assert.Equal(2, north.Advances.Count);
+        Assert.Equal(2, south.Advances.Count);
+        Assert.All(north.Advances, advance => Assert.True(advance.Destination.Y < advance.Squad.Anchor.Y));
+        Assert.All(south.Advances, advance => Assert.True(advance.Destination.Y > advance.Squad.Anchor.Y));
+        foreach (SiegeBridgeheadRoute option in new[] { forward, north, south })
+        {
+            Assert.DoesNotContain(option.Advances, advance => advance.Squad.Id == candidates[2].Id);
+            Assert.True(FixVec2.DistanceSquared(option.Advances[0].Destination, option.Advances[1].Destination) >= Fix64.FromInt(16));
+            Assert.All(option.Advances, advance => Assert.All(advance.Path, point => Assert.True(world.InsideWalls(point))));
+        }
+
+        Assert.True(north.Seconds > forward.Seconds);
+        Assert.Equal(guard.Alive, forward.VisibleDefenders);
+        Assert.True(north.VisibleDefenders < forward.VisibleDefenders);
+        guard.Hidden = true;
+        var withHiddenGuard = SiegeOrders.PlanBridgeheadRoute(world, SiegeSector.Gate, candidates, []);
+        Assert.Equal(0, withHiddenGuard.VisibleDefenders);
+        Assert.Equal(forward.Advances.Select(advance => advance.Destination), withHiddenGuard.Advances.Select(advance => advance.Destination));
+    }
+
+    [Theory]
     [InlineData(2, 0, BattleWeather.Clear)]
     [InlineData(4, 4, BattleWeather.Rain)]
     [InlineData(5, 0, BattleWeather.Fog)]
@@ -931,6 +968,56 @@ public sealed class SiegeOrdersTests
         Assert.Equal(row, line.Post.Y.FloorToInt());
         Assert.True(line.Post.X > direct.Post.X);
         Assert.True(line.Seconds + 2 <= direct.Seconds);
+    }
+
+    [Theory]
+    [InlineData(SiegeSector.North, 77, BattleWeather.Clear, 2)]
+    [InlineData(SiegeSector.Gate, 100, BattleWeather.Rain, 4)]
+    [InlineData(SiegeSector.South, 122, BattleWeather.Fog, 5)]
+    public void AnInteriorReserveTakesTheNearestPostItCanReachFirst(SiegeSector sector, int row, BattleWeather weather, int thickness)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(159, row),
+            defender: FixVec2.FromInts(146, 100), secondReserve: FixVec2.FromInts(180, row), thickness: thickness, weather: weather);
+        Squad attacker = world.Squads[0];
+        Squad reserve = world.Squads.Last(squad => squad.Side == 1);
+        var threat = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreat(world, attacker.Id));
+        Assert.Equal(sector, threat.Sector);
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        var direct = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanInteriorRelief(world, sector, threat.Post, pressure, [reserve], []));
+        var race = Assert.IsType<SiegeInteriorBlock>(SiegeOrders.PlanInteriorBlock(world, threat, pressure, [reserve], []));
+
+        Assert.Equal(SiegeReliefTiming.BeforeOpening, race.Timing);
+        Assert.True(race.DeeperPost);
+        Assert.Equal(threat, race.Threat);
+        Assert.True(race.Dispatch.Post.X > direct.Post.X);
+        Assert.Equal(sector, SiegeOrders.SectorOf(world, race.Dispatch.Post));
+        Assert.True(race.EnemySeconds > race.Dispatch.Seconds);
+        Assert.Empty(reserve.Path);
+
+        reserve.Anchor = threat.Post + FixVec2.FromInts(0, 1);
+        race = Assert.IsType<SiegeInteriorBlock>(
+            SiegeOrders.PlanInteriorBlock(world, threat, SiegeOrders.Inspect(world), [reserve], [], reposition: true));
+        Assert.False(race.DeeperPost);
+        Assert.Equal(SiegeReliefTiming.BeforeOpening, race.Timing);
+    }
+
+    [Fact]
+    public void OnlyVisibleIntrudersCountWhenTheNearerPostIsAlreadyContested()
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(159, 100),
+            defender: FixVec2.FromInts(180, 118), secondAttacker: FixVec2.FromInts(181, 103));
+        Squad reserve = world.Squads.First(squad => squad.Side == 1);
+        var threat = Assert.IsType<SiegeInteriorThreat>(SiegeOrders.InteriorThreat(world, 0));
+        var crowded = Assert.IsType<SiegeInteriorBlock>(
+            SiegeOrders.PlanInteriorBlock(world, threat, SiegeOrders.Inspect(world), [reserve], []));
+        Assert.Equal(SiegeReliefTiming.AfterOpening, crowded.Timing);
+        Assert.Equal(0, crowded.EnemySeconds);
+        Assert.Equal(threat.Post, crowded.Dispatch.Post);
+
+        world.Squads[1].Hidden = true;
+        var clear = Assert.IsType<SiegeInteriorBlock>(SiegeOrders.PlanInteriorBlock(world, threat, SiegeOrders.Inspect(world), [reserve], []));
+        Assert.NotEqual(0, clear.EnemySeconds);
+        Assert.True(clear.EnemySeconds > crowded.EnemySeconds);
     }
 
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
