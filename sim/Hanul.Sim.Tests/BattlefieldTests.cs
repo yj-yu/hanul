@@ -114,6 +114,24 @@ public class BattlefieldTests
         Fix64 expected = (reach - Fix64.FromInt(2)) * 2;
         Assert.True(Fix64.Abs(exposure - expected) <= Fix64.FromFraction(1, 10));
 
+        var saved = new SimWriter();
+        world.Save(saved);
+        MarchDetour detour = Assert.IsType<MarchDetour>(
+            world.PreviewMarchDetour(marching, from, [to], threats, spans, exposure));
+        Assert.Equal(to, detour.Destination);
+        Assert.True(detour.ExtraDistance > Fix64.Zero);
+        Assert.True(world.CanFollowMarchDetour(marching, from, detour));
+        var detourSpans = new List<EngineRouteThreats.Span>();
+        Fix64 detourExposure = threats.CollectMarchExposedSpans(from,
+            [detour.Entry, detour.Exit, detour.Destination], detourSpans);
+        Assert.True(detourExposure < exposure);
+        Assert.Equal(exposure - detourExposure, detour.ExposureReduction);
+        var afterPreview = new SimWriter();
+        world.Save(afterPreview);
+        Assert.Equal(saved.WrittenMemory.ToArray(), afterPreview.WrittenMemory.ToArray());
+        Assert.False(world.CanFollowMarchDetour(marching, from,
+            detour with { Entry = FixVec2.FromInts(-1, 100) }));
+
         second.Hidden = true;
         threats.ObserveMarchArchers(world, marching.Side);
         Assert.Equal(exposure, threats.CollectMarchExposedSpans(from, [to], spans));
