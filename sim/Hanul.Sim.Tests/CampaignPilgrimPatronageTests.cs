@@ -70,7 +70,8 @@ public sealed class CampaignPilgrimPatronageTests
         AdvanceUntil(world, () => world.SoulOf(heroId)!.Memories.Any(m => m.Kind == outcome && m.Other == pilgrimId), world.Day + 22);
         Assert.Equal(shrine, world.LocationOf(pilgrim));
         Assert.Equal(-1, world.SoulOf(pilgrimId)!.TargetPerson);
-        Assert.Equal(new PilgrimPatronageLead(pilgrimId, shrine, world.Day, Arrived: true, Referral: trust),
+        var receipt = Assert.Single(world.SoulOf(heroId)!.Memories, memory => memory.Kind == outcome && memory.Other == pilgrimId);
+        Assert.Equal(new PilgrimPatronageLead(pilgrimId, shrine, receipt.Day, Arrived: true, Referral: trust),
             Assert.Single(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrimId));
         Assert.Null(world.PilgrimAccountOf(hero, pilgrimId));
         string expectedReply = trust ? "m_pilgrim_letter_sent" : "m_pilgrim_thanked_cold";
