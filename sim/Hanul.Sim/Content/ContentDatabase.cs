@@ -1700,6 +1700,13 @@ public sealed partial class ContentDatabase
                     throw new ContentException(def.Id.Value, $"unknown ability '{effect.Ability}'.");
                 }
 
+                if (effect.Kind == CourtEffectKind.ShareMarketShift && (def.Other != "same_traveller"
+                    || effect.Amount != 0 || option.Check is not null || option.Effects.Count != 1 || option.Failure.Count != 0
+                    || def.Options.All(choice => choice.Effects.Any(item => item.Kind == CourtEffectKind.ShareMarketShift))))
+                {
+                    throw new ContentException(def.Id.Value, "a shared market shift needs the same traveler, a single unconditional effect, and another choice.");
+                }
+
                 if (effect.Kind == CourtEffectKind.ReceiveOtherSilver && (def.Other is null || effect.Amount <= 0))
                 {
                     throw new ContentException(def.Id.Value, "taking silver needs a named payer and a positive amount.");

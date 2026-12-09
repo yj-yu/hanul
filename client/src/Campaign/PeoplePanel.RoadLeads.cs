@@ -978,7 +978,7 @@ public partial class PeoplePanel
         if (lead is { Kind: RoadLeadKind.Rumour } source)
         {
             if (run.World.Rumours.FirstOrDefault(rumour => rumour.Id == source.Id) is { } watched && !watched.Debunked)
-                Add(Loc.F("소문 확인, {0}", SoulText.RumourAt(run, watched, run.RumourAccountRegion(watched, here))), UiPalette.Sky, wrap: true, entry: entry);
+                Add(RoadRumourTitle(run, watched, source.Region), UiPalette.Sky, wrap: true, entry: entry);
             else
                 Add(Loc.T("이 소문은 더 이상 조사할 수 없다."), UiPalette.CreamLo, wrap: true, entry: entry);
         }
@@ -1595,6 +1595,17 @@ public partial class PeoplePanel
         return (text, margin <= 0 ? UiPalette.Vermilion : UiPalette.Jade);
     }
 
+    private static string RoadRumourTitle(CampaignRun run, Rumour rumour, int destination)
+    {
+        CampaignWorld world = run.World;
+        Character hero = run.Hero!;
+        if (destination == rumour.Region)
+            return Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, run.RumourAccountRegion(rumour, world.LocationOf(hero))));
+
+        return Loc.F("다른 증언 듣기, {0} ({1})", SoulText.RumourAt(run, rumour, rumour.Region),
+            RumourWitnessOpenness(world.RumourWitnessTrust(hero, destination)));
+    }
+
     private static string LeadText(CampaignRun run, RoadLead lead)
     {
         CampaignWorld world = run.World;
@@ -1609,7 +1620,7 @@ public partial class PeoplePanel
         else if (lead.Kind == RoadLeadKind.Rumour)
         {
             Rumour rumour = world.Rumours.First(r => r.Id == lead.Id);
-            title = Loc.F("소문 확인, {0}", SoulText.RumourAt(run, rumour, run.RumourAccountRegion(rumour, world.LocationOf(run.Hero!))));
+            title = RoadRumourTitle(run, rumour, lead.Region);
         }
         else if (lead.Kind == RoadLeadKind.MemorialVisit)
         {
@@ -1685,7 +1696,8 @@ public partial class PeoplePanel
         }
         else if (lead.Kind == RoadLeadKind.Rumour && here == lead.Region)
         {
-            label = Loc.T("현지 소문을 본다");
+            label = world.Rumours.First(rumour => rumour.Id == lead.Id).Region == here
+                ? Loc.T("현지 소문을 본다") : Loc.T("다른 증언 확인");
             go = () => OpenRumourDossier(_run!, lead.Id);
         }
         else

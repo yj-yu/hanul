@@ -153,6 +153,7 @@ public sealed record SavedBattleReview(int BattleId, int Tick, int Region, int A
     public const int Lifetime = 2 * CampaignWorld.TicksPerDay;
     public const int TechniqueLifetime = 14 * CampaignWorld.TicksPerDay;
     public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
+    public BattleWoundImpact? Wounds { get; init; }
 
     public bool HasRecentTechniqueUse(int tick) => TechniqueUses.Count > 0 && tick - Tick is >= 0 and <= TechniqueLifetime;
 }
@@ -231,7 +232,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = SeasonalRoadWaitVersion;
+    public const int Version = BattleReviewWoundsVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -262,6 +263,7 @@ public static class CampaignSaveFile
     private const int BattleTechniqueReviewVersion = 28;
     private const int BattleTechniqueProfileVersion = 29;
     private const int SeasonalRoadWaitVersion = 30;
+    private const int BattleReviewWoundsVersion = 31;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -284,7 +286,8 @@ public static class CampaignSaveFile
         bool hasTechniqueProfiles = extras.BattleReviews?.Any(report => report.TechniqueUses.Any(use => use.Profile.HasValue)) == true
             || extras.BattleResults?.Any(result => result.TechniqueUses.Any(use => use.Profile.HasValue)) == true;
         SavedSeasonalRoadWait? seasonalWait = extras.SeasonalRoadWait?.Resolve(world, header.HeroId, extras.RoadPlan);
-        int version = seasonalWait.HasValue ? SeasonalRoadWaitVersion
+        int version = extras.BattleReviews?.Any(report => report.Wounds.HasValue) == true ? BattleReviewWoundsVersion
+            : seasonalWait.HasValue ? SeasonalRoadWaitVersion
             : hasTechniqueProfiles ? BattleTechniqueProfileVersion
             : extras.BattleReviews?.Any(report => report.TechniqueUses.Count > 0) == true
             || extras.BattleResults?.Any(result => result.TechniqueUses.Count > 0) == true ? BattleTechniqueReviewVersion
@@ -374,7 +377,8 @@ public static class CampaignSaveFile
         }
         if (version >= BattleReviewsVersion)
         {
-            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>(), version >= BattlePursuitVersion, version >= BattleTechniqueReviewVersion, version >= BattleTechniqueProfileVersion);
+            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>(), version >= BattlePursuitVersion,
+                version >= BattleTechniqueReviewVersion, version >= BattleTechniqueProfileVersion, version >= BattleReviewWoundsVersion);
         }
         if (version >= ArmyManeuversVersion)
         {
@@ -578,7 +582,8 @@ public static class CampaignSaveFile
             }
             if (header.Version >= BattleReviewsVersion)
             {
-                battleReviews = ReadBattleReviews(reader, header.Version >= BattlePursuitVersion, header.Version >= BattleTechniqueReviewVersion, header.Version >= BattleTechniqueProfileVersion);
+                battleReviews = ReadBattleReviews(reader, header.Version >= BattlePursuitVersion, header.Version >= BattleTechniqueReviewVersion,
+                    header.Version >= BattleTechniqueProfileVersion, header.Version >= BattleReviewWoundsVersion);
             }
             if (header.Version >= ArmyManeuversVersion)
             {
@@ -1072,7 +1077,8 @@ public static class CampaignSaveFile
     private static bool ValidMarchPath(CampaignWorld world, IReadOnlyList<int> path) =>
         path.Count > 0 && path.Count <= 2 * world.RegionCount && path.All(region => (uint)region < (uint)world.RegionCount);
 
-    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports, bool hasPursuitArmy, bool withTechniqueUses, bool withTechniqueProfiles)
+    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports, bool hasPursuitArmy,
+        bool withTechniqueUses, bool withTechniqueProfiles, bool withWounds)
     {
         if (reports.Count > SavedBattleReview.Limit)
             throw new ArgumentException("Too many saved battle reviews.", nameof(reports));
@@ -1095,10 +1101,23 @@ public static class CampaignSaveFile
                 writer.WriteInt32(report.PursuitArmy);
             if (withTechniqueUses)
                 WriteTechniqueUses(writer, report.TechniqueUses, withTechniqueProfiles);
+            if (withWounds)
+            {
+                writer.WriteBool(report.Wounds.HasValue);
+                if (report.Wounds is { } wounds)
+                {
+                    ValidateBattleReviewWounds(report, wounds);
+                    writer.WriteInt32(wounds.Wounded);
+                    writer.WriteInt32(wounds.MoraleLoss);
+                    writer.WriteInt32(wounds.FatigueGain);
+                    writer.WriteInt32(wounds.FatigueBefore);
+                }
+            }
         }
     }
 
-    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader, bool hasPursuitArmy, bool withTechniqueUses, bool withTechniqueProfiles)
+    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader, bool hasPursuitArmy, bool withTechniqueUses,
+        bool withTechniqueProfiles, bool withWounds)
     {
         int count = ReadCount(reader);
         if (count > SavedBattleReview.Limit)
@@ -1113,9 +1132,24 @@ public static class CampaignSaveFile
                 hasPursuitArmy ? reader.ReadInt32() : -1);
             if (withTechniqueUses)
                 report = report with { TechniqueUses = ReadTechniqueUses(reader, withTechniqueProfiles) };
+            if (withWounds && reader.ReadBool())
+            {
+                var wounds = new BattleWoundImpact(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+                ValidateBattleReviewWounds(report, wounds);
+                report = report with { Wounds = wounds };
+            }
             reports.Add(report);
         }
         return reports;
+    }
+
+    private static void ValidateBattleReviewWounds(SavedBattleReview report, BattleWoundImpact wounds)
+    {
+        var (maxMoraleLoss, maxFatigueGain) = CampaignWorld.BattleWoundBurden(wounds.Wounded, report.Remaining);
+        if (wounds.Wounded <= 0 || wounds.Wounded > report.Remaining || wounds.MoraleLoss < 0 || wounds.MoraleLoss > maxMoraleLoss
+            || wounds.FatigueGain < 0 || wounds.FatigueGain > maxFatigueGain
+            || wounds.FatigueBefore < 0 || wounds.FatigueBefore > CampaignWorld.MaxFatigue - wounds.FatigueGain)
+            throw new InvalidDataException("The save has invalid returning wounds in a battle review.");
     }
 
     private static void WriteTechniqueUses(SimWriter writer, IReadOnlyList<BattleTechniqueUse> uses, bool withTechniqueProfiles)

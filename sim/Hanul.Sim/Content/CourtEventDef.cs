@@ -90,6 +90,9 @@ public enum CourtEffectKind : byte
     HouseTruce,
     HouseMemorial,
     HouseMediation,
+
+    /// <summary>Start a real paid market shift with the person named in the encounter.</summary>
+    ShareMarketShift,
 }
 
 /// <summary>

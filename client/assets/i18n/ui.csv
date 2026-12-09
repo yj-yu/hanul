@@ -3776,6 +3776,7 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 평지 사격에서 받는 명중 배율 {0}%,Hit chance from open ground × {0}%
 원거리 사거리 {0}%,Ranged reach {0}%
 사거리 {0}칸,Range {0} tiles
+"사격권에 든 적 {0} → {1}, 응사 가능 {2} → {3}","Enemy squads in range {0} → {1}, can return fire {2} → {3}"
 사거리 {0}칸 → {1}칸,Range {0} → {1} tiles
 평지 사격에서 받는 명중 배율 {0}% → {1}%,Hit chance from open ground × {0}% → × {1}%
 돌격 보너스 없음,No charge bonus
@@ -4823,6 +4824,8 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 "맡은 일, {0}","Commitment, {0}"
 "의뢰, {0}","Commission, {0}"
 "소문 확인, {0}","Check a rumour, {0}"
+"다른 증언 듣기, {0} ({1})","Hear another account, {0} ({1})"
+다른 증언 확인,Check another account
 "탐방, {0}","Explore, {0}"
 이곳,Here
 길 약 {0}시간,About {0}h by road
@@ -5327,6 +5330,7 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 {0} 또는 방향키:카메라 이동|Shift:빠르게 이동,{0} or arrows:Pan|Shift:Pan faster
 고향,home
 {0}에게서 은을 받는다,Receive silver from {0}
+"{0}시간 장터 일, 각자 은 {1}푼","{0}h market shift, {1} silver each"
 {0} {1}의 집안에 입은 은혜를 기억해 혼인을 맺었다,"Remembering a favor owed to the house of {1}, {0} married into it."
 {0} {1} 혼인하며 두 집안의 오랜 앙금을 누그러뜨렸다,"{0} married {1}, easing the old feud between their houses."
 두 집안의 원한 때문에 {0} {1}의 혼담이 멎었다,An old feud put an end to talk of a marriage between {0} and {1}.
@@ -6181,6 +6185,12 @@ H 도장 수련 보기,H view the training hall
 "다음 숙련까지 {0}점. {1}회 효과를 내거나, 한 번에 중상자 {2}명을 회복시키면 도달한다.",{0} points to the next rank. Land {1} effective casts or clear severe wounds on {2} soldiers in one cast.
 "{0}에서 쉬기 위해 정지","Halt at {0} to rest"
 "전투 뒤 명령","After battle"
+"돌아온 중상병 {0}명, 사기 −{1}, 피로 +{2}","{0} returned with severe wounds, morale −{1}, fatigue +{2}"
+전투 뒤 휴식 비교,Compare rest after battle
+{0}까지 쉬면 예상 피로 {1},Rest until {0} for expected fatigue {1}
+부상으로 늘어난 피로 풀기,Rest off the battle fatigue
+전투 뒤 피로 줄이기,Ease fatigue after the battle
+"지금 피로 {0}, 재정비 목표 {1}","Fatigue now {0}, recovery target {1}"
 "전투 뒤 가능한 명령 보기","Review postbattle orders"
 "전투 뒤 부대 명령","Postbattle orders"
 "{0}의 퇴각에 대응","Respond to {0}'s retreat"

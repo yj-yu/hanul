@@ -90,7 +90,7 @@ public partial class CampaignScene
         string text = BattleReviewText(run, review);
         Label label = _battleReviewLabel!;
         label.Text = text;
-        label.TooltipText = review.TechniqueUses.Count > 0 ? text + "\n" + TechniqueReviewText(review) : text;
+        label.TooltipText = JoinHint(text, BattleWoundText(review), TechniqueReviewText(review));
         label.HorizontalAlignment = multiple ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Font font = label.GetThemeFont("font");
         int fontSize = label.GetThemeFontSize("font_size");
@@ -138,7 +138,7 @@ public partial class CampaignScene
 
     private static bool CanReviewPostbattleOrders(CampaignRun run, SavedBattleReview review) =>
         run.World.ArmyById(review.Army) is { } army && run.CanReadArmySupplyLine(army)
-        && (army.Fatigue.Sign > 0 || run.QuoteBattlePursuit(review) is not null || run.WithdrawingArmy(review) is not null
+        && (review.Wounds.HasValue || army.Fatigue.Sign > 0 || run.QuoteBattlePursuit(review) is not null || run.WithdrawingArmy(review) is not null
             || run.QuoteSpoilsRations(army) is not null
             || run.CanShareArmySpoils(army) || review.TechniqueUses.Count > 0);
 
@@ -339,6 +339,10 @@ public partial class CampaignScene
         _battleReviewFade?.Kill();
         notice.Hide();
     }
+
+    private static string BattleWoundText(SavedBattleReview review) => review.Wounds is { } wounds
+        ? Loc.F("돌아온 중상병 {0}명, 사기 −{1}, 피로 +{2}", wounds.Wounded, wounds.MoraleLoss, wounds.FatigueGain)
+        : string.Empty;
 
     private static string BattleReviewSummary(CampaignRun run, SavedBattleReview review)
     {

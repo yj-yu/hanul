@@ -217,6 +217,10 @@ public readonly record struct ArmyPursuitForecast(ArmyMarchForecast? Chase, int 
 /// <summary>How long an army will rest, how much fatigue will remain, and when it might run out of food.</summary>
 public readonly record struct ArmyCampRest(int UntilTick, Fix64 FatigueAfter, int? FirstShortfallTick);
 
+public readonly record struct BattleWoundImpact(int Wounded, int MoraleLoss, int FatigueGain, int FatigueBefore);
+
+public readonly record struct BattleRecoveryRest(int Hours, ArmyCampRest Camp, bool ReachesBaseline);
+
 /// <summary>A short rest followed by a projected chase along the currently known retreat route.</summary>
 public readonly record struct ArmyPursuitRestForecast(ArmyCampRest Rest, ArmyPursuitForecast? AfterRest);
 
@@ -1469,6 +1473,8 @@ public sealed record TechniqueAdvance(GeneralSkill Previous, GeneralSkill Curren
 public readonly record struct LandBattleResolution(int BattleId, int WinningArmy, int StrengthA, int StrengthB, int RetreatTo)
 {
     public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
+    public BattleWoundImpact? WoundsA { get; init; }
+    public BattleWoundImpact? WoundsB { get; init; }
 }
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
