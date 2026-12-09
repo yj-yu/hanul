@@ -10,9 +10,9 @@ public partial class BattleScene
 {
     private readonly record struct ReliefHandoff(int Replacement, SiegeSector Destination);
     private readonly record struct ReliefOrder(FixVec2 Home, Fix64 HomeFacing, SiegeSector Sector, FixVec2 Post, bool Returning,
-        ReliefHandoff? Handoff = null, int? InteriorThreat = null, bool Fallback = false)
+        ReliefHandoff? Handoff = null, SiegeInteriorThreat? InteriorTarget = null, bool Fallback = false)
     {
-        public bool Interior => InteriorThreat.HasValue || Fallback;
+        public bool Interior => InteriorTarget.HasValue || Fallback;
     }
     private readonly record struct ReliefDeployment(Squad Squad, FixVec2 Post, int Eta);
     private readonly List<ReliefDeployment> _reliefDeployments = new();
@@ -21,7 +21,7 @@ public partial class BattleScene
     private BattleWorld? _reliefDeploymentWorld;
     private int _reliefDeploymentTick = int.MinValue / 2;
     private SiegeSector _reliefDeploymentSector;
-    private SiegeReliefDispatch? _interiorRelief;
+    private SiegeInteriorBlock? _interiorRelief;
     private SiegeReliefDispatch? _fallbackRelief;
     private readonly SortedDictionary<int, ReliefOrder> _siegeReserves = new();
     private readonly Dictionary<int, int> _reliefEtas = new();
@@ -161,9 +161,9 @@ public partial class BattleScene
                         redirecting = Math.Min(redirecting, shift);
                 }
                 SiegeInteriorThreat? tracked = !order.Returning && order.Interior ? TrackedInteriorThreat(order) : null;
-                if (!order.Returning && order.InteriorThreat.HasValue && !tracked.HasValue)
+                if (!order.Returning && order.InteriorTarget.HasValue && !tracked.HasValue)
                     lostInterior++;
-                else if (tracked is { } threat && threat.HasMoved(order.Sector, order.Post))
+                else if (tracked is { } threat && InteriorTargetMoved(order, threat))
                     shiftedInterior++;
                 else if (moving && eta < 0)
                     blocked++;
@@ -400,18 +400,21 @@ public partial class BattleScene
         && FixVec2.DistanceSquared(squad.Anchor, order.Post) <= Fix64.FromFraction(1, 16);
 
     private SiegeInteriorThreat? TrackedInteriorThreat(ReliefOrder order) =>
-        order.InteriorThreat is int id ? SiegeOrders.InteriorThreat(World, id) : null;
+        order.InteriorTarget is { } target ? SiegeOrders.InteriorThreat(World, target.SquadId) : null;
+
+    private static bool InteriorTargetMoved(ReliefOrder order, SiegeInteriorThreat threat) =>
+        order.InteriorTarget is { } target && threat.HasMoved(target.Sector, target.Post);
 
     private string ReliefStatus(int id, ReliefOrder order)
     {
         if (order.Handoff is { } handoff)
             return Loc.F("{0} 교대 대기", SiegeSectorName(handoff.Destination));
 
-        if (order.InteriorThreat.HasValue && !order.Returning)
+        if (order.InteriorTarget.HasValue && !order.Returning)
         {
             if (TrackedInteriorThreat(order) is not { } threat)
                 return Loc.T("차단할 적이 보이지 않음");
-            if (threat.HasMoved(order.Sector, order.Post))
+            if (InteriorTargetMoved(order, threat))
                 return Loc.T("침입 병력 이동");
         }
 
@@ -447,8 +450,9 @@ public partial class BattleScene
         _interiorRedirect.Visible = interiorChange.HasValue;
         if (interiorChange is { } nextPost)
         {
-            _interiorRedirect.Text = Loc.F("길목 변경 (약 {0}초)", nextPost.Seconds);
-            _interiorRedirect.TooltipText = Loc.F("같은 예비대를 {0}의 새 차단 위치로 보낸다.", SiegeSectorName(nextPost.Sector));
+            _interiorRedirect.Text = Loc.F("길목 변경 (약 {0}초)", nextPost.Dispatch.Seconds);
+            _interiorRedirect.TooltipText = Loc.F("같은 예비대를 {0}의 새 차단 위치로 보낸다.", SiegeSectorName(nextPost.Dispatch.Sector))
+                + "\n" + InteriorBlockTimingText(nextPost);
         }
         FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5);
         bool sameSector = !order.Returning && order.Sector == _siegeSector;
@@ -562,24 +566,20 @@ public partial class BattleScene
         && (!_siegeReserves.TryGetValue(squad.Id, out ReliefOrder order) || order.Returning || order.Sector != sector
             || order.Interior || SiegeOrders.CanShiftReliefPost(World, sector, order.Post, post));
 
-    private SiegeReliefDispatch? PlanInteriorRelief(IReadOnlyList<Squad> selected, IReadOnlyList<SiegePressure> pressure,
-        out SiegeInteriorThreat target)
+    private SiegeInteriorBlock? PlanInteriorRelief(IReadOnlyList<Squad> selected, IReadOnlyList<SiegePressure> pressure)
     {
-        target = default;
         if (SiegeOrders.InteriorThreatIn(World, _siegeSector) is not { } threat)
             return null;
-
-        target = threat;
         FixVec2 post = threat.Post;
         bool NearbyInteriorOrder(ReliefOrder order) => order.Interior && !order.Returning && order.Sector == _siegeSector
             && FixVec2.DistanceSquared(order.Post, post) <= Fix64.FromInt(36);
         if (_siegeReserves.Any(pair => World.Squads[pair.Key].IsFighting && !pair.Value.Returning
-            && (pair.Value.InteriorThreat == threat.SquadId || selected.Count == 0 && NearbyInteriorOrder(pair.Value))))
+            && (pair.Value.InteriorTarget?.SquadId == threat.SquadId || selected.Count == 0 && NearbyInteriorOrder(pair.Value))))
             return null;
 
         IEnumerable<Squad> candidates = selected.Count == 0 ? SiegeOrders.Reserves(World).Where(squad => !HasSiegeAssignment(squad))
             : selected.Where(squad => !_siegeReserves.TryGetValue(squad.Id, out ReliefOrder order) || !NearbyInteriorOrder(order));
-        return SiegeOrders.PlanInteriorRelief(World, _siegeSector, post, pressure, candidates, DepartingSiegeReserves().ToArray());
+        return SiegeOrders.PlanInteriorBlock(World, threat, pressure, candidates, DepartingSiegeReserves().ToArray());
     }
 
     private void IssueInteriorRelief()
@@ -606,18 +606,25 @@ public partial class BattleScene
             }
             return;
         }
-        if (PlanInteriorRelief(selected, SiegeOrders.Inspect(World), out var target) is not { } plan)
+        if (_interiorRelief is not { } shownBlock
+            || PlanInteriorRelief(selected, SiegeOrders.Inspect(World)) is not { } plan
+            || plan.Threat.SquadId != shownBlock.Threat.SquadId || plan.Dispatch.Squad.Id != shownBlock.Dispatch.Squad.Id
+            || FixVec2.DistanceSquared(plan.Dispatch.Post, shownBlock.Dispatch.Post) > Fix64.One)
+        {
+            _reliefDeploymentTick = int.MinValue / 2;
+            UpdateSiegePanel();
             return;
+        }
 
-        AssignInteriorRelief(plan, target.SquadId);
+        AssignInteriorRelief(plan);
     }
 
-    private SiegeReliefDispatch? PlanInteriorRedirect(Squad squad, ReliefOrder order, IReadOnlyList<SiegePressure> pressure)
+    private SiegeInteriorBlock? PlanInteriorRedirect(Squad squad, ReliefOrder order, IReadOnlyList<SiegePressure> pressure)
     {
-        if (order.Returning || TrackedInteriorThreat(order) is not { } threat || !threat.HasMoved(order.Sector, order.Post))
+        if (order.Returning || TrackedInteriorThreat(order) is not { } threat || !InteriorTargetMoved(order, threat))
             return null;
 
-        return SiegeOrders.PlanInteriorRelief(World, threat.Sector, threat.Post, pressure, [squad],
+        return SiegeOrders.PlanInteriorBlock(World, threat, pressure, [squad],
             DepartingSiegeReserves().ToArray(), reposition: true);
     }
 
@@ -627,16 +634,17 @@ public partial class BattleScene
             return;
 
         int id = _reliefPicker.GetSelectedId();
-        if (_siegeReserves.TryGetValue(id, out ReliefOrder order) && order.InteriorThreat is int target
+        if (_siegeReserves.TryGetValue(id, out ReliefOrder order)
             && PlanInteriorRedirect(World.Squads[id], order, SiegeOrders.Inspect(World)) is { } plan)
-            AssignInteriorRelief(plan, target);
+            AssignInteriorRelief(plan);
     }
 
-    private void AssignInteriorRelief(SiegeReliefDispatch plan, int target)
+    private void AssignInteriorRelief(SiegeInteriorBlock block)
     {
+        SiegeReliefDispatch plan = block.Dispatch;
         _swallowLeft = true;
         _moveTargetSquads.Clear();
-        DeployRelief(plan.Squad, plan.Sector, plan.Post, interiorThreat: target);
+        DeployRelief(plan.Squad, plan.Sector, plan.Post, interiorTarget: block.Threat);
         _lastOrder = Loc.F("{0}번 부대에 성 안쪽 길목을 맡긴다", ReliefSquadNumber(plan.Squad.Id));
         UpdateSiegePanel();
     }
@@ -662,7 +670,7 @@ public partial class BattleScene
         _reliefDeploymentSelection.Clear();
         _reliefDeployments.Clear();
         _reliefDeploymentBlocked.Clear();
-        _interiorRelief = PlanInteriorRelief(selected, _siegePressure, out _);
+        _interiorRelief = PlanInteriorRelief(selected, _siegePressure);
         _fallbackRelief = null;
         if (selected.Count == 0)
         {
@@ -736,12 +744,12 @@ public partial class BattleScene
             : travel + "\n" + Loc.F("{0}개 부대 경로 없음", _reliefDeploymentBlocked.Count);
     }
 
-    private void DeployRelief(Squad squad, SiegeSector sector, FixVec2 post, int? interiorThreat = null, bool fallback = false)
+    private void DeployRelief(Squad squad, SiegeSector sector, FixVec2 post, SiegeInteriorThreat? interiorTarget = null, bool fallback = false)
     {
         ReliefOrder order = _siegeReserves.GetValueOrDefault(squad.Id,
             new ReliefOrder(squad.Anchor, squad.Facing, sector, post, Returning: false));
         Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
-        _siegeReserves[squad.Id] = order with { Sector = sector, Post = post, Returning = false, Handoff = null, InteriorThreat = interiorThreat, Fallback = fallback };
+        _siegeReserves[squad.Id] = order with { Sector = sector, Post = post, Returning = false, Handoff = null, InteriorTarget = interiorTarget, Fallback = fallback };
         _reliefDeploymentTick = int.MinValue / 2;
         _reliefDisplayTick = int.MinValue / 2;
     }
