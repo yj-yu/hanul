@@ -72,6 +72,12 @@ public sealed record AcceptRoadFoodRepaymentCommand : SimCommand
     public RoadFoodReply Reply { get; init; }
 }
 
+/// <summary>Start the conversation with the traveller who described a route you have since visited.</summary>
+public sealed record TellRoadDirectionsReunionCommand : SimCommand
+{
+    public required RoadDirectionsReunion Reunion { get; init; }
+}
+
 public readonly record struct ReportedRoadRetreat(int Way, int Departure, int ReportDay, int ReturnTicks);
 
 /// <summary>Return along this exact journey leg while the warning on it is still current.</summary>

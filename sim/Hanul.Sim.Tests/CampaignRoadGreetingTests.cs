@@ -268,9 +268,11 @@ public sealed class CampaignRoadGreetingTests
     }
 
     [Theory]
-    [InlineData(17UL, 0, "_market", 3)]
-    [InlineData(630UL, 1, "_word", 6)]
-    public void VisitingTheMarkedRoadLeadsToADifferentReunionByChoice(ulong seed, int option, string ending, int regard)
+    [InlineData(17UL, 0, "_market", 3, false)]
+    [InlineData(630UL, 1, "_word", 6, false)]
+    [InlineData(17UL, 0, "_market", 3, true)]
+    [InlineData(630UL, 1, "_word", 6, true)]
+    public void VisitingTheMarkedRoadLeadsToADifferentReunionByChoice(ulong seed, int option, string ending, int regard, bool initiated)
     {
         var (setup, world, hero, guide) = Prepare(opposite: false, seed: seed);
         int town = hero.Region;
@@ -291,8 +293,30 @@ public sealed class CampaignRoadGreetingTests
         foreach (PendingCourtEvent earlier in world.PendingCourtEvents.Where(item => item.Subject == hero.Id).ToArray())
             Choose(world, hero, earlier.Id, 0);
 
+        Assert.Null(world.QuoteRoadDirectionsReunion(hero));
         map.Regions[destination] = RegionKnowledge.Visited;
-        AdvanceDay(world, 3);
+        if (initiated)
+        {
+            RoadDirectionsReunion offer = Assert.IsType<RoadDirectionsReunion>(world.QuoteRoadDirectionsReunion(hero));
+            Assert.Equal((guide.Id, town, destination, 0), (offer.Guide, offer.Town, offer.Destination, offer.NoteDay));
+            guide.Region = destination;
+            Assert.Null(world.QuoteRoadDirectionsReunion(hero));
+            world.Advance([Tell()]);
+            Assert.DoesNotContain(world.PendingCourtEvents, item => item.EventId == story);
+            guide.Region = town;
+            Assert.Equal(offer, world.QuoteRoadDirectionsReunion(hero));
+            world.Advance([Tell(), Tell() with { Sequence = world.Tick + 1 }]);
+            Assert.Null(world.QuoteRoadDirectionsReunion(hero));
+
+            TellRoadDirectionsReunionCommand Tell() => new()
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Reunion = offer,
+            };
+        }
+        else
+        {
+            AdvanceDay(world, 3);
+        }
         PendingCourtEvent scene = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
         Assert.Equal(guide.Id, scene.Other);
         Assert.Equal(destination, world.RoadDirectionsReunionDestination(hero.Id, guide.Id, scene.Day));
