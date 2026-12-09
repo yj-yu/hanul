@@ -287,7 +287,8 @@ public partial class FieldView
             RoadGreeting? greeting = world.QuoteRoadGreeting(hero, rider);
             RoadFoodGift? gift = world.QuoteRoadFoodGift(hero, rider);
             RoadFoodRepayment? repayment = world.QuoteRoadFoodRepayment(hero, rider);
-            if (greeting is null && gift is null && repayment is null)
+            RoadGreeting? reunion = world.QuoteSiblingReunionOnRoad(hero, rider);
+            if (greeting is null && gift is null && repayment is null && reunion is null)
             {
                 CloseRoadCard();
                 return;
@@ -295,6 +296,11 @@ public partial class FieldView
 
             _roadTitle!.Text = rider.Shown();
             _roadSub!.Text = Loc.F("{0}로 가는 길", _run.RegionName(rider.TravelTo));
+            if (reunion is { } meeting)
+            {
+                Add(Loc.T("그날 이야기 나누기"), null,
+                    () => CommitRiderChoice(() => _run.RememberSiblingOnRoad(meeting)));
+            }
             int home = world.RefugeeReturnDestination(rider);
             if (repayment is { } thanks)
             {
@@ -318,6 +324,8 @@ public partial class FieldView
             {
                 _roadBody!.Text = home >= 0 ? Loc.F("{0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.", _run.RegionName(home))
                     : gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
+                if (reunion is not null && world.SharedSiblingLesson(hero, rider) is { } lesson)
+                    _roadBody.Text = SoulText.SiblingLessonGreeting(world, rider, hero, lesson);
                 if (greeting is { } hello)
                 {
                     Add(Loc.T("인사를 나눈다"), null, () => CommitRiderChoice(() => _run.GreetRoadRider(hello)));
@@ -576,6 +584,9 @@ public partial class FieldView
                 break;
             case CampaignEventKind.BanditsSlipped when e.Value == _way:
                 Toast(Loc.T("풀숲에 숨어 소굴을 지나쳤다"));
+                break;
+            case CampaignEventKind.SiblingLessonReunionOnRoad when e.Value == _way:
+                _fieldReceipt = Loc.F("{0} 길에서 어릴 적 이야기를 나눴다.", PeopleText.With(_run.PersonName(e.CharacterB)));
                 break;
             case CampaignEventKind.TurnedBackOnBanditReport when e.Value == _way:
                 _fieldReceipt = Loc.F("산적 제보를 듣고 {0} 쪽으로 발길을 돌렸다.", _run.RegionName(e.Region));

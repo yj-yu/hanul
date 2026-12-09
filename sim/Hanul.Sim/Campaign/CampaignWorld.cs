@@ -1515,6 +1515,9 @@ public sealed partial class CampaignWorld : SimWorld
             case AskSiblingRoadCommand directions:
                 AskSiblingRoad(directions);
                 break;
+            case RememberSiblingOnRoadCommand roadReunion:
+                RememberSiblingOnRoad(roadReunion);
+                break;
             case RevisitSiblingLessonCommand reunion:
                 RevisitSiblingLesson(reunion);
                 break;

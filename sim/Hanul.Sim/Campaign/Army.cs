@@ -1408,6 +1408,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA read a warning about way Value and set out back to Region.</summary>
     TurnedBackOnBanditReport,
+
+    /// <summary>Two siblings recalled a shared childhood lesson while passing on a land road.</summary>
+    SiblingLessonReunionOnRoad,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -315,12 +315,20 @@ public partial class BattleScene
         if (defending && canOrderSelection)
             PrepareReliefDeployments(selected);
 
-        _interiorReliefButton.Visible = defending && canOrder && canOrderSelection && _interiorRelief.HasValue;
+        _interiorReliefButton.Visible = defending && canOrder && canOrderSelection && (_interiorRelief.HasValue || _fallbackRelief.HasValue);
         if (_interiorReliefButton.Visible && _interiorRelief is { } interior)
         {
             _interiorReliefButton.Text = Loc.F("성 안쪽 차단 (약 {0}초)", interior.Seconds);
             _interiorReliefButton.TooltipText = Loc.F("{0} ({1}명)이 성벽을 넘어 깊이 들어온 적의 앞길을 막는다.",
                 Loc.Of(World.UnitTypeOf(interior.Squad).Names), interior.Squad.Alive);
+        }
+
+        else if (_interiorReliefButton.Visible && _fallbackRelief is { } fallback)
+        {
+            _interiorReliefButton.Text = Loc.F("안쪽 방어선 배치 (약 {0}초)", fallback.Seconds);
+            _interiorReliefButton.TooltipText = Loc.F("{0}번 부대가 돌파에 대비해 안쪽 길목에 선다.", ReliefSquadNumber(fallback.Squad.Id));
+            if (_reliefOpenings[(int)_siegeSector] is { } opening)
+                _interiorReliefButton.TooltipText += "\n" + ReliefTimingText(opening.Compare(fallback.Seconds));
         }
 
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();

@@ -819,7 +819,6 @@ public partial class PeoplePanel : Control
         if (lesson.Reunion != SiblingReunionChoice.None)
         {
             Add("    " + SoulText.SiblingReunionResult(lesson.Reunion), UiPalette.Muted, wrap: true);
-            return;
         }
         if (!world.CanRevisitSiblingLesson(hero, person))
             return;
@@ -827,8 +826,9 @@ public partial class PeoplePanel : Control
         Add("    " + SoulText.SiblingLessonGreeting(world, person, hero, lesson), UiPalette.CreamLo, wrap: true);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
-        AddChoice(Loc.T("그날 이야기 나누기"), SiblingReunionChoice.Remember,
-            Loc.F("{0}시간, 서로의 관계 +{1}", CampaignWorld.SiblingReunionHours, 6));
+        if (lesson.Reunion == SiblingReunionChoice.None)
+            AddChoice(Loc.T("그날 이야기 나누기"), SiblingReunionChoice.Remember,
+                Loc.F("{0}시간, 서로의 관계 +{1}", CampaignWorld.SiblingReunionHours, 6));
         if (world.CanContinueSiblingWork(hero, person, lesson))
             AddChoice(Loc.T("배운 일 함께 이어가기"), SiblingReunionChoice.WorkTogether,
                 Loc.F("{0}시간, 서로의 관계 +{1}, 가문 명성 +1", CampaignWorld.SiblingReunionHours, 2));

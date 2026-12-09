@@ -10,9 +10,9 @@ public partial class BattleScene
 {
     private readonly record struct ReliefHandoff(int Replacement, SiegeSector Destination);
     private readonly record struct ReliefOrder(FixVec2 Home, Fix64 HomeFacing, SiegeSector Sector, FixVec2 Post, bool Returning,
-        ReliefHandoff? Handoff = null, int? InteriorThreat = null)
+        ReliefHandoff? Handoff = null, int? InteriorThreat = null, bool Fallback = false)
     {
-        public bool Interior => InteriorThreat.HasValue;
+        public bool Interior => InteriorThreat.HasValue || Fallback;
     }
     private readonly record struct ReliefDeployment(Squad Squad, FixVec2 Post, int Eta);
     private readonly List<ReliefDeployment> _reliefDeployments = new();
@@ -22,6 +22,7 @@ public partial class BattleScene
     private int _reliefDeploymentTick = int.MinValue / 2;
     private SiegeSector _reliefDeploymentSector;
     private SiegeReliefDispatch? _interiorRelief;
+    private SiegeReliefDispatch? _fallbackRelief;
     private readonly SortedDictionary<int, ReliefOrder> _siegeReserves = new();
     private readonly Dictionary<int, int> _reliefEtas = new();
     private readonly Dictionary<int, int> _reliefHandoffEtas = new();
@@ -30,6 +31,7 @@ public partial class BattleScene
     private readonly int[] _reliefPriority = new int[3];
     private readonly SiegeOpening?[] _reliefOpenings = new SiegeOpening?[3];
     private readonly SiegeReliefNeed?[] _reliefNeeds = new SiegeReliefNeed?[3];
+    private readonly int[] _reliefWallArrival = new int[3];
     private VBoxContainer _reliefControls = null!;
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
@@ -135,7 +137,7 @@ public partial class BattleScene
             SiegePressure pressure = _siegePressure[index];
             int arriving = int.MaxValue, homebound = int.MaxValue, redirecting = int.MaxValue, interiorEta = int.MaxValue;
             int posted = 0, returning = 0, blocked = 0, movingIn = 0, displaced = 0, handoffs = 0, interior = 0;
-            int shiftedInterior = 0, lostInterior = 0;
+            int shiftedInterior = 0, lostInterior = 0, fallback = 0, fallbackEta = int.MaxValue;
             FixVec2 currentPost = SiegeOrders.ReinforcementPost(World, sector, 5);
             var assigned = new List<int>();
             foreach ((int id, ReliefOrder order) in _siegeReserves)
@@ -159,7 +161,7 @@ public partial class BattleScene
                         redirecting = Math.Min(redirecting, shift);
                 }
                 SiegeInteriorThreat? tracked = !order.Returning && order.Interior ? TrackedInteriorThreat(order) : null;
-                if (!order.Returning && order.Interior && !tracked.HasValue)
+                if (!order.Returning && order.InteriorThreat.HasValue && !tracked.HasValue)
                     lostInterior++;
                 else if (tracked is { } threat && threat.HasMoved(order.Sector, order.Post))
                     shiftedInterior++;
@@ -170,6 +172,12 @@ public partial class BattleScene
                     returning++;
                     if (eta > 0)
                         homebound = Math.Min(homebound, eta);
+                }
+                else if (order.Fallback)
+                {
+                    fallback++;
+                    if (moving)
+                        fallbackEta = Math.Min(fallbackEta, eta);
                 }
                 else if (order.Interior)
                 {
@@ -198,6 +206,8 @@ public partial class BattleScene
                 statuses.Add(Loc.F("{0}개 부대 교대 대기", handoffs));
             if (interior > 0)
                 statuses.Add(interiorEta < int.MaxValue ? Loc.F("성 안쪽 도착 약 {0}초", interiorEta) : Loc.T("성 안쪽 차단 중"));
+            if (fallback > 0)
+                statuses.Add(fallbackEta < int.MaxValue ? Loc.F("안쪽 방어선 도착 약 {0}초", fallbackEta) : Loc.T("안쪽 방어선 배치"));
             if (shiftedInterior > 0)
                 statuses.Add(Loc.T("침입 병력 이동"));
             if (lostInterior > 0)
@@ -222,6 +232,7 @@ public partial class BattleScene
             int scheduled = arriving < int.MaxValue ? arriving : -1;
             int firstCommitted = Math.Min(arriving, handoffArrivals[index]);
             int committed = firstCommitted == int.MaxValue ? -1 : firstCommitted;
+            _reliefWallArrival[index] = posted > 0 ? 0 : committed;
             _reliefNeeds[index] = SiegeOrders.UrgentReliefNeed(sector, pressure, opening, committed, posted > 0);
             _reliefPriority[index] = SiegeOrders.DefencePriority(pressure, opening, committed, posted > 0);
             progress.Visible = statuses.Count > 0;
@@ -396,7 +407,7 @@ public partial class BattleScene
         if (order.Handoff is { } handoff)
             return Loc.F("{0} 교대 대기", SiegeSectorName(handoff.Destination));
 
-        if (order.Interior && !order.Returning)
+        if (order.InteriorThreat.HasValue && !order.Returning)
         {
             if (TrackedInteriorThreat(order) is not { } threat)
                 return Loc.T("차단할 적이 보이지 않음");
@@ -405,7 +416,8 @@ public partial class BattleScene
         }
 
         if (!_queue.Has(id) || AtReliefPost(World.Squads[id], order))
-            return order.Returning ? Loc.T("복귀 중") : order.Interior ? Loc.T("성 안쪽 차단 중") : Loc.T("배치 완료");
+            return order.Returning ? Loc.T("복귀 중") : order.Fallback ? Loc.T("안쪽 방어선 배치")
+                : order.Interior ? Loc.T("성 안쪽 차단 중") : Loc.T("배치 완료");
 
         int eta = _reliefEtas.GetValueOrDefault(id, -1);
         if (eta < 0)
@@ -413,7 +425,8 @@ public partial class BattleScene
         if (order.Returning)
             return Loc.F("복귀까지 약 {0}초", eta);
 
-        return order.Interior ? Loc.F("성 안쪽 도착 약 {0}초", eta) : Loc.F("도착 약 {0}초", eta);
+        return order.Fallback ? Loc.F("안쪽 방어선 도착 약 {0}초", eta)
+            : order.Interior ? Loc.F("성 안쪽 도착 약 {0}초", eta) : Loc.F("도착 약 {0}초", eta);
     }
 
     private void UpdateReliefButtons()
@@ -575,8 +588,25 @@ public partial class BattleScene
             return;
 
         Squad[] selected = OwnSelected().ToArray();
-        if ((_selectedSquads.Count != 0 && selected.Length == 0)
-            || PlanInteriorRelief(selected, SiegeOrders.Inspect(World), out var target) is not { } plan)
+        if (_selectedSquads.Count != 0 && selected.Length == 0)
+            return;
+
+        if (_fallbackRelief is { } shown)
+        {
+            _reliefDisplayTick = _siegeObservedTick = _reliefDeploymentTick = int.MinValue / 2;
+            UpdateSiegePanel();
+            if (_fallbackRelief is { } current && current.Squad.Id == shown.Squad.Id
+                && current.Sector == shown.Sector && current.Post == shown.Post)
+            {
+                _swallowLeft = true;
+                _moveTargetSquads.Clear();
+                DeployRelief(current.Squad, current.Sector, current.Post, fallback: true);
+                _lastOrder = Loc.F("{0}번 부대에 안쪽 방어선을 맡긴다", ReliefSquadNumber(current.Squad.Id));
+                UpdateSiegePanel();
+            }
+            return;
+        }
+        if (PlanInteriorRelief(selected, SiegeOrders.Inspect(World), out var target) is not { } plan)
             return;
 
         AssignInteriorRelief(plan, target.SquadId);
@@ -633,10 +663,12 @@ public partial class BattleScene
         _reliefDeployments.Clear();
         _reliefDeploymentBlocked.Clear();
         _interiorRelief = PlanInteriorRelief(selected, _siegePressure, out _);
+        _fallbackRelief = null;
         if (selected.Count == 0)
         {
             if (PlanAutomaticRelief(_siegeSector, force ? SiegeOrders.Inspect(World) : null) is { } deployment)
                 _reliefDeployments.Add(deployment);
+            PrepareFallbackRelief(selected);
             return;
         }
 
@@ -664,6 +696,22 @@ public partial class BattleScene
             if (!assigned)
                 _reliefDeploymentBlocked.Add(squad.Id);
         }
+        PrepareFallbackRelief(selected);
+    }
+
+    private void PrepareFallbackRelief(IReadOnlyList<Squad> selected)
+    {
+        int index = (int)_siegeSector;
+        int committed = _reliefWallArrival[index];
+        if (_interiorRelief.HasValue || committed == 0 || _siegeReserves.Any(pair =>
+            pair.Value.Fallback && !pair.Value.Returning && pair.Value.Sector == _siegeSector && World.Squads[pair.Key].IsFighting))
+            return;
+
+        int planned = _reliefDeployments.Select(plan => plan.Eta).DefaultIfEmpty(-1).Min();
+        int wallArrival = committed < 0 ? planned : planned < 0 ? committed : Math.Min(committed, planned);
+        IEnumerable<Squad> candidates = selected.Count == 0 ? SiegeOrders.Reserves(World).Where(squad => !HasSiegeAssignment(squad)) : selected;
+        _fallbackRelief = SiegeOrders.PlanFallbackRelief(World, _siegeSector, _reliefOpenings[index], wallArrival,
+            _siegePressure, candidates, DepartingSiegeReserves().ToArray());
     }
 
     private string ReliefDeploymentSummary(bool automatic)
@@ -688,12 +736,12 @@ public partial class BattleScene
             : travel + "\n" + Loc.F("{0}개 부대 경로 없음", _reliefDeploymentBlocked.Count);
     }
 
-    private void DeployRelief(Squad squad, SiegeSector sector, FixVec2 post, int? interiorThreat = null)
+    private void DeployRelief(Squad squad, SiegeSector sector, FixVec2 post, int? interiorThreat = null, bool fallback = false)
     {
         ReliefOrder order = _siegeReserves.GetValueOrDefault(squad.Id,
             new ReliefOrder(squad.Anchor, squad.Facing, sector, post, Returning: false));
         Give(squad.Id, new[] { QueuedStep.MoveTo(post), QueuedStep.FaceTo(Fix64.Pi) }, append: false);
-        _siegeReserves[squad.Id] = order with { Sector = sector, Post = post, Returning = false, Handoff = null, InteriorThreat = interiorThreat };
+        _siegeReserves[squad.Id] = order with { Sector = sector, Post = post, Returning = false, Handoff = null, InteriorThreat = interiorThreat, Fallback = fallback };
         _reliefDeploymentTick = int.MinValue / 2;
         _reliefDisplayTick = int.MinValue / 2;
     }
