@@ -11,6 +11,7 @@ public partial class ExplorePanel
     public event Action<int>? JournalMarketRequested;
     public event Action<int>? JournalReliefRequested;
     public event Action<int>? JournalStoryRequested;
+    public event Action<Mission>? JournalPilgrimLetterRequested;
     internal Func<int, bool>? PlanJournalRoute { get; set; }
     internal Func<JournalEntry, bool>? PlanJournalDirections { get; set; }
     internal Func<int, bool>? PlanJournalGuideTrail { get; set; }
@@ -137,6 +138,59 @@ public partial class ExplorePanel
             if (++added == limit)
                 break;
         }
+    }
+
+    private bool BuildJournalPilgrimLetters(CampaignWorld world, Character hero)
+    {
+        CampaignRun run = _run!;
+        bool any = false;
+        foreach (Mission letter in world.PilgrimReferralsOf(hero).Take(4))
+        {
+            if (!any)
+                _rows!.AddChild(Row(Loc.T("순례자가 보낸 추천장"), UiPalette.GoldHi));
+            any = true;
+
+            var card = new VBoxContainer { Name = $"JournalPilgrimLetter{letter.Id}" };
+            _rows!.AddChild(card);
+            card.AddChild(Row(Loc.F("{0}의 추천장, {1}", run.PersonName(letter.TargetCharacter), run.RegionName(letter.Region)),
+                UiPalette.Sky, wrap: true));
+
+            int days = letter.DueDay - world.Day;
+            string status = letter.State switch
+            {
+                MissionState.Done => Loc.T("궁정에 추천장을 전했다."),
+                MissionState.Withdrawn => Loc.T("이 추천장의 효력이 끝났다."),
+                MissionState.Failed => Loc.T("추천장을 전하는 데 실패했다."),
+                _ when days < 0 => Loc.T("알현 기한이 지났다."),
+                _ when days == 0 => Loc.T("오늘까지 추천장을 전해야 한다."),
+                _ => Loc.F("추천장을 전할 수 있는 날이 {0}일 남았다.", days),
+            };
+            Color statusColor = letter.State == MissionState.Done ? UiPalette.Jade
+                : letter.Closed || days < 0 ? UiPalette.Muted : days <= 2 ? UiPalette.GoldHi : UiPalette.CreamLo;
+            card.AddChild(Row(status, statusColor, wrap: true));
+
+            if (!letter.Closed && days >= 0 && JournalPilgrimLetterRequested is not null)
+            {
+                Button open = HotkeyButtons.Make(Loc.T("추천장 의뢰 보기"), "scroll");
+                open.Name = $"OpenJournalPilgrimLetter{letter.Id}";
+                open.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                open.Pressed += () =>
+                {
+                    if (_run != run || run.HeroId != hero.Id || !BookOpen || letter.Closed || world.Day > letter.DueDay
+                        || !world.PilgrimReferralsOf(hero).Contains(letter))
+                    {
+                        Rebuild();
+                        return;
+                    }
+
+                    Close();
+                    JournalPilgrimLetterRequested?.Invoke(letter);
+                };
+                card.AddChild(open);
+            }
+        }
+
+        return any;
     }
 
     private bool BuildJournalPilgrims(CampaignWorld world, Character hero)

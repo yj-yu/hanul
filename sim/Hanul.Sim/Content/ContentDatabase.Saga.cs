@@ -601,7 +601,7 @@ public sealed partial class ContentDatabase
             }
 
             if (beat.When.DeliveredStoryQuest is { } courier
-                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
+                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count > 1
                     || !_quests.TryGetValue(courier, out QuestDef? storyQuest) || !storyQuest.Story || storyQuest.Kind != QuestKind.Courier
                     || beat.PromisedVisit || beat.When.PerformedActivity is not null || beat.When.DeliveredReliefFor is not null
                     || beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null
@@ -609,7 +609,7 @@ public sealed partial class ContentDatabase
                     || beat.When.LocalFestival is not null || beat.When.MissedLocalFestival is not null
                     || beat.When.PilgrimAccount is not null))
             {
-                throw new ContentException(beat.Id.Value, "a delivered story quest needs a hero at the named destination of a story courier with no other action trigger.");
+                throw new ContentException(beat.Id.Value, "a delivered story quest needs a hero at the delivery site of a story courier with no other action trigger.");
             }
 
             if (beat.When.PerformedActivity is { } activity)

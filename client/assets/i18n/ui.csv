@@ -6154,6 +6154,15 @@ R 경로 비교,R Compare routes
 순례 이야기 듣기 ({0}시간),Hear the pilgrim's story ({0}h)
 {0}에게 직접 듣는다. 신앙 수련 +{1},Hear the story from {0}. Faith practice +{1}
 {0}의 순례 이야기 듣기,Hear {0}'s pilgrimage story
+순례자가 보낸 추천장,Pilgrims’ letters of recommendation
+"{0}의 추천장, {1}","Letter from {0} to the court at {1}"
+궁정에 추천장을 전했다.,You delivered the letter to the court.
+이 추천장의 효력이 끝났다.,This letter is no longer valid.
+추천장을 전하는 데 실패했다.,The letter went undelivered.
+알현 기한이 지났다.,The audience deadline has passed.
+오늘까지 추천장을 전해야 한다.,Deliver the letter today.
+추천장을 전할 수 있는 날이 {0}일 남았다.,{0} days left to deliver the letter.
+추천장 의뢰 보기,View the letter at the mission board
 쉬고 난 뒤의 도착 시각을 계산할 수 없다.,The arrival time after resting is unknown.
 여관에서 쉬기 (은 {0}),Rest at the inn ({0} silver)
 숙소에서 쉬기,Rest at your lodging

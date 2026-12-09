@@ -14,6 +14,7 @@ public sealed class CampaignPilgrimPatronageTests
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly ContentId Cheonwon = ContentId.Parse("core:culture/cheonwon");
     private static readonly ContentId Letter = ContentId.Parse("core:quest/pilgrim_letter");
+    private static readonly ContentId Audience = ContentId.Parse("core:saga/zz_pilgrim_audience_01_letter");
 
     [Theory]
     [InlineData(true)]
@@ -81,6 +82,7 @@ public sealed class CampaignPilgrimPatronageTests
         Assert.False(Replies.Fits(world, reply, "chat", true, pilgrim, outsider));
         if (!trust)
         {
+            Assert.Empty(world.PilgrimReferralsOf(hero));
             Assert.DoesNotContain(world.Missions, m => m.Quest == Letter);
             return;
         }
@@ -102,6 +104,10 @@ public sealed class CampaignPilgrimPatronageTests
         Assert.Equal(heroId, letter.OfferedTo);
         Assert.Equal(world.CapitalOf(world.Regions[shrine].Owner), letter.Region);
         Assert.Equal("other", world.TakeObstacle(pilgrim, letter));
+        Assert.Same(letter, Assert.Single(world.PilgrimReferralsOf(hero)));
+        Assert.Empty(world.PilgrimReferralsOf(pilgrim));
+        Assert.NotEqual(RegionKnowledge.Unknown, world.ExplorerOf(heroId)!.Regions[letter.Region]);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Beat == world.BeatIndex(Audience));
         Character ruler = world.RulerOf(letter.Faction)!;
         int priorOpinion = ruler.RelationWith(heroId);
         world.Advance(new SimCommand[]
@@ -126,6 +132,63 @@ public sealed class CampaignPilgrimPatronageTests
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.MissionDone && e.CharacterA == heroId
             && e.CharacterB == pilgrimId && e.Amount == letter.RewardSilver);
         Assert.Single(world.Missions, m => m.Quest == Letter);
+        Assert.Equal(MissionState.Done, Assert.Single(world.PilgrimReferralsOf(hero)).State);
+        AdvanceUntil(world, () => world.SagaLog.Any(entry => entry.Beat == world.BeatIndex(Audience)), world.Day + 2);
+        int audience = Enumerable.Range(0, world.SagaLog.Count).Single(index => world.SagaLog[index].Beat == world.BeatIndex(Audience));
+        Assert.Equal(letter.Region, world.SagaLog[audience].Region);
+        Assert.Equal(heroId, world.SagaLog[audience].Hero);
+        Assert.DoesNotContain(world.SagaLog, entry => entry.Beat == world.BeatIndex(Words("01_referral")));
+
+        for (int choice = 0; choice < 3; choice++)
+            CheckAudienceOutcome(world, setup, heroId, letter.Region, audience, choice);
+    }
+
+    private static void CheckAudienceOutcome(CampaignWorld source, CampaignSetup setup, int heroId, int seat, int audience, int choice)
+    {
+        CampaignWorld branch = Reload(source, setup);
+        Character hero = branch.CharacterById(heroId)!;
+        int player = CampaignWorld.HeroPlayerId(heroId);
+        SagaEntry entry = branch.SagaLog[audience];
+        hero.Silver = 5;
+        Assert.Equal("personalSilver", branch.SagaChoiceObstacle(entry, branch.SagaBeats[entry.Beat].Options[1]));
+        int fame = hero.Fame;
+        int piety = branch.PietyOf(hero);
+        hero.Silver = 30;
+        branch.Advance([new ChooseSagaCommand { Tick = branch.Tick, PlayerId = player, Sequence = 0, Entry = audience, Option = choice }]);
+        Assert.Equal(choice, branch.SagaChosen(audience));
+        Assert.Equal(fame + (choice == 0 ? 3 : 0), hero.Fame);
+        Assert.Equal(piety + (choice == 1 ? 2 : 0), branch.PietyOf(hero));
+        Assert.Equal(choice == 1 ? 24 : 30, hero.Silver);
+
+        if (choice == 2)
+        {
+            Assert.DoesNotContain(branch.PromisedSagaVisits(heroId), visit => visit.SourceEntry == audience);
+            return;
+        }
+
+        var appointment = new SagaVisit(audience, seat, entry.Day + (choice == 0 ? 5 : 7));
+        Assert.Contains(appointment, branch.PromisedSagaVisits(heroId));
+        hero.Region = branch.LinksOf(seat).First(region => !branch.IsSea(region));
+        AdvanceUntil(branch, () => branch.Day > appointment.EarliestDay, appointment.EarliestDay + 2);
+        branch = Reload(branch, setup);
+        Assert.Contains(appointment, branch.PromisedSagaVisits(heroId));
+        int outcome = branch.BeatIndex(ContentId.Parse(choice == 0
+            ? "core:saga/zz_pilgrim_audience_02_named" : "core:saga/zz_pilgrim_audience_02_evening"));
+        int alternate = branch.BeatIndex(ContentId.Parse(choice == 0
+            ? "core:saga/zz_pilgrim_audience_02_evening" : "core:saga/zz_pilgrim_audience_02_named"));
+        Assert.DoesNotContain(branch.SagaLog, beat => beat.Beat == outcome || beat.Beat == alternate);
+
+        hero = branch.CharacterById(heroId)!;
+        hero.Region = seat;
+        AdvanceUntil(branch, () => branch.SagaLog.Any(beat => beat.Beat == outcome), branch.Day + 2);
+        int result = Enumerable.Range(0, branch.SagaLog.Count).Single(index => branch.SagaLog[index].Beat == outcome);
+        Assert.DoesNotContain(branch.SagaLog, beat => beat.Beat == alternate);
+        Assert.Equal(seat, branch.SagaLog[result].Region);
+        int silver = hero.Silver;
+        int repute = branch.ReputeIn(heroId, seat);
+        branch.Advance([new ChooseSagaCommand { Tick = branch.Tick, PlayerId = player, Sequence = 1, Entry = result, Option = 0 }]);
+        Assert.Equal(silver + (choice == 0 ? 5 : 0), hero.Silver);
+        Assert.Equal(repute + (choice == 1 ? 6 : 0), branch.ReputeIn(heroId, seat));
     }
 
     [Theory]
