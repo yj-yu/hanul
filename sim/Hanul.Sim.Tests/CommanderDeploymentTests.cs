@@ -276,8 +276,9 @@ public sealed class CommanderDeploymentTests
         var (world, army, foe, commander) = Fixture(seed);
         Soul soul = world.SoulOf(commander.Id)!;
         soul.Facets[(int)Facet.Courage] = 0;
-        soul.Facets[(int)Facet.Temperance] = 95;
-        foreach ((string discipline, string lesson) in new[] { ("smithing", "forge_coat"), ("medicine", "herb_lore") })
+        soul.Facets[(int)Facet.Compassion] = 95;
+        soul.Facets[(int)Facet.Temperance] = 75;
+        foreach ((string discipline, string lesson) in new[] { ("medicine", "herb_lore"), ("smithing", "forge_coat") })
         {
             int skill = world.SkillIndex(ContentId.Parse($"core:skill/{discipline}"));
             world.LifeOrNew(commander).Practice[skill] = LifeRecord.LevelPractice[2] - 1;
@@ -293,6 +294,8 @@ public sealed class CommanderDeploymentTests
         PendingBattle battle = BattleWithChargeDivisor(world, army, foe, open, divisor: 1);
         ulong encounterSeed = CampaignBattles.SeedFor(world.Seed, battle);
         TechniqueBriefing briefing = CampaignBattles.BriefTechniques(world, battle, army)!;
+        Assert.Contains(briefing.Signatures, entry => entry.Training.Signature.Kind == GeneralSkillKind.FieldAid);
+        Assert.Contains(briefing.Signatures, entry => entry.Training.Signature.Kind == GeneralSkillKind.Bulwark);
         Assert.True(world.FitsTechniqueChoice(army, briefing.Recommended));
         Assert.Equal(TechniquePairFit.ProtectAndTreat, briefing.RecommendedPairFit);
         BattleSetup full = CampaignBattles.Setup(world, battle, encounterSeed);
