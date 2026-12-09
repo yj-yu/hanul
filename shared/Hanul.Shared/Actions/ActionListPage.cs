@@ -11,6 +11,10 @@ public readonly record struct ActionListPage(int Index, int Count, int Start, in
         : selected < 0 ? (delta < 0 ? Length - 1 : 0)
         : Math.Clamp(selected + delta, 0, Length - 1);
 
+    /// <summary>The armed card, or null after a list refresh or when the selection is out of bounds.</summary>
+    public T? SelectedItem<T>(IReadOnlyList<T> shown, int selected) where T : class =>
+        selected >= 0 && selected < Length && selected < shown.Count ? shown[selected] : null;
+
     public static ActionListPage Create(int itemCount, int pageSize, int requestedPage)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(itemCount);

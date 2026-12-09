@@ -48,6 +48,7 @@ public partial class ActionMenu : Control
     private Label? _said;
     private Label? _reply;
     private Label? _replyAction;
+    private ActionOption? _replyActionOption;
     private ScrollContainer? _replyScroll;
     private LineEdit? _input;
     private HBoxContainer? _chips;
@@ -354,9 +355,9 @@ public partial class ActionMenu : Control
                 Select(_page.MoveSelection(_selected, 1));
                 return true;
             case Key.Enter or Key.KpEnter or Key.E:
-                if (_selected >= 0 && _selected < _shown.Count)
+                if (_page.SelectedItem(_shown, _selected) is { } selected)
                 {
-                    Run(_shown[_selected]);
+                    Run(selected);
                 }
 
                 return true;
@@ -378,8 +379,14 @@ public partial class ActionMenu : Control
     private void SetReply(string text)
     {
         _reply!.Text = text;
-        _replyAction!.Hide();
+        ClearReplyAction();
         _replyScroll!.ScrollVertical = 0;
+    }
+
+    private void ClearReplyAction()
+    {
+        _replyActionOption = null;
+        _replyAction!.Hide();
     }
 
     public override void _Process(double delta)
@@ -869,12 +876,13 @@ public partial class ActionMenu : Control
         }
         if (said != FreeTalk.Repeat && topic?.Interaction is { } interaction && Leads(interaction) is { } option)
         {
-            _replyAction!.Text = $"Enter  {option.Entry.Names.Local()}";
-            _replyAction.Show();
             _category = null;
             _picks = new HashSet<ActionOption> { option };
             Fill(QuotedSearch(text.Trim()), new[] { option }.Concat(matches.Select(m => m.Option).Where(o => o != option)).Take(Cards).ToList());
-            Select(0);
+            // The prompt belongs to this particular armed card, not to the reply forever.
+            _replyActionOption = option;
+            _replyAction!.Text = $"Enter  {option.Entry.Names.Local()}";
+            _replyAction.Show();
         }
         else
         {
@@ -1009,6 +1017,7 @@ public partial class ActionMenu : Control
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false,
         int requestedPage = 0)
     {
+        ClearReplyAction();
         _recommendedView = recommended;
         _recommendedButton!.AddThemeStyleboxOverride("normal", UiKit.Box(recommended ? "button_selected" : "button"));
         foreach ((ActionCategory category, Button button, Label _) in _categoryButtons)
@@ -1167,6 +1176,10 @@ public partial class ActionMenu : Control
     private void Select(int index)
     {
         _selected = index < 0 ? -1 : Math.Min(index, _shown.Count - 1);
+        if (_replyActionOption is { } hinted && _page.SelectedItem(_shown, _selected) != hinted)
+        {
+            ClearReplyAction();
+        }
         int i = 0;
         foreach (Node child in _list!.GetChildren())
         {
