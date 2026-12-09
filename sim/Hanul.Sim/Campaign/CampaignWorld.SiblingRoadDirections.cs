@@ -20,7 +20,7 @@ public sealed partial class CampaignWorld
         if (!IsHero(hero.Id) || !MayTravel(hero) || LifeStateObstacle(hero) is not null || IsAsleep(hero)
             || !sibling.IsAlive || !sibling.IsAdultAt(Day, DaysPerYear) || sibling.HeldBy >= 0 || IsJailed(sibling)
             || (ArmyById(sibling.Army) ?? OfficerArmyOf(sibling)) is { IsAlive: true, State: not ArmyState.Idle }
-            || SharedSiblingLesson(hero, sibling) is not { Reunion: SiblingReunionChoice.None }
+            || SharedSiblingLesson(hero, sibling) is not { } lesson || !HasPendingSiblingReunion(hero, sibling, lesson)
             || ExplorerOf(hero.Id) is not { } explorer
             || !HasTown(destination) || ChildhoodPlace(sibling) != destination)
             return Array.Empty<int>();

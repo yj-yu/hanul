@@ -158,6 +158,8 @@ public sealed partial class TownView
         _chatLines.Add(SoulText.SiblingLessonGreeting(world, relative, hero, lesson));
         if (lesson.Reunion == SiblingReunionChoice.WorkTogether)
             _chatLines.Add(Loc.T("다시 손을 맞춰 보니 어릴 때보다 제법 잘하던데. 다음에도 같이 하자."));
+        else if (lesson.Reunion == SiblingReunionChoice.RememberOnRoad)
+            _chatLines.Add(Loc.T("길에서 잠깐 만났던 날 있잖아. 그 뒤로 한동안 어릴 적 생각이 나더라."));
         else if (lesson.Reunion == SiblingReunionChoice.Remember)
             _chatLines.Add(Loc.T("네가 먼저 그날 얘길 꺼내 줘서 좋았어. 나도 오래 기억하고 있었거든."));
         return true;

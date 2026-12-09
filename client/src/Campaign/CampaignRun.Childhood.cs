@@ -43,7 +43,7 @@ public sealed partial class CampaignRun
     internal ChildhoodEpisode? PendingSiblingReunion(Character relative) =>
         Hero is { IsAlive: true } hero && relative.IsAlive && hero.IsAdultAt(World.Day, World.DaysPerYear)
         && relative.IsAdultAt(World.Day, World.DaysPerYear)
-        && World.SharedSiblingLesson(hero, relative) is { Reunion: SiblingReunionChoice.None } lesson
+        && World.SharedSiblingLesson(hero, relative) is { } lesson && World.HasPendingSiblingReunion(hero, relative, lesson)
             ? lesson : null;
 
     internal bool BeforeChildhoodDeadline(Character child, int travelTicks) =>
@@ -86,6 +86,12 @@ public sealed partial class CampaignRun
             Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Sibling = sibling, Destination = destination,
         });
 
+    internal void RememberSiblingOnRoad(RoadGreeting meeting) =>
+        _simulation.Submit(new RememberSiblingOnRoadCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Meeting = meeting,
+        });
+
     public void RevisitSiblingLesson(int sibling, SiblingReunionChoice choice) =>
         _simulation.Submit(new RevisitSiblingLessonCommand
         {
@@ -103,6 +109,8 @@ public sealed partial class CampaignRun
     {
         CampaignEventKind.SiblingRoadDirections => Loc.F("{0} {1} {2}까지 길을 물어 지도에 고을 {3}곳을 표시했다.",
             when, PeopleText.Subject(PersonName(e.CharacterA)), RegionName(e.Value), e.Amount),
+        CampaignEventKind.SiblingLessonReunionOnRoad => Loc.F("{0} {1} {2} {3}에서 어릴 적 이야기를 나눴다.", when,
+            PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), WayName(e.Value)),
         CampaignEventKind.SiblingLessonReunion => Loc.F("{0} {1} {2} {3}에서 다시 만났다. {4}", when,
             PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region),
             SoulText.SiblingReunionResult((SiblingReunionChoice)e.Amount)),

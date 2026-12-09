@@ -401,6 +401,78 @@ public sealed class CampaignRoadGreetingTests
         Assert.DoesNotContain(advisor.Options(context), option => option.Entry.Builtin?.Verb == action);
     }
 
+    [Theory]
+    [InlineData(false, ChildhoodResponse.GiveResponsibility)]
+    [InlineData(true, ChildhoodResponse.HearThem)]
+    public void AChanceMeetingOnTheRoadCanRenewAnOldSiblingLesson(bool opposite, ChildhoodResponse response)
+    {
+        var (setup, world, hero, sibling) = Prepare(opposite);
+        int home = hero.Region, destination = hero.TravelTo;
+        int parent = world.People.First(person => person.Id != hero.Id && person.Id != sibling.Id).Id;
+        hero.Father = sibling.Father = parent;
+        hero.House = world.Houses.First().Id;
+        hero.ChangeRelation(sibling.Id, 20 - hero.RelationWith(sibling.Id));
+        sibling.ChangeRelation(hero.Id, 20 - sibling.RelationWith(hero.Id));
+        Assert.Null(world.QuoteSiblingReunionOnRoad(hero, sibling));
+
+        var lessons = (List<ChildhoodEpisode>)typeof(CampaignWorld)
+            .GetField("_childhood", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(world)!;
+        lessons.Add(new ChildhoodEpisode(hero.Id, sibling.Id, home, world.Day, 0,
+            ChildhoodExample.HouseholdLedger, response, sibling.Id));
+        RoadGreeting meeting = Assert.IsType<RoadGreeting>(world.QuoteSiblingReunionOnRoad(hero, sibling));
+        int prestige = world.HouseOf(hero)!.Prestige;
+
+        Remember(meeting with { Arrival = meeting.Arrival + 1 });
+        Assert.Equal(SiblingReunionChoice.None, world.SharedSiblingLesson(hero, sibling)?.Reunion);
+        Assert.Equal(20, hero.RelationWith(sibling.Id));
+        int arrival = hero.ArriveTick;
+        Remember(meeting);
+        Assert.Equal(destination, hero.TravelTo);
+        Assert.Equal(arrival, hero.ArriveTick);
+        Assert.Equal(20 + CampaignWorld.RoadSiblingReunionRegard, hero.RelationWith(sibling.Id));
+        Assert.Equal(20 + CampaignWorld.RoadSiblingReunionRegard, sibling.RelationWith(hero.Id));
+        Assert.Equal(prestige, world.HouseOf(hero)!.Prestige);
+        Assert.False(world.IsBusy(hero));
+        Assert.False(world.IsBusy(sibling));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SiblingLessonReunionOnRoad
+            && e.CharacterA == hero.Id && e.CharacterB == sibling.Id && e.Value == meeting.Way);
+
+        CampaignWorld reloaded = Reload(setup, Save(world));
+        Character player = reloaded.CharacterById(hero.Id)!;
+        Character relative = reloaded.CharacterById(sibling.Id)!;
+        Assert.Equal(Hash(world), Hash(reloaded));
+        Assert.Equal(SiblingReunionChoice.RememberOnRoad, reloaded.SharedSiblingLesson(player, relative)?.Reunion);
+        Assert.Null(reloaded.QuoteSiblingReunionOnRoad(player, relative));
+        for (int until = Math.Max(player.ArriveTick, relative.ArriveTick) + 1; reloaded.Tick < until;)
+            reloaded.Advance([]);
+        Assert.Equal(destination, player.Region);
+        if (opposite)
+        {
+            Assert.Equal(home, relative.Region);
+            Assert.False(reloaded.CanRevisitSiblingLesson(player, relative));
+            return;
+        }
+
+        Assert.True(reloaded.CanRevisitSiblingLesson(player, relative));
+        Revisit(SiblingReunionChoice.Remember);
+        Assert.Equal(SiblingReunionChoice.RememberOnRoad, reloaded.SharedSiblingLesson(player, relative)?.Reunion);
+        Revisit(SiblingReunionChoice.WorkTogether);
+        Assert.Equal(SiblingReunionChoice.WorkTogether, reloaded.SharedSiblingLesson(player, relative)?.Reunion);
+        Assert.Equal(prestige + 1, reloaded.HouseOf(player)!.Prestige);
+        Assert.False(reloaded.CanRevisitSiblingLesson(player, relative));
+
+        void Remember(RoadGreeting offer) => world.Advance([new RememberSiblingOnRoadCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Meeting = offer,
+        }]);
+        void Revisit(SiblingReunionChoice choice) => reloaded.Advance([new RevisitSiblingLessonCommand
+        {
+            Tick = reloaded.Tick, PlayerId = CampaignWorld.HeroPlayerId(player.Id), Sequence = reloaded.Tick,
+            Sibling = relative.Id, Choice = choice,
+        }]);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Traveller) Prepare(bool opposite, bool needs = false, ulong seed = 630)
     {
         var setup = CampaignSetup.BorderWar(Content.Value, seed, ContentId.Parse("core:culture/hanmoe"),
