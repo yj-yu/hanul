@@ -33,6 +33,7 @@ public partial class BattleScene
         internal int CompletedTick { get; set; }
         internal (RangedExchange Before, RangedExchange After)? FiringExchange { get; set; }
         internal Fix64 ExposedDistance { get; set; }
+        internal MarchDetour? Detour { get; set; }
         internal bool Complete => Checked == Sources.Count;
 
         private static MarchSource? FirstSource(List<MarchSource> available, bool mounted)
@@ -179,6 +180,9 @@ public partial class BattleScene
                 var route = source.Mounted ? _mountedMarchPreview : _footMarchPreview;
                 _marchFireThreats.ObserveMarchArchers(World, source.Squad.Side);
                 preview.ExposedDistance = _marchFireThreats.CollectMarchExposedSpans(source.Anchor, route, _marchFireSpans);
+                if (preview.Ground != Ground.Cliff && preview.ExposedDistance > Fix64.Zero)
+                    preview.Detour = World.PreviewMarchDetour(source.Squad, source.Anchor, route, _marchFireThreats,
+                        _marchFireSpans, preview.ExposedDistance);
                 if (preview.Ground != Ground.Cliff && route.Count > 0
                     && World.RangedReachAt(source.Squad, World.GroundAt(route[^1])).HasValue)
                 {
@@ -227,6 +231,18 @@ public partial class BattleScene
         Vector2? foot = DrawMarchTrail(_footMarchPreview, preview.FootRoute, footInk, unit);
         Vector2? horse = DrawMarchTrail(_mountedMarchPreview, preview.MountedRoute, horseInk, unit);
         DrawMarchCrossings(mixed, unit);
+        if (preview.Detour is { } detour)
+        {
+            MarchSource source = preview.Sources[0];
+            Vector2 from = PresentedBattleFoot(ToPixels(source.Anchor));
+            Vector2 entry = PresentedBattleFoot(ToPixels(detour.Entry));
+            Vector2 exit = PresentedBattleFoot(ToPixels(detour.Exit));
+            Vector2 goal = PresentedBattleFoot(ToPixels(detour.Destination));
+            Color ink = new(UiPalette.Jade, 0.9f);
+            DrawDashedLine(from, entry, ink, 1.7f * unit, 6f * unit);
+            DrawDashedLine(entry, exit, ink, 1.7f * unit, 6f * unit);
+            DrawDashedLine(exit, goal, ink, 1.7f * unit, 6f * unit);
+        }
         if (preview.ExposedDistance > Fix64.Zero)
         {
             Color danger = new(UiPalette.Vermilion.Lightened(0.3f), 0.95f);
@@ -283,6 +299,11 @@ public partial class BattleScene
             DrawMarchTag(marker, MarchExposureLabel(preview.ExposedDistance), UiPalette.GoldHi, unit, top);
             top += 14f;
         }
+        if (preview.Detour is { } detour)
+        {
+            DrawMarchTag(marker, MarchDetourLabel(detour), UiPalette.Jade, unit, top);
+            top += 14f;
+        }
         if (preview.FiringExchange is { } fire && (fire.Before.HasContact || fire.After.HasContact))
         {
             string label = FiringExchangeLabel(fire.Before, fire.After);
@@ -305,6 +326,10 @@ public partial class BattleScene
         if (cover is not null)
             DrawMarchTag(marker, cover, UiPalette.Cream, unit, top);
     }
+
+    private static string MarchDetourLabel(MarchDetour detour) =>
+        Loc.F("Shift 클릭으로 우회, 거리 {0}칸 증가, 사격권 {1}칸 감소",
+            ReachText(detour.ExtraDistance), ReachText(detour.ExposureReduction));
 
     private static string MarchExposureLabel(Fix64 distance) =>
         Loc.F("이동 중 약 {0}칸이 적 사격권", ReachText(Fix64.Max(distance, Fix64.FromFraction(1, 10))));

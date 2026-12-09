@@ -1417,7 +1417,7 @@ public partial class BattleScene
         }
     }
 
-    private void ConfirmMoveTarget(Vector2 pointer)
+    private void ConfirmMoveTarget(Vector2 pointer, bool requestDetour = false)
     {
         if (PointerIsSky(pointer))
         {
@@ -1432,14 +1432,20 @@ public partial class BattleScene
             return;
         }
 
-        if (TryIssueClosedGateOrder(goal))
-            return;
-
         List<Squad> selected = OrderableSelection();
         if (selected.Count == 0)
         {
             return;
         }
+
+        if (requestDetour && selected.Count == 1)
+        {
+            ConfirmMarchDetour(selected[0], goal);
+            return;
+        }
+
+        if (TryIssueClosedGateOrder(goal))
+            return;
 
         Ground ground = World.GroundAt(goal);
         var route = new List<FixVec2>();
@@ -1462,6 +1468,23 @@ public partial class BattleScene
         IssueSquadOrders(SquadOrderKind.MoveTo, goal, reachable);
         ShowMoveReceipt(blocked.Count == 0 ? Loc.F("{0} → {1}개 부대", OrderName(SquadOrderKind.MoveTo), reachable.Count)
             : Loc.F("{0}개 부대 이동, {1}개는 경로 없음", reachable.Count, blocked.Count), blocked);
+    }
+
+    private void ConfirmMarchDetour(Squad squad, FixVec2 goal)
+    {
+        if (_marchPreview is not { Complete: true, Sources: [var source], Detour: { } detour } preview
+            || preview.World != World || source.Squad != squad || !InSameTile(preview.Goal, goal)
+            || !World.CanFollowMarchDetour(squad, squad.Anchor, detour))
+        {
+            ShowMoveReceipt(Loc.T("이 지점에서 이용할 우회로가 없습니다."), []);
+            return;
+        }
+
+        _moveTargetSquads.Clear();
+        TakeOver([squad.Id]);
+        _queue.Set(squad.Id, [QueuedStep.MoveTo(detour.Entry), QueuedStep.MoveTo(detour.Exit), QueuedStep.MoveTo(detour.Destination)]);
+        GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
+        ShowMoveReceipt(Loc.T("우회 이동을 명령했다."), []);
     }
 
     private bool IsMarchTargetOnField(FixVec2 goal) =>

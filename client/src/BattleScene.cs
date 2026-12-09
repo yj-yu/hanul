@@ -762,7 +762,7 @@ public partial class BattleScene : Node2D
             if (!CancelChangedMoveTarget())
             {
                 if (click.ButtonIndex == MouseButton.Left)
-                    ConfirmMoveTarget(click.Position);
+                    ConfirmMoveTarget(click.Position, requestDetour: click.ShiftPressed);
                 else
                     CancelMoveTarget(Loc.T("이동 취소"));
             }
