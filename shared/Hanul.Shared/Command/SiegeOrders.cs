@@ -27,7 +27,10 @@ public readonly record struct SiegeOpening(SiegeOpeningKind Kind, int Ticks)
 }
 
 public readonly record struct SiegeReliefRisk(SiegeSector Sector, int DefendersLeft, int Attackers);
-public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? Opening);
+public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? Opening, int CommittedSeconds = -1)
+{
+    internal bool Accepts(int seconds) => CommittedSeconds <= 0 || seconds <= CommittedSeconds - 2;
+}
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
 public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Sector, FixVec2 Post)
@@ -85,6 +88,19 @@ public static class SiegeOrders
             && deadline.Compare(scheduledSeconds) != SiegeReliefTiming.BeforeOpening
             ? pressure.Urgency + 4 + (urgentWindow - deadline.Seconds) / 2
             : pressure.Urgency;
+    }
+
+    /// <summary>A threatened sector needs a reserve when none is posted and scheduled help would arrive late.</summary>
+    public static SiegeReliefNeed? UrgentReliefNeed(SiegeSector sector, SiegePressure pressure, SiegeOpening? opening,
+        int committedSeconds, bool posted)
+    {
+        if (posted || !(pressure.Critical || opening is { Seconds: <= 12 }))
+            return null;
+
+        bool alreadyBreached = pressure.Intruders > 0 || pressure.Open && pressure.Attackers > 0;
+        return committedSeconds <= 0 || (alreadyBreached && committedSeconds > 2)
+            || opening?.Compare(committedSeconds) == SiegeReliefTiming.AfterOpening
+            ? new SiegeReliefNeed(sector, opening, committedSeconds) : null;
     }
 
     /// <summary>Allow a reserve to follow a new crossing in the same broad section of wall.</summary>
@@ -483,10 +499,17 @@ public static class SiegeOrders
 
     /// <summary>Finds the quickest reserve that can reinforce a sector without exposing its previous post.</summary>
     public static SiegeReliefDispatch? PlanWallRelief(BattleWorld world, SiegeSector sector,
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving) =>
+        PlanWallRelief(world, new SiegeReliefNeed(sector, null), pressure, available, leaving);
+
+    public static SiegeReliefDispatch? PlanWallRelief(BattleWorld world, SiegeReliefNeed need,
         IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
     {
-        foreach (SiegeReliefDispatch option in WallReliefOptions(world, sector, pressure, AvailableReserves(world).Where(available), leaving))
-            return option;
+        foreach (SiegeReliefDispatch option in WallReliefOptions(world, need.Sector, pressure, AvailableReserves(world).Where(available), leaving))
+        {
+            if (need.Accepts(option.Seconds))
+                return option;
+        }
         return null;
     }
 
@@ -521,7 +544,8 @@ public static class SiegeOrders
             return Array.Empty<SiegeReliefDispatch>();
 
         SiegeReliefDispatch[][] options = needs.Select(need =>
-            WallReliefOptions(world, need.Sector, pressure, reserves, leaving).ToArray()).ToArray();
+            WallReliefOptions(world, need.Sector, pressure, reserves, leaving)
+                .Where(option => need.Accepts(option.Seconds)).ToArray()).ToArray();
         if (needs.Count == 3 && reserves.Length >= 3 && Assign([0, 1, 2]) is { } full)
             return full;
 

@@ -6397,3 +6397,7 @@ H 도장 수련 보기,H view the training hall
 양쪽의 신뢰,Trusted by both
 고을의 관원,Local official
 식견 있는 주민,Respected for judgement
+{0}에 더 빠른 예비대 투입,Send a faster reserve to {0}
+기존 지원보다 약 {0}초 빠름,about {0}s ahead of current relief
+{0}에 먼저 닿을 예비대 없음,No faster reserve for {0}
+먼저 닿을 부대를 추가로 보낸다. 이동 중인 부대도 계속 전진한다.,Send a squad that can arrive sooner. The first reserve keeps moving.
