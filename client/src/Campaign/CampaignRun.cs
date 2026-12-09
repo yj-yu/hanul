@@ -195,6 +195,7 @@ public sealed partial class CampaignRun
                 _battleReviewsAwaited.ContainsKey(result.BattleId))
             {
                 TechniquePractice = result.TechniquePractice,
+                TechniqueUses = _battleReviewsAwaited.ContainsKey(result.BattleId) ? result.TechniqueUses : [],
                 SevereWoundsA = result.SevereWoundsA,
                 SevereWoundsB = result.SevereWoundsB,
             }).ToArray();
@@ -205,7 +206,7 @@ public sealed partial class CampaignRun
         // A battle still running on a worker has no queued command, so it is fought after loading.
         return CampaignSaveFile.Write(header, new CampaignSaveExtras(chronicle, results.Select(result => result.BattleId).ToArray(),
             RoadPlan is { } route && route.Hero == HeroId && Hero is { IsAlive: true } ? route : null,
-            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, RecentBattleReviews.Reverse().ToArray(),
+            AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, BattleReviewsForSave(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
             FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes, Delegation & AvailableDelegation,
             _delegatedRoutineMonth, StewardId, PreferredFieldAdvisor), World);
@@ -741,6 +742,7 @@ public sealed partial class CampaignRun
             SurvivorsA = outcome.SurvivorsA,
             SurvivorsB = outcome.SurvivorsB,
             TechniquePractice = World.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
+            TechniqueUses = outcome.TechniqueUses,
             SevereWoundsA = outcome.SevereWoundsA,
             SevereWoundsB = outcome.SevereWoundsB,
         });

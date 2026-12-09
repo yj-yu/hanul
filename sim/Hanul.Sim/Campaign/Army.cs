@@ -249,9 +249,14 @@ public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IR
 {
     public const int Draw = 2;
     public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
+    public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsA { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsB { get; init; } = [];
 }
+
+/// <summary>One main commander's equipped technique and actual casts. Army uses campaign battle order, A then B.</summary>
+public readonly record struct BattleTechniqueUse(int Army, string Skill, LocalizedText Names,
+    int Casts, int EffectiveCasts, int DecisiveCasts);
 
 /// <summary>Eligible practice from the surviving commander of army A (0) or B (1).</summary>
 public readonly record struct BattleTechniquePractice(int Army, string Skill, int Points)
@@ -1441,7 +1446,10 @@ public readonly record struct FrontierReliefImpact(int Before, int After, bool R
 public sealed record TechniqueAdvance(GeneralSkill Previous, GeneralSkill Current);
 
 /// <summary>The two armies' remaining strength once a land battle has been applied.</summary>
-public readonly record struct LandBattleResolution(int BattleId, int WinningArmy, int StrengthA, int StrengthB, int RetreatTo);
+public readonly record struct LandBattleResolution(int BattleId, int WinningArmy, int StrengthA, int StrengthB, int RetreatTo)
+{
+    public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
+}
 
 /// <summary>Something a chronicle or a client wants to tell about; events are derived from state and are not hashed.</summary>
 public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region, int ArmyA, int ArmyB, int Faction,

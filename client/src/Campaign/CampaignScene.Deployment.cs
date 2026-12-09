@@ -26,6 +26,8 @@ public partial class CampaignScene
         ContentId?[] suggested = PathsOf(recommended);
         var byPath = assessment.Signatures.ToDictionary(option => option.Path);
         int editingSlot = -1;
+        bool reviewingTechniques = false;
+        SavedBattleReview? history = run.PreviousTechniqueReview(commander.Id);
         int page = 0;
 
         DeploymentForce force = assessment.Enemy;
@@ -46,6 +48,13 @@ public partial class CampaignScene
         const int pageSize = 3;
         _hudView!.ShowDeployment(() =>
         {
+            if (reviewingTechniques && history is { } last)
+            {
+                return (Loc.T("지난 전투 기술 기록"),
+                    JoinHint(Loc.F("{0}, {1}", run.DayOf(last.Tick), run.RegionName(last.Region)), TechniqueReviewText(last)),
+                    new[] { new DoorChoice(Loc.T("출전 편성으로"), null, () => reviewingTechniques = false, KeepOpen: true) });
+            }
+
             if (editingSlot < 0)
             {
                 var slots = new List<DoorChoice>();
@@ -71,6 +80,10 @@ public partial class CampaignScene
                     slots.Add(new DoorChoice(Loc.T("기본 기술로 되돌리기"), null,
                         () => Apply(new BattleTechniqueChoice(army.Id, false)), KeepOpen: true));
                 }
+                if (history is not null)
+                    slots.Add(new DoorChoice(Loc.T("지난 전투 기술 기록"), null,
+                        () => reviewingTechniques = true, KeepOpen: true));
+
                 return (Loc.T("출전 기술 고르기"), JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped))), slots);
             }
 
@@ -84,7 +97,7 @@ public partial class CampaignScene
                 GeneralSkill skill = option.Training.Signature;
                 string label = Mark(skill.Names.Local(), equipped[target] == option.Path, suggested[target] == option.Path);
                 string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit), ReplacementHint(target, option),
-                    GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
+                    GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training), LastUse(skill));
                 choices.Add(new DoorChoice(label, null, () => Apply(candidate), hint, KeepOpen: true));
             }
 
@@ -152,7 +165,19 @@ public partial class CampaignScene
                 return string.Empty;
 
             TechniqueFit fit = equipped[slot] is { } path ? byPath[path].Fit : assessment.CultureFits[slot];
-            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), GeneralSkillText.Terms(skill));
+            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), GeneralSkillText.Terms(skill), LastUse(skill));
+        }
+
+        string LastUse(GeneralSkill skill)
+        {
+            if (history is { } last)
+            {
+                foreach (BattleTechniqueUse use in last.TechniqueUses)
+                    if (use.Skill == skill.Id)
+                        return Loc.F("지난 전투, {0}", TechniqueUseText(use));
+            }
+
+            return string.Empty;
         }
 
         string ReplacementHint(int slot, SignatureDeployment option)

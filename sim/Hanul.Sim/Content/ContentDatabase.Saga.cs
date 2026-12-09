@@ -126,6 +126,15 @@ public sealed partial class ContentDatabase
         }
     }
 
+    private bool HasElapsedSagaChoiceRequirement(SagaBeatDef beat, SagaBeatDef source)
+    {
+        bool WaitsForChoice(SagaBeatDef gate) => gate.Scope == beat.Scope
+            && gate.When.AfterDays.Any(delay => delay.Beat == source.Id && delay.Days >= source.Wait);
+
+        return WaitsForChoice(beat) || (beat.When.AfterAny.Count > 0
+            && beat.When.AfterAny.All(id => _saga.TryGetValue(id, out SagaBeatDef? gate) && WaitsForChoice(gate)));
+    }
+
     private void ValidateSaga()
     {
         foreach (LoreDef lore in _lore.Values)
@@ -163,7 +172,7 @@ public sealed partial class ContentDatabase
             if (beat.RememberedChoice is { } memory
                 && (beat.Scope == SagaScope.World || memory.Beat == beat.Id
                     || !_saga.TryGetValue(memory.Beat, out SagaBeatDef? sourceChoice) || sourceChoice.Scope != beat.Scope
-                    || !beat.When.AfterDays.Any(delay => delay.Beat == memory.Beat && delay.Days >= sourceChoice.Wait)
+                    || !HasElapsedSagaChoiceRequirement(beat, sourceChoice)
                     || memory.Passages.Count == 0 || memory.Passages.Select(passage => passage.Option).Distinct().Count() != memory.Passages.Count
                     || memory.Passages.Any(passage => passage.Option < 0 || passage.Option >= sourceChoice.Options.Count
                         || string.IsNullOrWhiteSpace(passage.Text.Ko) || string.IsNullOrWhiteSpace(passage.Text.En))))

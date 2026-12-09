@@ -462,6 +462,52 @@ public sealed class CampaignWorldTests
     }
 
     [Theory]
+    [InlineData(31UL)]
+    [InlineData(73UL)]
+    public void InlandWithdrawalQuotesExposureAndUsesTheShownFriendlyRoad(ulong seed)
+    {
+        ContentDatabase content = Content.Value;
+        var setup = BorderSetup(content, seed,
+        [
+            new ArmyPlacement(1, Baeksugwan, CampaignSetup.StandardArmy(content, Cheonwon, 1)),
+        ]);
+        var sim = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        CampaignWorld world = sim.World;
+        Army army = Assert.Single(world.Armies);
+        int rally = world.RegionIndexOf(Baeksugwan);
+        int intermediate = world.RegionIndexOf(ContentId.Parse("core:region/cheonghahyeon"));
+        int inland = world.RegionIndexOf(ContentId.Parse("core:region/taegyeong"));
+        int battlefield = world.RegionIndexOf(Bukgwan);
+        Assert.DoesNotContain(inland, world.LinksOf(rally));
+        world.Regions[intermediate].Owner = army.Faction;
+        world.Regions[inland].Owner = army.Faction;
+        world.Regions[inland].Food = 9;
+        army.GraceTicks = CampaignWorld.RetreatGraceTicks;
+        army.Food = Fix64.Zero;
+
+        var refuges = world.WithdrawalRefuges(army, rally, battlefield).ToArray();
+        ArmyWithdrawalRefuge near = Assert.Single(refuges, refuge => refuge.Region == rally);
+        ArmyWithdrawalRefuge far = Assert.Single(refuges, refuge => refuge.Region == inland);
+        Assert.Equal(0, near.UnprotectedTicks);
+        Assert.Equal(2, far.LegsPastRally);
+        Assert.Equal(Math.Max(0, far.March.ArrivalTick - world.Tick - army.GraceTicks), far.UnprotectedTicks);
+        Assert.Equal(Fix64.FromInt(9), far.Stores);
+        Assert.True(far.March.ArrivalFatigue > near.March.ArrivalFatigue);
+        Assert.True(far.March.ArrivalTick > near.March.ArrivalTick);
+        Assert.Equal(new[] { intermediate, inland }, world.MarchThrough(army, rally, rally, inland)!.Value.Path);
+
+        world.Regions[intermediate].Owner = 0;
+        Assert.DoesNotContain(world.WithdrawalRefuges(army, rally, battlefield), refuge => refuge.Region == inland);
+        world.Regions[intermediate].Owner = army.Faction;
+        army.GraceTicks = 1;
+        Assert.True(Assert.Single(world.WithdrawalRefuges(army, rally, battlefield), refuge => refuge.Region == inland).UnprotectedTicks > 0);
+        sim.Submit(Move(army.Id, army.Faction, world.RegionData(inland).Id, world.Tick) with { Via = Baeksugwan });
+        sim.Step();
+        Assert.Equal(intermediate, army.EdgeTo);
+        Assert.Equal(new[] { intermediate, inland }, army.Path);
+    }
+
+    [Theory]
     [InlineData(97UL, 0, false, false, true)]
     [InlineData(103UL, 3, true, false, true)]
     [InlineData(107UL, 3, false, false, false)]

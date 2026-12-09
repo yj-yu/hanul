@@ -24,6 +24,12 @@ public sealed partial class CampaignRun
         }
     }
 
+    private SavedBattleReview[] BattleReviewsForSave() => _recentBattleReviews.Where(review =>
+        World.Tick - review.Tick <= SavedBattleReview.Lifetime || review.HasRecentTechniqueUse(World.Tick)).ToArray();
+
+    internal SavedBattleReview? PreviousTechniqueReview(int commander) =>
+        _recentBattleReviews.LastOrDefault(review => review.Commander == commander && review.HasRecentTechniqueUse(World.Tick));
+
     internal SavedBattleReview[] TakeBattleReviews()
     {
         if (_unreadBattleReviews.Count == 0)
@@ -138,7 +144,11 @@ public sealed partial class CampaignRun
         };
         int escapeRegion = status == BattleReviewCommanderStatus.Escaped ? World.LocationOf(commander!) : -1;
         var report = new SavedBattleReview(result.BattleId, e.Tick, e.Region, army.Army, army.Commander,
-            army.Deployed, remaining, result.WinningArmy, result.RetreatTo, status, escapeRegion, pursuitArmy);
+            army.Deployed, remaining, result.WinningArmy, result.RetreatTo, status, escapeRegion, pursuitArmy)
+        {
+            TechniqueUses = army.Commander < 0 ? [] : result.TechniqueUses
+                .Where(use => use.Army == (army.Army == e.ArmyA ? 0 : 1)).ToArray(),
+        };
         _recentBattleReviews.Add(report);
         _unreadBattleReviews.Add(report);
         Time.Pause();

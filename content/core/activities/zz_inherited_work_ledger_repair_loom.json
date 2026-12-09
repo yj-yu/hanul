@@ -1,0 +1,25 @@
+{
+  "id": "core:activity/zz_inherited_work_ledger_repair_loom",
+  "names": {
+    "ko": "베틀의 쇠핀 맞추기",
+    "en": "Fit the loom’s iron pin"
+  },
+  "venue": "yard",
+  "story": true,
+  "hours": 3,
+  "text": {
+    "ko": "낡은 쇠핀을 줄로 깎아 이슬이 재어 둔 구멍에 맞춘다. 일꾼이 북을 몇 번 밀어 보고 걸리는 곳을 짚어 준다.",
+    "en": "File the old pin to fit the hole Iseul measured. The ropemaker runs the shuttle back and forth and points out where it catches."
+  },
+  "success": [
+    {
+      "kind": "skill",
+      "skill": "core:skill/smithing",
+      "amount": 2
+    }
+  ],
+  "successText": {
+    "ko": "일꾼이 페달을 한 번 더 밟았다. 북이 반대편 손바닥에 가볍게 닿았다.",
+    "en": "The ropemaker presses the treadle once more. The shuttle comes gently into her other palm."
+  }
+}

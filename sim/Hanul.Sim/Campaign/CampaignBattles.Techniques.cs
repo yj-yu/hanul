@@ -61,6 +61,26 @@ public static partial class CampaignBattles
         return practice;
     }
 
+    private static IReadOnlyList<BattleTechniqueUse> TechniqueUseOf(BattleWorld field, bool armyBOnLeft)
+    {
+        var uses = new List<BattleTechniqueUse>(General.MaxSkills * 2);
+        foreach (General commander in field.Generals)
+        {
+            if (commander.FieldCorps != 0)
+                continue;
+
+            int army = armyBOnLeft ? 1 - commander.Side : commander.Side;
+            for (int slot = 0; slot < commander.Stats.Skills.Count; slot++)
+            {
+                GeneralSkill skill = commander.Stats.Skills[slot];
+                BattleTechniqueTally tally = commander.TechniqueTallyAt(slot);
+                uses.Add(new BattleTechniqueUse(army, skill.Id, skill.Names,
+                    tally.Casts, tally.EffectiveCasts, tally.DecisiveCasts));
+            }
+        }
+        return uses;
+    }
+
     /// <summary>Ranks the commander's learned signatures against their culture loadout for this encounter.</summary>
     public static BattleTechniqueChoice? RecommendTechnique(CampaignWorld world, PendingBattle battle, Army army) =>
         BriefTechniques(world, battle, army)?.Recommended;

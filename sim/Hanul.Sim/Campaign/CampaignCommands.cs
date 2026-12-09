@@ -79,6 +79,7 @@ public sealed record BattleResultCommand : SimCommand
 
     public required IReadOnlyList<int> SurvivorsB { get; init; }
     public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
+    public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsA { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsB { get; init; } = [];
 }

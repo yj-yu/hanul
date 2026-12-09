@@ -228,6 +228,28 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(7, recentAndPending.Header.Version);
         Assert.Equal(prior, Assert.Single(recentAndPending.Extras.BattleReviews!));
         Assert.Equal(completed.BattleId, Assert.Single(recentAndPending.Extras.BattleResults!).BattleId);
+        Assert.Empty(Assert.Single(recentAndPending.Extras.BattleReviews!).TechniqueUses);
+
+        var technique = new BattleTechniqueUse(0, "test-bind", new LocalizedText { Ko = "지휘", En = "Command" }, 3, 2, 1);
+        var queuedWithTechniques = extras with
+        {
+            BattleResults = [completed with { TechniqueUses = [technique] }],
+            BattleReviews = [prior with { TechniqueUses = [technique] }],
+        };
+        byte[] currentFile = CampaignSaveFile.Write(header, queuedWithTechniques, world);
+        var restoredRecords = CampaignSaveFile.Restore(Content.Value, currentFile);
+        Assert.Equal(28, restoredRecords.Header.Version);
+        Assert.Equal(technique, Assert.Single(Assert.Single(restoredRecords.Extras.BattleReviews!).TechniqueUses));
+        var restoredResult = Assert.Single(restoredRecords.Extras.BattleResults!);
+        Assert.Equal(technique, Assert.Single(restoredResult.Command(world.Tick, -1, 0).TechniqueUses));
+        Assert.Equal(currentFile, CampaignSaveFile.Write(restoredRecords.Header, restoredRecords.Extras, restoredRecords.World));
+        var campaignWithTechniques = new Simulation<CampaignWorld>(restoredRecords.World);
+        campaignWithTechniques.Submit(restoredResult.Command(world.Tick, -1, 0));
+        campaignWithTechniques.Submit(later.Command(world.Tick, -1, 1));
+        campaignWithTechniques.Step();
+        Assert.Contains(campaignWithTechniques.World.Events, item =>
+            item.LandBattle is { BattleId: var battleId } report && battleId == completed.BattleId
+            && report.TechniqueUses.Contains(technique));
 
         var restored = new Simulation<CampaignWorld>(saved.World);
         original.Submit(completed.Command(world.Tick, -1, 40));
@@ -280,6 +302,34 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(21, loaded.Header.Version);
         Assert.Equal(new[] { oldReport, newReport }, loaded.Extras.BattleReviews);
         Assert.Equal(Hash(world), Hash(loaded.World));
+    }
+
+    [Fact]
+    public void ACommandersTechniqueRecordsRemainReadableAfterTheOrdersHaveExpired()
+    {
+        CampaignSaveHeader header = Header("core:scenario/border_war", seed: 33);
+        CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
+        Army ours = world.Armies.First(army => army.Faction == header.PlayerFaction);
+        var use = new BattleTechniqueUse(0, "test-echo", new LocalizedText { Ko = "메아리", En = "Echo" }, 0, 0, 0);
+        var report = new SavedBattleReview(1, 0, ours.Node, ours.Id, ours.General,
+            ours.Strength, ours.Strength, ours.Id, -1, BattleReviewCommanderStatus.None, -1)
+        {
+            TechniqueUses = [use],
+        };
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, 3 * CampaignWorld.TicksPerDay);
+        var extras = new CampaignSaveExtras([], [], BattleReviews: [report, report with { BattleId = 2, TechniqueUses = [] }]);
+        var loaded = CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, extras, world));
+        Assert.Equal(use, Assert.Single(Assert.Single(loaded.Extras.BattleReviews!).TechniqueUses));
+        Assert.Equal(Hash(world), Hash(loaded.World));
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, SavedBattleReview.TechniqueLifetime + 1);
+        loaded = CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header, extras, world));
+        Assert.Empty(loaded.Extras.BattleReviews!);
+        Assert.Throws<ArgumentException>(() => CampaignSaveFile.Write(header, extras with
+        {
+            BattleReviews = [report with { TechniqueUses = [use with { EffectiveCasts = 1 }] }],
+        }, world));
     }
 
     [Fact]
