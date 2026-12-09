@@ -124,11 +124,15 @@ public sealed class CampaignReinforcementPriorityTests
             new FactionSetup(Hanmoe, content.GetCulture(Hanmoe).Names),
             new FactionSetup(Cheonwon, content.GetCulture(Cheonwon).Names),
         };
-        // This seed makes the Hanmoe army retreat on Solbeol's regional field.
+        // Test a retreat with losses in every group. Give Cheonwon a numerical advantage so the
+        // reinforcement test doesn't depend on current AI tactics breaking a close match the same way.
+        ArmySquad[] cheonwonHost = CampaignSetup.StandardArmy(content, Cheonwon, 1)
+            .Select(group => group with { Count = group.Count * 6 / 5, Full = group.Full * 6 / 5 })
+            .ToArray();
         var start = new CampaignSetup(content, 2, factions, new[]
         {
             new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 1), FoodDays: 4),
-            new ArmyPlacement(1, Solbeol, CampaignSetup.StandardArmy(content, Cheonwon, 1), FoodDays: 5),
+            new ArmyPlacement(1, Solbeol, cheonwonHost, FoodDays: 5),
         }, content.GetScenario(CampaignSetup.BorderWarScenario).Regions!.Select(content.GetRegion).ToArray());
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(start));
         CampaignWorld world = simulation.World;
