@@ -29,17 +29,24 @@ public sealed partial class CampaignWorld
         return total;
     }
 
-    private void ApplyBattleWoundBurden(Army army, int commander, int region, int wounded)
+    private static BattleWoundImpact? ApplyBattleWoundBurden(Army army, int wounded)
     {
         if (!army.IsAlive || wounded <= 0)
-            return;
+            return null;
 
         var (moraleLoss, fatigueGain) = BattleWoundBurden(wounded, army.Strength);
         int previousMorale = army.Morale.FloorToInt();
         int previousFatigue = army.Fatigue.FloorToInt();
         army.Morale = Fix64.Max(Fix64.Zero, army.Morale - Fix64.FromInt(moraleLoss));
         army.Fatigue = Fix64.Min(Fix64.FromInt(MaxFatigue), army.Fatigue + Fix64.FromInt(fatigueGain));
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleWoundBurden, region, army.Id, -1, army.Faction,
-            commander, People: wounded, Value: previousMorale - army.Morale.FloorToInt(), Amount: army.Fatigue.FloorToInt() - previousFatigue));
+        return new BattleWoundImpact(wounded, previousMorale - army.Morale.FloorToInt(),
+            army.Fatigue.FloorToInt() - previousFatigue, previousFatigue);
+    }
+
+    private void RecordBattleWoundBurden(Army army, int commander, int region, BattleWoundImpact? impact)
+    {
+        if (impact is { } wounds)
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleWoundBurden, region, army.Id, -1, army.Faction,
+                commander, People: wounds.Wounded, Value: wounds.MoraleLoss, Amount: wounds.FatigueGain));
     }
 }

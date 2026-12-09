@@ -192,6 +192,19 @@ public sealed partial class CampaignRun
         return true;
     }
 
+    internal BattleRecoveryRest? QuoteBattleRecovery(SavedBattleReview review)
+    {
+        if (review.Wounds is not { } wounds || RecentBattleReviews.FirstOrDefault(item => item.Army == review.Army) != review
+            || World.ArmyById(review.Army) is not { } army || World.ForecastBattleRecovery(army, wounds) is not { } recovery
+            || QuoteArmyRest(army, recovery.Hours) != recovery.Camp)
+            return null;
+
+        return recovery;
+    }
+
+    internal bool RestAfterBattle(SavedBattleReview review, BattleRecoveryRest shown) =>
+        QuoteBattleRecovery(review) == shown && WaitForArmyRest(review.Army, shown.Hours);
+
     private void ObservePlayerBattleReview(CampaignEvent e)
     {
         if (e.LandBattle is not { } result || !_battleReviewsAwaited.Remove(result.BattleId, out var army))
@@ -215,6 +228,7 @@ public sealed partial class CampaignRun
         var report = new SavedBattleReview(result.BattleId, e.Tick, e.Region, army.Army, army.Commander,
             army.Deployed, remaining, result.WinningArmy, result.RetreatTo, status, escapeRegion, pursuitArmy)
         {
+            Wounds = army.Army == e.ArmyA ? result.WoundsA : result.WoundsB,
             TechniqueUses = army.Commander < 0 ? [] : result.TechniqueUses
                 .Where(use => use.Army == (army.Army == e.ArmyA ? 0 : 1)).ToArray(),
         };
