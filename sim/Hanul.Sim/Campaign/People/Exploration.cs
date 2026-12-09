@@ -147,6 +147,9 @@ public enum JournalKind : byte
 
     /// <summary>Returned to Region at tick Site because of a report about way Value.</summary>
     BanditReportRetreat,
+
+    /// <summary>The traveller in Site marked a road through Value to Region in return for food.</summary>
+    RoadFoodDirections,
 }
 
 /// <summary>One line of the travel journal.</summary>

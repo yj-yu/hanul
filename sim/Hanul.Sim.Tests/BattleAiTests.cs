@@ -403,10 +403,86 @@ public class BattleAiTests
         Assert.Equal(SquadOrderKind.Hold, ArcherOrder(world, ai).Order);
     }
 
+    [Theory]
+    [InlineData(false, SquadOrderKind.MoveTo)]
+    [InlineData(true, SquadOrderKind.Hold)]
+    public void ArchersRepositionWhenTheirCurrentScreenOnlyBlocksOneChargeLane(bool twoScreens, SquadOrderKind expected)
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena(twoLanes: true, twoScreens: twoScreens);
+        world.Squads[1].Anchor = FixVec2.FromInts(98, 100);
+        world.Squads[0].Order = SquadOrderKind.Attack;
+        if (twoScreens)
+            world.Squads[2].Anchor = FixVec2.FromInts(102, 93);
+
+        SquadOrderCommand order = ArcherOrder(world, ai);
+        Assert.Equal(expected, order.Order);
+        if (!twoScreens)
+            Assert.True(order.TargetPosition.Y > world.Squads[0].Anchor.Y);
+    }
+
+    [Fact]
+    public void ArchersReadWhereMovingRidersAreHeadedBeforeTheyTurn()
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena();
+        Squad riders = world.Squads[2];
+        riders.Order = SquadOrderKind.MoveTo;
+        riders.TargetPosition = world.Squads[0].Anchor;
+        riders.Facing = Fix64.Pi;
+        Assert.Equal(SquadOrderKind.MoveTo, ArcherOrder(world, ai).Order);
+
+        riders.TargetPosition = FixVec2.FromInts(60, 100);
+        riders.Facing = Fix64.Zero;
+        Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
+    }
+
+    [Fact]
+    public void ArchersReachAndHoldADefensibleWoodlineWithoutPikes()
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena(woodEdge: 109);
+        Squad archers = world.Squads[0];
+        world.Squads[1].State = SquadState.Routing;
+        Squad riders = world.Squads[2];
+        archers.Order = SquadOrderKind.MoveTo;
+        archers.TargetPosition = FixVec2.FromInts(104, 100);
+
+        SquadOrderCommand cover = ArcherOrder(world, ai);
+        Assert.Equal(SquadOrderKind.MoveTo, cover.Order);
+        Assert.True(cover.TargetPosition.X >= Fix64.FromInt(106));
+        Assert.Equal(Ground.Forest, world.GroundAt(cover.TargetPosition));
+
+        world.Advance(new SimCommand[] { cover });
+        for (int i = 0; i < 4 * SimClock.BattleTicksPerSecond; i++)
+            world.Advance(Array.Empty<SimCommand>());
+        AdvanceToDecision(world);
+
+        Assert.Equal(Ground.Forest, world.GroundAt(archers.Anchor));
+        Assert.Equal(SquadOrderKind.Hold, archers.Order);
+        riders.Anchor = FixVec2.FromInts(96, 100);
+        riders.Order = SquadOrderKind.Attack;
+        riders.TargetSquadId = 0;
+        riders.Facing = Fix64.Zero;
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == archers.Id);
+    }
+
+    [Theory]
+    [InlineData(104, false, 86)]
+    [InlineData(109, true, 86)]
+    [InlineData(109, false, 96)]
+    public void ArchersDoNotChaseThinCutOffOrUnreachableWoods(int woodEdge, bool water, int horseX)
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena(woodEdge: woodEdge, floodedWoodline: water);
+        world.Squads[1].State = SquadState.Routing;
+        world.Squads[2].Anchor = FixVec2.FromInts(horseX, 100);
+
+        Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
+    }
+
     private static SquadOrderCommand ArcherOrder(BattleWorld world, BattleAi ai) =>
         Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == 0);
 
-    private static (BattleWorld World, BattleAi Ai) ArcherScreenArena(bool water = false, bool square = false)
+    private static (BattleWorld World, BattleAi Ai) ArcherScreenArena(
+        bool water = false, bool square = false, bool twoLanes = false, bool twoScreens = false,
+        int woodEdge = 0, bool floodedWoodline = false)
     {
         Battlefield field = Battlefield.Flat(200);
         if (water)
@@ -415,17 +491,34 @@ public class BattleAiTests
             Array.Fill(cells, (byte)Ground.Water, 103 * 200, 8 * 200);
             field = Battlefield.FromCells(200, Terrain.River, cells);
         }
+        if (woodEdge >= 104)
+        {
+            byte[] cells = field.Cells.ToArray();
+            for (int y = 90; y <= 110; y++)
+            {
+                Array.Fill(cells, (byte)Ground.Forest, y * 200 + 104, woodEdge - 103);
+                if (floodedWoodline)
+                    cells[y * 200 + 103] = (byte)Ground.Water;
+            }
+            field = Battlefield.FromCells(200, Terrain.Forest, cells);
+        }
 
-        var arrows = new ArmySetup(0, Hanmoe, new[]
+        var allies = new List<SquadSetup>
         {
-            new SquadSetup(ContentId.Parse("core:unit/hanmoe_archer"), 24, FixVec2.FromInts(102, 100), Fix64.Pi),
-            new SquadSetup(ContentId.Parse(square ? "core:unit/cheonwon_infantry" : "core:unit/cheonwon_spear"),
+            new(ContentId.Parse("core:unit/hanmoe_archer"), 24, FixVec2.FromInts(102, 100), Fix64.Pi),
+            new(ContentId.Parse(square ? "core:unit/cheonwon_infantry" : "core:unit/cheonwon_spear"),
                 26, FixVec2.FromInts(100, 106), Fix64.Pi, square ? FormationKind.Square : FormationKind.Line),
-        });
-        var horses = new ArmySetup(1, Cheonwon, new[]
-        {
-            new SquadSetup(ContentId.Parse("core:unit/hanmoe_cavalry"), 22, FixVec2.FromInts(58, 100), Fix64.Zero),
-        });
+        };
+        if (twoScreens)
+            allies.Add(new SquadSetup(ContentId.Parse("core:unit/cheonwon_spear"), 26,
+                FixVec2.FromInts(102, 93), -Fix64.Pi / 2));
+
+        ContentId cavalry = ContentId.Parse("core:unit/hanmoe_cavalry");
+        var enemies = new List<SquadSetup> { new(cavalry, 22, FixVec2.FromInts(58, 100), Fix64.Zero) };
+        if (twoLanes)
+            enemies.Add(new SquadSetup(cavalry, 22, FixVec2.FromInts(102, 60), Fix64.Pi / 2));
+        var arrows = new ArmySetup(0, Hanmoe, allies.ToArray());
+        var horses = new ArmySetup(1, Cheonwon, enemies.ToArray());
         var world = BattleWorld.Create(new BattleSetup(Content.Value, Seed, arrows, horses, field: field));
         var ai = new BattleAi(0, 0, Seed, keepReserve: false);
         ai.Think(world);
@@ -434,9 +527,17 @@ public class BattleAiTests
             world.Advance(Array.Empty<SimCommand>());
         }
 
-        world.Squads[2].Anchor = FixVec2.FromInts(86, 100);
-        world.Squads[2].Order = SquadOrderKind.Attack;
-        world.Squads[2].TargetSquadId = 0;
+        Squad west = world.Squads[allies.Count];
+        west.Anchor = FixVec2.FromInts(86, 100);
+        west.Order = SquadOrderKind.Attack;
+        west.TargetSquadId = 0;
+        if (twoLanes)
+        {
+            Squad north = world.Squads[^1];
+            north.Anchor = FixVec2.FromInts(102, 86);
+            north.Order = SquadOrderKind.MoveTo;
+            north.TargetPosition = world.Squads[0].Anchor;
+        }
         return (world, ai);
     }
 

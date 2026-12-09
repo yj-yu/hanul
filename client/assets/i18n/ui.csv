@@ -5653,7 +5653,7 @@ T/Esc 닫기,T/Esc Close
 새로 배운 무예 ‘{0}’,Learned “{0}”
 출전 무예 바꾸기,Switch battle technique
 아군 {0}개 부대,{0} allied squads
-재집결 {0}개 부대,{0} squads can regroup
+재집결 {0}개 부대,Formations that can regroup ({0})
 적 {0}개 부대,{0} enemy squads
 적 병사 {0}명,{0} enemy soldiers
 {0} 발동 결과,{0} results
@@ -6261,7 +6261,6 @@ H 도장 수련 보기,H view the training hall
 적 {0}개 부대 중 돌격 위협 {1}개,Charge threats {1} of {0}
 지금 사격 위협을 막을 수 있다.,You can disrupt incoming fire now.
 지금 다가오는 돌격을 저지할 수 있다.,You can stop an approaching charge now.
-지금 패주하는 아군을 불러 모을 수 있다.,You can rally fleeing allies now.
 아군 {0}개 부대 중 패주 방지 예상 {1}개,Can keep {1} of {0} allied squads from routing
 {0} — 위임 중,{0} — delegated
 {0} — 직접 관리,{0} — manual
@@ -6500,3 +6499,9 @@ H 도장 수련 보기,H view the training hall
 지금 쓰면 적 부대를 패주시킬 수 있다.,Use now to drive an enemy formation into a rout.
 지금 중상병 여러 명을 회복시킬 수 있다.,Several severely wounded soldiers can recover now.
 다음 사기 판정에서 적 {0}개 부대 패주 예상,Enemy formations likely to rout at the next morale check ({0})
+"패주 방지 {0}개 부대, 재집결 {1}개 부대","Prevent routs ({0}), rally fleeing formations ({1})"
+아군 {0}개 부대의 패주를 막을 수 있다.,Allied routs you can prevent ({0}).
+패주한 아군 {0}개 부대를 다시 모을 수 있다.,Fleeing formations you can rally ({0}).
+"전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.",{0} remembered the meal we shared and showed me the way from {1} to {2}.
+"“그날 나눠 주신 한 끼 덕에 버텼어요. {0} 너머에 제가 아는 길이 있는데, 지도에 짚어 드릴까요?”","“That meal got me through the day. I know a way beyond {0}. Shall I show you on the map?”"
+지도에 길 표시하기,Mark the road on the map

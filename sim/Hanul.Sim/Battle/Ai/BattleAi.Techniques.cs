@@ -7,31 +7,38 @@ namespace Hanul.Sim.Battle.Ai;
 public sealed partial class BattleAi
 {
     private const int SkillStaminaReserve = 10;
+    private const int EmergencySkillPriority = 80;
+    private const int RallyRecoveryPriority = 64;
+    private const int RallyPreventionPriority = 85;
+    private const int CombinedRallyPriority = 90;
     private const int SweepWorthwhileTargets = 3;
     private const int ProtectionRefreshTicks = SimClock.BattleTicksPerSecond;
     private static readonly Fix64 ShakenMorale = Fix64.FromInt(50);
     private static readonly Fix64 MoralePressureDistanceSquared = Fix64.FromInt(7 * 7);
     private static readonly Fix64 WardMeleeAlarmSquared = Fix64.FromInt(5 * 5);
 
-    private GeneralButtons SkillButtons(BattleWorld world, General general, bool rallying)
+    private GeneralButtons SkillButtons(BattleWorld world, General general, bool safeRallyRecovery)
     {
-        var buttons = GeneralButtons.None;
         int priority = 0;
-        if (!rallying && general.RallyStatus.Ready && world.Squads.Any(squad => world.PreventsRoutAtNextCheck(general, null, squad)))
+        if (general.RallyStatus.Ready)
         {
-            priority = 85;
-            buttons = GeneralButtons.Rally;
+            int preventions = world.Squads.Count(squad => world.PreventsRoutAtNextCheck(general, null, squad));
+            priority = preventions > 1 || preventions > 0 && safeRallyRecovery ? CombinedRallyPriority
+                : preventions > 0 ? RallyPreventionPriority
+                : safeRallyRecovery ? RallyRecoveryPriority : 0;
         }
-
-        Fix64 available = general.Stamina - (rallying ? ShoutStamina : Fix64.Zero);
+        GeneralButtons buttons = priority > 0 ? GeneralButtons.Rally : GeneralButtons.None;
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
             GeneralAbilityStatus status = general.SkillStatus(k);
-            if (!status.Ready || available < Fix64.FromInt(status.StaminaCost + SkillStaminaReserve))
+            if (!status.Ready)
                 continue;
 
             int urgency = SkillUrgency(world, general, skill);
+            if (urgency < EmergencySkillPriority && general.Stamina < Fix64.FromInt(status.StaminaCost + SkillStaminaReserve))
+                continue;
+
             if (urgency > priority)
             {
                 priority = urgency;
@@ -87,12 +94,11 @@ public sealed partial class BattleAi
                     moralePriority = Math.Max(moralePriority, 30);
                     break;
                 case GeneralSkillKind.Terror:
-                    FormationMoraleEffect strike = world.PreviewFormationMorale(general, skill, squad);
-                    if (strike.CrossedRoutLine && world.CanBreakAtNextCheck(squad))
+                    if (world.CanForceRoutAtNextCheck(general, skill, squad, out bool alreadyBreaking))
                         return 76;
-                    if (!CanFollowThroughOnMorale(world, squad))
+                    if (alreadyBreaking || !CanFollowThroughOnMorale(world, squad))
                         break;
-                    if (strike.CrossedWaveringLine)
+                    if (world.PreviewFormationMorale(general, skill, squad).CrossedWaveringLine)
                         moralePriority = Math.Max(moralePriority, 58);
                     else if (++threats >= 2)
                         moralePriority = Math.Max(moralePriority, 40);
@@ -109,7 +115,7 @@ public sealed partial class BattleAi
                         return 72;
                     break;
                 case GeneralSkillKind.BreakCharge when world.IsImmediateCounterTarget(general, skill, squad):
-                    return 80;
+                    return EmergencySkillPriority;
             }
         }
 

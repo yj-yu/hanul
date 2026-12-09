@@ -16,8 +16,7 @@ public sealed partial class BattleAi
     private static readonly Fix64 ThreatRadiusSquared = ThreatRadius * ThreatRadius;
     private static readonly Fix64 BlockHpFraction = Fix64.FromFraction(3, 10);
     private static readonly Fix64 RescueRadiusSquared = Fix64.FromInt(12 * 12);
-    private static readonly Fix64 ShoutRadiusSquared = Fix64.FromInt(64);
-    private static readonly Fix64 ShoutStamina = Fix64.FromInt(General.RallyStaminaCost);
+    private static readonly Fix64 ShoutRadiusSquared = BattleWorld.RallyShoutRadius * BattleWorld.RallyShoutRadius;
     private static readonly Fix64 MeleeLockRadiusSquared = Fix64.FromInt(9);
     private static readonly Fix64 HorseThreatSquared = Fix64.FromInt(15 * 15);
     private static readonly Fix64 PinRadiusSquared = Fix64.FromInt(7 * 7);
@@ -671,41 +670,29 @@ public sealed partial class BattleAi
 
         bool threatened = !aim.IsZero;
         var buttons = GeneralButtons.None;
+        bool safeRallyRecovery = false;
         if (!threatened)
         {
-            // A routing squad that can still rally pulls the general over, as long as nothing is chasing it;
-            // within earshot the shout brings it back with room to breathe.
-            Squad? rescue = null;
+            // Follow the nearest survivors who still have room to regroup.
+            FixVec2 rescueAnchor = FixVec2.Zero;
             Fix64 rescueDistance = RescueRadiusSquared;
             foreach (Squad squad in world.Squads)
             {
-                if (squad.Side != _side || squad.State != SquadState.Routing || squad.Rallies >= Squad.MaxRallies || squad.Alive * 4 < squad.SoldierCount)
-                {
+                if (squad.Side != _side || !BattleWorld.CanRally(squad))
                     continue;
-                }
 
-                Fix64 d = FixVec2.DistanceSquared(squad.Anchor, general.Position);
-                if (d < rescueDistance)
-                {
-                    rescueDistance = d;
-                    rescue = squad;
-                }
+                FixVec2 anchor = world.RallyShoutAnchor(squad);
+                Fix64 distance = FixVec2.DistanceSquared(anchor, general.Position);
+                if (distance >= rescueDistance || EnemyWithin(world, anchor, ShoutRadiusSquared))
+                    continue;
+
+                rescueDistance = distance;
+                rescueAnchor = anchor;
             }
 
-            if (rescue is not null && !EnemyWithin(world, rescue.Anchor, ShoutRadiusSquared))
-            {
-                if (rescueDistance <= ShoutRadiusSquared)
-                {
-                    if (general.RallyCooldown == 0 && general.Stamina >= ShoutStamina)
-                    {
-                        buttons |= GeneralButtons.Rally;
-                    }
-                }
-                else
-                {
-                    move = (rescue.Anchor - general.Position).Normalized();
-                }
-            }
+            safeRallyRecovery = rescueDistance <= ShoutRadiusSquared;
+            if (!safeRallyRecovery && rescueDistance < RescueRadiusSquared)
+                move = (rescueAnchor - general.Position).Normalized();
         }
 
         if (threatened)
@@ -721,7 +708,7 @@ public sealed partial class BattleAi
             }
         }
 
-        buttons |= SkillButtons(world, general, rallying: (buttons & GeneralButtons.Rally) != 0);
+        buttons |= SkillButtons(world, general, safeRallyRecovery);
         if (WorthChallenging(world, general))
         {
             buttons |= GeneralButtons.Duel;

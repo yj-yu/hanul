@@ -217,6 +217,52 @@ public sealed class CommanderTechniqueTests
     }
 
     [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
+    public void TheAiReservesStaminaForACounterAndUsesOneRallyToRescueBothLines(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
+        GeneralSkill bind = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills.First(skill => skill.Kind == GeneralSkillKind.Bind);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(
+            Setup(counter, seed, weather, secondSkill: bind, reservePosition: FixVec2.FromInts(94, 100))));
+        BattleWorld world = sim.World;
+        var ai = new BattleAi(0, 0, seed);
+        General general = world.Generals[0];
+        Squad line = world.Squads[0];
+        Squad fleeing = world.Squads[1];
+        Squad horse = world.Squads[2];
+        horse.Anchor = FixVec2.FromInts(107, 101);
+        horse.Order = SquadOrderKind.MoveTo;
+        fleeing.State = SquadState.Routing;
+        Assert.True(world.IsRallyShoutSquadTarget(general, fleeing));
+
+        horse.TargetPosition = horse.Anchor + FixVec2.FromInts(10, 0);
+        Assert.Equal(GeneralButtons.Rally, Pick());
+
+        horse.TargetPosition = general.Position;
+        Assert.True(world.IsImmediateCounterTarget(general, counter, horse));
+        general.Stamina = Fix64.FromInt(Math.Max(counter.Stamina, General.RallyStaminaCost));
+        Assert.Equal(GeneralButtons.Skill1, Pick());
+
+        general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
+        line.Morale = Fix64.FromInt(11);
+        Assert.True(world.PreventsRoutAtNextCheck(general, null, line));
+        Assert.True(world.PreventsRoutAtNextCheck(general, bind, line));
+        Assert.Equal(GeneralButtons.Rally, Pick());
+
+        sim.Submit(ai.Think(world).OfType<GeneralInputCommand>().Single());
+        sim.Step();
+        Assert.Equal(1, general.RallyShouts);
+        Assert.Equal(0, general.SkillCasts);
+        Assert.Equal(fleeing.Id, Assert.Single(general.AbilityImpactAt(0)!.Targets,
+            target => target.Effect == BattleAbilityEffect.Recover).Subject);
+
+        GeneralButtons Pick() => ai.Think(world).OfType<GeneralInputCommand>().Single().Buttons
+            & (GeneralButtons.Rally | GeneralButtons.Skill1 | GeneralButtons.Skill2);
+    }
+
+    [Theory]
     [InlineData(41UL, BattleWeather.Clear)]
     [InlineData(53UL, BattleWeather.Rain)]
     [InlineData(79UL, BattleWeather.Snow)]
@@ -293,6 +339,21 @@ public sealed class CommanderTechniqueTests
         exposed.Morale = Fix64.FromInt(42);
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
         friend.Anchor = FixVec2.FromInts(99, 101);
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+
+        exposed.Morale = Fix64.FromInt(30);
+        Assert.True(world.PreviewFormationMorale(world.Generals[0], terror, exposed).CrossedRoutLine);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+
+        otherEnemy.Anchor = FixVec2.FromInts(104, 97);
+        exposed.Morale = Fix64.FromInt(10);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        exposed.Morale = Fix64.FromInt(65);
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+        otherEnemy.Anchor = FixVec2.FromInts(140, 100);
+
+        exposed.Morale = Fix64.FromInt(19);
+        Assert.False(world.PreviewFormationMorale(world.Generals[0], terror, exposed).CrossedRoutLine);
         Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
 
         exposed.Morale = Fix64.FromInt(24);
@@ -502,7 +563,7 @@ public sealed class CommanderTechniqueTests
         Content.Value.SkillPathList.Single(path => path.Technique?.Skill.Kind == kind).Technique!.Skill;
 
     private static BattleSetup Setup(GeneralSkill skill, ulong seed, BattleWeather weather, ContentDatabase? content = null,
-        GeneralSkill? secondSkill = null, bool archers = false)
+        GeneralSkill? secondSkill = null, bool archers = false, FixVec2? reservePosition = null)
     {
         content ??= Content.Value;
         GeneralStats stats = BattleSetup.GeneralStatsOf(content, Hanmoe) with
@@ -511,7 +572,7 @@ public sealed class CommanderTechniqueTests
         };
         return new BattleSetup(content, seed,
             new ArmySetup(0, Hanmoe, [new SquadSetup(Infantry, 8, FixVec2.FromInts(100, 101), Fix64.Zero),
-                new SquadSetup(Infantry, 8, FixVec2.FromInts(50, 50), Fix64.Zero)]),
+                new SquadSetup(Infantry, 8, reservePosition ?? FixVec2.FromInts(50, 50), Fix64.Zero)]),
             new ArmySetup(1, Cheonwon, [new SquadSetup(Cavalry, 8, FixVec2.FromInts(108, 101), Fix64.Pi),
                 new SquadSetup(archers ? Archer : Infantry, 8, FixVec2.FromInts(104, 97), Fix64.Pi)]),
             [new GeneralSetup(0, 0, FixVec2.FromInts(100, 100), Fix64.Zero, stats)], weather: weather);

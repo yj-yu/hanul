@@ -593,6 +593,11 @@ public partial class ExplorePanel : Control
             return;
         }
 
+        if (entry.Kind == JournalKind.RoadFoodDirections)
+        {
+            BuildRoadJournalEntry(explorer, entry, latest: true);
+            return;
+        }
         if (entry.Kind == JournalKind.NamedRoadGreeting)
         {
             BuildRoadJournalEntry(explorer, entry, travellers.Add(entry.Site));

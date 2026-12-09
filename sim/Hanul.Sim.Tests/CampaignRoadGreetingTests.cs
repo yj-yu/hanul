@@ -357,6 +357,73 @@ public sealed class CampaignRoadGreetingTests
         Assert.Null(reloaded.QuoteRoadFoodRepayment(copy, reloaded.CharacterById(traveller.Id)!));
     }
 
+    [Theory]
+    [InlineData(17UL)]
+    [InlineData(630UL)]
+    public void AReturningTravellerCanMarkARealRoadWithoutFoodOrSilver(ulong seed)
+    {
+        var (setup, world, hero, traveller) = Prepare(opposite: false, needs: true, seed);
+        Halt(world, hero);
+        int fish = world.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        world.WayfarerOf(hero.Id)!.Satchel[fish] = 1;
+        RoadFoodGift gift = Assert.IsType<RoadFoodGift>(world.QuoteRoadFoodGift(hero, traveller));
+        Give(world, hero, gift);
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, CampaignWorld.TicksPerDay);
+        (traveller.Region, traveller.TravelTo) = (traveller.TravelTo, traveller.Region);
+        traveller.ArriveTick = world.Tick + world.TravelTicks(traveller.Region, traveller.TravelTo) / 2;
+        hero.ArriveTick = world.Tick + world.RideTicks(hero, hero.Region, hero.TravelTo) / 2;
+        traveller.Silver = 0;
+        foreach (Way way in world.Ways)
+            way.Camp = 0;
+
+        int via = traveller.Region;
+        int[] neighbouring = world.WaysOf(via)
+            .Where(way => way >= 0 && way != gift.Contact.Way && !world.WildOf(world.Ways[way]).Sea)
+            .Select(way => world.Ways[way].Other(via)).ToArray();
+        int destination = neighbouring.First();
+        Explorer map = world.ExplorerOf(hero.Id)!;
+        foreach (int neighbour in neighbouring)
+            map.Regions[neighbour] = RegionKnowledge.Known;
+        map.Regions[destination] = RegionKnowledge.Unknown;
+
+        RoadFoodRepayment offer = Assert.IsType<RoadFoodRepayment>(world.QuoteRoadFoodRepayment(hero, traveller));
+        Assert.Equal(destination, offer.DirectionsTo);
+        Assert.Equal(-1, offer.WarningWay);
+        Assert.False(offer.Provisions);
+        CampaignWorld resumed = Reload(setup, Save(world));
+        Character resumedHero = resumed.CharacterById(hero.Id)!;
+        Character resumedTraveller = resumed.CharacterById(traveller.Id)!;
+        Assert.Equal(offer, resumed.QuoteRoadFoodRepayment(resumedHero, resumedTraveller));
+
+        // Someone else marked the same road while the offer was open.
+        map.Regions[destination] = RegionKnowledge.Known;
+        AskDirections(world, hero);
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.RoadFoodDirectionsShared);
+
+        AskDirections(resumed, resumedHero);
+        Explorer updated = resumed.ExplorerOf(hero.Id)!;
+        Assert.Equal(RegionKnowledge.Known, updated.Regions[destination]);
+        Assert.Equal(0, resumedTraveller.Silver);
+        Assert.Contains(updated.Journal, e => e.Kind == JournalKind.RoadFoodDirections && e.Region == destination
+            && e.Site == traveller.Id && e.Value == via);
+        Assert.Contains(resumed.Events, e => e.Kind == CampaignEventKind.RoadFoodDirectionsShared && e.Region == destination
+            && e.CharacterB == traveller.Id && e.Amount == via);
+        Assert.Null(resumed.QuoteRoadFoodRepayment(resumedHero, resumedTraveller));
+
+        CampaignWorld after = Reload(setup, Save(resumed));
+        Assert.Equal(RegionKnowledge.Known, after.ExplorerOf(hero.Id)!.Regions[destination]);
+        Assert.Contains(after.ExplorerOf(hero.Id)!.Journal, e => e.Kind == JournalKind.RoadFoodDirections && e.Region == destination);
+        Assert.Null(after.QuoteRoadFoodRepayment(after.CharacterById(hero.Id)!, after.CharacterById(traveller.Id)!));
+
+        void AskDirections(CampaignWorld campaign, Character player) =>
+            campaign.Advance([new AcceptRoadFoodRepaymentCommand
+            {
+                Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(player.Id), Sequence = campaign.Tick,
+                Offer = offer, Reply = RoadFoodReply.Directions,
+            }]);
+    }
+
     [Fact]
     public void AChangedLegOrMissingFoodDoesNotConsumeAnythingOrEarnRegard()
     {
@@ -516,7 +583,7 @@ public sealed class CampaignRoadGreetingTests
     private static void AcceptRepayment(CampaignWorld world, Character hero, RoadFoodRepayment offer, bool askForWarning = false) =>
         world.Advance([new AcceptRoadFoodRepaymentCommand
         {
-            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Offer = offer, AskForWarning = askForWarning,
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = world.Tick, Offer = offer, Reply = askForWarning ? RoadFoodReply.Warning : RoadFoodReply.Provisions,
         }]);
 
     private static byte[] Save(CampaignWorld world)
