@@ -160,8 +160,10 @@ public sealed partial class CampaignWorld
             && newMemorial.Fallen == lastMemorial.Fallen && newMemorial.Included == lastMemorial.Included)
             return;
 
-        if (recorded && Math.Sign(before) == Math.Sign(regard) && (memorial is null || prior.Memorial is not null)
-            && Day - prior.Day < Math.Max(1, DaysPerYear / 8))
+        bool repairsOmission = memorial is { Included: true } named && prior.Memorial is { Included: false } omitted
+            && named.Fallen == omitted.Fallen && named.Region == omitted.Region;
+        if (recorded && !repairsOmission && Math.Sign(before) == Math.Sign(regard)
+            && (memorial is null || prior.Memorial is not null) && Day - prior.Day < Math.Max(1, DaysPerYear / 8))
         {
             return;
         }

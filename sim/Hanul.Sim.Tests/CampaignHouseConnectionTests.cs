@@ -180,6 +180,7 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         var record = new HouseMemorial(mother.Id, fallen.Id, field, Included: true);
         if (priorOmission)
         {
+            Call(world, "RememberHouseDeed", patron, mother, 13);
             mother.Region = field;
             MakeFieldRestless();
             world.LayDeadToRest(patron, world.RitesAt(field)[0], ownArmyOnly: true);
@@ -199,7 +200,7 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         Assert.Equal(MemoryKind.HeardMyFallenHonored, world.RememberedMemorial(mother.Id, patron.Id)?.Kind);
         Assert.Null(world.RememberedMemorial(heir.Id, patron.Id));
         Assert.Equal(record, world.InheritedMemorialFor(heir, patron));
-        Assert.Equal(6, world.HouseConnectionOf(heir, patron)?.Regard);
+        Assert.Equal(priorOmission ? 15 : 6, world.HouseConnectionOf(heir, patron)?.Regard);
 
         var saved = new SimWriter();
         world.Save(saved);
