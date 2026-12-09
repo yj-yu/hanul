@@ -150,6 +150,75 @@ public sealed class CampaignHouseConnectionTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(61UL, false)]
+    [InlineData(79UL, false)]
+    [InlineData(127UL, true)]
+    public void AFamilyThatMissedTheRiteCanPassItsNewsDownTheMaternalLine(ulong seed, bool priorOmission)
+    {
+        CampaignSetup setup = Border(seed);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Army army = world.Armies.First(item => item.Faction == 0 && item.Node >= 0
+            && world.CharacterById(item.General) is { House: >= 0 });
+        Character patron = world.CharacterById(army.General)!;
+        int field = army.Node;
+        int nearby = world.LinksOf(field).First(town => world.HasTown(town) && world.IsRoad(field, town));
+        int otherTown = world.LandRegions.First(town => town != field && town != nearby && world.HasTown(town));
+        Character mother = world.People.First(person => person.IsAlive && person.Faction == 1
+            && person.Post == CharacterPost.Courtier && person.Sex == Sex.Female && person.House >= 0);
+        Character father = world.People.First(person => person.IsAlive && person.Faction == 1
+            && person.Post == CharacterPost.Courtier && person.Sex == Sex.Male && person.House >= 0 && person.House != mother.House);
+        mother.Region = nearby;
+        father.Region = otherTown;
+        int birth = -18 * world.DaysPerYear;
+        var fallen = (Character)Call(world, "NewChild", father, mother, birth, 1, field)!;
+        var heir = (Character)Call(world, "NewChild", father, mother, birth, 1, otherTown)!;
+        Call(world, "EnsureSouls");
+        world.Die(fallen, world.Day, CampaignEventKind.CharacterFell, fallen.Faction);
+        Army foe = world.Armies.First(item => item.Faction == 1 && item.IsAlive);
+        patron.Silver = 500;
+        var record = new HouseMemorial(mother.Id, fallen.Id, field, Included: true);
+        if (priorOmission)
+        {
+            Call(world, "RememberHouseDeed", patron, mother, 13);
+            mother.Region = field;
+            MakeFieldRestless();
+            world.LayDeadToRest(patron, world.RitesAt(field)[0], ownArmyOnly: true);
+            Assert.Equal(MemoryKind.PassedOverMyFallen, world.RememberedMemorial(mother.Id, patron.Id)?.Kind);
+            mother.Region = nearby;
+        }
+
+        Assert.DoesNotContain(world.MemorialWitnesses(patron, ownArmyOnly: false), witness => witness.Person == mother.Id);
+        MakeFieldRestless();
+        world.LayDeadToRest(patron, world.RitesAt(field)[0]);
+        Assert.Equal(priorOmission ? (HouseMemorial?)(record with { Included = false }) : null,
+            world.InheritedMemorialFor(heir, patron));
+        Assert.Equal(priorOmission ? MemoryKind.PassedOverMyFallen : (MemoryKind?)null,
+            world.RememberedMemorial(mother.Id, patron.Id)?.Kind);
+        Rumour news = Assert.Single(world.RumoursHeardAt(field), item => item.Kind == RumourKind.SharedMemorial);
+        Call(world, "TellRumour", news, nearby);
+        Assert.Equal(MemoryKind.HeardMyFallenHonored, world.RememberedMemorial(mother.Id, patron.Id)?.Kind);
+        Assert.Null(world.RememberedMemorial(heir.Id, patron.Id));
+        Assert.Equal(record, world.InheritedMemorialFor(heir, patron));
+        Assert.Equal(priorOmission ? 15 : 6, world.HouseConnectionOf(heir, patron)?.Regard);
+
+        var saved = new SimWriter();
+        world.Save(saved);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(saved.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.Equal(record, restored.InheritedMemorialFor(restored.CharacterById(heir.Id)!, restored.CharacterById(patron.Id)!));
+        Rumour reloadedNews = Assert.Single(restored.RumoursHeardAt(field), item => item.Kind == RumourKind.SharedMemorial);
+        Call(restored, "TellRumour", reloadedNews, nearby);
+        Assert.Equal(Hash(world), Hash(restored));
+
+        void MakeFieldRestless()
+        {
+            while (!world.IsHaunted(field))
+                world.HauntAfterBattle(foe, field);
+        }
+    }
+
     [Fact]
     public void AChildCanKeepTheirMothersBeliefWhenTheRulerConverts()
     {

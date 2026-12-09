@@ -530,6 +530,8 @@ public partial class ActionMenu : Control
             }
 
             Character actor = _context.Actor;
+            Memory? personalMemorial = _run is { } visit && visit.World.RememberedMemorial(other.Id, actor.Id, days: 30) is { } memory
+                && !visit.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay > memory.Day) ? memory : null;
             if (_run is { } run && actor.TravelTo < 0)
             {
                 int town = run.World.LocationOf(actor);
@@ -582,7 +584,8 @@ public partial class ActionMenu : Control
                         return Loc.T("“우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”");
                     }
 
-                    if (_personContact == CampaignRun.PersonContact.Town && run.World.InheritedMemorialFor(other, actor) is { } inherited)
+                    if (_personContact == CampaignRun.PersonContact.Town && personalMemorial is null
+                        && run.World.InheritedMemorialFor(other, actor) is { } inherited)
                     {
                         string fallen = run.PersonName(inherited.Fallen);
                         return inherited.Included
@@ -590,7 +593,8 @@ public partial class ActionMenu : Control
                             : Loc.F("“어른들이 그날 {0}의 이름을 기다렸다고 했습니다. 끝내 불리지 않았지요.”", fallen);
                     }
 
-                    if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseMeetingWith(actor, other) is { } meeting)
+                    if (_personContact == CampaignRun.PersonContact.Town && personalMemorial is null
+                        && run.World.HouseMeetingWith(actor, other) is { } meeting)
                     {
                         return meeting.Tie.Regard < 0
                             ? Loc.T("“댁의 어른들은 그날 일을 어떻게 말씀하시던가요?”")
@@ -599,13 +603,15 @@ public partial class ActionMenu : Control
                 }
             }
 
-            if (_run is { } memorialRun && memorialRun.World.RememberedMemorial(other.Id, actor.Id, days: 30) is { } memorial
-                && !memorialRun.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay > memorial.Day))
+            if (_run is { } memorialRun && personalMemorial is { } memorial)
             {
                 string fallen = memorialRun.PersonName(memorial.Value);
-                return memorial.Kind == MemoryKind.HonoredMyFallen
-                    ? Loc.F("“{0}의 이름을 불러 주셨지요. 그 일은 잊지 않겠습니다.”", fallen)
-                    : Loc.F("“{0}도 그 싸움터에서 죽었소. 우리 쪽 이름은 하나도 부르지 않더군요.”", fallen);
+                return memorial.Kind switch
+                {
+                    MemoryKind.HonoredMyFallen => Loc.F("“{0}의 이름을 불러 주셨지요. 그 일은 잊지 않겠습니다.”", fallen),
+                    MemoryKind.HeardMyFallenHonored => Loc.F("“장터에서 위령제 이야기를 들었어요. {0}도 함께 기려 주셨다지요. 이제야 그날 일을 집에서 이야기할 수 있겠어요.”", fallen),
+                    _ => Loc.F("“{0}도 그 싸움터에서 죽었소. 우리 쪽 이름은 하나도 부르지 않더군요.”", fallen),
+                };
             }
 
             if (_run is { } meetingRun && meetingRun.World.RememberedSpoils(other.Id, actor.Id) is { } spoils

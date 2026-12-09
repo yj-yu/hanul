@@ -321,6 +321,8 @@ public static class SoulText
             MemoryKind.MournedBattleDead => Loc.F("전투에서 {0} 잃었다", PeopleText.Object(other)),
             MemoryKind.HonoredMyFallen => Loc.F("{0}의 위령제에서 {1} {2} 기렸다", where,
                 PeopleText.Subject(other), PeopleText.Object(run.PersonName(memory.Value))),
+            MemoryKind.HeardMyFallenHonored => Loc.F("{0}의 위령제에서 {1} {2} 기렸다는 소식을 들었다", where,
+                PeopleText.Subject(other), PeopleText.Object(run.PersonName(memory.Value))),
             MemoryKind.PassedOverMyFallen => Loc.F("{0}의 위령제에서 {1}의 이름이 빠졌다", where, run.PersonName(memory.Value)),
             MemoryKind.OutlivedFoe => Loc.F("숙적 {0} 먼저 세상을 떴다", PeopleText.Subject(other)),
             MemoryKind.PersonalSupportReceived => memory.Value > 0

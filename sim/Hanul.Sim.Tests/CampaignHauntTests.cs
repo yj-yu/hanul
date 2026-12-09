@@ -137,7 +137,8 @@ public sealed class CampaignHauntTests
         Character absentMourner = foes[2];
         Place(alliedMourner, region);
         Place(enemyMourner, region);
-        Place(absentMourner, world.LandRegions.First(place => place != region));
+        int nearbyHome = world.LinksOf(region).First(town => world.HasTown(town) && world.IsRoad(region, town));
+        Place(absentMourner, nearbyHome);
 
         RememberLoss(alliedMourner, allies[1]);
         RememberLoss(enemyMourner, foes[1]);
@@ -198,6 +199,13 @@ public sealed class CampaignHauntTests
             StepDays(continued, CampaignWorld.RumourSpreadDays + 1);
             Assert.Equal(news.Id, restored.SharedMemorialHeardAt(general.Id, nearby)?.Id);
             Assert.Equal(3, restored.ReputeIn(general.Id, nearby));
+            Character absent = restored.CharacterById(absentMourner.Id)!;
+            Memory heard = Assert.IsType<Memory>(restored.RememberedMemorial(absent.Id, general.Id));
+            Assert.Equal(MemoryKind.HeardMyFallenHonored, heard.Kind);
+            Assert.Equal(foes[1].Id, heard.Value);
+            Assert.True(heard.Day > news.Day);
+            Assert.Contains(new OpinionPart(OpinionReason.MemorialRite, 5),
+                restored.OpinionParts(absent, restored.CharacterById(general.Id)!));
             Assert.Null(restored.SharedMemorialHeardAt(general.Id, region));
             StepDays(continued, 2 * CampaignWorld.RumourSpreadDays);
             Assert.Equal(3, restored.ReputeIn(general.Id, nearby));

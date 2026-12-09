@@ -242,6 +242,7 @@ public sealed partial class CampaignWorld
             && CharacterById(rumour.Subject) is { IsAlive: true } patron)
         {
             AddRepute(patron, region, hops == 1 ? 3 : 1);
+            HearSharedMemorial(patron, region, rumour);
         }
     }
 }
