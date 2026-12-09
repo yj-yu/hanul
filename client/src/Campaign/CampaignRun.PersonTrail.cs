@@ -109,8 +109,7 @@ public sealed partial class CampaignRun
             found.Add(new HouseVisitLead(prospect.Tie, id, prospect.Kind, trail, ticks));
         }
 
-        return found.OrderByDescending(item => item.Trail.Day).ThenBy(item => item.TravelTicks).ThenBy(item => item.Person)
-            .DistinctBy(item => (item.Tie.HouseA, item.Tie.HouseB)).ToArray();
+        return found.OrderByDescending(item => item.Trail.Day).ThenBy(item => item.TravelTicks).ThenBy(item => item.Person).ToArray();
     }
 
     internal PersonTrailClue? PersonTrailFor(Character actor, int person, int here) =>

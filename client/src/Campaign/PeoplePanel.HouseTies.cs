@@ -7,6 +7,8 @@ namespace Hanul.Client.Campaign;
 
 public partial class PeoplePanel
 {
+    private (int Actor, int HouseA, int HouseB)? _choosingHouseRepresentative;
+
     private void BuildHouseTies(CampaignRun run, Character person)
     {
         CampaignWorld world = run.World;
@@ -28,21 +30,22 @@ public partial class PeoplePanel
         if (!_houseTiesOpen)
             return;
 
-        var meetings = new Dictionary<(int, int), (Character Person, string Kind)>();
+        var meetings = new List<(HouseConnection Tie, Character Person, string Kind)>();
         if (run.Actor?.Id == person.Id && run.InFields?.Invoke() != true && run.StationaryTownOf(person) >= 0)
         {
             foreach (Character other in world.People)
             {
                 // Expiring truces already have a dedicated section with deadlines and travel leads.
                 if (LocalHouseMeeting(run, person, other) is { Kind: not "house_truce_review" } meeting)
-                    meetings.TryAdd((meeting.Tie.HouseA, meeting.Tie.HouseB), (other, meeting.Kind));
+                    meetings.Add((meeting.Tie, other, meeting.Kind));
             }
         }
 
-        var leads = run.HouseVisitLeads(person).ToDictionary(lead => (lead.Tie.HouseA, lead.Tie.HouseB));
+        var localMeetings = meetings.ToLookup(meeting => (meeting.Tie.HouseA, meeting.Tie.HouseB));
+        var leads = run.HouseVisitLeads(person).ToLookup(lead => (lead.Tie.HouseA, lead.Tie.HouseB));
         foreach (HouseTieRecord record in records
-            .OrderByDescending(entry => meetings.ContainsKey((entry.Connection.HouseA, entry.Connection.HouseB)))
-            .ThenByDescending(entry => leads.ContainsKey((entry.Connection.HouseA, entry.Connection.HouseB)))
+            .OrderByDescending(entry => localMeetings.Contains((entry.Connection.HouseA, entry.Connection.HouseB)))
+            .ThenByDescending(entry => leads.Contains((entry.Connection.HouseA, entry.Connection.HouseB)))
             .ThenByDescending(entry => entry.TruceEnd > 0 || entry.PactEnd > 0)
             .ThenByDescending(entry => Math.Abs(entry.Connection.Regard))
             .ThenBy(entry => entry.OtherHouse))
@@ -76,41 +79,90 @@ public partial class PeoplePanel
             if (world.HouseDiscussionResume(tie) is > 0 and var reopen)
                 card.AddChild(FamilyLabel(run.HouseDiscussionWait(reopen), TextStyle.Small, UiPalette.CreamLo));
 
-            if (!meetings.TryGetValue((tie.HouseA, tie.HouseB), out var local))
+            var key = (tie.HouseA, tie.HouseB);
+            int head = world.HouseById(record.OtherHouse)?.Head ?? -1;
+            var local = localMeetings[key].OrderByDescending(meeting => meeting.Person.Id == head)
+                .ThenBy(meeting => meeting.Person.Id).ToArray();
+            var remote = leads[key];
+            int total = local.Length + remote.Count();
+            if (total > 1)
             {
-                if (leads.TryGetValue((tie.HouseA, tie.HouseB), out var lead))
-                    AddHouseVisitLead(run, person, card, lead);
-                continue;
+                if (!AddHouseRepresentativeChoice(run, person, tie, card, total))
+                    continue;
+                if (local.Length > 0)
+                    card.AddChild(FamilyLabel(Loc.T("지금 이 고을에서 만날 수 있다"), TextStyle.Small, UiPalette.Jade));
             }
-            string name = local.Person.Shown();
-            string label = local.Kind switch
-            {
-                "house_crown" => Loc.F("{0}에게 동맹을 제안하기", name),
-                "house_memorial" => Loc.F("{0}에게 빠진 이름 이야기하기", name),
-                "house_feud" => Loc.F("{0}에게 옛 원한을 꺼내기", name),
-                "house_aid" => Loc.F("{0}에게 도움을 건네기", name),
-                "house_pact_review" => Loc.F("{0}에게 협력 약속을 다시 의논하기", name),
-                _ => Loc.F("{0}에게 옛 은혜를 꺼내기", name),
-            };
-            Button button = HotkeyButtons.Make(label, "scroll");
-            button.Name = $"DiscussHouseTie{local.Person.Id}";
-            button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            button.Pressed += () =>
-            {
-                if (_run != run || !BookOpen || _page != FamilyPage)
-                    return;
-                if (LocalHouseMeeting(run, person, local.Person) is not { } current
-                    || current.Kind != local.Kind || current.Tie.HouseA != tie.HouseA || current.Tie.HouseB != tie.HouseB)
-                {
-                    Rebuild();
-                    return;
-                }
 
-                Close();
-                HouseTieTalkRequested?.Invoke(local.Person.Id);
-            };
-            card.AddChild(button);
+            foreach (var meeting in local)
+                AddLocalHouseMeeting(run, person, tie, card, meeting.Person, meeting.Kind, total > 1, meeting.Person.Id == head);
+            if (local.Length > 0 && remote.Any())
+                card.AddChild(FamilyLabel(Loc.T("다른 고을에서 소식이 들려왔다"), TextStyle.Small, UiPalette.GoldHi));
+
+            foreach (var lead in remote)
+                AddHouseVisitLead(run, person, card, lead);
         }
+    }
+
+    private bool AddHouseRepresentativeChoice(CampaignRun run, Character actor, HouseConnection tie, VBoxContainer card, int total)
+    {
+        var key = (actor.Id, tie.HouseA, tie.HouseB);
+        bool open = _choosingHouseRepresentative == key;
+        Button choose = HotkeyButtons.Make(open ? Loc.T("만날 사람 접기") : Loc.F("만날 사람 고르기 ({0}명)", total), "scroll");
+        string rowName = $"ChooseHouseRepresentative{tie.HouseA}_{tie.HouseB}";
+        choose.Name = rowName;
+        choose.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        choose.Pressed += () =>
+        {
+            if (_run != run || !BookOpen || _page != FamilyPage)
+                return;
+            _choosingHouseRepresentative = open ? null : key;
+            Rebuild();
+            _ = RevealFamilyRow(_rows?.FindChild(rowName, recursive: true, owned: false) as Control);
+        };
+        card.AddChild(choose);
+        return open;
+    }
+
+    private void AddLocalHouseMeeting(CampaignRun run, Character person, HouseConnection tie, VBoxContainer card,
+        Character other, string kind, bool showContext, bool houseHead)
+    {
+        if (showContext)
+        {
+            int regard = other.RelationWith(person.Id);
+            string role = houseHead ? Loc.T("가주") : PeopleText.Post(other.Post);
+            string context = regard >= 20 ? Loc.F("{0}, 당신에게 우호적이다", role)
+                : regard <= -20 ? Loc.F("{0}, 당신을 경계한다", role) : role;
+            card.AddChild(FamilyLabel(context, TextStyle.Small, UiPalette.CreamLo));
+        }
+
+        string name = other.Shown();
+        string label = kind switch
+        {
+            "house_crown" => Loc.F("{0}에게 동맹을 제안하기", name),
+            "house_memorial" => Loc.F("{0}에게 빠진 이름 이야기하기", name),
+            "house_feud" => Loc.F("{0}에게 옛 원한을 꺼내기", name),
+            "house_aid" => Loc.F("{0}에게 도움을 건네기", name),
+            "house_pact_review" => Loc.F("{0}에게 협력 약속을 다시 의논하기", name),
+            _ => Loc.F("{0}에게 옛 은혜를 꺼내기", name),
+        };
+        Button button = HotkeyButtons.Make(label, "scroll");
+        button.Name = $"DiscussHouseTie{other.Id}";
+        button.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        button.Pressed += () =>
+        {
+            if (_run != run || !BookOpen || _page != FamilyPage)
+                return;
+            if (LocalHouseMeeting(run, person, other) is not { } current
+                || current.Kind != kind || current.Tie.HouseA != tie.HouseA || current.Tie.HouseB != tie.HouseB)
+            {
+                Rebuild();
+                return;
+            }
+
+            Close();
+            HouseTieTalkRequested?.Invoke(other.Id);
+        };
+        card.AddChild(button);
     }
 
     private void AddHouseVisitLead(CampaignRun run, Character actor, VBoxContainer card, CampaignRun.HouseVisitLead lead)

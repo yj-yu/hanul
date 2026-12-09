@@ -6469,3 +6469,9 @@ H 도장 수련 보기,H view the training hall
 진입 보류 중인 {0}개 부대는 옮겨도 집결지에서 기다립니다.,Reinforcements on hold will wait at their new staging positions ({0}).
 후속대 {0}개 성문 진입 재개,Resume crossing at the gate ({0})
 성문 앞에 재집결한 후속대를 안으로 보냅니다.,Send the regrouped reinforcements through the gate.
+지금 이 고을에서 만날 수 있다,Available to meet in this town
+다른 고을에서 소식이 들려왔다,Last heard of in other towns
+만날 사람 접기,Hide people you can meet
+만날 사람 고르기 ({0}명),Choose whom to meet ({0})
+"{0}, 당신에게 우호적이다","{0}, friendly toward you"
+"{0}, 당신을 경계한다","{0}, wary of you"
