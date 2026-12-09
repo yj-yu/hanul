@@ -304,11 +304,14 @@ public partial class FieldView
             int home = world.RefugeeReturnDestination(rider);
             if (repayment is { } thanks)
             {
-                _roadBody!.Text = thanks.WarningWay < 0
-                    ? Loc.T("“그날 얻어먹은 한 끼를 잊지 않았어요. 이번엔 제 몫에서 가져가세요.”")
-                    : thanks.Provisions
-                        ? Loc.T("“그날은 그 한 끼로 버텼어요. 양식을 드릴까요, 아니면 산적 얘기를 들으실래요?”")
-                        : Loc.T("“그날은 그 한 끼로 버텼어요. 앞길 어디에 산적이 있는지 알려 드릴게요.”");
+                _roadBody!.Text = thanks.DirectionsTo >= 0
+                    ? Loc.F("“그날 나눠 주신 한 끼 덕에 버텼어요. {0} 너머에 제가 아는 길이 있는데, 지도에 짚어 드릴까요?”",
+                        _run.RegionName(rider.Region))
+                    : thanks.WarningWay < 0
+                        ? Loc.T("“그날 얻어먹은 한 끼를 잊지 않았어요. 이번엔 제 몫에서 가져가세요.”")
+                        : thanks.Provisions
+                            ? Loc.T("“그날은 그 한 끼로 버텼어요. 양식을 드릴까요, 아니면 산적 얘기를 들으실래요?”")
+                            : Loc.T("“그날은 그 한 끼로 버텼어요. 앞길 어디에 산적이 있는지 알려 드릴게요.”");
                 if (thanks.Provisions)
                 {
                     Add(Loc.F("길양식 {0}끼 받기", CampaignWorld.RoadFoodRepaymentRations), null,
@@ -316,7 +319,12 @@ public partial class FieldView
                 }
                 if (thanks.WarningWay >= 0)
                 {
-                    Add(Loc.T("산적 소식 듣기"), null, () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks, askForWarning: true)));
+                    Add(Loc.T("산적 소식 듣기"), null, () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks, RoadFoodReply.Warning)));
+                }
+                if (thanks.DirectionsTo >= 0)
+                {
+                    Add(Loc.T("지도에 길 표시하기"), null,
+                        () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks, RoadFoodReply.Directions)));
                 }
                 Add(Loc.T("다음에 이야기한다"), null, CloseRoadCard);
             }
@@ -412,6 +420,14 @@ public partial class FieldView
                 button.TooltipText = why is not null ? RoadText.Obstacle(why) : labels[i].Text;
                 firstWhy ??= why;
             }
+        }
+
+        if (_cardRider >= 0)
+        {
+            int rows = (Math.Min(labels.Count, _roadButtons.Count) + 1) / 2;
+            float footerTop = 72 + rows * 22;
+            _roadClose!.Position = new Vector2(230, footerTop);
+            _roadCard!.Size = new Vector2(300, footerTop + 32);
         }
 
         _roadWhy!.Visible = firstWhy is not null;
@@ -546,6 +562,9 @@ public partial class FieldView
                 break;
             case CampaignEventKind.RoadFoodWarningShared when e.Value == _way:
                 _fieldReceipt = _run.RoadFoodWarningLine(e.CharacterB, e.Amount);
+                break;
+            case CampaignEventKind.RoadFoodDirectionsShared when e.Value == _way:
+                _fieldReceipt = _run.RoadFoodDirectionsLine(e.CharacterB, e.Amount, e.Region);
                 break;
             case CampaignEventKind.PasserMet when e.Amount != (int)PasserAct.News:
                 Toast(e.Amount switch

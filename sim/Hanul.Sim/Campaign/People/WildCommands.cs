@@ -65,11 +65,11 @@ public sealed record GiveRoadFoodCommand : SimCommand
     public required RoadFoodGift Gift { get; init; }
 }
 
-/// <summary>The hero asks for provisions or a road warning from the named traveler on the quoted leg.</summary>
+/// <summary>The hero chooses the named traveller’s repayment on the quoted leg.</summary>
 public sealed record AcceptRoadFoodRepaymentCommand : SimCommand
 {
     public required RoadFoodRepayment Offer { get; init; }
-    public bool AskForWarning { get; init; }
+    public RoadFoodReply Reply { get; init; }
 }
 
 public readonly record struct ReportedRoadRetreat(int Way, int Departure, int ReportDay, int ReturnTicks);

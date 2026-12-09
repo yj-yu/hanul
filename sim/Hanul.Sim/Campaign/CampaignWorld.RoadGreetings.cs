@@ -9,7 +9,10 @@ public readonly record struct RoadGreeting(int Person, int Way, int Destination,
 public readonly record struct RoadFoodGift(RoadGreeting Contact, int Commodity);
 
 /// <summary>What a traveler can offer for a remembered gift on this leg.</summary>
-public readonly record struct RoadFoodRepayment(RoadGreeting Contact, int GiftDay, bool Provisions = true, int WarningWay = -1);
+public readonly record struct RoadFoodRepayment(RoadGreeting Contact, int GiftDay, bool Provisions = true,
+    int WarningWay = -1, int DirectionsTo = -1);
+
+public enum RoadFoodReply { Provisions, Warning, Directions }
 
 public sealed partial class CampaignWorld
 {
@@ -75,8 +78,9 @@ public sealed partial class CampaignWorld
             bool provisions = DailyOf(hero.Id) is { Rations: <= 1 } && FeelsNeeds(hero)
                 && other.Silver >= (RoadFoodRepaymentRations + 1) * MealPrice;
             int warning = RoadFoodWarningWay(hero, other, contact.Way);
-            if (provisions || warning >= 0)
-                return (new RoadFoodRepayment(contact, gift.Day, provisions, warning), gift);
+            int directions = RoadFoodDirectionsTo(hero, other, contact.Way);
+            if (provisions || warning >= 0 || directions >= 0)
+                return (new RoadFoodRepayment(contact, gift.Day, provisions, warning, directions), gift);
             break;
         }
         return null;
@@ -100,6 +104,30 @@ public sealed partial class CampaignWorld
                 return way;
         }
         return -1;
+    }
+
+    private int RoadFoodDirectionsTo(Character hero, Character traveller, int currentWay)
+    {
+        if (hero.TravelTo != traveller.Region || ExplorerOf(hero.Id) is not { } explorer)
+            return -1;
+
+        int destination = -1;
+        foreach (int way in _wayOf[traveller.Region])
+        {
+            if (way < 0 || way == currentWay || WildOf(_ways[way]).Sea)
+                continue;
+
+            int next = _ways[way].Other(traveller.Region);
+            if (_sea[next] || explorer.Regions[next] != RegionKnowledge.Unknown)
+                continue;
+
+            if (HasTown(next))
+                return next;
+            if (destination < 0)
+                destination = next;
+        }
+
+        return destination;
     }
 
     private RoadGreeting? QuoteRoadContact(Character hero, Character other)
@@ -176,26 +204,33 @@ public sealed partial class CampaignWorld
 
         CampaignEventKind kind;
         int amount;
-        if (command.AskForWarning && offer.WarningWay >= 0)
+        int region = hero.Region;
+        switch (command.Reply)
         {
-            kind = CampaignEventKind.RoadFoodWarningShared;
-            amount = offer.WarningWay;
-            AddJournal(ExplorerFor(hero), JournalKind.BanditReport, traveller.Region, value: amount);
-        }
-        else if (!command.AskForWarning && offer.Provisions)
-        {
-            kind = CampaignEventKind.RoadFoodRepaid;
-            amount = RoadFoodRepaymentRations;
-            traveller.Silver -= amount * MealPrice;
-            DailyOf(hero.Id)!.Rations += amount;
-        }
-        else
-        {
-            return;
+            case RoadFoodReply.Warning when offer.WarningWay >= 0:
+                kind = CampaignEventKind.RoadFoodWarningShared;
+                amount = offer.WarningWay;
+                AddJournal(ExplorerFor(hero), JournalKind.BanditReport, traveller.Region, value: amount);
+                break;
+            case RoadFoodReply.Provisions when offer.Provisions:
+                kind = CampaignEventKind.RoadFoodRepaid;
+                amount = RoadFoodRepaymentRations;
+                traveller.Silver -= amount * MealPrice;
+                DailyOf(hero.Id)!.Rations += amount;
+                break;
+            case RoadFoodReply.Directions when offer.DirectionsTo >= 0 && ExplorerOf(hero.Id) is { } explorer:
+                kind = CampaignEventKind.RoadFoodDirectionsShared;
+                region = offer.DirectionsTo;
+                amount = traveller.Region;
+                See(explorer, region, RegionKnowledge.Known);
+                AddJournal(explorer, JournalKind.RoadFoodDirections, region, traveller.Id, amount);
+                break;
+            default:
+                return;
         }
 
         RememberRoadAccount(traveller.Id, hero.Id, repayment.Gift, MemoryKind.RoadFoodDiscussed);
-        _events.Add(new CampaignEvent(Tick, kind, hero.Region, -1, -1, -1,
+        _events.Add(new CampaignEvent(Tick, kind, region, -1, -1, -1,
             hero.Id, traveller.Id, Value: offer.Contact.Way, Amount: amount));
     }
 

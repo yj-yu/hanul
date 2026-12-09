@@ -1433,6 +1433,9 @@ public enum CampaignEventKind
 
     /// <summary>Two siblings recalled a shared childhood lesson while passing on a land road.</summary>
     SiblingLessonReunionOnRoad,
+
+    /// <summary>CharacterB marked Region on CharacterA’s map, reached from Amount, while meeting on way Value.</summary>
+    RoadFoodDirectionsShared,
 }
 
 /// <summary>Why a band's contract ended.</summary>
