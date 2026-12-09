@@ -182,6 +182,60 @@ public sealed class CampaignSeasonalCrossingTests
     }
 
     [Theory]
+    [InlineData("coralisle", "sarothrone", "winter")]
+    [InlineData("coralneck", "shakadvipa", "autumn")]
+    public void TravellersDirectionsKeepTheWholeJourneyAvailableWhenTheFirstCrossingIsClosed(
+        string island, string shore, string season)
+    {
+        const ulong seed = 73;
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Catalog.Value, Scenario, seed));
+        int from = Index(world, island);
+        int via = Index(world, shore);
+        int destination = world.LinksOf(via).First(region => region != from && !world.IsSea(region)
+            && world.WayBetween(via, region) >= 0 && world.WayBetween(from, region) < 0);
+        Character hero = world.People.First(world.MayTravel);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id }]);
+        hero.Region = from;
+        Character guide = world.People.First(person => person.Id != hero.Id);
+        Explorer map = world.ExplorerOf(hero.Id)!;
+        Array.Clear(map.Regions);
+        map.Regions[from] = RegionKnowledge.Visited;
+        map.Regions[via] = map.Regions[destination] = RegionKnowledge.Known;
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day) is { Season.Id: var id, Day: 0 } && id == season)
+            * CampaignWorld.TicksPerDay;
+        JumpTo(world, opening - 1);
+        map.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadFoodDirections, destination, guide.Id, via));
+
+        RoadLead lead = Assert.Single(world.RoadLeads(hero, RoadIntent.Explore),
+            item => item.Kind == RoadLeadKind.TravellerDirections);
+        RoadItinerary route = Assert.Single(world.RoadItineraries(hero, destination, includeDirections: true),
+            item => item.Kind == RoadItineraryKind.TravellerDirections);
+        Assert.Equal(new[] { via, destination }, route.Regions);
+        Assert.Equal((via, route.TravelHours), (lead.NextRegion, lead.TravelHours));
+        Assert.Equal(new RoadSeasonalWait(from, via, world.Tick, opening), route.FirstSeasonalWait);
+        Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, via));
+        Assert.Null(world.ForecastPinnedRoad(hero, route.Regions, 0, world.Tick));
+
+        var header = new CampaignSaveHeader(Scenario.ToString(), "", "", seed, -1, hero.Id, "", "", "", "", world.Tick);
+        var plan = new CampaignRoadPlan(hero.Id, from, route.Regions, lead);
+        byte[] bytes = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], plan), world);
+        var saved = CampaignSaveFile.Restore(Catalog.Value, bytes);
+        CampaignRoadPlan restored = Assert.IsType<CampaignRoadPlan>(saved.Extras.RoadPlan);
+        Assert.Equal(route.Regions, restored.Stops);
+        Assert.Equal(lead, restored.Lead);
+
+        map.Regions[via] = RegionKnowledge.Unknown;
+        Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.Explore), item => item.Kind == RoadLeadKind.TravellerDirections);
+        map.Regions[via] = RegionKnowledge.Known;
+        JumpTo(world, opening);
+        Assert.Null(world.TravelObstacle(hero, via));
+        Assert.Null(Assert.Single(world.RoadItineraries(hero, destination, includeDirections: true),
+            item => item.Kind == RoadItineraryKind.TravellerDirections).FirstSeasonalWait);
+    }
+
+    [Theory]
     [InlineData("coralisle", "sarothrone", "winter", 74UL)]
     [InlineData("coralneck", "shakadvipa", "autumn", 75UL)]
     public void TravellersCanWaitForTheCheaperCrossingEvenWhenTheDetourIsFaster(

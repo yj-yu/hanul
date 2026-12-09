@@ -6507,3 +6507,5 @@ H 도장 수련 보기,H view the training hall
 지도에 길 표시하기,Mark the road on the map
 길손이 알려 준 길,The traveller’s route
 길손 {0}에게 들은 행선지,A place recommended by {0}
+길 약 {0},About {0} by road
+"약 {0}, 관문 통행세 은 {1}","About {0}, {1} silver in tolls"
