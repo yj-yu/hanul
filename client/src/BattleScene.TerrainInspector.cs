@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
@@ -134,12 +135,8 @@ public partial class BattleScene
         {
             _terrainCover.Text = Loc.F("평지 사격에서 받는 명중 배율 {0}%", ReadoutRange(leastExposed, mostExposed));
         }
-        int range = Percent(Battlefield.RangeFactor(ground));
-        _terrainRange!.Visible = range != 100;
-        if (_terrainRange.Visible)
-        {
-            _terrainRange.Text = Loc.F("원거리 사거리 {0}%", range);
-        }
+        _terrainRange!.Text = TerrainRangeText(ground, _selectedSquads.Count == 1 ? single : null) ?? string.Empty;
+        _terrainRange.Visible = _terrainRange.Text.Length > 0;
         _terrainCharge!.Visible = chargingUnit && !Battlefield.AllowsCharge(ground);
         _terrainCharge.Text = Loc.T("돌격 보너스 없음");
         UpdateTerrainWading(ground, tile, _selectedSquads.Count == 1 ? single : null);
@@ -148,6 +145,24 @@ public partial class BattleScene
         _terrainInspector.Position = new Vector2(636f - size.X, 291f - size.Y);
         _terrainInspector.Visible = true;
     }
+
+    private string? TerrainRangeText(Ground ground, Squad? squad)
+    {
+        if (squad is not null)
+        {
+            if (World.RangedReachAt(squad, ground) is not Fix64 projected || !World.HasAmmunition(squad))
+                return null;
+
+            Fix64 current = World.RangedReachAt(squad, World.GroundAt(squad.Anchor)) ?? projected;
+            return current == projected ? Loc.F("사거리 {0}칸", ReachText(projected))
+                : Loc.F("사거리 {0}칸 → {1}칸", ReachText(current), ReachText(projected));
+        }
+
+        int range = Percent(Battlefield.RangeFactor(ground));
+        return range == 100 ? null : Loc.F("원거리 사거리 {0}%", range);
+    }
+
+    private static string ReachText(Fix64 reach) => reach.ToDouble().ToString("0.#", CultureInfo.InvariantCulture);
 
     private void UpdateTerrainWading(Ground ground, FixVec2 pointer, Squad? squad)
     {

@@ -11,6 +11,8 @@ public enum TechniqueFit
     BreakUnsteadyLine,
 }
 
+public enum TechniquePairFit { Independent, CoverShotsAndCharges, ProtectAndTreat, OverlappingRallies }
+
 public readonly record struct SignaturePlacement(int Slot, TechniqueFit ReplacedFit);
 
 public readonly record struct SignatureDeployment(ContentId Path, GeneralTraining Training, TechniqueFit Fit,
@@ -30,7 +32,10 @@ public sealed record DeploymentForce(IReadOnlyList<(ContentId Unit, int Count)> 
 }
 
 public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, IReadOnlyList<TechniqueFit> CultureFits,
-    IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy);
+    IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy)
+{
+    public TechniquePairFit RecommendedPairFit { get; init; }
+}
 
 public static partial class CampaignBattles
 {
@@ -105,7 +110,9 @@ public static partial class CampaignBattles
         var standard = culture.Select(skill => AssessTechnique(skill, context)).ToArray();
         TechniqueFit[] cultureFits = standard.Select(item => item.Fit).ToArray();
         int cultureScore = standard.Sum(item => item.Score);
-        int best = cultureScore;
+        var originalPair = AssessTechniquePair(CultureKindAt(0), CultureKindAt(1), context);
+        int best = cultureScore + originalPair.Score;
+        TechniquePairFit pairFit = originalPair.Fit;
         BattleTechniqueChoice choice = new(army.Id, false);
         var signatures = new List<SignatureDeployment>(learned.Length);
         var signatureScores = new List<int>(learned.Length);
@@ -122,10 +129,12 @@ public static partial class CampaignBattles
             foreach (SignaturePlacement placement in placements)
             {
                 int slot = placement.Slot;
-                int score = cultureScore + signature.Score - (slot < standard.Length ? standard[slot].Score : 0);
+                var pair = AssessTechniquePair(training.Signature.Kind, CultureKindAt(1 - slot), context);
+                int score = cultureScore + signature.Score - (slot < standard.Length ? standard[slot].Score : 0) + pair.Score;
                 if (score > best)
                 {
                     best = score;
+                    pairFit = pair.Fit;
                     choice = new BattleTechniqueChoice(army.Id, true, path, slot == training.Slot ? null : slot);
                 }
             }
@@ -136,7 +145,8 @@ public static partial class CampaignBattles
             for (int second = first + 1; second < signatures.Count; second++)
             {
                 SignatureDeployment a = signatures[first], b = signatures[second];
-                int score = signatureScores[first] + signatureScores[second];
+                var pair = AssessTechniquePair(a.Training.Signature.Kind, b.Training.Signature.Kind, context);
+                int score = signatureScores[first] + signatureScores[second] + pair.Score;
                 if (score <= best || a.Training.Signature.Kind == b.Training.Signature.Kind)
                     continue;
 
@@ -146,11 +156,16 @@ public static partial class CampaignBattles
                 int slot = bestSingle.SignaturePath == a.Path
                     ? bestSingle.SignatureSlot ?? a.Training.Slot : a.Training.Slot;
                 best = score;
+                pairFit = pair.Fit;
                 choice = new BattleTechniqueChoice(army.Id, true, a.Path, slot, b.Path);
             }
         }
-        return new TechniqueBriefing(culture, cultureFits, signatures, context.Weather, choice, context.Enemy);
+        return new TechniqueBriefing(culture, cultureFits, signatures, context.Weather, choice, context.Enemy)
+        {
+            RecommendedPairFit = pairFit,
+        };
 
+        GeneralSkillKind? CultureKindAt(int slot) => slot < culture.Count ? culture[slot].Kind : null;
         TechniqueFit ReplacedFit(int slot) => slot < standard.Length ? standard[slot].Fit : TechniqueFit.GeneralUse;
     }
 
@@ -175,22 +190,45 @@ public static partial class CampaignBattles
             morale.Add((BattleWorld.StartingSquadMorale(unit.Stats.Morale, moraleShift), count));
             if (unit.Stats.IsRanged)
                 ranged += count;
-            if (unit.Stats.Charge > 0)
+            if (BattleWorld.IsChargeCounterThreat(unit))
                 charging += count;
         }
         return new DeploymentForce(blocks, total, ranged, charging, garrison.Sum(block => block.Count)) { StartingMorale = morale };
     }
 
+    private static bool ChargeRestricted(TechniqueContext context) => context.Siege
+        || context.Terrain is Terrain.Forest or Terrain.Jungle or Terrain.Mountain or Terrain.River or Terrain.Coast;
+
+    private static (int Score, TechniquePairFit Fit) AssessTechniquePair(GeneralSkillKind? first, GeneralSkillKind? second,
+        TechniqueContext context)
+    {
+        if (HasBoth(GeneralSkillKind.Fog, GeneralSkillKind.BreakCharge)
+            && context.Enemy.RangedPercent >= 20 && context.Enemy.ChargingPercent >= 20
+            && !ChargeRestricted(context) && WeatherRules.ChargeDivisor(context.Weather) == 1)
+            return (12, TechniquePairFit.CoverShotsAndCharges);
+
+        if (HasBoth(GeneralSkillKind.Bulwark, GeneralSkillKind.FieldAid)
+            && (context.Enemy.RangedPercent >= 20 || context.Defending))
+            return (9, TechniquePairFit.ProtectAndTreat);
+
+        if (HasBoth(GeneralSkillKind.Bind, GeneralSkillKind.Fervour) && context.Ally.BelowMoralePercent(50) < 20)
+            return (-10, TechniquePairFit.OverlappingRallies);
+
+        return (0, TechniquePairFit.Independent);
+
+        bool HasBoth(GeneralSkillKind a, GeneralSkillKind b) =>
+            first == a && second == b || first == b && second == a;
+    }
+
     private static (int Score, TechniqueFit Fit) AssessTechnique(GeneralSkill skill, TechniqueContext context)
     {
-        bool brokenGround = context.Terrain is Terrain.Forest or Terrain.Jungle or Terrain.Mountain or Terrain.River or Terrain.Coast;
         int archers = context.Enemy.RangedPercent;
         int cavalry = context.Enemy.ChargingPercent;
         int alliedArchers = context.Ally.RangedPercent;
         bool inAssault = context.Siege && !context.Defending;
         bool poorVisibility = context.Weather is BattleWeather.Fog or BattleWeather.Rain;
         int chargeDivisor = WeatherRules.ChargeDivisor(context.Weather);
-        bool chargeRestricted = context.Siege || brokenGround;
+        bool chargeRestricted = ChargeRestricted(context);
         bool defendArchers = cavalry >= 20 && alliedArchers >= 30 && !chargeRestricted && chargeDivisor == 1;
         int shaken = skill.Kind == GeneralSkillKind.Bind ? context.Ally.BelowMoralePercent(50) : 0;
         int unsettled = skill.Kind == GeneralSkillKind.Terror
@@ -203,8 +241,8 @@ public static partial class CampaignBattles
                 inAssault ? TechniqueFit.FollowThroughBreach : TechniqueFit.GeneralUse),
             GeneralSkillKind.Terror => (23 + unsettled / 4 + (context.Siege && context.Defending ? 7 : 0),
                 unsettled >= 20 ? TechniqueFit.BreakUnsteadyLine : TechniqueFit.GeneralUse),
-            GeneralSkillKind.Sweep => (26 + (brokenGround || context.Siege ? 12 : 0) - archers / 6,
-                brokenGround || context.Siege ? TechniqueFit.CrowdedGround : TechniqueFit.GeneralUse),
+            GeneralSkillKind.Sweep => (26 + (chargeRestricted ? 12 : 0) - archers / 6,
+                chargeRestricted ? TechniqueFit.CrowdedGround : TechniqueFit.GeneralUse),
             GeneralSkillKind.Fog => (context.Enemy.Ranged == 0 ? -18 : 9 + archers * 2 / 3 + (context.Siege ? 9 : 0) - (poorVisibility ? 5 : 0),
                 context.Enemy.Ranged == 0 ? TechniqueFit.NoArchers : poorVisibility ? TechniqueFit.PoorVisibility : TechniqueFit.ExposedArchers),
             GeneralSkillKind.Bulwark => (20 + archers / 3 + (context.Siege ? 18 : 0),
@@ -213,7 +251,7 @@ public static partial class CampaignBattles
                 context.Defending ? TechniqueFit.TreatDefenders : TechniqueFit.GeneralUse),
             GeneralSkillKind.BreakCharge => (
                 context.Enemy.Charging == 0 ? -20 : 6 + cavalry * 4 / (5 * chargeDivisor)
-                    + (defendArchers ? alliedArchers / 6 : 0) - (context.Siege ? 31 : brokenGround ? 19 : 0),
+                    + (defendArchers ? alliedArchers / 6 : 0) - (context.Siege ? 31 : chargeRestricted ? 19 : 0),
                 context.Enemy.Charging == 0 ? TechniqueFit.NoCavalry : chargeRestricted ? TechniqueFit.RestrictedCavalry
                     : chargeDivisor > 1 ? TechniqueFit.WeatherDampenedCharge
                     : defendArchers ? TechniqueFit.ProtectArchersFromCharge : TechniqueFit.OpenGroundCavalry),

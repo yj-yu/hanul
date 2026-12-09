@@ -665,27 +665,44 @@ public static class SiegeOrders
 
     /// <summary>Reinforces all requested sectors if possible, otherwise the first feasible pair in priority order.</summary>
     public static IReadOnlyList<SiegeReliefDispatch> PlanJointRelief(BattleWorld world, IReadOnlyList<SiegeReliefNeed> needs,
-        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving) =>
+        JointReliefOptions(world, needs, pressure, available, leaving, allPairs: false).FirstOrDefault() ?? [];
+
+    /// <summary>Returns the full relief plan, or one safe assignment for each feasible pair in priority order.</summary>
+    public static IReadOnlyList<SiegeReliefDispatch[]> JointReliefOptions(BattleWorld world, IReadOnlyList<SiegeReliefNeed> needs,
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving) =>
+        JointReliefOptions(world, needs, pressure, available, leaving, allPairs: true);
+
+    private static IReadOnlyList<SiegeReliefDispatch[]> JointReliefOptions(BattleWorld world, IReadOnlyList<SiegeReliefNeed> needs,
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving, bool allPairs)
     {
         if (needs.Count is < 2 or > 3 || needs.Select(need => need.Sector).Distinct().Count() != needs.Count)
-            return Array.Empty<SiegeReliefDispatch>();
+            return [];
 
         Squad[] reserves = AvailableReserves(world).Where(available).ToArray();
         if (reserves.Length < 2)
-            return Array.Empty<SiegeReliefDispatch>();
+            return [];
 
         SiegeReliefDispatch[][] options = needs.Select(need =>
             WallReliefOptions(world, need.Sector, pressure, reserves, leaving)
                 .Where(option => need.Accepts(option.Seconds)).ToArray()).ToArray();
         if (needs.Count == 3 && reserves.Length >= 3 && Assign([0, 1, 2]) is { } full)
-            return full;
+            return [full];
 
+        var pairs = new List<SiegeReliefDispatch[]>(3);
         for (int first = 0; first < needs.Count - 1; first++)
+        {
             for (int second = first + 1; second < needs.Count; second++)
-                if (Assign([first, second]) is { } pair)
-                    return pair;
+            {
+                if (Assign([first, second]) is not { } pair)
+                    continue;
+                if (!allPairs)
+                    return [pair];
+                pairs.Add(pair);
+            }
+        }
 
-        return Array.Empty<SiegeReliefDispatch>();
+        return pairs;
 
         SiegeReliefDispatch[]? Assign(int[] sectors)
         {

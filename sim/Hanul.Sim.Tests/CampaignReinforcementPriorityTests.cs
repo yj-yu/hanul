@@ -124,34 +124,25 @@ public sealed class CampaignReinforcementPriorityTests
             new FactionSetup(Hanmoe, content.GetCulture(Hanmoe).Names),
             new FactionSetup(Cheonwon, content.GetCulture(Cheonwon).Names),
         };
-        // The regional field and retreat destination stay fixed for this campaign test.
+        // Test a retreat with losses in every group. Give Cheonwon a numerical advantage so the
+        // reinforcement test doesn't depend on current AI tactics breaking a close match the same way.
+        ArmySquad[] cheonwonHost = CampaignSetup.StandardArmy(content, Cheonwon, 1)
+            .Select(group => group with { Count = group.Count * 6 / 5, Full = group.Full * 6 / 5 })
+            .ToArray();
         var start = new CampaignSetup(content, 2, factions, new[]
         {
             new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 1), FoodDays: 4),
-            new ArmyPlacement(1, Solbeol, CampaignSetup.StandardArmy(content, Cheonwon, 1), FoodDays: 5),
+            new ArmyPlacement(1, Solbeol, cheonwonHost, FoodDays: 5),
         }, content.GetScenario(CampaignSetup.BorderWarScenario).Regions!.Select(content.GetRegion).ToArray());
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(start));
         CampaignWorld world = simulation.World;
         simulation.Advance();
         var pending = Assert.Single(world.PendingBattles);
-        // Exercise the actual encounter/result/retreat pipeline, not the battle AI's
-        // current balance. A host may report either winner; this fixture needs A to lose.
-        Assert.Equal(0, pending.ArmyA);
-        Assert.Equal(1, pending.ArmyB);
-        var survivorsA = world.Armies[0].Squads.Select(squad => squad.Count / 2).ToArray();
-        var survivorsB = world.Armies[1].Squads.Select(squad => squad.Count - 1).ToArray();
-        Assert.Equal(4, survivorsA.Length);
-        Assert.All(survivorsA, survivors => Assert.True(survivors > 0));
-        simulation.Submit(new BattleResultCommand
-        {
-            Tick = world.Tick,
-            PlayerId = 0,
-            Sequence = 0,
-            BattleId = pending.Id,
-            Winner = 1,
-            SurvivorsA = survivorsA,
-            SurvivorsB = survivorsB,
-        });
+        var result = CampaignBattles.FightHeadless(world, pending, maxTicks: 9000, playerId: 0, sequence: 0);
+        Assert.Equal(1, result.Winner);
+        Assert.Equal(4, result.SurvivorsA.Count);
+        Assert.All(result.SurvivorsA, survivors => Assert.True(survivors > 0));
+        simulation.Submit(result);
         simulation.Advance();
 
         int home = world.RegionIndexOf(Baramjae);
