@@ -163,6 +163,41 @@ public sealed class ActionMenuTests
     }
 
     [Fact]
+    public void CourageSuggestsMartialPracticeNotEveryAbilityGain()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Set(Ability.Valour, 40);
+        hero.Silver = 100;
+        hero.Stress = 0;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Courage] = 100;
+
+        // Keep the real broad search links, but isolate this intent from other needs.
+        IntentDef train = Actions.Value.Intents.Single(i => i.Id == "core:intent/train");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { train }, Actions.Value.Actions)));
+        var context = new ActionContext { World = world, Actor = hero };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption study = Assert.Single(options, o => o.Entry.Key == "core:activity/study");
+        ActionOption drill = Assert.Single(options, o => o.Entry.Key == "core:activity/drill_arms");
+        Assert.True(study.Open);
+        Assert.True(drill.Open);
+        Assert.Contains(0, study.Entry.Intents);
+        Assert.Contains(0, drill.Entry.Intents);
+        Assert.Equal(-1, study.Reason);
+        Assert.Equal(-1, drill.Reason);
+
+        Assert.Empty(advisor.Recommended(context, new[] { study }, 3));
+        Assert.Equal(drill, Assert.Single(advisor.Recommended(context, new[] { study, drill }, 3)));
+        Assert.Equal(drill, Assert.Single(advisor.Recommended(context, new[] { drill, study }, 3)));
+
+        // Do not remove the lesson from the searchable menu or fabricate a need.
+        Assert.Contains(study, advisor.Options(context));
+        Assert.Equal(-1, drill.Reason);
+    }
+
+    [Fact]
     public void ImmediateNeedsKeepTheirPlaceAheadOfPastimesAndRespectTheLimit()
     {
         CampaignWorld world = World(5);
