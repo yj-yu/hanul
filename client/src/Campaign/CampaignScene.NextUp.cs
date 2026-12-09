@@ -234,6 +234,14 @@ public partial class CampaignScene
             }, reunion.LastDay - World.Day <= UrgentDays,
                 Identity: $"road-directions-reunion:{hero.Id}:{reunion.Guide}:{reunion.Town}:{reunion.Destination}:{reunion.NoteDay}"));
         }
+        if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.PilgrimAccountHere() is { } account)
+        {
+            _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0}의 순례 이야기 듣기", run.PersonName(account.Witness)), () =>
+            {
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                    run.TryHearPilgrimAccount(account);
+            }, Identity: $"pilgrim-account:{hero.Id}:{account.Witness}:{account.Region}:{account.CompletedDay}"));
+        }
         if (!WalkingField && run.World.MemorialInvitations(hero).FirstOrDefault(visit => CanOpenMemorialVisit(run, visit))
             is { DueDay: > 0 } memorial)
         {

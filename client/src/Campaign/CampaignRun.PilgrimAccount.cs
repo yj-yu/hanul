@@ -4,17 +4,25 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
-    public void HearPilgrimAccount(PilgrimAccountOffer offer)
+    internal PilgrimAccountOffer? PilgrimAccountHere(int witness = -1) =>
+        Hero is { } hero && InFields?.Invoke() != true && AwaitingBattle is null && AutoResolvingBattle is null
+            ? World.PilgrimAccountOf(hero, witness)
+            : null;
+
+    internal bool TryHearPilgrimAccount(PilgrimAccountOffer offer)
     {
-        if (HeroMode)
+        if (PilgrimAccountHere(offer.Witness) != offer)
+            return false;
+
+        _simulation.Submit(new HearPilgrimAccountCommand
         {
-            _simulation.Submit(new HearPilgrimAccountCommand
-            {
-                Tick = World.Tick,
-                PlayerId = HeroPlayer,
-                Sequence = _sequence++,
-                Offer = offer,
-            });
-        }
+            Tick = World.Tick,
+            PlayerId = HeroPlayer,
+            Sequence = _sequence++,
+            Offer = offer,
+        });
+        if (!Time.Running)
+            StepOnce();
+        return true;
     }
 }

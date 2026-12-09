@@ -28,6 +28,9 @@ public sealed class CampaignPilgrimPatronageTests
         int silver = hero.Silver;
         int travellerSilver = pilgrim.Silver;
         Assert.Null(world.SupportPilgrimObstacle(hero, pilgrim));
+        Assert.DoesNotContain(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrimId);
+        Explorer explorer = world.ExplorerOf(heroId)!;
+        explorer.Regions[shrine] = RegionKnowledge.Unknown;
         Assert.Contains(world.RoadLeads(hero, RoadIntent.HelpPeople), lead => lead.Kind == RoadLeadKind.Pilgrim && lead.Id == pilgrimId);
         world.Advance(new SimCommand[]
         {
@@ -36,6 +39,9 @@ public sealed class CampaignPilgrimPatronageTests
         });
         Assert.Equal(silver - CampaignWorld.PilgrimSupportSilver, hero.Silver);
         Assert.Equal(travellerSilver + CampaignWorld.PilgrimSupportSilver, pilgrim.Silver);
+        Assert.Equal(RegionKnowledge.Known, explorer.Regions[shrine]);
+        var funded = Assert.Single(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrimId);
+        Assert.Equal(new PilgrimPatronageLead(pilgrimId, shrine, world.Day, Arrived: false), funded);
         Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.HelpPeople), lead => lead.Kind == RoadLeadKind.Pilgrim && lead.Id == pilgrimId);
         Assert.Contains(world.SoulOf(pilgrimId)!.Memories, m => m.Kind == MemoryKind.PilgrimHelpReceived && m.Other == heroId);
         Assert.DoesNotContain(world.Missions, m => m.Quest == Letter);
@@ -58,11 +64,16 @@ public sealed class CampaignPilgrimPatronageTests
         hero = world.CharacterById(heroId)!;
         pilgrim = world.CharacterById(pilgrimId)!;
         Assert.Equal(heroId, world.SoulOf(pilgrimId)!.TargetPerson);
+        Assert.Equal(funded, Assert.Single(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrimId));
 
         MemoryKind outcome = trust ? MemoryKind.PilgrimLetterReceived : MemoryKind.PilgrimThanksReceived;
         AdvanceUntil(world, () => world.SoulOf(heroId)!.Memories.Any(m => m.Kind == outcome && m.Other == pilgrimId), world.Day + 22);
         Assert.Equal(shrine, world.LocationOf(pilgrim));
         Assert.Equal(-1, world.SoulOf(pilgrimId)!.TargetPerson);
+        var receipt = Assert.Single(world.SoulOf(heroId)!.Memories, memory => memory.Kind == outcome && memory.Other == pilgrimId);
+        Assert.Equal(new PilgrimPatronageLead(pilgrimId, shrine, receipt.Day, Arrived: true, Referral: trust),
+            Assert.Single(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrimId));
+        Assert.Null(world.PilgrimAccountOf(hero, pilgrimId));
         string expectedReply = trust ? "m_pilgrim_letter_sent" : "m_pilgrim_thanked_cold";
         Character outsider = world.People.First(p => p.IsAlive && p.Id != heroId && p.Id != pilgrimId);
         ReplyDef reply = world.Content.Replies.First(r => r.Id.Name == expectedReply);
@@ -166,6 +177,7 @@ public sealed class CampaignPilgrimPatronageTests
 
         Assert.Equal(CampaignWorld.PilgrimAccountPractice, world.LifeOf(hero.Id)!.Practice[world.SkillIndex(ContentId.Parse("core:skill/faith"))]);
         Assert.Single(patron.Memories, m => m.Kind == MemoryKind.PilgrimAccountHeard && m.Other == pilgrim.Id);
+        Assert.DoesNotContain(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrim.Id);
         Assert.True(world.KnowsLore(lore, -1, hero.Id));
         Assert.Equal(!alreadyKnows, world.Events.Any(e => e.Kind == CampaignEventKind.LoreFound && e.CharacterA == hero.Id && e.Value == lore));
 
@@ -180,6 +192,7 @@ public sealed class CampaignPilgrimPatronageTests
         pilgrim = world.CharacterById(witness)!;
         SagaEntry opened = world.SagaLog[entry];
         Assert.Equal(witness, opened.Subject);
+        Assert.DoesNotContain(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == witness);
         hero.Silver = 7;
         Assert.Equal("personalSilver", world.SagaChoiceObstacle(opened, world.SagaBeats[opened.Beat].Options[0]));
         hero.Silver = 40;
@@ -309,6 +322,36 @@ public sealed class CampaignPilgrimPatronageTests
         AdvanceUntil(world, () => letter.Closed, world.Day + 2);
         Assert.Equal(MissionState.Withdrawn, letter.State);
         Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.MissionDone && e.CharacterA == hero.Id);
+    }
+
+    [Fact]
+    public void APatronCanChooseWhichWaitingPilgrimToHear()
+    {
+        (_, CampaignWorld world, Character hero, Character pilgrim, int shrine) = Start();
+        int faith = world.FaithOf(pilgrim);
+        Character other = world.People.First(person => person.Id != hero.Id && person.Id != pilgrim.Id
+            && world.MayTravel(person) && world.FaithOf(person) == faith);
+        hero.Region = shrine;
+        Soul patron = world.SoulOf(hero.Id)!;
+        foreach (Character witness in new[] { pilgrim, other })
+        {
+            witness.Region = shrine;
+            witness.ChangeRelation(hero.Id, 100);
+            patron.Remember(new Memory(world.Day, MemoryKind.PilgrimThanksReceived, witness.Id, shrine, -1));
+            world.SoulOf(witness.Id)!.Remember(new Memory(world.Day, MemoryKind.PilgrimThanked, hero.Id, shrine, -1));
+        }
+
+        Assert.Equal(2, world.PilgrimPatronageLeads(hero).Count());
+        Assert.Equal(other.Id, world.PilgrimAccountOf(hero)?.Witness);
+        var first = Assert.IsType<PilgrimAccountOffer>(world.PilgrimAccountOf(hero, pilgrim.Id));
+        Assert.Null(world.PilgrimAccountOf(hero, hero.Id));
+
+        world.Advance([new HearPilgrimAccountCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Offer = first,
+        }]);
+        Assert.Contains(patron.Memories, memory => memory.Kind == MemoryKind.PilgrimAccountHeard && memory.Other == pilgrim.Id);
+        Assert.Equal(other.Id, Assert.Single(world.PilgrimPatronageLeads(hero)).Pilgrim);
     }
 
     private static (CampaignSetup Setup, CampaignWorld World, Character Hero, Character Pilgrim, int Shrine) Start()

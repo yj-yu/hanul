@@ -38,7 +38,7 @@ public partial class FaithScreen
 
     private void ShowPilgrimAccount(CampaignWorld world, Character? hero)
     {
-        PilgrimAccountOffer? offer = hero is not null ? world.PilgrimAccountOf(hero) : null;
+        PilgrimAccountOffer? offer = hero is not null ? _run!.PilgrimAccountHere() : null;
         int heard = -1;
         if (hero is not null && world.IsBusy(hero) && world.SoulOf(hero.Id) is { } soul
             && soul.Memories.Count > 0 && soul.Memories[^1] is { Kind: MemoryKind.PilgrimAccountHeard } memory
@@ -74,20 +74,6 @@ public partial class FaithScreen
         }
     }
 
-    private bool AcceptPilgrimAccount()
-    {
-        if (!Visible || _page != Page.Mine || _pilgrimAccountOffer is not { } offer || _run?.Hero is not { } hero
-            || _run.World.PilgrimAccountOf(hero) != offer)
-        {
-            return false;
-        }
-
-        _run.HearPilgrimAccount(offer);
-        if (!_run.Time.Running)
-        {
-            _run.StepOnce();
-        }
-
-        return true;
-    }
+    private bool AcceptPilgrimAccount() =>
+        Visible && _page == Page.Mine && _pilgrimAccountOffer is { } offer && _run?.TryHearPilgrimAccount(offer) == true;
 }
