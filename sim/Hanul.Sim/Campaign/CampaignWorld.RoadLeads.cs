@@ -2,7 +2,7 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
-public enum RoadLeadKind { Mission, Rumour, Site, Pilgrim, ChildhoodLesson }
+public enum RoadLeadKind { Mission, Rumour, Site, Pilgrim, ChildhoodLesson, MemorialVisit }
 public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
@@ -142,7 +142,13 @@ public sealed partial class CampaignWorld
             return null;
         }
 
-        long actionTicks = lead.Kind == RoadLeadKind.Rumour ? (long)RumourInquiryHours * TicksPerHour : 0;
+        int actionHours = lead.Kind switch
+        {
+            RoadLeadKind.Rumour => RumourInquiryHours,
+            RoadLeadKind.MemorialVisit => MemorialStoryHours,
+            _ => 0,
+        };
+        long actionTicks = (long)actionHours * TicksPerHour;
         return ((long)day + 1) * TicksPerDay - Tick - actionTicks - travelTicks;
     }
 
@@ -230,6 +236,10 @@ public sealed partial class CampaignWorld
             int priority = intent == RoadIntent.HelpPeople ? 63 : 22;
             Add(RoadLeadKind.Rumour, rumour.Id, rumour.Region, rumour.Day + RumourDays, priority + (writtenDown ? 20 : 0));
         }
+
+        foreach (MemorialInvitation invitation in MemorialInvitations(hero))
+            Add(RoadLeadKind.MemorialVisit, invitation.Mourner, invitation.Town, invitation.DueDay,
+                intent == RoadIntent.HelpPeople ? 82 : 42);
 
         foreach (Character pilgrim in _people)
         {

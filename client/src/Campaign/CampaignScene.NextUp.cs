@@ -219,6 +219,13 @@ public partial class CampaignScene
                     _peoplePanel?.OpenRumourDossier(run, rumour.Id);
             }, urgent, Identity: $"rumour-visit:{hero.Id}:{rumour.Id}:{town}"));
         }
+        if (!WalkingField && run.World.MemorialInvitations(hero).FirstOrDefault(visit => CanOpenMemorialVisit(run, visit))
+            is { DueDay: > 0 } memorial)
+        {
+            _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("유족의 전갈, {0}", run.PersonName(memorial.Mourner)),
+                () => OpenMemorialVisit(memorial), memorial.DueDay - World.Day <= UrgentDays,
+                Identity: $"memorial-visit:{hero.Id}:{memorial.Mourner}:{memorial.Fallen}"));
+        }
         DailyNeedsNextUp(run, hero, group);
     }
 
