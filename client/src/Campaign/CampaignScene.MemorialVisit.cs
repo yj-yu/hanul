@@ -28,13 +28,13 @@ public partial class CampaignScene
     private DoorCard? _memorialVisitCard;
 
     private bool CanOpenMemorialVisit(CampaignRun run, MemorialInvitation visit) =>
-        _run == run && !CampaignOverlayOpen && !WalkingField && _townView is not { Active: true, InnOpen: true }
+        _run == run && !WalkingField && _townView is not { Active: true, InnOpen: true }
         && run.AwaitingBattle is null && run.AutoResolvingBattle is null && run.Hero is { } hero
         && run.StationaryTownOf(hero) == visit.Town && run.World.CanHearMemorialStory(hero, visit);
 
     private void OpenMemorialVisit(MemorialInvitation visit)
     {
-        if (_run is not { Hero: { } hero } run || _hudLayer is null || !CanOpenMemorialVisit(run, visit))
+        if (CampaignOverlayOpen || _run is not { Hero: { } hero } run || _hudLayer is null || !CanOpenMemorialVisit(run, visit))
             return;
 
         if (_memorialVisitCard is null)
