@@ -140,6 +140,14 @@ public sealed partial class CampaignRun
         });
     }
 
+    internal void TellRoadDirectionsReunion(RoadDirectionsReunion reunion)
+    {
+        _simulation.Submit(new TellRoadDirectionsReunionCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Reunion = reunion,
+        });
+    }
+
     public void MeetPasser(int passer, PasserAct act)
     {
         if (HeroMode)

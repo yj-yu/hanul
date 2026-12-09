@@ -3,6 +3,12 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Sim.Campaign;
 
+/// <summary>A chance to tell the same guide what the traveller found at the recorded destination.</summary>
+public readonly record struct RoadDirectionsReunion(int Guide, int Town, int Destination, int NoteDay)
+{
+    public int LastDay => NoteDay + CampaignWorld.RoadMemoryAccountDays;
+}
+
 /// <summary>
 /// Life on the road: the events that befall people outside every court. They use the court-event content with the
 /// subject "road"; a hero's player answers them, captains and chiefs answer by their nature, and the other person
@@ -14,7 +20,7 @@ public sealed partial class CampaignWorld
     public const int RoadEventOdds = 12;
 
     private const int DisplacementAccountDays = 45;
-    private const int RoadMemoryAccountDays = 24;
+    internal const int RoadMemoryAccountDays = 24;
     private const int RoadAccountPairCooldownDays = 30;
     private List<CourtEventDef>? _roadEventDefs;
     private List<CourtEventDef>? _displacementEventDefs;
@@ -24,6 +30,9 @@ public sealed partial class CampaignWorld
     private List<CourtEventDef>? _greetingRoadEventDefs;
     private List<CourtEventDef>? _directionsRoadEventDefs;
     private List<CourtEventDef>? _courtOnlyEventDefs;
+
+    private IReadOnlyList<CourtEventDef> DirectionsRoadEvents =>
+        _directionsRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_directions").ToList();
 
     /// <summary>The events of the road, in content order.</summary>
     public IReadOnlyList<CourtEventDef> RoadEventDefs => _roadEventDefs ??= CourtEventDefs.Where(d => d.Subject == CourtEventSubject.Road && !d.ChainOnly && !d.Artifact).ToList();
@@ -46,7 +55,6 @@ public sealed partial class CampaignWorld
         IReadOnlyList<CourtEventDef> shifts = _shiftRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "shared_shift").ToList();
         IReadOnlyList<CourtEventDef> gifts = _foodRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_food").ToList();
         IReadOnlyList<CourtEventDef> greetings = _greetingRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_greeting").ToList();
-        IReadOnlyList<CourtEventDef> directions = _directionsRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_directions").ToList();
         Dictionary<int, (Character Person, Memory Flight)>? residents = null;
         Dictionary<(int Town, int Giver), (Character Person, Memory Gift)>? recipients = null;
         for (int i = 0; i < _people.Count; i++)
@@ -87,7 +95,7 @@ public sealed partial class CampaignWorld
                     }
                 }
 
-                if (directions.Count > 0 && TryTellDirectionsStory(person, region, directions))
+                if (QuoteRoadDirectionsReunion(person) is { } reunion && TellDirectionsStory(person, reunion))
                 {
                     continue;
                 }
@@ -216,28 +224,51 @@ public sealed partial class CampaignWorld
         return null;
     }
 
-    private bool TryTellDirectionsStory(Character hero, int town, IReadOnlyList<CourtEventDef> definitions)
+    /// <summary>A guide who is here and can hear what happened on the trip they suggested.</summary>
+    public RoadDirectionsReunion? QuoteRoadDirectionsReunion(Character hero)
     {
-        if (!IsHero(hero.Id) || ExplorerOf(hero.Id) is not { } explorer)
-            return false;
+        if (!IsHero(hero.Id) || !RoadStoryParticipant(hero) || !AtRestForSaga(hero) || IsBusy(hero) || Awaiting(hero.Id)
+            || ExplorerOf(hero.Id) is not { } explorer || CityAt(LocationOf(hero)) is null || DirectionsRoadEvents.Count == 0)
+            return null;
 
+        int town = LocationOf(hero);
+        HashSet<(int Guide, int Destination, int Day)>? discussed = null;
         for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
             JournalEntry note = explorer.Journal[i];
+            if (note.Kind == JournalKind.RoadDirectionsDiscussed)
+            {
+                (discussed ??= new()).Add((note.Site, note.Region, note.Value));
+                continue;
+            }
+
             if (note.Kind != JournalKind.RoadFoodDirections || Day - note.Day is < 1 or > RoadMemoryAccountDays
                 || (uint)note.Region >= (uint)RegionCount || explorer.Regions[note.Region] != RegionKnowledge.Visited
+                || discussed?.Contains((note.Site, note.Region, note.Day)) == true
                 || CharacterById(note.Site) is not { IsAlive: true } guide || guide.Id == hero.Id
                 || IsBusy(guide) || !SagaSubjectIsHere(guide.Id, town)
-                || explorer.Journal.Skip(i + 1).Any(entry => entry.Kind == JournalKind.RoadDirectionsDiscussed
-                    && entry.Site == note.Site && entry.Region == note.Region && entry.Value == note.Day)
-                || !FireRoadEvent(hero, definitions, guide.Id))
+                || !DirectionsRoadEvents.Any(def => RoadEventFits(def, hero, guide.Id)))
                 continue;
 
-            AddJournal(explorer, JournalKind.RoadDirectionsDiscussed, note.Region, guide.Id, note.Day);
-            return true;
+            return new RoadDirectionsReunion(guide.Id, town, note.Region, note.Day);
         }
 
-        return false;
+        return null;
+    }
+
+    private bool TellDirectionsStory(Character hero, RoadDirectionsReunion reunion)
+    {
+        if (ExplorerOf(hero.Id) is not { } explorer || !FireRoadEvent(hero, DirectionsRoadEvents, reunion.Guide))
+            return false;
+
+        AddJournal(explorer, JournalKind.RoadDirectionsDiscussed, reunion.Destination, reunion.Guide, reunion.NoteDay);
+        return true;
+    }
+
+    private void TellRoadDirectionsReunion(TellRoadDirectionsReunionCommand command)
+    {
+        if (CharacterById(HeroOf(command.PlayerId)) is { } hero && QuoteRoadDirectionsReunion(hero) == command.Reunion)
+            TellDirectionsStory(hero, command.Reunion);
     }
 
     /// <summary>The destination someone discussed with the named guide during that day’s reunion.</summary>
