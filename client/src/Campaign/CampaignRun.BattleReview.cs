@@ -1,5 +1,6 @@
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
@@ -29,6 +30,54 @@ public sealed partial class CampaignRun
 
     internal SavedBattleReview? PreviousTechniqueReview(int commander) =>
         _recentBattleReviews.LastOrDefault(review => review.Commander == commander && review.HasRecentTechniqueUse(World.Tick));
+
+    internal (SavedBattleReview Review, BattleTechniqueUse Use)? RecentBattlePractice(Character hero, GeneralTraining training)
+    {
+        for (int i = _recentBattleReviews.Count - 1; i >= 0; i--)
+        {
+            SavedBattleReview review = _recentBattleReviews[i];
+            if (review.Commander != hero.Id || !review.HasRecentTechniqueUse(World.Tick))
+                continue;
+
+            foreach (BattleTechniqueUse use in review.TechniqueUses)
+            {
+                if (use.Skill == training.Signature.Id && use.Casts > 0)
+                    return (review, use);
+            }
+        }
+        return null;
+    }
+
+    internal readonly record struct BattlePracticeOption(BattleTechniqueUse Use, GeneralTraining Training, ActivityDef? Lesson,
+        DojoDef? Hall);
+
+    internal IEnumerable<BattlePracticeOption> BattlePracticeOptions(SavedBattleReview review)
+    {
+        if (Hero is not { } hero || hero.Id != review.Commander || InFields?.Invoke() == true
+            || StationaryTownOf(hero) is not (>= 0 and var town) || !review.HasRecentTechniqueUse(World.Tick)
+            || !_recentBattleReviews.Contains(review))
+            yield break;
+
+        var useBySkill = review.TechniqueUses.Where(use => use.Casts > use.EffectiveCasts)
+            .ToDictionary(use => use.Skill, StringComparer.Ordinal);
+        foreach (var (_, training) in World.LearnedTechniquesOf(hero).Where(option => option.Training.NextPracticeLevel > 0))
+        {
+            if (!useBySkill.TryGetValue(training.Signature.Id, out BattleTechniqueUse use))
+                continue;
+
+            ActivityDef? lesson = World.ActivityList.Where(activity => !activity.Story && !activity.Crime
+                && activity.PracticeGain(training.PracticeSkill.Id).Max > 0 && World.ActivityObstacle(hero, activity) is null)
+                .OrderByDescending(activity => training.PreviewPractice(activity).Milestone)
+                .ThenBy(activity => activity.Hours).ThenBy(activity => activity.Cost)
+                .ThenBy(activity => activity.Id.Value, StringComparer.Ordinal).FirstOrDefault();
+            DojoDef? hall = lesson is not null ? null : World.DojosAt(town)
+                .Where(index => World.DojoObstacle(hero, index) is null)
+                .Select(index => World.DojoDefs[index])
+                .FirstOrDefault(dojo => dojo.Curriculum?.Skill == training.PracticeSkill.Id && World.DojoPracticeOf(hero, dojo).HasValue);
+            if (lesson is not null || hall is not null)
+                yield return new BattlePracticeOption(use, training, lesson, hall);
+        }
+    }
 
     internal SavedBattleReview[] TakeBattleReviews()
     {
