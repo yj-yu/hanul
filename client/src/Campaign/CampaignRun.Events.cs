@@ -157,12 +157,19 @@ public partial class CampaignRun
     internal static bool IsMediationOption(CourtEventOption option) =>
         option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation);
 
-    internal Character? EventMediator(PendingCourtEvent pending, CourtEventDef def) =>
-        def.Options.Any(IsMediationOption) ? World.HouseMediatorFor(pending) : null;
+    internal HouseMediatorOffer? EventMediator(PendingCourtEvent pending, CourtEventDef def) =>
+        def.Options.Any(IsMediationOption) ? World.QuoteHouseMediator(pending) : null;
 
-    internal string CourtOptionName(CourtEventOption option, Character? mediator) =>
-        IsMediationOption(option) && mediator is not null
-            ? Loc.F("{0}에게 중재를 청한다", PersonName(mediator.Id)) : option.Names.Local();
+    internal string CourtOptionName(CourtEventOption option, HouseMediatorOffer? mediator) =>
+        IsMediationOption(option) && mediator is { } offer
+            ? Loc.F("{0}에게 중재를 청한다", PersonName(offer.Person.Id)) : option.Names.Local();
+
+    internal static string HouseMediatorStandingText(HouseMediatorStanding standing) => standing switch
+    {
+        HouseMediatorStanding.MutualTrust => Loc.T("양쪽의 신뢰"),
+        HouseMediatorStanding.LocalOffice => Loc.T("고을의 관원"),
+        _ => Loc.T("식견 있는 주민"),
+    };
 
     /// <summary>The short words of one effect, as the event window shows it under an answer ("금고 −60").</summary>
     public string EffectWords(CourtEffect effect, PendingCourtEvent pending)

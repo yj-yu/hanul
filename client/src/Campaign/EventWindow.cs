@@ -282,8 +282,8 @@ public partial class EventWindow : Panel
             _faces.AddChild(Widgets.Text(new string('★', CampaignWorld.StageOf(item)), TextStyle.Small, new Vector2(2, y + 32), new Vector2(44, 10), UiPalette.Gold, HorizontalAlignment.Center));
         }
 
-        Character? mediator = run.EventMediator(pending, def);
-        _mediator = mediator?.Id ?? -1;
+        HouseMediatorOffer? mediator = run.EventMediator(pending, def);
+        _mediator = mediator?.Person.Id ?? -1;
         bool compact = mediator is not null && def.Options.Count >= MaxOptions;
         _text.Size = new Vector2(_text.Size.X, compact ? 76f : 82f);
         for (int i = 0; i < _options.Count; i++)
@@ -316,9 +316,12 @@ public partial class EventWindow : Panel
                 HouseNegotiationMood.Opposed => Loc.T("거절할 듯함"),
                 _ => string.Empty,
             };
-            odds.Text = mood.HasValue ? response : run.CheckWords(option, subject);
+            bool mediation = CampaignRun.IsMediationOption(option) && mediator.HasValue;
+            if (mediation)
+                response = CampaignRun.HouseMediatorStandingText(mediator!.Value.Standing);
+            odds.Text = mood.HasValue || mediation ? response : run.CheckWords(option, subject);
             int chance = world.CheckOdds(option, subject);
-            odds.AddThemeColorOverride("font_color", mood switch
+            odds.AddThemeColorOverride("font_color", mediation ? UiPalette.CreamLo : mood switch
             {
                 HouseNegotiationMood.Receptive => UiPalette.Jade,
                 HouseNegotiationMood.Hesitant => UiPalette.Gold,

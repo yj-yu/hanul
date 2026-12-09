@@ -1645,7 +1645,7 @@ public partial class CourtPanel : Panel
         }
 
         CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
-        Character? mediator = _run.EventMediator(pending, def);
+        HouseMediatorOffer? mediator = _run.EventMediator(pending, def);
         int count = def.Options.Count(choice => mediator is not null || !CampaignRun.IsMediationOption(choice));
         if (option < 0 || option >= count)
         {
@@ -1654,7 +1654,7 @@ public partial class CourtPanel : Panel
         }
 
         CourtEventOption answer = def.Options[option];
-        _run.ChooseCourtEvent(pending.Id, option, CampaignRun.IsMediationOption(answer) ? mediator!.Id : -1);
+        _run.ChooseCourtEvent(pending.Id, option, CampaignRun.IsMediationOption(answer) ? mediator!.Value.Person.Id : -1);
         Notice(Loc.F("{0}: {1} 쪽을 택했다", def.Names.Local(), _run.CourtOptionName(answer, mediator)));
         GameAudio.PlayInterface("click", 3, -8f);
         return true;

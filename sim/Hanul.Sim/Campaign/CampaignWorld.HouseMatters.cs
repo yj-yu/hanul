@@ -7,6 +7,10 @@ namespace Hanul.Sim.Campaign;
 
 public enum HouseNegotiationMood : byte { Opposed, Hesitant, Receptive }
 
+public enum HouseMediatorStanding : byte { LocalWisdom, LocalOffice, MutualTrust }
+
+public readonly record struct HouseMediatorOffer(Character Person, HouseMediatorStanding Standing);
+
 public sealed partial class CampaignWorld
 {
     private const uint HouseSettlementsTag = 0x53544350; // PCTS
@@ -19,6 +23,8 @@ public sealed partial class CampaignWorld
     private const string HouseMemorialMeeting = "house_memorial";
     private const int HouseHesitationMargin = 6;
     private const int HouseMediatorTrust = 12;
+    private const int HouseMediatorWisdom = 65;
+    private static readonly ContentId KeeperOfRitesSeat = ContentId.Parse("core:seat/chaplain");
     private int HouseTruceReviewDays => Math.Max(1, DaysPerYear / 4);
     private int HouseReconciliationRetryDays => Math.Max(1, DaysPerYear / 4);
     private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0,
@@ -444,8 +450,10 @@ public sealed partial class CampaignWorld
         };
     }
 
-    /// <summary>A neutral adult both representatives trust, while the other house is unwilling to reconcile directly.</summary>
-    public Character? HouseMediatorFor(PendingCourtEvent pending)
+    public Character? HouseMediatorFor(PendingCourtEvent pending) => QuoteHouseMediator(pending)?.Person;
+
+    /// <summary>Finds someone both houses can hear out while a direct reconciliation would be refused.</summary>
+    public HouseMediatorOffer? QuoteHouseMediator(PendingCourtEvent pending)
     {
         if (!_content.TryGetCourtEvent(pending.EventId, out var def) || def?.Other != "house_feud"
             || CharacterById(pending.Subject) is not { } subject || CharacterById(pending.Other) is not { } other
@@ -455,23 +463,35 @@ public sealed partial class CampaignWorld
             return null;
 
         int where = LocationOf(subject);
-        Character? best = null;
-        int bestTrust = HouseMediatorTrust - 1;
+        int owner = _regions[where].Owner;
+        int governor = GovernorOf(where)?.Id ?? -1;
+        int ruler = RulerOf(owner)?.Id ?? -1;
+        int keeper = MinisterOf(owner, SeatIndexOf(KeeperOfRitesSeat))?.Id ?? -1;
+        HouseMediatorOffer? best = null;
+        int bestTrust = -1;
         foreach (Character person in _people)
         {
             int trust = Math.Min(subject.RelationWith(person.Id), other.RelationWith(person.Id));
-            if (trust < HouseMediatorTrust || trust < bestTrust || person.Id == subject.Id || person.Id == other.Id
+            if (trust < 0 || person.Id == subject.Id || person.Id == other.Id
                 || IsHero(person.Id) || !CanDiscussHouseMatter(person) || LocationOf(person) != where
                 || person.House == matter.Tie.HouseA || person.House == matter.Tie.HouseB
-                || AreKin(person, subject) || AreKin(person, other)
+                || AreKin(person, subject) || AreKin(person, other) || person.Spouse == subject.Id || person.Spouse == other.Id
                 || person.RelationWith(subject.Id) < 0 || person.RelationWith(other.Id) < 0
                 || (person.Faction >= 0 && (subject.Faction >= 0 && AtWar(person.Faction, subject.Faction)
                     || other.Faction >= 0 && AtWar(person.Faction, other.Faction))))
                 continue;
 
-            if (best is null || trust > bestTrust || trust == bestTrust && person.Wisdom > best.Wisdom)
+            HouseMediatorStanding? standing = trust >= HouseMediatorTrust ? HouseMediatorStanding.MutualTrust
+                : person.Id == governor || person.Id == ruler || person.Id == keeper ? HouseMediatorStanding.LocalOffice
+                : person.Wisdom >= HouseMediatorWisdom && !person.HasTrait(CharacterTrait.Cruel) ? HouseMediatorStanding.LocalWisdom
+                : null;
+            if (standing is not { } reason)
+                continue;
+
+            if (best is not { } prior || reason > prior.Standing
+                || reason == prior.Standing && (trust > bestTrust || trust == bestTrust && person.Wisdom > prior.Person.Wisdom))
             {
-                best = person;
+                best = new HouseMediatorOffer(person, reason);
                 bestTrust = trust;
             }
         }

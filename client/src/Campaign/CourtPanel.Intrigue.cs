@@ -43,7 +43,7 @@ public partial class CourtPanel
             if (pending.Subject == meId || (_run.RulesCourt && pending.Court == f && !world.IsHero(pending.Subject)))
             {
                 CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
-                Character? mediator = _run.EventMediator(pending, def);
+                HouseMediatorOffer? mediator = _run.EventMediator(pending, def);
                 int options = def.Options.Count(option => mediator is not null || !CampaignRun.IsMediationOption(option));
                 _intrigue.Add(new IntrigueRow(IntrigueRowKind.CourtEvent, pending.Id, new[]
                 {
@@ -160,7 +160,7 @@ public partial class CourtPanel
                 case IntrigueRowKind.CourtEvent when world.PendingCourtEventById(row.Id) is { } pending:
                 {
                     CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
-                    Character? mediator = _run!.EventMediator(pending, def);
+                    HouseMediatorOffer? mediator = _run!.EventMediator(pending, def);
                     text.Append(_run.CourtEventText(pending)).Append('\n');
                     for (int o = 0; o < def.Options.Count; o++)
                     {
@@ -266,10 +266,10 @@ public partial class CourtPanel
                 if (index < def.Options.Count)
                 {
                     bool mediation = CampaignRun.IsMediationOption(def.Options[index]);
-                    Character? mediator = mediation ? _run.EventMediator(meeting, def) : null;
+                    HouseMediatorOffer? mediator = mediation ? _run.EventMediator(meeting, def) : null;
                     if (!mediation || mediator is not null)
                     {
-                        _run.ChooseCourtEvent(meeting.Id, index, mediator?.Id ?? -1);
+                        _run.ChooseCourtEvent(meeting.Id, index, mediator?.Person.Id ?? -1);
                         GameAudio.Play("bookFlip1", -8f, 100);
                     }
                 }
