@@ -166,7 +166,7 @@ F 은 {0} 보내기,F Send {0} silver
 공성 중 적의 공격에 노출되는 아군 전열을 보호한다.,Shields your exposed front line during a siege.
 성에서 버티는 부상병을 치료해 전열을 유지한다.,Treats wounded defenders so they can hold the line.
 탁 트인 곳에서 적 기병의 돌격을 끊기 좋다.,Good for breaking enemy cavalry charges on open ground.
-확인된 적 기병이 없어 쓸 기회가 적다.,No confirmed enemy cavalry to disrupt.
+초반에 적 돌격대를 상대할 일은 적다.,Few chances to counter a charge early in this battle.
 이곳에서는 적 기병도 돌격할 공간을 잡기 어렵다.,Enemy cavalry has little room to charge here.
 "이번 전투 수련 {0}/{1}점","Practice this battle {0}/{1}"
 "전투 뒤 숙련 {0}단계 예상","Mastery rank {0} expected after battle"
@@ -6390,6 +6390,9 @@ H 도장 수련 보기,H view the training hall
 전에 끼니를 나눴던 {0}에게 산적이 있다는 말을 들었다. 수첩에 적었다. ({1}),"{0}, the traveler I shared a meal with, warned me of bandits. I noted it in my journal. ({1})"
 첫째 기술 바꾸기 ({0}),Change first skill ({0})
 둘째 기술 바꾸기 ({0}),Change second skill ({0})
+"안개로 적 사격을 흐리고, 돌격이 다가오면 따로 끊을 수 있다.",Fog weakens enemy shooting and the second technique can stop an incoming charge.
+"전열을 먼저 보호하고, 다친 병사는 회복 기술로 돌볼 수 있다.",Shield the line first and use Field Aid to treat the wounded.
+두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다.,Both skills raise morale and compete for the same openings while the line is steady.
 추천 편성 적용,Use recommended skills
 기본 기술로 되돌리기,Restore standard skills
 {0} 복원,Restore {0}

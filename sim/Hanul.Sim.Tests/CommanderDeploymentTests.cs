@@ -256,6 +256,54 @@ public sealed class CommanderDeploymentTests
         var mixed = CampaignBattles.DeploymentStats(world, clear, army).Skills;
         Assert.Equal(GeneralSkillKind.BreakCharge, mixed[0].Kind);
         Assert.Equal(GeneralSkillKind.Fog, mixed[1].Kind);
+        Assert.Equal(TechniquePairFit.CoverShotsAndCharges, CampaignBattles.BriefTechniques(world, clear, army)!.RecommendedPairFit);
+
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/karamsar_archer"), 40));
+        TechniqueBriefing archers = CampaignBattles.BriefTechniques(world, clear, army)!;
+        Assert.Equal(40, archers.Enemy.Ranged);
+        Assert.Equal(0, archers.Enemy.Charging);
+        Assert.Equal(TechniqueFit.NoCavalry, archers.Signatures.Single(option => option.Path == ChargeBreak).Fit);
+        Assert.Equal(TechniquePairFit.Independent, archers.RecommendedPairFit);
+    }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void ProtectingAndTreatingTheLineIsRecommendedUnderSustainedEnemyFire(int seed)
+    {
+        var (world, army, foe, commander) = Fixture(seed);
+        Soul soul = world.SoulOf(commander.Id)!;
+        soul.Facets[(int)Facet.Courage] = 0;
+        soul.Facets[(int)Facet.Temperance] = 95;
+        foreach ((string discipline, string lesson) in new[] { ("smithing", "forge_coat"), ("medicine", "herb_lore") })
+        {
+            int skill = world.SkillIndex(ContentId.Parse($"core:skill/{discipline}"));
+            world.LifeOrNew(commander).Practice[skill] = LifeRecord.LevelPractice[2] - 1;
+            world.PerformActivity(commander, world.ActivityList.Single(activity => activity.Id.Name == lesson));
+        }
+        army.Squads.Clear();
+        army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_infantry"), 48));
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_infantry"), 72));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 24));
+        army.Node = foe.Node = -1;
+        int open = world.LandRegions.First(region => world.RegionData(region).Terrain == Terrain.Plain);
+        PendingBattle battle = BattleWithChargeDivisor(world, army, foe, open, divisor: 1);
+        ulong encounterSeed = CampaignBattles.SeedFor(world.Seed, battle);
+        TechniqueBriefing briefing = CampaignBattles.BriefTechniques(world, battle, army)!;
+        Assert.True(world.FitsTechniqueChoice(army, briefing.Recommended));
+        Assert.Equal(TechniquePairFit.ProtectAndTreat, briefing.RecommendedPairFit);
+        BattleSetup full = CampaignBattles.Setup(world, battle, encounterSeed);
+        BattleSetup scaled = CampaignBattles.ScaledSetup(world, battle, encounterSeed, 2);
+        var skills = full.Generals[0].Stats!.Skills;
+        Assert.Equal(skills, scaled.Generals[0].Stats!.Skills);
+        Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.Bulwark);
+        Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.FieldAid);
+
+        foe.Squads.RemoveAt(1);
+        Assert.Equal(TechniquePairFit.Independent, CampaignBattles.BriefTechniques(world, battle, army)!.RecommendedPairFit);
     }
 
     [Theory]
