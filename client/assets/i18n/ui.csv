@@ -6138,9 +6138,13 @@ H 도장 수련 보기,H view the training hall
 {0}에 일어나면 여정을 이어갈 수 있다.,You can continue your journey when you wake at {0}.
 "{0}에 기상, 피로 {1} 예상","Wake at {0}, expected fatigue {1}"
 쉬고 떠나도 다음 구간에서 야영할 전망이다.,Expect to camp on the next leg even after resting here.
-쉬고 떠나면 가는 길이 도중에 닫힐 전망이다.,The route is expected to close before you can finish it if you rest here.
-여관에서 {0}시간 쉬기 (은 {1}),Rest at the inn for {0} hours ({1} silver)
-숙소에서 {0}시간 쉬기,Rest in your room for {0} hours
+기존 계획보다 {0} 먼저 도착,Arrive {0} earlier than planned
+기존 계획보다 {0} 늦게 도착,Arrive {0} later than planned
+기존 계획과 도착 시각이 같다.,Arrival time stays the same.
+다음 구간은 야영 없이 지날 전망이다.,Expect to finish the next leg without camping.
+쉬고 난 뒤의 도착 시각을 계산할 수 없다.,The arrival time after resting is unknown.
+여관에서 쉬기 (은 {0}),Rest at the inn ({0} silver)
+숙소에서 쉬기,Rest at your lodging
 {0}의 말을 들었다.,You hear out {0}.
 “생활비가 은 {0}푼쯤 모자라오. 조금 보태 줄 수 있겠소?”,“I’m about {0} silver short of what I need to get by. Could you spare it?”
 “잠깐 내 이야기 좀 들어주시겠소? 혼자 생각하다 보니 마음이 영 답답해서.”,“Could you hear me out for a moment? I’ve been keeping this to myself too long.”

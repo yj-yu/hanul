@@ -326,8 +326,10 @@ public sealed class CampaignDailyTests
     private static Simulation<CampaignWorld> Border(ulong seed, HeroSetup hero) =>
         new(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon).WithHero(hero)));
 
-    [Fact]
-    public void AnInnStopCanReplaceALongerRoadCampAndTheRiderLeavesAfterWaking()
+    [Theory]
+    [InlineData(4)]
+    [InlineData(8)]
+    public void AnInnStopCanReplaceALongerRoadCampAndTheRiderLeavesAfterWaking(int hours)
     {
         var simulation = Border(32, Setup());
         CampaignWorld world = simulation.World;
@@ -355,11 +357,23 @@ public sealed class CampaignDailyTests
         int before = world.Tick;
         ulong hash = Hash(world);
         var direct = world.ForecastPinnedRoad(hero, [road.To], 0, world.Tick)!.Value;
-        var stop = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStop(hero, [road.To], 0));
+        var shortRest = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStop(hero, [road.To], 0, hours: 2));
+        var regularRest = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStop(hero, [road.To], 0));
+        var longRest = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStop(hero, [road.To], 0, hours: 8));
+        var stop = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStop(hero, [road.To], 0, hours));
+        Assert.Equal(hours, stop.Hours);
         Assert.Equal(world.InnPrice(road.From), stop.Silver);
+        Assert.Equal(stop.Silver, shortRest.Silver);
+        Assert.Null(world.ForecastRoadInnStop(hero, [road.To], 0, hours: 0));
+        Assert.Null(world.ForecastRoadInnStop(hero, [road.To], 0, hours: 17));
         Assert.NotNull(direct.FirstCamp);
-        Assert.Null(stop.NextLegCamp);
-        Assert.True(stop.TravelTicks < direct.Ticks);
+        Assert.NotNull(shortRest.NextLegCamp);
+        Assert.Null(regularRest.NextLegCamp);
+        Assert.Null(longRest.NextLegCamp);
+        Assert.True(regularRest.TravelTicks < direct.Ticks);
+        Assert.True(regularRest.TravelTicks < shortRest.TravelTicks);
+        Assert.True(regularRest.TravelTicks < longRest.TravelTicks);
+        Assert.True(longRest.FatigueAfter < regularRest.FatigueAfter);
         Assert.Equal(hash, Hash(world));
 
         Submit(simulation, hero, ref sequence, (t, p, q) => new SleepCommand
@@ -378,11 +392,14 @@ public sealed class CampaignDailyTests
             simulation.Advance();
         Assert.Equal(stop.FatigueAfter, daily.Fatigue);
         Assert.Null(world.TravelObstacle(hero, road.To));
+        int arrivalAtWake = world.Tick + world.RideTicks(hero, road.From, road.To);
+        // The road can change overnight, so the last quote uses conditions at departure.
+        Assert.InRange(Math.Abs(arrivalAtWake - (before + stop.TravelTicks!.Value)), 0, CampaignWorld.TicksPerHour - 1);
         Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand
         {
             Tick = t, PlayerId = p, Sequence = q, Region = road.To,
         });
-        Assert.Equal(before + stop.TravelTicks, hero.ArriveTick);
+        Assert.Equal(arrivalAtWake, hero.ArriveTick);
     }
 
     [Fact]
