@@ -104,7 +104,16 @@ public partial class CampaignScene
         }
         else if (run.IsWaitingAtArmyCamp(army))
         {
-            AddArmyRestChoices(run, card, army, choices);
+            if (_supplyLineBattle is { } report && run.QuoteBattleRecovery(report) is { } recovery)
+            {
+                choices.Add(new DoorChoice(Loc.T("전투 뒤 휴식 비교"), null,
+                    () => card.Open(() => BattleRecoveryChoices(run, card, report)), KeepOpen: true,
+                    Hint: Loc.F("{0}까지 쉬면 예상 피로 {1}", run.Clock(recovery.Camp.UntilTick), recovery.Camp.FatigueAfter.FloorToInt())));
+            }
+            else
+            {
+                AddArmyRestChoices(run, card, army, choices);
+            }
             if (run.ArmySupplyWaitBlock(army) is { } blocked)
             {
                 notice ??= blocked;
@@ -201,7 +210,7 @@ public partial class CampaignScene
         string fatigue = Loc.F("피로 {0}", army.Fatigue.FloorToInt());
         string body = $"{position}, {fatigue}\n{sourceStatus}";
         if (_supplyLineBattle is { } battle)
-            body = $"{BattleReviewSummary(run, battle)}\n{body}";
+            body = JoinHint(BattleReviewSummary(run, battle), BattleWoundText(battle), body);
         return (title, notice is null ? body : $"{body}\n{notice}", choices);
     }
 
@@ -351,7 +360,31 @@ public partial class CampaignScene
         }
     }
 
-    private static void AddArmyRestChoices(CampaignRun run, DoorCard card, Army army, List<DoorChoice> choices)
+    private (string, string, IReadOnlyList<DoorChoice>) BattleRecoveryChoices(CampaignRun run, DoorCard card, SavedBattleReview review)
+    {
+        string title = Loc.T("전투 뒤 휴식 비교");
+        var back = new DoorChoice(Loc.T("전투 뒤 명령으로"), null, () => card.Open(SupplyLineChoices), KeepOpen: true);
+        if (run.QuoteBattleRecovery(review) is not { } recovery || World.ArmyById(review.Army) is not { } army
+            || review.Wounds is not { } wounds)
+            return (title, Loc.T("지금은 이곳에서 쉴 수 없습니다."), new[] { back });
+
+        string label = recovery.ReachesBaseline ? Loc.T("부상으로 늘어난 피로 풀기") : Loc.T("전투 뒤 피로 줄이기");
+        var choices = new List<DoorChoice> { ArmyRestChoice(run, card, label, recovery.Camp, () =>
+        {
+            if (!run.RestAfterBattle(review, recovery))
+                return false;
+            card.Open(SupplyLineChoices);
+            return true;
+        }) };
+        AddArmyRestChoices(run, card, army, choices, excludedUntil: recovery.Camp.UntilTick,
+            started: () => card.Open(SupplyLineChoices));
+        choices.Add(back);
+        return (title, JoinHint(BattleWoundText(review),
+            Loc.F("지금 피로 {0}, 재정비 목표 {1}", army.Fatigue.FloorToInt(), wounds.FatigueBefore)), choices);
+    }
+
+    private static void AddArmyRestChoices(CampaignRun run, DoorCard card, Army army, List<DoorChoice> choices,
+        int? excludedUntil = null, Action? started = null)
     {
         const int shortHours = 2;
         const int longHours = 6;
@@ -364,17 +397,30 @@ public partial class CampaignScene
 
         void Add(string label, int hours, ArmyCampRest rest)
         {
-            string action = Loc.F("{0} (예상 피로 {1})", label, rest.FatigueAfter.FloorToInt());
-            string hint = Loc.F("{0}에 휴식 끝", run.Clock(rest.UntilTick));
-            if (rest.FirstShortfallTick is not null)
-                hint += "\n" + Loc.T("새 보급이 없으면 쉬는 동안 군량이 떨어집니다.");
-
-            choices.Add(new DoorChoice(action, null, () =>
+            if (rest.UntilTick == excludedUntil)
+                return;
+            choices.Add(ArmyRestChoice(run, card, label, rest, () =>
             {
                 if (!run.WaitForArmyRest(army.Id, hours))
-                    card.Notice(Loc.T("지금은 이곳에서 쉴 수 없습니다."));
-            }, Hint: hint, KeepOpen: true));
+                    return false;
+                started?.Invoke();
+                return true;
+            }));
         }
+    }
+
+    private static DoorChoice ArmyRestChoice(CampaignRun run, DoorCard card, string label, ArmyCampRest rest, Func<bool> start)
+    {
+        string action = Loc.F("{0} (예상 피로 {1})", label, rest.FatigueAfter.FloorToInt());
+        string hint = Loc.F("{0}에 휴식 끝", run.Clock(rest.UntilTick));
+        if (rest.FirstShortfallTick is not null)
+            hint += "\n" + Loc.T("새 보급이 없으면 쉬는 동안 군량이 떨어집니다.");
+
+        return new DoorChoice(action, null, () =>
+        {
+            if (!start())
+                card.Notice(Loc.T("지금은 이곳에서 쉴 수 없습니다."));
+        }, Hint: hint, KeepOpen: true);
     }
 
     private bool CanHaltForBattleRecovery(CampaignRun run, Army army) =>

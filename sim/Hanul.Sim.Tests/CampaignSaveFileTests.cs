@@ -171,10 +171,44 @@ public sealed class CampaignSaveFileTests
         Assert.Equal(64, recovered.Morale.FloorToInt());
         CampaignEvent burden = Assert.Single(saved.World.Events, entry => entry.Kind == CampaignEventKind.BattleWoundBurden);
         Assert.Equal((returnedA.Sum(), 6, 16), (burden.People, burden.Value, burden.Amount));
+        LandBattleResolution resolution = Assert.Single(saved.World.Events, entry => entry.Kind == CampaignEventKind.BattleResolved).LandBattle!.Value;
+        BattleWoundImpact impact = Assert.IsType<BattleWoundImpact>(resolution.WoundsA);
+        Assert.Equal(new BattleWoundImpact(returnedA.Sum(), 6, 16, 25), impact);
+        Assert.Null(resolution.WoundsB);
         restored.Submit(fromDisk.Command(saved.World.Tick, -1, 1));
         restored.Step();
         Assert.Equal(burden, Assert.Single(saved.World.Events, entry => entry.Kind == CampaignEventKind.BattleWoundBurden));
         Assert.Equal(-1, CampaignBattles.SpiritOf(recovered));
+
+        var review = new SavedBattleReview(battle.Id, saved.World.Tick, region, recovered.Id, recovered.General,
+            recovered.Strength, recovered.Strength, -1, -1, BattleReviewCommanderStatus.None, -1) { Wounds = impact };
+        var reviewed = new CampaignSaveExtras([], [], BattleReviews: [review]);
+        var newHeader = saved.Header with { Tick = saved.World.Tick };
+        byte[] reviewFile = CampaignSaveFile.Write(newHeader, reviewed, saved.World);
+        var reopened = CampaignSaveFile.Restore(Content.Value, reviewFile);
+        Assert.Equal(31, reopened.Header.Version);
+        Assert.Equal(impact, Assert.Single(reopened.Extras.BattleReviews!).Wounds);
+        Assert.Equal(reviewFile, CampaignSaveFile.Write(reopened.Header, reopened.Extras, reopened.World));
+        Assert.Throws<InvalidDataException>(() => CampaignSaveFile.Write(newHeader,
+            reviewed with { BattleReviews = [review with { Wounds = impact with { Wounded = recovered.Strength + 1 } }] }, saved.World));
+
+        byte[] oldReviewFile = CampaignSaveFile.Write(newHeader, reviewed with { BattleReviews = [review with { Wounds = null }] }, saved.World);
+        var oldReview = CampaignSaveFile.Restore(Content.Value, oldReviewFile);
+        Assert.Equal(7, oldReview.Header.Version);
+        Assert.Null(Assert.Single(oldReview.Extras.BattleReviews!).Wounds);
+
+        Army resting = reopened.World.ArmyById(recovered.Id)!;
+        BattleRecoveryRest longRest = Assert.IsType<BattleRecoveryRest>(reopened.World.ForecastBattleRecovery(resting, impact));
+        Assert.Equal(6, longRest.Hours);
+        Assert.False(longRest.ReachesBaseline);
+        Assert.Equal(Fix64.FromInt(29), longRest.Camp.FatigueAfter);
+        resting.Fatigue = longRest.Camp.FatigueAfter;
+        BattleRecoveryRest finishingRest = Assert.IsType<BattleRecoveryRest>(reopened.World.ForecastBattleRecovery(resting, impact));
+        Assert.Equal(2, finishingRest.Hours);
+        Assert.True(finishingRest.ReachesBaseline);
+        Assert.Equal(Fix64.FromInt(25), finishingRest.Camp.FatigueAfter);
+        resting.Fatigue = finishingRest.Camp.FatigueAfter;
+        Assert.Null(reopened.World.ForecastBattleRecovery(resting, impact));
     }
 
     [Fact]

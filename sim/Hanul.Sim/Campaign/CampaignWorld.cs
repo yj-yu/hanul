@@ -21,6 +21,7 @@ public sealed partial class CampaignWorld : SimWorld
     public const int MaxFoodDays = 10;
     public const int MaxMorale = 100;
     public const int MaxFatigue = 100;
+    private const int MaxArmyRestHours = 6;
 
     /// <summary>A beaten army scatters and cannot be engaged for half a day while it falls back, hurrying the whole way.</summary>
     public const int RetreatGraceTicks = 12 * TicksPerHour;
@@ -599,7 +600,7 @@ public sealed partial class CampaignWorld : SimWorld
     public ArmyCampRest? ForecastArmyRest(Army army, int hours)
     {
         ArgumentNullException.ThrowIfNull(army);
-        if (hours is < 1 or > 6 || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Pursuing: < 0 }
+        if (hours is < 1 or > MaxArmyRestHours || army is not { IsAlive: true, State: ArmyState.Idle, Node: >= 0, Pursuing: < 0 }
             || IsSea(army.Node) || army.Fatigue <= Fix64.Zero)
         {
             return null;
@@ -609,6 +610,20 @@ public sealed partial class CampaignWorld : SimWorld
         int until = (Tick / TicksPerHour + sustainableHours) * TicksPerHour;
         var (_, shortfall) = ForecastMarchRations(Tick, until, army.Food);
         return new ArmyCampRest(until, RecoverArmyFatigue(army.Fatigue, sustainableHours), shortfall);
+    }
+
+    /// <summary>Plans the shortest rest until the army reaches its fatigue before the wounded returned, up to one camp wait.</summary>
+    public BattleRecoveryRest? ForecastBattleRecovery(Army army, BattleWoundImpact impact)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        int remaining = army.Fatigue.FloorToInt() - impact.FatigueBefore;
+        if (impact.FatigueGain <= 0 || remaining <= 0)
+            return null;
+
+        int hours = Math.Min(MaxArmyRestHours, Fix64.Ceiling(Fix64.FromInt(remaining) / RestFatiguePerHour).FloorToInt());
+        return ForecastArmyRest(army, hours) is { } camp
+            ? new BattleRecoveryRest(hours, camp, camp.FatigueAfter.FloorToInt() <= impact.FatigueBefore)
+            : null;
     }
 
     private static Fix64 RecoverArmyFatigue(Fix64 fatigue, int hours) =>
@@ -798,11 +813,13 @@ public sealed partial class CampaignWorld : SimWorld
         var resolution = new LandBattleResolution(battle.Id, winner?.Id ?? -1, a.Strength, b.Strength, retreatTo)
         {
             TechniqueUses = outcome.TechniqueUses,
+            WoundsA = ApplyBattleWoundBurden(a, woundsA),
+            WoundsB = ApplyBattleWoundBurden(b, woundsB),
         };
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner),
             LandBattle: resolution));
-        ApplyBattleWoundBurden(a, generalA, battle.Region, woundsA);
-        ApplyBattleWoundBurden(b, generalB, battle.Region, woundsB);
+        RecordBattleWoundBurden(a, generalA, battle.Region, resolution.WoundsA);
+        RecordBattleWoundBurden(b, generalB, battle.Region, resolution.WoundsB);
         BattleOnWays(battle.Region);
         SpendAmbushes(battle.Region, a, b, generalA, generalB);
         ApplyBattleTechniquePractice(battle.Region, generalA, generalB, a.Culture, b.Culture, outcome.TechniquePractice);
