@@ -11,6 +11,9 @@ public enum HouseMediatorStanding : byte { LocalWisdom, LocalOffice, MutualTrust
 
 public readonly record struct HouseMediatorOffer(Character Person, HouseMediatorStanding Standing);
 
+/// <summary>What a reconciliation can draw on from a previous mediation.</summary>
+public readonly record struct HouseMediationTrust(int Mediator, bool Available);
+
 public sealed partial class CampaignWorld
 {
     private const uint HouseSettlementsTag = 0x53544350; // PCTS
@@ -23,6 +26,8 @@ public sealed partial class CampaignWorld
     private const string HouseMemorialMeeting = "house_memorial";
     internal const string HouseMediationMeeting = "house_feud_mediation";
     private const int HouseHesitationMargin = 6;
+    private const int RememberedMediationTrust = 6;
+    private const int ReturningMediatorTrust = 4;
     private const int HouseMediatorTrust = 12;
     private const int HouseMediatorWisdom = 65;
     private static readonly ContentId KeeperOfRitesSeat = ContentId.Parse("core:seat/chaplain");
@@ -498,6 +503,28 @@ public sealed partial class CampaignWorld
         };
     }
 
+    public HouseMediationTrust? HouseReconciliationSupport(PendingCourtEvent pending)
+    {
+        if (!_content.TryGetCourtEvent(pending.EventId, out var def) || def?.Other != "house_feud"
+            || CharacterById(pending.Subject) is not { } subject || CharacterById(pending.Other) is not { } other
+            || ActiveHouseMatter(pending, def, subject, other) is not { } matter)
+            return null;
+
+        return SharedMediationTrust(subject, other, matter.Tie);
+    }
+
+    private HouseMediationTrust? SharedMediationTrust(Character subject, Character other, HouseConnection tie)
+    {
+        if (RecentHouseMediation(subject, tie, other.Id) is not { } first
+            || RecentHouseMediation(other, tie, subject.Id) is not { } second
+            || first.Day != second.Day || first.Region != second.Region || first.Value != second.Value)
+            return null;
+
+        bool available = CharacterById(first.Value) is { } mediator && CanHearHouseMediator(subject, other, tie, mediator,
+            Math.Min(subject.RelationWith(mediator.Id), other.RelationWith(mediator.Id)), LocationOf(subject));
+        return new HouseMediationTrust(first.Value, available);
+    }
+
     public Character? HouseMediatorFor(PendingCourtEvent pending) => QuoteHouseMediator(pending)?.Person;
 
     /// <summary>Finds someone both houses can hear out while a direct reconciliation would be refused.</summary>
@@ -514,7 +541,8 @@ public sealed partial class CampaignWorld
 
     private HouseMediatorOffer? FindHouseMediator(Character subject, Character other, HouseConnection tie, HouseSettlement state)
     {
-        if (HouseConsent(subject, other, tie, state, CourtEffectKind.HouseReconciliation, "house_feud").Margin >= 0)
+        var (margin, support) = HouseConsent(subject, other, tie, state, CourtEffectKind.HouseReconciliation, "house_feud");
+        if (margin + support >= 0)
             return null;
 
         int where = LocationOf(subject);
@@ -527,13 +555,7 @@ public sealed partial class CampaignWorld
         foreach (Character person in _people)
         {
             int trust = Math.Min(subject.RelationWith(person.Id), other.RelationWith(person.Id));
-            if (trust < 0 || person.Id == subject.Id || person.Id == other.Id
-                || IsHero(person.Id) || !CanDiscussHouseMatter(person) || LocationOf(person) != where
-                || person.House == tie.HouseA || person.House == tie.HouseB
-                || AreKin(person, subject) || AreKin(person, other) || person.Spouse == subject.Id || person.Spouse == other.Id
-                || person.RelationWith(subject.Id) < 0 || person.RelationWith(other.Id) < 0
-                || (person.Faction >= 0 && (subject.Faction >= 0 && AtWar(person.Faction, subject.Faction)
-                    || other.Faction >= 0 && AtWar(person.Faction, other.Faction))))
+            if (!CanHearHouseMediator(subject, other, tie, person, trust, where))
                 continue;
 
             HouseMediatorStanding? standing = trust >= HouseMediatorTrust ? HouseMediatorStanding.MutualTrust
@@ -552,6 +574,15 @@ public sealed partial class CampaignWorld
         }
         return best;
     }
+
+    private bool CanHearHouseMediator(Character subject, Character other, HouseConnection tie, Character person, int trust, int where) =>
+        trust >= 0 && person.Id != subject.Id && person.Id != other.Id && !IsHero(person.Id)
+        && CanDiscussHouseMatter(person) && LocationOf(person) == where
+        && person.House != tie.HouseA && person.House != tie.HouseB
+        && !AreKin(person, subject) && !AreKin(person, other) && person.Spouse != subject.Id && person.Spouse != other.Id
+        && person.RelationWith(subject.Id) >= 0 && person.RelationWith(other.Id) >= 0
+        && (person.Faction < 0 || (subject.Faction < 0 || !AtWar(person.Faction, subject.Faction))
+            && (other.Faction < 0 || !AtWar(person.Faction, other.Faction)));
 
     private static bool RequiresHouseConsent(CourtEffectKind kind) =>
         kind is CourtEffectKind.HousePact or CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseMemorial;
@@ -572,6 +603,8 @@ public sealed partial class CampaignWorld
         {
             CourtEffectKind.HouseMemorial => (baseMargin + 55, 0),
             CourtEffectKind.HouseTruce => (baseMargin + 45, 0),
+            CourtEffectKind.HouseReconciliation when topic == "house_feud" && SharedMediationTrust(subject, other, tie) is { } trust =>
+                (baseMargin + 27, RememberedMediationTrust + (trust.Available ? ReturningMediatorTrust : 0)),
             _ => (baseMargin + 27, topic == "house_truce_review" ? KeptTruceTrust : 0),
         };
     }
@@ -609,7 +642,7 @@ public sealed partial class CampaignWorld
                     CourtEffectKind.HouseTruce => reviewingTruce ? HouseEcho.TruceRenewalRefused : HouseEcho.TruceRefused,
                     _ => reviewingTruce ? HouseEcho.TruceReconciliationRefused : HouseEcho.ReconciliationRefused,
                 };
-                if (refusal == HouseEcho.ReconciliationRefused && margin >= -HouseHesitationMargin)
+                if (refusal == HouseEcho.ReconciliationRefused && margin + support >= -HouseHesitationMargin)
                 {
                     // A hesitant refusal leaves room to come back with a smaller proposal.
                     HouseSettlement closed = _houseSettlements[key];

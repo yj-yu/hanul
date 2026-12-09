@@ -628,6 +628,22 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         SetDay(world, reopen);
         PendingCourtEvent followup = WaitFor(world, hero, "house_feud");
         Assert.Null(world.HouseMediatorFor(followup));
+        Character returningMediator = world.CharacterById(witness.Id)!;
+        returningMediator.Region = hero.Region;
+        returningMediator.TravelTo = returningMediator.ArriveTick = -1;
+        int neutralOffer = -8 - 27 - world.HouseConnectionOf(hero, other)!.Value.Regard;
+        other.ChangeRelation(hero.Id, neutralOffer - other.RelationWith(hero.Id));
+        Assert.Equal(new HouseMediationTrust(witness.Id, Available: true), world.HouseReconciliationSupport(followup));
+
+        CampaignWorld memoryOnly = Reload(world, setup);
+        Character travellingMediator = memoryOnly.CharacterById(witness.Id)!;
+        travellingMediator.TravelTo = memoryOnly.LinksOf(travellingMediator.Region).First();
+        travellingMediator.ArriveTick = memoryOnly.Tick + 100;
+        Assert.Equal(new HouseMediationTrust(witness.Id, Available: false), memoryOnly.HouseReconciliationSupport(followup));
+        Answer(memoryOnly, followup, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        Assert.Contains(memoryOnly.Events, item => item.HouseEcho is { Kind: HouseEcho.ReconciliationRefused } refusal
+            && refusal.CourtEvent == followup.Id);
+
         Answer(world, followup, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
         Assert.Null(world.HouseConnectionOf(hero, other));
 

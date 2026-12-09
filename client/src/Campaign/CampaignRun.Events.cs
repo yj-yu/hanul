@@ -187,6 +187,10 @@ public partial class CampaignRun
                 => Loc.T("합의하면 원한이 끝난다. 지켜 온 휴전이 화해에 도움이 된다."),
             CourtEffectKind.HouseTruce when World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review"
                 => Loc.T("합의하면 지금 휴전이 끝나는 날부터 1년 더 이어진다."),
+            CourtEffectKind.HouseReconciliation when World.HouseReconciliationSupport(pending) is { Available: true } trust
+                => Loc.F("합의하면 원한이 끝난다. 지난 중재를 맡은 {0}도 이 고을에 있다.", PersonName(trust.Mediator)),
+            CourtEffectKind.HouseReconciliation when World.HouseReconciliationSupport(pending) is not null
+                => Loc.T("합의하면 원한이 끝난다. 두 사람은 지난 중재를 기억한다."),
             CourtEffectKind.HouseReconciliation => Loc.T("서로 동의하면 가문의 원한이 끝난다"),
             CourtEffectKind.HouseTruce => Loc.T("서로 동의하면 1년간 보복과 집안의 혼담 반대가 멎는다"),
             CourtEffectKind.HouseMemorial => Loc.T("동의하면 빠진 이름을 함께 부른다. 그 일로 생긴 원한이 풀린다."),
