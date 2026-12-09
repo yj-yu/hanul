@@ -258,7 +258,13 @@ public sealed class CampaignRoadGreetingTests
         ScheduledCourtEvent follow = Assert.Single(resumed.ScheduledCourtEvents, item => item.Subject == actor.Id && item.EventId == continuation);
         Assert.Equal(contact.Id, follow.Other);
         AdvanceDay(resumed, follow.Day + 1);
-        Assert.Single(resumed.PendingCourtEvents, item => item.EventId == continuation && item.Subject == actor.Id && item.Other == contact.Id);
+        PendingCourtEvent endingEvent = Assert.Single(resumed.PendingCourtEvents,
+            item => item.EventId == continuation && item.Subject == actor.Id && item.Other == contact.Id);
+        int endingRegard = contact.RelationWith(actor.Id);
+        int endingFame = actor.Fame;
+        Choose(resumed, actor, endingEvent.Id, 1);
+        Assert.Equal(endingRegard + (option == 0 ? 5 : 4), contact.RelationWith(actor.Id));
+        Assert.Equal(endingFame - (option == 0 ? 1 : 0), actor.Fame);
         Assert.DoesNotContain(resumed.PendingCourtEvents, item => item.EventId == story);
         Assert.Single(resumed.ExplorerOf(actor.Id)!.Journal, entry => entry.Kind == JournalKind.RoadDirectionsDiscussed);
 
