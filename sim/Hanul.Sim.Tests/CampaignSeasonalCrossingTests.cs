@@ -206,7 +206,8 @@ public sealed class CampaignSeasonalCrossingTests
             .First(day => world.SeasonOf(day) is { Season.Id: var id, Day: 0 } && id == season)
             * CampaignWorld.TicksPerDay;
         JumpTo(world, opening - 1);
-        map.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadFoodDirections, destination, guide.Id, via));
+        var note = new JournalEntry(world.Day, JournalKind.RoadFoodDirections, destination, guide.Id, via);
+        map.AppendJournal(note);
 
         RoadLead lead = Assert.Single(world.RoadLeads(hero, RoadIntent.Explore),
             item => item.Kind == RoadLeadKind.TravellerDirections);
@@ -216,6 +217,11 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal((via, route.TravelHours), (lead.NextRegion, lead.TravelHours));
         Assert.Equal(new RoadSeasonalWait(from, via, world.Tick, opening), route.FirstSeasonalWait);
         Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, via));
+        Assert.Equal(-1, world.RoadFirstStops(hero)[destination]);
+        RoadItinerary journalRoute = Assert.IsType<RoadItinerary>(world.RoadDirectionsItinerary(hero, note));
+        Assert.Equal(route.Regions, journalRoute.Regions);
+        Assert.Equal(route.FirstSeasonalWait, journalRoute.FirstSeasonalWait);
+        Assert.Equal((route.TravelTicks, route.GateToll), (journalRoute.TravelTicks, journalRoute.GateToll));
         Assert.Null(world.ForecastPinnedRoad(hero, route.Regions, 0, world.Tick));
 
         var header = new CampaignSaveHeader(Scenario.ToString(), "", "", seed, -1, hero.Id, "", "", "", "", world.Tick);
@@ -254,6 +260,13 @@ public sealed class CampaignSeasonalCrossingTests
         JumpTo(world, opening + 1);
         byte[] expired = CampaignSaveFile.Write(header, extras with { SeasonalRoadWait = waiting }, world);
         Assert.Null(CampaignSaveFile.Restore(Catalog.Value, expired).Extras.SeasonalRoadWait);
+
+        JournalEntry newer = note with { Day = world.Day };
+        map.AppendJournal(newer);
+        Assert.Null(world.RoadDirectionsItinerary(hero, note));
+        Assert.NotNull(world.RoadDirectionsItinerary(hero, newer));
+        map.Regions[destination] = RegionKnowledge.Visited;
+        Assert.Null(world.RoadDirectionsItinerary(hero, newer));
     }
 
     [Theory]

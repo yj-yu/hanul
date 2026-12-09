@@ -548,11 +548,12 @@ public partial class ExplorePanel : Control
         var travellers = new HashSet<int>();
         var complaints = new HashSet<int>();
         var markets = new HashSet<int>();
+        var directions = BuildJournalDirections(world, explorer, hero);
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {
             JournalEntry entry = explorer.Journal[i];
             int first = _rows!.GetChildCount();
-            BuildJournalEntry(world, explorer, entry, cleared, latestRoadNews, travellers, markets, complaints);
+            BuildJournalEntry(world, explorer, entry, cleared, latestRoadNews, travellers, markets, complaints, directions);
             long revision = explorer.JournalRevision - (explorer.Journal.Count - 1 - i);
             for (int child = first; child < _rows.GetChildCount(); child++)
             {
@@ -562,7 +563,8 @@ public partial class ExplorePanel : Control
     }
 
     private void BuildJournalEntry(CampaignWorld world, Explorer explorer, JournalEntry entry,
-        HashSet<int> cleared, HashSet<int> latestRoadNews, HashSet<int> travellers, HashSet<int> markets, HashSet<int> complaints)
+        HashSet<int> cleared, HashSet<int> latestRoadNews, HashSet<int> travellers, HashSet<int> markets,
+        HashSet<int> complaints, HashSet<int> directions)
     {
         if (entry.Kind == JournalKind.BanditCampCleared)
         {
@@ -595,7 +597,7 @@ public partial class ExplorePanel : Control
 
         if (entry.Kind == JournalKind.RoadFoodDirections)
         {
-            BuildRoadJournalEntry(explorer, entry, latest: true);
+            BuildRoadJournalEntry(explorer, entry, directions.Add(entry.Region));
             return;
         }
         if (entry.Kind == JournalKind.NamedRoadGreeting)

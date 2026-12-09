@@ -12,9 +12,10 @@ public partial class ExplorePanel
     public event Action<int>? JournalReliefRequested;
     public event Action<int>? JournalStoryRequested;
     internal Func<int, bool>? PlanJournalRoute { get; set; }
+    internal Func<JournalEntry, bool>? PlanJournalDirections { get; set; }
     private IReadOnlyList<int>? _journalFirstStops;
 
-    private HBoxContainer DestinationActions(CampaignRun run, int region)
+    private HBoxContainer DestinationActions(CampaignRun run, int region, JournalEntry? directions = null)
     {
         var actions = new HBoxContainer();
         Button map = HotkeyButtons.Make(Loc.F("지도에서 {0} 찾기", run.RegionName(region)), "map");
@@ -24,6 +25,24 @@ public partial class ExplorePanel
             JournalMapRequested?.Invoke(region);
         };
         actions.AddChild(map);
+
+        if (directions is { } note && PlanJournalDirections is { } follow)
+        {
+            Button guided = HotkeyButtons.Make(Loc.T("길손이 알려 준 경로 비교"), "scroll");
+            guided.Name = $"CompareJournalDirections{region}";
+            guided.Pressed += () =>
+            {
+                if (_run == run && BookOpen && follow(note))
+                    Close();
+                else
+                {
+                    Rebuild();
+                    Notice(Loc.T("지금은 이곳으로 가는 길을 잡을 수 없다."));
+                }
+            };
+            actions.AddChild(guided);
+            return actions;
+        }
 
         if (PlanJournalRoute is { } plan && run.Hero is { IsAlive: true, TravelTo: < 0 } hero
             && run.Explorer is { } explorer && (uint)region < (uint)explorer.Regions.Length
@@ -53,6 +72,39 @@ public partial class ExplorePanel
         return actions;
     }
 
+    private HashSet<int> BuildJournalDirections(CampaignWorld world, Explorer explorer, Character hero)
+    {
+        const int featuredLimit = 3;
+        var featured = new HashSet<int>();
+        if (hero.TravelTo >= 0 || PlanJournalDirections is null)
+            return featured;
+
+        CampaignRun run = _run!;
+        var seen = new HashSet<int>();
+        for (int i = explorer.Journal.Count - 1; i >= 0 && featured.Count < featuredLimit; i--)
+        {
+            JournalEntry note = explorer.Journal[i];
+            if (note.Kind != JournalKind.RoadFoodDirections || !seen.Add(note.Region)
+                || world.RoadDirectionsItinerary(hero, note) is not { } route)
+                continue;
+
+            if (featured.Count == 0)
+                _rows!.AddChild(Row(Loc.T("아직 가보지 않은 곳"), UiPalette.GoldHi));
+
+            featured.Add(note.Region);
+            var row = new VBoxContainer { Name = $"JournalDirections{note.Region}" };
+            _rows!.AddChild(row);
+            row.AddChild(Row(ExploreText.Journal(world, note, run.RegionName), UiPalette.Sky, wrap: true));
+            row.AddChild(Row(Loc.F("약 {0}, 통행세 은 {1}", TimeText.JourneyDuration(route.TravelTicks), route.GateToll),
+                UiPalette.CreamLo, wrap: true));
+            if (route.FirstSeasonalWait is { } wait)
+                row.AddChild(Row(PeoplePanel.SeasonalStopText(run, wait), UiPalette.Muted, wrap: true));
+            row.AddChild(DestinationActions(run, note.Region, note));
+        }
+
+        return featured;
+    }
+
     private void BuildRoadJournalEntry(Explorer explorer, JournalEntry entry, bool latest)
     {
         CampaignRun run = _run!;
@@ -73,7 +125,9 @@ public partial class ExplorePanel
         var row = new VBoxContainer();
         _rows!.AddChild(row);
         row.AddChild(line);
-        var actions = DestinationActions(run, entry.Region);
+        JournalEntry? directions = entry.Kind == JournalKind.RoadFoodDirections && PlanJournalDirections is not null
+            && run.Hero is { } routeHero && run.World.RoadDirectionsItinerary(routeHero, entry) is not null ? entry : null;
+        var actions = DestinationActions(run, entry.Region, directions);
         row.AddChild(actions);
         if (!entry.IsMarketReport || run.World.CityAt(entry.Region) is null)
         {

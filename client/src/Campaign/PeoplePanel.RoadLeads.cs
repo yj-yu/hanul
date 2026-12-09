@@ -26,6 +26,7 @@ public partial class PeoplePanel
     private ContentId? _mapRoadSchool;
     private ContentId? _mapRoadTraining;
     private RoadLead? _mapRoadRumour;
+    private JournalEntry? _mapRoadDirections;
     private bool _showContinuationOnly;
     private bool _showSailingOnly;
     private (int Junction, RoadItinerary Route, int Arrival)? _queuedRoad;
@@ -92,7 +93,7 @@ public partial class PeoplePanel
         run.World.TravelObstacle(hero, destination) == "seasonal_crossing"
         && run.World.ForecastSeasonalDeparture(hero, destination) is not null;
 
-    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false, ContentId? trainingActivity = null, RoadLead? rumour = null)
+    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false, ContentId? trainingActivity = null, RoadLead? rumour = null, JournalEntry? directions = null)
     {
         if (!CanOpenRoadDestination(run, region, continuationOnly, sailingOnly))
         {
@@ -112,11 +113,16 @@ public partial class PeoplePanel
             _mapRoadSchool = school;
             _mapRoadTraining = trainingActivity;
             _mapRoadRumour = rumour;
+            _mapRoadDirections = directions;
             _filter!.Text = string.Empty;
         });
         _scroll!.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
         return true;
     }
+
+    internal bool OpenJournalDirections(CampaignRun run, JournalEntry note) =>
+        run.Hero is { } hero && run.World.RoadDirectionsItinerary(hero, note) is not null
+        && OpenRoadDestination(run, note.Region, reason: Loc.F("길손 {0}에게 들은 행선지", run.PersonName(note.Site)), directions: note);
 
     private bool CanOpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, bool sailingOnly = false)
     {
@@ -189,6 +195,7 @@ public partial class PeoplePanel
             bool changingFamilyRoute = _changingFamilyRoute;
             ContentId? training = _mapRoadTraining;
             RoadLead? rumour = _mapRoadRumour;
+            JournalEntry? directions = _mapRoadDirections;
             RoadLead? visitLead = visitPerson >= 0
                 ? run.ChildhoodVisitLead(visitPerson, destination, changingFamilyRoute ? _pinnedRoad?.Lead : null) : rumour;
             var entry = new VBoxContainer();
@@ -205,6 +212,7 @@ public partial class PeoplePanel
             }
             bool CurrentDestination() => _run == run && BookOpen && _page == RoadPage && _mapRoadDestination == destination
                 && _mapRoadVisitPerson == visitPerson && (visitPerson < 0 || FamilyVisitTown(run) == destination)
+                && _mapRoadDirections == directions && (directions is null || world.RoadDirectionsFor(hero, destination) == directions)
                 && _mapRoadRumour == rumour && (rumour is not { } source
                     || world.Rumours.Any(item => item.Id == source.Id && world.CanFollowRumourLead(hero, item, destination, run.RumourNoteOf(item.Id))))
                 && _mapRoadTraining == training && (training is not { } lesson
@@ -236,7 +244,7 @@ public partial class PeoplePanel
                     Add(Loc.F("현재 머무는 곳은 {0}입니다.", run.RegionName(destination)), UiPalette.Sky, wrap: true, entry: entry);
                 }
                 AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly,
-                    _mapRoadSchool, visitPerson, trainingActivity: training, showDirectSeasonalRoute: !_showSailingOnly);
+                    _mapRoadSchool, visitPerson, trainingActivity: training, showDirectSeasonalRoute: !_showSailingOnly && directions is null);
             }
             Button close = HotkeyButtons.Make(Loc.T(changingFamilyRoute ? "저장한 경로로 돌아가기"
                 : visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
@@ -408,7 +416,7 @@ public partial class PeoplePanel
         return true;
     }
 
-    private static string SeasonalStopText(CampaignRun run, RoadSeasonalWait wait)
+    internal static string SeasonalStopText(CampaignRun run, RoadSeasonalWait wait)
     {
         int day = wait.Departure / CampaignWorld.TicksPerDay;
         string date = run.DayOf(wait.Departure);
@@ -461,6 +469,7 @@ public partial class PeoplePanel
         _mapRoadSchool = null;
         _mapRoadTraining = null;
         _mapRoadRumour = null;
+        _mapRoadDirections = null;
         _showContinuationOnly = _showSailingOnly = false;
     }
 
@@ -749,7 +758,8 @@ public partial class PeoplePanel
                 bool StillOffered()
                 {
                     bool Matches(RoadItinerary current) =>
-                        current.GateToll == route.GateToll && current.Regions.SequenceEqual(route.Regions);
+                        current.GateToll == route.GateToll && current.Regions.SequenceEqual(route.Regions)
+                        && (route.Kind != RoadItineraryKind.TravellerDirections || current.Kind == route.Kind);
 
                     if (reportedWay >= 0 && route.Kind == RoadItineraryKind.BanditDetour)
                         return run.World.RoadDetourAround(hero, destination, reportedWay) is { } detour && Matches(detour);
@@ -769,7 +779,15 @@ public partial class PeoplePanel
                 }
 
                 int origin = run.World.LocationOf(hero);
-                PinRoad(run, hero, origin, route.Regions.ToArray(), lead, school, visitPerson, replacingPath, trainingActivity);
+                RoadLead? selectedLead = lead;
+                if (lead is null or { Kind: RoadLeadKind.TravellerDirections })
+                {
+                    selectedLead = route.Kind == RoadItineraryKind.TravellerDirections
+                        && run.World.RoadDirectionsFor(hero, destination) is { } note
+                            ? new RoadLead(RoadLeadKind.TravellerDirections, note.Site, destination, route.TravelHours, next, null)
+                            : null;
+                }
+                PinRoad(run, hero, origin, route.Regions.ToArray(), selectedLead, school, visitPerson, replacingPath, trainingActivity);
                 if (waiting)
                 {
                     Rebuild();
