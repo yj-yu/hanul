@@ -92,7 +92,7 @@ public partial class PeoplePanel : Control
         }
 
         StopRoadAdvice();
-        StopRoadWait();
+        PauseRoadWaitOnLeave();
         Open(run, prepare: () =>
         {
             _page = RelationsPage;
@@ -128,7 +128,7 @@ public partial class PeoplePanel : Control
     public void Close()
     {
         StopRoadAdvice();
-        StopRoadWait();
+        PauseRoadWaitOnLeave();
         _returnToChronicle = null;
         _focusedRumour = -1;
         _book!.Visible = false;
@@ -243,7 +243,7 @@ public partial class PeoplePanel : Control
         if (_page != page)
         {
             StopRoadAdvice();
-            StopRoadWait();
+            PauseRoadWaitOnLeave();
         }
 
         _page = Math.Clamp(page, 0, FamilyPage);

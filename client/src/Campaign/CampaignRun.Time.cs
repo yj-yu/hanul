@@ -9,13 +9,12 @@ public sealed partial class CampaignRun
 {
     private (int Hero, int Region, int OpensAt, int? Site, int? RoadTo)? _tideWait;
     private (int Hero, int Region, int Destination, int Until)? _readyRoadEbb;
-    private SeasonalRoadWait? _seasonalRoadWait;
-    private SeasonalRoadWait? _readySeasonalRoad;
+    private SavedSeasonalRoadWait? _seasonalRoadWait;
+    private SavedSeasonalRoadWait? _readySeasonalRoad;
     private RoadWakeLeg? _roadWakeWait;
     private RoadWakeLeg? _finishedRoadWake;
     private int _familyRoadWaitStoppedAt = -1;
 
-    private readonly record struct SeasonalRoadWait(int Hero, int Region, int Destination, int Opening);
     private readonly record struct RoadWakeLeg(int Hero, int From, int To, int Wake);
 
     internal bool WaitingForRoadWake => _roadWakeWait.HasValue;
@@ -115,7 +114,7 @@ public sealed partial class CampaignRun
         StopPracticeWait();
         _readySeasonalRoad = null;
         _familyRoadWaitStoppedAt = -1;
-        _seasonalRoadWait = new SeasonalRoadWait(hero.Id, hero.Region, destination, opens);
+        _seasonalRoadWait = new SavedSeasonalRoadWait(hero.Id, hero.Region, destination, opens);
         Time.Resume();
         return true;
     }
@@ -146,7 +145,7 @@ public sealed partial class CampaignRun
         }
     }
 
-    private bool SameSeasonalRoadShore(SeasonalRoadWait wait) =>
+    private bool SameSeasonalRoadShore(SavedSeasonalRoadWait wait) =>
         Hero is { IsAlive: true, TravelTo: < 0 } hero && hero.Id == wait.Hero && hero.Region == wait.Region;
 
     private void CheckSeasonalRoadWait()

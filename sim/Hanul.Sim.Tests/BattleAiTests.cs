@@ -435,6 +435,40 @@ public class BattleAiTests
         Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ArchersReactOnlyWhenMovingRidersHaveAChargeLane(bool detour)
+    {
+        (BattleWorld world, BattleAi ai) = ArcherScreenArena();
+        Squad archers = world.Squads[0];
+        Squad riders = world.Squads[2];
+        riders.Order = SquadOrderKind.MoveTo;
+        riders.TargetPosition = detour ? archers.Anchor : FixVec2.FromInts(94, 100);
+        if (detour)
+        {
+            riders.PathGoal = riders.TargetPosition;
+            riders.Path.Add(FixVec2.FromInts(89, 90));
+            riders.Path.Add(archers.Anchor);
+        }
+
+        Assert.Equal(SquadOrderKind.Attack, ArcherOrder(world, ai).Order);
+
+        if (detour)
+        {
+            riders.Anchor = riders.Path[0];
+            riders.PathIndex++;
+            world.Squads[1].Anchor = FixVec2.FromInts(96, 95);
+            archers.Order = SquadOrderKind.Attack;
+        }
+        else
+        {
+            riders.TargetPosition = archers.Anchor;
+        }
+
+        Assert.Equal(detour ? SquadOrderKind.Hold : SquadOrderKind.MoveTo, ArcherOrder(world, ai).Order);
+    }
+
     [Fact]
     public void ArchersReachAndHoldADefensibleWoodlineWithoutPikes()
     {

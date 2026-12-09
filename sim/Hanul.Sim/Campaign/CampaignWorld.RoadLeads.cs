@@ -2,7 +2,7 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
-public enum RoadLeadKind { Mission, Rumour, Site, Pilgrim, ChildhoodLesson, MemorialVisit }
+public enum RoadLeadKind { Mission, Rumour, Site, Pilgrim, ChildhoodLesson, MemorialVisit, TravellerDirections }
 public enum RoadIntent { KeepPromises, HelpPeople, Explore }
 
 /// <summary>A lead available to the traveller, with travel estimated from the map they know.</summary>
@@ -10,7 +10,7 @@ public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, in
 
 public enum RoadContinuationPreference { Fastest, LowestToll, FewerBanditReports }
 
-public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour, SeasonalWait }
+public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour, SeasonalWait, TravellerDirections }
 public readonly record struct ReportedBanditLeg(int Way, int From, int To, int Day);
 public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, int Departure);
 public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCampForecast? FirstCamp,
@@ -257,6 +257,38 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (intent == RoadIntent.Explore)
+        {
+            const int directionPriority = 74;
+            const int directionLimit = 2;
+            int offered = 0;
+            Dictionary<int, int>? reports = null;
+            foreach (JournalEntry directions in explorer.Journal.AsEnumerable().Reverse()
+                .Where(entry => IsUnvisitedRoadDirection(explorer, entry) && entry.Region != here)
+                .DistinctBy(entry => entry.Region))
+            {
+                if (first[directions.Region] >= 0)
+                {
+                    Add(RoadLeadKind.TravellerDirections, directions.Site, directions.Region, null, directionPriority);
+                }
+                else if (hero.TravelTo < 0 &&
+                    BuildRoadDirectionsItinerary(hero, here, directions, reports ??= KnownBanditReports(explorer))
+                        is { FirstSeasonalWait: not null } route)
+                {
+                    var lead = new RoadLead(RoadLeadKind.TravellerDirections, directions.Site,
+                        directions.Region, route.TravelHours, route.Regions[0], null);
+                    candidates.Add((lead, directionPriority));
+                }
+                else
+                {
+                    continue;
+                }
+
+                if (++offered == directionLimit)
+                    break;
+            }
+        }
+
         return candidates.OrderByDescending(c => c.Priority - Math.Min(24, (c.Lead.TravelHours ?? 96) / 4))
             .ThenBy(c => c.Lead.DueDay ?? int.MaxValue)
             .ThenBy(c => c.Lead.Kind).ThenBy(c => c.Lead.Id)
@@ -301,8 +333,26 @@ public sealed partial class CampaignWorld
         return estimates;
     }
 
+    private bool IsUnvisitedRoadDirection(Explorer explorer, JournalEntry entry) =>
+        entry.Kind == JournalKind.RoadFoodDirections && (uint)entry.Region < (uint)RegionCount
+        && explorer.Regions[entry.Region] == RegionKnowledge.Known;
+
+    public JournalEntry? RoadDirectionsFor(Character hero, int destination)
+    {
+        if (!IsHero(hero.Id) || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        for (int i = explorer.Journal.Count - 1; i >= 0; i--)
+        {
+            JournalEntry entry = explorer.Journal[i];
+            if (entry.Region == destination && IsUnvisitedRoadDirection(explorer, entry))
+                return entry;
+        }
+        return null;
+    }
+
     /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>
-    public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination)
+    public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination, bool includeDirections = false)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (!IsHero(hero.Id) || ExplorerOf(hero.Id) is not { } explorer ||
@@ -318,6 +368,10 @@ public sealed partial class CampaignWorld
         }
 
         Dictionary<int, int> reports = KnownBanditReports(explorer);
+        RoadItinerary? directions = includeDirections && hero.TravelTo < 0
+            && RoadDirectionsFor(hero, destination) is { } note
+            ? BuildRoadDirectionsItinerary(hero, here, note, reports)
+            : null;
         bool knowsSeasonalCrossing = hero.TravelTo < 0 && SeasonalCrossingEdges.Any(link =>
             explorer.Regions[link.From] != RegionKnowledge.Unknown && explorer.Regions[link.To] != RegionKnowledge.Unknown);
         RoadItinerary? seasonal = knowsSeasonalCrossing
@@ -325,7 +379,7 @@ public sealed partial class CampaignWorld
             : null;
         if (BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.Fastest) is not { } fastest)
         {
-            return seasonal is { } onlyRoute ? [onlyRoute] : Array.Empty<RoadItinerary>();
+            return WithDirections(seasonal is { } onlyRoute ? [onlyRoute] : []);
         }
 
         var routes = new List<RoadItinerary>(3) { fastest };
@@ -370,7 +424,71 @@ public sealed partial class CampaignWorld
         {
             routes.Add(alternate);
         }
-        return routes;
+        return WithDirections(routes);
+
+        IReadOnlyList<RoadItinerary> WithDirections(List<RoadItinerary> choices)
+        {
+            if (directions is not { } offered)
+                return choices;
+
+            int same = choices.FindIndex(choice => choice.Regions.SequenceEqual(offered.Regions));
+            if (same >= 0)
+            {
+                choices[same] = offered;
+            }
+            else
+            {
+                choices.Insert(Math.Min(1, choices.Count), offered);
+            }
+            return choices;
+        }
+    }
+
+    private RoadItinerary? BuildRoadDirectionsItinerary(Character hero, int here, JournalEntry note,
+        IReadOnlyDictionary<int, int> reports)
+    {
+        int via = note.Value;
+        if ((uint)via >= (uint)RegionCount || WayBetween(via, note.Region) < 0)
+            return null;
+
+        IReadOnlyList<int> approach;
+        if (via == here)
+        {
+            approach = Array.Empty<int>();
+        }
+        else if (RoadContinuation(hero, here, via) is { } toJunction && !toJunction.Regions.Contains(note.Region))
+        {
+            approach = toJunction.Regions;
+        }
+        else
+        {
+            return null;
+        }
+
+        int[] stops = [.. approach, note.Region];
+        if (ForecastPinnedRoad(hero, stops, 0, Tick, allowSeasonalWait: true) is not { } forecast)
+            return null;
+
+        int from = here;
+        int warnings = 0;
+        int lastReport = -1;
+        foreach (int stop in stops)
+        {
+            if (reports.TryGetValue(WayBetween(from, stop), out int report))
+            {
+                warnings++;
+                lastReport = Math.Max(lastReport, report);
+            }
+            from = stop;
+        }
+
+        return new RoadItinerary(stops, forecast.Ticks, forecast.GateToll, RoadItineraryKind.TravellerDirections)
+        {
+            FirstCamp = forecast.FirstCamp,
+            FirstSeasonalWait = forecast.FirstSeasonalWait,
+            ReportedLegs = warnings,
+            LatestReportDay = lastReport >= 0 ? lastReport : null,
+        };
     }
 
     /// <summary>The first still-current report on the remaining itinerary, based on the traveller's journal.</summary>

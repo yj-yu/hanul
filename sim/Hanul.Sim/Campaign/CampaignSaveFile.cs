@@ -39,7 +39,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     SavedFamilyVisit? FamilyVisit = null, SavedTrainingVisit? TrainingVisit = null, SavedBattleTechnique? BattleTechnique = null,
     SavedRumourVisit? RumourVisit = null, IReadOnlyList<SavedRumourNote>? RumourNotes = null,
     CampaignDelegation Delegation = CampaignDelegation.None, int DelegatedRoutineMonth = -1,
-    int Steward = -1, int FieldAdvisor = -1);
+    int Steward = -1, int FieldAdvisor = -1, SavedSeasonalRoadWait? SeasonalRoadWait = null);
 
 /// <summary>The rumour a traveller intends to investigate in a particular town.</summary>
 public readonly record struct SavedRumourVisit(int Hero, int Region, int Rumour)
@@ -174,6 +174,33 @@ public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From,
 public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1,
     RoadContinuationPreference NextPreference = RoadContinuationPreference.Fastest);
 
+/// <summary>A paused or active wait at the next crossing of a pinned journey.</summary>
+public readonly record struct SavedSeasonalRoadWait(int Hero, int Region, int Destination, int Opening)
+{
+    internal SavedSeasonalRoadWait? Resolve(CampaignWorld world, int heroId, CampaignRoadPlan? road)
+    {
+        if (Hero != heroId || !world.IsHero(Hero) || Opening < world.Tick
+            || world.CharacterById(Hero) is not { IsAlive: true, TravelTo: < 0 } hero || hero.Region != Region
+            || road is not { Stops.Count: > 0 } plan || plan.Hero != Hero
+            || (uint)Destination >= (uint)world.RegionCount || world.SeasonalCrossingSeason(Region, Destination) is null)
+            return null;
+
+        int next = Region == plan.Origin ? plan.Stops[0] : -1;
+        for (int i = 0; i < plan.Stops.Count - 1 && next < 0; i++)
+        {
+            if (plan.Stops[i] == Region)
+                next = plan.Stops[i + 1];
+        }
+
+        if (next != Destination || plan.Stops[^1] == Region
+            || world.TravelObstacle(hero, Destination) is not (null or "seasonal_crossing")
+            || world.ForecastSeasonalDeparture(hero, Destination) is not int departure)
+            return null;
+
+        return this with { Opening = departure };
+    }
+}
+
 /// <summary>A school the player intends to visit on a pinned journey or has just reached.</summary>
 public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School);
 
@@ -204,7 +231,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattleTechniqueProfileVersion;
+    public const int Version = SeasonalRoadWaitVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -234,6 +261,7 @@ public static class CampaignSaveFile
     private const int SecondBattleSignatureVersion = 27;
     private const int BattleTechniqueReviewVersion = 28;
     private const int BattleTechniqueProfileVersion = 29;
+    private const int SeasonalRoadWaitVersion = 30;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -255,7 +283,9 @@ public static class CampaignSaveFile
         SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
         bool hasTechniqueProfiles = extras.BattleReviews?.Any(report => report.TechniqueUses.Any(use => use.Profile.HasValue)) == true
             || extras.BattleResults?.Any(result => result.TechniqueUses.Any(use => use.Profile.HasValue)) == true;
-        int version = hasTechniqueProfiles ? BattleTechniqueProfileVersion
+        SavedSeasonalRoadWait? seasonalWait = extras.SeasonalRoadWait?.Resolve(world, header.HeroId, extras.RoadPlan);
+        int version = seasonalWait.HasValue ? SeasonalRoadWaitVersion
+            : hasTechniqueProfiles ? BattleTechniqueProfileVersion
             : extras.BattleReviews?.Any(report => report.TechniqueUses.Count > 0) == true
             || extras.BattleResults?.Any(result => result.TechniqueUses.Count > 0) == true ? BattleTechniqueReviewVersion
             : extras.BattleTechnique?.Choice.SecondSignaturePath is not null ? SecondBattleSignatureVersion
@@ -441,6 +471,16 @@ public static class CampaignSaveFile
             writer.WriteInt32(extras.FieldAdvisor);
         }
 
+        if (version >= SeasonalRoadWaitVersion)
+            writer.WriteBool(seasonalWait.HasValue);
+        if (seasonalWait is { } wait)
+        {
+            writer.WriteInt32(wait.Hero);
+            writer.WriteInt32(wait.Region);
+            writer.WriteInt32(wait.Destination);
+            writer.WriteInt32(wait.Opening);
+        }
+
         world.Save(writer);
         return writer.ToArray();
     }
@@ -501,6 +541,7 @@ public static class CampaignSaveFile
         int delegatedRoutineMonth = -1;
         int steward = -1;
         int fieldAdvisor = -1;
+        SavedSeasonalRoadWait? seasonalWait = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -631,6 +672,9 @@ public static class CampaignSaveFile
                     throw new InvalidDataException("The save has an invalid advisor identifier.");
             }
 
+            if (header.Version >= SeasonalRoadWaitVersion && reader.ReadBool())
+                seasonalWait = new SavedSeasonalRoadWait(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+
             world.Load(reader);
             delegatedRoutineMonth = Math.Min(delegatedRoutineMonth, world.MonthIndex(world.Day));
             if (battleResults is not null)
@@ -671,7 +715,8 @@ public static class CampaignSaveFile
             rumourVisit is { } rumour && rumour.Fits(world, header.HeroId) ? rumour : null,
             ValidRumourNotes(world, header.HeroId, rumourNotes), delegation, delegatedRoutineMonth,
             world.CharacterById(steward) is not null ? steward : -1,
-            world.CharacterById(fieldAdvisor) is not null ? fieldAdvisor : -1), world, setup);
+            world.CharacterById(fieldAdvisor) is not null ? fieldAdvisor : -1,
+            seasonalWait?.Resolve(world, header.HeroId, road)), world, setup);
     }
 
     private static SavedRumourNote[]? ValidRumourNotes(CampaignWorld world, int heroId, IReadOnlyList<SavedRumourNote>? notes)

@@ -1,0 +1,38 @@
+{
+  "id": "core:event/zzz_living_directions_word",
+  "names": {
+    "ko": "먼저 길을 묻는 사람",
+    "en": "The One Who Asks the Way First"
+  },
+  "text": {
+    "ko": "{other:이} 우물로 가는 길을 묻던 부부를 만났다고 했다. 부부는 먼저 물어 보고 가서 할머니의 집에 들르지 않았다. 그래도 낯을 가려 말을 걸지 못하는 사람은 있지 않겠느냐는 얘기가 나왔다. 오가는 사람이 쉴 만한 곳까지만 적은 작은 쪽지를, 장터의 찻집에 두자는 것이 길손의 생각이다.",
+    "en": "{other} met a couple who asked how to find the well. Because they asked first, they never disturbed the well keeper. But what about people too shy to ask at all? The traveller suggests leaving a note at the market tea shop, with directions only as far as a place where strangers can rest."
+  },
+  "subject": "road",
+  "other": "same_traveller",
+  "chainOnly": true,
+  "art": "market",
+  "tone": "relief",
+  "options": [
+    {
+      "names": {
+        "ko": "묻지 않아도 쉴 곳이 있다는 말만 적는다",
+        "en": "Write that there is a place to rest without having to ask"
+      },
+      "effects": [
+        {
+          "kind": "relation_other",
+          "amount": 2
+        },
+        {
+          "kind": "stress",
+          "amount": -2
+        }
+      ],
+      "successText": {
+        "ko": "쪽지에는 집 이름도, 길을 가르쳐 준 사람의 이름도 없었다. 주인은 물 한 주전자를 쪽지 곁에 놓았다.",
+        "en": "The note names neither the cottage nor the guide. The tea shop keeper sets a jug of water beside it."
+      }
+    }
+  ]
+}

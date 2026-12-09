@@ -74,6 +74,8 @@ public partial class CampaignRun
             "subject" => PersonName(pending.Subject),
             "other" => PersonName(pending.Other),
             "home" => World.DisplacementOriginOf(pending) is >= 0 and var home ? RegionName(home) : Loc.T("고향"),
+            "road_destination" => World.RoadDirectionsReunionDestination(pending.Subject, pending.Other, pending.Day) is int destination
+                ? RegionName(destination) : Loc.T("그곳"),
             "fallen" when World.HouseConnectionForMeeting(pending.Id) is { Memorial: { } memorial } => PersonName(memorial.Fallen),
             "memorial_place" when World.HouseConnectionForMeeting(pending.Id) is { Memorial: { } memorial } => RegionName(memorial.Region),
             "artifact" => item is null ? Loc.T("가보") : ArtifactName(item),

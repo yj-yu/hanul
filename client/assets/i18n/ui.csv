@@ -6505,3 +6505,8 @@ H 도장 수련 보기,H view the training hall
 "전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.",{0} remembered the meal we shared and showed me the way from {1} to {2}.
 "“그날 나눠 주신 한 끼 덕에 버텼어요. {0} 너머에 제가 아는 길이 있는데, 지도에 짚어 드릴까요?”","“That meal got me through the day. I know a way beyond {0}. Shall I show you on the map?”"
 지도에 길 표시하기,Mark the road on the map
+길손이 알려 준 길,The traveller’s route
+길손 {0}에게 들은 행선지,A place recommended by {0}
+길 약 {0},About {0} by road
+"약 {0}, 관문 통행세 은 {1}","About {0}, {1} silver in tolls"
+길손 {0}에게 {1}까지 다녀온 일을 이야기했다.,I told {0} about reaching {1}.
