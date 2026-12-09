@@ -1,0 +1,35 @@
+{
+  "id": "core:event/zzz_house_feud_mediation",
+  "names": {
+    "ko": "결론 없이 마주 앉다",
+    "en": "A Seat at the Table"
+  },
+  "text": {
+    "ko": "{other:이} 먼저 선을 그었다. “오늘 화해를 약속할 수는 없어요. 그래도 두 집안이 믿는 분 앞이라면, 우리 어른들이 그날 무엇을 잃었는지는 말할 수 있습니다.”",
+    "en": "{other} sets a condition. “I cannot promise peace today. But with someone we both trust here, I can tell you what our elders lost that day.”"
+  },
+  "subject": "anyone",
+  "other": "house_feud_mediation",
+  "art": "garden",
+  "tone": "trouble",
+  "options": [
+    {
+      "names": {
+        "ko": "서로의 이야기를 듣고 다시 만날 날을 앞당긴다",
+        "en": "Hear each other out and make time to meet again sooner"
+      },
+      "effects": [
+        {
+          "kind": "house_mediation",
+          "amount": 0
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "지금은 그대로 두기로 한다",
+        "en": "Give both families more time"
+      }
+    }
+  ]
+}

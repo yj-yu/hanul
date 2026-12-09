@@ -21,6 +21,7 @@ public sealed partial class CampaignWorld
     private const int KeptPactTrust = 8;
     private const string HousePactReview = "house_pact_review";
     private const string HouseMemorialMeeting = "house_memorial";
+    internal const string HouseMediationMeeting = "house_feud_mediation";
     private const int HouseHesitationMargin = 6;
     private const int HouseMediatorTrust = 12;
     private const int HouseMediatorWisdom = 65;
@@ -34,7 +35,7 @@ public sealed partial class CampaignWorld
 
     internal static bool IsHouseMatter(CourtEventDef def) =>
         def.Other is "house_favor" or "house_crown" or "house_feud" or "house_aid" or "house_truce_review"
-            or HouseMemorialMeeting or HousePactReview;
+            or HouseMemorialMeeting or HousePactReview or HouseMediationMeeting;
 
     public int HousePactEndOf(Character first, Character second) =>
         HouseConnectionOf(first, second) is { Regard: > 0 } tie
@@ -211,12 +212,19 @@ public sealed partial class CampaignWorld
             return null;
 
         var state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
-        if (!HouseMeetingDue(state) || HouseMatterKind(subject, other, tie, state) is not { } kind
-            || !HouseMatterDefinitions(kind).Any())
+        if (HouseMatterKind(subject, other, tie, state) is not { } kind)
             return null;
 
-        return (tie, kind);
+        if (HouseMeetingDue(state))
+            return HouseMatterDefinitions(kind).Any() ? (tie, kind) : null;
+
+        return kind == "house_feud" && CanMediateBeforeReview(state) && HouseMatterDefinitions(HouseMediationMeeting).Any()
+            && FindHouseMediator(subject, other, tie, state) is not null ? (tie, HouseMediationMeeting) : null;
     }
+
+    private bool CanMediateBeforeReview(HouseSettlement state) =>
+        state.TruceUntil <= Day && state.PactUntil <= Day && state.ReviewDay - Day > HouseReconciliationRetryDays
+        && PendingCourtEventById(state.Pending) is null;
 
     /// <summary>A topic for a future visit, independent of the other person's current location or availability.</summary>
     public (HouseConnection Tie, string Kind)? HouseMeetingProspect(Character subject, Character other)
@@ -274,7 +282,8 @@ public sealed partial class CampaignWorld
             : reviewingPact ? Math.Min(Day + CourtEventDays, state.PactUntil) : Day + CourtEventDays;
         var pending = new PendingCourtEvent(id, def.Id, subject.Id, other.Id, subject.Faction, Day, expires);
         // Each agreement has one renewal meeting before it expires.
-        int reviewDay = reviewingTruce ? Day : reviewingPact ? state.PactUntil : Day + DaysPerYear;
+        int reviewDay = kind == HouseMediationMeeting ? state.ReviewDay
+            : reviewingTruce ? Day : reviewingPact ? state.PactUntil : Day + DaysPerYear;
         _houseSettlements[key] = state with { ReviewDay = reviewDay, Pending = id,
             ReviewedPactUntil = reviewingPact ? state.PactUntil : state.ReviewedPactUntil };
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventFired, LocationOf(subject), -1, -1,
@@ -429,6 +438,7 @@ public sealed partial class CampaignWorld
         string? kind = HouseMatterKind(subject, other, tie, state);
         // Existing meetings can still conclude when a more specific topic becomes available.
         return (def.Other == kind || def.Other == "house_feud" && kind == HouseMemorialMeeting
+            || def.Other == HouseMediationMeeting && kind == "house_feud" && state.TruceUntil <= Day && state.PactUntil <= Day
             || kind == HousePactReview && (def.Other == "house_aid" && CanGivePactAid(subject, other, state)
                 || def.Other == "house_crown" && CanOfferHouseAlliance(subject, other))) ? (tie, state) : null;
     }
@@ -455,11 +465,18 @@ public sealed partial class CampaignWorld
     /// <summary>Finds someone both houses can hear out while a direct reconciliation would be refused.</summary>
     public HouseMediatorOffer? QuoteHouseMediator(PendingCourtEvent pending)
     {
-        if (!_content.TryGetCourtEvent(pending.EventId, out var def) || def?.Other != "house_feud"
+        if (!_content.TryGetCourtEvent(pending.EventId, out var def) || def?.Other is not ("house_feud" or HouseMediationMeeting)
             || CharacterById(pending.Subject) is not { } subject || CharacterById(pending.Other) is not { } other
             || ActiveHouseMatter(pending, def, subject, other) is not { } matter
-            || HouseMatterKind(subject, other, matter.Tie, matter.Settlement) != "house_feud"
-            || HouseConsent(subject, other, matter.Tie, matter.Settlement, CourtEffectKind.HouseReconciliation, def.Other).Margin >= 0)
+            || HouseMatterKind(subject, other, matter.Tie, matter.Settlement) != "house_feud")
+            return null;
+
+        return FindHouseMediator(subject, other, matter.Tie, matter.Settlement);
+    }
+
+    private HouseMediatorOffer? FindHouseMediator(Character subject, Character other, HouseConnection tie, HouseSettlement state)
+    {
+        if (HouseConsent(subject, other, tie, state, CourtEffectKind.HouseReconciliation, "house_feud").Margin >= 0)
             return null;
 
         int where = LocationOf(subject);
@@ -474,7 +491,7 @@ public sealed partial class CampaignWorld
             int trust = Math.Min(subject.RelationWith(person.Id), other.RelationWith(person.Id));
             if (trust < 0 || person.Id == subject.Id || person.Id == other.Id
                 || IsHero(person.Id) || !CanDiscussHouseMatter(person) || LocationOf(person) != where
-                || person.House == matter.Tie.HouseA || person.House == matter.Tie.HouseB
+                || person.House == tie.HouseA || person.House == tie.HouseB
                 || AreKin(person, subject) || AreKin(person, other) || person.Spouse == subject.Id || person.Spouse == other.Id
                 || person.RelationWith(subject.Id) < 0 || person.RelationWith(other.Id) < 0
                 || (person.Faction >= 0 && (subject.Faction >= 0 && AtWar(person.Faction, subject.Faction)
@@ -631,7 +648,9 @@ public sealed partial class CampaignWorld
                 int easing = Math.Clamp(-HouseConnectionThreshold - tie.Regard, 0, 4);
                 StrengthenHouseTie(subject, other, tie, 5, easing);
                 tie = _houseConnections[key];
-                _houseSettlements[key] = state with { Pending = -1, ReviewDay = Day + HouseReconciliationRetryDays };
+                int mediationReview = Day + HouseReconciliationRetryDays;
+                _houseSettlements[key] = state with { Pending = -1,
+                    ReviewDay = def.Other == HouseMediationMeeting ? Math.Min(state.ReviewDay, mediationReview) : mediationReview };
                 SoulOf(subject.Id)?.Remember(new Memory(Day, MemoryKind.HouseAccountsHeard, other.Id, where, mediator!.Id));
                 SoulOf(other.Id)?.Remember(new Memory(Day, MemoryKind.HouseAccountsHeard, subject.Id, where, mediator!.Id));
                 echo = HouseEcho.Mediated;

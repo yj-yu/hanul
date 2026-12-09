@@ -141,6 +141,7 @@ public partial class PeoplePanel
             "house_crown" => Loc.F("{0}에게 동맹을 제안하기", name),
             "house_memorial" => Loc.F("{0}에게 빠진 이름 이야기하기", name),
             "house_feud" => Loc.F("{0}에게 옛 원한을 꺼내기", name),
+            "house_feud_mediation" => Loc.F("{0}에게 중재를 제안하기", name),
             "house_aid" => Loc.F("{0}에게 도움을 건네기", name),
             "house_pact_review" => Loc.F("{0}에게 협력 약속을 다시 의논하기", name),
             _ => Loc.F("{0}에게 옛 은혜를 꺼내기", name),

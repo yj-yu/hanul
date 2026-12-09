@@ -1104,6 +1104,9 @@ public partial class ActionMenu : Control
                     : request.Silver > 0 ? Loc.F("생활비로 은 {0}푼을 건넨다.", request.Silver) : Loc.T("잠시 곁에 앉아 이야기를 듣는다."),
             { Entry.Builtin.Verb: "discuss_house_tie" } when _run is { } run && _context?.Person is { } person
                 && run.World.HouseTruceEndOf(_context.Actor, person) is > 0 and var ends => Loc.F("휴전 {0}일 남음", ends - run.World.Day),
+            { Entry.Builtin.Verb: "discuss_house_tie" } when _run is { } run && _context?.Person is { } person
+                && run.World.HouseMeetingWith(_context.Actor, person) is { Kind: "house_feud_mediation" }
+                => Loc.T("중재자와 함께 다음 회담을 준비합니다."),
             { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
                 CampaignWorld.HouseAidRequestLimit),
             { Entry.Builtin.Verb: "propose" } when _context?.Person is { } partner =>

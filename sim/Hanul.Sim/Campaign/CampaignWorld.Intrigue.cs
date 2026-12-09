@@ -2179,7 +2179,10 @@ public sealed partial class CampaignWorld
             }
             else if (Day >= pending.ExpiresDay)
             {
-                Resolve(pending, CourtEventAiChoice(pending));
+                if (_content.TryGetCourtEvent(pending.EventId, out var expiring) && expiring?.Other == HouseMediationMeeting)
+                    _pendingCourtEvents.RemoveAt(i);
+                else
+                    Resolve(pending, CourtEventAiChoice(pending));
             }
         }
 
