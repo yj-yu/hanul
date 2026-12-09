@@ -259,11 +259,33 @@ public sealed partial class CampaignWorld
 
         if (intent == RoadIntent.Explore)
         {
+            const int directionPriority = 74;
+            const int directionLimit = 2;
+            int offered = 0;
+            Dictionary<int, int>? reports = null;
             foreach (JournalEntry directions in explorer.Journal.AsEnumerable().Reverse()
-                .Where(entry => IsUnvisitedRoadDirection(explorer, entry) && entry.Region != here && first[entry.Region] >= 0)
-                .DistinctBy(entry => entry.Region).Take(2))
+                .Where(entry => IsUnvisitedRoadDirection(explorer, entry) && entry.Region != here)
+                .DistinctBy(entry => entry.Region))
             {
-                Add(RoadLeadKind.TravellerDirections, directions.Site, directions.Region, null, 74);
+                if (first[directions.Region] >= 0)
+                {
+                    Add(RoadLeadKind.TravellerDirections, directions.Site, directions.Region, null, directionPriority);
+                }
+                else if (hero.TravelTo < 0 &&
+                    BuildRoadDirectionsItinerary(hero, here, directions, reports ??= KnownBanditReports(explorer))
+                        is { FirstSeasonalWait: not null } route)
+                {
+                    var lead = new RoadLead(RoadLeadKind.TravellerDirections, directions.Site,
+                        directions.Region, route.TravelHours, route.Regions[0], null);
+                    candidates.Add((lead, directionPriority));
+                }
+                else
+                {
+                    continue;
+                }
+
+                if (++offered == directionLimit)
+                    break;
             }
         }
 
