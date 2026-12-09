@@ -220,11 +220,27 @@ public sealed class CampaignSeasonalCrossingTests
 
         var header = new CampaignSaveHeader(Scenario.ToString(), "", "", seed, -1, hero.Id, "", "", "", "", world.Tick);
         var plan = new CampaignRoadPlan(hero.Id, from, route.Regions, lead);
-        byte[] bytes = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], plan), world);
+        var extras = new CampaignSaveExtras([], [], plan);
+        byte[] legacy = CampaignSaveFile.Write(header, extras, world);
+        var old = CampaignSaveFile.Restore(Catalog.Value, legacy);
+        Assert.True(old.Header.Version < 30);
+        Assert.Null(old.Extras.SeasonalRoadWait);
+        Assert.Equal(legacy, CampaignSaveFile.Write(old.Header, old.Extras, old.World));
+
+        var waiting = new SavedSeasonalRoadWait(hero.Id, from, via, opening);
+        byte[] bytes = CampaignSaveFile.Write(header, extras with { SeasonalRoadWait = waiting }, world);
         var saved = CampaignSaveFile.Restore(Catalog.Value, bytes);
+        Assert.Equal(30, saved.Header.Version);
+        Assert.Equal(waiting, saved.Extras.SeasonalRoadWait);
+        Assert.Equal(bytes, CampaignSaveFile.Write(saved.Header, saved.Extras, saved.World));
         CampaignRoadPlan restored = Assert.IsType<CampaignRoadPlan>(saved.Extras.RoadPlan);
         Assert.Equal(route.Regions, restored.Stops);
         Assert.Equal(lead, restored.Lead);
+
+        var stale = extras with { SeasonalRoadWait = waiting with { Destination = destination } };
+        Assert.Equal(legacy, CampaignSaveFile.Write(header, stale, world));
+        var staleShore = extras with { SeasonalRoadWait = waiting with { Region = via } };
+        Assert.Equal(legacy, CampaignSaveFile.Write(header, staleShore, world));
 
         map.Regions[via] = RegionKnowledge.Unknown;
         Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.Explore), item => item.Kind == RoadLeadKind.TravellerDirections);
@@ -233,6 +249,11 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Null(world.TravelObstacle(hero, via));
         Assert.Null(Assert.Single(world.RoadItineraries(hero, destination, includeDirections: true),
             item => item.Kind == RoadItineraryKind.TravellerDirections).FirstSeasonalWait);
+        byte[] atOpening = CampaignSaveFile.Write(header, extras with { SeasonalRoadWait = waiting }, world);
+        Assert.Equal(waiting, CampaignSaveFile.Restore(Catalog.Value, atOpening).Extras.SeasonalRoadWait);
+        JumpTo(world, opening + 1);
+        byte[] expired = CampaignSaveFile.Write(header, extras with { SeasonalRoadWait = waiting }, world);
+        Assert.Null(CampaignSaveFile.Restore(Catalog.Value, expired).Extras.SeasonalRoadWait);
     }
 
     [Theory]
