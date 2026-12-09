@@ -8,6 +8,7 @@ public sealed partial class BattleAi
 {
     private static readonly Fix64 ArcherChargeAlarmSquared = Fix64.FromInt(18 * 18);
     private static readonly Fix64 ArcherChargeLaneSquared = Fix64.FromInt(5 * 5);
+    private static readonly Fix64 ArcherChargeContact = Fix64.FromInt(3);
     private static readonly Fix64 ArcherScreenRangeSquared = Fix64.FromInt(12 * 12);
     private static readonly Fix64 BehindScreenDistance = Fix64.FromInt(4);
     private static readonly Fix64 WoodlineDepth = Fix64.FromInt(2);
@@ -99,7 +100,7 @@ public sealed partial class BattleAi
 
             Fix64 averagePace = seconds > Fix64.Zero ? distance / seconds : Fix64.One;
             Fix64 closingPace = Fix64.Max(averagePace, horsePace - averagePace / 2);
-            Fix64 chargeSeconds = (approach.Length - Fix64.FromInt(3)) / closingPace;
+            Fix64 chargeSeconds = (approach.Length - ArcherChargeContact) / closingPace;
             if (seconds <= chargeSeconds || CommittedTo(post))
             {
                 bestTime = seconds;
@@ -147,11 +148,21 @@ public sealed partial class BattleAi
         if (approach.LengthSquared > ArcherChargeAlarmSquared || (unit.Traits & UnitTraits.Mounted) == 0 || unit.Stats.IsRanged)
             return false;
 
-        FixVec2 heading = horse.Order == SquadOrderKind.MoveTo
-            ? (horse.TargetPosition - horse.Anchor).Normalized()
-            : FixVec2.FromAngle(horse.Facing);
-        Fix64 along = FixVec2.Dot(approach, heading);
-        return along > Fix64.Zero && (approach - heading * along).LengthSquared <= ArcherChargeLaneSquared;
+        if (horse.Order == SquadOrderKind.Attack)
+            return InChargeLane(FixVec2.FromAngle(horse.Facing), Fix64.MaxValue);
+
+        // A movement order can end short or take a detour first. Check the riders' current approach.
+        FixVec2 waypoint = horse.PathGoal == horse.TargetPosition && (uint)horse.PathIndex < (uint)horse.Path.Count
+            ? horse.Path[horse.PathIndex] : horse.TargetPosition;
+        FixVec2 march = waypoint - horse.Anchor;
+        return InChargeLane(march.Normalized(), march.Length + ArcherChargeContact);
+
+        bool InChargeLane(FixVec2 heading, Fix64 reach)
+        {
+            Fix64 along = FixVec2.Dot(approach, heading);
+            return along > Fix64.Zero && along <= reach
+                && (approach - heading * along).LengthSquared <= ArcherChargeLaneSquared;
+        }
     }
 
     private static Fix64 CoverMarchPace(BattleWorld world, Squad squad, Ground ground, bool mounted)
