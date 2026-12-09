@@ -20,6 +20,7 @@ public partial class BattleScene
     private VBoxContainer? _orderReview;
     private Button? _orderReviewToggle;
     private Button? _orderReviewCancel;
+    private Label? _queuedMarchWarning;
     private Button? _routeDetailToggle;
     private Button? _nextWaypointButton;
     private const int CompactRouteLimit = 6;
@@ -48,6 +49,12 @@ public partial class BattleScene
         var toolbar = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, MouseFilter = Control.MouseFilterEnum.Ignore };
         toolbar.AddThemeConstantOverride("separation", 5);
         _orderReview.AddChild(toolbar);
+
+        _queuedMarchWarning = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
+        _queuedMarchWarning.Name = "BattleQueuedMarchWarning";
+        _queuedMarchWarning.HorizontalAlignment = HorizontalAlignment.Right;
+        _queuedMarchWarning.Hide();
+        _orderReview.AddChild(_queuedMarchWarning);
 
         _orderReviewToggle = HotkeyButtons.Make(string.Empty, keyCaption: Hotkeys.Caption("battle.orders"));
         _orderReviewToggle.Name = "BattleOrderReviewCaption";
@@ -141,6 +148,7 @@ public partial class BattleScene
             _orderReviewExpanded = false;
             _orderReviewDetails!.Hide();
             _drawnPendingOrderRows.Clear();
+            _queuedMarchForecast = null;
             return;
         }
 
@@ -156,6 +164,11 @@ public partial class BattleScene
         _routeDetailToggle.Text = _showDetailedRoutes ? Loc.T("전체 경로") : Loc.T("경로 요약");
         _orderReviewDetails!.Visible = _orderReviewExpanded;
         _nextWaypointButton!.Visible = _orderReviewExpanded && _pendingOrderRows.Any(row => row.NextMove.HasValue);
+        UpdateQueuedMarchForecast();
+        string? warning = _queuedMarchForecast?.Warning;
+        _queuedMarchWarning!.Visible = warning is not null;
+        _queuedMarchWarning.Text = warning ?? string.Empty;
+
         if (_orderReviewExpanded && !_pendingOrderRows.SequenceEqual(_drawnPendingOrderRows))
         {
             RebuildPendingOrderRows();

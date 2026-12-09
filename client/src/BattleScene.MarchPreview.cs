@@ -244,14 +244,7 @@ public partial class BattleScene
             DrawDashedLine(exit, goal, ink, 1.7f * unit, 6f * unit);
         }
         if (preview.ExposedDistance > Fix64.Zero)
-        {
-            Color danger = new(UiPalette.Vermilion.Lightened(0.3f), 0.95f);
-            foreach (EngineRouteThreats.Span span in _marchFireSpans)
-            {
-                DrawLine(PresentedBattleFoot(ToPixels(span.From)), PresentedBattleFoot(ToPixels(span.To)),
-                    danger, 2f * unit, antialiased: true);
-            }
-        }
+            DrawMarchFireSpans(_marchFireSpans, unit);
 
         if (preview.Complete && preview.FirstFoot is { } firstFoot && preview.FirstMounted is { } firstMounted)
         {
@@ -288,6 +281,16 @@ public partial class BattleScene
                 : blocked == 0 ? Loc.F("{0}개 부대 이동 가능", preview.Reachable)
                 : Loc.F("이동 가능 {0} / 경로 없음 {1}", preview.Reachable, blocked);
             DrawMarchTag(_marchPreviewCursor, label, UiPalette.Cream, unit, cliffEdge.HasValue ? 24f : 10f);
+        }
+    }
+
+    private void DrawMarchFireSpans(IReadOnlyList<EngineRouteThreats.Span> spans, float unit)
+    {
+        Color danger = new(UiPalette.Vermilion.Lightened(0.3f), 0.95f);
+        foreach (EngineRouteThreats.Span span in spans)
+        {
+            DrawLine(PresentedBattleFoot(ToPixels(span.From)), PresentedBattleFoot(ToPixels(span.To)),
+                danger, 2f * unit, antialiased: true);
         }
     }
 

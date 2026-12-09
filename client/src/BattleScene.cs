@@ -928,6 +928,7 @@ public partial class BattleScene : Node2D
         DrawPlayerCommanderBadge();
         DrawCommandOverlay();
         DrawLocatedPendingMove(view);
+        DrawQueuedMarchForecast(view);
         DrawMarchPreview();
     }
 

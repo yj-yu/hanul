@@ -3780,6 +3780,8 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 "Shift 클릭으로 우회, 거리 {0}칸 증가, 사격권 {1}칸 감소","Shift-click to detour, {0} extra tiles, {1} fewer under fire"
 이 지점에서 이용할 우회로가 없습니다.,No detour is available to this point.
 우회 이동을 명령했다.,Detour ordered.
+다음 경유지로 가는 길이 막혔습니다.,The route to the next waypoint is blocked.
+다음 이동에서 약 {0}칸이 적 사격권,Next leg has about {0} tiles under enemy fire
 "사격권에 든 적 {0} → {1}, 응사 가능 {2} → {3}","Enemy squads in range {0} → {1}, can return fire {2} → {3}"
 사거리 {0}칸 → {1}칸,Range {0} → {1} tiles
 평지 사격에서 받는 명중 배율 {0}% → {1}%,Hit chance from open ground × {0}% → × {1}%
