@@ -42,7 +42,7 @@ public sealed partial class BattleWorld : SimWorld
     private static readonly Fix64 EngageRadiusSquared = EngageRadius * EngageRadius;
     private static readonly Fix64 MeleeReach = Fix64.FromFraction(6, 5);
     private static readonly Fix64 PointBlank = Fix64.FromInt(2);
-    private static readonly Fix64 PointBlankSquared = PointBlank * PointBlank;
+    internal static readonly Fix64 PointBlankSquared = PointBlank * PointBlank;
     private static readonly Fix64 SeparationRadius = Fix64.FromFraction(3, 5);
     private static readonly Fix64 SeparationRadiusSquared = SeparationRadius * SeparationRadius;
     private static readonly Fix64 SeparationStrength = Fix64.FromFraction(1, 2);

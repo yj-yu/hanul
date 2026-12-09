@@ -3,10 +3,11 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
 
-/// <summary>Visible threats along siege engine approaches and exterior sorties.</summary>
+/// <summary>Visible ranged threats along siege approaches, sorties, and formation marches.</summary>
 public sealed class EngineRouteThreats
 {
     private readonly List<ArcherThreat> _archers = new();
+    private readonly List<(Fix64 Start, Fix64 End)> _marchIntervals = new();
 
     public readonly record struct Span(FixVec2 From, FixVec2 To);
 
@@ -57,6 +58,17 @@ public sealed class EngineRouteThreats
             Fix64 range = unit.Stats.Range * Battlefield.RangeFactor(world.GroundAt(squad.Anchor))
                 * WeatherRules.RangeFactor(world.Weather);
             _archers.Add(new ArcherThreat(squad.Anchor, range * range, Math.Min(squad.Alive, 60)));
+        }
+    }
+
+    /// <summary>Observe enemy formations able to shoot at soldiers along a march.</summary>
+    public void ObserveMarchArchers(BattleWorld world, int marchingSide)
+    {
+        _archers.Clear();
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != marchingSide && world.ObservedArcherRange(squad) is Fix64 reach)
+                _archers.Add(new ArcherThreat(squad.Anchor, reach * reach, Math.Min(squad.Alive, 60)));
         }
     }
 
@@ -144,6 +156,90 @@ public sealed class EngineRouteThreats
         Analyze(from, route, spans);
     }
 
+    /// <summary>Mark each part of the march under fire once, including where several ranges overlap.</summary>
+    public Fix64 CollectMarchExposedSpans(FixVec2 from, IReadOnlyList<FixVec2> route, List<Span> spans)
+    {
+        spans.Clear();
+        if (_archers.Count == 0)
+            return Fix64.Zero;
+
+        Fix64 exposed = Fix64.Zero;
+        foreach (FixVec2 to in route)
+        {
+            FixVec2 delta = to - from;
+            Fix64 length = delta.Length;
+            if (length != Fix64.Zero)
+                exposed += CollectMarchLeg(from, delta / length, length, spans);
+            from = to;
+        }
+
+        return exposed;
+    }
+
+    private Fix64 CollectMarchLeg(FixVec2 from, FixVec2 heading, Fix64 length, List<Span> spans)
+    {
+        _marchIntervals.Clear();
+        foreach (ArcherThreat threat in _archers)
+        {
+            FixVec2 relative = threat.Position - from;
+            Fix64 along = FixVec2.Dot(relative, heading);
+            Fix64 lateralSquared = (relative - heading * along).LengthSquared;
+            if (!ClipShotCircle(along, lateralSquared, threat.RangeSquared, length, out var start, out var end))
+                continue;
+
+            if (ClipShotCircle(along, lateralSquared, BattleWorld.PointBlankSquared, length, out var nearStart, out var nearEnd))
+            {
+                if (start < nearStart)
+                    _marchIntervals.Add((start, Fix64.Min(end, nearStart)));
+                if (end > nearEnd)
+                    _marchIntervals.Add((Fix64.Max(start, nearEnd), end));
+            }
+            else
+            {
+                _marchIntervals.Add((start, end));
+            }
+        }
+
+        if (_marchIntervals.Count == 0)
+            return Fix64.Zero;
+
+        _marchIntervals.Sort();
+        var (open, close) = _marchIntervals[0];
+        Fix64 exposed = Fix64.Zero;
+        for (int i = 1; i < _marchIntervals.Count; i++)
+        {
+            var (start, end) = _marchIntervals[i];
+            if (start <= close)
+            {
+                close = Fix64.Max(close, end);
+                continue;
+            }
+
+            spans.Add(new Span(from + heading * open, from + heading * close));
+            exposed += close - open;
+            (open, close) = (start, end);
+        }
+
+        spans.Add(new Span(from + heading * open, from + heading * close));
+        return exposed + close - open;
+    }
+
+    private static bool ClipShotCircle(Fix64 along, Fix64 lateralSquared, Fix64 radiusSquared, Fix64 length,
+        out Fix64 start, out Fix64 end)
+    {
+        Fix64 depthSquared = radiusSquared - lateralSquared;
+        if (depthSquared <= Fix64.Zero)
+        {
+            start = end = Fix64.Zero;
+            return false;
+        }
+
+        Fix64 halfChord = Fix64.Sqrt(depthSquared);
+        start = Fix64.Max(Fix64.Zero, along - halfChord);
+        end = Fix64.Min(length, along + halfChord);
+        return end > start;
+    }
+
     private Fix64 Analyze(FixVec2 from, IReadOnlyList<FixVec2> route, List<Span>? spans)
     {
         if (_archers.Count == 0 || route.Count == 0)
@@ -167,16 +263,8 @@ public sealed class EngineRouteThreats
             {
                 FixVec2 relative = threat.Position - from;
                 Fix64 along = FixVec2.Dot(relative, heading);
-                Fix64 depthSquared = threat.RangeSquared - (relative - heading * along).LengthSquared;
-                if (depthSquared <= Fix64.Zero)
-                {
-                    continue;
-                }
-
-                Fix64 halfChord = Fix64.Sqrt(depthSquared);
-                Fix64 start = Fix64.Max(Fix64.Zero, along - halfChord);
-                Fix64 end = Fix64.Min(length, along + halfChord);
-                if (end > start)
+                Fix64 lateralSquared = (relative - heading * along).LengthSquared;
+                if (ClipShotCircle(along, lateralSquared, threat.RangeSquared, length, out var start, out var end))
                 {
                     exposure += (end - start) * threat.Archers / 24;
                     spans?.Add(new Span(from + heading * start, from + heading * end));

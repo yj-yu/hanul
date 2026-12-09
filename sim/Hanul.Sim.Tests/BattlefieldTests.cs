@@ -86,6 +86,43 @@ public class BattlefieldTests
         Assert.Equal(new RangedExchange(2, 0), world.PreviewRangedExchange(bow, nearer));
     }
 
+    [Theory]
+    [InlineData(BattleWeather.Clear)]
+    [InlineData(BattleWeather.Fog)]
+    public void ALongMarchCanCrossFireEvenWhenBothEndpointsAreSafe(BattleWeather weather)
+    {
+        var bowType = ContentId.Parse("core:unit/hanmoe_archer");
+        FixVec2 centre = FixVec2.FromInts(100, 100);
+        var left = new ArmySetup(0, Hanmoe, [new SquadSetup(bowType, 16, FixVec2.FromInts(45, 100), Fix64.Zero)]);
+        var right = new ArmySetup(1, Hanmoe,
+            [new SquadSetup(bowType, 16, centre, Fix64.Pi), new SquadSetup(bowType, 16, centre, Fix64.Pi)]);
+        var world = BattleWorld.Create(new BattleSetup(Content.Value, 87, left, right, field: Battlefield.Flat(200), weather: weather));
+        Squad marching = world.Squads[0], first = world.Squads[1], second = world.Squads[2];
+        Fix64 reach = world.RangedReachAt(first, Ground.Open)!.Value;
+        Fix64 margin = reach + Fix64.FromInt(4);
+        FixVec2 from = centre - new FixVec2(margin, Fix64.Zero);
+        FixVec2 to = centre + new FixVec2(margin, Fix64.Zero);
+        var threats = new EngineRouteThreats();
+        var spans = new List<EngineRouteThreats.Span>();
+        Assert.Equal(0, world.PreviewRangedExchange(marching, from).ReturnFire);
+        Assert.Equal(0, world.PreviewRangedExchange(marching, to).ReturnFire);
+
+        threats.ObserveMarchArchers(world, marching.Side);
+        Fix64 exposure = threats.CollectMarchExposedSpans(from, [to], spans);
+        Assert.Equal(2, spans.Count);
+        Assert.True(spans[0].To.X < centre.X && spans[1].From.X > centre.X);
+        Assert.InRange(exposure, (reach - 2) * 2 - Fix64.FromFraction(1, 10),
+            (reach - 2) * 2 + Fix64.FromFraction(1, 10));
+
+        second.Hidden = true;
+        threats.ObserveMarchArchers(world, marching.Side);
+        Assert.Equal(exposure, threats.CollectMarchExposedSpans(from, [to], spans));
+        first.BlindTicks = 1;
+        threats.ObserveMarchArchers(world, marching.Side);
+        Assert.Equal(Fix64.Zero, threats.CollectMarchExposedSpans(from, [to], spans));
+        Assert.Empty(spans);
+    }
+
     [Fact]
     public void ForestBornSoldiersKeepTheirPaceInTheWoodsAndHalfTheCoverAgainstThem()
     {
