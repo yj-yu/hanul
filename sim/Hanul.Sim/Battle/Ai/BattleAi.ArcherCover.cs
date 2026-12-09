@@ -14,44 +14,31 @@ public sealed partial class BattleAi
     private bool TryArcherCover(BattleWorld world, Squad archers, int tick, out SimCommand? order)
     {
         order = null;
-        Squad? horse = ArcherChargeThreat(world, archers);
+        var threats = world.Squads.Where(horse => IsArcherChargeThreat(world, archers, horse)).ToArray();
+        if (threats.Length == 0)
+            return false;
+
+        var screens = world.Squads.Where(guard => CanScreenArchers(world, archers, guard)).ToArray();
+        if (screens.Length == 0)
+            return false;
+
+        Squad? horse = threats.Where(threat => !CoveredFrom(threat, archers.Anchor))
+            .MinBy(threat => FixVec2.DistanceSquared(threat.Anchor, archers.Anchor));
         if (horse is null)
         {
-            return false;
+            if (archers.Order != SquadOrderKind.Hold)
+                order = FieldCommand(archers, SquadOrderKind.Hold, tick);
+            return true;
         }
 
         FixVec2 approach = archers.Anchor - horse.Anchor;
-        Fix64 approachSquared = approach.LengthSquared;
         Fix64 horsePace = CoverMarchPace(world, horse, world.GroundAt(horse.Anchor), mounted: true);
         Fix64 bestTime = Fix64.MaxValue;
         FixVec2? bestPost = null;
-        foreach (Squad guard in world.Squads)
+        foreach (Squad guard in screens)
         {
-            if (guard.Side != _side || guard.State != SquadState.Steady || guard.Alive < 6
-                || guard.Alive * 2 < guard.SoldierCount || guard.Morale <= LowMorale
-                || guard.Order is not (SquadOrderKind.Hold or SquadOrderKind.Attack)
-                || FixVec2.DistanceSquared(guard.Anchor, archers.Anchor) > ArcherScreenRangeSquared
-                || !IsFootMelee(world, guard)
-                || (guard.Formation != FormationKind.Square && (world.UnitTypeOf(guard).Traits & UnitTraits.AntiCavalry) == 0))
-            {
-                continue;
-            }
-
-            FixVec2 fromHorse = guard.Anchor - horse.Anchor;
-            Fix64 along = FixVec2.Dot(fromHorse, approach);
-            Fix64 reach = world.UnitTypeOf(guard).Stats.Range;
-            Fix64 screenWidth = FormationLayout.Spacing(guard.Formation) * Fix64.FromFraction(guard.Width - 1, 2) + reach;
-            if (along > Fix64.Zero && along < approachSquared
-                && FixVec2.DistanceToSegmentSquared(guard.Anchor, horse.Anchor, archers.Anchor) <= screenWidth * screenWidth)
-            {
-                if (archers.Order != SquadOrderKind.Hold)
-                {
-                    order = FieldCommand(archers, SquadOrderKind.Hold, tick);
-                }
-                return true;
-            }
-
-            FixVec2 post = ClampFieldPoint(world, guard.Anchor + fromHorse.Normalized() * BehindScreenDistance);
+            FixVec2 away = (guard.Anchor - horse.Anchor).Normalized();
+            FixVec2 post = ClampFieldPoint(world, guard.Anchor + away * BehindScreenDistance);
             FixVec2 march = post - archers.Anchor;
             if (FixVec2.Dot(march, approach) < Fix64.Zero || march.LengthSquared > ArcherScreenRangeSquared)
             {
@@ -76,7 +63,8 @@ public sealed partial class BattleAi
             Fix64 chargeSeconds = (approach.Length - Fix64.FromInt(3)) / closingPace;
             bool committed = archers.Order == SquadOrderKind.MoveTo
                 && FixVec2.DistanceSquared(archers.TargetPosition, post) <= WingDriftSquared;
-            if (seconds < bestTime && (committed || seconds <= chargeSeconds))
+            if (seconds < bestTime && (committed || seconds <= chargeSeconds)
+                && threats.All(threat => CoveredFrom(threat, post)))
             {
                 bestTime = seconds;
                 bestPost = post;
@@ -94,39 +82,44 @@ public sealed partial class BattleAi
             order = MoveOrder(archers, destinationPost, tick);
         }
         return true;
+
+        bool CoveredFrom(Squad threat, FixVec2 post) => screens.Any(guard => ScreensCharge(world, guard, threat, post));
     }
 
-    private Squad? ArcherChargeThreat(BattleWorld world, Squad archers)
+    private bool CanScreenArchers(BattleWorld world, Squad archers, Squad guard) =>
+        guard.Side == _side && guard.State == SquadState.Steady && guard.Alive >= 6
+        && guard.Alive * 2 >= guard.SoldierCount && guard.Morale > LowMorale
+        && guard.Order is (SquadOrderKind.Hold or SquadOrderKind.Attack)
+        && FixVec2.DistanceSquared(guard.Anchor, archers.Anchor) <= ArcherScreenRangeSquared
+        && IsFootMelee(world, guard)
+        && (guard.Formation == FormationKind.Square || (world.UnitTypeOf(guard).Traits & UnitTraits.AntiCavalry) != 0);
+
+    private static bool ScreensCharge(BattleWorld world, Squad guard, Squad horse, FixVec2 post)
     {
-        Squad? threat = null;
-        Fix64 closest = ArcherChargeAlarmSquared;
-        foreach (Squad horse in world.Squads)
-        {
-            if (horse.Side == _side || !horse.IsFighting || horse.Hidden
-                || horse.Order is not (SquadOrderKind.MoveTo or SquadOrderKind.Attack))
-            {
-                continue;
-            }
+        FixVec2 approach = post - horse.Anchor;
+        Fix64 along = FixVec2.Dot(guard.Anchor - horse.Anchor, approach);
+        Fix64 reach = world.UnitTypeOf(guard).Stats.Range;
+        Fix64 screenWidth = FormationLayout.Spacing(guard.Formation) * Fix64.FromFraction(guard.Width - 1, 2) + reach;
+        return along > Fix64.Zero && along < approach.LengthSquared
+            && FixVec2.DistanceToSegmentSquared(guard.Anchor, horse.Anchor, post) <= screenWidth * screenWidth;
+    }
 
-            FixVec2 approach = archers.Anchor - horse.Anchor;
-            Fix64 distance = approach.LengthSquared;
-            if (distance > closest)
-            {
-                continue;
-            }
+    private bool IsArcherChargeThreat(BattleWorld world, Squad archers, Squad horse)
+    {
+        if (horse.Side == _side || !horse.IsFighting || horse.Hidden
+            || horse.Order is not (SquadOrderKind.MoveTo or SquadOrderKind.Attack))
+            return false;
 
-            UnitType unit = world.UnitTypeOf(horse);
-            FixVec2 heading = FixVec2.FromAngle(horse.Facing);
-            Fix64 along = FixVec2.Dot(approach, heading);
-            if ((unit.Traits & UnitTraits.Mounted) != 0 && !unit.Stats.IsRanged
-                && along > Fix64.Zero && (approach - heading * along).LengthSquared <= ArcherChargeLaneSquared
-                && (threat is null || distance < closest))
-            {
-                closest = distance;
-                threat = horse;
-            }
-        }
-        return threat;
+        FixVec2 approach = archers.Anchor - horse.Anchor;
+        UnitType unit = world.UnitTypeOf(horse);
+        if (approach.LengthSquared > ArcherChargeAlarmSquared || (unit.Traits & UnitTraits.Mounted) == 0 || unit.Stats.IsRanged)
+            return false;
+
+        FixVec2 heading = horse.Order == SquadOrderKind.MoveTo
+            ? (horse.TargetPosition - horse.Anchor).Normalized()
+            : FixVec2.FromAngle(horse.Facing);
+        Fix64 along = FixVec2.Dot(approach, heading);
+        return along > Fix64.Zero && (approach - heading * along).LengthSquared <= ArcherChargeLaneSquared;
     }
 
     private static Fix64 CoverMarchPace(BattleWorld world, Squad squad, Ground ground, bool mounted)
