@@ -229,7 +229,7 @@ public sealed partial class CampaignRun
         Loc.F("전에 끼니를 나눴던 {0}에게 산적이 있다는 말을 들었다. 수첩에 적었다. ({1})", PersonName(person), WayName(way));
 
     internal string RoadFoodDirectionsLine(int person, int via, int destination) =>
-        Loc.F("전에 끼니를 나눴던 길손 {0}의 안내로, {1}에서 {2}로 가는 길을 지도에 적었다.", PersonName(person), RegionName(via), RegionName(destination));
+        Loc.F("전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.", PersonName(person), RegionName(via), RegionName(destination));
 
     private ActionExecution RunRoadFoodGift(RoadFoodGift? chosen)
     {

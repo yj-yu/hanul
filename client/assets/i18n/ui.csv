@@ -6502,6 +6502,6 @@ H 도장 수련 보기,H view the training hall
 "패주 방지 {0}개 부대, 재집결 {1}개 부대","Prevent routs ({0}), rally fleeing formations ({1})"
 아군 {0}개 부대의 패주를 막을 수 있다.,Allied routs you can prevent ({0}).
 패주한 아군 {0}개 부대를 다시 모을 수 있다.,Fleeing formations you can rally ({0}).
-"전에 끼니를 나눴던 길손 {0}의 안내로, {1}에서 {2}로 가는 길을 지도에 적었다.",{0} remembered the meal we shared and showed me the way from {1} to {2}.
+"전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.",{0} remembered the meal we shared and showed me the way from {1} to {2}.
 "“그날 나눠 주신 한 끼 덕에 버텼어요. {0} 너머에 제가 아는 길이 있는데, 지도에 짚어 드릴까요?”","“That meal got me through the day. I know a way beyond {0}. Shall I show you on the map?”"
 지도에 길 표시하기,Mark the road on the map
