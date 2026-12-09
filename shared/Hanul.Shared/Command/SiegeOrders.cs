@@ -223,6 +223,34 @@ public static class SiegeOrders
         return null;
     }
 
+    /// <summary>Finds a second line when an exposed crossing is likely to open before relief reaches it.</summary>
+    public static SiegeReliefDispatch? PlanFallbackRelief(BattleWorld world, SiegeSector sector, SiegeOpening? opening,
+        int wallArrival, IReadOnlyList<SiegePressure> pressure, IEnumerable<Squad> candidates,
+        IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        const int minimumLead = 2;
+        SiegePressure current = pressure[(int)sector];
+        bool imminent = opening is { Seconds: <= 12 } forecast
+            && (wallArrival < 0 || forecast.Compare(wallArrival) == SiegeReliefTiming.AfterOpening);
+        if (!world.IsSiege || !imminent && !(current.Open && current.Attackers > 0)
+            || InteriorThreatIn(world, sector).HasValue)
+            return null;
+
+        int row = ReinforcementPost(world, sector, depth: 0).Y.FloorToInt();
+        int depth = Math.Max(world.WallInsideX(row) + 14, world.GateCentre.X.FloorToInt() + 21);
+        if (depth >= world.FieldSize - 1)
+            return null;
+
+        FixVec2 post = FixVec2.FromInts(depth, row);
+        if (!world.InsideWalls(post) || world.GroundAt(post) == Ground.Cliff)
+            return null;
+
+        SiegeReliefDispatch? fallback = PlanInteriorRelief(world, sector, post, pressure,
+            candidates.Where(squad => FixVec2.DistanceSquared(squad.Anchor, post) > Fix64.One), leaving);
+        return fallback is { } plan && (wallArrival < 0 || plan.Seconds <= wallArrival - minimumLead)
+            ? plan : null;
+    }
+
     private static bool NeededAtOpenCrossing(BattleWorld world, Squad guard, FixVec2 post,
         IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
     {

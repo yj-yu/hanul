@@ -869,6 +869,70 @@ public sealed class SiegeOrdersTests
         Assert.Null(SiegeOrders.InteriorThreatIn(world, SiegeSector.South));
     }
 
+    [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 4, BattleWeather.Rain)]
+    [InlineData(5, 0, BattleWeather.Fog)]
+    public void AReserveThatWillMissTheGateCanHoldAnInnerLineWithoutPullingItsGuard(int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(135, 100), ram: true,
+            defender: FixVec2.FromInts(146, 100), secondReserve: FixVec2.FromInts(183, 100),
+            thickness: thickness, bastions: bastions, weather: weather);
+        Squad attacker = world.Squads[0];
+        Squad guard = world.Squads.First(squad => squad.Side == 1);
+        Squad reserve = world.Squads.Last(squad => squad.Side == 1);
+        world.Squads.Single(squad => squad.Side == 1 && world.UnitTypeOf(squad).Stats.IsRanged).Anchor = FixVec2.FromInts(168, 124);
+
+        var pressure = SiegeOrders.Inspect(world);
+        var soon = new SiegeOpening(SiegeOpeningKind.GateBreach, 2 * SimClock.BattleTicksPerSecond);
+        var direct = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanWallRelief(world, SiegeSector.Gate,
+            pressure, squad => squad == reserve, []));
+        Assert.Equal(SiegeReliefTiming.AfterOpening, soon.Compare(direct.Seconds));
+        Assert.Null(SiegeOrders.PlanFallbackRelief(world, SiegeSector.Gate, soon, direct.Seconds, pressure, [guard], []));
+        var line = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanFallbackRelief(world, SiegeSector.Gate,
+            soon, direct.Seconds, pressure, [guard, reserve], []));
+        Assert.Same(reserve, line.Squad);
+        Assert.True(line.Post.X > direct.Post.X);
+        Assert.True(line.Seconds + 2 <= direct.Seconds);
+        Assert.True(world.InsideWalls(line.Post));
+        Assert.False(SiegeOrders.CanHoldReliefPost(world, SiegeSector.Gate, line.Post));
+        var inTime = soon with { Ticks = (direct.Seconds + 2) * SimClock.BattleTicksPerSecond };
+        Assert.Null(SiegeOrders.PlanFallbackRelief(world, SiegeSector.Gate, inTime, direct.Seconds, pressure, [reserve], []));
+        Assert.Null(SiegeOrders.PlanFallbackRelief(world, SiegeSector.Gate, null, direct.Seconds, pressure, [reserve], []));
+
+        attacker.Anchor = line.Post + FixVec2.FromInts(3, 0);
+        Assert.Null(SiegeOrders.PlanFallbackRelief(world, SiegeSector.Gate, soon, direct.Seconds,
+            SiegeOrders.Inspect(world), [reserve], []));
+        attacker.Anchor = FixVec2.FromInts(135, 100);
+        Fix64 start = FixVec2.DistanceSquared(reserve.Anchor, line.Post);
+        SimCommand order = OrderQueue.ToCommand(reserve.Id, QueuedStep.MoveTo(line.Post));
+        world.Advance([order with { Tick = world.Tick, PlayerId = 1 }]);
+        for (int tick = 0; tick < SimClock.BattleTicksPerSecond * 2 && !world.IsOver; tick++)
+            world.Advance([]);
+        Assert.True(FixVec2.DistanceSquared(reserve.Anchor, line.Post) < start);
+        Assert.NotEqual(SquadOrderKind.MoveTo, guard.Order);
+    }
+
+    [Theory]
+    [InlineData(SiegeSector.North, 78)]
+    [InlineData(SiegeSector.South, 122)]
+    public void AReserveCanTakeTheSecondLineBehindEitherWall(SiegeSector sector, int row)
+    {
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(135, row),
+            defender: FixVec2.FromInts(183, row), thickness: 4);
+        Squad reserve = world.Squads.First(squad => squad.Side == 1);
+        var pressure = SiegeOrders.Inspect(world);
+        var towerDocking = new SiegeOpening(SiegeOpeningKind.TowerDocking, 2 * SimClock.BattleTicksPerSecond);
+        var direct = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanWallRelief(world, sector,
+            pressure, squad => squad == reserve, []));
+        var line = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanFallbackRelief(world, sector,
+            towerDocking, direct.Seconds, pressure, [reserve], []));
+        Assert.Equal(sector, SiegeOrders.SectorOf(world, line.Post));
+        Assert.Equal(row, line.Post.Y.FloorToInt());
+        Assert.True(line.Post.X > direct.Post.X);
+        Assert.True(line.Seconds + 2 <= direct.Seconds);
+    }
+
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
         Battlefield? field = null, FixVec2? secondAttacker = null, FixVec2? thirdAttacker = null, FixVec2? thirdReserve = null)
