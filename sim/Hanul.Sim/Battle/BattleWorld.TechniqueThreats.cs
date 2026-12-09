@@ -31,10 +31,12 @@ public sealed partial class BattleWorld
         return FixVec2.DistanceSquared(archer.Anchor, position) <= range * range;
     }
 
+    internal static bool IsChargeCounterThreat(UnitType unit) => unit.Stats.Charge > 0 && !unit.Stats.IsRanged;
+
     private bool ChargeThreatensFriend(General general, Squad cavalry)
     {
         if (cavalry.Order is not (SquadOrderKind.Attack or SquadOrderKind.MoveTo)
-            || !Battlefield.AllowsCharge(GroundAt(cavalry.Anchor)) || UnitTypeOf(cavalry).Stats.IsRanged)
+            || !Battlefield.AllowsCharge(GroundAt(cavalry.Anchor)) || !IsChargeCounterThreat(UnitTypeOf(cavalry)))
             return false;
 
         FixVec2 heading = cavalry.Order == SquadOrderKind.MoveTo

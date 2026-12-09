@@ -22,6 +22,7 @@ public partial class CampaignScene
 
         BattleTechniqueChoice? current = CampaignBattles.DeploymentChoice(world, battle, army, run.TechniqueFor(battle));
         BattleTechniqueChoice recommended = assessment.Recommended;
+        string pairAdvice = TechniquePairFitText(assessment.RecommendedPairFit);
         ContentId?[] equipped = PathsOf(current);
         ContentId?[] suggested = PathsOf(recommended);
         var byPath = assessment.Signatures.ToDictionary(option => option.Path);
@@ -72,7 +73,7 @@ public partial class CampaignScene
                 }
                 if (!equipped.SequenceEqual(suggested))
                 {
-                    string hint = LoadoutNames(suggested);
+                    string hint = JoinHint(LoadoutNames(suggested), pairAdvice);
                     slots.Add(new DoorChoice(Loc.T("추천 편성 적용"), null, () => Apply(recommended), hint, KeepOpen: true));
                 }
                 if (equipped.Any(path => path.HasValue) && suggested.Any(path => path.HasValue))
@@ -84,7 +85,9 @@ public partial class CampaignScene
                     slots.Add(new DoorChoice(Loc.T("지난 전투 기술 기록"), null,
                         () => reviewingTechniques = true, KeepOpen: true));
 
-                return (Loc.T("출전 기술 고르기"), JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped))), slots);
+                string currentPairAdvice = equipped.SequenceEqual(suggested) ? pairAdvice : string.Empty;
+                return (Loc.T("출전 기술 고르기"),
+                    JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped)), currentPairAdvice), slots);
             }
 
             int target = editingSlot;
@@ -204,6 +207,14 @@ public partial class CampaignScene
 
     private static string JoinHint(params string[] lines) => string.Join('\n', lines.Where(line => line.Length > 0));
 
+    private static string TechniquePairFitText(TechniquePairFit fit) => fit switch
+    {
+        TechniquePairFit.CoverShotsAndCharges => Loc.T("안개로 적 사격을 흐리고, 돌격이 다가오면 따로 끊을 수 있다."),
+        TechniquePairFit.ProtectAndTreat => Loc.T("전열을 먼저 보호하고, 다친 병사는 회복 기술로 돌볼 수 있다."),
+        TechniquePairFit.OverlappingRallies => Loc.T("두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다."),
+        _ => string.Empty,
+    };
+
     private static string TechniqueFitText(TechniqueFit fit) => fit switch
     {
         TechniqueFit.RallyShakenTroops => Loc.T("아군 사기가 낮아 전열을 붙들어 줄 기술이 필요하다."),
@@ -216,7 +227,7 @@ public partial class CampaignScene
         TechniqueFit.ProtectSiegeLine => Loc.T("공성 중 적의 공격에 노출되는 아군 전열을 보호한다."),
         TechniqueFit.TreatDefenders => Loc.T("성에서 버티는 부상병을 치료해 전열을 유지한다."),
         TechniqueFit.OpenGroundCavalry => Loc.T("탁 트인 곳에서 적 기병의 돌격을 끊기 좋다."),
-        TechniqueFit.NoCavalry => Loc.T("확인된 적 기병이 없어 쓸 기회가 적다."),
+        TechniqueFit.NoCavalry => Loc.T("초반에 적 돌격대를 상대할 일은 적다."),
         TechniqueFit.WeatherDampenedCharge => Loc.T("진흙이나 눈 때문에 적의 돌격 위력이 줄어든다."),
         TechniqueFit.ProtectArchersFromCharge => Loc.T("탁 트인 곳에서 적의 돌격을 끊어 아군 사격선을 지킨다."),
         TechniqueFit.RestrictedCavalry => Loc.T("이곳에서는 적 기병도 돌격할 공간을 잡기 어렵다."),
