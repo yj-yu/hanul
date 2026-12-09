@@ -42,7 +42,7 @@ public sealed partial class BattleAi
             Fix64 reach = world.UnitTypeOf(guard).Stats.Range;
             Fix64 screenWidth = FormationLayout.Spacing(guard.Formation) * Fix64.FromFraction(guard.Width - 1, 2) + reach;
             if (along > Fix64.Zero && along < approachSquared
-                && DistanceToLegSquared(guard.Anchor, horse.Anchor, archers.Anchor) <= screenWidth * screenWidth)
+                && FixVec2.DistanceToSegmentSquared(guard.Anchor, horse.Anchor, archers.Anchor) <= screenWidth * screenWidth)
             {
                 if (archers.Order != SquadOrderKind.Hold)
                 {
