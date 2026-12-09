@@ -31,6 +31,7 @@ public partial class BattleScene
         internal HashSet<int> BlockedSquads { get; } = new();
         internal int Reachable => Checked - BlockedSquads.Count;
         internal int CompletedTick { get; set; }
+        internal (RangedExchange Before, RangedExchange After)? FiringExchange { get; set; }
         internal bool Complete => Checked == Sources.Count;
 
         private static MarchSource? FirstSource(List<MarchSource> available, bool mounted)
@@ -168,6 +169,16 @@ public partial class BattleScene
         if (preview.Complete)
         {
             preview.CompletedTick = World.Tick;
+            if (preview.Sources.Count == 1 && preview.Ground != Ground.Cliff && preview.Reachable == 1)
+            {
+                MarchSource source = preview.Sources[0];
+                var route = source.Mounted ? _mountedMarchPreview : _footMarchPreview;
+                if (route.Count > 0 && World.RangedReachAt(source.Squad, World.GroundAt(route[^1])).HasValue)
+                {
+                    preview.FiringExchange = (World.PreviewRangedExchange(source.Squad, source.Anchor),
+                        World.PreviewRangedExchange(source.Squad, route[^1]));
+                }
+            }
         }
     }
 
@@ -233,9 +244,9 @@ public partial class BattleScene
         if (preview.Complete && preview.Sources.Count == 1 && cliffEdge is null)
         {
             if (preview.FootRoute is { } footSource && foot is { } footEnd)
-                DrawFiringPosition(footSource.Squad, _footMarchPreview[^1], footEnd, unit);
+                DrawFiringPosition(footSource, _footMarchPreview[^1], footEnd, unit, preview.FiringExchange);
             else if (preview.MountedRoute is { } horseSource && horse is { } horseEnd)
-                DrawFiringPosition(horseSource.Squad, _mountedMarchPreview[^1], horseEnd, unit);
+                DrawFiringPosition(horseSource, _mountedMarchPreview[^1], horseEnd, unit, preview.FiringExchange);
         }
 
         if (preview.Sources.Count > 1)
@@ -248,19 +259,36 @@ public partial class BattleScene
         }
     }
 
-    private void DrawFiringPosition(Squad squad, FixVec2 destination, Vector2 marker, float unit)
+    private void DrawFiringPosition(MarchSource source, FixVec2 destination, Vector2 marker, float unit,
+        (RangedExchange Before, RangedExchange After)? exchange)
     {
-        Ground currentGround = World.GroundAt(squad.Anchor);
+        float top = 10f;
+        if (exchange is { } fire && (fire.Before.HasContact || fire.After.HasContact))
+        {
+            string label = FiringExchangeLabel(fire.Before, fire.After);
+            Color tint = fire.After.ReturnFire > fire.Before.ReturnFire ? UiPalette.GoldHi : UiPalette.Cream;
+            DrawMarchTag(marker, label, tint, unit, top);
+            top += 14f;
+        }
+
+        Ground currentGround = World.GroundAt(source.Anchor);
         Ground targetGround = World.GroundAt(destination);
         if (currentGround == targetGround)
             return;
 
-        var (reach, cover) = FiringPositionLabels(squad, currentGround, targetGround);
+        var (reach, cover) = FiringPositionLabels(source.Squad, currentGround, targetGround);
         if (reach is not null)
-            DrawMarchTag(marker, reach, UiPalette.Cream, unit, 10f);
+        {
+            DrawMarchTag(marker, reach, UiPalette.Cream, unit, top);
+            top += 14f;
+        }
         if (cover is not null)
-            DrawMarchTag(marker, cover, UiPalette.Cream, unit, reach is null ? 10f : 24f);
+            DrawMarchTag(marker, cover, UiPalette.Cream, unit, top);
     }
+
+    private static string FiringExchangeLabel(RangedExchange before, RangedExchange after) =>
+        Loc.F("사격권에 든 적 {0} → {1}, 응사 가능 {2} → {3}",
+            before.Targets, after.Targets, before.ReturnFire, after.ReturnFire);
 
     private (string? Reach, string? Cover) FiringPositionLabels(Squad squad, Ground current, Ground target)
     {

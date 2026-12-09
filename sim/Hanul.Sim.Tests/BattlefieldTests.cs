@@ -33,6 +33,59 @@ public class BattlefieldTests
         Assert.Null(world.RangedReachAt(melee, Ground.Hill));
     }
 
+    [Theory]
+    [InlineData(BattleWeather.Clear)]
+    [InlineData(BattleWeather.Rain)]
+    [InlineData(BattleWeather.Fog)]
+    public void AHighFiringPositionCanReachVisibleEnemiesWithoutEnteringTheirRange(BattleWeather weather)
+    {
+        const int size = 200;
+        var archer = ContentId.Parse("core:unit/hanmoe_archer");
+        var infantry = ContentId.Parse("core:unit/hanmoe_infantry");
+        FixVec2 enemyPost = FixVec2.FromInts(110, 100);
+        var left = new ArmySetup(0, Hanmoe,
+            [new SquadSetup(archer, 16, FixVec2.FromInts(70, 100), Fix64.Zero)]);
+        var right = new ArmySetup(1, Hanmoe,
+            [
+                new SquadSetup(archer, 16, enemyPost, Fix64.Pi),
+                new SquadSetup(infantry, 16, enemyPost, Fix64.Pi),
+                new SquadSetup(archer, 16, enemyPost, Fix64.Pi),
+            ]);
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        for (int y = 0; y < 98; y++)
+            cells[y * size + 110] = (byte)Ground.Hill;
+        var field = Battlefield.FromCells(size, Terrain.Plain, cells);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 71, left, right, field: field, weather: weather));
+        Squad bow = world.Squads[0], enemyBow = world.Squads[1], hiddenBow = world.Squads[3];
+        hiddenBow.Hidden = true;
+
+        Fix64 flatReach = world.RangedReachAt(bow, Ground.Open)!.Value;
+        Fix64 distance = flatReach * Fix64.FromFraction(11, 10);
+        FixVec2 low = enemyPost - new FixVec2(distance, Fix64.Zero);
+        FixVec2 high = enemyPost - new FixVec2(Fix64.Zero, distance);
+        FixVec2 nearer = enemyPost - new FixVec2(flatReach * Fix64.FromFraction(3, 4), Fix64.Zero);
+        Assert.Equal(Ground.Hill, world.GroundAt(high));
+
+        var before = new SimWriter();
+        world.Save(before);
+        Assert.Equal(default, world.PreviewRangedExchange(bow, low));
+        Assert.Equal(new RangedExchange(2, 0), world.PreviewRangedExchange(bow, high));
+        Assert.Equal(new RangedExchange(2, 1), world.PreviewRangedExchange(bow, nearer));
+        Assert.Equal(default, world.PreviewRangedExchange(bow, enemyPost));
+        var after = new SimWriter();
+        world.Save(after);
+        Assert.Equal(before.WrittenMemory.ToArray(), after.WrittenMemory.ToArray());
+
+        enemyBow.BlindTicks = 1;
+        Assert.Equal(new RangedExchange(2, 0), world.PreviewRangedExchange(bow, nearer));
+        enemyBow.BlindTicks = 0;
+        bow.BlindTicks = 1;
+        Assert.Equal(new RangedExchange(0, 1), world.PreviewRangedExchange(bow, nearer));
+        bow.BlindTicks = 0;
+        enemyBow.State = SquadState.Routing;
+        Assert.Equal(new RangedExchange(2, 0), world.PreviewRangedExchange(bow, nearer));
+    }
+
     [Fact]
     public void ForestBornSoldiersKeepTheirPaceInTheWoodsAndHalfTheCoverAgainstThem()
     {
