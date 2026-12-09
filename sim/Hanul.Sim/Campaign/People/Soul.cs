@@ -205,6 +205,12 @@ public enum MemoryKind : byte
 
     /// <summary>News of the shared rite reached a mourner elsewhere. Value is the fallen person.</summary>
     HeardMyFallenHonored,
+    /// <summary>Other asks the hero to visit in Region. Value is the fallen person.</summary>
+    MemorialVisitInvitation,
+    /// <summary>Other told the hero about the fallen person in Value.</summary>
+    MemorialStoryHeard,
+    /// <summary>Told Other the story of the fallen person in Value.</summary>
+    MemorialStoryShared,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

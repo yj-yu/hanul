@@ -41,8 +41,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            Character traveler = CharacterById(person.Follows) ?? person;
-            if (traveler.TravelTo >= 0 || (ArmyById(traveler.Army) ?? OfficerArmyOf(traveler)) is { State: not ArmyState.Idle })
+            if (!IsStationaryMemorialVisitor(person))
                 continue;
             for (int i = soul.Memories.Count - 1; i >= 0; i--)
             {
@@ -78,6 +77,7 @@ public sealed partial class CampaignWorld
         {
             SoulOf(mourner.Person)!.Remember(new Memory(Day, MemoryKind.HeardMyFallenHonored, patron.Id, rite.Region, mourner.Fallen));
         }
+        InviteMemorialVisit(patron, town, mourners);
     }
 
     private void RememberMemorialBetweenHouses(Character patron, int region, IReadOnlyList<MemorialWitness> witnesses, bool heardFromAway = false)

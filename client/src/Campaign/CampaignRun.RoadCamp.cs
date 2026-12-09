@@ -74,6 +74,9 @@ public sealed partial class CampaignRun
                     || World.CanCheckRumourWitness(hero, rumour, end)):
                 timed = CampaignWorld.RumourWitnessLead(rumour, end);
                 break;
+            case RoadLeadKind.MemorialVisit when World.MemorialInvitations(hero).Any(visit =>
+                visit.Mourner == timed.Id && visit.Town == end && visit.DueDay == due):
+                break;
             default:
                 return null;
         }

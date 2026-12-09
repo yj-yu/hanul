@@ -1009,7 +1009,7 @@ public partial class CampaignScene : Node2D
         if (_monthPending && _heroScreen is { Visible: false } && _run.AwaitingBattle is null
             && _run.ReadySeasonalRoadDestination is null
             && _encounterCard is not { Visible: true } && _supplyLineCard is not { IsOpen: true }
-            && _battlefieldRiteCard is not { IsOpen: true }
+            && _battlefieldRiteCard is not { IsOpen: true } && _memorialVisitCard is not { IsOpen: true }
             && _townView is not { Active: true, InnOpen: true } && _fieldView is not { Active: true } && _menu is not { IsOpen: true })
         {
             _monthPending = false;
@@ -1080,6 +1080,7 @@ public partial class CampaignScene : Node2D
             _campGamesCard?.Close();
             _supplyLineCard?.Close();
             _battlefieldRiteCard?.Close();
+            _memorialVisitCard?.Close();
         }
         if (_openCourt is not null && _court is not null && (_run.ViewFaction >= 0 || _run.HeroMode))
         {
@@ -1142,7 +1143,7 @@ public partial class CampaignScene : Node2D
         OpenActionMenuForScreenshot();
         // Finish the open prompt before showing another. A pending saga goes first when both are new.
         bool reviewingDeparture = _trainingDeparture is { IsOpen: true } || _supplyLineCard is { IsOpen: true }
-            || _battlefieldRiteCard is { IsOpen: true };
+            || _battlefieldRiteCard is { IsOpen: true } || _memorialVisitCard is { IsOpen: true };
         if (!reviewingDeparture && _encounterCard is not { Visible: true } && _eventWindow is not { Visible: true })
         {
             WatchSaga();
@@ -1184,7 +1185,7 @@ public partial class CampaignScene : Node2D
         || _explorePanel is { BookOpen: true } || _peoplePanel is { BookOpen: true }
         || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
         || _reinforcementCard is { IsOpen: true } || _delegationCard is { IsOpen: true } || _campGamesCard is { IsOpen: true }
-        || _supplyLineCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true };
+        || _supplyLineCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true } || _memorialVisitCard is { IsOpen: true };
 
     public override void _UnhandledInput(InputEvent @event)
     {
@@ -1464,7 +1465,8 @@ public partial class CampaignScene : Node2D
         }
 
         if ((_supplyLineCard is { IsOpen: true } supply && supply.HandleKey(key))
-            || (_battlefieldRiteCard is { IsOpen: true } memorial && memorial.HandleKey(key)))
+            || (_battlefieldRiteCard is { IsOpen: true } memorial && memorial.HandleKey(key))
+            || (_memorialVisitCard is { IsOpen: true } visit && visit.HandleKey(key)))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -2287,6 +2289,7 @@ public partial class CampaignScene : Node2D
         _peoplePanel.BanditHuntDepartureRequested += DepartForBanditHunt;
         _peoplePanel.SeasonalRoadWaitStarted += () => _heroScreen?.Close();
         _peoplePanel.RoadFieldsRequested += () => EnterFields();
+        _peoplePanel.MemorialVisitRequested += OpenMemorialVisit;
         _peoplePanel.RoadBoardRequested += (faction, mission) => OpenCourtOn("missions", faction, mission);
         _peoplePanel.HouseTieTalkRequested += person => OpenActionMenu(person, offeredVerb: "discuss_house_tie");
     }
@@ -2483,7 +2486,8 @@ public partial class CampaignScene : Node2D
 
         if (StoryShowing() || _eventWindow is { Visible: true } || _run.AwaitingBattle is not null || _trainingDeparture is { IsOpen: true }
             || _campProvisionCard is { IsOpen: true } || _reliefWagonCard is { IsOpen: true }
-            || _reinforcementCard is { IsOpen: true } || _delegationCard is { IsOpen: true } || _campGamesCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true })
+            || _reinforcementCard is { IsOpen: true } || _delegationCard is { IsOpen: true } || _campGamesCard is { IsOpen: true } || _battlefieldRiteCard is { IsOpen: true }
+            || _memorialVisitCard is { IsOpen: true })
         {
             return;
         }
