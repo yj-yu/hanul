@@ -3776,6 +3776,7 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 평지 사격에서 받는 명중 배율 {0}%,Hit chance from open ground × {0}%
 원거리 사거리 {0}%,Ranged reach {0}%
 사거리 {0}칸,Range {0} tiles
+"이동 중 약 {0}칸이 적 사격권","About {0} tiles of the route under enemy fire"
 "사격권에 든 적 {0} → {1}, 응사 가능 {2} → {3}","Enemy squads in range {0} → {1}, can return fire {2} → {3}"
 사거리 {0}칸 → {1}칸,Range {0} → {1} tiles
 평지 사격에서 받는 명중 배율 {0}% → {1}%,Hit chance from open ground × {0}% → × {1}%

@@ -32,9 +32,7 @@ public sealed partial class BattleWorld
             if (canShoot && distance <= reachSquared)
                 targets++;
 
-            if (enemy.IsFighting && enemy.BlindTicks == 0 && enemy.Order != SquadOrderKind.BurnEngine
-                && RangedReachAt(enemy, GroundAt(enemy.Anchor)) is Fix64 enemyReach
-                && distance <= enemyReach * enemyReach && HasAmmunition(enemy))
+            if (ObservedArcherRange(enemy) is Fix64 enemyReach && distance <= enemyReach * enemyReach)
             {
                 returnFire++;
             }
@@ -42,4 +40,9 @@ public sealed partial class BattleWorld
 
         return new RangedExchange(targets, returnFire);
     }
+
+    internal Fix64? ObservedArcherRange(Squad squad) =>
+        squad.IsFighting && squad.Alive > 0 && !squad.Hidden && squad.BlindTicks == 0
+        && squad.Order != SquadOrderKind.BurnEngine && RangedReachAt(squad, GroundAt(squad.Anchor)) is Fix64 reach
+        && HasAmmunition(squad) ? reach : null;
 }

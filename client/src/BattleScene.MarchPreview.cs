@@ -32,6 +32,7 @@ public partial class BattleScene
         internal int Reachable => Checked - BlockedSquads.Count;
         internal int CompletedTick { get; set; }
         internal (RangedExchange Before, RangedExchange After)? FiringExchange { get; set; }
+        internal Fix64 ExposedDistance { get; set; }
         internal bool Complete => Checked == Sources.Count;
 
         private static MarchSource? FirstSource(List<MarchSource> available, bool mounted)
@@ -52,6 +53,8 @@ public partial class BattleScene
     private readonly List<FixVec2> _marchPreviewScratch = new();
     private readonly List<FixVec2> _footMarchPreview = new();
     private readonly List<FixVec2> _mountedMarchPreview = new();
+    private readonly EngineRouteThreats _marchFireThreats = new();
+    private readonly List<EngineRouteThreats.Span> _marchFireSpans = new();
     private ulong _nextMarchPreview;
     private bool _showMarchPreview;
     private Vector2 _marchPreviewCursor;
@@ -132,6 +135,7 @@ public partial class BattleScene
         _mountedMarchPreview.Clear();
         _marchCrossings.Clear();
         _mountedMarchCrossings.Clear();
+        _marchFireSpans.Clear();
         var preview = new MarchPreview(World, goal, ground, sources);
         _marchPreview = preview;
         _nextMarchPreview = now + MarchPreviewIntervalMsec;
@@ -169,11 +173,14 @@ public partial class BattleScene
         if (preview.Complete)
         {
             preview.CompletedTick = World.Tick;
-            if (preview.Sources.Count == 1 && preview.Ground != Ground.Cliff && preview.Reachable == 1)
+            if (preview.Sources.Count == 1 && preview.Reachable == 1)
             {
                 MarchSource source = preview.Sources[0];
                 var route = source.Mounted ? _mountedMarchPreview : _footMarchPreview;
-                if (route.Count > 0 && World.RangedReachAt(source.Squad, World.GroundAt(route[^1])).HasValue)
+                _marchFireThreats.ObserveMarchArchers(World, source.Squad.Side);
+                preview.ExposedDistance = _marchFireThreats.CollectMarchExposedSpans(source.Anchor, route, _marchFireSpans);
+                if (preview.Ground != Ground.Cliff && route.Count > 0
+                    && World.RangedReachAt(source.Squad, World.GroundAt(route[^1])).HasValue)
                 {
                     preview.FiringExchange = (World.PreviewRangedExchange(source.Squad, source.Anchor),
                         World.PreviewRangedExchange(source.Squad, route[^1]));
@@ -220,6 +227,15 @@ public partial class BattleScene
         Vector2? foot = DrawMarchTrail(_footMarchPreview, preview.FootRoute, footInk, unit);
         Vector2? horse = DrawMarchTrail(_mountedMarchPreview, preview.MountedRoute, horseInk, unit);
         DrawMarchCrossings(mixed, unit);
+        if (preview.ExposedDistance > Fix64.Zero)
+        {
+            Color danger = new(UiPalette.Vermilion.Lightened(0.3f), 0.95f);
+            foreach (EngineRouteThreats.Span span in _marchFireSpans)
+            {
+                DrawLine(PresentedBattleFoot(ToPixels(span.From)), PresentedBattleFoot(ToPixels(span.To)),
+                    danger, 2f * unit, antialiased: true);
+            }
+        }
 
         if (preview.Complete && preview.FirstFoot is { } firstFoot && preview.FirstMounted is { } firstMounted)
         {
@@ -244,9 +260,9 @@ public partial class BattleScene
         if (preview.Complete && preview.Sources.Count == 1 && cliffEdge is null)
         {
             if (preview.FootRoute is { } footSource && foot is { } footEnd)
-                DrawFiringPosition(footSource, _footMarchPreview[^1], footEnd, unit, preview.FiringExchange);
+                DrawMarchFiringDetails(footSource, _footMarchPreview[^1], footEnd, unit, preview);
             else if (preview.MountedRoute is { } horseSource && horse is { } horseEnd)
-                DrawFiringPosition(horseSource, _mountedMarchPreview[^1], horseEnd, unit, preview.FiringExchange);
+                DrawMarchFiringDetails(horseSource, _mountedMarchPreview[^1], horseEnd, unit, preview);
         }
 
         if (preview.Sources.Count > 1)
@@ -259,11 +275,15 @@ public partial class BattleScene
         }
     }
 
-    private void DrawFiringPosition(MarchSource source, FixVec2 destination, Vector2 marker, float unit,
-        (RangedExchange Before, RangedExchange After)? exchange)
+    private void DrawMarchFiringDetails(MarchSource source, FixVec2 destination, Vector2 marker, float unit, MarchPreview preview)
     {
         float top = 10f;
-        if (exchange is { } fire && (fire.Before.HasContact || fire.After.HasContact))
+        if (preview.ExposedDistance > Fix64.Zero)
+        {
+            DrawMarchTag(marker, MarchExposureLabel(preview.ExposedDistance), UiPalette.GoldHi, unit, top);
+            top += 14f;
+        }
+        if (preview.FiringExchange is { } fire && (fire.Before.HasContact || fire.After.HasContact))
         {
             string label = FiringExchangeLabel(fire.Before, fire.After);
             Color tint = fire.After.ReturnFire > fire.Before.ReturnFire ? UiPalette.GoldHi : UiPalette.Cream;
@@ -285,6 +305,9 @@ public partial class BattleScene
         if (cover is not null)
             DrawMarchTag(marker, cover, UiPalette.Cream, unit, top);
     }
+
+    private static string MarchExposureLabel(Fix64 distance) =>
+        Loc.F("이동 중 약 {0}칸이 적 사격권", ReachText(Fix64.Max(distance, Fix64.FromFraction(1, 10))));
 
     private static string FiringExchangeLabel(RangedExchange before, RangedExchange after) =>
         Loc.F("사격권에 든 적 {0} → {1}, 응사 가능 {2} → {3}",
