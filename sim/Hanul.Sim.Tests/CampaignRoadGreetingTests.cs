@@ -294,13 +294,17 @@ public sealed class CampaignRoadGreetingTests
             Choose(world, hero, earlier.Id, 0);
 
         Assert.Null(world.QuoteRoadDirectionsReunion(hero));
+        Assert.Empty(world.UnfinishedRoadDirections(hero));
         map.Regions[destination] = RegionKnowledge.Visited;
+        JournalEntry unfinished = Assert.Single(world.UnfinishedRoadDirections(hero));
+        Assert.Equal((guide.Id, destination, town), (unfinished.Site, unfinished.Region, unfinished.Value));
         if (initiated)
         {
             RoadDirectionsReunion offer = Assert.IsType<RoadDirectionsReunion>(world.QuoteRoadDirectionsReunion(hero));
             Assert.Equal((guide.Id, town, destination, 0), (offer.Guide, offer.Town, offer.Destination, offer.NoteDay));
             guide.Region = destination;
             Assert.Null(world.QuoteRoadDirectionsReunion(hero));
+            Assert.Equal(unfinished, Assert.Single(world.UnfinishedRoadDirections(hero)));
             world.Advance([Tell()]);
             Assert.DoesNotContain(world.PendingCourtEvents, item => item.EventId == story);
             guide.Region = town;
@@ -326,6 +330,7 @@ public sealed class CampaignRoadGreetingTests
         Character actor = resumed.CharacterById(hero.Id)!;
         Character contact = resumed.CharacterById(guide.Id)!;
         Assert.Equal(destination, resumed.RoadDirectionsReunionDestination(actor.Id, contact.Id, scene.Day));
+        Assert.Empty(resumed.UnfinishedRoadDirections(actor));
         int fame = actor.Fame;
         int before = contact.RelationWith(actor.Id);
         Choose(resumed, actor, scene.Id, option);

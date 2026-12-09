@@ -13,6 +13,7 @@ public partial class ExplorePanel
     public event Action<int>? JournalStoryRequested;
     internal Func<int, bool>? PlanJournalRoute { get; set; }
     internal Func<JournalEntry, bool>? PlanJournalDirections { get; set; }
+    internal Func<int, bool>? PlanJournalGuideTrail { get; set; }
     private IReadOnlyList<int>? _journalFirstStops;
 
     private HBoxContainer DestinationActions(CampaignRun run, int region, JournalEntry? directions = null)
@@ -70,6 +71,72 @@ public partial class ExplorePanel
             }
         }
         return actions;
+    }
+
+    private void BuildJournalGuideReunions(CampaignWorld world, Character hero)
+    {
+        const int limit = 3;
+        CampaignRun run = _run!;
+        int here = run.StationaryTownOf(hero);
+        RoadDirectionsReunion? reunion = world.QuoteRoadDirectionsReunion(hero);
+        int added = 0;
+        foreach (JournalEntry note in world.UnfinishedRoadDirections(hero).DistinctBy(item => item.Site))
+        {
+            if (world.CharacterById(note.Site) is not { } guide)
+                continue;
+
+            bool canTell = reunion is { } offer && offer.Guide == note.Site && offer.Destination == note.Region
+                && offer.NoteDay == note.Day && run.InFields?.Invoke() != true;
+            CampaignRun.PersonTrailClue? trail = !canTell && PlanJournalGuideTrail is not null
+                && run.ContactWith(hero, guide) == CampaignRun.PersonContact.Away ? run.PersonTrailFor(hero, guide.Id, here) : null;
+            if (!canTell && trail is null)
+                continue;
+
+            if (added == 0)
+                _rows!.AddChild(Row(Loc.T("길손에게 전할 이야기"), UiPalette.GoldHi));
+
+            var row = new VBoxContainer { Name = $"JournalGuideReunion{note.Site}" };
+            _rows!.AddChild(row);
+            row.AddChild(Row(Loc.F("{0}에게 {1} 여정 이야기 전하기", run.PersonName(note.Site), run.RegionName(note.Region)),
+                UiPalette.Sky, wrap: true));
+
+            if (canTell && reunion is { } meeting)
+            {
+                Button tell = HotkeyButtons.Make(Loc.T("다녀온 이야기 전하기"), "scroll");
+                tell.Name = $"TellJournalGuide{note.Site}";
+                tell.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                tell.Pressed += () =>
+                {
+                    if (_run != run || !BookOpen || run.InFields?.Invoke() == true || world.QuoteRoadDirectionsReunion(hero) != meeting)
+                    {
+                        Rebuild();
+                        return;
+                    }
+                    Close();
+                    run.TellRoadDirectionsReunion(meeting);
+                    run.StepOnce();
+                };
+                row.AddChild(tell);
+            }
+            else if (trail is { } clue)
+            {
+                row.AddChild(Row(run.PersonTrailText(clue), UiPalette.CreamLo, wrap: true));
+                Button seek = HotkeyButtons.Make(Loc.T("행방 단서 보기"), "map");
+                seek.Name = $"FindJournalGuide{note.Site}";
+                seek.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                seek.Pressed += () =>
+                {
+                    if (_run == run && BookOpen && PlanJournalGuideTrail?.Invoke(note.Site) == true)
+                        Close();
+                    else
+                        Rebuild();
+                };
+                row.AddChild(seek);
+            }
+
+            if (++added == limit)
+                break;
+        }
     }
 
     private HashSet<int> BuildJournalDirections(CampaignWorld world, Explorer explorer, Character hero)

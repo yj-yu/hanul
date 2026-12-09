@@ -33,7 +33,7 @@ public sealed partial class CampaignRun
         return _sagaGreetings;
     }
 
-    internal enum PersonTrailSource { MetInTown, RoadGreeting, Rumour, HouseMediation }
+    internal enum PersonTrailSource { MetInTown, RoadGreeting, Rumour, HouseMediation, RoadDirections }
 
     internal readonly record struct PersonTrailClue(int Region, int Day, PersonTrailSource Source, int HeardIn = -1);
 
@@ -125,6 +125,22 @@ public sealed partial class CampaignRun
     internal PersonTrailClue? PersonTrailFor(Character actor, int person, int here) =>
         PersonTrailClues(actor, here).TryGetValue(person, out PersonTrailClue clue) ? clue : null;
 
+    internal string RoadGuideTrailText(PersonTrailClue clue) =>
+        Loc.F("안내를 들었을 때 {0}에서 나오는 길이었다 ({1}).", RegionName(clue.Region), DayOf(clue.Day * CampaignWorld.TicksPerDay));
+
+    internal string PersonTrailText(PersonTrailClue trail)
+    {
+        string day = DayOf(trail.Day * CampaignWorld.TicksPerDay);
+        string town = RegionName(trail.Region);
+        return trail.Source switch
+        {
+            PersonTrailSource.MetInTown => Loc.F("{0}에 {1}에서 마지막으로 만났다.", day, town),
+            PersonTrailSource.HouseMediation => Loc.F("{0}에 {1}에서 중재를 받았다.", day, town),
+            PersonTrailSource.RoadGreeting => Loc.F("{0}에 {1}로 간다고 했다.", day, town),
+            _ => Loc.F("{0}에 {1}에 들렀다는 소식.", day, town),
+        };
+    }
+
     private Dictionary<int, PersonTrailClue> PersonTrailClues(Character actor, int here)
     {
         var trails = new Dictionary<int, PersonTrailClue>();
@@ -148,12 +164,21 @@ public sealed partial class CampaignRun
         {
             foreach (JournalEntry entry in explorer.Journal)
             {
-                if (entry.Kind == JournalKind.NamedRoadGreeting && entry.Site >= 0 && entry.Day >= 0 && entry.Day <= day &&
-                    day - entry.Day <= PersonMeetingClueDays && World.HasTown(entry.Region) &&
-                    (!trails.TryGetValue(entry.Site, out PersonTrailClue old) || entry.Day > old.Day ||
-                        (entry.Day == old.Day && old.Source == PersonTrailSource.RoadGreeting)))
+                if (entry.Kind is not (JournalKind.NamedRoadGreeting or JournalKind.RoadFoodDirections)
+                    || entry.Site < 0 || entry.Day < 0 || entry.Day > day || day - entry.Day > PersonMeetingClueDays)
+                    continue;
+
+                bool directions = entry.Kind == JournalKind.RoadFoodDirections;
+                int region = directions ? entry.Value : entry.Region;
+                if (!World.HasTown(region) || directions && ((uint)entry.Region >= (uint)World.RegionCount
+                    || World.WayBetween(region, entry.Region) < 0))
+                    continue;
+
+                if (!trails.TryGetValue(entry.Site, out PersonTrailClue old) || entry.Day > old.Day
+                    || entry.Day == old.Day && old.Source is PersonTrailSource.RoadGreeting or PersonTrailSource.RoadDirections)
                 {
-                    trails[entry.Site] = new PersonTrailClue(entry.Region, entry.Day, PersonTrailSource.RoadGreeting);
+                    trails[entry.Site] = new PersonTrailClue(region, entry.Day,
+                        directions ? PersonTrailSource.RoadDirections : PersonTrailSource.RoadGreeting);
                 }
             }
         }
@@ -174,7 +199,7 @@ public sealed partial class CampaignRun
             }
 
             if (!trails.TryGetValue(rumour.Subject, out PersonTrailClue old) || rumour.Day > old.Day
-                || (rumour.Day == old.Day && old.Source is not (PersonTrailSource.MetInTown or PersonTrailSource.HouseMediation)))
+                || (rumour.Day == old.Day && old.Source is not (PersonTrailSource.MetInTown or PersonTrailSource.HouseMediation or PersonTrailSource.RoadDirections)))
             {
                 trails[rumour.Subject] = new PersonTrailClue(rumour.Region, rumour.Day, PersonTrailSource.Rumour, here);
             }

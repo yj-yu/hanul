@@ -186,7 +186,7 @@ public partial class PeoplePanel
             _ => Loc.F("{0}에게 옛 은혜를 이야기하러 가기", name),
         };
         card.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.GoldHi));
-        string clue = FamilyTrailText(run, lead.Trail);
+        string clue = run.PersonTrailText(lead.Trail);
         string? date = lead.Reopens > 0 ? Loc.F("정식 회담은 {0}부터 다시 열 수 있다.", run.DayText(lead.Reopens)) : null;
         card.AddChild(FamilyLabel(clue, TextStyle.Small, UiPalette.CreamLo));
         if (date is not null)
