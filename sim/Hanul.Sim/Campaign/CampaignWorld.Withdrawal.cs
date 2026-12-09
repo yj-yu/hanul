@@ -5,7 +5,8 @@ using Hanul.Sim.Serialization;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>A refuge for a withdrawing army, with the current stores and the forecast for reaching it.</summary>
-public readonly record struct ArmyWithdrawalRefuge(int Region, ArmyMarchForecast March, int Walls, Fix64 Stores);
+public readonly record struct ArmyWithdrawalRefuge(int Region, ArmyMarchForecast March, int Walls, Fix64 Stores,
+    int LegsPastRally, int UnprotectedTicks);
 
 internal readonly record struct ArmyWithdrawal(int Battlefield, int Rally);
 
@@ -33,26 +34,39 @@ public sealed partial class CampaignWorld
             yield break;
 
         int from = army.Node >= 0 ? army.Node : army.EdgeTo;
-        if (RefugeAt(rally) is { } first)
+        MarchTable approach = MarchTable(army, from);
+        if (approach.PathTo(rally) is not { } toRally)
+            yield break;
+
+        if (RefugeAt(rally, []) is { } first)
             yield return first;
 
-        foreach (int next in LinksOf(rally))
+        MarchTable onward = from == rally ? approach : MarchTable(army, rally);
+        int[] neighbors = LinksOf(rally).Where(SafeRoad).ToArray();
+        foreach (int destination in neighbors.Concat(neighbors.SelectMany(LinksOf)).Distinct())
         {
-            if (next != battlefield && next != from && !IsSea(next) && Regions[next].Owner == army.Faction
-                && CityAt(next) is { Peril: < 2 } && RefugeAt(next) is { } alternative)
-                yield return alternative;
+            if (destination == rally || !SafeRoad(destination) || CityAt(destination) is null
+                || onward.PathTo(destination) is not { Count: 1 or 2 } route || !route.All(SafeRoad))
+                continue;
+
+            if (RefugeAt(destination, route) is { } refuge)
+                yield return refuge;
         }
 
-        ArmyWithdrawalRefuge? RefugeAt(int destination)
+        bool SafeRoad(int region) => region != battlefield && (region == rally || region != from)
+            && !IsSea(region) && Regions[region].Owner == army.Faction && CityAt(region) is not { Peril: >= 2 };
+
+        ArmyWithdrawalRefuge? RefugeAt(int destination, IReadOnlyList<int> onwardRoad)
         {
-            var route = MarchThrough(army, from, rally, destination);
-            if (route is not { } plan || MarchTurnsBack(army, plan.Path)
-                || plan.Path.Any(stop => stop != rally && (stop == battlefield || Regions[stop].Owner != army.Faction))
-                || ForecastMarch(army, plan.Path, newOrder: true) is not { } march)
+            int[] path = [.. toRally, .. onwardRoad];
+            if (MarchTurnsBack(army, path)
+                || toRally.Any(stop => stop != rally && !SafeRoad(stop))
+                || ForecastMarch(army, path, newOrder: true) is not { } march)
                 return null;
 
             Fix64 stores = SupplyAtArmyCamp(army, destination) is { IsLocal: true } supply ? supply.RationsAvailable : Fix64.Zero;
-            return new ArmyWithdrawalRefuge(destination, march, WallsOf(destination), stores);
+            int unprotected = Math.Max(0, march.ArrivalTick - Tick - army.GraceTicks);
+            return new ArmyWithdrawalRefuge(destination, march, WallsOf(destination), stores, onwardRoad.Count, unprotected);
         }
     }
 

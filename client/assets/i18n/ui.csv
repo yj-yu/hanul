@@ -6329,10 +6329,15 @@ H 도장 수련 보기,H view the training hall
 "부대의 퇴각 상황이 달라졌습니다.","The army’s withdrawal has changed."
 "{0}에서 멈추기","Halt at {0}"
 "{0}까지 더 물러나기","Withdraw farther to {0}"
-"도착 {0}, 성벽 {1}, 창고 군량 {2:0.#}일분","Arrive {0}, walls {1}, stores {2:0.#} days"
-"{0}에 군량이 떨어질 수 있습니다.","Rations may run out at {0}."
+"{0} (추격에 노출)","{0} (open to pursuit)"
+"{0}에 군량 부족 예상","Rations may run short at {0}"
+"도착 시 군량 {0:0.#}일분","{0:0.#} days of rations on arrival"
+"도착 {0}, 피로 {1}, 성벽 {2}","Arrive {0}, fatigue {1}, walls {2}"
+"{0}, 창고 군량 {1:0.#}일분","{0}, {1:0.#} days in the local stores"
+더 먼 후방 고을,Refuges farther inland
+가까운 퇴각로로,Back to nearby refuges
+"추격 보호는 {0}에 끝납니다. 그 뒤에도 이동 중이면 다시 공격받을 수 있습니다.","Protection ends at {0}. Armies still on the road can come under attack again."
 "지금 확인할 수 있는 퇴각로가 없습니다.","No withdrawal route is available now."
-"{0}까지 추격을 피할 시간이 있습니다. 더 물러나면 재정비가 늦어질 수 있습니다.","The army has until {0} before it can be attacked again. Going farther delays regrouping."
 "{0}에게서 ‘{1}’ 가르침을 받았다.","{0} taught this lesson through ‘{1}’."
 "{0}에게 가르침을 맡긴다","Ask {0} to teach the lesson"
 "{0} 이야기를 들어준다. {1}시간","{0} will listen. Takes {1} hours."
