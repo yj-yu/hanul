@@ -6181,7 +6181,7 @@ H 도장 수련 보기,H view the training hall
 "다음 숙련까지 {0}점. {1}회 효과를 내거나, 한 번에 중상자 {2}명을 회복시키면 도달한다.",{0} points to the next rank. Land {1} effective casts or clear severe wounds on {2} soldiers in one cast.
 "{0}에서 쉬기 위해 정지","Halt at {0} to rest"
 "전투 뒤 명령","After battle"
-"돌아온 중상병 {0}명, 사기 −{1}, 피로 +{2}","Severely wounded returning {0}, morale −{1}, fatigue +{2}"
+"돌아온 중상병 {0}명, 사기 −{1}, 피로 +{2}","{0} returned with severe wounds, morale −{1}, fatigue +{2}"
 전투 뒤 휴식 비교,Compare rest after battle
 {0}까지 쉬면 예상 피로 {1},Rest until {0} for expected fatigue {1}
 부상으로 늘어난 피로 풀기,Rest off the battle fatigue
