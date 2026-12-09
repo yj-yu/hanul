@@ -1708,17 +1708,11 @@ public sealed partial class CampaignRun
     public string CourtEventText(PendingCourtEvent pending)
     {
         CourtEventDef def = Content.GetCourtEvent(pending.EventId);
-        if (def.Other == "house_feud" && World.SoulOf(pending.Subject) is { } soul)
-        {
-            for (int i = soul.Memories.Count - 1; i >= 0; i--)
-            {
-                Memory memory = soul.Memories[i];
-                if (memory.Other == pending.Other && memory.Kind == MemoryKind.HouseAccountsHeard
-                    && World.Day - memory.Day <= World.DaysPerYear)
-                    return Loc.F("지난번 {0} 앞에서 나눈 이야기부터 다시 꺼냈다. 그날 들은 상대의 말이 아직 귀에 남아 있다.",
-                        PersonName(memory.Value));
-            }
-        }
+        if (def.Other == "house_feud" && World.CharacterById(pending.Subject) is { } subject
+            && World.HouseConnectionForMeeting(pending.Id) is { } tie
+            && World.RecentHouseMediation(subject, tie, pending.Other) is { } memory)
+            return Loc.F("지난번 {0} 앞에서 나눈 이야기부터 다시 꺼냈다. 그날 들은 상대의 말이 아직 귀에 남아 있다.",
+                PersonName(memory.Value));
         return EventWords(def.Text.Local(), pending);
     }
 

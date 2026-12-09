@@ -6477,3 +6477,10 @@ H 도장 수련 보기,H view the training hall
 "{0}, 당신을 경계한다","{0}, wary of you"
 "{0}에게 중재를 제안하기","Propose mediation to {0}"
 중재자와 함께 다음 회담을 준비합니다.,Prepare for the next meeting with a mediator.
+{0}에 {1}에서 중재를 받았다.,The mediation was held in {1} on {0}.
+"{0}과 중재를 받은 곳 {1} ({2})","Mediated with {0} in {1} ({2})"
+중재를 함께 받은 사람,People you met in mediation
+{0}에 {1} 앞에서 {2}의 이야기를 들었다.,On {0} you listened to {2} with {1} as mediator.
+{0} 지난 회담 이어가기,Continue your talks with {0}
+{0} 다시 이야기하러 가기,Travel to talk with {0} again
+정식 회담은 {0}부터 다시 열 수 있다.,Formal talks can resume from {0}.

@@ -76,6 +76,11 @@ public partial class PeoplePanel
                 : record.PactEnd > 0 ? Loc.F("협력 약속 {0}일 남음", record.PactEnd - world.Day)
                 : tie.Regard < 0 ? Loc.T("가문 사이에 아직 화해가 이루어지지 않았다.") : Loc.T("두 가문에 옛 은혜가 남아 있다.");
             card.AddChild(FamilyLabel(status, TextStyle.Small, UiPalette.CreamLo));
+            if (world.RecentHouseMediation(person, tie) is { } memory)
+                card.AddChild(FamilyLabel(Loc.F("{0}에 {1} 앞에서 {2}의 이야기를 들었다.",
+                    run.DayText(memory.Day), run.PersonName(memory.Value), run.PersonName(memory.Other)),
+                    TextStyle.Small, UiPalette.GoldHi));
+
             if (world.HouseDiscussionResume(tie) is > 0 and var reopen)
                 card.AddChild(FamilyLabel(run.HouseDiscussionWait(reopen), TextStyle.Small, UiPalette.CreamLo));
 
@@ -140,6 +145,7 @@ public partial class PeoplePanel
         {
             "house_crown" => Loc.F("{0}에게 동맹을 제안하기", name),
             "house_memorial" => Loc.F("{0}에게 빠진 이름 이야기하기", name),
+            "house_feud" when run.World.RecentHouseMediation(person, tie, other.Id) is not null => Loc.F("{0} 지난 회담 이어가기", PeopleText.With(name)),
             "house_feud" => Loc.F("{0}에게 옛 원한을 꺼내기", name),
             "house_feud_mediation" => Loc.F("{0}에게 중재를 제안하기", name),
             "house_aid" => Loc.F("{0}에게 도움을 건네기", name),
@@ -174,13 +180,17 @@ public partial class PeoplePanel
         {
             "house_crown" => Loc.F("{0}에게 동맹을 제안하러 가기", name),
             "house_memorial" => Loc.F("{0}에게 위령에서 빠진 이름을 이야기하러 가기", name),
+            "house_feud" when run.World.RecentHouseMediation(actor, lead.Tie, lead.Person) is not null => Loc.F("{0} 다시 이야기하러 가기", PeopleText.With(name)),
             "house_feud" => Loc.F("{0}에게 옛 원한을 이야기하러 가기", name),
             "house_pact_review" => Loc.F("{0}에게 협력 약속을 의논하러 가기", name),
             _ => Loc.F("{0}에게 옛 은혜를 이야기하러 가기", name),
         };
         card.AddChild(FamilyLabel(reason, TextStyle.Small, UiPalette.GoldHi));
         string clue = FamilyTrailText(run, lead.Trail);
+        string? date = lead.Reopens > 0 ? Loc.F("정식 회담은 {0}부터 다시 열 수 있다.", run.DayText(lead.Reopens)) : null;
         card.AddChild(FamilyLabel(clue, TextStyle.Small, UiPalette.CreamLo));
+        if (date is not null)
+            card.AddChild(FamilyLabel(date, TextStyle.Small, UiPalette.CreamLo));
         card.AddChild(FamilyLabel(Loc.F("예상 이동 {0}, 그곳에 아직 있는지는 알 수 없다.",
             TimeText.Duration(lead.TravelTicks)), TextStyle.Small, UiPalette.CreamLo));
 
@@ -193,9 +203,10 @@ public partial class PeoplePanel
                 return;
 
             bool stillOffered = run.HouseVisitLeads(actor).Any(current => current.Person == lead.Person
-                && current.Topic == lead.Topic && current.Trail == lead.Trail
+                && current.Topic == lead.Topic && current.Trail == lead.Trail && current.Reopens == lead.Reopens
                 && current.Tie.HouseA == lead.Tie.HouseA && current.Tie.HouseB == lead.Tie.HouseB);
-            if (!stillOffered || !OpenRoadDestination(run, lead.Trail.Region, reason: $"{reason}\n{clue}"))
+            string roadReason = date is null ? $"{reason}\n{clue}" : $"{reason}\n{clue}\n{date}";
+            if (!stillOffered || !OpenRoadDestination(run, lead.Trail.Region, reason: roadReason))
                 Rebuild();
         };
         card.AddChild(button);

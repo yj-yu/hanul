@@ -166,9 +166,12 @@ public sealed partial class CampaignWorld
 
     private static bool NeedsHouseAid(Character person) => person.Silver <= 12 || person.Stress >= 50;
 
+    private bool CanRepresentHouse(Character subject) => IsHero(subject.Id)
+        || subject.Faction >= 0 && RulerOf(subject.Faction)?.Id == subject.Id;
+
     private HouseConnection? HouseMeetingTie(Character subject, Character other)
     {
-        if ((!IsHero(subject.Id) && (subject.Faction < 0 || RulerOf(subject.Faction)?.Id != subject.Id))
+        if (!CanRepresentHouse(subject)
             || AreKin(subject, other)
             || HouseConnectionOf(subject, other) is not { } tie
             || !HouseTieOldEnoughForTalk(tie, _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)))
@@ -237,6 +240,41 @@ public sealed partial class CampaignWorld
         return HouseMeetingDue(state) && HouseMatterKind(subject, other, tie, state, planningVisit: true) is { } kind
             && kind != "house_truce_review" && HouseMatterDefinitions(kind).Any()
             ? (tie, kind) : null;
+    }
+
+    /// <summary>The last personal mediation of this feud, even while a new meeting is unavailable.</summary>
+    public Memory? RecentHouseMediation(Character subject, HouseConnection tie, int otherId = -1)
+    {
+        HouseSettlement state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
+        if (tie.Regard >= 0 || state.TruceUntil > Day || SoulOf(subject.Id) is not { } soul)
+            return null;
+
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (memory.Kind == MemoryKind.HouseAccountsHeard && memory.Day <= Day && memory.Day >= tie.Day
+                && Day - memory.Day <= DaysPerYear && (otherId < 0 || otherId == memory.Other)
+                && CharacterById(memory.Other) is { } other && HouseConnectionOf(subject, other) is { } current
+                && current.HouseA == tie.HouseA && current.HouseB == tie.HouseB)
+                return memory;
+        }
+        return null;
+    }
+
+    /// <summary>A mediated feud can be revisited before the next meeting is due, but can only be discussed from that date.</summary>
+    public (HouseConnection Tie, int Reopens)? HouseMediationFollowUp(Character subject, Character other)
+    {
+        if (!CanDiscussHouseMatter(subject) || !CanRepresentHouse(subject) || !other.IsAlive
+            || !other.IsAdultAt(Day, DaysPerYear) || AreKin(subject, other)
+            || HouseConnectionOf(subject, other) is not { } tie || RecentHouseMediation(subject, tie, other.Id) is null)
+            return null;
+
+        HouseSettlement state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
+        if (state.ReviewDay <= Day || PendingCourtEventById(state.Pending) is not null
+            || HouseMatterKind(subject, other, tie, state, planningVisit: true) != "house_feud")
+            return null;
+
+        return (tie, state.ReviewDay);
     }
 
     public HouseConnection? HouseConnectionForMeeting(int pending)

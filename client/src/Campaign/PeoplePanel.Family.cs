@@ -232,6 +232,7 @@ public partial class PeoplePanel
         return trail.Source switch
         {
             CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0}에 {1}에서 마지막으로 만났다.", day, town),
+            CampaignRun.PersonTrailSource.HouseMediation => Loc.F("{0}에 {1}에서 중재를 받았다.", day, town),
             CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}에 {1}로 간다고 했다.", day, town),
             _ => Loc.F("{0}에 {1}에 들렀다는 소식.", day, town),
         };

@@ -666,6 +666,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         hero.ChangeRelation(witness.Id, 30 - hero.RelationWith(witness.Id));
         other.ChangeRelation(witness.Id, 35 - other.RelationWith(witness.Id));
 
+        Call(world, "EnsureSouls");
         PendingCourtEvent mediation = Ask(world, hero, other, "house_feud_mediation");
         Assert.Equal(originalReview, world.HouseDiscussionResume(tie));
         if (allowFirstInvitationToExpire)
@@ -696,7 +697,20 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Contains(world.Events, item => item.HouseEcho is { Kind: HouseEcho.Mediated } echo
             && echo.CourtEvent == mediation.Id && echo.Mediator == witness.Id);
 
+        Memory remembered = Assert.IsType<Memory>(world.RecentHouseMediation(hero, remaining, other.Id));
+        Assert.Equal((other.Id, witness.Id), (remembered.Other, remembered.Value));
+        Assert.Equal((remaining, earlier), world.HouseMediationFollowUp(hero, other));
+        int town = other.Region;
+        other.Region = world.LinksOf(town).First();
+        Assert.Equal((remaining, earlier), world.HouseMediationFollowUp(hero, other));
+        Assert.Null(world.HouseMeetingWith(hero, other));
+
+        CampaignWorld saved = Reload(world, setup);
+        Assert.Equal((remaining, earlier), saved.HouseMediationFollowUp(saved.CharacterById(hero.Id)!, saved.CharacterById(other.Id)!));
+        other.Region = town;
         SetDay(world, earlier);
+        Assert.Null(world.HouseMediationFollowUp(hero, other));
+        Assert.Equal("house_feud", world.HouseMeetingProspect(hero, other)?.Kind);
         other.ChangeRelation(hero.Id, 100 - other.RelationWith(hero.Id));
         PendingCourtEvent next = Ask(world, hero, other, "house_feud");
         Answer(world, next, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
