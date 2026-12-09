@@ -605,6 +605,10 @@ public sealed partial class CampaignRun
             ObserveSeaFog(e);
             ObserveFrontierReliefPosting(e);
             ObservePlayerBattleReview(e);
+            if (e.Kind == CampaignEventKind.SiblingLessonReunionOnRoad && FamilyVisit is { } meeting
+                && meeting.Hero == e.CharacterA && meeting.Person == e.CharacterB
+                && World.CharacterById(meeting.Person) is { } relative && PendingSiblingReunion(relative) is null)
+                FamilyVisit = null;
             if (e.Kind == CampaignEventKind.TrainingBegun && DojoVisit is { } visit && visit.Hero == e.CharacterA
                 && (uint)e.Value < (uint)world.DojoDefs.Count && world.DojoDefs[e.Value].Id == visit.School)
             {
@@ -1735,6 +1739,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.IndependentSchoolLessonHeld => true,
             CampaignEventKind.PilgrimSponsored or CampaignEventKind.PilgrimReferred or CampaignEventKind.PilgrimThanked =>
                 !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.SiblingLessonReunionOnRoad => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.ChildhoodDiscussed when KnowsSiblingHousehold(e) => false,
             CampaignEventKind.ChildhoodWitnessed or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.ChildhoodApplied
                 or CampaignEventKind.SiblingLessonReunion or CampaignEventKind.SiblingRoadDirections =>

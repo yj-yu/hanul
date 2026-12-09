@@ -8,7 +8,7 @@ namespace Hanul.Sim.Campaign;
 
 public enum ChildhoodExample : byte { Relief, Smithing, WaterJourney, HouseholdLedger }
 public enum ChildhoodResponse : byte { Unresolved, HearThem, GiveResponsibility }
-public enum SiblingReunionChoice : byte { None, Remember, WorkTogether }
+public enum SiblingReunionChoice : byte { None, Remember, WorkTogether, RememberOnRoad }
 
 public readonly record struct ChildhoodEpisode(int Child, int Witness, int Region, int Day, int Stage,
     ChildhoodExample Example, ChildhoodResponse Response = ChildhoodResponse.Unresolved, int Teacher = -1,

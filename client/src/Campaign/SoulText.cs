@@ -176,9 +176,12 @@ public static class SoulText
         };
     }
 
-    public static string SiblingReunionResult(SiblingReunionChoice choice) => choice == SiblingReunionChoice.WorkTogether
-        ? Loc.T("어릴 적 맡았던 일을 다시 함께 해내 가문의 이름을 높였다.")
-        : Loc.T("그날의 이야기를 다시 나누며 서로 마음을 조금 더 열었다.");
+    public static string SiblingReunionResult(SiblingReunionChoice choice) => choice switch
+    {
+        SiblingReunionChoice.WorkTogether => Loc.T("어릴 적 맡았던 일을 다시 함께 해내 가문의 이름을 높였다."),
+        SiblingReunionChoice.RememberOnRoad => Loc.T("길에서 뜻밖에 마주쳐 어릴 적 이야기를 나눴다."),
+        _ => Loc.T("그날의 이야기를 다시 나누며 서로 마음을 조금 더 열었다."),
+    };
 
     public static string Tone(TalkTone tone) => tone switch
     {

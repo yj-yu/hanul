@@ -622,8 +622,13 @@ public partial class PeoplePanel
             if (_run == run && _page == FamilyPage && (!reunion || run.PendingSiblingReunion(person) is not null)
                 && TryFamilyVisit(run, person, out int current))
             {
-                OpenRoadDestination(run, current, reason: reunion ? Loc.T("형제자매에게 어린 시절의 이야기를 꺼내는 길") : null,
-                    visitPerson: person.Id);
+                string? reason = run.PendingSiblingReunion(person)?.Reunion switch
+                {
+                    SiblingReunionChoice.RememberOnRoad when reunion => Loc.T("형제자매와 어릴 적 배운 일을 이어가는 길"),
+                    _ when reunion => Loc.T("형제자매에게 어린 시절의 이야기를 꺼내는 길"),
+                    _ => null,
+                };
+                OpenRoadDestination(run, current, reason: reason, visitPerson: person.Id);
             }
             else
             {

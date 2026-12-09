@@ -9,10 +9,16 @@ public sealed record RevisitSiblingLessonCommand : SimCommand
     public required SiblingReunionChoice Choice { get; init; }
 }
 
+public sealed record RememberSiblingOnRoadCommand : SimCommand
+{
+    public required RoadGreeting Meeting { get; init; }
+}
+
 public sealed partial class CampaignWorld
 {
     private const int SiblingReunionTrust = 15;
     public const int SiblingReunionHours = 2;
+    public const int RoadSiblingReunionRegard = 4;
 
     /// <summary>The latest lesson this pair shared, whether or not the reunion has already taken place.</summary>
     public ChildhoodEpisode? SharedSiblingLesson(Character first, Character second)
@@ -39,7 +45,7 @@ public sealed partial class CampaignWorld
 
     private bool CanMeetForSiblingLesson(Character first, Character second, ChildhoodEpisode lesson)
     {
-        if (lesson.Reunion != SiblingReunionChoice.None || LifeStateObstacle(first) is not null
+        if (!HasPendingSiblingReunion(first, second, lesson) || LifeStateObstacle(first) is not null
             || LifeStateObstacle(second) is not null || IsAsleep(first) || IsAsleep(second))
             return false;
 
@@ -49,6 +55,27 @@ public sealed partial class CampaignWorld
 
     public bool CanRevisitSiblingLesson(Character first, Character second) =>
         SharedSiblingLesson(first, second) is { } lesson && CanMeetForSiblingLesson(first, second, lesson);
+
+    /// <summary>A brief roadside reunion is only possible while both siblings can speak on the same journey.</summary>
+    public RoadGreeting? QuoteSiblingReunionOnRoad(Character hero, Character sibling) =>
+        QuoteRoadContact(hero, sibling) is { } meeting && !IsAsleep(hero) && !IsAsleep(sibling)
+        && SharedSiblingLesson(hero, sibling) is { Reunion: SiblingReunionChoice.None }
+            ? meeting : null;
+
+    private void RememberSiblingOnRoad(RememberSiblingOnRoadCommand command)
+    {
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+            || CharacterById(command.Meeting.Person) is not { } sibling
+            || QuoteSiblingReunionOnRoad(hero, sibling) != command.Meeting)
+            return;
+
+        ApplySiblingReunion(SiblingLessonIndex(hero, sibling), hero, sibling,
+            SiblingReunionChoice.RememberOnRoad, command.Meeting.Way);
+    }
+
+    public bool HasPendingSiblingReunion(Character first, Character second, ChildhoodEpisode lesson) =>
+        lesson.Reunion == SiblingReunionChoice.None
+        || lesson.Reunion == SiblingReunionChoice.RememberOnRoad && CanContinueSiblingWork(first, second, lesson);
 
     public bool CanContinueSiblingWork(Character first, Character second, ChildhoodEpisode lesson) =>
         lesson.Response == ChildhoodResponse.GiveResponsibility
@@ -65,8 +92,9 @@ public sealed partial class CampaignWorld
         if (index < 0 || !CanMeetForSiblingLesson(hero, other, _childhood[index]))
             return;
 
-        if (command.Choice == SiblingReunionChoice.Remember
-            || command.Choice == SiblingReunionChoice.WorkTogether && CanContinueSiblingWork(hero, other, _childhood[index]))
+        ChildhoodEpisode lesson = _childhood[index];
+        if (command.Choice == SiblingReunionChoice.Remember && lesson.Reunion == SiblingReunionChoice.None
+            || command.Choice == SiblingReunionChoice.WorkTogether && CanContinueSiblingWork(hero, other, lesson))
             ApplySiblingReunion(index, hero, other, command.Choice);
     }
 
@@ -81,17 +109,29 @@ public sealed partial class CampaignWorld
         ApplySiblingReunion(index, first, second, choice);
     }
 
-    private void ApplySiblingReunion(int index, Character first, Character second, SiblingReunionChoice choice)
+    private void ApplySiblingReunion(int index, Character first, Character second, SiblingReunionChoice choice, int road = -1)
     {
         ChildhoodEpisode lesson = _childhood[index];
         _childhood[index] = lesson with { Reunion = choice };
         Character learner = _people[lesson.Child];
         bool work = choice == SiblingReunionChoice.WorkTogether;
-        int regard = work ? 2 : 6;
+        int regard = choice switch
+        {
+            SiblingReunionChoice.WorkTogether => 2,
+            SiblingReunionChoice.RememberOnRoad => RoadSiblingReunionRegard,
+            _ => 6,
+        };
         if (work)
             AddPrestige(HouseOf(learner), 1);
         first.ChangeRelation(second.Id, regard);
         second.ChangeRelation(first.Id, regard);
+        if (road >= 0)
+        {
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.SiblingLessonReunionOnRoad, first.Region, -1, -1,
+                learner.Faction, first.Id, second.Id, Value: road));
+            return;
+        }
+
         int busyUntil = Tick + SiblingReunionHours * TicksPerHour;
         Life(first).BusyUntil = Life(second).BusyUntil = busyUntil;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SiblingLessonReunion, ChildhoodPlace(first), -1, -1,
