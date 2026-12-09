@@ -27,7 +27,10 @@ internal static class AudioVoicePolicy
     // Named page turns and random campaign notices use the same three book clips.
     internal const string PageTurnGroup = "one:bookFlip";
 
-    /// <summary>Named and random interface, walking and page-turn clips share their respective quiet policies.</summary>
+    // Opening and closing panels is routine navigation, not a page turn or a battle cue.
+    internal const string BookTransitionGroup = "one:bookTransition";
+
+    /// <summary>Named and random interface, walking and book clips share their respective quiet policies.</summary>
     internal static (float VolumeDb, int GapMs, bool MayInterrupt, string? Group) ForClip(
         string name, float volumeDb, int gapMs, bool mayInterrupt, string? group)
     {
@@ -44,6 +47,11 @@ internal static class AudioVoicePolicy
         if (name.StartsWith("error_", StringComparison.Ordinal))
         {
             return (Math.Min(-18f, volumeDb), Math.Max(300, gapMs), false, RefusalGroup);
+        }
+
+        if (name is "bookOpen" or "bookClose")
+        {
+            return (Math.Min(-20f, volumeDb), Math.Max(180, gapMs), false, BookTransitionGroup);
         }
 
         if (name is "bookFlip1" or "bookFlip2" or "bookFlip3")
