@@ -369,6 +369,11 @@ public sealed partial class BattleWorld : SimWorld
         return _unitTypes[squad.UnitIndex];
     }
 
+    /// <summary>Nominal shot distance for a ranged squad standing on this ground in the current weather.</summary>
+    public Fix64? RangedReachAt(Squad squad, Ground ground) => UnitTypeOf(squad).Stats.IsRanged
+        ? _soldierGroundStats[squad.UnitIndex * Battlefield.GroundKinds + (int)ground].Range
+        : null;
+
     public int AliveCount(int side)
     {
         int count = 0;

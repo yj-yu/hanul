@@ -230,6 +230,14 @@ public partial class BattleScene
             DrawCliffPreview(reachableEdge, unit);
         }
 
+        if (preview.Complete && preview.Sources.Count == 1 && cliffEdge is null)
+        {
+            if (preview.FootRoute is { } footSource && foot is { } footEnd)
+                DrawFiringPosition(footSource.Squad, _footMarchPreview[^1], footEnd, unit);
+            else if (preview.MountedRoute is { } horseSource && horse is { } horseEnd)
+                DrawFiringPosition(horseSource.Squad, _mountedMarchPreview[^1], horseEnd, unit);
+        }
+
         if (preview.Sources.Count > 1)
         {
             int blocked = preview.Sources.Count - preview.Reachable;
@@ -238,6 +246,35 @@ public partial class BattleScene
                 : Loc.F("이동 가능 {0} / 경로 없음 {1}", preview.Reachable, blocked);
             DrawMarchTag(_marchPreviewCursor, label, UiPalette.Cream, unit, cliffEdge.HasValue ? 24f : 10f);
         }
+    }
+
+    private void DrawFiringPosition(Squad squad, FixVec2 destination, Vector2 marker, float unit)
+    {
+        Ground currentGround = World.GroundAt(squad.Anchor);
+        Ground targetGround = World.GroundAt(destination);
+        if (currentGround == targetGround)
+            return;
+
+        var (reach, cover) = FiringPositionLabels(squad, currentGround, targetGround);
+        if (reach is not null)
+            DrawMarchTag(marker, reach, UiPalette.Cream, unit, 10f);
+        if (cover is not null)
+            DrawMarchTag(marker, cover, UiPalette.Cream, unit, reach is null ? 10f : 24f);
+    }
+
+    private (string? Reach, string? Cover) FiringPositionLabels(Squad squad, Ground current, Ground target)
+    {
+        if (World.RangedReachAt(squad, target) is not Fix64 projected || !World.HasAmmunition(squad))
+            return (null, null);
+
+        Fix64 from = World.RangedReachAt(squad, current) ?? projected;
+        UnitTraits traits = World.UnitTypeOf(squad).Traits;
+        int currentExposure = Percent(Battlefield.CoverFactor(Ground.Open, current, traits));
+        int targetExposure = Percent(Battlefield.CoverFactor(Ground.Open, target, traits));
+        string? reach = from == projected ? null : Loc.F("사거리 {0}칸 → {1}칸", ReachText(from), ReachText(projected));
+        string? cover = currentExposure == targetExposure ? null
+            : Loc.F("평지 사격에서 받는 명중 배율 {0}% → {1}%", currentExposure, targetExposure);
+        return (reach, cover);
     }
 
     private void DrawBlockedMarchSquads(IReadOnlySet<int> blocked, float unit)
