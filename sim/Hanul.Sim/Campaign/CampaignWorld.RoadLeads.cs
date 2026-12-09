@@ -383,6 +383,20 @@ public sealed partial class CampaignWorld
         return null;
     }
 
+    /// <summary>The current route described by a still-unvisited journal entry, including a possible seasonal wait.</summary>
+    public RoadItinerary? RoadDirectionsItinerary(Character hero, JournalEntry note)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        int here = LocationOf(hero);
+        if (hero.TravelTo >= 0 || !MayTravel(hero) || here == note.Region || ExplorerOf(hero.Id) is not { } explorer
+            || RoadDirectionsFor(hero, note.Region) != note)
+        {
+            return null;
+        }
+
+        return BuildRoadDirectionsItinerary(hero, here, note, KnownBanditReports(explorer));
+    }
+
     /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>
     public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination, bool includeDirections = false)
     {
