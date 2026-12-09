@@ -220,6 +220,7 @@ public sealed partial class CampaignRun
                 Add(person, clue.Source switch
                 {
                     PersonTrailSource.MetInTown => Loc.T("만난 사람"),
+                    PersonTrailSource.HouseMediation => Loc.T("중재를 함께 받은 사람"),
                     PersonTrailSource.RoadGreeting => Loc.T("길에서 만난 사람"),
                     _ => Loc.T("소문으로 들은 사람"),
                 });

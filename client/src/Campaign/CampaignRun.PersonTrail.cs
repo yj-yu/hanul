@@ -33,7 +33,7 @@ public sealed partial class CampaignRun
         return _sagaGreetings;
     }
 
-    internal enum PersonTrailSource { MetInTown, RoadGreeting, Rumour }
+    internal enum PersonTrailSource { MetInTown, RoadGreeting, Rumour, HouseMediation }
 
     internal readonly record struct PersonTrailClue(int Region, int Day, PersonTrailSource Source, int HeardIn = -1);
 
@@ -80,7 +80,7 @@ public sealed partial class CampaignRun
         return World.HasTown(where) ? where : -1;
     }
 
-    internal readonly record struct HouseVisitLead(HouseConnection Tie, int Person, string Topic, PersonTrailClue Trail, int TravelTicks);
+    internal readonly record struct HouseVisitLead(HouseConnection Tie, int Person, string Topic, PersonTrailClue Trail, int TravelTicks, int Reopens = 0);
 
     internal IReadOnlyList<HouseVisitLead> HouseVisitLeads(Character person)
     {
@@ -92,8 +92,12 @@ public sealed partial class CampaignRun
         var found = new List<HouseVisitLead>();
         foreach ((int id, PersonTrailClue trail) in PersonTrailClues(person, here))
         {
-            if (trail.Region == here || World.CharacterById(id) is not { } other || StationaryTownOf(other) == here
-                || World.HouseMeetingProspect(person, other) is not { } prospect)
+            if (trail.Region == here || World.CharacterById(id) is not { } other || StationaryTownOf(other) == here)
+                continue;
+
+            var prospect = World.HouseMeetingProspect(person, other);
+            var followUp = prospect is null ? World.HouseMediationFollowUp(person, other) : null;
+            if (prospect is null && followUp is null)
                 continue;
 
             if (!travel.TryGetValue(trail.Region, out int ticks))
@@ -103,10 +107,16 @@ public sealed partial class CampaignRun
             }
             if (ticks == int.MaxValue)
                 continue;
-            if (prospect.Kind == "house_pact_review"
+            if (followUp is { } revisit)
+            {
+                found.Add(new HouseVisitLead(revisit.Tie, id, "house_feud", trail, ticks, revisit.Reopens));
+                continue;
+            }
+
+            if (prospect is not { } meeting || meeting.Kind == "house_pact_review"
                 && (long)World.Tick + ticks >= (long)World.HousePactEndOf(person, other) * CampaignWorld.TicksPerDay)
                 continue;
-            found.Add(new HouseVisitLead(prospect.Tie, id, prospect.Kind, trail, ticks));
+            found.Add(new HouseVisitLead(meeting.Tie, id, meeting.Kind, trail, ticks));
         }
 
         return found.OrderByDescending(item => item.Trail.Day).ThenBy(item => item.TravelTicks).ThenBy(item => item.Person).ToArray();
@@ -123,11 +133,13 @@ public sealed partial class CampaignRun
         {
             foreach (Memory memory in soul.Memories)
             {
-                if (memory.Kind == MemoryKind.Met && memory.Other >= 0 && memory.Day >= 0 && memory.Day <= day
+                if (memory.Kind is (MemoryKind.Met or MemoryKind.HouseAccountsHeard) && memory.Other >= 0 && memory.Day >= 0 && memory.Day <= day
                     && day - memory.Day <= PersonMeetingClueDays && World.HasTown(memory.Region)
-                    && (!trails.TryGetValue(memory.Other, out PersonTrailClue old) || memory.Day >= old.Day))
+                    && (!trails.TryGetValue(memory.Other, out PersonTrailClue old) || memory.Day > old.Day
+                        || memory.Day == old.Day && old.Source != PersonTrailSource.HouseMediation))
                 {
-                    trails[memory.Other] = new PersonTrailClue(memory.Region, memory.Day, PersonTrailSource.MetInTown);
+                    PersonTrailSource source = memory.Kind == MemoryKind.HouseAccountsHeard ? PersonTrailSource.HouseMediation : PersonTrailSource.MetInTown;
+                    trails[memory.Other] = new PersonTrailClue(memory.Region, memory.Day, source);
                 }
             }
         }
@@ -162,7 +174,7 @@ public sealed partial class CampaignRun
             }
 
             if (!trails.TryGetValue(rumour.Subject, out PersonTrailClue old) || rumour.Day > old.Day
-                || (rumour.Day == old.Day && old.Source != PersonTrailSource.MetInTown))
+                || (rumour.Day == old.Day && old.Source is not (PersonTrailSource.MetInTown or PersonTrailSource.HouseMediation)))
             {
                 trails[rumour.Subject] = new PersonTrailClue(rumour.Region, rumour.Day, PersonTrailSource.Rumour, here);
             }

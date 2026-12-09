@@ -136,6 +136,7 @@ public partial class CampaignScene
         run.Note(clue.Source switch
         {
             CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0}, 마지막으로 만난 곳 {1} ({2})", name, town, date),
+            CampaignRun.PersonTrailSource.HouseMediation => Loc.F("{0}과 중재를 받은 곳 {1} ({2})", name, town, date),
             CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}, 길에서 {1}로 간다고 했다 ({2})", name, town, date),
             _ => Loc.F("{0}, {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)),
         });
