@@ -423,7 +423,9 @@ public partial class BattleScene
 
             if (gate)
             {
-                if (order.EnteringGate)
+                if (order.EntryHeld)
+                    held++;
+                else if (order.EnteringGate)
                     crossing++;
                 else if (World.HasTroopsAtClosedGate(squad))
                     waiting++;
@@ -464,8 +466,11 @@ public partial class BattleScene
 
         if (gate)
         {
-            progress.Text = World.GateStands ? Loc.F("접근 {0}개, 성문 앞 {1}개", approaching, waiting)
-                : Loc.F("성문 진입 중 {0}개 부대", crossing);
+            string gateStatus = World.GateStands ? Loc.F("접근 {0}개, 성문 앞 {1}개", approaching, waiting)
+                : crossing > 0 ? Loc.F("성문 진입 중 {0}개 부대", crossing) : string.Empty;
+            if (held > 0)
+                gateStatus = gateStatus.Length == 0 ? Loc.F("진입 보류 {0}개", held) : gateStatus + ", " + Loc.F("진입 보류 {0}개", held);
+            progress.Text = gateStatus;
             return;
         }
 
@@ -487,7 +492,7 @@ public partial class BattleScene
             return false;
         if (sector == SiegeSector.Gate)
             return World.GateStands ? order.AwaitingBreach
-                : order.EnteringGate && !World.InsideWalls(squad.Anchor) && PendingGateRow(squad) is not null;
+                : !World.InsideWalls(squad.Anchor) && (order.EntryHeld || order.EnteringGate && PendingGateRow(squad) is not null);
 
         return order.Engine is { Stands: true, HasReleasedApproach: false } && !order.Withdrawing && !World.InsideWalls(squad.Anchor);
     }
@@ -1026,7 +1031,7 @@ public partial class BattleScene
         return squad.Order == SquadOrderKind.MoveTo && IsLanding(squad.TargetPosition) ? squad.TargetPosition.Y.FloorToInt() : null;
     }
 
-    private void QueueBridgeAssault(Squad squad, SiegeEngine engine, SiegeSector sector, bool followsEngine)
+    private void QueueBridgeAssault(Squad squad, SiegeEngine engine, SiegeSector sector, bool followsEngine, bool entryHeld = false)
     {
         if (_siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver current) && current.Engine == engine && !current.Withdrawing)
         {
@@ -1037,7 +1042,7 @@ public partial class BattleScene
 
         TakeOver(new[] { squad.Id });
         _siegeManeuvers[squad.Id] = new SiegeManeuver(engine, sector, -1, engine.Dock,
-            QueueOrder: _siegeOrderSequence++, FollowsEngine: followsEngine);
+            QueueOrder: _siegeOrderSequence++, FollowsEngine: followsEngine, EntryHeld: entryHeld);
     }
 
     private bool CanCancelBridgeAssault(Squad squad) => !World.InsideWalls(squad.Anchor)
@@ -1180,7 +1185,7 @@ public partial class BattleScene
                         int row = order.ReturnTo.Y.FloorToInt();
                         laneSetbacks[row] = laneSetbacks.GetValueOrDefault(row) + SiegeRules.AssaultQueueSpacing(squad);
                     }
-                    _interruptedAssaults.Add(id);
+                    _interruptedAssaults[id] = order.EntryHeld;
                     _assaultFallbackTick = int.MinValue / 2;
 
                     _lastOrder = !engine.Stands ? Loc.F("{0} 등반 장비 파괴, 다른 경로를 고른다", SiegeSectorName(order.Sector))
@@ -1211,6 +1216,11 @@ public partial class BattleScene
                         _queue.Set(id, new[] { QueuedStep.MoveTo(SiegeOrders.Landing(World, engine)) });
                     }
                 }
+            }
+            else if (order.EntryHeld)
+            {
+                if (World.InsideWalls(squad.Anchor))
+                    _siegeManeuvers.Remove(id);
             }
             else if (order.Counterattack is { } counter)
             {
