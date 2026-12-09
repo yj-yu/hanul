@@ -48,6 +48,22 @@ public sealed partial class BattleWorld
         skill.Kind == GeneralSkillKind.FieldAid && IsGeneralSkillSquadTarget(general, skill, squad)
             ? FieldAidRecovery(squad, skill.Power) : default;
 
+    /// <summary>Whether Field Aid can bring enough soldiers out of severe wounds to earn decisive practice.</summary>
+    public bool CanTriageSevereWounds(General general, GeneralSkill skill)
+    {
+        if (skill.Kind != GeneralSkillKind.FieldAid)
+            return false;
+
+        int recovered = 0;
+        foreach (Squad squad in Squads)
+        {
+            recovered += PreviewFieldAid(general, skill, squad).SevereWoundsCleared;
+            if (recovered >= FieldAidWoundsForDecisiveCast)
+                return true;
+        }
+        return false;
+    }
+
     internal FieldAidEffect FieldAidRecovery(Squad squad, int power, bool apply = false)
     {
         if (power <= 0)
