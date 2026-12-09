@@ -1158,6 +1158,69 @@ public sealed class CampaignWorldTests
         Assert.Null(world.ForecastPursuit(hunter, quarry, farther));
     }
 
+    [Theory]
+    [InlineData(73UL, false)]
+    [InlineData(89UL, true)]
+    public void RestingBeforePursuitTradesTimeForFatigueAndAccountsForRations(ulong seed, bool crossesMidnight)
+    {
+        ContentDatabase content = Content.Value;
+        CampaignWorld world = CampaignWorld.Create(BorderSetup(content, seed,
+        [
+            new ArmyPlacement(0, Bukgwan, CampaignSetup.StandardArmy(content, Hanmoe, 1), FoodDays: 10),
+            new ArmyPlacement(1, Nakunseong, CampaignSetup.StandardArmy(content, Cheonwon, 2), FoodDays: 10),
+        ]));
+        var simulation = new Simulation<CampaignWorld>(world);
+        int hour = CampaignWorld.TicksPerHour;
+        if (crossesMidnight)
+            simulation.Run(CampaignWorld.TicksPerDay - hour / 2);
+        Army hunter = world.Armies[0];
+        Army quarry = world.Armies[1];
+        int rally = world.RegionIndexOf(Nakunseong);
+        int next = world.RegionIndexOf(Taegyeong);
+        int[] route = world.MarchThrough(hunter, hunter.Node, rally, next)!.Value.Path.ToArray();
+        quarry.Path.Add(next);
+        quarry.State = ArmyState.Marching;
+        Assert.Null(world.ForecastPursuitAfterRest(hunter, quarry, rally, 2));
+
+        hunter.Fatigue = Fix64.FromInt(30);
+        hunter.GraceTicks = hour + hour / 3;
+        if (crossesMidnight)
+        {
+            hunter.Food = Fix64.Zero;
+            var lowFood = Assert.IsType<ArmyPursuitRestForecast>(world.ForecastPursuitAfterRest(hunter, quarry, rally, 2));
+            Assert.Equal(CampaignWorld.TicksPerDay, lowFood.Rest.FirstShortfallTick);
+            Assert.True(lowFood.AfterRest?.Chase?.FirstShortfallTick is not int shortage || shortage > lowFood.Rest.UntilTick);
+        }
+
+        hunter.Food = Fix64.FromInt(10);
+        var now = Assert.IsType<ArmyPursuitForecast>(world.ForecastPursuit(hunter, quarry, rally));
+        var nowChase = Assert.IsType<ArmyMarchForecast>(now.Chase);
+        int quotedAt = world.Tick;
+        var rested = Assert.IsType<ArmyPursuitRestForecast>(world.ForecastPursuitAfterRest(hunter, quarry, rally, 2));
+        var after = Assert.IsType<ArmyPursuitForecast>(rested.AfterRest);
+        var afterChase = Assert.IsType<ArmyMarchForecast>(after.Chase);
+        Assert.Equal(next, after.ChaseRegion);
+        Assert.Equal(quotedAt, world.Tick);
+        Assert.Empty(hunter.Path);
+        Assert.True(afterChase.ArrivalTick > nowChase.ArrivalTick);
+        Assert.True(afterChase.ArrivalFatigue < nowChase.ArrivalFatigue);
+
+        simulation.Run(rested.Rest.UntilTick - world.Tick);
+        Assert.Equal(rested.Rest.FatigueAfter, hunter.Fatigue);
+        Assert.Equal(afterChase, world.ForecastMarch(hunter, route, newOrder: true));
+
+        // The arrival estimate describes a march without interception.
+        quarry.GraceTicks = int.MaxValue;
+        foreach (int stop in route)
+            world.Regions[stop].Owner = hunter.Faction;
+        simulation.Submit(Move(hunter.Id, 0, Taegyeong, world.Tick) with { Via = Nakunseong });
+        simulation.Run(afterChase.ArrivalTick - world.Tick);
+        Assert.Equal(afterChase.ArrivalTick, world.Tick);
+        Assert.True(hunter.Node == next,
+            $"Army at {hunter.Node}, {hunter.State}, crossing {hunter.EdgeFrom} to {hunter.EdgeTo}; path [{string.Join(", ", hunter.Path)}].");
+        Assert.Equal(afterChase.ArrivalFatigue, hunter.Fatigue);
+    }
+
     [Fact]
     public void PursuitStopsAnExistingMarchBeyondTheQuarry()
     {

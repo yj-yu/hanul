@@ -61,6 +61,21 @@ public sealed partial class CampaignRun
             ? forecast : null;
     }
 
+    private const int PursuitRestHours = 2;
+
+    internal ArmyPursuitRestForecast? QuoteBattlePursuitRest(SavedBattleReview review)
+    {
+        if (QuoteBattlePursuit(review) is not { Chase: not null }
+            || World.ArmyById(review.Army) is not { } army || QuoteArmyRest(army, PursuitRestHours) is null
+            || World.ArmyById(review.PursuitArmy) is not { } quarry)
+            return null;
+
+        return World.ForecastPursuitAfterRest(army, quarry, review.RetreatTo, PursuitRestHours);
+    }
+
+    internal bool RestBeforePursuit(SavedBattleReview review, ArmyPursuitRestForecast shown) =>
+        QuoteBattlePursuitRest(review) == shown && WaitForArmyRest(review.Army, PursuitRestHours);
+
     internal bool PursueBattleRetreat(SavedBattleReview review)
     {
         if (QuoteBattlePursuit(review) is not { Chase: not null }

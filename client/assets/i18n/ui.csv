@@ -6408,3 +6408,7 @@ H 도장 수련 보기,H view the training hall
 "산적 소식을 듣고 발길을 돌렸다.","Turned back after hearing of bandits."
 "산적 소식을 듣고 돌아온 길, {0}","Turned back after hearing of bandits on {0}"
 "산적 제보를 듣고 돌아온 길, {0}까지 경로 비교","Turned back after a bandit warning. Compare routes to {0}"
+"휴식 후 출발하면 {0} 도착 예상 {1}, 피로 {2}","If you rest first, expect to reach {0} at {1}, with fatigue {2}"
+"휴식을 마치면 지금 경로로는 추격하기 어렵습니다.","After resting, the current route is unlikely to remain open for pursuit."
+"새 보급이 없으면 군량이 떨어질 수 있습니다.","Rations may run out without resupply."
+"{0}까지 쉬고 다시 판단","Rest until {0}, then reassess"
