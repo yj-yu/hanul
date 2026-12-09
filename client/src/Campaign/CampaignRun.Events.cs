@@ -183,6 +183,8 @@ public partial class CampaignRun
             CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
             CourtEffectKind.Silver => Loc.F("은 {0}", n),
             CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
+            CourtEffectKind.ShareMarketShift when Content.TryGetActivity(CampaignWorld.MarketShiftActivity, out var work) && work is not null
+                => Loc.F("{0}시간 장터 일, 각자 은 {1}푼", work.Hours, CampaignWorld.MarketShiftWage),
             CourtEffectKind.HousePact => HousePactWords(pending),
             CourtEffectKind.HouseAid or CourtEffectKind.HouseRepayment => Loc.F("보낼 은은 최대 {0}푼", effect.Amount),
             CourtEffectKind.HouseReconciliation when World.Content.GetCourtEvent(pending.EventId).Other == "house_truce_review"

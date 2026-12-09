@@ -289,7 +289,8 @@ public partial class EventWindow : Panel
         for (int i = 0; i < _options.Count; i++)
         {
             (Button button, Label name, Label effects, Label odds) = _options[i];
-            if (subject is null || i >= def.Options.Count || CampaignRun.IsMediationOption(def.Options[i]) && mediator is null)
+            if (subject is null || i >= def.Options.Count || !world.CanChooseCourtOption(pending, def.Options[i])
+                || CampaignRun.IsMediationOption(def.Options[i]) && mediator is null)
             {
                 button.Visible = false;
                 continue;
@@ -472,7 +473,8 @@ public partial class EventWindow : Panel
         }
 
         bool mediation = CampaignRun.IsMediationOption(_def.Options[option]);
-        if (mediation && (_mediator < 0 || _run.World.HouseMediatorFor(_pending)?.Id != _mediator))
+        if (!_run.World.CanChooseCourtOption(_pending, _def.Options[option])
+            || mediation && (_mediator < 0 || _run.World.HouseMediatorFor(_pending)?.Id != _mediator))
         {
             Fill();
             return;
@@ -485,7 +487,7 @@ public partial class EventWindow : Panel
         }
 
         _run.ChooseCourtEvent(_pending.Id, option, mediation ? _mediator : -1);
-        if (_run.StepOnce() && mediation && _run.World.PendingCourtEventById(_pending.Id) is not null)
+        if (_run.StepOnce() && _run.World.PendingCourtEventById(_pending.Id) is not null)
         {
             _chosen = -1;
             Fill();

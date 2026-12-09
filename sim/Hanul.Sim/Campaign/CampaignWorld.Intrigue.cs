@@ -554,6 +554,9 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            if (!CanChooseCourtOption(pending, option))
+                continue;
+
             if (option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation))
             {
                 if (pending is null || HouseMediatorFor(pending) is null)
@@ -2340,6 +2343,10 @@ public sealed partial class CampaignWorld
         return -1;
     }
 
+    public bool CanChooseCourtOption(PendingCourtEvent? pending, CourtEventOption option) =>
+        !option.Effects.Any(effect => effect.Kind == CourtEffectKind.ShareMarketShift)
+        || pending is not null && CourtMarketShiftOffer(pending) is not null;
+
     private void ChooseCourtEvent(ChooseCourtEventCommand command)
     {
         PendingCourtEvent? pending = PendingCourtEventById(command.EventId);
@@ -2354,6 +2361,9 @@ public sealed partial class CampaignWorld
         {
             return;
         }
+
+        if (!CanChooseCourtOption(pending, def.Options[command.Option]))
+            return;
 
         if (def.Options[command.Option].Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation)
             && (HouseMediatorFor(pending) is not { } mediator || command.Mediator >= 0 && mediator.Id != command.Mediator))
@@ -2406,6 +2416,14 @@ public sealed partial class CampaignWorld
                 case CourtEffectKind.HouseMemorial:
                 case CourtEffectKind.HouseMediation:
                     ResolveHouseMatter(pending, def, subject, other, effect);
+                    break;
+                case CourtEffectKind.ShareMarketShift:
+                    if (CourtMarketShiftOffer(pending) is { } shift
+                        && _content.TryGetActivity(MarketShiftActivity, out ActivityDef? work))
+                    {
+                        ShareMarketShift(subject, work!, shift);
+                    }
+
                     break;
                 case CourtEffectKind.ReceiveOtherSilver:
                     if (other is { IsAlive: true } && other.Id != subject.Id)

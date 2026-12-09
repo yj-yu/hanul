@@ -57,6 +57,27 @@
           "value": 8
         }
       ]
+    },
+    {
+      "names": {
+        "ko": "같이 짐을 나르러 간다",
+        "en": "Take the market shift together"
+      },
+      "effects": [
+        {
+          "kind": "share_market_shift"
+        }
+      ],
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ],
+      "successText": {
+        "ko": "첫 가마니가 비스듬히 쏠리자 그 사람이 반대쪽을 잡아 주었다. 몇 번 오가고 나니 말로 맞출 필요도 없었다. 장터 주인은 두 사람 몫을 각각 장부에 적어 뒀다.",
+        "en": "When the first sack tilted, they caught the other end. After a few trips you no longer needed to call the turns. The market keeper set down a wage for each of you."
+      }
     }
   ]
 }
