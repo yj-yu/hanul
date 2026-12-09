@@ -182,6 +182,14 @@ public partial class CampaignScene
         {
             choices.Add(new DoorChoice(Loc.T("전리품 나누기"), null, () => OpenSpoilsPage(fromOrders: true), KeepOpen: true));
         }
+        if (choices.Count < DoorCard.MaxChoices - 1 && _supplyLineBattle is { TechniqueUses.Count: > 0 } techniqueReview)
+        {
+            choices.Add(new DoorChoice(Loc.T("기술 사용 기록"), null,
+                () => card.Open(() => (Loc.T("기술 사용 기록"), TechniqueReviewText(techniqueReview),
+                    new[] { new DoorChoice(Loc.T("전투 뒤 명령으로"), null, () => card.Open(SupplyLineChoices), KeepOpen: true) })),
+                KeepOpen: true));
+        }
+
         if (depot >= 0 && choices.Count < DoorCard.MaxChoices - 1)
             choices.Add(new DoorChoice(Loc.F("지도에서 {0} 보기", run.RegionName(depot)), null, () => LookAtRegion(depot)));
 

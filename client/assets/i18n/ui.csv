@@ -6423,3 +6423,8 @@ H 도장 수련 보기,H view the training hall
 "{0}번 부대에 안쪽 방어선을 맡긴다","Squad {0} will hold the inner line"
 "안쪽 방어선 배치 (약 {0}초)","Hold the inner line (about {0}s)"
 "{0}번 부대가 돌파에 대비해 안쪽 길목에 선다.","Squad {0} forms a defensive line behind the threatened opening."
+"{0}, 결정적 효과 {1}회","{0}, {1} decisive uses"
+"기술 사용 기록","Technique record"
+"지난 전투 기술 기록","Previous battle’s techniques"
+"지난 전투, {0}","Previous battle, {0}"
+"사용하지 않음","Not used"

@@ -795,7 +795,10 @@ public sealed partial class CampaignWorld : SimWorld
         if (loser is not null && retreatTo >= 0 && !IsSea(retreatTo))
             _armyWithdrawals[loser.Id] = new ArmyWithdrawal(battle.Region, retreatTo);
 
-        var resolution = new LandBattleResolution(battle.Id, winner?.Id ?? -1, a.Strength, b.Strength, retreatTo);
+        var resolution = new LandBattleResolution(battle.Id, winner?.Id ?? -1, a.Strength, b.Strength, retreatTo)
+        {
+            TechniqueUses = outcome.TechniqueUses,
+        };
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner),
             LandBattle: resolution));
         ApplyBattleWoundBurden(a, generalA, battle.Region, woundsA);
@@ -1336,6 +1339,7 @@ public sealed partial class CampaignWorld : SimWorld
                     ResolveBattle(result.BattleId, new BattleOutcome(result.Winner, result.SurvivorsA, result.SurvivorsB)
                         {
                             TechniquePractice = result.TechniquePractice,
+                        TechniqueUses = result.TechniqueUses,
                             SevereWoundsA = result.SevereWoundsA,
                             SevereWoundsB = result.SevereWoundsB,
                         });
