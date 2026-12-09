@@ -10,6 +10,7 @@ public sealed partial class BattleAi
     private static readonly Fix64 ArcherChargeLaneSquared = Fix64.FromInt(5 * 5);
     private static readonly Fix64 ArcherScreenRangeSquared = Fix64.FromInt(12 * 12);
     private static readonly Fix64 BehindScreenDistance = Fix64.FromInt(4);
+    private static readonly Fix64 WoodlineDepth = Fix64.FromInt(2);
 
     private bool TryArcherCover(BattleWorld world, Squad archers, int tick, out SimCommand? order)
     {
@@ -19,9 +20,6 @@ public sealed partial class BattleAi
             return false;
 
         var screens = world.Squads.Where(guard => CanScreenArchers(world, archers, guard)).ToArray();
-        if (screens.Length == 0)
-            return false;
-
         Squad? horse = threats.Where(threat => !CoveredFrom(threat, archers.Anchor))
             .MinBy(threat => FixVec2.DistanceSquared(threat.Anchor, archers.Anchor));
         if (horse is null)
@@ -38,36 +36,22 @@ public sealed partial class BattleAi
         foreach (Squad guard in screens)
         {
             FixVec2 away = (guard.Anchor - horse.Anchor).Normalized();
-            FixVec2 post = ClampFieldPoint(world, guard.Anchor + away * BehindScreenDistance);
-            FixVec2 march = post - archers.Anchor;
-            if (FixVec2.Dot(march, approach) < Fix64.Zero || march.LengthSquared > ArcherScreenRangeSquared)
-            {
-                continue;
-            }
+            ConsiderPost(ClampFieldPoint(world, guard.Anchor + away * BehindScreenDistance));
+        }
 
-            Ground midpoint = world.GroundAt(archers.Anchor + march * Fix64.Half);
-            Ground destination = world.GroundAt(post);
-            if (midpoint is Ground.Water or Ground.Gate or Ground.Wall || destination is Ground.Water or Ground.Gate or Ground.Wall)
+        if (bestPost is null)
+        {
+            // Search behind and to either side for woods that break the charge before it reaches the bow line.
+            Fix64 retreatHeading = approach.Angle();
+            for (int turn = -2; turn <= 2; turn++)
             {
-                continue;
-            }
-
-            Fix64 pace = CoverMarchPace(world, archers, midpoint, mounted: false);
-            if (pace <= Fix64.Zero)
-            {
-                continue;
-            }
-
-            Fix64 seconds = march.Length / pace;
-            Fix64 closingPace = Fix64.Max(pace, horsePace - pace / 2);
-            Fix64 chargeSeconds = (approach.Length - Fix64.FromInt(3)) / closingPace;
-            bool committed = archers.Order == SquadOrderKind.MoveTo
-                && FixVec2.DistanceSquared(archers.TargetPosition, post) <= WingDriftSquared;
-            if (seconds < bestTime && (committed || seconds <= chargeSeconds)
-                && threats.All(threat => CoveredFrom(threat, post)))
-            {
-                bestTime = seconds;
-                bestPost = post;
+                FixVec2 direction = FixVec2.FromAngle(retreatHeading + Fix64.Pi * turn / 4);
+                for (int distance = 2; distance <= 8; distance += 2)
+                {
+                    FixVec2 post = ClampFieldPoint(world, archers.Anchor + direction * Fix64.FromInt(distance));
+                    if (world.GroundAt(post) == Ground.Forest)
+                        ConsiderPost(post);
+                }
             }
         }
 
@@ -76,14 +60,62 @@ public sealed partial class BattleAi
             return false;
         }
 
-        if (archers.Order != SquadOrderKind.MoveTo
-            || FixVec2.DistanceSquared(archers.TargetPosition, destinationPost) > WingDriftSquared)
+        if (!CommittedTo(destinationPost))
         {
             order = MoveOrder(archers, destinationPost, tick);
         }
         return true;
 
-        bool CoveredFrom(Squad threat, FixVec2 post) => screens.Any(guard => ScreensCharge(world, guard, threat, post));
+        bool CoveredFrom(Squad threat, FixVec2 post) =>
+            screens.Any(guard => ScreensCharge(world, guard, threat, post)) || WoodsBreakCharge(world, threat, post);
+
+        bool CommittedTo(FixVec2 post) => archers.Order == SquadOrderKind.MoveTo
+            && FixVec2.DistanceSquared(archers.TargetPosition, post) <= WingDriftSquared
+            && threats.All(threat => CoveredFrom(threat, archers.TargetPosition));
+
+        void ConsiderPost(FixVec2 post)
+        {
+            FixVec2 march = post - archers.Anchor;
+            if (FixVec2.Dot(march, approach) < -Fix64.Half || march.LengthSquared > ArcherScreenRangeSquared)
+                return;
+
+            Fix64 distance = march.Length;
+            int checkpoints = Math.Max(1, distance.FloorToInt() + 1);
+            Fix64 seconds = Fix64.Zero;
+            for (int step = 1; step <= checkpoints; step++)
+            {
+                Ground ground = world.GroundAt(archers.Anchor + march * Fix64.FromFraction(step, checkpoints));
+                if (ground is Ground.Water or Ground.Gate or Ground.Wall or Ground.Cliff)
+                    return;
+
+                Fix64 pace = CoverMarchPace(world, archers, ground, mounted: false);
+                if (pace <= Fix64.Zero)
+                    return;
+                seconds += distance / checkpoints / pace;
+            }
+
+            if (seconds >= bestTime || !threats.All(threat => CoveredFrom(threat, post)))
+                return;
+
+            Fix64 averagePace = seconds > Fix64.Zero ? distance / seconds : Fix64.One;
+            Fix64 closingPace = Fix64.Max(averagePace, horsePace - averagePace / 2);
+            Fix64 chargeSeconds = (approach.Length - Fix64.FromInt(3)) / closingPace;
+            if (seconds <= chargeSeconds || CommittedTo(post))
+            {
+                bestTime = seconds;
+                bestPost = post;
+            }
+        }
+    }
+
+    private static bool WoodsBreakCharge(BattleWorld world, Squad horse, FixVec2 post)
+    {
+        if (world.GroundAt(post) != Ground.Forest)
+            return false;
+
+        FixVec2 towardsHorse = (horse.Anchor - post).Normalized() * WoodlineDepth;
+        return world.GroundAt(post + towardsHorse * Fix64.Half) == Ground.Forest
+            && world.GroundAt(post + towardsHorse) == Ground.Forest;
     }
 
     private bool CanScreenArchers(BattleWorld world, Squad archers, Squad guard) =>
