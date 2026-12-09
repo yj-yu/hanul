@@ -2281,6 +2281,7 @@ public partial class CampaignScene : Node2D
         _explorePanel.JournalMarketRequested += OpenReportedMarket;
         _explorePanel.JournalReliefRequested += OpenReportedReliefWagon;
         _explorePanel.JournalStoryRequested += OpenChronicleBeat;
+        _explorePanel.JournalPilgrimLetterRequested += letter => OpenCourtOn("missions", letter.Faction, letter.Id);
         _explorePanel.BanditReportRequested += ShowBanditReport;
         _peoplePanel = new PeoplePanel();
         layer.AddChild(_peoplePanel);

@@ -119,8 +119,17 @@ public sealed partial class CampaignWorld
         }
 
         Post(def, faction, seat, pilgrim.Id, sponsor.Id);
+        See(ExplorerFor(sponsor), seat, RegionKnowledge.Known);
         return true;
     }
+
+    /// <summary>Letters issued to this patron, independent of whether they heard the pilgrim's account.</summary>
+    public IEnumerable<Mission> PilgrimReferralsOf(Character hero) =>
+        IsHero(hero.Id) && hero.IsAlive
+            ? _missions.Where(mission => mission.OfferedTo == hero.Id && IsPilgrimReferral(mission))
+                .OrderBy(mission => mission.Closed).ThenByDescending(mission => mission.State == MissionState.Taken)
+                .ThenBy(mission => mission.Closed ? -mission.ClosedDay : mission.DueDay).ThenBy(mission => mission.Id)
+            : Enumerable.Empty<Mission>();
 
     private bool IsPilgrimReferral(Mission mission) =>
         mission.Quest is { } quest && _aimDefs.Any(aim => aim.PatronReferral == quest);

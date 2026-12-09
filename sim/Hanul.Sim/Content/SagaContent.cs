@@ -305,7 +305,7 @@ public sealed record SagaCondition
     /// <summary>Record the scene when the hero completes a court's public relief mission for this hardship.</summary>
     public ContentId? DeliveredReliefFor { get; init; }
 
-    /// <summary>The hero delivered this story courier quest at the place named by the scene.</summary>
+    /// <summary>The hero delivered this story courier quest or pilgrim referral at their current location.</summary>
     public ContentId? DeliveredStoryQuest { get; init; }
 
     /// <summary>Record this scene when a hero successfully performs the named story activity.</summary>

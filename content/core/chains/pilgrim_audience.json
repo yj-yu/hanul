@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/pilgrim_audience",
+  "names": {
+    "ko": "추천장이 연 문",
+    "en": "The Door the Letter Opened"
+  },
+  "summary": {
+    "ko": "여비를 댄 순례자의 추천장을 궁정에 전한다. 당신을 들인 문 앞에는 아직 기다리는 사람들이 있다.",
+    "en": "Deliver the letter of a pilgrim you once helped. People are still waiting outside the door it opens for you."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "throne_hall"
+}

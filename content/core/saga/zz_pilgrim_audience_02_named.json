@@ -1,0 +1,63 @@
+{
+  "id": "core:saga/zz_pilgrim_audience_02_named",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/pilgrim_audience",
+  "names": {
+    "ko": "두 번째로 불린 이름",
+    "en": "The Second Time They Called Your Name"
+  },
+  "text": {
+    "ko": "{region}의 문지기가 장부를 펼쳐 당신의 이름을 찾는다. 오늘 기다리던 사람 중 두 명이 불려 들어오지 못하고 돌아갔다. 그들이 남긴 말을 옮겨 적은 종이를 서기가 당신에게 내민다. 방에 들어갔던 사람들보다 돌아간 사람들 이야기에 글씨를 더 많이 써야 했다.",
+    "en": "At {region} the gatekeeper opens the roll and finds your name. Two people waiting today went home without being called. The clerk hands you slips on which he took down what they said as they left. Their words fill more pages than the accounts of those who came in."
+  },
+  "when": {
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_pilgrim_audience_01_letter",
+        "days": 5,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_pilgrim_audience_01_letter",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "wait": 7,
+  "annalsEcho": {
+    "beat": "core:saga/zz_pilgrim_audience_01_letter",
+    "text": {
+      "ko": "당신의 이름이 장부에 올랐다. 문에서 돌아간 두 사람의 청도 묶음에 실렸다.",
+      "en": "Your name went on the roll. The bundle also carried the petitions of two people turned away at the door."
+    }
+  },
+  "options": [
+    {
+      "names": {
+        "ko": "받아 적은 일을 마치고 삯을 받는다",
+        "en": "Finish copying the petitions and take the pay"
+      },
+      "text": {
+        "ko": "서기는 돌아간 두 사람의 청도 묶음에 넣었다. 당신에게는 받아 적은 삯으로 은 다섯 푼을 주었다.",
+        "en": "The clerk includes both petitions in the bundle. He pays you five silver for taking them down."
+      },
+      "silver": 5
+    },
+    {
+      "names": {
+        "ko": "삯을 두 사람의 문서값에 보탠다",
+        "en": "Put the pay toward their papers"
+      },
+      "text": {
+        "ko": "당신은 두 사람이 접수증을 한 부씩 가져갈 수 있도록 삯을 서기에게 돌려준다. 다음에 문간에 와도 같은 말을 처음부터 꺼낼 필요는 없을 것이다.",
+        "en": "You return the wages to pay for both petitioners to have a receipt. When they come back to the door, they will have somewhere to begin."
+      },
+      "repute": 3
+    }
+  ]
+}

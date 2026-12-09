@@ -1790,12 +1790,14 @@ for (const [id, { file, scenario }] of scenarios) {
     }
     if (when.deliveredStoryQuest !== undefined) {
       const delivery = quests.get(when.deliveredStoryQuest)?.quest;
-      if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
-          || !delivery?.story || (delivery.kind ?? "courier") !== "courier"
+      const pilgrimReferral = pilgrimReferrals.has(when.deliveredStoryQuest);
+      const destinations = when.reach?.length ?? 0;
+      if (scope !== "hero" || !when.atRest || destinations > 1 || (!pilgrimReferral && destinations !== 1)
+          || !delivery || (!delivery.story && !pilgrimReferral) || (delivery.kind ?? "courier") !== "courier"
           || entry.promisedVisit || when.performedActivity || when.deliveredReliefFor || when.tideSurvey
           || when.escortedReliefFrom || when.guestShrinePilgrimage?.length || when.crossTraditionPilgrimage
           || when.localFestival || when.missedLocalFestival || when.pilgrimAccount) {
-        errors.push(`${file}: a delivered story quest needs a hero at the named destination of a story courier with no other action trigger`);
+        errors.push(`${file}: a delivered story quest needs a hero at the destination of a story courier or pilgrim referral with no other action trigger`);
       }
     }
     if (when.performedActivity !== undefined) {

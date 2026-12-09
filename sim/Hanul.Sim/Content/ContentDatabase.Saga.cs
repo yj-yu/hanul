@@ -600,16 +600,21 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a story wrestling result needs an accepted hero invitation and a single town.");
             }
 
-            if (beat.When.DeliveredStoryQuest is { } courier
-                && (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count != 1
-                    || !_quests.TryGetValue(courier, out QuestDef? storyQuest) || !storyQuest.Story || storyQuest.Kind != QuestKind.Courier
+            if (beat.When.DeliveredStoryQuest is { } courier)
+            {
+                bool pilgrimReferral = _aims.Values.Any(aim => aim.PatronReferral == courier);
+                if (beat.Scope != SagaScope.Hero || !beat.When.AtRest || beat.When.Reach.Count > 1
+                    || (!pilgrimReferral && beat.When.Reach.Count != 1)
+                    || !_quests.TryGetValue(courier, out QuestDef? storyQuest) || storyQuest.Kind != QuestKind.Courier
+                    || (!storyQuest.Story && !pilgrimReferral)
                     || beat.PromisedVisit || beat.When.PerformedActivity is not null || beat.When.DeliveredReliefFor is not null
                     || beat.When.TideSurvey is not null || beat.When.EscortedReliefFrom is not null
                     || beat.When.GuestShrinePilgrimage.Count > 0 || beat.When.CrossTraditionPilgrimage
                     || beat.When.LocalFestival is not null || beat.When.MissedLocalFestival is not null
-                    || beat.When.PilgrimAccount is not null))
-            {
-                throw new ContentException(beat.Id.Value, "a delivered story quest needs a hero at the named destination of a story courier with no other action trigger.");
+                    || beat.When.PilgrimAccount is not null)
+                {
+                    throw new ContentException(beat.Id.Value, "a delivered story quest needs a hero at the destination of a story courier or pilgrim referral with no other action trigger.");
+                }
             }
 
             if (beat.When.PerformedActivity is { } activity)
