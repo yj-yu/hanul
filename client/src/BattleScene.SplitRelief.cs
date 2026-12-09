@@ -41,28 +41,27 @@ public partial class BattleScene
 
     private void UpdateSplitRelief()
     {
-        SiegeSector[] needs = Sectors.Where(sector => !_reliefCovered[(int)sector]
-            && (_siegePressure[(int)sector].Critical || _reliefOpenings[(int)sector] is { Seconds: <= 12 }))
-            .OrderByDescending(sector => _reliefPriority[(int)sector]).ThenBy(sector => sector).ToArray();
+        SiegeReliefNeed[] needs = _reliefNeeds.OfType<SiegeReliefNeed>()
+            .OrderByDescending(need => _reliefPriority[(int)need.Sector]).ThenBy(need => need.Sector).ToArray();
         Array.Clear(_singleReliefChoices);
         foreach (Button button in _singleReliefButtons)
             button.Hide();
         _splitReliefForecast.Visible = needs.Length >= 2;
         _splitReliefButton.Hide();
         _splitReliefPlan = [];
-        if (needs.Length < 2)
+        if (needs.Length == 0 || (needs.Length == 1 && needs[0].CommittedSeconds <= 0))
             return;
 
         bool canOrder = _session is { Ready: true, AcceptsInput: true } && !World.IsOver;
         var leaving = DepartingSiegeReserves().ToArray();
         bool Available(Squad squad) => !HasSiegeAssignment(squad);
-        SiegeReliefNeed[] requested = needs.Select(sector => new SiegeReliefNeed(sector, _reliefOpenings[(int)sector])).ToArray();
-        _splitReliefPlan = SiegeOrders.PlanJointRelief(World, requested, _siegePressure, Available, leaving);
+        _splitReliefPlan = SiegeOrders.PlanJointRelief(World, needs, _siegePressure, Available, leaving);
         if (_splitReliefPlan.Count >= 2)
         {
             var preview = _splitReliefPlan.Select(DispatchLine).ToList();
-            foreach (SiegeSector sector in needs.Where(sector => !_splitReliefPlan.Any(order => order.Sector == sector)))
-                preview.Add(Loc.F("{0}에 배정된 예비대 없음", SiegeSectorName(sector)));
+            foreach (SiegeReliefNeed need in needs.Where(need => !_splitReliefPlan.Any(order => order.Sector == need.Sector)))
+                preview.Add(need.CommittedSeconds > 0 ? UnavailableReliefLine(need)
+                    : Loc.F("{0}에 배정된 예비대 없음", SiegeSectorName(need.Sector)));
 
             _splitReliefForecast.Text = string.Join('\n', preview);
             _splitReliefButton.Text = _splitReliefPlan.Count == 3 ? Loc.T("세 구역에 예비대 투입") : Loc.T("두 구역에 예비대 투입");
@@ -74,30 +73,52 @@ public partial class BattleScene
         var outlook = new List<string>(needs.Length);
         for (int i = 0; i < needs.Length; i++)
         {
-            SiegeSector sector = needs[i];
-            if (SiegeOrders.PlanWallRelief(World, sector, _siegePressure, Available, leaving) is not { } option)
+            SiegeReliefNeed need = needs[i];
+            SiegeSector sector = need.Sector;
+            if (SiegeOrders.PlanWallRelief(World, need, _siegePressure, Available, leaving) is not { } option)
             {
-                outlook.Add(Loc.F("{0}에 보낼 예비대 없음", SiegeSectorName(sector)));
+                outlook.Add(UnavailableReliefLine(need));
                 continue;
             }
 
             _singleReliefChoices[i] = option;
-            string timing = _reliefOpenings[(int)sector] is { } opening ? ReliefTimingText(opening.Compare(option.Seconds)) : string.Empty;
-            string line = DispatchLine(option);
-            outlook.Add(timing.Length > 0 ? line + ", " + timing : line);
+            outlook.Add(DispatchLine(option));
 
             Button button = _singleReliefButtons[i];
-            button.Text = Loc.F("{0}만 지원", SiegeSectorName(sector));
-            button.TooltipText = Loc.F("{0} 지원을 우선해 예비대를 보낸다.", SiegeSectorName(sector));
+            button.Text = needs.Length == 1 ? Loc.F("{0}에 더 빠른 예비대 투입", SiegeSectorName(sector))
+                : Loc.F("{0}만 지원", SiegeSectorName(sector));
+            button.TooltipText = need.CommittedSeconds > 0
+                ? Loc.T("먼저 닿을 부대를 추가로 보낸다. 이동 중인 부대도 계속 전진한다.")
+                : Loc.F("{0} 지원을 우선해 예비대를 보낸다.", SiegeSectorName(sector));
             button.Visible = canOrder;
         }
+        if (needs.Length == 1)
+        {
+            _splitReliefForecast.Visible = _singleReliefChoices[0].HasValue;
+            _splitReliefForecast.Text = outlook[0];
+            return;
+        }
+
         string availability = _singleReliefChoices.Any(choice => choice.HasValue)
             ? Loc.T("지금은 한 구역만 지원할 수 있다.") : Loc.T("투입 가능한 예비대 없음");
         _splitReliefForecast.Text = availability + "\n" + string.Join('\n', outlook);
     }
 
-    private string DispatchLine(SiegeReliefDispatch dispatch) =>
-        Loc.F("{0}에 {1}번 부대, 약 {2}초", SiegeSectorName(dispatch.Sector), ReliefSquadNumber(dispatch.Squad.Id), dispatch.Seconds);
+    private string DispatchLine(SiegeReliefDispatch dispatch)
+    {
+        string line = Loc.F("{0}에 {1}번 부대, 약 {2}초", SiegeSectorName(dispatch.Sector), ReliefSquadNumber(dispatch.Squad.Id), dispatch.Seconds);
+        if (_reliefNeeds[(int)dispatch.Sector] is not { } need)
+            return line;
+
+        if (need.CommittedSeconds > 0)
+            line += ", " + Loc.F("기존 지원보다 약 {0}초 빠름", need.CommittedSeconds - dispatch.Seconds);
+        string timing = need.Opening is { } opening ? ReliefTimingText(opening.Compare(dispatch.Seconds)) : string.Empty;
+        return timing.Length > 0 ? line + ", " + timing : line;
+    }
+
+    private string UnavailableReliefLine(SiegeReliefNeed need) => need.CommittedSeconds > 0
+        ? Loc.F("{0}에 먼저 닿을 예비대 없음", SiegeSectorName(need.Sector))
+        : Loc.F("{0}에 보낼 예비대 없음", SiegeSectorName(need.Sector));
 
     private void IssueOneRelief(int index)
     {

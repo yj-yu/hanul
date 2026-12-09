@@ -646,6 +646,17 @@ public sealed class SiegeOrdersTests
         Assert.Equal(second.Sector, south.Sector);
         Assert.True(north.Seconds > 0 && south.Seconds > 0);
         Assert.NotEqual(north.Post, south.Post);
+
+        var deadline = new SiegeOpening(SiegeOpeningKind.TowerDocking, 1);
+        SiegePressure northPressure = pressure[(int)first.Sector];
+        Assert.Null(SiegeOrders.UrgentReliefNeed(first.Sector, northPressure, deadline, north.Seconds + 5, posted: true));
+        SiegeReliefNeed late = Assert.IsType<SiegeReliefNeed>(
+            SiegeOrders.UrgentReliefNeed(first.Sector, northPressure, deadline, north.Seconds + 5, posted: false));
+        Assert.Equal(north.Seconds + 5, late.CommittedSeconds);
+        Assert.Equal(north, SiegeOrders.PlanWallRelief(world, late, pressure, LastReserve, []));
+        Assert.Null(SiegeOrders.PlanWallRelief(world, late with { CommittedSeconds = north.Seconds + 1 }, pressure, LastReserve, []));
+        Assert.Null(SiegeOrders.PlanSplitRelief(world, late with { CommittedSeconds = north.Seconds + 1 }, second, pressure, _ => true, []));
+        Assert.NotNull(SiegeOrders.PlanSplitRelief(world, late, second, pressure, _ => true, []));
         Assert.All(world.Squads.Where(squad => squad.Side == 1), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
     }
 
