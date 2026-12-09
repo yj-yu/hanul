@@ -388,7 +388,10 @@ public partial class BattleScene
             UpdateBridgehead(canOrder && canOrderSelection, selected);
             UpdateWallEntryControl(canOrder);
             _reliefControls.Hide();
-            _splitReliefButton.Hide();
+            foreach (Button button in _splitReliefButtons)
+                button.Hide();
+            foreach (Button button in _singleReliefButtons)
+                button.Hide();
             _splitReliefForecast.Hide();
             foreach (Label note in _reliefNotes)
             {
