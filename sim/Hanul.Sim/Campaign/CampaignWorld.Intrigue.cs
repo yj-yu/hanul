@@ -538,10 +538,10 @@ public sealed partial class CampaignWorld
     {
         ArgumentNullException.ThrowIfNull(pending);
         Character? subject = CharacterById(pending.Subject);
-        return subject is null || !_content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def) ? 0 : NaturalChoice(def!, subject);
+        return subject is null || !_content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def) ? 0 : NaturalChoice(def!, subject, pending);
     }
 
-    private int NaturalChoice(CourtEventDef def, Character subject)
+    private int NaturalChoice(CourtEventDef def, Character subject, PendingCourtEvent? pending = null)
     {
         int best = 0;
         int bestScore = int.MinValue;
@@ -552,6 +552,10 @@ public sealed partial class CampaignWorld
             {
                 continue;
             }
+
+            if (option.Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation)
+                && (pending is null || HouseMediatorFor(pending) is null))
+                continue;
 
             int score = FacetLean(subject, option);
             foreach (KeyValuePair<string, int> lean in option.Traits)
@@ -2340,6 +2344,10 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        if (def.Options[command.Option].Effects.Any(effect => effect.Kind == CourtEffectKind.HouseMediation)
+            && (HouseMediatorFor(pending) is not { } mediator || command.Mediator >= 0 && mediator.Id != command.Mediator))
+            return;
+
         Resolve(pending, command.Option);
     }
 
@@ -2385,6 +2393,7 @@ public sealed partial class CampaignWorld
                 case CourtEffectKind.HouseRetaliation:
                 case CourtEffectKind.HouseTruce:
                 case CourtEffectKind.HouseMemorial:
+                case CourtEffectKind.HouseMediation:
                     ResolveHouseMatter(pending, def, subject, other, effect);
                     break;
                 case CourtEffectKind.ReceiveOtherSilver:

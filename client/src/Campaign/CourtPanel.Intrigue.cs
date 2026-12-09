@@ -43,9 +43,11 @@ public partial class CourtPanel
             if (pending.Subject == meId || (_run.RulesCourt && pending.Court == f && !world.IsHero(pending.Subject)))
             {
                 CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
+                Character? mediator = _run.EventMediator(pending, def);
+                int options = def.Options.Count(option => mediator is not null || !CampaignRun.IsMediationOption(option));
                 _intrigue.Add(new IntrigueRow(IntrigueRowKind.CourtEvent, pending.Id, new[]
                 {
-                    def.Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"), Trim(def.Names.Local(), 16), Trim(_run.PersonName(pending.Subject), 12), Loc.F("{0}일 남음", Math.Max(0, pending.ExpiresDay - world.Day)), Loc.F("1~{0} 선택", def.Options.Count),
+                    def.Dilemma ? Loc.T("군주의 고민") : Loc.T("궁정 사건"), Trim(def.Names.Local(), 16), Trim(_run.PersonName(pending.Subject), 12), Loc.F("{0}일 남음", Math.Max(0, pending.ExpiresDay - world.Day)), Loc.F("1~{0} 선택", options),
                 }));
             }
         }
@@ -158,10 +160,13 @@ public partial class CourtPanel
                 case IntrigueRowKind.CourtEvent when world.PendingCourtEventById(row.Id) is { } pending:
                 {
                     CourtEventDef def = world.Content.GetCourtEvent(pending.EventId);
-                    text.Append(_run!.CourtEventText(pending)).Append('\n');
+                    Character? mediator = _run!.EventMediator(pending, def);
+                    text.Append(_run.CourtEventText(pending)).Append('\n');
                     for (int o = 0; o < def.Options.Count; o++)
                     {
-                        text.Append(o + 1).Append(") ").Append(def.Options[o].Names.Local()).Append(o + 1 < def.Options.Count ? "   " : string.Empty);
+                        CourtEventOption option = def.Options[o];
+                        if (mediator is not null || !CampaignRun.IsMediationOption(option))
+                            text.Append(o + 1).Append(") ").Append(_run.CourtOptionName(option, mediator)).Append("   ");
                     }
 
                     break;
@@ -254,9 +259,20 @@ public partial class CourtPanel
 
         switch (key.Keycode)
         {
-            case >= Key.Key1 and <= Key.Key4 when row is { Kind: IntrigueRowKind.CourtEvent }:
-                _run.ChooseCourtEvent(row.Value.Id, (int)(key.Keycode - Key.Key1));
-                GameAudio.Play("bookFlip1", -8f, 100);
+            case >= Key.Key1 and <= Key.Key5 when row is { Kind: IntrigueRowKind.CourtEvent }
+                && world.PendingCourtEventById(row.Value.Id) is { } meeting:
+                int index = (int)(key.Keycode - Key.Key1);
+                CourtEventDef def = world.Content.GetCourtEvent(meeting.EventId);
+                if (index < def.Options.Count)
+                {
+                    bool mediation = CampaignRun.IsMediationOption(def.Options[index]);
+                    Character? mediator = mediation ? _run.EventMediator(meeting, def) : null;
+                    if (!mediation || mediator is not null)
+                    {
+                        _run.ChooseCourtEvent(meeting.Id, index, mediator?.Id ?? -1);
+                        GameAudio.Play("bookFlip1", -8f, 100);
+                    }
+                }
                 return true;
             case Key.Y or Key.N when row is { Kind: IntrigueRowKind.Faction } && _run.RulesCourt:
                 _run.AnswerFaction(row.Value.Id, key.Keycode == Key.Y);

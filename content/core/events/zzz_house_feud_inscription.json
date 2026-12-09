@@ -101,6 +101,33 @@
           "value": 8
         }
       ]
+    },
+    {
+      "names": {
+        "ko": "두 집안이 믿는 사람에게 중재를 청한다",
+        "en": "Ask someone both houses trust to mediate"
+      },
+      "effects": [
+        {
+          "kind": "house_mediation",
+          "amount": 0
+        }
+      ],
+      "traits": {
+        "kind": 7,
+        "cautious": 5,
+        "stubborn": -3
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 8
+        },
+        {
+          "facet": "temperance",
+          "value": 10
+        }
+      ]
     }
   ]
 }
