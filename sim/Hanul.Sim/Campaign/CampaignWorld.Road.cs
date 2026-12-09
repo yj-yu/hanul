@@ -22,6 +22,7 @@ public sealed partial class CampaignWorld
     private List<CourtEventDef>? _shiftRoadEventDefs;
     private List<CourtEventDef>? _foodRoadEventDefs;
     private List<CourtEventDef>? _greetingRoadEventDefs;
+    private List<CourtEventDef>? _directionsRoadEventDefs;
     private List<CourtEventDef>? _courtOnlyEventDefs;
 
     /// <summary>The events of the road, in content order.</summary>
@@ -40,11 +41,12 @@ public sealed partial class CampaignWorld
     private void RoadEventsDaily()
     {
         IReadOnlyList<CourtEventDef> ordinary = _ordinaryRoadEventDefs ??= RoadEventDefs
-            .Where(def => def.Other is not ("displaced" or "shared_shift" or "road_food" or "road_greeting")).ToList();
+            .Where(def => def.Other is not ("displaced" or "shared_shift" or "road_food" or "road_greeting" or "road_directions")).ToList();
         IReadOnlyList<CourtEventDef> displaced = _displacementEventDefs ??= RoadEventDefs.Where(def => def.Other == "displaced").ToList();
         IReadOnlyList<CourtEventDef> shifts = _shiftRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "shared_shift").ToList();
         IReadOnlyList<CourtEventDef> gifts = _foodRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_food").ToList();
         IReadOnlyList<CourtEventDef> greetings = _greetingRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_greeting").ToList();
+        IReadOnlyList<CourtEventDef> directions = _directionsRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_directions").ToList();
         Dictionary<int, (Character Person, Memory Flight)>? residents = null;
         Dictionary<(int Town, int Giver), (Character Person, Memory Gift)>? recipients = null;
         for (int i = 0; i < _people.Count; i++)
@@ -83,6 +85,11 @@ public sealed partial class CampaignWorld
                         RememberRoadAccount(recipient.Person.Id, person.Id, recipient.Gift, MemoryKind.RoadFoodDiscussed);
                         continue;
                     }
+                }
+
+                if (directions.Count > 0 && TryTellDirectionsStory(person, region, directions))
+                {
+                    continue;
                 }
 
                 if (greetings.Count > 0 && TryTellGreetingStory(person, region, greetings))
@@ -206,6 +213,46 @@ public sealed partial class CampaignWorld
             }
         }
 
+        return null;
+    }
+
+    private bool TryTellDirectionsStory(Character hero, int town, IReadOnlyList<CourtEventDef> definitions)
+    {
+        if (!IsHero(hero.Id) || ExplorerOf(hero.Id) is not { } explorer)
+            return false;
+
+        for (int i = explorer.Journal.Count - 1; i >= 0; i--)
+        {
+            JournalEntry note = explorer.Journal[i];
+            if (note.Kind != JournalKind.RoadFoodDirections || Day - note.Day is < 1 or > RoadMemoryAccountDays
+                || (uint)note.Region >= (uint)RegionCount || explorer.Regions[note.Region] != RegionKnowledge.Visited
+                || CharacterById(note.Site) is not { IsAlive: true } guide || guide.Id == hero.Id
+                || IsBusy(guide) || !SagaSubjectIsHere(guide.Id, town)
+                || explorer.Journal.Skip(i + 1).Any(entry => entry.Kind == JournalKind.RoadDirectionsDiscussed
+                    && entry.Site == note.Site && entry.Region == note.Region && entry.Value == note.Day)
+                || !FireRoadEvent(hero, definitions, guide.Id))
+                continue;
+
+            AddJournal(explorer, JournalKind.RoadDirectionsDiscussed, note.Region, guide.Id, note.Day);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The destination someone discussed with the named guide during that day’s reunion.</summary>
+    public int? RoadDirectionsReunionDestination(int hero, int guide, int day)
+    {
+        if (ExplorerOf(hero) is not { } explorer)
+            return null;
+
+        for (int i = explorer.Journal.Count - 1; i >= 0; i--)
+        {
+            JournalEntry note = explorer.Journal[i];
+            if (note.Kind == JournalKind.RoadDirectionsDiscussed && note.Site == guide && note.Day == day
+                && (uint)note.Region < (uint)RegionCount)
+                return note.Region;
+        }
         return null;
     }
 
