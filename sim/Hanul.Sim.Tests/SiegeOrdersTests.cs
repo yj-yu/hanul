@@ -1020,6 +1020,36 @@ public sealed class SiegeOrdersTests
         Assert.True(clear.EnemySeconds > crowded.EnemySeconds);
     }
 
+    [Fact]
+    public void WallLandingCountsOnlyNearbyAlliesAndDefendersWhoCanCoverThatCrossing()
+    {
+        const int watchedRow = 76, openRow = 128;
+        BattleWorld world = Arena(200, FixVec2.FromInts(40, watchedRow), secondAttacker: FixVec2.FromInts(40, openRow));
+        FixVec2 watched = SiegeOrders.Landing(world, watchedRow);
+        FixVec2 open = SiegeOrders.Landing(world, openRow);
+        Squad waiting = world.Squads[0], vanguard = world.Squads[1];
+        Squad guard = world.Squads[2], archer = world.Squads[3];
+        vanguard.Anchor = watched;
+        guard.Anchor = watched + FixVec2.FromInts(3, 0);
+        archer.Anchor = watched + FixVec2.FromInts(2, 1);
+        archer.Hidden = true;
+
+        SiegeWallLanding threatened = SiegeOrders.InspectWallLanding(world, watchedRow);
+        Assert.Equal(watched, threatened.Landing);
+        Assert.True(world.InsideWalls(threatened.InsideEdge));
+        Assert.Equal(1, threatened.FriendlySquads);
+        Assert.Equal(guard.Alive, threatened.VisibleDefenders);
+        Assert.Equal(0, SiegeOrders.InspectWallLanding(world, openRow).VisibleDefenders);
+
+        archer.Hidden = false;
+        guard.Anchor = waiting.Anchor;
+        vanguard.Anchor = open;
+        SiegeWallLanding uncovered = SiegeOrders.InspectWallLanding(world, watchedRow);
+        Assert.Equal(0, uncovered.FriendlySquads);
+        Assert.Equal(archer.Alive, uncovered.VisibleDefenders);
+        Assert.Equal(1, SiegeOrders.InspectWallLanding(world, openRow).FriendlySquads);
+    }
+
     private static BattleWorld Arena(int gateHp, FixVec2 attacker, bool ram = false, FixVec2? defender = null, bool tower = false,
         int thickness = 2, BattleWeather weather = BattleWeather.Clear, int bastions = 0, FixVec2? secondReserve = null,
         Battlefield? field = null, FixVec2? secondAttacker = null, FixVec2? thirdAttacker = null, FixVec2? thirdReserve = null)
