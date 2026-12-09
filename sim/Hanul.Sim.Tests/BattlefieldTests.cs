@@ -14,6 +14,25 @@ public class BattlefieldTests
     private static readonly ContentId Hanmoe = ContentId.Parse("core:culture/hanmoe");
     private static readonly ContentId Karamsar = ContentId.Parse("core:culture/karamsar");
 
+    [Theory]
+    [InlineData(BattleWeather.Clear)]
+    [InlineData(BattleWeather.Rain)]
+    [InlineData(BattleWeather.Fog)]
+    public void RangedPositionForecastUsesTheBattleWeatherAndTheShootersFooting(BattleWeather weather)
+    {
+        BattleWorld world = BattleWorld.Create(BattleSetup.Skirmish(Content.Value, 71, Hanmoe, Karamsar, weather: weather));
+        Squad bow = world.Squads.First(squad => world.UnitTypeOf(squad).Stats.IsRanged);
+        Squad melee = world.Squads.First(squad => !world.UnitTypeOf(squad).Stats.IsRanged);
+        Fix64 range = world.UnitTypeOf(bow).Stats.Range;
+        Fix64 weatherRange = WeatherRules.RangeFactor(weather);
+
+        Assert.Equal(range * weatherRange, world.RangedReachAt(bow, Ground.Open));
+        Assert.Equal(range * weatherRange, world.RangedReachAt(bow, Ground.Forest));
+        Assert.Equal(range * Battlefield.RangeFactor(Ground.Hill) * weatherRange, world.RangedReachAt(bow, Ground.Hill));
+        Assert.Equal(world.RangedReachAt(bow, Ground.Hill), world.RangedReachAt(bow, Ground.Wall));
+        Assert.Null(world.RangedReachAt(melee, Ground.Hill));
+    }
+
     [Fact]
     public void ForestBornSoldiersKeepTheirPaceInTheWoodsAndHalfTheCoverAgainstThem()
     {

@@ -3775,6 +3775,9 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 "이동 배율, 보병 {0}%, 기병 {1}%","Movement, Foot {0}%, Mounted {1}%"
 평지 사격에서 받는 명중 배율 {0}%,Hit chance from open ground × {0}%
 원거리 사거리 {0}%,Ranged reach {0}%
+사거리 {0}칸,Range {0} tiles
+사거리 {0}칸 → {1}칸,Range {0} → {1} tiles
+평지 사격에서 받는 명중 배율 {0}% → {1}%,Hit chance from open ground × {0}% → × {1}%
 돌격 보너스 없음,No charge bonus
 언덕,Hill
 도로,Road
