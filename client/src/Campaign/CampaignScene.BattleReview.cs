@@ -90,7 +90,7 @@ public partial class CampaignScene
         string text = BattleReviewText(run, review);
         Label label = _battleReviewLabel!;
         label.Text = text;
-        label.TooltipText = text;
+        label.TooltipText = review.TechniqueUses.Count > 0 ? text + "\n" + TechniqueReviewText(review) : text;
         label.HorizontalAlignment = multiple ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Font font = label.GetThemeFont("font");
         int fontSize = label.GetThemeFontSize("font_size");
@@ -138,7 +138,20 @@ public partial class CampaignScene
         run.World.ArmyById(review.Army) is { } army && run.CanReadArmySupplyLine(army)
         && (army.Fatigue.Sign > 0 || run.QuoteBattlePursuit(review) is not null || run.WithdrawingArmy(review) is not null
             || run.QuoteSpoilsRations(army) is not null
-            || run.CanShareArmySpoils(army));
+            || run.CanShareArmySpoils(army) || review.TechniqueUses.Count > 0);
+
+    private static string TechniqueReviewText(SavedBattleReview review) =>
+        string.Join('\n', review.TechniqueUses.Select(use =>
+            Loc.F("{0}, {1}", Loc.Of(use.Names), TechniqueUseText(use))));
+
+    private static string TechniqueUseText(BattleTechniqueUse use)
+    {
+        if (use.Casts == 0)
+            return Loc.T("사용하지 않음");
+
+        string result = Loc.F("유효 {0}/{1}회", use.EffectiveCasts, use.Casts);
+        return use.DecisiveCasts > 0 ? Loc.F("{0}, 결정적 효과 {1}회", result, use.DecisiveCasts) : result;
+    }
 
     private void OpenPostbattleOrders()
     {

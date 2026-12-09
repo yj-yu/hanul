@@ -81,6 +81,7 @@ public readonly record struct SavedBattleTechnique(int Battle, BattleTechniqueCh
 public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<int> SurvivorsA, IReadOnlyList<int> SurvivorsB, bool PlayerReview)
 {
     public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
+    public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsA { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsB { get; init; } = [];
 
@@ -94,6 +95,7 @@ public sealed record SavedBattleResult(int BattleId, int Winner, IReadOnlyList<i
         SurvivorsA = SurvivorsA,
         SurvivorsB = SurvivorsB,
         TechniquePractice = TechniquePractice,
+        TechniqueUses = TechniqueUses,
         SevereWoundsA = SevereWoundsA,
         SevereWoundsB = SevereWoundsB,
     };
@@ -148,6 +150,10 @@ public sealed record SavedBattleReview(int BattleId, int Tick, int Region, int A
 {
     public const int Limit = 6;
     public const int Lifetime = 2 * CampaignWorld.TicksPerDay;
+    public const int TechniqueLifetime = 14 * CampaignWorld.TicksPerDay;
+    public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
+
+    public bool HasRecentTechniqueUse(int tick) => TechniqueUses.Count > 0 && tick - Tick is >= 0 and <= TechniqueLifetime;
 }
 
 /// <summary>A dialogue line the player actually heard, kept outside the simulation.</summary>
@@ -197,7 +203,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = SecondBattleSignatureVersion;
+    public const int Version = BattleTechniqueReviewVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -225,6 +231,7 @@ public static class CampaignSaveFile
     private const int CautiousOnwardRoadVersion = 25;
     private const int NamedDelegationVersion = 26;
     private const int SecondBattleSignatureVersion = 27;
+    private const int BattleTechniqueReviewVersion = 28;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -244,7 +251,9 @@ public static class CampaignSaveFile
         bool hasSupplyRoutes = extras.SupplyMarches is { Count: > 0 }
             || (extras.ArmyManeuvers?.Any(order => order.FixedPath is not null) ?? false);
         SavedRumourNote[]? notes = ValidRumourNotes(world, header.HeroId, extras.RumourNotes);
-        int version = extras.BattleTechnique?.Choice.SecondSignaturePath is not null ? SecondBattleSignatureVersion
+        int version = extras.BattleReviews?.Any(report => report.TechniqueUses.Count > 0) == true
+            || extras.BattleResults?.Any(result => result.TechniqueUses.Count > 0) == true ? BattleTechniqueReviewVersion
+            : extras.BattleTechnique?.Choice.SecondSignaturePath is not null ? SecondBattleSignatureVersion
             : extras.Steward >= 0 || extras.FieldAdvisor >= 0 ? NamedDelegationVersion
             : extras.RoadPlan is { NextDestination: >= 0, NextPreference: RoadContinuationPreference.FewerBanditReports }
             ? CautiousOnwardRoadVersion
@@ -326,11 +335,11 @@ public static class CampaignSaveFile
         {
             IReadOnlyList<SavedBattleResult> results = extras.BattleResults ?? Array.Empty<SavedBattleResult>();
             ValidateBattleResults(world, results);
-            WriteBattleResults(writer, results, version >= BattlePracticeVersion, version >= BattleWoundsVersion);
+            WriteBattleResults(writer, results, version >= BattlePracticeVersion, version >= BattleWoundsVersion, version >= BattleTechniqueReviewVersion);
         }
         if (version >= BattleReviewsVersion)
         {
-            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>(), version >= BattlePursuitVersion);
+            WriteBattleReviews(writer, extras.BattleReviews ?? Array.Empty<SavedBattleReview>(), version >= BattlePursuitVersion, version >= BattleTechniqueReviewVersion);
         }
         if (version >= ArmyManeuversVersion)
         {
@@ -519,11 +528,11 @@ public static class CampaignSaveFile
             }
             if (header.Version >= BattleResultsVersion)
             {
-                battleResults = ReadBattleResults(reader, header.Version >= BattlePracticeVersion, header.Version >= BattleWoundsVersion);
+                battleResults = ReadBattleResults(reader, header.Version >= BattlePracticeVersion, header.Version >= BattleWoundsVersion, header.Version >= BattleTechniqueReviewVersion);
             }
             if (header.Version >= BattleReviewsVersion)
             {
-                battleReviews = ReadBattleReviews(reader, header.Version >= BattlePursuitVersion);
+                battleReviews = ReadBattleReviews(reader, header.Version >= BattlePursuitVersion, header.Version >= BattleTechniqueReviewVersion);
             }
             if (header.Version >= ArmyManeuversVersion)
             {
@@ -768,7 +777,7 @@ public static class CampaignSaveFile
         return people;
     }
 
-    private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results, bool withPractice, bool withWounds)
+    private static void WriteBattleResults(SimWriter writer, IReadOnlyList<SavedBattleResult> results, bool withPractice, bool withWounds, bool withTechniqueUses)
     {
         writer.WriteInt32(results.Count);
         foreach (SavedBattleResult result in results)
@@ -793,6 +802,8 @@ public static class CampaignSaveFile
                 WriteRoster(result.SevereWoundsA);
                 WriteRoster(result.SevereWoundsB);
             }
+            if (withTechniqueUses)
+                WriteTechniqueUses(writer, result.TechniqueUses);
         }
 
         void WriteRoster(IReadOnlyList<int> roster)
@@ -803,7 +814,7 @@ public static class CampaignSaveFile
         }
     }
 
-    private static IReadOnlyList<SavedBattleResult> ReadBattleResults(SimReader reader, bool withPractice, bool withWounds)
+    private static IReadOnlyList<SavedBattleResult> ReadBattleResults(SimReader reader, bool withPractice, bool withWounds, bool withTechniqueUses)
     {
         int count = ReadCount(reader);
         const int minimumResultBytes = sizeof(int) * 4 + sizeof(byte);
@@ -829,6 +840,8 @@ public static class CampaignSaveFile
             }
             if (withWounds)
                 result = result with { SevereWoundsA = ReadRoster(), SevereWoundsB = ReadRoster() };
+            if (withTechniqueUses)
+                result = result with { TechniqueUses = ReadTechniqueUses(reader) };
             results.Add(result);
         }
         return results;
@@ -1009,7 +1022,7 @@ public static class CampaignSaveFile
     private static bool ValidMarchPath(CampaignWorld world, IReadOnlyList<int> path) =>
         path.Count > 0 && path.Count <= 2 * world.RegionCount && path.All(region => (uint)region < (uint)world.RegionCount);
 
-    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports, bool hasPursuitArmy)
+    private static void WriteBattleReviews(SimWriter writer, IReadOnlyList<SavedBattleReview> reports, bool hasPursuitArmy, bool withTechniqueUses)
     {
         if (reports.Count > SavedBattleReview.Limit)
             throw new ArgumentException("Too many saved battle reviews.", nameof(reports));
@@ -1030,10 +1043,12 @@ public static class CampaignSaveFile
             writer.WriteInt32(report.EscapeRegion);
             if (hasPursuitArmy)
                 writer.WriteInt32(report.PursuitArmy);
+            if (withTechniqueUses)
+                WriteTechniqueUses(writer, report.TechniqueUses);
         }
     }
 
-    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader, bool hasPursuitArmy)
+    private static List<SavedBattleReview> ReadBattleReviews(SimReader reader, bool hasPursuitArmy, bool withTechniqueUses)
     {
         int count = ReadCount(reader);
         if (count > SavedBattleReview.Limit)
@@ -1042,16 +1057,77 @@ public static class CampaignSaveFile
         var reports = new List<SavedBattleReview>(count);
         for (int i = 0; i < count; i++)
         {
-            reports.Add(new SavedBattleReview(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
+            var report = new SavedBattleReview(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
                 reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
                 (BattleReviewCommanderStatus)reader.ReadByte(), reader.ReadInt32(),
-                hasPursuitArmy ? reader.ReadInt32() : -1));
+                hasPursuitArmy ? reader.ReadInt32() : -1);
+            if (withTechniqueUses)
+                report = report with { TechniqueUses = ReadTechniqueUses(reader) };
+            reports.Add(report);
         }
         return reports;
     }
 
+    private static void WriteTechniqueUses(SimWriter writer, IReadOnlyList<BattleTechniqueUse> uses)
+    {
+        if (!ValidTechniqueUses(uses))
+            throw new ArgumentException("Invalid saved technique records.", nameof(uses));
+
+        writer.WriteInt32(uses.Count);
+        foreach (BattleTechniqueUse use in uses)
+        {
+            writer.WriteByte((byte)use.Army);
+            writer.WriteString(use.Skill);
+            writer.WriteString(use.Names.Ko);
+            writer.WriteString(use.Names.En);
+            writer.WriteInt32(use.Casts);
+            writer.WriteInt32(use.EffectiveCasts);
+            writer.WriteInt32(use.DecisiveCasts);
+        }
+    }
+
+    private static IReadOnlyList<BattleTechniqueUse> ReadTechniqueUses(SimReader reader)
+    {
+        int count = ReadCount(reader);
+        if (count > Battle.General.MaxSkills * 2)
+            throw new InvalidDataException("Too many recorded techniques.");
+
+        if (count == 0)
+            return [];
+
+        var uses = new BattleTechniqueUse[count];
+        for (int i = 0; i < count; i++)
+        {
+            int side = reader.ReadByte();
+            string skill = reader.ReadString(160);
+            var names = new LocalizedText { Ko = reader.ReadString(256), En = reader.ReadString(256) };
+            uses[i] = new BattleTechniqueUse(side, skill, names, reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+        }
+
+        if (!ValidTechniqueUses(uses))
+            throw new InvalidDataException("Invalid saved technique records.");
+        return uses;
+    }
+
+    private static bool ValidTechniqueUses(IReadOnlyList<BattleTechniqueUse> uses)
+    {
+        if (uses.Count > Battle.General.MaxSkills * 2)
+            return false;
+
+        var seen = new HashSet<(int Army, string Skill)>();
+        return uses.All(use => use.Army is 0 or 1 && seen.Add((use.Army, use.Skill))
+            && ValidLabel(use.Skill, 160) && use.Names is { } names && ValidLabel(names.Ko, 256) && ValidLabel(names.En, 256)
+            && use.DecisiveCasts >= 0 && use.EffectiveCasts >= use.DecisiveCasts && use.Casts >= use.EffectiveCasts)
+            && uses.Count(use => use.Army == 0) <= Battle.General.MaxSkills
+            && uses.Count(use => use.Army == 1) <= Battle.General.MaxSkills;
+
+        static bool ValidLabel(string value, int maxBytes) => !string.IsNullOrWhiteSpace(value)
+            && System.Text.Encoding.UTF8.GetByteCount(value) <= maxBytes;
+    }
+
     private static bool ValidBattleReview(CampaignWorld world, SavedBattleReview report) =>
-        report.BattleId >= 0 && report.Tick >= 0 && report.Tick <= world.Tick && world.Tick - report.Tick <= SavedBattleReview.Lifetime
+        report.BattleId >= 0 && report.Tick >= 0 && report.Tick <= world.Tick
+        && (world.Tick - report.Tick <= SavedBattleReview.Lifetime || report.HasRecentTechniqueUse(world.Tick))
         && (uint)report.Region < (uint)world.RegionCount && world.ArmyById(report.Army) is not null
         && (report.Commander == -1 || world.CharacterById(report.Commander) is not null)
         && report.Deployed >= 0 && report.Remaining >= 0

@@ -156,18 +156,21 @@ public static partial class CampaignBattles
         }
 
         int winner = battle.Winner is 0 or 1 ? battle.Winner : BattleOutcome.Draw;
+        var techniqueUses = TechniqueUseOf(battle, armyBOnLeft);
         if (!armyBOnLeft)
         {
             return new BattleOutcome(winner, left, right)
             {
-                TechniquePractice = TechniquePracticeOf(battle, false), SevereWoundsA = woundsLeft, SevereWoundsB = woundsRight,
+                TechniquePractice = TechniquePracticeOf(battle, false), TechniqueUses = techniqueUses,
+                SevereWoundsA = woundsLeft, SevereWoundsB = woundsRight,
             };
         }
 
         int byArmy = winner == BattleOutcome.Draw ? BattleOutcome.Draw : 1 - winner;
         return new BattleOutcome(byArmy, right, left)
         {
-            TechniquePractice = TechniquePracticeOf(battle, true), SevereWoundsA = woundsRight, SevereWoundsB = woundsLeft,
+            TechniquePractice = TechniquePracticeOf(battle, true), TechniqueUses = techniqueUses,
+            SevereWoundsA = woundsRight, SevereWoundsB = woundsLeft,
         };
     }
 
@@ -529,6 +532,7 @@ public static partial class CampaignBattles
         SurvivorsA = outcome.SurvivorsA,
         SurvivorsB = outcome.SurvivorsB,
         TechniquePractice = world.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
+        TechniqueUses = outcome.TechniqueUses,
         SevereWoundsA = outcome.SevereWoundsA,
         SevereWoundsB = outcome.SevereWoundsB,
     };
