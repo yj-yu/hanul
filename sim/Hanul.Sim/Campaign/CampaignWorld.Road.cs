@@ -227,11 +227,29 @@ public sealed partial class CampaignWorld
     /// <summary>A guide who is here and can hear what happened on the trip they suggested.</summary>
     public RoadDirectionsReunion? QuoteRoadDirectionsReunion(Character hero)
     {
-        if (!IsHero(hero.Id) || !RoadStoryParticipant(hero) || !AtRestForSaga(hero) || IsBusy(hero) || Awaiting(hero.Id)
-            || ExplorerOf(hero.Id) is not { } explorer || CityAt(LocationOf(hero)) is null || DirectionsRoadEvents.Count == 0)
+        if (!AtRestForSaga(hero) || IsBusy(hero) || Awaiting(hero.Id) || CityAt(LocationOf(hero)) is null)
             return null;
 
         int town = LocationOf(hero);
+        foreach (JournalEntry note in UnfinishedRoadDirections(hero))
+        {
+            if (CharacterById(note.Site) is not { } guide || IsBusy(guide) || !SagaSubjectIsHere(guide.Id, town)
+                || !DirectionsRoadEvents.Any(def => RoadEventFits(def, hero, guide.Id)))
+                continue;
+
+            return new RoadDirectionsReunion(guide.Id, town, note.Region, note.Day);
+        }
+
+        return null;
+    }
+
+    /// <summary>Visited places the player can still tell their original guide about, newest first.</summary>
+    public IEnumerable<JournalEntry> UnfinishedRoadDirections(Character hero)
+    {
+        if (!IsHero(hero.Id) || !RoadStoryParticipant(hero) || DirectionsRoadEvents.Count == 0
+            || ExplorerOf(hero.Id) is not { } explorer)
+            yield break;
+
         HashSet<(int Guide, int Destination, int Day)>? discussed = null;
         for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
@@ -245,15 +263,11 @@ public sealed partial class CampaignWorld
             if (note.Kind != JournalKind.RoadFoodDirections || Day - note.Day is < 1 or > RoadMemoryAccountDays
                 || (uint)note.Region >= (uint)RegionCount || explorer.Regions[note.Region] != RegionKnowledge.Visited
                 || discussed?.Contains((note.Site, note.Region, note.Day)) == true
-                || CharacterById(note.Site) is not { IsAlive: true } guide || guide.Id == hero.Id
-                || IsBusy(guide) || !SagaSubjectIsHere(guide.Id, town)
-                || !DirectionsRoadEvents.Any(def => RoadEventFits(def, hero, guide.Id)))
+                || note.Site == hero.Id || CharacterById(note.Site) is not { IsAlive: true })
                 continue;
 
-            return new RoadDirectionsReunion(guide.Id, town, note.Region, note.Day);
+            yield return note;
         }
-
-        return null;
     }
 
     private bool TellDirectionsStory(Character hero, RoadDirectionsReunion reunion)

@@ -103,6 +103,22 @@ public partial class CampaignScene
         }
     }
 
+    private bool OpenJournalGuideTrail(int guideId)
+    {
+        if (_run is not { Hero: { IsAlive: true } hero } run || World.CharacterById(guideId) is not { IsAlive: true } guide
+            || run.ContactWith(hero, guide) != CampaignRun.PersonContact.Away
+            || !World.UnfinishedRoadDirections(hero).Any(note => note.Site == guideId)
+            || run.PersonTrailFor(hero, guideId, run.StationaryTownOf(hero)) is not { } trail)
+            return false;
+
+        string clue = run.PersonTrailText(trail);
+        string reason = Loc.F("{0}의 행방 단서. {1}", guide.Shown(), clue);
+        OpenRoadMap(trail.Region);
+        if (_peoplePanel?.OpenRoadDestination(run, trail.Region, reason: reason) != true)
+            run.Note(reason);
+        return true;
+    }
+
     private void TakeHeroPersonCommand(Character person)
     {
         CampaignRun run = _run!;
@@ -138,6 +154,7 @@ public partial class CampaignScene
             CampaignRun.PersonTrailSource.MetInTown => Loc.F("{0}, 마지막으로 만난 곳 {1} ({2})", name, town, date),
             CampaignRun.PersonTrailSource.HouseMediation => Loc.F("{0}과 중재를 받은 곳 {1} ({2})", name, town, date),
             CampaignRun.PersonTrailSource.RoadGreeting => Loc.F("{0}, 길에서 {1}로 간다고 했다 ({2})", name, town, date),
+            CampaignRun.PersonTrailSource.RoadDirections => Loc.F("{0}의 행방 단서. {1}", name, run.RoadGuideTrailText(clue)),
             _ => Loc.F("{0}, {1} 방문 소문 ({2}, {3}에서 들음)", name, town, date, run.RegionName(clue.HeardIn)),
         });
     }
