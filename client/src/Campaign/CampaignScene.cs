@@ -3955,6 +3955,11 @@ public partial class CampaignScene : Node2D
             UpdatePrompt();
         };
         _court = new CourtPanel();
+        _court.MissionRoadRequested += (run, mission) =>
+        {
+            if (run == _run && _peoplePanel?.OpenMissionRoad(run, mission) == true)
+                _court.Close();
+        };
         layer.AddChild(_court);
         _realm = new RealmPanel();
         layer.AddChild(_realm);

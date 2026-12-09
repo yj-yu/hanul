@@ -73,6 +73,9 @@ public partial class CourtPanel : Panel
 
     private readonly List<Character> _rows = new();
     private readonly List<Mission> _missions = new();
+    private bool _canCompareMissionRoad;
+    private (int Hero, int Origin, int Destination, int Hour, RoadItinerary? Route)? _missionRoadForecast;
+    public event Action<CampaignRun, Mission>? MissionRoadRequested;
     private readonly List<BandRow> _bands = new();
     private readonly List<House> _houses = new();
     private readonly List<Item> _treasury = new();
@@ -242,6 +245,7 @@ public partial class CourtPanel : Panel
         _focusedOffer = -1;
         _missionBoard = missionBoard;
         _missionId = missionId;
+        _missionRoadForecast = null;
         _missions.Clear();
         _accent = accent;
         bool wasOpen = Visible && _tween is null;
@@ -2125,6 +2129,7 @@ public partial class CourtPanel : Panel
 
     private void DescribeMission(CampaignWorld world, int f)
     {
+        _canCompareMissionRoad = false;
         RemovePortrait();
         if (f < 0)
         {
@@ -2151,6 +2156,15 @@ public partial class CourtPanel : Panel
         if (mission.Assignee >= 0)
         {
             text.Append(", ").Append(_run.PersonName(mission.Assignee)).Append(mission.State == MissionState.Taken ? Loc.T(" 진행 중") : $" ({PeopleText.MissionStateName(mission.State)})");
+        }
+
+        if (!_run.RulesCourt && _run.Hero is { } rider && world.MissionRoadLead(rider, mission) is { } lead
+            && FastestMissionRoad(world, rider, lead.Region) is { } fastest)
+        {
+            _canCompareMissionRoad = true;
+            text.Append('\n').Append(Loc.F("알려진 길로 약 {0}", TimeText.JourneyDuration(fastest.TravelTicks)));
+            if (PeoplePanel.JourneyDeadline(world, lead, fastest.TravelTicks) is { } deadline)
+                text.Append("  ").Append(deadline.Text);
         }
 
         if (_run.QuestText(mission) is { } story)
@@ -2201,6 +2215,21 @@ public partial class CourtPanel : Panel
         _detail!.Text = text.ToString();
     }
 
+    private RoadItinerary? FastestMissionRoad(CampaignWorld world, Character rider, int destination)
+    {
+        int hour = world.Tick / CampaignWorld.TicksPerHour;
+        if (_missionRoadForecast is { } estimate && estimate.Hero == rider.Id && estimate.Origin == rider.Region
+            && estimate.Destination == destination && estimate.Hour == hour)
+        {
+            return estimate.Route;
+        }
+
+        IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(rider, destination, includeDirections: true);
+        RoadItinerary? fastest = routes.Count > 0 ? routes.MinBy(route => route.TravelTicks) : null;
+        _missionRoadForecast = (rider.Id, rider.Region, destination, hour, fastest);
+        return fastest;
+    }
+
     private Character? MissionActor(CampaignWorld world, int f, int selectedArmy) => _run!.RulesCourt
         ? (selectedArmy >= 0 && world.ArmyById(selectedArmy) is { IsAlive: true } army && army.Faction == f
             ? world.CharacterById(army.General) : null)
@@ -2218,6 +2247,7 @@ public partial class CourtPanel : Panel
         }
 
         Mission mission = _missions[_selected];
+        string route = _canCompareMissionRoad ? Loc.T("R 경로 비교") : string.Empty;
         if (mission.State == MissionState.Open)
         {
             Character? actor = MissionActor(world, f, ArmyId);
@@ -2228,18 +2258,20 @@ public partial class CourtPanel : Panel
 
             if (actor is not null && world.TakeObstacle(actor, mission) is null)
             {
-                return _run!.RulesCourt ? Loc.T("E 부대에 임무 맡기기") : Loc.T("E 임무 받기");
+                return JoinRoadAction(_run!.RulesCourt ? Loc.T("E 부대에 임무 맡기기") : Loc.T("E 임무 받기"));
             }
         }
 
         return MissionHolder(world, f, mission) is not null
-            ? (_run!.RulesCourt ? Loc.T("X 임무 거두기") : Loc.T("X 임무 포기"))
-            : string.Empty;
+            ? JoinRoadAction(_run!.RulesCourt ? Loc.T("X 임무 거두기") : Loc.T("X 임무 포기"))
+            : route;
+
+        string JoinRoadAction(string action) => route.Length == 0 ? action : action + PanelChrome.ActionSeparator + route;
     }
 
     private bool HandleMissionAction(Key key, CampaignWorld world, int f, int selectedArmy)
     {
-        if (key is not (Key.E or Key.X))
+        if (key is not (Key.E or Key.X or Key.R))
         {
             return false;
         }
@@ -2251,6 +2283,14 @@ public partial class CourtPanel : Panel
 
         Mission mission = _missions[_selected];
         CampaignRun run = _run!;
+        if (key == Key.R)
+        {
+            if (!_canCompareMissionRoad)
+                return false;
+            MissionRoadRequested?.Invoke(run, mission);
+            return true;
+        }
+
         Character? actor = MissionActor(world, f, selectedArmy);
         if (key == Key.E)
         {

@@ -40,6 +40,51 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(-1, hero.TravelTo);
     }
 
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(1879UL)]
+    public void MissionBoardPlansASelectedErrandWithoutTakingItOrRevealingAnUnknownRoad(ulong seed)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start(seed);
+        int from = hero.Region;
+        int to = Nearby(world, hero);
+        Mission otherOffer = AddCourier(world, hero, hero.Id + 1, to);
+        Assert.Null(world.MissionRoadLead(hero, otherOffer));
+        Mission publicOffer = AddCourier(world, hero, -1, to);
+        int owner = world.Regions[from].Owner;
+        world.Regions[from].Owner = -1;
+        Assert.Null(world.MissionRoadLead(hero, publicOffer));
+        world.Regions[from].Owner = owner;
+
+        Mission offer = AddCourier(world, hero, hero.Id, to);
+        Array.Clear(explorer.Regions);
+        explorer.Regions[from] = RegionKnowledge.Visited;
+        var expected = new RoadLead(RoadLeadKind.Mission, offer.Id, to, null, -1, offer.DueDay);
+        Assert.Equal(expected, world.MissionRoadLead(hero, offer));
+        Assert.Empty(world.RoadItineraries(hero, to));
+        explorer.Regions[to] = RegionKnowledge.Known;
+        RoadItinerary road = Assert.Single(world.RoadItineraries(hero, to));
+        Assert.True(world.RoadDeadlineMargin(expected, road.TravelTicks) > 0);
+        Assert.Equal(MissionState.Open, offer.State);
+
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var plan = new CampaignRoadPlan(hero.Id, from, road.Regions, expected);
+        var restored = CampaignSaveFile.Restore(Content.Value,
+            CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: plan), world));
+        Assert.Equal(expected, restored.Extras.RoadPlan?.Lead);
+        world = restored.World;
+        hero = world.CharacterById(hero.Id)!;
+        offer = world.Missions.Single(mission => mission.Id == expected.Id);
+        world.Advance([new TakeMissionCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 22, CharacterId = hero.Id, MissionId = offer.Id,
+        }]);
+        Assert.Equal(MissionState.Taken, offer.State);
+        Assert.Equal(expected, world.MissionRoadLead(hero, offer));
+        Assert.Null(world.MissionRoadLead(hero, world.Missions.Single(mission => mission.Id == publicOffer.Id)));
+    }
+
     [Fact]
     public void OrdersAndRoadAdviceUseOnlyKnownLinksAndTheShortestRideOnThoseLinks()
     {
@@ -512,6 +557,7 @@ public sealed class CampaignRoadLeadTests
             world.Day, world.Day + 7, 5, 1, 0, targetCharacter: contact.Id, isPublic: true);
         Assert.IsType<List<Mission>>(world.Missions).Add(mission);
         Assert.DoesNotContain(world.RoadLeads(hero, RoadIntent.KeepPromises), lead => lead.Id == mission.Id && lead.Kind == RoadLeadKind.Mission);
+        Assert.Null(world.MissionRoadLead(hero, mission));
         world.Advance(new SimCommand[]
         {
             new TakeMissionCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0,
@@ -524,6 +570,7 @@ public sealed class CampaignRoadLeadTests
 
         RoadLead result = Assert.Single(world.RoadLeads(hero, RoadIntent.KeepPromises), lead => lead.Id == mission.Id && lead.Kind == RoadLeadKind.Mission);
         Assert.Equal(capital, result.Region);
+        Assert.Equal(capital, world.MissionRoadLead(hero, mission)?.Region);
         Assert.NotEqual(hero.Region, result.Region);
     }
 

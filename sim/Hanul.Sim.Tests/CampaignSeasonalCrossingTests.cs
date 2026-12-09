@@ -49,6 +49,16 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal(new RoadSeasonalWait(from, to, world.Tick, opening), waitHere.FirstSeasonalWait);
         Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
         Assert.Equal(opening - 1, world.Tick);
+        int claimant = world.Regions[from].Owner;
+        var errand = new Mission(1500, MissionKind.Courier, claimant, to, -1, world.Day, world.Day, 15, 1, 0,
+            isPublic: true, offeredTo: hero.Id);
+        var missions = Assert.IsType<List<Mission>>(world.Missions);
+        missions.Add(errand);
+        var lead = Assert.IsType<RoadLead>(world.MissionRoadLead(hero, errand));
+        Assert.True(world.RoadDeadlineMargin(lead, waitHere.TravelTicks) < 0);
+        Assert.Equal(MissionState.Open, errand.State);
+        missions.Remove(errand);
+
         int onward = world.LinksOf(to).First(region => region != from);
         int[] pinned = [to, onward];
         Assert.Null(world.ForecastPinnedRoad(hero, pinned, 0, world.Tick));
