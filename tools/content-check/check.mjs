@@ -895,13 +895,13 @@ for (const [id, { file, courtEvent }] of events) {
       || courtEvent.artifact || courtEvent.dilemma || courtEvent.chainOnly)) {
     errors.push(file + ": a house meeting must be drawn from its own family history");
   }
-  if (["displaced", "shared_shift", "road_food", "road_greeting", "same_traveller"].includes(courtEvent.other)
+  if (["displaced", "shared_shift", "road_food", "road_greeting", "road_directions", "same_traveller"].includes(courtEvent.other)
       && (courtEvent.subject !== "road" || courtEvent.artifact || !!courtEvent.chainOnly !== (courtEvent.other === "same_traveller"))) {
     errors.push(file + ": a memory-based meeting starts a road event and the same traveler continues one");
   }
   for (const option of courtEvent.options) {
     const next = events.get(option.next?.event)?.courtEvent;
-    if (["displaced", "shared_shift", "road_food", "road_greeting"].includes(next?.other) || (next?.other === "same_traveller" && !courtEvent.other)) {
+    if (["displaced", "shared_shift", "road_food", "road_greeting", "road_directions"].includes(next?.other) || (next?.other === "same_traveller" && !courtEvent.other)) {
       errors.push(file + ": a road follow-up needs the traveler named by the earlier event");
     }
     if (houseMeetings.includes(next?.other)) {
