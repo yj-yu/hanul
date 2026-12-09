@@ -29,6 +29,26 @@
         "ko": "길손은 마른 계절에 우물 바닥을 쓸어 내는 법부터 알려 주었다.",
         "en": "The traveller starts by explaining how the bottom of the well is swept in the dry months."
       }
+    },
+    {
+      "names": {
+        "ko": "지도에서 내 이름을 지우고, 우물을 돌보는 이들이 있다고 적는다",
+        "en": "Replace my name on the map with a note about the people who tend the well"
+      },
+      "effects": [
+        {
+          "kind": "fame",
+          "amount": -1
+        },
+        {
+          "kind": "relation_other",
+          "amount": 5
+        }
+      ],
+      "successText": {
+        "ko": "장터의 필경사는 당신 이름을 긁어 냈다. 다음 장날에는 ‘물은 누구나 뜨고, 우물은 마을이 돌본다’는 문장이 지도마다 남았다.",
+        "en": "The market scribe scrapes away your name. On the next market day, every copy says the water is for everyone and the village keeps the well."
+      }
     }
   ]
 }
