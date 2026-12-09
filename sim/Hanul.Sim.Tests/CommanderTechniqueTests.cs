@@ -295,6 +295,21 @@ public sealed class CommanderTechniqueTests
         friend.Anchor = FixVec2.FromInts(99, 101);
         Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
 
+        exposed.Morale = Fix64.FromInt(30);
+        Assert.True(world.PreviewFormationMorale(world.Generals[0], terror, exposed).CrossedRoutLine);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+
+        otherEnemy.Anchor = FixVec2.FromInts(104, 97);
+        exposed.Morale = Fix64.FromInt(10);
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        exposed.Morale = Fix64.FromInt(65);
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+        otherEnemy.Anchor = FixVec2.FromInts(140, 100);
+
+        exposed.Morale = Fix64.FromInt(19);
+        Assert.False(world.PreviewFormationMorale(world.Generals[0], terror, exposed).CrossedRoutLine);
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+
         exposed.Morale = Fix64.FromInt(24);
         exposed.BoundTicks = 2 * SimClock.BattleTicksPerSecond;
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
