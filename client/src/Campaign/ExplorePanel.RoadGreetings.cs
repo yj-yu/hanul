@@ -139,6 +139,53 @@ public partial class ExplorePanel
         }
     }
 
+    private bool BuildJournalPilgrims(CampaignWorld world, Character hero)
+    {
+        CampaignRun run = _run!;
+        int here = world.LocationOf(hero);
+        int count = 0;
+        foreach (PilgrimPatronageLead lead in world.PilgrimPatronageLeads(hero).Take(3))
+        {
+            if (count++ == 0)
+                _rows!.AddChild(Row(Loc.T("여비를 댄 순례"), UiPalette.GoldHi));
+
+            var row = new VBoxContainer { Name = $"JournalPilgrim{lead.Pilgrim}" };
+            _rows!.AddChild(row);
+            string pilgrim = run.PersonName(lead.Pilgrim);
+            string shrine = run.RegionName(lead.Shrine);
+            string date = run.DayOf(lead.Day * CampaignWorld.TicksPerDay);
+            string status = lead switch
+            {
+                { Referral: true } => Loc.F("{0}, {1} {2}에서 순례를 마치고 추천장을 보냈다.", date, PeopleText.Subject(pilgrim), shrine),
+                { Arrived: true } => Loc.F("{0}, {1} {2}에서 순례를 마치고 감사 인사를 전했다.", date, PeopleText.Subject(pilgrim), shrine),
+                _ => Loc.F("{0}에 {1} 성지로 향하는 {2}의 여비를 댔다.", date, shrine, pilgrim),
+            };
+            row.AddChild(Row(status, UiPalette.Sky, wrap: true));
+
+            if (lead.Arrived && run.PilgrimAccountHere(lead.Pilgrim) is { } offer)
+            {
+                Button hear = HotkeyButtons.Make(Loc.F("순례 이야기 듣기 ({0}시간)", CampaignWorld.PilgrimAccountHours), "scroll");
+                hear.Name = $"HearJournalPilgrim{lead.Pilgrim}";
+                hear.TooltipText = Loc.F("{0}에게 직접 듣는다. 신앙 수련 +{1}", pilgrim, CampaignWorld.PilgrimAccountPractice);
+                hear.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                hear.Pressed += () =>
+                {
+                    if (_run == run && BookOpen && run.TryHearPilgrimAccount(offer))
+                        Close();
+                    else
+                        Rebuild();
+                };
+                row.AddChild(hear);
+            }
+            else if (here != lead.Shrine)
+            {
+                row.AddChild(DestinationActions(run, lead.Shrine));
+            }
+        }
+
+        return count > 0;
+    }
+
     private HashSet<int> BuildJournalDirections(CampaignWorld world, Explorer explorer, Character hero)
     {
         const int featuredLimit = 3;

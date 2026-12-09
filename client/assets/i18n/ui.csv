@@ -6147,6 +6147,13 @@ R 경로 비교,R Compare routes
 이 의뢰의 여정을 지금은 계획할 수 없다.,You cannot plan a route for this errand right now.
 의뢰판에서 이 의뢰 보기,View this errand on the board
 {0} (수락 전),{0} (awaiting acceptance)
+여비를 댄 순례,Pilgrimages you supported
+"{0}, {1} {2}에서 순례를 마치고 추천장을 보냈다.","On {0}, {1} completed the pilgrimage at {2} and sent a recommendation."
+"{0}, {1} {2}에서 순례를 마치고 감사 인사를 전했다.","On {0}, {1} completed the pilgrimage at {2} and sent their thanks."
+{0}에 {1} 성지로 향하는 {2}의 여비를 댔다.,On {0} you paid the fare for {2} to travel to the shrine at {1}.
+순례 이야기 듣기 ({0}시간),Hear the pilgrim's story ({0}h)
+{0}에게 직접 듣는다. 신앙 수련 +{1},Hear the story from {0}. Faith practice +{1}
+{0}의 순례 이야기 듣기,Hear {0}'s pilgrimage story
 쉬고 난 뒤의 도착 시각을 계산할 수 없다.,The arrival time after resting is unknown.
 여관에서 쉬기 (은 {0}),Rest at the inn ({0} silver)
 숙소에서 쉬기,Rest at your lodging

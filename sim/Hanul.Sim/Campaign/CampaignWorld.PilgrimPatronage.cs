@@ -82,6 +82,7 @@ public sealed partial class CampaignWorld
         pilgrim.ChangeRelation(hero.Id, 9);
         soul.Remember(new Memory(Day, MemoryKind.PilgrimHelpReceived, hero.Id, here, soul.Target));
         SoulOf(hero.Id)?.Remember(new Memory(Day, MemoryKind.PilgrimHelpGiven, pilgrim.Id, here, soul.Target));
+        See(ExplorerFor(hero), soul.Target, RegionKnowledge.Known);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.PilgrimSponsored, here, -1, -1, -1, hero.Id, pilgrim.Id, Value: soul.Target));
     }
 

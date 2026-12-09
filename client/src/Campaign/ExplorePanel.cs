@@ -533,9 +533,10 @@ public partial class ExplorePanel : Control
     {
         bool hasVisits = BuildPromisedVisits(world);
         bool hasEscorts = BuildEscortEntries(world, hero);
+        bool hasPilgrims = BuildJournalPilgrims(world, hero);
         if (explorer.Journal.Count == 0)
         {
-            if (!hasVisits && !hasEscorts)
+            if (!hasVisits && !hasEscorts && !hasPilgrims)
             {
                 _rows!.AddChild(Row(Loc.T("아직 적은 것이 없다."), UiPalette.Muted));
             }
