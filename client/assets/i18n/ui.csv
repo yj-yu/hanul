@@ -14,7 +14,6 @@ ko,en
 {0}에서 썰물에 해안을 탐색한다.,Search the coast at {0} at low tide.
 {0}의 민심이 {1}까지 떨어져 우선 구호했다.,Sent relief to {0} first after public order fell to {1}.
 "계책, 기술, 피격 기록","Stratagems, techniques, and incoming hits"
-"기본 기술","Culture techniques"
 내정 담당 {0},Steward {0}
 내정 담당자와 보고,Steward and reports
 다른 내정 후보 ({0}/{1}),More steward candidates ({0}/{1})
@@ -155,7 +154,7 @@ F 은 {0} 보내기,F Send {0} silver
 "체력 회복 {0}","Health restored {0}"
 "출전 기술 고르기","Choose battle technique"
 "출전 전에 고르면 {0}번 칸에 장착된다.","Select before a battle to equip this in slot {0}."
-빈 기술 칸에 장착,Fills an empty technique slot
+빈 기술 칸,Empty skill slot
 아군 사기가 낮아 전열을 붙들어 줄 기술이 필요하다.,Low morale makes it harder for your troops to hold the line.
 돌파구가 열렸을 때 아군의 후속 공격을 앞당긴다.,Lets your troops follow up faster once a breach opens.
 좁은 곳에서 적이 뭉치면 한 번에 여럿을 벨 수 있다.,Cuts through enemies when they bunch up in tight quarters.
@@ -6101,7 +6100,6 @@ H 도장 수련 보기,H view the training hall
 성 안쪽 차단 중,Holding the interior line
 {0}번 부대에 성 안쪽 길목을 맡긴다,Squad {0} will block the interior approach
 성 안쪽 차단 (약 {0}초),Block interior (about {0}s)
-{0} ({1}명)이 성벽을 넘어 깊이 들어온 적의 앞길을 막는다.,{0} ({1} soldiers) will block enemies who have pushed past the wall.
 침입 병력 이동,Intruders changed direction
 차단할 적이 보이지 않음,Intruders out of sight
 길목 변경 (약 {0}초),Shift blocking line (about {0}s)
@@ -6259,9 +6257,6 @@ H 도장 수련 보기,H view the training hall
 "“장터에서 위령제 이야기를 들었어요. {0}도 함께 기려 주셨다지요. 이제야 그날 일을 집에서 이야기할 수 있겠어요.”","“Word of the rite reached our market. You honored {0}, too. I think I can finally speak of that day at home.”"
 “{0}에서 양편의 이름을 불러 주셨다지요. 여기 장터까지 그 이야기가 돌더군요.”,“We heard you spoke the names of the dead on both sides at {0}. Word of it reached our market.”
 내가 지낸 위령제다,I held this memorial.
-어느 기본 기술을 바꿀지 고른다.,Choose which standard technique to replace.
-{0} 대신 장착,Replace {0}
-기술 목록으로,Back to techniques
 적 {0}개 부대 중 사격 위협 {1}개,Ranged threats {1} of {0}
 적 {0}개 부대 중 돌격 위협 {1}개,Charge threats {1} of {0}
 지금 사격 위협을 막을 수 있다.,You can disrupt incoming fire now.

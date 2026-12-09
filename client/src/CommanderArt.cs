@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Godot;
 using Hanul.Shared.Faces;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 
@@ -302,6 +303,11 @@ public sealed partial class CommanderArt
                 image.GetWidth() == _frameSize * frames && image.GetHeight() % _frameSize == 0)
             {
                 bool authoredTravel = TravellerIdlePolicy.CanRegister(prefix == "directional40/story_", _frameSize, frames);
+                if (authoredTravel && (key is "misttower_f_front" or "misttower_f_rear") &&
+                    _frameSize == MisttowerTravelAlignment.Size && image.GetHeight() == _frameSize)
+                {
+                    AlignMisttowerFemaleTravel(image);
+                }
                 // Anchor the traveller's head while keeping the authored sleeve and robe motion.
                 UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true, preserveArmMotion: authoredTravel);
                 texture = ImageTexture.CreateFromImage(image);
@@ -314,6 +320,43 @@ public sealed partial class CommanderArt
         }
 
         return texture;
+    }
+
+    // The female story pair drifts horizontally across its authored cells. Translate whole poses
+    // before the shoulder splice, leaving the idle pose (and its authored detail coordinates) untouched.
+    private static void AlignMisttowerFemaleTravel(Image image)
+    {
+        const int size = MisttowerTravelAlignment.Size;
+        image.Convert(Image.Format.Rgba8);
+        byte[] idle = new byte[size * size];
+        byte[] walk = new byte[size * size];
+        ReadAlpha(0, idle);
+        for (int left = size; left < image.GetWidth(); left += size)
+        {
+            ReadAlpha(left, walk);
+            int offset = MisttowerTravelAlignment.HorizontalOffset(idle, walk);
+            if (offset == 0)
+            {
+                continue;
+            }
+
+            var region = new Rect2I(left, 0, size, size);
+            using Image pose = image.GetRegion(region);
+            image.FillRect(region, Colors.Transparent);
+            image.BlitRect(pose, new Rect2I(Math.Max(0, -offset), 0, size - Math.Abs(offset), size),
+                new Vector2I(left + Math.Max(0, offset), 0));
+        }
+
+        void ReadAlpha(int left, Span<byte> alpha)
+        {
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    alpha[y * size + x] = (byte)image.GetPixel(left + x, y).A8;
+                }
+            }
+        }
     }
 
     private Image? Row(string relative, int row)
