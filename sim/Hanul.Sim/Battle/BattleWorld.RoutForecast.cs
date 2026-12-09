@@ -48,6 +48,19 @@ public sealed partial class BattleWorld
         return MoraleAtCheck(ally, raised, lost, shock) >= RoutMorale;
     }
 
+    /// <summary>Whether Terror would change the next morale check from holding to routing at current pressure.</summary>
+    public bool CanForceRoutAtNextCheck(General general, GeneralSkill skill, Squad foe)
+    {
+        if (skill.Kind != GeneralSkillKind.Terror || foe.Hidden || !CanBreakAtNextCheck(foe)
+            || !IsGeneralSkillSquadTarget(general, skill, foe))
+            return false;
+
+        int lost = foe.AliveAtLastCheck - foe.Alive;
+        int shock = lost + foe.ShockLosses;
+        return MoraleAtCheck(foe, foe.Morale, lost, shock) >= RoutMorale
+            && MoraleAtCheck(foe, MoraleAfterTerror(foe, skill), lost, shock) < RoutMorale;
+    }
+
     private Fix64 MoraleAtCheck(Squad squad, Fix64 morale, int lost, int shock)
     {
         UnitType unit = _unitTypes[squad.UnitIndex];

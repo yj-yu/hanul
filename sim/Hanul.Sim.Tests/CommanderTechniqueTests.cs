@@ -101,6 +101,7 @@ public sealed class CommanderTechniqueTests
 
         General general = sim.World.Generals[0];
         Assert.Equal(new FieldAidEffect(skill.Power * 3, 3, cleared), sim.World.PreviewFieldAid(general, skill, near));
+        Assert.Equal(cleared >= BattleWorld.FieldAidWoundsForDecisiveCast, sim.World.CanTriageSevereWounds(general, skill));
         Assert.Equal(new[] { 3, 1 }, CampaignBattles.Outcome(sim.World, 2).SevereWoundsA);
         Cast(sim);
 
@@ -376,6 +377,45 @@ public sealed class CommanderTechniqueTests
             sim.Step();
         Assert.Equal(!cast, ally.State == SquadState.Routing);
         Assert.False(world.PreventsRoutAtNextCheck(general, null, ally));
+    }
+
+    [Theory]
+    [InlineData(33UL, false)]
+    [InlineData(61UL, true)]
+    public void TerrorForecastIgnoresHiddenProtectedAndAlreadyBreakingEnemies(ulong seed, bool cast)
+    {
+        GeneralSkill terror = Skill(GeneralSkillKind.Terror);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(terror, seed, BattleWeather.Clear)));
+        BattleWorld world = sim.World;
+        General general = world.Generals[0];
+        Squad foe = world.Squads[2];
+        foe.Anchor = FixVec2.FromInts(104, 101);
+        world.Squads[3].Anchor = FixVec2.FromInts(140, 100);
+
+        foe.Morale = Fix64.FromInt(42);
+        Assert.False(world.CanForceRoutAtNextCheck(general, terror, foe));
+        foe.Morale = Fix64.FromInt(10);
+        Assert.False(world.CanForceRoutAtNextCheck(general, terror, foe));
+        foe.Morale = Fix64.FromInt(24);
+        foe.Hidden = true;
+        Assert.False(world.CanForceRoutAtNextCheck(general, terror, foe));
+        foe.Hidden = false;
+        foe.BoundTicks = BattleWorld.MoraleCheckInterval + 1;
+        Assert.False(world.CanForceRoutAtNextCheck(general, terror, foe));
+        foe.BoundTicks = 0;
+        foe.Encirclement = Encirclement.Trapped;
+        Assert.False(world.CanForceRoutAtNextCheck(general, terror, foe));
+        foe.Encirclement = Encirclement.None;
+        Assert.True(world.CanForceRoutAtNextCheck(general, terror, foe));
+        Assert.False(world.CanForceRoutAtNextCheck(general, terror, world.Squads[0]));
+
+        if (cast)
+            Cast(sim);
+        while (world.Tick < BattleWorld.MoraleCheckInterval)
+            sim.Step();
+        Assert.Equal(cast, foe.State == SquadState.Routing);
+        if (cast)
+            Assert.False(world.CanForceRoutAtNextCheck(general, terror, foe));
     }
 
     [Theory]

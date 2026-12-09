@@ -6496,3 +6496,7 @@ H 도장 수련 보기,H view the training hall
 숙련 {0} → {1}단계,Mastery {0} → {1}
 "지난 전투와 비교, {0}","Compared with the last battle, {0}"
 "지난 기록, {0}에서 {1}","Past battle in {0}, {1}"
+지금 쓰면 아군의 패주를 막을 수 있다.,Use now to keep allied troops from routing.
+지금 쓰면 적 부대를 패주시킬 수 있다.,Use now to drive an enemy formation into a rout.
+지금 중상병 여러 명을 회복시킬 수 있다.,Several severely wounded soldiers can recover now.
+다음 사기 판정에서 적 {0}개 부대 패주 예상,Enemy formations likely to rout at the next morale check ({0})

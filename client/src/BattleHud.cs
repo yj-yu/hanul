@@ -932,6 +932,9 @@ public partial class BattleTopHud : Control
         {
             GeneralSkillKind.Fog => Loc.T("지금 사격 위협을 막을 수 있다."),
             GeneralSkillKind.BreakCharge => Loc.T("지금 다가오는 돌격을 저지할 수 있다."),
+            GeneralSkillKind.Bind or GeneralSkillKind.Fervour => Loc.T("지금 쓰면 아군의 패주를 막을 수 있다."),
+            GeneralSkillKind.Terror => Loc.T("지금 쓰면 적 부대를 패주시킬 수 있다."),
+            GeneralSkillKind.FieldAid => Loc.T("지금 중상병 여러 명을 회복시킬 수 있다."),
             _ => Loc.T("지금 패주하는 아군을 불러 모을 수 있다."),
         } : string.Empty;
         slot.Panel.TooltipText = opportunity ? $"{tooltip}  [{key}]\n{timelyUse}\n{previewHelp}"

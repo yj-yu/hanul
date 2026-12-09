@@ -40,14 +40,14 @@ public partial class BattleScene
 
     private readonly record struct AbilityStaminaPreview(int Remaining, int LostSlots);
 
-    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention }
+    private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention, EnemyRout, SevereTreatment }
 
     private readonly record struct AbilityTargetMark(AbilityMarkKind Kind, int Subject,
         Vector2 Previous, Vector2 Current, string Count = "", bool Mastered = false);
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
         int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0,
-        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0);
+        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0, int EnemyRouts = 0);
 
     private readonly record struct AbilityMoraleCounts(int Steadied, int Wavering, int Rout)
     {
@@ -80,9 +80,20 @@ public partial class BattleScene
         for (int slot = 0; slot < Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
             GeneralSkill skill = caster.Stats.Skills[slot];
-            if (skill.Kind is (GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge)
-                && caster.SkillStatus(slot).Ready
-                && World.Squads.Any(squad => squad.Side != caster.Side && World.IsImmediateCounterTarget(caster, skill, squad)))
+            if (!caster.SkillStatus(slot).Ready)
+                continue;
+
+            bool opportunity = skill.Kind switch
+            {
+                GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge
+                    => World.Squads.Any(squad => World.IsImmediateCounterTarget(caster, skill, squad)),
+                GeneralSkillKind.Bind or GeneralSkillKind.Fervour
+                    => World.Squads.Any(squad => World.PreventsRoutAtNextCheck(caster, skill, squad)),
+                GeneralSkillKind.Terror => World.Squads.Any(squad => World.CanForceRoutAtNextCheck(caster, skill, squad)),
+                GeneralSkillKind.FieldAid => World.CanTriageSevereWounds(caster, skill),
+                _ => false,
+            };
+            if (opportunity)
                 _abilityWindows |= 1 << (slot + 1);
         }
         return _abilityWindows;
@@ -179,7 +190,7 @@ public partial class BattleScene
         _abilityTargetsFor = key;
         _abilityTargets.Clear();
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
-        int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0, immediateThreats = 0, routPreventions = 0;
+        int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0, immediateThreats = 0, routPreventions = 0, enemyRouts = 0;
         AbilityMoraleCounts morale = default;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
@@ -229,8 +240,9 @@ public partial class BattleScene
                     treated += recovery.Soldiers;
                     health += recovery.Health;
                     severeWoundsCleared += recovery.SevereWoundsCleared;
-                    MarkSquad(squad, AbilityMarkKind.Treatment, squad.Anchor, primary && bonus,
-                        "+" + recovery.Soldiers.ToString(CultureInfo.InvariantCulture));
+                    bool severe = recovery.SevereWoundsCleared > 0;
+                    MarkSquad(squad, severe ? AbilityMarkKind.SevereTreatment : AbilityMarkKind.Treatment, squad.Anchor, primary && bonus,
+                        "+" + (severe ? recovery.SevereWoundsCleared : recovery.Soldiers).ToString(CultureInfo.InvariantCulture));
                 }
                 else
                 {
@@ -284,19 +296,29 @@ public partial class BattleScene
         }
 
         _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions);
+            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions, enemyRouts);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
             if (kind != AbilityMarkKind.Unchanged)
             {
                 FormationMoraleEffect change = World.PreviewFormationMorale(ability.Caster, ability.Skill, squad);
-                morale = morale.Include(change);
                 if (kind == AbilityMarkKind.Ally && World.PreventsRoutAtNextCheck(ability.Caster, ability.Skill, squad))
                 {
                     routPreventions++;
                     kind = AbilityMarkKind.RoutPrevention;
                     count = "!";
+                }
+                if (kind == AbilityMarkKind.Enemy && ability.Skill is { Kind: GeneralSkillKind.Terror } terror
+                    && World.CanForceRoutAtNextCheck(ability.Caster, terror, squad))
+                {
+                    enemyRouts++;
+                    kind = AbilityMarkKind.EnemyRout;
+                    count = "!";
+                }
+                else
+                {
+                    morale = morale.Include(change);
                 }
                 if (count.Length == 0)
                     count = MoraleMark(change.Points);
@@ -589,7 +611,7 @@ public partial class BattleScene
                 : Loc.F("중상에서 벗어날 병사 {0}명", count.SevereWoundsCleared));
         if (count.Recovering > 0)
             targets.Add(resolved ? Loc.F("재집결한 부대 {0}개", count.Recovering) : Loc.F("재집결 {0}개 부대", count.Recovering));
-        if (count.EnemySquads > count.Morale.Wavering + count.Morale.Rout)
+        if (count.EnemySquads > count.Morale.Wavering + count.Morale.Rout + count.EnemyRouts)
             targets.Add(resolved ? Loc.F("약화된 적 {0}개 부대", count.EnemySquads) : Loc.F("적 {0}개 부대", count.EnemySquads));
         if (count.Morale.Steadied > 0)
             targets.Add(resolved ? Loc.F("동요를 멈춘 아군 {0}개 부대", count.Morale.Steadied)
@@ -597,6 +619,8 @@ public partial class BattleScene
         if (count.Morale.Wavering > 0)
             targets.Add(resolved ? Loc.F("적 {0}개 부대의 사기가 동요 기준 아래로 떨어짐", count.Morale.Wavering)
                 : Loc.F("적 {0}개 부대의 사기가 동요 기준 아래로 떨어질 전망", count.Morale.Wavering));
+        if (count.EnemyRouts > 0)
+            targets.Add("! " + Loc.F("다음 사기 판정에서 적 {0}개 부대 패주 예상", count.EnemyRouts));
         if (count.Morale.Rout > 0)
             targets.Add(resolved ? Loc.F("적 {0}개 부대의 사기가 패주 기준 아래로 떨어짐", count.Morale.Rout)
                 : Loc.F("적 {0}개 부대의 사기가 패주 기준 아래로 떨어질 전망", count.Morale.Rout));
@@ -699,7 +723,8 @@ public partial class BattleScene
         Color accent = mark.Kind switch
         {
             AbilityMarkKind.General or AbilityMarkKind.Enemy or AbilityMarkKind.Strike => AbilityTargetColor(hostile: true),
-            AbilityMarkKind.Mastery or AbilityMarkKind.ImmediateThreat or AbilityMarkKind.RoutPrevention => UiPalette.GoldHi,
+            AbilityMarkKind.Mastery or AbilityMarkKind.ImmediateThreat or AbilityMarkKind.RoutPrevention
+                or AbilityMarkKind.EnemyRout or AbilityMarkKind.SevereTreatment => UiPalette.GoldHi,
             AbilityMarkKind.Unchanged => UiPalette.CreamLo,
             _ => AbilityTargetColor(hostile: false),
         };
