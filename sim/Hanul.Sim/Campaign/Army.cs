@@ -1446,6 +1446,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA backed heir CharacterB because the agreement made in Value still holds. Amount is the relation gain.</summary>
     HousePeaceHonoredAtInheritance,
+
+    /// <summary>CharacterA kept the faith in Value under CharacterB thanks to the peace made in Amount.</summary>
+    HousePeaceHonoredInFaith,
 }
 
 /// <summary>Why a band's contract ended.</summary>
