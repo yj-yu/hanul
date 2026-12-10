@@ -240,6 +240,12 @@ public sealed class ActionAdvisor
             .ToList();
     }
 
+    /// <summary>Global recommendation badges for a category list. Explicit search and single-verb
+    /// lists have no category and should not acquire these badges when their offers refresh.</summary>
+    public List<ActionOption> CategoryHighlights(ActionContext context, IReadOnlyList<ActionOption> options,
+        ActionCategory? category) =>
+        category.HasValue && context.Person is null ? Recommended(context, options, 4) : new List<ActionOption>();
+
     /// <summary>One open option per current need, then at most one optional pastime suited to the hero's temperament.</summary>
     public List<ActionOption> Recommended(ActionContext context, int count = 3)
     {
