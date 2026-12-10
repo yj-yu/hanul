@@ -33,7 +33,9 @@ public sealed partial class CampaignRun
         return line;
     }
 
-    internal (IReadOnlyList<int> Stops, int Leg, RoadLead Lead)? RoadCampDeadline(Character hero)
+    internal readonly record struct RoadCampJourney(IReadOnlyList<int> Stops, int Leg, RoadLead? Deadline);
+
+    internal RoadCampJourney? PinnedCampJourney(Character hero)
     {
         if (RoadPlan is not { Stops.Count: > 0 } plan || plan.Hero != hero.Id || hero.TravelTo < 0)
             return null;
@@ -49,15 +51,18 @@ public sealed partial class CampaignRun
         if (leg >= plan.Stops.Count || plan.Stops[leg] != hero.TravelTo)
             return null;
 
-        int end = plan.Stops[^1];
-        RoadLead? lead = plan.Lead;
+        return new RoadCampJourney(plan.Stops, leg, CampJourneyDeadline(hero, plan.Stops[^1], plan.Lead));
+    }
+
+    private RoadLead? CampJourneyDeadline(Character hero, int end, RoadLead? lead)
+    {
         if (lead is null or { Kind: RoadLeadKind.ChildhoodLesson }
             && FamilyVisit is { } family && family.Hero == hero.Id && family.Region == end
             && World.CharacterById(family.Person) is { } child && StationaryTownOf(child) == end
             && ChildhoodVisitLead(family.Person, end, lead) is { DueDay: int lessonDue } lesson && World.Day <= lessonDue)
-            return (plan.Stops, leg, lesson);
+            return lesson;
 
-        if (lead is not { DueDay: int due } timed || timed.Region != end || World.Day > due)
+        if (lead is not { DueDay: int due } timed || timed.Region != end)
             return null;
 
         switch (timed.Kind)
@@ -81,6 +86,6 @@ public sealed partial class CampaignRun
                 return null;
         }
 
-        return (plan.Stops, leg, timed);
+        return timed.DueDay >= World.Day ? timed : null;
     }
 }

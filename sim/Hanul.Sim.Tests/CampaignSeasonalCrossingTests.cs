@@ -128,6 +128,19 @@ public sealed class CampaignSeasonalCrossingTests
         var rumour = new RoadLead(RoadLeadKind.Rumour, 0, from, null, to, closing / CampaignWorld.TicksPerDay - 1);
         Assert.Equal((long)closing - lastPossibleArrival - finalLeg - CampaignWorld.RumourInquiryHours * CampaignWorld.TicksPerHour,
             world.RoadDeadlineMargin(rumour, beforeClosure.Value.Ticks));
+        var rideOn = Assert.IsType<RoadCampArrival>(world.ForecastRoadCampArrival(hero, [to, from], 0, lastPossibleArrival, rumour));
+        var campFirst = Assert.IsType<RoadCampArrival>(world.ForecastRoadCampArrival(hero, [to, from], 0, closing, rumour));
+        Assert.Equal(world.Tick + beforeClosure.Value.Ticks, rideOn.Tick);
+        Assert.Null(rideOn.SeasonalWait);
+        Assert.Equal(world.RoadDeadlineMargin(rumour, beforeClosure.Value.Ticks), rideOn.DeadlineMargin);
+        Assert.Equal(world.Tick + later.Ticks, campFirst.Tick);
+        Assert.Equal(later.FirstSeasonalWait, campFirst.SeasonalWait);
+        Assert.Equal(world.RoadDeadlineMargin(rumour, later.Ticks), campFirst.DeadlineMargin);
+        var courier = rumour with { Kind = RoadLeadKind.Mission, DueDay = rideOn.Tick / CampaignWorld.TicksPerDay };
+        Assert.True(world.ForecastRoadCampArrival(hero, [to, from], 0, lastPossibleArrival, courier)?.DeadlineMargin > 0);
+        Assert.True(world.ForecastRoadCampArrival(hero, [to, from], 0, closing, courier)?.DeadlineMargin < 0);
+        Assert.Null(world.ForecastRoadCampArrival(hero, [to, from], 0, closing, courier with { Region = to })?.DeadlineMargin);
+        Assert.Null(world.ForecastRoadCampArrival(hero, [to, from], 0, world.Tick - 1, courier));
         hero.Region = to;
         hero.TravelTo = -1;
         // A short stop still catches the crossing. A full night's rest means waiting another year.
