@@ -425,6 +425,33 @@ public sealed class ActionMenuTests
         Assert.Equal(key, search.Search(crime.Entry.Names.En, options)[0].Option.Entry.Key);
     }
 
+    [Theory]
+    [InlineData(10)]
+    [InlineData(25)]
+    public void MoneyNeedDoesNotRecommendWageringSilver(int silver)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = silver;
+        const string key = "core:interaction/gamble_with";
+        IntentDef earn = Actions.Value.Intents.Single(i => i.Id == "core:intent/earn");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { earn }, Actions.Value.Actions)));
+        var context = new ActionContext
+        {
+            World = world, Actor = hero,
+            Person = world.People.First(p => p.Id != hero.Id && p.IsAlive),
+        };
+        ActionOption original = Assert.Single(advisor.Options(context), o => o.Entry.Key == key);
+        Assert.Equal(0, original.Reason);
+
+        // Keep the actual earn links; isolate advice from the independent interaction obstacle.
+        ActionOption available = original with { Obstacle = null };
+        Assert.Empty(advisor.Recommended(context, new[] { available }, 1));
+        var search = new ActionSearch(advisor.Catalog, null);
+        Assert.Equal(key, Assert.Single(search.Search(available.Entry.Names.Ko, new[] { available })).Option.Entry.Key);
+        Assert.Equal(key, Assert.Single(search.Search(available.Entry.Names.En, new[] { available })).Option.Entry.Key);
+    }
+
     [Fact]
     public void BrokeMarketHeroStillGetsLawfulWorkAdvice()
     {

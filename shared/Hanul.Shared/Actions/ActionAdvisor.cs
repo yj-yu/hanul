@@ -351,6 +351,8 @@ public sealed class ActionAdvisor
     // actual need: buying supplies is not eating, and handing over the story is not finding a companion.
     private bool IsIndirectNeedMatch(ActionOption option) => _catalog.Intents[option.Reason].Id switch
     {
+        // A successful wager pays silver, but losing can make a light purse even lighter.
+        "core:intent/earn" => option.Entry.Key == "core:interaction/gamble_with",
         "core:intent/eat" => option.Entry.Builtin?.Verb == "pack",
         "core:intent/sleep" => option.Entry.Builtin?.Verb is "buy_home" or "lodge"
             || option.Entry.Key == "core:activity/camp_out",
