@@ -2852,12 +2852,20 @@ public partial class BattleScene : Node2D
         Color accentThem = _sideAccent.TryGetValue(1 - us, out Color d) ? d : Colors.Gray;
         UpdateSiegePanel();
         UpdateMarchPreview();
+        float rosterTop = BattleTopHud.BelowTechniqueBar;
+        float nextToSiege = 4f;
+        if (_siegePanel is { Visible: true } siege)
+        {
+            Vector2 end = siege.Position + siege.GetCombinedMinimumSize();
+            rosterTop = end.Y + 6f;
+            nextToSiege = end.X + 6f;
+        }
+        if (_battleControlsToggle is { } controls)
+            controls.Position = new Vector2(rosterTop > controls.Position.Y ? nextToSiege : 6f, controls.Position.Y);
         if (_squadHud is not null && LocalSide >= 0)
         {
-            float top = _siegePanel is { Visible: true } siege
-                ? siege.Position.Y + siege.GetCombinedMinimumSize().Y + 6 : BattleTopHud.BelowTechniqueBar;
-            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, top,
-                MoveTargeting ? BlockedMarchSquads : _moveReceiptBlocked, showingMoveReceipt: !MoveTargeting);
+            _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, rosterTop,
+                MoveTargeting ? BlockedMarchSquads : _moveReceiptBlocked, showingMoveReceipt: !MoveTargeting, nextToSiege: nextToSiege);
         }
 
         if (PreviewCaster() is null)

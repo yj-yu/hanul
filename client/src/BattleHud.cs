@@ -108,7 +108,7 @@ public partial class BattleHud : Control
 
     /// <summary>Lays the cards out above the help line for the local side's squads.</summary>
     public void Present(BattleWorld world, int side, IReadOnlySet<int> selected, UnitSprites sprites, Color accent, float top,
-        IReadOnlySet<int>? blockedMarchSquads, bool showingMoveReceipt)
+        IReadOnlySet<int>? blockedMarchSquads, bool showingMoveReceipt, float nextToSiege = 4f)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(selected);
@@ -116,7 +116,7 @@ public partial class BattleHud : Control
         BindGroups(world, side);
         if (_groups.Count > 0)
         {
-            PositionRoster(PresentGrouped(selected, sprites, accent, blockedMarchSquads, showingMoveReceipt), top);
+            PositionRoster(PresentGrouped(selected, sprites, accent, blockedMarchSquads, showingMoveReceipt), top, nextToSiege);
             return;
         }
 
@@ -183,7 +183,7 @@ public partial class BattleHud : Control
             shown++;
         }
 
-        PositionRoster(shown, top);
+        PositionRoster(shown, top, nextToSiege);
     }
 
     private void BindGroups(BattleWorld world, int side)
@@ -341,7 +341,7 @@ public partial class BattleHud : Control
         return _groups.Count;
     }
 
-    private void PositionRoster(int count, float top)
+    private void PositionRoster(int count, float top, float nextToSiege)
     {
         for (int i = count; i < _cards.Count; i++)
         {
@@ -350,8 +350,10 @@ public partial class BattleHud : Control
 
         Visible = count > 0;
         int span = Math.Max(0, count * (CardHeight + Gap) - Gap);
-        float height = Math.Min(span, Math.Max(CardHeight, CardBottom - top));
-        Position = new Vector2(4, CardBottom - height);
+        bool besideSiege = top > CardBottom - CardHeight && nextToSiege > 4f;
+        float availableTop = besideSiege ? BattleTopHud.BelowTechniqueBar : top;
+        float height = Math.Min(span, Math.Max(CardHeight, CardBottom - availableTop));
+        Position = new Vector2(besideSiege ? nextToSiege : 4f, CardBottom - height);
         _roster!.CustomMinimumSize = new Vector2(CardWidth, span);
         _scroll!.Size = new Vector2(CardWidth + (span > height ? Widgets.VerticalScrollbarWidth : 0), height);
 

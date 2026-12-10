@@ -39,6 +39,7 @@ public partial class BattleScene
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
     private Button _reliefRecall = null!;
+    private HBoxContainer _reliefHandoffActions = null!;
     private Button _reliefHandoff = null!;
     private Button _reliefHandoffRetry = null!;
     private (int Guard, SiegeSector Destination, ReliefReplacement Replacement)? _reliefHandoffQuote;
@@ -77,16 +78,20 @@ public partial class BattleScene
         _interiorRedirect.Pressed += RedirectInteriorReserve;
         _interiorRedirect.Hide();
         _reliefControls.AddChild(_interiorRedirect);
+        _reliefHandoffActions = new HBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _reliefControls.AddChild(_reliefHandoffActions);
         _reliefHandoff = Widgets.Button(Loc.T("교대 후 전환"), Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _reliefHandoff.Name = "ReserveHandoff";
+        _reliefHandoff.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _reliefHandoff.Pressed += ChangeReliefHandoff;
         _reliefHandoff.Hide();
-        _reliefControls.AddChild(_reliefHandoff);
+        _reliefHandoffActions.AddChild(_reliefHandoff);
         _reliefHandoffRetry = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _reliefHandoffRetry.Name = "ReplaceStalledSiegeRelief";
+        _reliefHandoffRetry.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _reliefHandoffRetry.Pressed += ReplaceStalledRelief;
         _reliefHandoffRetry.Hide();
-        _reliefControls.AddChild(_reliefHandoffRetry);
+        _reliefHandoffActions.AddChild(_reliefHandoffRetry);
         _reliefChangeForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
         _reliefChangeForecast.Name = "ReserveTransferForecast";
         _reliefChangeForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -448,6 +453,7 @@ public partial class BattleScene
         _reliefHandoffQuote = null;
         _reliefHandoffRetryQuote = null;
         _reliefHandoffRetry.Hide();
+        _reliefHandoffActions.Hide();
         int id = _reliefPicker.GetSelectedId();
         if (!_siegeReserves.TryGetValue(id, out ReliefOrder order))
         {
@@ -506,6 +512,7 @@ public partial class BattleScene
             _reliefRecall.TooltipText += "\n" + ReliefDepartureText(abandoned);
         var incoming = ready && redirectRisk is { } risk ? FindReliefReplacement(squad, order, risk, _siegePressure) : null;
         _reliefHandoff.Visible = order.Handoff.HasValue || incoming.HasValue;
+        _reliefHandoffActions.Visible = _reliefHandoff.Visible;
         _reliefHandoff.Disabled = !ready;
         _reliefHandoff.Text = order.Handoff.HasValue ? Loc.T("교대 명령 취소")
             : incoming?.NewOrder is not null ? Loc.T("교대대를 보내고 전환") : Loc.T("교대 후 전환");
@@ -521,7 +528,7 @@ public partial class BattleScene
                 && FindReliefReplacement(squad, order, gap, _siegePressure, replace: handoff.Replacement) is { } replacement)
             {
                 _reliefHandoffRetryQuote = (id, handoff, replacement);
-                _reliefHandoffRetry.Text = Loc.F("교대에 {0}번 부대 투입 ({1}초)", ReliefSquadNumber(replacement.Id), replacement.Eta);
+                _reliefHandoffRetry.Text = Loc.F("{0}번 교대 투입 ({1}초)", ReliefSquadNumber(replacement.Id), replacement.Eta);
                 _reliefHandoffRetry.TooltipText = Loc.F("지금 위치를 지키면서 {0}번 부대가 들어오기를 기다린다.", ReliefSquadNumber(replacement.Id));
                 _reliefHandoffRetry.Show();
                 int afterRelief = SiegeOrders.ReliefHandoffArrival(replacement.Eta, forecast.March);
@@ -970,8 +977,8 @@ public partial class BattleScene
         return state switch
         {
             ReliefHandoffState.Marching => Loc.F("{0}번 교대대 도착까지 약 {1}초", unit, wait),
-            ReliefHandoffState.ReplacementLost => Loc.F("{0}번 부대가 교대 임무에서 이탈했다. 기존 수비대가 버틴다.", unit),
-            ReliefHandoffState.ReplacementShaken => Loc.F("{0}번 교대대의 전열이 흔들린다. 기존 수비대가 버틴다.", unit),
+            ReliefHandoffState.ReplacementLost => Loc.F("{0}번 교대대가 이탈해 수비대가 자리를 지킨다.", unit),
+            ReliefHandoffState.ReplacementShaken => Loc.F("{0}번 교대대가 흔들려 수비대가 자리를 지킨다.", unit),
             ReliefHandoffState.ReplacementBlocked => Loc.F("{0}번 교대대가 방어 지점에 닿지 못하고 있다.", unit),
             ReliefHandoffState.Shortfall => Loc.T("교대대만으로는 수비가 부족하다. 기존 수비대가 버틴다."),
             ReliefHandoffState.DestinationBlocked => Loc.T("다음 배치 지점까지 갈 수 없어 기존 위치를 지킨다."),

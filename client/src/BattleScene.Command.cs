@@ -60,6 +60,7 @@ public partial class BattleScene
     private Vector2? _leftDragFrom;
     private Vector2? _rightDragFrom;
     private Panel? _battleControls;
+    private Button? _battleControlsToggle;
     private VBoxContainer? _battleControlRows;
     private PanelContainer? _commandPlate;
     private Button? _battleModeButton;
@@ -509,7 +510,8 @@ public partial class BattleScene
 
     private void BuildBattleControls()
     {
-        Button open = HotkeyButtons.ForId("battle.help");
+        Button open = _battleControlsToggle = HotkeyButtons.ForId("battle.help");
+        open.Name = "BattleControlsToggle";
         _help!.AddChild(open);
         open.Size = open.GetCombinedMinimumSize();
         open.Position = new Vector2(6f, 356f - open.Size.Y);
