@@ -6456,6 +6456,10 @@ R 경로 비교,R Compare routes
 "안개로 적 사격을 흐리고, 돌격이 다가오면 따로 끊을 수 있다.",Fog weakens enemy shooting and the second technique can stop an incoming charge.
 "전열을 먼저 보호하고, 다친 병사는 회복 기술로 돌볼 수 있다.",Shield the line first and use Field Aid to treat the wounded.
 두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다.,Both skills raise morale and compete for the same openings while the line is steady.
+"함성으로 동요하는 적을 흔들고, 아군의 다음 공격으로 압박할 수 있다.",Shake an unsteady enemy line with a war cry and press it with a renewed attack.
+바꾸면 현재 기술 조합의 이점이 사라진다.,This change loses the current pairing’s advantage.
+두 기술과 집결에 기력 {0} 필요 (최대 {1}),Both techniques and rally need {0} stamina (max {1})
+두 기술에 기력 {0} 필요 (최대 {1}),Both techniques need {0} stamina (max {1})
 추천 편성 적용,Use recommended skills
 기본 기술로 되돌리기,Restore standard skills
 {0} 복원,Restore {0}

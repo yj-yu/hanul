@@ -1,4 +1,5 @@
 using Hanul.Client.Ui;
+using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -22,7 +23,6 @@ public partial class CampaignScene
 
         BattleTechniqueChoice? current = CampaignBattles.DeploymentChoice(world, battle, army, run.TechniqueFor(battle));
         BattleTechniqueChoice recommended = assessment.Recommended;
-        string pairAdvice = TechniquePairFitText(assessment.RecommendedPairFit);
         ContentId?[] equipped = PathsOf(current);
         ContentId?[] suggested = PathsOf(recommended);
         var byPath = assessment.Signatures.ToDictionary(option => option.Path);
@@ -73,7 +73,7 @@ public partial class CampaignScene
                 }
                 if (!equipped.SequenceEqual(suggested))
                 {
-                    string hint = JoinHint(LoadoutNames(suggested), pairAdvice);
+                    string hint = JoinHint(LoadoutNames(suggested), PairHint(suggested));
                     slots.Add(new DoorChoice(Loc.T("추천 편성 적용"), null, () => Apply(recommended), hint, KeepOpen: true));
                 }
                 if (equipped.Any(path => path.HasValue) && suggested.Any(path => path.HasValue))
@@ -85,9 +85,9 @@ public partial class CampaignScene
                     slots.Add(new DoorChoice(Loc.T("지난 전투 기술 기록"), null,
                         () => reviewingTechniques = true, KeepOpen: true));
 
-                string currentPairAdvice = equipped.SequenceEqual(suggested) ? pairAdvice : string.Empty;
                 return (Loc.T("출전 기술 고르기"),
-                    JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped)), currentPairAdvice), slots);
+                    JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped)),
+                        TechniquePairFitText(assessment.PairFitOf(SkillAt(0), SkillAt(1)))), slots);
             }
 
             int target = editingSlot;
@@ -99,8 +99,9 @@ public partial class CampaignScene
 
                 GeneralSkill skill = option.Training.Signature;
                 string label = Mark(skill.Names.Local(), equipped[target] == option.Path, suggested[target] == option.Path);
-                string hint = JoinHint(GeneralSkillText.Effect(skill), LastUse(skill), TechniqueFitText(option.Fit),
-                    ReplacementHint(target, option), GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
+                string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit),
+                    PairHint(PathsOf(candidate), compare: true), ReplacementHint(target, option),
+                    GeneralSkillText.Terms(skill), LastUse(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
                 choices.Add(new DoorChoice(label, null, () => Apply(candidate), hint, KeepOpen: true));
             }
 
@@ -113,7 +114,7 @@ public partial class CampaignScene
             if (equipped[target].HasValue && ChoiceFor(target, null) is { } cultureChoice)
             {
                 string label = CultureAt(target) is { } standard ? Loc.F("{0} 복원", standard.Names.Local()) : Loc.T("이 기술 칸 비우기");
-                rows.Add(new DoorChoice(label, null, () => Apply(cultureChoice), KeepOpen: true));
+                rows.Add(new DoorChoice(label, null, () => Apply(cultureChoice), PairHint(PathsOf(cultureChoice), compare: true), KeepOpen: true));
             }
             rows.Add(new DoorChoice(Loc.T("출전 편성으로"), null, () => editingSlot = -1, KeepOpen: true));
             return (target == 0 ? Loc.T("첫째 기술 고르기") : Loc.T("둘째 기술 고르기"), briefing, rows);
@@ -160,6 +161,31 @@ public partial class CampaignScene
 
         GeneralSkill? SkillAt(int slot) => SkillFor(equipped[slot], slot);
 
+        string PairHint(ContentId?[] paths, bool compare = false)
+        {
+            GeneralSkill? first = SkillFor(paths[0], 0);
+            GeneralSkill? second = SkillFor(paths[1], 1);
+            TechniquePairFit fit = assessment.PairFitOf(first, second);
+            string advice = TechniquePairFitText(fit);
+            if (compare && fit == TechniquePairFit.Independent
+                && assessment.PairFitOf(SkillAt(0), SkillAt(1)) is not (TechniquePairFit.Independent or TechniquePairFit.OverlappingRallies))
+                advice = Loc.T("바꾸면 현재 기술 조합의 이점이 사라진다.");
+
+            return JoinHint(advice, StaminaHint(first, second));
+        }
+
+        string StaminaHint(GeneralSkill? first, GeneralSkill? second)
+        {
+            if (first is null || second is null)
+                return string.Empty;
+
+            int cost = first.Stamina + second.Stamina;
+            int withRally = cost + General.RallyStaminaCost;
+            return withRally > assessment.MaxStamina
+                ? Loc.F("두 기술과 집결에 기력 {0} 필요 (최대 {1})", withRally, assessment.MaxStamina)
+                : Loc.F("두 기술에 기력 {0} 필요 (최대 {1})", cost, assessment.MaxStamina);
+        }
+
         static string SkillName(GeneralSkill? skill) => skill is null ? Loc.T("빈 기술 칸") : skill.Names.Local();
 
         string SlotHint(int slot)
@@ -168,7 +194,8 @@ public partial class CampaignScene
                 return string.Empty;
 
             TechniqueFit fit = equipped[slot] is { } path ? byPath[path].Fit : assessment.CultureFits[slot];
-            return JoinHint(GeneralSkillText.Effect(skill), LastUse(skill), TechniqueFitText(fit), GeneralSkillText.Terms(skill));
+            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), StaminaHint(SkillAt(0), SkillAt(1)),
+                GeneralSkillText.Terms(skill), LastUse(skill));
         }
 
         string LastUse(GeneralSkill skill)
@@ -212,6 +239,7 @@ public partial class CampaignScene
         TechniquePairFit.CoverShotsAndCharges => Loc.T("안개로 적 사격을 흐리고, 돌격이 다가오면 따로 끊을 수 있다."),
         TechniquePairFit.ProtectAndTreat => Loc.T("전열을 먼저 보호하고, 다친 병사는 회복 기술로 돌볼 수 있다."),
         TechniquePairFit.OverlappingRallies => Loc.T("두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다."),
+        TechniquePairFit.BreakAndPress => Loc.T("함성으로 동요하는 적을 흔들고, 아군의 다음 공격으로 압박할 수 있다."),
         _ => string.Empty,
     };
 
