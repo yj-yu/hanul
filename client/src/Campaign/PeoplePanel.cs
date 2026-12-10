@@ -198,7 +198,7 @@ public partial class PeoplePanel : Control
         bool roadPage = _page == RoadPage;
         bool waitingForRoad = roadPage && (run.RoadEbbDestination is not null || run.SeasonalRoadDestination is not null);
         // Keep the active wait buttons in place while the countdown changes.
-        bool hourChanged = run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
+        bool hourChanged = _builtTick < 0 || run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
         bool familyVisitChanged = roadPage && (PinnedFamilyVisitChanged(run)
             || _mapRoadVisitPerson >= 0 && (FamilyVisitTown(run) != _builtFamilyVisitTown || Here(run) != _builtFamilyVisitOrigin));
         bool roadWaitChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
