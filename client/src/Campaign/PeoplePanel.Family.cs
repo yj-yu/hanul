@@ -447,6 +447,14 @@ public partial class PeoplePanel
                 memory.AddChild(FamilyLabel(timing,
                     TextStyle.Small, days <= 7 ? UiPalette.GoldHi : UiPalette.CreamLo));
             }
+            if (world.PriorChildhoodLesson(current.Episode) is { } previous)
+            {
+                string teacher = PeopleText.Subject(run.PersonName(previous.Teacher));
+                string earlier = previous.Response == ChildhoodResponse.HearThem
+                    ? Loc.F("지난 성장기에는 {0} 아이의 이야기를 들어 주었다.", teacher)
+                    : Loc.F("지난 성장기에는 {0} 아이에게 일을 맡겨 보았다.", teacher);
+                memory.AddChild(FamilyLabel(earlier, TextStyle.Small, UiPalette.CreamLo));
+            }
             ReadChildhoodChoices(run, parent, child, current, memory);
         }
 
@@ -585,10 +593,11 @@ public partial class PeoplePanel
             option.TooltipText = ChildhoodOutcome(lesson.Episode.Example, sibling.Response);
             option.Pressed += () => SubmitFamilyLesson(parent, lesson.Episode, sibling.Response, sibling);
             memory.AddChild(option);
+            int hours = run.World.ChildhoodLessonHours(lesson.Episode, sibling.Teacher, sibling.Response);
             string terms = sibling.Response == ChildhoodResponse.HearThem
-                ? Loc.F("{0} 이야기를 들어준다. {1}시간", PeopleText.Subject(name), CampaignWorld.HearChildHours)
+                ? Loc.F("{0} 이야기를 들어준다. {1}시간", PeopleText.Subject(name), hours)
                 : Loc.F("{0} 일을 맡겨 본다. 은 {1}과 {2}시간을 들인다.", PeopleText.Subject(name),
-                    CampaignWorld.ResponsibilitySilver, CampaignWorld.ResponsibilityHours);
+                    CampaignWorld.ResponsibilitySilver, hours);
             memory.AddChild(FamilyLabel(terms, TextStyle.Small, UiPalette.CreamLo));
         }
     }
@@ -647,13 +656,17 @@ public partial class PeoplePanel
         option.Pressed += () => SubmitFamilyLesson(parent, episode, response);
         action.AddChild(option);
 
-        string cost = response == ChildhoodResponse.HearThem ? Loc.F("{0}시간", CampaignWorld.HearChildHours)
-            : Loc.F("은 {0}, {1}시간", CampaignWorld.ResponsibilitySilver, CampaignWorld.ResponsibilityHours);
+        int hours = _run!.World.ChildhoodLessonHours(episode, parent.Id, response);
+        string cost = response == ChildhoodResponse.HearThem ? Loc.F("{0}시간", hours)
+            : Loc.F("은 {0}, {1}시간", CampaignWorld.ResponsibilitySilver, hours);
         Label duration = FamilyLabel(cost, TextStyle.Muted, UiPalette.CreamLo);
         duration.AutowrapMode = TextServer.AutowrapMode.Off;
         duration.VerticalAlignment = VerticalAlignment.Center;
         action.AddChild(duration);
         column.AddChild(FamilyLabel(ChildhoodOutcome(episode.Example, response), TextStyle.Small, UiPalette.Cream));
+        int usual = response == ChildhoodResponse.HearThem ? CampaignWorld.HearChildHours : CampaignWorld.ResponsibilityHours;
+        if (hours < usual)
+            column.AddChild(FamilyLabel(Loc.T("지난 가르침을 바탕으로 한 시간 일찍 마친다."), TextStyle.Small, UiPalette.Jade));
     }
 
     private void SubmitFamilyLesson(Character parent, ChildhoodEpisode episode, ChildhoodResponse response,

@@ -48,6 +48,26 @@ public sealed partial class CampaignWorld
         episode.Response == ChildhoodResponse.Unresolved && CharacterById(episode.Child) is { IsAlive: true } child
         && (child.Father == parent || child.Mother == parent) && ChildhoodStageOf(child) == episode.Stage);
 
+    /// <summary>The earlier resolved lesson that the child can draw on in the next stage.</summary>
+    public ChildhoodEpisode? PriorChildhoodLesson(ChildhoodEpisode current)
+    {
+        if (current.Stage == 0)
+            return null;
+
+        foreach (ChildhoodEpisode lesson in _childhood)
+        {
+            if (lesson.Child == current.Child && lesson.Stage < current.Stage && lesson.Response != ChildhoodResponse.Unresolved)
+                return lesson;
+        }
+        return null;
+    }
+
+    public int ChildhoodLessonHours(ChildhoodEpisode episode, int teacher, ChildhoodResponse response)
+    {
+        int hours = response == ChildhoodResponse.HearThem ? HearChildHours : ResponsibilityHours;
+        return PriorChildhoodLesson(episode) is { } prior && prior.Teacher == teacher && prior.Response != response ? hours - 1 : hours;
+    }
+
     public int ChildhoodStageOf(Character child)
     {
         int age = child.AgeAt(Day, DaysPerYear);
@@ -302,7 +322,7 @@ public sealed partial class CampaignWorld
             teacher.Silver -= ResponsibilitySilver;
         }
 
-        int hours = hearing ? HearChildHours : ResponsibilityHours;
+        int hours = ChildhoodLessonHours(episode, teacher.Id, response);
         Life(teacher).BusyUntil = Tick + hours * TicksPerHour;
         child.ChangeRelation(teacher.Id, hearing ? 8 : 3);
         teacher.ChangeRelation(child.Id, hearing ? 5 : 2);
