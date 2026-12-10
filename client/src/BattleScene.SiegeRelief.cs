@@ -245,7 +245,6 @@ public partial class BattleScene
             Label note = _reliefNotes[index];
             SiegeOpening? opening = SiegeOrders.EstimateOpening(World, pressure, _reliefRoute);
             _reliefOpenings[index] = opening;
-            int scheduled = arriving < int.MaxValue ? arriving : -1;
             int firstCommitted = Math.Min(arriving, handoffArrivals[index]);
             int committed = firstCommitted == int.MaxValue ? -1 : firstCommitted;
             _reliefWallArrival[index] = posted > 0 ? 0 : committed;
@@ -274,8 +273,8 @@ public partial class BattleScene
                     : Loc.F("공성탑 연결 약 {0}초", forecast.Seconds));
             }
 
-            int firstEta = scheduled;
-            if (posted == 0 && scheduled < 0 && (opening.HasValue || pressure.Urgency > 0 || pressure.Critical))
+            int firstEta = committed;
+            if (posted == 0 && committed < 0 && (opening.HasValue || pressure.Urgency > 0 || pressure.Critical))
             {
                 firstEta = PlanAutomaticRelief(sector)?.Eta ?? -1;
                 if (redirecting < int.MaxValue && (firstEta < 0 || redirecting < firstEta))
@@ -290,13 +289,13 @@ public partial class BattleScene
             }
 
             SiegeReliefTiming timing = posted == 0 ? opening?.Compare(firstEta) ?? SiegeReliefTiming.Unknown : SiegeReliefTiming.Unknown;
-            string comparison = ReliefTimingText(timing);
+            string comparison = posted == 0 ? ReliefTimingText(opening, firstEta) : string.Empty;
             note.Text = string.Join(" / ", outlook);
             if (comparison.Length > 0)
                 note.Text += "\n" + comparison;
             if (handoffArrivals[index] < int.MaxValue)
             {
-                string handoffLine = HandoffArrivalText(handoffArrivals[index], opening);
+                string handoffLine = Loc.F("교대 경유 약 {0}초", handoffArrivals[index]);
                 note.Text = note.Text.Length > 0 ? $"{note.Text}\n{handoffLine}" : handoffLine;
             }
             note.Visible = note.Text.Length > 0;
@@ -316,13 +315,19 @@ public partial class BattleScene
         _siegePanel!.CallDeferred(Control.MethodName.ResetSize);
     }
 
-    private static string ReliefTimingText(SiegeReliefTiming timing) => timing switch
+    private static string ReliefTimingText(SiegeOpening? opening, int arrival)
     {
-        SiegeReliefTiming.BeforeOpening => Loc.T("예비대가 먼저 도착"),
-        SiegeReliefTiming.NearOpening => Loc.T("도착 시점이 비슷함"),
-        SiegeReliefTiming.AfterOpening => Loc.T("예비대 도착이 늦음"),
-        _ => string.Empty,
-    };
+        if (opening is not { } forecast)
+            return string.Empty;
+
+        return forecast.Compare(arrival) switch
+        {
+            SiegeReliefTiming.BeforeOpening => Loc.F("예비대가 약 {0}초 먼저 도착", forecast.MarginSeconds(arrival)),
+            SiegeReliefTiming.NearOpening => Loc.T("도착 시점이 비슷함"),
+            SiegeReliefTiming.AfterOpening => Loc.F("예비대가 약 {0}초 늦게 도착", -forecast.MarginSeconds(arrival)),
+            _ => string.Empty,
+        };
+    }
 
     private void SelectSectorReserve(SiegeSector sector)
     {
@@ -496,10 +501,11 @@ public partial class BattleScene
             : samePost ? Loc.T("이미 이 구역에 배치 명령을 내렸다.")
             : eta < 0 ? Loc.T("이동 경로 없음")
             : Loc.F("{0}으로 이동, 약 {1}초", SiegeSectorName(_siegeSector), eta);
-        string timing = eta > 0 && _reliefOpenings[(int)_siegeSector] is { } opening
-            ? ReliefTimingText(opening.Compare(eta)) : string.Empty;
-        if (timing.Length > 0)
-            _reliefRedirect.TooltipText += "\n" + timing;
+        string directTiming = ReliefTimingText(_reliefOpenings[(int)_siegeSector], eta);
+        if (directTiming.Length > 0)
+            _reliefRedirect.TooltipText += "\n" + directTiming;
+        string timing = directTiming.Length == 0 ? string.Empty
+            : Loc.F("바로 전환하면 약 {0}초 뒤 도착", eta) + "\n" + directTiming;
         _reliefRecall.TooltipText = !ready ? Loc.T("지휘할 수 있는 부대가 없습니다.")
             : order.Returning ? ReliefStatus(id, order)
             : homeEta < 0 ? Loc.T("이동 경로 없음")
@@ -520,8 +526,9 @@ public partial class BattleScene
         if (order.Handoff is { } handoff)
         {
             ReliefHandoffForecast forecast = ForecastHandoff(squad, order, handoff, _siegePressure);
-            timing = Loc.F("{0} 전환 대기", SiegeSectorName(handoff.Destination)) + "\n"
+            string pending = Loc.F("{0} 전환 대기", SiegeSectorName(handoff.Destination)) + "\n"
                 + PendingHandoffStatus(handoff, forecast.State, forecast.Wait);
+            timing = _siegeSector == handoff.Destination && timing.Length > 0 ? timing + "\n" + pending : pending;
             if (_reliefHandoffEtas.TryGetValue(id, out int arrival))
                 timing += "\n" + HandoffArrivalText(arrival, _reliefOpenings[(int)handoff.Destination]);
             if (ready && StalledHandoff(forecast.State) && forecast.Gap is { } gap
@@ -556,11 +563,13 @@ public partial class BattleScene
     private static string HandoffArrivalText(int arrival, SiegeOpening? opening)
     {
         string time = Loc.F("교대가 순조로우면 약 {0}초 뒤 도착", arrival);
-        string timing = opening?.Compare(arrival) switch
+        if (opening is not { } forecast)
+            return time;
+        string timing = forecast.Compare(arrival) switch
         {
-            SiegeReliefTiming.BeforeOpening => Loc.T("통로가 열리기 전"),
+            SiegeReliefTiming.BeforeOpening => Loc.F("개방 약 {0}초 전", forecast.MarginSeconds(arrival)),
             SiegeReliefTiming.NearOpening => Loc.T("통로가 열릴 무렵"),
-            SiegeReliefTiming.AfterOpening => Loc.T("통로가 열린 뒤"),
+            SiegeReliefTiming.AfterOpening => Loc.F("개방 약 {0}초 뒤", -forecast.MarginSeconds(arrival)),
             _ => string.Empty,
         };
         return timing.Length == 0 ? time : $"{time}, {timing}";
@@ -772,7 +781,7 @@ public partial class BattleScene
         int firstEta = _reliefDeployments.Min(plan => plan.Eta);
         string travel = Loc.F("{0}개 투입, 첫 도착 약 {1}초", _reliefDeployments.Count, firstEta);
         if (_reliefOpenings[(int)_siegeSector] is { } opening)
-            travel += ", " + ReliefTimingText(opening.Compare(firstEta));
+            travel += ", " + ReliefTimingText(opening, firstEta);
         return _reliefDeploymentBlocked.Count == 0 ? travel
             : travel + "\n" + Loc.F("{0}개 부대 경로 없음", _reliefDeploymentBlocked.Count);
     }

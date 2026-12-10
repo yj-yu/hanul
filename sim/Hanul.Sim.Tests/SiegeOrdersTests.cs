@@ -590,6 +590,9 @@ public sealed class SiegeOrdersTests
         Assert.Equal(SiegeReliefTiming.BeforeOpening, bridge.Compare(1));
         Assert.Equal(SiegeReliefTiming.NearOpening, bridge.Compare(bridge.Seconds));
         Assert.Equal(SiegeReliefTiming.AfterOpening, bridge.Compare(bridge.Seconds + 3));
+        Assert.InRange(bridge.MarginSeconds(1), bridge.Seconds - 2, bridge.Seconds - 1);
+        Assert.InRange(bridge.MarginSeconds(bridge.Seconds), -1, 0);
+        Assert.InRange(bridge.MarginSeconds(bridge.Seconds + 3), -4, -3);
         Assert.True(SiegeOrders.DefencePriority(south, bridge, bridge.Seconds + 3, posted: false)
             > SiegeOrders.DefencePriority(south, bridge, 1, posted: false));
         Assert.Equal(south.Urgency, SiegeOrders.DefencePriority(south, bridge, -1, posted: true));
