@@ -604,6 +604,10 @@ public partial class ActionMenu : Control
                     }
 
                     if (_personContact == CampaignRun.PersonContact.Town && personalMemorial is null
+                        && HousePeaceGreeting(run, actor, other) is { } peaceGreeting)
+                        return peaceGreeting;
+
+                    if (_personContact == CampaignRun.PersonContact.Town && personalMemorial is null
                         && run.World.HouseMeetingWith(actor, other) is { } meeting)
                     {
                         return meeting.Tie.Regard < 0
@@ -665,6 +669,26 @@ public partial class ActionMenu : Control
         }
 
         return _context?.Venue is { } venue ? Loc.F("{0}에서 무엇을 할까?", LifeText.Venue(venue)) : Loc.T("이제 무엇을 할까?");
+    }
+
+    private static string? HousePeaceGreeting(CampaignRun run, Character actor, Character other)
+    {
+        if (!actor.IsAdultAt(run.World.Day, run.World.DaysPerYear) || !other.IsAdultAt(run.World.Day, run.World.DaysPerYear)
+            || run.World.HousePeaceBetween(actor, other) is not { } account
+            || run.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay >= (account.FeudDay ?? account.Peace.Day)))
+            return null;
+
+        string town = run.RegionName(account.Peace.Region);
+        bool guarded = other.RelationWith(actor.Id) <= -20;
+        if (account.FeudDay.HasValue)
+            return guarded
+                ? Loc.F("“{0}에서 화해한 이야기는 들었습니다. 그 뒤에 무슨 일이 있었는지도 잊지 않았고요.”", town)
+                : Loc.F("“우리 두 집안이 {0}에서 한 번 화해했지요. 이번에도 서로의 말을 들어 볼 수 있을까요?”", town);
+        if (guarded)
+            return Loc.F("“두 집안이 {0}에서 화해한 건 알고 있습니다. 오늘은 무슨 일로 오셨습니까?”", town);
+        return other.Id == account.Peace.DelegateA || other.Id == account.Peace.DelegateB
+            ? Loc.F("“{0}에서 화해한 뒤로 마음이 한결 놓였습니다. 댁에서도 그렇게 느끼십니까?”", town)
+            : Loc.F("“어른들이 {0}에서 두 집안이 화해한 이야기를 해 주셨어요. 덕분에 이렇게 인사도 나누네요.”", town);
     }
 
     private void ReturnToRecommendations()
@@ -1108,6 +1132,11 @@ public partial class ActionMenu : Control
             { Entry.Builtin.Verb: "discuss_house_tie" } when _run is { } run && _context?.Person is { } person
                 && run.World.HouseMeetingWith(_context.Actor, person) is { Kind: "house_feud_mediation" }
                 => Loc.T("중재자와 함께 다음 회담을 준비합니다."),
+            { Entry.Builtin.Verb: "discuss_house_tie" } when _run is { } run && _context?.Person is { } person
+                && run.World.HouseMeetingWith(_context.Actor, person) is { Kind: "house_feud" } meeting
+                && run.World.HousePeaceBetween(_context.Actor, person) is { FeudDay: not null, Peace: var peace }
+                && peace.HouseA == meeting.Tie.HouseA && peace.HouseB == meeting.Tie.HouseB
+                => Loc.F("{0}에서 맺은 화해를 다시 이야기할 수 있다.", run.RegionName(peace.Region)),
             { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
                 CampaignWorld.HouseAidRequestLimit),
             { Entry.Builtin.Verb: "propose" } when _context?.Person is { } partner =>

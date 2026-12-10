@@ -43,6 +43,40 @@ public sealed partial class CampaignWorld
         return records;
     }
 
+    /// <summary>The latest peace that two people remember from opposite sides of their family lines.</summary>
+    public (HousePeace Peace, int? FeudDay)? HousePeaceBetween(Character first, Character second)
+    {
+        if (_housePeace.Count == 0 || first.Id == second.Id || !first.IsAlive || !second.IsAlive)
+            return null;
+
+        Span<HouseLineEntry> firstLine = stackalloc HouseLineEntry[HouseLineSize];
+        Span<HouseLineEntry> secondLine = stackalloc HouseLineEntry[HouseLineSize];
+        firstLine = firstLine[..DescribeHouseLine(first, firstLine)];
+        secondLine = secondLine[..DescribeHouseLine(second, secondLine)];
+        HousePeace? latest = null;
+        foreach (HouseLineEntry home in firstLine)
+        {
+            foreach (HouseLineEntry guest in secondLine)
+            {
+                var pair = HousePair(home.House, guest.House);
+                if (home.House == guest.House || !_housePeace.TryGetValue(pair, out HousePeace peace)
+                    || FindHouseBranch(firstLine, guest.House) >= 0 && FindHouseBranch(secondLine, home.House) >= 0)
+                    continue;
+
+                if (latest is not { } prior || peace.Day > prior.Day
+                    || peace.Day == prior.Day && pair.CompareTo((prior.HouseA, prior.HouseB)) < 0)
+                    latest = peace;
+            }
+        }
+
+        if (latest is not { } agreement)
+            return null;
+
+        int? feudDay = _houseConnections.TryGetValue((agreement.HouseA, agreement.HouseB), out HouseConnection tie)
+            && HouseRegard(tie) < 0 ? tie.Day : null;
+        return (agreement, feudDay);
+    }
+
     public HousePeace? HousePeacePrecedent(PendingCourtEvent pending) =>
         CharacterById(pending.Subject) is { } subject && CharacterById(pending.Other) is { } other
         && _content.TryGetCourtEvent(pending.EventId, out var def) && def is not null && IsHouseMatter(def)
