@@ -6480,6 +6480,7 @@ R 경로 비교,R Compare routes
 둘째 기술 바꾸기 ({0}),Change second skill ({0})
 "안개로 적 사격을 흐리고, 돌격이 다가오면 따로 끊을 수 있다.",Fog weakens enemy shooting and the second technique can stop an incoming charge.
 "전열을 먼저 보호하고, 다친 병사는 회복 기술로 돌볼 수 있다.",Shield the line first and use Field Aid to treat the wounded.
+"방호로 이미 날아오는 화살의 피해를 줄이고, 안개로 적의 다음 사격을 방해할 수 있다.",Ward against arrows already in flight and use fog to disrupt the next volley.
 두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다.,Both skills raise morale and compete for the same openings while the line is steady.
 "함성으로 동요하는 적을 흔들고, 아군의 다음 공격으로 압박할 수 있다.",Shake an unsteady enemy line with a war cry and press it with a renewed attack.
 바꾸면 현재 기술 조합의 이점이 사라진다.,This change loses the current pairing’s advantage.
@@ -6597,6 +6598,8 @@ R 경로 비교,R Compare routes
 "지난 기록, {0}에서 {1}","Past battle in {0}, {1}"
 지금 쓰면 아군의 패주를 막을 수 있다.,Use now to keep allied troops from routing.
 지금 쓰면 적 부대를 패주시킬 수 있다.,Use now to drive an enemy formation into a rout.
+곧 화살이 닿을 부대를 보호할 수 있다.,Protect troops from the volley about to land.
+곧 화살이 닿을 아군 {0}개 부대,Allied squads in the volley’s path ({0})
 지금 중상병 여러 명을 회복시킬 수 있다.,Several severely wounded soldiers can recover now.
 다음 사기 판정에서 적 {0}개 부대 패주 예상,Enemy formations likely to rout at the next morale check ({0})
 "패주 방지 {0}개 부대, 재집결 {1}개 부대","Prevent routs ({0}), rally fleeing formations ({1})"

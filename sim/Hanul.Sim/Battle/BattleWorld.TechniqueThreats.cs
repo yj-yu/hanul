@@ -24,6 +24,51 @@ public sealed partial class BattleWorld
             : foe.ChargeBreakTicks <= CounterRefreshTicks && ChargeThreatensFriend(general, foe);
     }
 
+    /// <summary>Whether a ward would cover an imminent volley aimed at the formation as it stands now.</summary>
+    public bool WouldWardIncomingVolley(General general, GeneralSkill skill, Squad squad)
+    {
+        if (skill.Kind != GeneralSkillKind.Bulwark || _projectiles.Count < 2 || squad.WardTicks > CounterRefreshTicks
+            || !PreviewFormationSkill(general, skill, squad).Primary)
+            return false;
+
+        int until = Math.Min(CounterRefreshTicks, skill.Duration * SimClock.BattleTicksPerSecond);
+        int end = squad.FirstSoldier + squad.SoldierCount;
+        Fix64 left = Fix64.MaxValue, top = Fix64.MaxValue, right = Fix64.MinValue, bottom = Fix64.MinValue;
+        for (int i = squad.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier soldier = ref _soldiers[i];
+            if (!soldier.IsAlive)
+                continue;
+
+            left = Fix64.Min(left, soldier.Position.X);
+            top = Fix64.Min(top, soldier.Position.Y);
+            right = Fix64.Max(right, soldier.Position.X);
+            bottom = Fix64.Max(bottom, soldier.Position.Y);
+        }
+
+        int hits = 0;
+        foreach (Projectile arrow in _projectiles)
+        {
+            // The old ward loses a tick before damage is applied, so equal times expose the unit.
+            if (arrow.Side == squad.Side || arrow.TargetEngineId.HasValue || arrow.TicksLeft < squad.WardTicks || arrow.TicksLeft > until
+                || arrow.Target.X < left - ImpactRadius || arrow.Target.X > right + ImpactRadius
+                || arrow.Target.Y < top - ImpactRadius || arrow.Target.Y > bottom + ImpactRadius)
+                continue;
+
+            for (int i = squad.FirstSoldier; i < end; i++)
+            {
+                ref readonly Soldier soldier = ref _soldiers[i];
+                if (!soldier.IsAlive || FixVec2.DistanceSquared(soldier.Position, arrow.Target) > ImpactRadiusSquared)
+                    continue;
+
+                if (++hits >= 2)
+                    return true;
+                break;
+            }
+        }
+        return false;
+    }
+
     internal bool IsWithinBowshot(Squad archer, FixVec2 position)
     {
         Fix64 range = UnitTypeOf(archer).Stats.Range * Battlefield.RangeFactor(GroundAt(archer.Anchor))

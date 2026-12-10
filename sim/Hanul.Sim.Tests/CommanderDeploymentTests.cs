@@ -305,7 +305,17 @@ public sealed class CommanderDeploymentTests
         Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.Bulwark);
         Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.FieldAid);
 
-        foe.Squads.RemoveAt(1);
+        GeneralSkill ward = skills.Single(skill => skill.Kind == GeneralSkillKind.Bulwark);
+        GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills.Single(skill => skill.Kind == GeneralSkillKind.Fog);
+        Assert.Equal(TechniquePairFit.Independent, briefing.PairFitOf(ward, fog));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 40));
+        PendingBattle clear = Enumerable.Range(1, 256).Select(id => battle with { Id = id })
+            .First(test => WeatherRules.Draw(CampaignBattles.SeedFor(world.Seed, test), world.CurrentSeason?.Weather) == BattleWeather.Clear);
+        TechniqueBriefing archery = CampaignBattles.BriefTechniques(world, clear, army)!;
+        Assert.Equal(TechniquePairFit.WardAndObscure, archery.PairFitOf(ward, fog));
+        Assert.Equal(TechniquePairFit.WardAndObscure, archery.PairFitOf(fog, ward));
+
+        foe.Squads.RemoveRange(1, 2);
         Assert.Equal(TechniquePairFit.Independent, CampaignBattles.BriefTechniques(world, battle, army)!.RecommendedPairFit);
     }
 

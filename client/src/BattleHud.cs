@@ -939,6 +939,7 @@ public partial class BattleTopHud : Control
             GeneralSkillKind.Bind or GeneralSkillKind.Fervour => Loc.T("지금 쓰면 아군의 패주를 막을 수 있다."),
             GeneralSkillKind.Terror => Loc.T("지금 쓰면 적 부대를 패주시킬 수 있다."),
             GeneralSkillKind.FieldAid => Loc.T("지금 중상병 여러 명을 회복시킬 수 있다."),
+            GeneralSkillKind.Bulwark => Loc.T("곧 화살이 닿을 부대를 보호할 수 있다."),
             _ when rallyPrevention && rallyRecovery => Loc.F("패주 방지 {0}개 부대, 재집결 {1}개 부대",
                 windows.RallyPreventions, windows.RallyRecoveries),
             _ when rallyPrevention => Loc.F("아군 {0}개 부대의 패주를 막을 수 있다.", windows.RallyPreventions),
