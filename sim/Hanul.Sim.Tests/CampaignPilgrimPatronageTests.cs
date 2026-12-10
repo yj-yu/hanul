@@ -1,3 +1,4 @@
+using Hanul.Shared.Actions;
 using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -192,11 +193,13 @@ public sealed class CampaignPilgrimPatronageTests
     }
 
     [Theory]
-    [InlineData(false, 0)]
-    [InlineData(false, 1)]
-    [InlineData(true, 0)]
-    [InlineData(true, 1)]
-    public void AtTheShrineTheReturnedPilgrimTellsTheirSponsorOnce(bool referral, int choice)
+    [InlineData(false, 0, false)]
+    [InlineData(false, 1, false)]
+    [InlineData(true, 0, false)]
+    [InlineData(true, 1, false)]
+    [InlineData(false, 0, true)]
+    [InlineData(true, 1, true)]
+    public void TheReturnedPilgrimTellsTheirSponsorOnceAndLeavesTheFollowUpAtTheShrine(bool referral, int choice, bool meetElsewhere)
     {
         CampaignSetup setup = CampaignSetup.FromScenario(Content.Value, ContentId.Parse("core:scenario/five_continents"), 211);
         CampaignWorld world = CampaignWorld.Create(setup);
@@ -222,14 +225,23 @@ public sealed class CampaignPilgrimPatronageTests
         pilgrim.Region = world.LinksOf(shrine).First();
         Assert.Null(world.PilgrimAccountOf(hero));
 
-        pilgrim.Region = shrine;
+        int meeting = meetElsewhere ? world.LinksOf(shrine).First(world.HasTown) : shrine;
+        hero.Region = pilgrim.Region = meeting;
+        int relation = pilgrim.RelationWith(hero.Id);
         var offer = Assert.IsType<PilgrimAccountOffer>(world.PilgrimAccountOf(hero));
+        Assert.Equal(shrine, offer.Shrine);
+        Assert.Equal(meeting, offer.Meeting);
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot)));
+        ActionContext context = new() { World = world, Actor = hero, Person = pilgrim };
+        ActionOption option = Assert.Single(advisor.Options(context), item => item.Entry.Builtin?.Verb == "hear_pilgrim_account");
+        Assert.True(option.Open);
+        Assert.Equal(offer, option.PilgrimAccount);
         ContentId hearing = Words(referral ? "01_referral" : "01_thanks");
         Assert.DoesNotContain(world.SagaLog, item => item.Beat == world.BeatIndex(hearing));
         world.ClearEvents();
         world.Advance(new SimCommand[]
         {
-            new HearPilgrimAccountCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Offer = offer with { CompletedDay = -1 } }
+            new HearPilgrimAccountCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Offer = offer with { Meeting = -1 } }
         });
         Assert.DoesNotContain(world.SagaLog, item => item.Beat == world.BeatIndex(hearing));
         world.Advance(new SimCommand[]
@@ -239,7 +251,11 @@ public sealed class CampaignPilgrimPatronageTests
         });
 
         Assert.Equal(CampaignWorld.PilgrimAccountPractice, world.LifeOf(hero.Id)!.Practice[world.SkillIndex(ContentId.Parse("core:skill/faith"))]);
-        Assert.Single(patron.Memories, m => m.Kind == MemoryKind.PilgrimAccountHeard && m.Other == pilgrim.Id);
+        Assert.Equal(meeting, Assert.Single(patron.Memories, m => m.Kind == MemoryKind.PilgrimAccountHeard && m.Other == pilgrim.Id).Region);
+        var shared = Assert.Single(traveler.Memories, m => m.Kind == MemoryKind.PilgrimAccountShared && m.Other == hero.Id);
+        Assert.Equal((meeting, shrine), (shared.Region, shared.Value));
+        Assert.Equal(relation + 2, pilgrim.RelationWith(hero.Id));
+        Assert.DoesNotContain(advisor.Options(context), item => item.Entry.Builtin?.Verb == "hear_pilgrim_account");
         Assert.DoesNotContain(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrim.Id);
         Assert.True(world.KnowsLore(lore, -1, hero.Id));
         Assert.Equal(!alreadyKnows, world.Events.Any(e => e.Kind == CampaignEventKind.LoreFound && e.CharacterA == hero.Id && e.Value == lore));
@@ -255,6 +271,14 @@ public sealed class CampaignPilgrimPatronageTests
         pilgrim = world.CharacterById(witness)!;
         SagaEntry opened = world.SagaLog[entry];
         Assert.Equal(witness, opened.Subject);
+        Assert.Contains(world.SoulOf(witness)!.Memories, m => m.Kind == MemoryKind.PilgrimAccountShared && m.Other == heroId
+            && m.Region == meeting && m.Value == shrine);
+        ReplyDef warm = world.Content.Replies.First(reply => reply.Id.Name == "m_pilgrim_account_shared");
+        ReplyDef cold = world.Content.Replies.First(reply => reply.Id.Name == "m_pilgrim_account_shared_cold");
+        Character outsider = world.People.First(person => person.IsAlive && person.Id != heroId && person.Id != witness);
+        Assert.False(Replies.Fits(world, warm, "chat", true, pilgrim, outsider));
+        Assert.False(Replies.Fits(world, cold, "chat", true, pilgrim, outsider));
+        Assert.NotEqual(Replies.Fits(world, warm, "chat", true, pilgrim, hero), Replies.Fits(world, cold, "chat", true, pilgrim, hero));
         Assert.DoesNotContain(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == witness);
         hero.Silver = 7;
         Assert.Equal("personalSilver", world.SagaChoiceObstacle(opened, world.SagaBeats[opened.Beat].Options[0]));

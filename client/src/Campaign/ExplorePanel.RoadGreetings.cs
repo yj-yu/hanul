@@ -201,7 +201,10 @@ public partial class ExplorePanel
         CampaignRun run = _run!;
         int here = world.LocationOf(hero);
         int count = 0;
-        foreach (PilgrimPatronageLead lead in world.PilgrimPatronageLeads(hero).Take(3))
+        var journeys = world.PilgrimPatronageLeads(hero)
+            .Select(lead => (Lead: lead, Account: lead.Arrived ? run.PilgrimAccountHere(lead.Pilgrim) : null))
+            .OrderByDescending(journey => journey.Account.HasValue);
+        foreach ((PilgrimPatronageLead lead, PilgrimAccountOffer? account) in journeys.Take(3))
         {
             if (count++ == 0)
                 _rows!.AddChild(Row(Loc.T("여비를 댄 순례"), UiPalette.GoldHi));
@@ -219,7 +222,7 @@ public partial class ExplorePanel
             };
             row.AddChild(Row(status, UiPalette.Sky, wrap: true));
 
-            if (lead.Arrived && run.PilgrimAccountHere(lead.Pilgrim) is { } offer)
+            if (account is { } offer)
             {
                 Button hear = HotkeyButtons.Make(Loc.F("순례 이야기 듣기 ({0}시간)", CampaignWorld.PilgrimAccountHours), "scroll");
                 hear.Name = $"HearJournalPilgrim{lead.Pilgrim}";
@@ -234,9 +237,26 @@ public partial class ExplorePanel
                 };
                 row.AddChild(hear);
             }
-            else if (here != lead.Shrine)
+            else if (!lead.Arrived)
             {
-                row.AddChild(DestinationActions(run, lead.Shrine));
+                if (here != lead.Shrine)
+                    row.AddChild(DestinationActions(run, lead.Shrine));
+            }
+            else if (world.CharacterById(lead.Pilgrim) is { } traveller
+                && run.ContactWith(hero, traveller) == CampaignRun.PersonContact.Away)
+            {
+                if (run.PersonTrailFor(hero, lead.Pilgrim, here) is { } clue && clue.Day >= lead.Day)
+                {
+                    row.AddChild(Row(run.PersonTrailText(clue), UiPalette.CreamLo, wrap: true));
+                    if (clue.Region != here)
+                        row.AddChild(DestinationActions(run, clue.Region));
+                }
+                else if (world.Day - lead.Day <= CampaignWorld.RumourDays)
+                {
+                    row.AddChild(Row(Loc.T("마지막 소식은 성지에서 왔다."), UiPalette.CreamLo, wrap: true));
+                    if (here != lead.Shrine)
+                        row.AddChild(DestinationActions(run, lead.Shrine));
+                }
             }
         }
 

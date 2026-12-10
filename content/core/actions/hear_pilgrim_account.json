@@ -1,0 +1,15 @@
+{
+  "id": "core:action/hear_pilgrim_account",
+  "category": "talk",
+  "names": {
+    "ko": "순례 이야기 듣기",
+    "en": "Hear the pilgrimage account"
+  },
+  "text": {
+    "ko": "여비를 보탠 순례자에게 성지에서 겪은 일을 직접 듣는다. 한 시간이 걸린다.",
+    "en": "Take an hour to hear what happened at the shrine from the pilgrim whose fare you helped pay."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "hear_pilgrim_account"
+}

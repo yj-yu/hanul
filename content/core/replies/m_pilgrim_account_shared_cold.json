@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_pilgrim_account_shared_cold",
+  "on": [
+    "chat"
+  ],
+  "maxRelation": -11,
+  "recalls": [
+    {
+      "kind": "pilgrim_account_shared",
+      "with": true,
+      "days": 150
+    }
+  ],
+  "weight": 16,
+  "lines": [
+    {
+      "ko": "그날 순례 이야기를 들어 준 건 고마웠소. 그 고마움까지 우리 사이의 일과 섞어 버리고 싶지는 않소.",
+      "en": "I was glad you heard me out about the pilgrimage. I’d rather keep that gratitude apart from what’s happened between us."
+    }
+  ]
+}

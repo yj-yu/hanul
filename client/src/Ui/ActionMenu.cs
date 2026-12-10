@@ -1125,6 +1125,8 @@ public partial class ActionMenu : Control
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
             { RoadDirections: { } reunion } when _run is { } journey =>
                 Loc.F("{0}에 다녀온 이야기", journey.RegionName(reunion.Destination)),
+            { PilgrimAccount: { } account } when _run is { } run =>
+                Loc.F("{0} 순례, {1}시간", run.RegionName(account.Shrine), CampaignWorld.PilgrimAccountHours),
             { RoadFood: { } gift } when _run is { } run =>
                 Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
             { Welcome: { Choice: MarketWelcomeChoice.Provisions } provisions } => Loc.F("길양식 {0}끼", provisions.Amount),
@@ -1158,7 +1160,7 @@ public partial class ActionMenu : Control
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
-                || option.RoadDirections.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
+                || option.RoadDirections.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }

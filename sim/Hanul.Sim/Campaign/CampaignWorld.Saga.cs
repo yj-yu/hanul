@@ -891,10 +891,10 @@ public sealed partial class CampaignWorld
     private void RecordStoryWrestling(Character hero, int region, bool won) =>
         RecordHeroSagaAt(hero, region, when => when.WrestlingWon == won && !StoryWrestlingResolved(hero.Id, when.After[0]));
 
-    private void RecordPilgrimAccount(Character hero, Character pilgrim, int shrine, PilgrimAccountReception reception) =>
-        RecordHeroSagaAt(hero, shrine, when => when.PilgrimAccount == reception, pilgrim.Id);
+    private void RecordPilgrimAccount(Character hero, Character pilgrim, PilgrimAccountOffer offer, PilgrimAccountReception reception) =>
+        RecordHeroSagaAt(hero, offer.Meeting, when => when.PilgrimAccount == reception, pilgrim.Id, storyRegion: offer.Shrine);
 
-    private void RecordHeroSagaAt(Character hero, int shrine, Func<SagaCondition, bool> matches, int subject = -1)
+    private void RecordHeroSagaAt(Character hero, int meeting, Func<SagaCondition, bool> matches, int subject = -1, int? storyRegion = null)
     {
         int court = ServiceOf(hero);
         for (int b = 0; b < _beatDefs.Length; b++)
@@ -902,14 +902,14 @@ public sealed partial class CampaignWorld
             SagaBeatDef beat = _beatDefs[b];
             if (matches(beat.When) && !BeatHappened(b, court, hero.Id)
                 && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
-                && Meets(beat, court, hero, 0, out int region) && region == shrine)
+                && Meets(beat, court, hero, 0, out int region) && region == meeting)
             {
                 int keeper = HeroKeeperBase + hero.Id;
                 if (KeeperOf(keeper) is null)
                 {
                     AddKeeper(NewKeeper(keeper, hero.Culture));
                 }
-                RecordSagaBeat(b, court, hero, shrine, subject);
+                RecordSagaBeat(b, court, hero, storyRegion ?? meeting, subject);
             }
         }
     }
