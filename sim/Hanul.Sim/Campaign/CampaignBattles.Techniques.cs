@@ -31,12 +31,25 @@ public sealed record DeploymentForce(IReadOnlyList<(ContentId Unit, int Count)> 
         : 0;
 }
 
+public readonly record struct TechniqueOpeningBudget(int FirstCost, int SecondCost, int Capacity)
+{
+    public int Cost => FirstCost + SecondCost;
+    public bool CanCastEach => Math.Max(FirstCost, SecondCost) <= Capacity;
+    public bool CanRally => General.RallyStaminaCost <= Capacity;
+    public int Shortfall(bool withRally) => Math.Max(0, Cost + (withRally ? General.RallyStaminaCost : 0) - Capacity);
+    public int RecoverySeconds(bool withRally) => BattleWorld.StaminaRecoverySeconds(Shortfall(withRally));
+}
+
 public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, IReadOnlyList<TechniqueFit> CultureFits,
     IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy)
 {
     public TechniquePairFit RecommendedPairFit { get; init; }
+    public required BattleTechniqueChoice RallyRecommended { get; init; }
     public int MaxStamina { get; init; }
     internal CampaignBattles.TechniqueContext Context { get; init; }
+
+    public TechniqueOpeningBudget OpeningBudgetOf(GeneralSkill? first, GeneralSkill? second) =>
+        new(first?.Stamina ?? 0, second?.Stamina ?? 0, MaxStamina);
 
     public TechniquePairFit PairFitOf(GeneralSkill? first, GeneralSkill? second) =>
         CampaignBattles.AssessTechniquePair(first, second, Context).Fit;
@@ -92,8 +105,15 @@ public static partial class CampaignBattles
     }
 
     /// <summary>Ranks the commander's learned signatures against their culture loadout for this encounter.</summary>
-    public static BattleTechniqueChoice? RecommendTechnique(CampaignWorld world, PendingBattle battle, Army army) =>
-        BriefTechniques(world, battle, army)?.Recommended;
+    public static BattleTechniqueChoice? RecommendTechnique(CampaignWorld world, PendingBattle battle, Army army)
+    {
+        if (BriefTechniques(world, battle, army) is not { } briefing)
+            return null;
+
+        bool expectsRally = briefing.MaxStamina >= General.RallyStaminaCost
+            && briefing.Context.Ally.BelowMoralePercent(BattleWorld.WaveringMorale) >= 20;
+        return expectsRally ? briefing.RallyRecommended : briefing.Recommended;
+    }
 
     public static TechniqueBriefing? BriefTechniques(CampaignWorld world, PendingBattle battle, Army army)
     {
@@ -116,10 +136,6 @@ public static partial class CampaignBattles
         var standard = culture.Select(skill => AssessTechnique(skill, context)).ToArray();
         TechniqueFit[] cultureFits = standard.Select(item => item.Fit).ToArray();
         int cultureScore = standard.Sum(item => item.Score);
-        var originalPair = AssessTechniquePair(CultureSkillAt(0), CultureSkillAt(1), context);
-        int best = cultureScore + originalPair.Score;
-        TechniquePairFit pairFit = originalPair.Fit;
-        BattleTechniqueChoice choice = new(army.Id, false);
         var signatures = new List<SignatureDeployment>(learned.Length);
         var signatureScores = new List<int>(learned.Length);
         foreach (var (path, training) in learned)
@@ -132,46 +148,66 @@ public static partial class CampaignBattles
 
             signatures.Add(new SignatureDeployment(path, training, signature.Fit, placements));
             signatureScores.Add(signature.Score);
-            foreach (SignaturePlacement placement in placements)
-            {
-                int slot = placement.Slot;
-                var pair = AssessTechniquePair(training.Signature, CultureSkillAt(1 - slot), context);
-                int score = cultureScore + signature.Score - (slot < standard.Length ? standard[slot].Score : 0) + pair.Score;
-                if (score > best)
-                {
-                    best = score;
-                    pairFit = pair.Fit;
-                    choice = new BattleTechniqueChoice(army.Id, true, path, slot == training.Slot ? null : slot);
-                }
-            }
         }
-        BattleTechniqueChoice bestSingle = choice;
-        for (int first = 0; first < signatures.Count; first++)
+        var recommendation = PickLoadout(withRally: false);
+        return new TechniqueBriefing(culture, cultureFits, signatures, context.Weather, recommendation.Choice, context.Enemy)
         {
-            for (int second = first + 1; second < signatures.Count; second++)
-            {
-                SignatureDeployment a = signatures[first], b = signatures[second];
-                var pair = AssessTechniquePair(a.Training.Signature, b.Training.Signature, context);
-                int score = signatureScores[first] + signatureScores[second] + pair.Score;
-                if (score <= best || a.Training.Signature.Kind == b.Training.Signature.Kind)
-                    continue;
-
-                // Keep the strongest single choice in its familiar slot when adding a second signature.
-                if (bestSingle.SignaturePath == b.Path)
-                    (a, b) = (b, a);
-                int slot = bestSingle.SignaturePath == a.Path
-                    ? bestSingle.SignatureSlot ?? a.Training.Slot : a.Training.Slot;
-                best = score;
-                pairFit = pair.Fit;
-                choice = new BattleTechniqueChoice(army.Id, true, a.Path, slot, b.Path);
-            }
-        }
-        return new TechniqueBriefing(culture, cultureFits, signatures, context.Weather, choice, context.Enemy)
-        {
-            RecommendedPairFit = pairFit,
+            RecommendedPairFit = recommendation.Fit,
+            RallyRecommended = PickLoadout(withRally: true).Choice,
             MaxStamina = baseline.MaxStamina,
             Context = context,
         };
+
+        (BattleTechniqueChoice Choice, TechniquePairFit Fit) PickLoadout(bool withRally)
+        {
+            BattleTechniqueChoice choice = new(army.Id, false);
+            var best = Rank(CultureSkillAt(0), CultureSkillAt(1), cultureScore, withRally);
+            for (int index = 0; index < signatures.Count; index++)
+            {
+                SignatureDeployment option = signatures[index];
+                foreach (SignaturePlacement placement in option.Placements)
+                {
+                    int slot = placement.Slot;
+                    int score = cultureScore + signatureScores[index] - (slot < standard.Length ? standard[slot].Score : 0);
+                    var candidate = Rank(option.Training.Signature, CultureSkillAt(1 - slot), score, withRally);
+                    if (candidate.Priority.CompareTo(best.Priority) <= 0)
+                        continue;
+                    best = candidate;
+                    choice = new BattleTechniqueChoice(army.Id, true, option.Path, slot == option.Training.Slot ? null : slot);
+                }
+            }
+
+            BattleTechniqueChoice bestSingle = choice;
+            for (int first = 0; first < signatures.Count; first++)
+            {
+                for (int second = first + 1; second < signatures.Count; second++)
+                {
+                    SignatureDeployment a = signatures[first], b = signatures[second];
+                    if (a.Training.Signature.Kind == b.Training.Signature.Kind)
+                        continue;
+                    var candidate = Rank(a.Training.Signature, b.Training.Signature, signatureScores[first] + signatureScores[second], withRally);
+                    if (candidate.Priority.CompareTo(best.Priority) <= 0)
+                        continue;
+
+                    // Keep the strongest single choice in its familiar slot when adding a second signature.
+                    if (bestSingle.SignaturePath == b.Path)
+                        (a, b) = (b, a);
+                    int slot = bestSingle.SignaturePath == a.Path
+                        ? bestSingle.SignatureSlot ?? a.Training.Slot : a.Training.Slot;
+                    best = candidate;
+                    choice = new BattleTechniqueChoice(army.Id, true, a.Path, slot, b.Path);
+                }
+            }
+            return (choice, best.Fit);
+        }
+
+        ((bool CanCast, int NegativeShortfall, int Score) Priority, TechniquePairFit Fit) Rank(
+            GeneralSkill? first, GeneralSkill? second, int baseScore, bool withRally)
+        {
+            var budget = new TechniqueOpeningBudget(first?.Stamina ?? 0, second?.Stamina ?? 0, baseline.MaxStamina);
+            var pair = AssessTechniquePair(first, second, context);
+            return ((budget.CanCastEach, -budget.Shortfall(withRally), baseScore + pair.Score), pair.Fit);
+        }
 
         GeneralSkill? CultureSkillAt(int slot) => slot < culture.Count ? culture[slot] : null;
         TechniqueFit ReplacedFit(int slot) => slot < standard.Length ? standard[slot].Fit : TechniqueFit.GeneralUse;

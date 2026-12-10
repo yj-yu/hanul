@@ -305,6 +305,45 @@ public sealed class CommanderDeploymentTests
         Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.Bulwark);
         Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.FieldAid);
 
+        var ordinaryBudget = briefing.OpeningBudgetOf(skills[0], skills[1]);
+        Assert.Equal(0, ordinaryBudget.Shortfall(withRally: false));
+        Assert.True(ordinaryBudget.Shortfall(withRally: true) > 0);
+        Assert.Equal(2, ordinaryBudget.RecoverySeconds(withRally: true));
+        Assert.NotEqual(briefing.Recommended, briefing.RallyRecommended);
+        Assert.True(world.FitsTechniqueChoice(army, briefing.RallyRecommended));
+        var rallyChoice = CampaignBattles.DeploymentStats(world, battle, army, briefing.RallyRecommended).Skills;
+        Assert.Equal(0, briefing.OpeningBudgetOf(rallyChoice[0], rallyChoice[1]).Shortfall(withRally: true));
+        Assert.Contains(rallyChoice, skill => skill.Kind == GeneralSkillKind.FieldAid);
+        var field = BattleWorld.Create(CampaignBattles.Setup(world, battle, encounterSeed, technique: briefing.RallyRecommended));
+        General captain = field.Generals[0];
+        Assert.Equal(Fix64.FromInt(briefing.MaxStamina), captain.Stamina);
+        OpenWithRally(field);
+        Assert.True(captain.RallyCooldown > 0);
+        Assert.Equal(1, captain.TechniqueTallyAt(0).Casts);
+        Assert.Equal(1, captain.TechniqueTallyAt(1).Casts);
+        BattleWorld standardField = BattleWorld.Create(full);
+        OpenWithRally(standardField);
+        Assert.Equal(1, standardField.Generals[0].TechniqueTallyAt(0).Casts);
+        Assert.Equal(0, standardField.Generals[0].TechniqueTallyAt(1).Casts);
+        Assert.Equal(briefing.RallyRecommended, CampaignBattles.BriefTechniques(world, battle, army)!.RallyRecommended);
+
+        static void OpenWithRally(BattleWorld field) => field.Advance([new GeneralInputCommand
+        {
+            Tick = field.Tick, PlayerId = 0, Sequence = 0, GeneralId = field.Generals[0].Id,
+            Buttons = GeneralButtons.Rally | GeneralButtons.Skill1 | GeneralButtons.Skill2, Aim = FixVec2.UnitX,
+        }]);
+
+        Fix64 spirit = army.Morale;
+        ArmySquad originalLine = army.Squads[0];
+        army.Squads[0] = new ArmySquad(ContentId.Parse("core:unit/dueok_fireisles_infantry"), originalLine.Count);
+        army.Morale = Fix64.Zero;
+        TechniqueBriefing shaken = CampaignBattles.BriefTechniques(world, battle, army)!;
+        Assert.True(shaken.Context.Ally.BelowMoralePercent(BattleWorld.WaveringMorale) >= 20);
+        Assert.NotEqual(shaken.Recommended, shaken.RallyRecommended);
+        Assert.Equal(shaken.RallyRecommended, CampaignBattles.RecommendTechnique(world, battle, army));
+        army.Morale = spirit;
+        army.Squads[0] = originalLine;
+
         GeneralSkill ward = skills.Single(skill => skill.Kind == GeneralSkillKind.Bulwark);
         GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills.Single(skill => skill.Kind == GeneralSkillKind.Fog);
         Assert.Equal(TechniquePairFit.Independent, briefing.PairFitOf(ward, fog));
