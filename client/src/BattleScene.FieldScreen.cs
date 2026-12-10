@@ -8,6 +8,10 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
+    private Control? _fieldScreenThreatBar;
+    private readonly List<Button> _fieldScreenThreatButtons = [];
+    private (FieldScreenApproach Approach, Fix64? ScreenSeconds, bool Covered)[] _fieldScreenThreats = [];
+    private int _fieldScreenThreatTick = -1;
     private VBoxContainer? _fieldScreen;
     private Label _fieldScreenText = null!;
     private Button _fieldScreenDispatch = null!;
@@ -25,6 +29,22 @@ public partial class BattleScene
 
     private Control BuildFieldScreen()
     {
+        var container = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        var threats = new HBoxContainer { Name = "FieldScreenThreats", Visible = false,
+            Alignment = BoxContainer.AlignmentMode.End, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _fieldScreenThreatBar = threats;
+        container.AddChild(threats);
+        for (int i = 0; i < 3; i++)
+        {
+            int slot = i;
+            Button pick = HotkeyButtons.Make(string.Empty);
+            pick.Name = $"InspectFieldScreenThreat{i}";
+            pick.ActionMode = BaseButton.ActionModeEnum.Press;
+            pick.Pressed += () => InspectFieldScreenThreat(slot);
+            _fieldScreenThreatButtons.Add(pick);
+            threats.AddChild(pick);
+        }
+
         _fieldScreen = new VBoxContainer { Name = "FieldScreenWarning", Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         _fieldScreenText = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
         _fieldScreen.AddChild(_fieldScreenText);
@@ -71,13 +91,16 @@ public partial class BattleScene
         _fieldScreenTransferWarning = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Vermilion);
         _fieldScreenTransferWarning.Name = "FieldScreenTransferWarning";
         _fieldScreen.AddChild(_fieldScreenTransferWarning);
-        return _fieldScreen;
+        container.AddChild(_fieldScreen);
+        return container;
     }
+
+    private bool CanAssessFieldScreens() => _commandMode && _session is { Ready: true, AcceptsInput: true }
+        && !World.IsSiege && !World.IsOver && !MoveTargeting;
 
     private Squad? ValidFieldScreenSelection()
     {
-        if (!_commandMode || _session is not { Ready: true, AcceptsInput: true } || World.IsSiege || World.IsOver
-            || MoveTargeting || _selectedSquads.Count != 1)
+        if (!CanAssessFieldScreens() || _selectedSquads.Count != 1)
         {
             return null;
         }
@@ -107,12 +130,14 @@ public partial class BattleScene
         }
 
         RefreshFieldScreenPostings();
+        RefreshFieldScreenThreats(id);
         _fieldScreen.Visible = target is not null && _fieldScreenPlan is not null;
+        _fieldScreen.GetParent<Control>().Visible = _fieldScreen.Visible || _fieldScreenThreatBar is { Visible: true };
         if (!_fieldScreen.Visible || _fieldScreenPlan is not { } plan)
             return;
 
         var arrival = FieldScreenArrival(plan.Approach);
-        bool covered = arrival is { Seconds: { } seconds } && seconds <= Fix64.Max(Fix64.Zero, plan.Approach.EnemySeconds);
+        bool covered = ScreenArrivesInTime(plan.Approach, arrival?.Seconds);
         UpdateFieldScreenArrival(plan.Approach, arrival, covered);
         _fieldScreenText.Text = plan.Approach.EnemySeconds <= Fix64.Zero ? Loc.T("기병이 엄호 지점에 닿았다.")
             : Loc.F("기병이 엄호 지점까지 약 {0}초", FieldScreenSeconds(plan.Approach.EnemySeconds));
@@ -128,6 +153,77 @@ public partial class BattleScene
                 ? Loc.F("{0}번 예비대 추가 투입 ({1}초)", reserve, eta)
                 : Loc.F("{0}번 예비대 투입 ({1}초)", reserve, eta);
         }
+    }
+
+    private void RefreshFieldScreenThreats(int selected)
+    {
+        if (_fieldScreenThreatBar is not { } bar)
+            return;
+        if (!CanAssessFieldScreens())
+        {
+            bar.Hide();
+            _fieldScreenThreatTick = -1;
+            return;
+        }
+
+        if (_fieldScreenThreatTick < 0 || World.Tick < _fieldScreenThreatTick || World.Tick - _fieldScreenThreatTick >= 4)
+        {
+            var threats = new List<(FieldScreenApproach Approach, Fix64? ScreenSeconds, bool Covered)>();
+            foreach (Squad squad in World.Squads)
+            {
+                if (squad.Side != LocalSide || World.FirstFieldScreenThreat(squad) is not { } approach)
+                    continue;
+                Fix64? seconds = FieldScreenArrival(approach)?.Seconds;
+                threats.Add((approach, seconds, ScreenArrivesInTime(approach, seconds)));
+            }
+            _fieldScreenThreats = threats.OrderBy(threat => threat.Covered)
+                .ThenBy(threat => threat.Approach.EnemySeconds).ThenBy(threat => threat.Approach.Guarded)
+                .Take(_fieldScreenThreatButtons.Count).ToArray();
+            _fieldScreenThreatTick = World.Tick;
+        }
+
+        bar.Visible = _fieldScreenThreats.Length > 1 || _fieldScreenThreats.Length == 1 && _fieldScreenThreats[0].Approach.Guarded != selected;
+        if (!bar.Visible)
+            return;
+        for (int slot = 0; slot < _fieldScreenThreatButtons.Count; slot++)
+        {
+            Button button = _fieldScreenThreatButtons[slot];
+            button.Visible = slot < _fieldScreenThreats.Length;
+            if (!button.Visible)
+                continue;
+            var threat = _fieldScreenThreats[slot];
+            int number = ReliefSquadNumber(threat.Approach.Guarded);
+            button.Disabled = threat.Approach.Guarded == selected;
+            button.Text = threat switch
+            {
+                { Covered: true, ScreenSeconds: { } seconds } when seconds == Fix64.Zero => Loc.F("{0}번 부대 엄호 확보", number),
+                { Covered: true, ScreenSeconds: { } seconds } => Loc.F("{0}번 부대 엄호까지 {1}초", number, FieldScreenSeconds(seconds)),
+                _ when threat.Approach.EnemySeconds <= Fix64.Zero => Loc.F("{0}번 부대 기병 임박", number),
+                _ => Loc.F("{0}번 부대 기병까지 {1}초", number, FieldScreenSeconds(threat.Approach.EnemySeconds)),
+            };
+            button.AddThemeColorOverride("font_color", threat.Covered ? UiPalette.Jade : UiPalette.GoldHi);
+        }
+    }
+
+    private void InspectFieldScreenThreat(int slot)
+    {
+        if (!CanAssessFieldScreens() || (uint)slot >= (uint)_fieldScreenThreats.Length)
+            return;
+        int target = _fieldScreenThreats[slot].Approach.Guarded;
+        if (World.FirstFieldScreenThreat(World.Squads[target]) is not { } live)
+        {
+            _fieldScreenThreatTick = -1;
+            UpdateOrderBar();
+            return;
+        }
+
+        _selectedSquads.Clear();
+        _selectedSquads.Add(target);
+        _fieldScreenPostingMap = _fieldScreenReturnMap = false;
+        _swallowLeft = true;
+        UpdateOrderBar();
+        _fieldScreenMap = true;
+        InspectBattlePoint(ToPixels(live.Post));
     }
 
     private (int Reserve, Fix64? Seconds)? FieldScreenArrival(FieldScreenApproach approach)
@@ -152,8 +248,10 @@ public partial class BattleScene
         && reserve.Order == SquadOrderKind.Hold && !_queue.Has(reserve.Id) && !World.Fires.IsBurning(post)
         && FieldScreenPostsMatch(reserve.Anchor, post);
 
-    private bool FieldScreenCovered(FieldScreenApproach approach) => FieldScreenArrival(approach) is { Seconds: { } seconds }
-        && seconds <= Fix64.Max(Fix64.Zero, approach.EnemySeconds);
+    private bool FieldScreenCovered(FieldScreenApproach approach) => ScreenArrivesInTime(approach, FieldScreenArrival(approach)?.Seconds);
+
+    private static bool ScreenArrivesInTime(FieldScreenApproach approach, Fix64? seconds) =>
+        seconds is { } arrival && arrival <= Fix64.Max(Fix64.Zero, approach.EnemySeconds);
 
     private void UpdateFieldScreenArrival(FieldScreenApproach approach, (int Reserve, Fix64? Seconds)? arrival, bool covered)
     {
@@ -263,6 +361,7 @@ public partial class BattleScene
         _fieldScreenPostings.Add(plan.Reserve, posting);
         _fieldScreenPostingMap = _fieldScreenReturnMap = false;
         _fieldScreenPostingId = plan.Reserve;
+        _fieldScreenThreatTick = -1;
         _fieldScreenTransferTick = _fieldScreenTick = -4;
         _lastOrder = Loc.F("{0}번 부대가 {1}번 부대를 엄호한다.", ReliefSquadNumber(plan.Reserve), ReliefSquadNumber(plan.Approach.Guarded));
         RefreshFieldScreen();

@@ -11,6 +11,22 @@ public sealed partial class BattleWorld
     private static readonly Fix64 ScreenLaneSquared = Fix64.FromInt(7 * 7);
     private static readonly Fix64 ScreenOffset = Fix64.FromInt(5);
 
+    /// <summary>The visible horsemen who will reach a guarded formation’s screen first.</summary>
+    public FieldScreenApproach? FirstFieldScreenThreat(Squad guarded)
+    {
+        if (IsSiege || !guarded.IsFighting)
+            return null;
+
+        FieldScreenApproach? first = null;
+        foreach (Squad enemy in Squads)
+        {
+            if (FieldScreenAgainst(enemy, guarded) is { } approach
+                && (first is null || approach.EnemySeconds < first.Value.EnemySeconds))
+                first = approach;
+        }
+        return first;
+    }
+
     /// <summary>Projects a visible mounted approach to the position a screen would have to hold.</summary>
     public FieldScreenApproach? FieldScreenAgainst(Squad horse, Squad guarded)
     {

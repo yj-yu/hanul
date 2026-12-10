@@ -120,10 +120,12 @@ public class BattleAiTests
         if (situation is "front" or "hidden")
         {
             Assert.Null(playerPlan);
+            Assert.Null(world.FirstFieldScreenThreat(guarded));
         }
         else
         {
             var quote = Assert.IsType<FieldScreenPlan>(playerPlan);
+            Assert.Equal(quote.Approach, world.FirstFieldScreenThreat(guarded));
             Assert.Equal(horse.Id, quote.Approach.Attacker);
             Assert.Equal(guarded.Id, quote.Approach.Guarded);
             Assert.Equal(situation == "flank", quote.CanDispatch);
