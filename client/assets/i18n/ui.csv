@@ -6201,6 +6201,7 @@ H 도장 수련 보기,H view the training hall
 야영할 길에서 산적 제보가 있었다 ({0}).,Bandits were reported on the camping leg ({0}).
 야영까지 길양식 {0}끼가 더 필요하다. 식량이 떨어지면 피로가 더디게 풀린다.,Extra rations needed for camp ({0}). Resting hungry takes longer.
 야영용 길양식 {0}끼 사기 (은 {1}),Buy {0} meals for camp ({1} silver)
+부엌의 한 끼 대신 {0}끼 사기 (은 {1}),Buy {0} rations instead of the kitchen meal ({1} silver)
 잠에서 깨야 떠날 수 있다.,You can leave once you wake.
 {0}에 일어나면 여정을 이어갈 수 있다.,You can continue your journey when you wake at {0}.
 "{0}에 기상, 피로 {1} 예상","Wake at {0}, expected fatigue {1}"

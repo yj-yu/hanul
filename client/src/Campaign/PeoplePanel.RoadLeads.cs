@@ -988,10 +988,12 @@ public partial class PeoplePanel
     private void AddRoadCampPacking(Container row, CampaignRun run, Character hero, int next, RoadCampSupplies stock, Func<bool> available)
     {
         int meals = stock.CanBuyBeforeLeaving;
-        Button pack = HotkeyButtons.Make(Loc.F("야영용 길양식 {0}끼 사기 (은 {1})", meals, meals * CampaignWorld.MealPrice));
+        bool replacesKitchenMeal = run.World.QuoteRoadDeparture(hero, next) is { GivenRations: > 0 };
+        string label = replacesKitchenMeal ? "부엌의 한 끼 대신 {0}끼 사기 (은 {1})" : "야영용 길양식 {0}끼 사기 (은 {1})";
+        Button pack = HotkeyButtons.Make(Loc.F(label, meals, meals * CampaignWorld.MealPrice));
         pack.Name = $"PackForRoadCamp{next}";
         pack.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        if (run.World.QuoteRoadDeparture(hero, next) is { GivenRations: > 0 })
+        if (replacesKitchenMeal)
             pack.TooltipText = Loc.T("길양식을 미리 사 두면 부엌에서 내주는 한 끼는 받지 않는다.");
         pack.Pressed += () =>
         {
