@@ -92,6 +92,25 @@ public sealed partial class CampaignWorld
             : NextSeasonalLeg(hero, from, destination, Tick)?.Departure;
     }
 
+    /// <summary>Updates a planned crossing wait, allowing the rider to finish sleep within that same opening.</summary>
+    public int? ForecastSeasonalWaitEnd(Character hero, int destination, int plannedDeparture)
+    {
+        if (plannedDeparture < Tick || TravelObstacle(hero, destination) is not (null or "seasonal_crossing" or "asleep")
+            || ForecastSeasonalDeparture(hero, destination) is not int departure || departure > plannedDeparture)
+            return null;
+
+        if (DailyOf(hero.Id) is not { } needs || needs.SleepUntil <= departure)
+            return departure;
+
+        int wake = needs.SleepUntil;
+        if (EstimateRoadLegTicks(hero, hero.Region, destination, wake) is null)
+            return null;
+
+        // If sleep outlasts this window, let the player choose again instead of waiting for another season.
+        int openingDay = departure / TicksPerDay - SeasonAt(departure).Day;
+        return wake / TicksPerDay - SeasonAt(wake).Day == openingDay ? wake : null;
+    }
+
     // Called after an immediate crossing has been ruled out at the projected arrival.
     private (int Departure, int Ticks)? NextSeasonalLeg(Character hero, int from, int to, int arrival)
     {

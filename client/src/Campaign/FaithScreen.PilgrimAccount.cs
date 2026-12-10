@@ -67,9 +67,9 @@ public partial class FaithScreen
         if (offer is { } account)
         {
             string witness = _run!.PersonName(account.Witness);
-            string site = _run.RegionName(account.Region);
+            string site = _run.RegionName(account.Shrine);
             _pilgrimAccountButton.Text = Loc.F("{0}의 이야기, {1}시간", witness, CampaignWorld.PilgrimAccountHours);
-            _pilgrimAccountButton.TooltipText = Loc.F("여비를 도운 {0}에게 성지 {1}에서 직접 듣는다. 신앙 수련 +{2}, {3}",
+            _pilgrimAccountButton.TooltipText = Loc.F("여비를 보탠 {0}에게 {1} 순례 이야기를 듣는다. 신앙 수련 +{2}, {3}",
                 witness, site, CampaignWorld.PilgrimAccountPractice, world.LoreDefs[account.Lore].Names.Local());
         }
     }

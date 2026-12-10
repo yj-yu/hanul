@@ -1,0 +1,15 @@
+{
+  "id": "core:action/tell_road_directions",
+  "category": "talk",
+  "names": {
+    "ko": "다녀온 이야기 전하기",
+    "en": "Tell them about the trip"
+  },
+  "text": {
+    "ko": "길을 알려 준 사람에게 그곳에서 보고 들은 일을 전한다.",
+    "en": "Tell the person who gave you directions what you found there."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "tell_road_directions"
+}

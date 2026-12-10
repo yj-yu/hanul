@@ -33,8 +33,8 @@
         "en": "Pay for a copy families can read inside the archive"
       },
       "text": {
-        "ko": "서린은 접수대 밖의 장부에는 담당자 이름과 날짜만 남겼다. 안쪽 사본은 가족이 다시 와서 읽도록 접어 두었다.",
-        "en": "On the public counter Seorin keeps the date and the clerk's name. Inside, she folds the copy for the family to read on its return."
+        "ko": "서린은 접수대 밖의 장부에는 담당자 이름과 날짜만 남겼다. 안쪽 사본은 가족이 다시 와서 읽도록 접어 두었다. 사본이 먼저 간 매나루에서 그 답을 확인한다.",
+        "en": "On the public counter Seorin keeps the date and the clerk's name. Inside, she folds the copy for the family to read on its return. Follow the papers to Maenaru to hear the reply."
       },
       "personalCost": 12,
       "piety": 4
@@ -45,8 +45,8 @@
         "en": "Ask each family member what name they consent to record"
       },
       "text": {
-        "ko": "서린은 답이 다른 두 사람의 청을 각각 받았다. 번호는 둘이 함께 기억할 수 있게 같게 적었다.",
-        "en": "Seorin takes down the separate requests under the same number so both visitors can remember it."
+        "ko": "서린은 답이 다른 두 사람의 청을 각각 받았다. 번호는 둘이 함께 기억할 수 있게 같게 적었다. 매나루에서 당사자들이 말할 자리를 찾는다.",
+        "en": "Seorin takes down the separate requests under the same number so both visitors can remember it. Find a place for the people themselves to speak at Maenaru."
       },
       "repute": 3
     }

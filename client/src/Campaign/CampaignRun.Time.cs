@@ -159,15 +159,18 @@ public sealed partial class CampaignRun
             return;
         }
 
-        string? obstacle = World.TravelObstacle(Hero!, wait.Destination);
-        if (obstacle is null)
+        if (World.ForecastSeasonalWaitEnd(Hero!, wait.Destination, wait.Opening) is not int departure)
         {
             StopSeasonalRoadWait();
-            _readySeasonalRoad = wait with { Opening = World.Tick };
         }
-        else if (obstacle != "seasonal_crossing" || World.Tick >= wait.Opening)
+        else if (departure == World.Tick)
         {
             StopSeasonalRoadWait();
+            _readySeasonalRoad = wait with { Opening = departure };
+        }
+        else
+        {
+            _seasonalRoadWait = wait with { Opening = departure };
         }
     }
 

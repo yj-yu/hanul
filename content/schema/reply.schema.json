@@ -157,6 +157,7 @@
               "pilgrim_letter_sent",
               "pilgrim_letter_received",
               "pilgrim_thanked",
+              "pilgrim_account_shared",
               "pilgrim_thanks_received",
               "childhood_heard",
               "childhood_trusted",

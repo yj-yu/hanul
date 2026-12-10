@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_two_bells_witness_05_paid_reading",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "목소리를 낮춘 날",
+    "en": "The Day They Lowered Their Voices"
+  },
+  "text": {
+    "ko": "삯이 틀렸다는 대목을 읽기 바로 전에, {subjectTopic} 잠깐 멈추자고 했다. 막상 사람들이 둘러서자 가족 한 사람이 뒷부분은 제 목소리로 읽기 싫다고 했다. 그 대목은 건너뛰었다. 누구도 이름을 불러 달라고 다그치지는 않았다.\n\n삯을 떼인 날은 바로잡았지만 돌려받을 액수는 한 번 더 셈해야 했다. {subjectTopic} 기다려 달라는 말을 다음에는 관아가 직접 했으면 좋겠다고 했다.",
+    "en": "Just before the missing wages are read out, {subject} asks for a pause. With people gathered around, a member of the family no longer wants to read the rest in their own voice. Those lines are left out. No one insists on hearing a name.\n\nThe date is corrected, but the amount still has to be counted again. {subject} wishes the office would be the one to ask the family to wait next time."
+  },
+  "when": {
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_two_bells_witness_04_paid",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_04_paid",
+        "days": 9
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_04_paid",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "그날 건너뛴 줄이 틀렸다는 뜻은 아니었어요. 거기 있던 사람들도 그건 알았으면 좋겠어요.",
+    "en": "Skipping that line didn’t make it false. I hope the people who were there understand that."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_witness_04_paid",
+    "text": {
+      "ko": "가족은 낭독이 시작된 뒤에도 동의를 거둘 수 있었다. 셈을 마치는 일은 관아에 남았다.",
+      "en": "The family could withdraw consent even after the reading began. The office still had to finish the accounting."
+    },
+    "memorial": {
+      "names": {
+        "ko": "읽지 않고 남긴 줄",
+        "en": "The Line Left Unread"
+      },
+      "text": {
+        "ko": "가족은 낭독이 시작된 뒤에도 동의를 거둘 수 있었다. 셈을 마치는 일은 관아에 남았다.",
+        "en": "The family could withdraw consent even after the reading began. The office still had to finish the accounting."
+      }
+    }
+  }
+}

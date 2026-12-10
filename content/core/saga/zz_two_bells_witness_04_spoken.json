@@ -1,0 +1,74 @@
+{
+  "id": "core:saga/zz_two_bells_witness_04_spoken",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "배가 뜨기 전에 할 말",
+    "en": "What Must Be Said Before the Boat"
+  },
+  "text": {
+    "ko": "매나루의 서기는 바람재에서 들은 사람의 말을 그대로 받아 적겠다고 했다. 문제는 자리였다. 아침 배를 놓치면 반대편 작업장에선 하루 삯을 깎는다. 이의를 내러 온 두 집 가운데 한 집은 이미 배가 뜨는 쪽으로 돌아섰다.\n\n{subjectNominative} 그 집 사람들을 붙들지 않았다. “아버지는 예전에 이름을 부를 때 자리에 없었어요. 나중에 사람들이 찾아오지 않은 건 받을 몫이 없어서였다고 하더군요. 누군가는 오늘 말해도 되고, 누군가는 오늘 떠날 수 있어야 해요.”",
+    "en": "The clerk at Maenaru agrees to write down what the people from Baramjae say in their own words. The difficulty is getting them into the room. Miss the morning boat and the yard on the other side docks a day’s wages. Of the two households with claims, one has already turned toward the gangplank.\n\n{subject} doesn’t call them back. “My father wasn’t there once when they called his name. Later people said he hadn’t come because he was owed nothing. Some people need to speak today. Some people need to leave today.”"
+  },
+  "when": {
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "atRest": true,
+    "localWitness": true,
+    "choseAny": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_03_signed",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_witness_03_margin",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_witness_03_key",
+        "option": 1
+      },
+      {
+        "beat": "core:saga/zz_two_bells_witness_03_seal",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "관아가 증언하는 사람의 하루 삯을 보전한다",
+        "en": "Have the office cover a day’s wages for those who testify"
+      },
+      "text": {
+        "ko": "관아는 배를 놓친 사람에게 하루 삯을 대신 준다. {subjectTopic} 기다릴 수 있는 집부터 방 안으로 안내했다. 어느 집도 이 돈을 받는 조건으로 이름을 내걸지는 않는다. 이레 뒤 매나루에서 보전 장부를 확인한다.",
+        "en": "The office will make up a day’s wages for anyone who misses the boat. {subject} leads in the households that can wait. No one has to put a name on the board to be paid. In seven days, check the compensation ledger at Maenaru."
+      },
+      "subjectRelation": 9,
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 3
+      }
+    },
+    {
+      "names": {
+        "ko": "집마다 다시 올 시간을 잡고 증언은 봉인한다",
+        "en": "Give each household a return time and seal each statement"
+      },
+      "text": {
+        "ko": "오늘 떠나는 쪽에는 시간만 적은 쪽지를 건넸다. 그날 못 오면 배를 대는 시간에 맞춰 다시 잡기로 했다. 밤 당번은 쪽지를 옮겨 적느라 자리를 한동안 비울 수 없게 됐다. 열이틀 뒤 매나루에서 누가 돌아왔는지 확인한다.",
+        "en": "Those leaving today get a slip with a time and nothing more. If a family can’t make it, the next appointment will fit the boat. The night keeper will have to stay at the desk long enough to copy all the slips. In twelve days, see who came back to Maenaru."
+      },
+      "subjectRelation": 4,
+      "stress": 2
+    }
+  ]
+}

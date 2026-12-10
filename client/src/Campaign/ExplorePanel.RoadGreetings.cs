@@ -79,43 +79,46 @@ public partial class ExplorePanel
         const int limit = 3;
         CampaignRun run = _run!;
         int here = run.StationaryTownOf(hero);
-        RoadDirectionsReunion? reunion = world.QuoteRoadDirectionsReunion(hero);
+        var available = run.RoadDirectionsReunionsHere()
+            .ToDictionary(offer => (offer.Guide, offer.Destination, offer.NoteDay));
+        var notes = world.UnfinishedRoadDirections(hero)
+            .OrderByDescending(note => available.ContainsKey((note.Site, note.Region, note.Day)));
+        var tracks = new HashSet<int>();
         int added = 0;
-        foreach (JournalEntry note in world.UnfinishedRoadDirections(hero).DistinctBy(item => item.Site))
+        foreach (JournalEntry note in notes)
         {
             if (world.CharacterById(note.Site) is not { } guide)
                 continue;
 
-            bool canTell = reunion is { } offer && offer.Guide == note.Site && offer.Destination == note.Region
-                && offer.NoteDay == note.Day && run.InFields?.Invoke() != true;
+            bool canTell = available.TryGetValue((note.Site, note.Region, note.Day), out var meeting);
             CampaignRun.PersonTrailClue? trail = !canTell && PlanJournalGuideTrail is not null
-                && run.ContactWith(hero, guide) == CampaignRun.PersonContact.Away ? run.PersonTrailFor(hero, guide.Id, here) : null;
+                && run.ContactWith(hero, guide) == CampaignRun.PersonContact.Away && tracks.Add(note.Site)
+                ? run.PersonTrailFor(hero, guide.Id, here) : null;
             if (!canTell && trail is null)
                 continue;
 
             if (added == 0)
                 _rows!.AddChild(Row(Loc.T("길손에게 전할 이야기"), UiPalette.GoldHi));
 
-            var row = new VBoxContainer { Name = $"JournalGuideReunion{note.Site}" };
+            var row = new VBoxContainer { Name = $"JournalGuideReunion{note.Site}_{note.Region}" };
             _rows!.AddChild(row);
             row.AddChild(Row(Loc.F("{0}에게 {1} 여정 이야기 전하기", run.PersonName(note.Site), run.RegionName(note.Region)),
                 UiPalette.Sky, wrap: true));
 
-            if (canTell && reunion is { } meeting)
+            if (canTell)
             {
+                int days = meeting.LastDay - world.Day;
+                if (days <= 2)
+                    row.AddChild(Row(days == 0 ? Loc.T("오늘까지") : Loc.F("{0}일 남음", days), UiPalette.GoldHi));
                 Button tell = HotkeyButtons.Make(Loc.T("다녀온 이야기 전하기"), "scroll");
-                tell.Name = $"TellJournalGuide{note.Site}";
+                tell.Name = $"TellJournalGuide{note.Site}_{note.Region}";
                 tell.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
                 tell.Pressed += () =>
                 {
-                    if (_run != run || !BookOpen || run.InFields?.Invoke() == true || world.QuoteRoadDirectionsReunion(hero) != meeting)
-                    {
+                    if (_run == run && run.Hero == hero && BookOpen && run.TryTellRoadDirectionsReunion(meeting))
+                        Close();
+                    else
                         Rebuild();
-                        return;
-                    }
-                    Close();
-                    run.TellRoadDirectionsReunion(meeting);
-                    run.StepOnce();
                 };
                 row.AddChild(tell);
             }
@@ -198,7 +201,10 @@ public partial class ExplorePanel
         CampaignRun run = _run!;
         int here = world.LocationOf(hero);
         int count = 0;
-        foreach (PilgrimPatronageLead lead in world.PilgrimPatronageLeads(hero).Take(3))
+        var journeys = world.PilgrimPatronageLeads(hero)
+            .Select(lead => (Lead: lead, Account: lead.Arrived ? run.PilgrimAccountHere(lead.Pilgrim) : null))
+            .OrderByDescending(journey => journey.Account.HasValue);
+        foreach ((PilgrimPatronageLead lead, PilgrimAccountOffer? account) in journeys.Take(3))
         {
             if (count++ == 0)
                 _rows!.AddChild(Row(Loc.T("여비를 댄 순례"), UiPalette.GoldHi));
@@ -216,7 +222,7 @@ public partial class ExplorePanel
             };
             row.AddChild(Row(status, UiPalette.Sky, wrap: true));
 
-            if (lead.Arrived && run.PilgrimAccountHere(lead.Pilgrim) is { } offer)
+            if (account is { } offer)
             {
                 Button hear = HotkeyButtons.Make(Loc.F("순례 이야기 듣기 ({0}시간)", CampaignWorld.PilgrimAccountHours), "scroll");
                 hear.Name = $"HearJournalPilgrim{lead.Pilgrim}";
@@ -231,9 +237,26 @@ public partial class ExplorePanel
                 };
                 row.AddChild(hear);
             }
-            else if (here != lead.Shrine)
+            else if (!lead.Arrived)
             {
-                row.AddChild(DestinationActions(run, lead.Shrine));
+                if (here != lead.Shrine)
+                    row.AddChild(DestinationActions(run, lead.Shrine));
+            }
+            else if (world.CharacterById(lead.Pilgrim) is { } traveller
+                && run.ContactWith(hero, traveller) == CampaignRun.PersonContact.Away)
+            {
+                if (run.PersonTrailFor(hero, lead.Pilgrim, here) is { } clue && clue.Day >= lead.Day)
+                {
+                    row.AddChild(Row(run.PersonTrailText(clue), UiPalette.CreamLo, wrap: true));
+                    if (clue.Region != here)
+                        row.AddChild(DestinationActions(run, clue.Region));
+                }
+                else if (world.Day - lead.Day <= CampaignWorld.RumourDays)
+                {
+                    row.AddChild(Row(Loc.T("마지막 소식은 성지에서 왔다."), UiPalette.CreamLo, wrap: true));
+                    if (here != lead.Shrine)
+                        row.AddChild(DestinationActions(run, lead.Shrine));
+                }
             }
         }
 

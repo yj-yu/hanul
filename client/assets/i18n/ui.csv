@@ -4898,8 +4898,11 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 길을 떠나기 전에 같은 고을에서 만나야 한다.,Meet in the same town before the pilgrim sets out.
 "순례 후원, {0}, 성지 {1}까지, 은 {2}","Sponsor a pilgrim, {0}, headed to {1}, {2} silver"
 "{0}의 이야기, {1}시간","Hear {0}, {1} hr"
-성지 {0}에서 {1}의 순례 이야기를 들었다,Heard {1}'s pilgrimage account at {0}
-"여비를 도운 {0}에게 성지 {1}에서 직접 듣는다. 신앙 수련 +{2}, {3}","Hear from {0} at {1} after helping with their fare. Faith practice +{2}, {3}"
+{0}에서 {1}의 순례 이야기를 들었다,Heard {1}'s pilgrimage account at {0}
+{0}에서 {1}에게 {2} 순례 이야기를 들려줬다,Told {1} in {0} about the pilgrimage to {2}
+마지막 소식은 성지에서 왔다.,The last word came from the shrine.
+"{0} 순례, {1}시간","Pilgrimage to {0}, {1} hour"
+"여비를 보탠 {0}에게 {1} 순례 이야기를 듣는다. 신앙 수련 +{2}, {3}","Hear {0} recount the pilgrimage to {1}. Faith practice +{2}, {3}"
 "이야기를 들었다, 신앙 수련 +{0}","Account heard, Faith practice +{0}"
 이곳 순례자를 만난다,Meet the pilgrim here
 가족,Family
@@ -5797,11 +5800,15 @@ M 건설 장부로,M Back to construction
 길이 열린 뒤에도 남은 여정의 도착 시각을 계산할 수 없다.,An arrival time is unavailable even after this crossing opens.
 개방을 기다릴 때보다 {0} 먼저 도착,Arrive {0} earlier than waiting
 개방을 기다릴 때보다 {0} 늦게 도착,Arrive {0} later than waiting
+개방을 기다릴 때보다 통행세 은 {0}푼 더 듦,Costs {0} more silver in tolls than waiting
+개방을 기다릴 때보다 통행세 은 {0}푼 절약,Saves {0} silver in tolls compared with waiting
 개방을 기다릴 때와 도착 시각이 같다,Same arrival time as waiting
 계절길이 열릴 때까지 기다리기,Wait for the crossing to open
 계절길이 열렸다. 이제 출발할 수 있다.,The crossing is open. You can leave now.
 대기가 멈췄다. 계절길이 열리기까지 {0} 남았다.,Waiting paused. The crossing opens in {0}.
 계절길이 열리기까지 {0} 남았다.,The crossing opens in {0}.
+대기가 멈췄다. 일어나 건널 수 있기까지 {0} 남았다.,Waiting paused. {0} until you wake and can cross.
+일어나 건널 수 있기까지 {0} 남았다.,{0} until you wake and can cross.
 {0} 전까지 이야기할 수 있다.,Talk before {0}.
 지금 여정을 시작하면 약 {0} 뒤 도착,Estimated arrival in {0} if you plan the trip now
 이야기를 나눌 수 있는 시기가 지난 뒤 도착할 것으로 보인다.,The visit would likely come too late for this lesson.
@@ -5982,6 +5989,8 @@ X 수련 계획 취소,X cancel training plan
 귀향길에 산적이 있는 {0} 구간을 피해 돌아갔다.,"On the way home, you took a detour around the bandits on the {0} road."
 여행 일지에 산적 제보를 남긴다,Record a bandit warning in your journal
 교대 후 전환,Transfer after relief
+교대대를 보내고 전환,Send relief then transfer
+"{0}에 {1}번 교대대 파견, 약 {2}초","Send squad {1} to relieve {0}, about {2}s"
 "교대가 순조로우면 약 {0}초 뒤 도착","Arrival in about {0}s if the handoff goes ahead"
 "통로가 열리기 전","before the opening"
 "통로가 열릴 무렵","around the opening"
@@ -6101,6 +6110,7 @@ H 도장 수련 보기,H view the training hall
 내 가문에 남은 인연,Remembered by your house
 두 가문에 옛 은혜가 남아 있다.,Both houses still remember the old favor.
 부모의 가문에서 이어진 인연,Passed down through your parents' house
+조부모 쪽 가문에서 이어진 인연,Passed down through a grandparent's house
 아버지의 가문에서 이어진 인연,Passed down through your father's house
 어머니의 가문에서 이어진 인연,Passed down through your mother's house
 이름 모를 가문,Unknown house
@@ -6161,6 +6171,7 @@ R 경로 비교,R Compare routes
 추천장을 전하는 데 실패했다.,The letter went undelivered.
 알현 기한이 지났다.,The audience deadline has passed.
 오늘까지 추천장을 전해야 한다.,Deliver the letter today.
+오늘까지,Last day
 추천장을 전할 수 있는 날이 {0}일 남았다.,{0} days left to deliver the letter.
 추천장 의뢰 보기,View the letter at the mission board
 방진으로 전환,Form square
@@ -6454,6 +6465,10 @@ R 경로 비교,R Compare routes
 "안개로 적 사격을 흐리고, 돌격이 다가오면 따로 끊을 수 있다.",Fog weakens enemy shooting and the second technique can stop an incoming charge.
 "전열을 먼저 보호하고, 다친 병사는 회복 기술로 돌볼 수 있다.",Shield the line first and use Field Aid to treat the wounded.
 두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다.,Both skills raise morale and compete for the same openings while the line is steady.
+"함성으로 동요하는 적을 흔들고, 아군의 다음 공격으로 압박할 수 있다.",Shake an unsteady enemy line with a war cry and press it with a renewed attack.
+바꾸면 현재 기술 조합의 이점이 사라진다.,This change loses the current pairing’s advantage.
+두 기술과 집결에 기력 {0} 필요 (최대 {1}),Both techniques and rally need {0} stamina (max {1})
+두 기술에 기력 {0} 필요 (최대 {1}),Both techniques need {0} stamina (max {1})
 추천 편성 적용,Use recommended skills
 기본 기술로 되돌리기,Restore standard skills
 {0} 복원,Restore {0}
@@ -6580,6 +6595,8 @@ R 경로 비교,R Compare routes
 길을 알려 준 사람,Traveller who gave directions
 길손에게 전할 이야기,Stories to bring back to travellers
 다녀온 이야기 전하기,Tell them about the trip
+{0}에 다녀온 이야기,Your visit to {0}
+“{0}에는 무사히 다녀오셨어요? 그 길이 영 마음에 걸렸거든요.”,“Did you make it to {0} safely? I've been wondering about that road.”
 행방 단서 보기,Follow the last clue
 안내를 들었을 때 {0}에서 나오는 길이었다 ({1}).,They had set out from {0} when they gave directions ({1}).
 {0}의 행방 단서. {1},A clue to {0}’s whereabouts. {1}

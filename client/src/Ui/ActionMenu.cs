@@ -574,6 +574,9 @@ public partial class ActionMenu : Control
                         return $"“{SoulText.MarketReliefGreeting(relief, actor.Id)}”";
                     }
 
+                    if (_options.FirstOrDefault(option => option.RoadDirections.HasValue)?.RoadDirections is { } reunion)
+                        return Loc.F("“{0}에는 무사히 다녀오셨어요? 그 길이 영 마음에 걸렸거든요.”", run.RegionName(reunion.Destination));
+
                     if (run.World.RemembersRoadGreeting(other.Id, actor.Id))
                     {
                         return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
@@ -683,10 +686,12 @@ public partial class ActionMenu : Control
         List<ActionOption> picks;
         if (_context.Person is not null)
         {
-            picks = _options.Where(o => IsPersonalSupport(o.Entry) || o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
+            picks = _options.Where(o => IsPersonalSupport(o.Entry) || o.RoadDirections.HasValue || o.RumourAftermath.HasValue
+                || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
                 "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice"
                 or "core:action/discuss_house_tie" or "core:action/request_house_aid")
                 .OrderByDescending(o => IsPersonalSupport(o.Entry))
+                .ThenByDescending(o => o.RoadDirections.HasValue)
                 .ThenByDescending(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
                 .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
                 .ThenByDescending(o => o.Entry.Key is "core:action/discuss_house_tie" or "core:action/request_house_aid").Take(4).ToList();
@@ -1118,6 +1123,10 @@ public partial class ActionMenu : Control
                 Loc.F("청혼을 받아들일 가능성 {0}%", _run!.World.ProposalChance(_context.Actor, partner, 0)),
             { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
+            { RoadDirections: { } reunion } when _run is { } journey =>
+                Loc.F("{0}에 다녀온 이야기", journey.RegionName(reunion.Destination)),
+            { PilgrimAccount: { } account } when _run is { } run =>
+                Loc.F("{0} 순례, {1}시간", run.RegionName(account.Shrine), CampaignWorld.PilgrimAccountHours),
             { RoadFood: { } gift } when _run is { } run =>
                 Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
             { Welcome: { Choice: MarketWelcomeChoice.Provisions } provisions } => Loc.F("길양식 {0}끼", provisions.Amount),
@@ -1151,7 +1160,7 @@ public partial class ActionMenu : Control
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
-                || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
+                || option.RoadDirections.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }

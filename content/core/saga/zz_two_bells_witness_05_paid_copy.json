@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_two_bells_witness_05_paid_copy",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "서기의 이름 아래 놓인 봉투",
+    "en": "The Envelope Below the Clerk’s Name"
+  },
+  "text": {
+    "ko": "가족은 사본을 들고 돌아와 한 명의 하루 삯이 아직 빠졌다고 말했다. {subjectTopic} 이번에는 자기 이름이 게시판에 올라 있어 가족이 곧장 찾아올 수 있었다고 했다. 삯을 고치는 동안 다른 집 이름을 물은 사람에게는 언제 답을 받을 수 있는지만 알려 줬다.\n\n봉투를 받은 사람은 다 읽고 나서도 한동안 그 자리에 서 있었다. 그러고는 내일 일을 하러 와도 되는지 물었다.",
+    "en": "The family returns with the copy to point out a day’s wages still missing. {subject} says this time they knew where to go because the clerk’s name was on the board. While the sum is corrected, people asking about other households are told only when to expect a reply.\n\nThe person handed the envelope stands there for a while after reading it. Then they ask whether they can come to work tomorrow."
+  },
+  "when": {
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_two_bells_witness_04_paid",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_04_paid",
+        "days": 6
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_04_paid",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "제가 받아 적었다고 써 두니 사람들이 다시 찾아오더군요. 이제는 그 집이 내일도 일하러 나오면 좋겠어요.",
+    "en": "Putting my name down gave people a way to come back. I hope that family will come to work tomorrow, too."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_witness_04_paid",
+    "text": {
+      "ko": "매나루에서는 담당자만 게시판에 적고, 가족 몫은 가족에게 직접 건넸다.",
+      "en": "Maenaru posted the clerk’s name and handed each family its own copy."
+    },
+    "memorial": {
+      "names": {
+        "ko": "부두의 첫 접수증",
+        "en": "The First Receipt at the Dock"
+      },
+      "text": {
+        "ko": "매나루에서는 담당자만 게시판에 적고, 가족 몫은 가족에게 직접 건넸다.",
+        "en": "Maenaru posted the clerk’s name and handed each family its own copy."
+      }
+    }
+  }
+}

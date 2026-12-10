@@ -1748,7 +1748,7 @@ for (const [id, { file, scenario }] of scenarios) {
         errors.push(`${file}: a promised landmark visit needs one prior hero scene and the landmark's location`);
       }
     } else if (entry.promisedVisit && when.choseAny?.length) {
-      const visitConditions = new Set(["reach", "atRest", "season", "mapRegions", "choseAny"]);
+      const visitConditions = new Set(["reach", "atRest", "season", "mapRegions", "choseAny", "localWitness"]);
       if (scope !== "hero" || !when.atRest || when.reach?.length !== 1
           || when.choseAny.some(({ beat, option }) => {
             const source = story.saga.get(beat)?.entry;

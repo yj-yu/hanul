@@ -381,6 +381,9 @@ public sealed class CommanderDeploymentTests
         TechniqueBriefing rally = CampaignBattles.BriefTechniques(world, battle, army)!;
         Assert.Equal(TechniqueFit.RallyShakenTroops, rally.Signatures.Single(entry => entry.Path == Banner).Fit);
         Assert.Equal(TechniqueFit.GeneralUse, rally.Signatures.Single(entry => entry.Path == Echo).Fit);
+        GeneralSkill fervour = rally.CultureSkills.Single(skill => skill.Kind == GeneralSkillKind.Fervour);
+        GeneralSkill banner = rally.Signatures.Single(entry => entry.Path == Banner).Training.Signature;
+        Assert.Equal(TechniquePairFit.Independent, rally.PairFitOf(banner, fervour));
         Assert.Equal(Banner, rally.Recommended.SignaturePath);
         BattleWorld rallyField = BattleWorld.Create(CampaignBattles.Setup(world, battle, encounterSeed));
         Assert.All(rallyField.Squads.Where(squad => squad.Side == 0), squad => Assert.True(squad.Morale.FloorToInt() < 50));
@@ -390,10 +393,19 @@ public sealed class CommanderDeploymentTests
         foe.Morale = Fix64.FromInt(10);
         TechniqueBriefing pressure = CampaignBattles.BriefTechniques(world, battle, army)!;
         Assert.Equal(TechniqueFit.GeneralUse, pressure.Signatures.Single(entry => entry.Path == Banner).Fit);
-        Assert.Equal(TechniqueFit.BreakUnsteadyLine, pressure.Signatures.Single(entry => entry.Path == Echo).Fit);
+        SignatureDeployment echoOnFoot = pressure.Signatures.Single(entry => entry.Path == Echo);
+        Assert.Equal(TechniqueFit.BreakUnsteadyLine, echoOnFoot.Fit);
         Assert.Equal(Echo, pressure.Recommended.SignaturePath);
+        Assert.Equal(TechniquePairFit.BreakAndPress, pressure.RecommendedPairFit);
+        Assert.Equal(TechniquePairFit.BreakAndPress, pressure.PairFitOf(fervour, echoOnFoot.Training.Signature));
+        Assert.Equal(TechniquePairFit.BreakAndPress, pressure.PairFitOf(echoOnFoot.Training.Signature, fervour));
+        // A manually selected pair can expose redundancy even while the recommendation favors another combination.
+        Assert.Equal(TechniquePairFit.OverlappingRallies, pressure.PairFitOf(banner, fervour));
+        Assert.Equal(TechniquePairFit.Independent, pressure.PairFitOf(banner, null));
         BattleSetup pressured = CampaignBattles.ScaledSetup(world, battle, encounterSeed, 2);
-        Assert.Contains(pressured.Generals[0].Stats!.Skills, skill => skill.Kind == GeneralSkillKind.Terror);
+        Assert.Equal(pressure.MaxStamina, pressured.Generals[0].Stats!.MaxStamina);
+        Assert.Collection(pressured.Generals[0].Stats!.Skills, skill => Assert.Equal(GeneralSkillKind.Fervour, skill.Kind),
+            skill => Assert.Equal(GeneralSkillKind.Terror, skill.Kind));
 
         foe.Squads.Clear();
         foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/dueok_fireisles_archer"), 56));
@@ -401,6 +413,7 @@ public sealed class CommanderDeploymentTests
         SignatureDeployment echo = ranged.Signatures.Single(entry => entry.Path == Echo);
         Assert.Equal(GeneralSkillKind.Fog, echo.Training.Replaces?.Kind);
         Assert.Equal(TechniqueFit.ExposedArchers, echo.ReplacedFit);
+        Assert.Equal(TechniquePairFit.Independent, ranged.PairFitOf(fervour, echo.Training.Signature));
         Assert.Equal(Echo, ranged.Recommended.SignaturePath);
         Assert.Equal(0, ranged.Recommended.SignatureSlot);
         var bows = CampaignBattles.DeploymentStats(world, battle, army).Skills;

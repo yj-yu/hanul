@@ -219,20 +219,18 @@ public partial class CampaignScene
                     _peoplePanel?.OpenRumourDossier(run, rumour.Id);
             }, urgent, Identity: $"rumour-visit:{hero.Id}:{rumour.Id}:{town}"));
         }
-        if (!WalkingField && _townView is not { Active: true, InnOpen: true }
-            && World.QuoteRoadDirectionsReunion(hero) is { } reunion)
+        if (!WalkingField && _townView is not { Active: true, InnOpen: true })
         {
-            string text = Loc.F("{0}에게 {1} 여정 이야기 전하기", run.PersonName(reunion.Guide), run.RegionName(reunion.Destination));
-            _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
+            foreach (RoadDirectionsReunion reunion in run.RoadDirectionsReunionsHere())
             {
-                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField
-                    && run.AwaitingBattle is null && World.QuoteRoadDirectionsReunion(hero) == reunion)
+                string text = Loc.F("{0}에게 {1} 여정 이야기 전하기", run.PersonName(reunion.Guide), run.RegionName(reunion.Destination));
+                _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
                 {
-                    run.TellRoadDirectionsReunion(reunion);
-                    run.StepOnce();
-                }
-            }, reunion.LastDay - World.Day <= UrgentDays,
-                Identity: $"road-directions-reunion:{hero.Id}:{reunion.Guide}:{reunion.Town}:{reunion.Destination}:{reunion.NoteDay}"));
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                        run.TryTellRoadDirectionsReunion(reunion);
+                }, reunion.LastDay - World.Day <= UrgentDays,
+                    Identity: $"road-directions-reunion:{hero.Id}:{reunion.Guide}:{reunion.Town}:{reunion.Destination}:{reunion.NoteDay}"));
+            }
         }
         if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.PilgrimAccountHere() is { } account)
         {
@@ -240,7 +238,7 @@ public partial class CampaignScene
             {
                 if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
                     run.TryHearPilgrimAccount(account);
-            }, Identity: $"pilgrim-account:{hero.Id}:{account.Witness}:{account.Region}:{account.CompletedDay}"));
+            }, Identity: $"pilgrim-account:{hero.Id}:{account.Witness}:{account.Meeting}:{account.CompletedDay}"));
         }
         if (!WalkingField && run.World.MemorialInvitations(hero).FirstOrDefault(visit => CanOpenMemorialVisit(run, visit))
             is { DueDay: > 0 } memorial)

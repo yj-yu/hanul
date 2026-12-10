@@ -294,6 +294,63 @@ public sealed class CampaignSeasonalCrossingTests
     }
 
     [Theory]
+    [InlineData("coralisle", "sarothrone", "winter")]
+    [InlineData("coralneck", "shakadvipa", "autumn")]
+    public void WaitingSurvivesSleepAndSaveOnlyIfTheSameOpeningIsStillUsable(string island, string shore, string season)
+    {
+        const ulong seed = 73;
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Catalog.Value, Scenario, seed));
+        int from = Index(world, island);
+        int to = Index(world, shore);
+        Character hero = world.People.First(world.MayTravel);
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id, Needs = true,
+        }]);
+        hero.Region = from;
+        var explorer = world.ExplorerOf(hero.Id)!;
+        explorer.Regions[from] = RegionKnowledge.Visited;
+        explorer.Regions[to] = RegionKnowledge.Known;
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day) is { Season.Id: var id, Day: 0 } && id == season) * CampaignWorld.TicksPerDay;
+        JumpTo(world, opening - CampaignWorld.TicksPerHour);
+
+        var daily = world.DailyOf(hero.Id)!;
+        daily.SleepUntil = opening - 1;
+        Assert.Equal("asleep", world.TravelObstacle(hero, to));
+        Assert.Equal(opening, world.ForecastSeasonalWaitEnd(hero, to, opening));
+
+        int wake = opening + 2 * CampaignWorld.TicksPerHour;
+        daily.SleepUntil = wake;
+        Assert.Equal(wake, world.ForecastSeasonalWaitEnd(hero, to, opening));
+
+        var header = new CampaignSaveHeader(Scenario.ToString(), "", "", seed, -1, hero.Id, "", "", "", "", world.Tick);
+        var plan = new CampaignRoadPlan(hero.Id, from, [to], null);
+        var waiting = new SavedSeasonalRoadWait(hero.Id, from, to, opening);
+        var extras = new CampaignSaveExtras([], [], plan) { SeasonalRoadWait = waiting };
+        byte[] bytes = CampaignSaveFile.Write(header, extras, world);
+        var restored = CampaignSaveFile.Restore(Catalog.Value, bytes);
+        Assert.Equal(waiting with { Opening = wake }, restored.Extras.SeasonalRoadWait);
+        Assert.Equal(bytes, CampaignSaveFile.Write(restored.Header, restored.Extras, restored.World));
+
+        Character restoredHero = restored.World.CharacterById(hero.Id)!;
+        JumpTo(restored.World, opening);
+        Assert.Equal(wake, restored.World.ForecastSeasonalWaitEnd(restoredHero, to, wake));
+        JumpTo(restored.World, wake);
+        Assert.Equal(wake, restored.World.ForecastSeasonalWaitEnd(restoredHero, to, wake));
+        Assert.Null(restored.World.TravelObstacle(restoredHero, to));
+
+        daily.SleepUntil = opening + CampaignWorld.SeasonalEbbDays * CampaignWorld.TicksPerDay;
+        Assert.Null(world.ForecastSeasonalWaitEnd(hero, to, opening));
+        byte[] missed = CampaignSaveFile.Write(header, extras, world);
+        Assert.Null(CampaignSaveFile.Restore(Catalog.Value, missed).Extras.SeasonalRoadWait);
+
+        daily.SleepUntil = opening + world.DaysPerYear * CampaignWorld.TicksPerDay;
+        Assert.NotNull(world.EstimateRoadLegTicks(hero, from, to, daily.SleepUntil));
+        Assert.Null(world.ForecastSeasonalWaitEnd(hero, to, opening));
+    }
+
+    [Theory]
     [InlineData("coralisle", "sarothrone", "winter", 74UL)]
     [InlineData("coralneck", "shakadvipa", "autumn", 75UL)]
     public void TravellersCanWaitForTheCheaperCrossingEvenWhenTheDetourIsFaster(
