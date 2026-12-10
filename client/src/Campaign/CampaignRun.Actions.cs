@@ -94,7 +94,7 @@ public sealed partial class CampaignRun
             && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books"
                 or "discuss_house_tie" or "request_house_aid"
                 or "take_homecoming_provisions" or "accept_homecoming_good_word" or "hear_homecoming_road_warning"
-                or "keep_rumour_private" or "ask_rumour_good_word" or "offer_rumour_truce" or "tell_road_directions" or "hear_pilgrim_account");
+                or "keep_rumour_private" or "ask_rumour_good_word" or "offer_rumour_truce" or "tell_road_directions" or "recall_road_meal" or "hear_pilgrim_account");
     }
 
     private ActionAdvisor? _advisor;
@@ -200,6 +200,11 @@ public sealed partial class CampaignRun
         {
             return RunMarketHomeRoad(option.HomeRoad);
         }
+
+        if (entry.Builtin?.Verb == "recall_road_meal")
+            return option.FoodReunion is { } meeting && meeting.Recipient == option.Person && TryTellRoadFoodReunion(meeting)
+                ? new(name, AlreadyNoted: true, CloseMenu: true)
+                : new(LifeText.Obstacle("state"), Blocked: true);
 
         if (entry.Builtin?.Verb == "tell_road_directions")
             return option.RoadDirections is { } reunion && reunion.Guide == option.Person && TryTellRoadDirectionsReunion(reunion)

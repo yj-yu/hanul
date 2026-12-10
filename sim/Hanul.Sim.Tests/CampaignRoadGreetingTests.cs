@@ -182,6 +182,87 @@ public sealed class CampaignRoadGreetingTests
     [Theory]
     [InlineData(17UL)]
     [InlineData(630UL)]
+    public void SeveralMealRecipientsLetTheHeroDecideWhoToSpeakToFirst(ulong seed)
+    {
+        var (setup, world, hero, first) = Prepare(opposite: false, seed: seed);
+        int town = hero.Region, origin = hero.TravelTo;
+        Character second = world.People.First(person => person.Id != hero.Id && person.Id != first.Id
+            && person.Post == CharacterPost.Drifter && world.MayTravel(person));
+        hero.TravelTo = -1;
+        int aim = Enumerable.Range(0, world.AimList.Count).First(i => world.AimList[i].Kind == AimKind.Fortune);
+        foreach (Character recipient in new[] { first, second })
+        {
+            recipient.Region = town;
+            recipient.TravelTo = -1;
+            Soul soul = world.SoulOf(recipient.Id)!;
+            soul.Aim = aim;
+            soul.RestUntil = 30;
+            soul.Remember(new Memory(0, MemoryKind.ReceivedRoadFood, hero.Id, origin, 0));
+            soul.Remember(new Memory(1, MemoryKind.ReceivedRoadFood, hero.Id, origin, 0));
+        }
+
+        var story = ContentId.Parse("core:event/zzz_living_food");
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, 3 * CampaignWorld.TicksPerDay - 1);
+        world.Advance([]);
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        foreach (PendingCourtEvent earlier in world.PendingCourtEvents.Where(item => item.Subject == hero.Id).ToArray())
+            Choose(world, hero, earlier.Id, 0);
+
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot)));
+        var firstOffer = new RoadFoodReunion(first.Id, town, 1, origin);
+        var secondOffer = new RoadFoodReunion(second.Id, town, 1, origin);
+        Assert.Equal(firstOffer, Assert.Single(Actions(first)).FoodReunion);
+        Assert.Equal(secondOffer, Assert.Single(Actions(second)).FoodReunion);
+        Assert.Empty(Actions(null));
+
+        CampaignWorld restored = Reload(setup, Save(world));
+        Character copy = restored.CharacterById(hero.Id)!;
+        Assert.Equal(secondOffer, restored.RoadFoodReunionWith(copy, restored.CharacterById(second.Id)!));
+
+        second.Region = origin;
+        Assert.Empty(Actions(second));
+        Tell(world, hero, secondOffer);
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        second.Region = town;
+
+        Tell(world, hero, secondOffer with { GiftDay = 0 });
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        Tell(world, hero, secondOffer);
+        PendingCourtEvent chosen = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        Assert.Equal(second.Id, chosen.Other);
+        Assert.Empty(Actions(first));
+        Choose(world, hero, chosen.Id, 1);
+        Assert.Empty(Actions(second));
+        Assert.Equal(firstOffer, Assert.Single(Actions(first)).FoodReunion);
+
+        CampaignWorld completed = Reload(setup, Save(world));
+        Character player = completed.CharacterById(hero.Id)!;
+        Assert.Null(completed.RoadFoodReunionWith(player, completed.CharacterById(second.Id)!));
+        Assert.Equal(firstOffer, completed.RoadFoodReunionWith(player, completed.CharacterById(first.Id)!));
+        Assert.Contains(completed.ScheduledCourtEvents, item => item.Subject == hero.Id
+            && item.Other == second.Id && item.EventId == ContentId.Parse("core:event/zzz_living_food_bowl"));
+
+        IEnumerable<ActionOption> Actions(Character? recipient) =>
+            advisor.Options(new ActionContext { World = world, Actor = hero, Person = recipient })
+                .Where(option => option.Entry.Builtin?.Verb == "recall_road_meal");
+
+        static void Tell(CampaignWorld campaign, Character actor, RoadFoodReunion reunion) =>
+            campaign.Advance([new TellRoadFoodReunionCommand
+            {
+                Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(actor.Id), Sequence = campaign.Tick, Reunion = reunion,
+            }]);
+
+        static void Choose(CampaignWorld campaign, Character actor, int eventId, int option) =>
+            campaign.Advance([new ChooseCourtEventCommand
+            {
+                Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(actor.Id), Sequence = campaign.Tick,
+                EventId = eventId, Option = option,
+            }]);
+    }
+
+    [Theory]
+    [InlineData(17UL)]
+    [InlineData(630UL)]
     public void TheTravellersWorkLeadStartsAnActualPaidShiftAndChecksTheLiveMarket(ulong seed)
     {
         var (setup, world, hero, traveller) = Prepare(opposite: false, seed: seed);

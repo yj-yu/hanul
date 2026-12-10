@@ -9,6 +9,9 @@ public readonly record struct RoadDirectionsReunion(int Guide, int Town, int Des
     public int LastDay => NoteDay + CampaignWorld.RoadMemoryAccountDays;
 }
 
+/// <summary>A traveller ready to talk about the meal they were given.</summary>
+public readonly record struct RoadFoodReunion(int Recipient, int Town, int GiftDay, int GiftOrigin);
+
 /// <summary>
 /// Life on the road: the events that befall people outside every court. They use the court-event content with the
 /// subject "road"; a hero's player answers them, captains and chiefs answer by their nature, and the other person
@@ -34,6 +37,9 @@ public sealed partial class CampaignWorld
     private IReadOnlyList<CourtEventDef> DirectionsRoadEvents =>
         _directionsRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_directions").ToList();
 
+    private IReadOnlyList<CourtEventDef> FoodRoadEvents =>
+        _foodRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_food").ToList();
+
     /// <summary>The events of the road, in content order.</summary>
     public IReadOnlyList<CourtEventDef> RoadEventDefs => _roadEventDefs ??= CourtEventDefs.Where(d => d.Subject == CourtEventSubject.Road && !d.ChainOnly && !d.Artifact).ToList();
 
@@ -53,10 +59,10 @@ public sealed partial class CampaignWorld
             .Where(def => def.Other is not ("displaced" or "shared_shift" or "road_food" or "road_greeting" or "road_directions")).ToList();
         IReadOnlyList<CourtEventDef> displaced = _displacementEventDefs ??= RoadEventDefs.Where(def => def.Other == "displaced").ToList();
         IReadOnlyList<CourtEventDef> shifts = _shiftRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "shared_shift").ToList();
-        IReadOnlyList<CourtEventDef> gifts = _foodRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_food").ToList();
+        IReadOnlyList<CourtEventDef> gifts = FoodRoadEvents;
         IReadOnlyList<CourtEventDef> greetings = _greetingRoadEventDefs ??= RoadEventDefs.Where(def => def.Other == "road_greeting").ToList();
         Dictionary<int, (Character Person, Memory Flight)>? residents = null;
-        Dictionary<(int Town, int Giver), (Character Person, Memory Gift)>? recipients = null;
+        Dictionary<(int Town, int Giver), List<(Character Person, Memory Gift)>>? recipients = null;
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
@@ -88,11 +94,10 @@ public sealed partial class CampaignWorld
                 if (gifts.Count > 0)
                 {
                     recipients ??= RoadFoodRecipients();
-                    if (recipients.TryGetValue((region, person.Id), out var recipient) && FireRoadEvent(person, gifts, recipient.Person.Id))
-                    {
-                        RememberRoadAccount(recipient.Person.Id, person.Id, recipient.Gift, MemoryKind.RoadFoodDiscussed);
+                    if (recipients.TryGetValue((region, person.Id), out var meetings)
+                        && (!IsHero(person.Id) || meetings.Count == 1)
+                        && !IsAsleep(person) && TellRoadFoodStory(person, meetings[0].Person, meetings[0].Gift))
                         continue;
-                    }
                 }
 
                 if (ResolveRoadDirectionsAtDaybreak(person))
@@ -341,27 +346,72 @@ public sealed partial class CampaignWorld
         return false;
     }
 
-    private Dictionary<(int Town, int Giver), (Character Person, Memory Gift)> RoadFoodRecipients()
+    private Dictionary<(int Town, int Giver), List<(Character Person, Memory Gift)>> RoadFoodRecipients()
     {
-        var recipients = new Dictionary<(int, int), (Character, Memory)>();
+        var recipients = new Dictionary<(int, int), List<(Character, Memory)>>();
         foreach (Character person in _people)
         {
-            if (CityAt(person.Region) is null || !AtRestForSaga(person) || IsBusy(person) || person.Follows >= 0
-                || person.Army >= 0 || SoulOf(person.Id) is not { } soul)
+            HashSet<int>? givers = null;
+            foreach (Memory gift in RoadFoodGiftsInTown(person))
             {
-                continue;
-            }
+                if (!(givers ??= []).Add(gift.Other))
+                    continue;
 
-            foreach (Memory gift in RecentRoadAccounts(soul, MemoryKind.ReceivedRoadFood, MemoryKind.RoadFoodDiscussed))
-            {
-                if (gift.Other >= 0 && gift.Other != person.Id)
-                {
-                    recipients.TryAdd((person.Region, gift.Other), (person, gift));
-                }
+                var key = (person.Region, gift.Other);
+                if (!recipients.TryGetValue(key, out var meetings))
+                    recipients[key] = meetings = [];
+                meetings.Add((person, gift));
             }
         }
-
         return recipients;
+    }
+
+    private IEnumerable<Memory> RoadFoodGiftsInTown(Character person) =>
+        CityAt(person.Region) is not null && AtRestForSaga(person) && !IsBusy(person) && !IsAsleep(person)
+        && person.Follows < 0 && person.Army < 0 && SoulOf(person.Id) is { } soul
+            ? RecentRoadAccounts(soul, MemoryKind.ReceivedRoadFood, MemoryKind.RoadFoodDiscussed)
+                .Where(gift => gift.Other >= 0 && gift.Other != person.Id)
+            : [];
+
+    private bool CanStartRoadFoodReunion(Character hero) =>
+        IsHero(hero.Id) && RoadSubject(hero) && AtRestForSaga(hero) && !IsBusy(hero) && !IsAsleep(hero)
+        && !Awaiting(hero.Id) && CityAt(LocationOf(hero)) is not null
+        && FoodRoadEvents.Any(def => RoadEventFits(def, hero, hero.Id));
+
+    /// <summary>The latest meal this person can talk about with the hero in the current town.</summary>
+    public RoadFoodReunion? RoadFoodReunionWith(Character hero, Character recipient) =>
+        RoadFoodMeetingWith(hero, recipient)?.Reunion;
+
+    private (RoadFoodReunion Reunion, Memory Gift)? RoadFoodMeetingWith(Character hero, Character recipient)
+    {
+        if (!CanStartRoadFoodReunion(hero) || LocationOf(hero) != recipient.Region)
+            return null;
+
+        foreach (Memory gift in RoadFoodGiftsInTown(recipient))
+        {
+            if (gift.Other == hero.Id)
+                return (new RoadFoodReunion(recipient.Id, recipient.Region, gift.Day, gift.Region), gift);
+        }
+        return null;
+    }
+
+    private void TellRoadFoodReunion(TellRoadFoodReunionCommand command)
+    {
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+            || CharacterById(command.Reunion.Recipient) is not { } recipient
+            || RoadFoodMeetingWith(hero, recipient) is not { } meeting || meeting.Reunion != command.Reunion)
+            return;
+
+        TellRoadFoodStory(hero, recipient, meeting.Gift);
+    }
+
+    private bool TellRoadFoodStory(Character giver, Character recipient, Memory gift)
+    {
+        if (!FireRoadEvent(giver, FoodRoadEvents, recipient.Id))
+            return false;
+
+        RememberRoadAccount(recipient.Id, giver.Id, gift, MemoryKind.RoadFoodDiscussed);
+        return true;
     }
 
     private IEnumerable<Memory> RecentRoadAccounts(Soul soul, MemoryKind sourceKind, MemoryKind discussedKind)

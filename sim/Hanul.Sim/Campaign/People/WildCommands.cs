@@ -78,6 +78,12 @@ public sealed record TellRoadDirectionsReunionCommand : SimCommand
     public required RoadDirectionsReunion Reunion { get; init; }
 }
 
+/// <summary>Talk with the named traveller about a meal given on the road.</summary>
+public sealed record TellRoadFoodReunionCommand : SimCommand
+{
+    public required RoadFoodReunion Reunion { get; init; }
+}
+
 public readonly record struct ReportedRoadRetreat(int Way, int Departure, int ReportDay, int ReturnTicks);
 
 /// <summary>Return along this exact journey leg while the warning on it is still current.</summary>

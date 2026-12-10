@@ -1144,6 +1144,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}에서 군대를 일으킨다 (은 {1}),Raising an army at {0} ({1} silver)
 {0}에서 길을 나섰다,Set out from {0}
 {0}에서 길잡이를 샀다 (은 {1}),Hired a guide in {0} ({1} silver)
+{0}에서 나눈 식량 이야기,The meal you shared at {0}
 {0}에서 도적떼를 소탕했다,cleared the outlaws at {0}
 {0}에서 들리는 말,Talk heard in {0}
 {0}에서 무엇을 할까?,What to do at the {0}?
@@ -6648,6 +6649,7 @@ R 경로 비교,R Compare routes
 아군 {0}개 부대의 패주를 막을 수 있다.,Allied routs you can prevent ({0}).
 패주한 아군 {0}개 부대를 다시 모을 수 있다.,Fleeing formations you can rally ({0}).
 "전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.",{0} remembered the meal we shared and showed me the way from {1} to {2}.
+“그날 길에서 밥을 나눠 주셨죠. 덕분에 장터까지 무사히 왔어요.”,“You shared your food with me on the road. It got me all the way to the market.”
 "“그날 나눠 주신 한 끼 덕에 버텼어요. {0} 너머에 제가 아는 길이 있는데, 지도에 짚어 드릴까요?”","“That meal got me through the day. I know a way beyond {0}. Shall I show you on the map?”"
 지도에 길 표시하기,Mark the road on the map
 길손이 알려 준 길,The traveller’s route
