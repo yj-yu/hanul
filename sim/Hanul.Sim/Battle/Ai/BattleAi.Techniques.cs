@@ -9,6 +9,7 @@ public sealed partial class BattleAi
     private const int SkillStaminaReserve = 10;
     private const int EmergencySkillPriority = 80;
     private const int RallyRecoveryPriority = 64;
+    private const int WardVolleyPriority = 68;
     private const int RallyPreventionPriority = 85;
     private const int CombinedRallyPriority = 90;
     private const int SweepWorthwhileTargets = 3;
@@ -36,7 +37,8 @@ public sealed partial class BattleAi
                 continue;
 
             int urgency = SkillUrgency(world, general, skill);
-            if (urgency < EmergencySkillPriority && general.Stamina < Fix64.FromInt(status.StaminaCost + SkillStaminaReserve))
+            if (urgency < EmergencySkillPriority && urgency != WardVolleyPriority
+                && general.Stamina < Fix64.FromInt(status.StaminaCost + SkillStaminaReserve))
                 continue;
 
             if (urgency > priority)
@@ -105,8 +107,11 @@ public sealed partial class BattleAi
                     break;
                 case GeneralSkillKind.Fog when world.IsImmediateCounterTarget(general, skill, squad):
                     return 65;
+                case GeneralSkillKind.Bulwark when world.WouldWardIncomingVolley(general, skill, squad):
+                    return WardVolleyPriority;
                 case GeneralSkillKind.Bulwark when squad.WardTicks <= ProtectionRefreshTicks && FormationUnderFire(world, squad):
-                    return 50;
+                    moralePriority = Math.Max(moralePriority, 50);
+                    break;
                 case GeneralSkillKind.FieldAid:
                     FieldAidEffect recovery = world.FieldAidRecovery(squad, skill.Power);
                     healing += recovery.Health;

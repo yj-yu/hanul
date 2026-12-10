@@ -237,6 +237,7 @@ public partial class CampaignScene
     private static string TechniquePairFitText(TechniquePairFit fit) => fit switch
     {
         TechniquePairFit.CoverShotsAndCharges => Loc.T("안개로 적 사격을 흐리고, 돌격이 다가오면 따로 끊을 수 있다."),
+        TechniquePairFit.WardAndObscure => Loc.T("방호로 이미 날아오는 화살의 피해를 줄이고, 안개로 적의 다음 사격을 방해할 수 있다."),
         TechniquePairFit.ProtectAndTreat => Loc.T("전열을 먼저 보호하고, 다친 병사는 회복 기술로 돌볼 수 있다."),
         TechniquePairFit.OverlappingRallies => Loc.T("두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다."),
         TechniquePairFit.BreakAndPress => Loc.T("함성으로 동요하는 적을 흔들고, 아군의 다음 공격으로 압박할 수 있다."),

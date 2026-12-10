@@ -11,7 +11,7 @@ public enum TechniqueFit
     BreakUnsteadyLine,
 }
 
-public enum TechniquePairFit { Independent, CoverShotsAndCharges, ProtectAndTreat, OverlappingRallies, BreakAndPress }
+public enum TechniquePairFit { Independent, CoverShotsAndCharges, ProtectAndTreat, OverlappingRallies, BreakAndPress, WardAndObscure }
 
 public readonly record struct SignaturePlacement(int Slot, TechniqueFit ReplacedFit);
 
@@ -217,6 +217,10 @@ public static partial class CampaignBattles
             && context.Enemy.RangedPercent >= 20 && context.Enemy.ChargingPercent >= 20
             && !ChargeRestricted(context) && WeatherRules.ChargeDivisor(context.Weather) == 1)
             return (12, TechniquePairFit.CoverShotsAndCharges);
+
+        if (HasBoth(GeneralSkillKind.Bulwark, GeneralSkillKind.Fog)
+            && context.Enemy.RangedPercent >= 35 && context.Weather is BattleWeather.Clear or BattleWeather.Snow)
+            return (8, TechniquePairFit.WardAndObscure);
 
         if (HasBoth(GeneralSkillKind.Bulwark, GeneralSkillKind.FieldAid)
             && (context.Enemy.RangedPercent >= 20 || context.Defending))

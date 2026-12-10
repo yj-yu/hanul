@@ -220,6 +220,76 @@ public sealed class CommanderTechniqueTests
     [InlineData(31UL, BattleWeather.Clear)]
     [InlineData(47UL, BattleWeather.Rain)]
     [InlineData(73UL, BattleWeather.Snow)]
+    public void WardTurnsAnImminentVolleyIntoAReasonToProtectInsteadOfObscuringFutureShots(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill ward = Skill(GeneralSkillKind.Bulwark);
+        GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
+            .First(skill => skill.Kind == GeneralSkillKind.Fog) with { Radius = Fix64.FromInt(36) };
+        BattleSetup setup = Setup(ward, seed, weather, secondSkill: fog, archers: true);
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        BattleWorld world = sim.World;
+        General caster = world.Generals[0];
+        Squad target = world.Squads[0];
+        Squad archer = world.Squads[3];
+        var ai = new BattleAi(0, 0, seed);
+        Assert.True(world.IsImmediateCounterTarget(caster, fog, archer));
+        Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
+
+        List<Projectile> shots = InFlight(world);
+        Projectile first = AtSoldier(world, target.FirstSoldier);
+        shots.Add(first);
+        shots.Add(first with { Side = target.Side });
+        shots.Add(first with { TargetEngineId = 0 });
+        shots.Add(first with { TicksLeft = SimClock.BattleTicksPerSecond + 1 });
+        Assert.False(world.WouldWardIncomingVolley(caster, ward, target));
+        shots.Add(AtSoldier(world, target.FirstSoldier + 1));
+        Assert.True(world.WouldWardIncomingVolley(caster, ward, target));
+        Assert.False(world.WouldWardIncomingVolley(caster, ward, world.Squads[1]));
+        target.WardTicks = 2;
+        Assert.False(world.WouldWardIncomingVolley(caster, ward, target));
+        target.WardTicks = 1;
+        Assert.True(world.WouldWardIncomingVolley(caster, ward, target));
+        target.WardTicks = 0;
+        caster.Stamina = Fix64.FromInt(Math.Max(ward.Stamina, fog.Stamina));
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+
+        // Compare the same arrows and random seed with and without the ward.
+        shots.Clear();
+        for (int index = target.FirstSoldier; index < target.FirstSoldier + target.SoldierCount; index++)
+        {
+            shots.Add(AtSoldier(world, index));
+            shots.Add(AtSoldier(world, index));
+        }
+
+        var exposed = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        InFlight(exposed.World).AddRange(shots);
+        exposed.Step();
+        Cast(sim);
+        Assert.True(target.WardTicks > 0);
+        Assert.True(TotalHp(world, target) > TotalHp(exposed.World, exposed.World.Squads[target.Id]));
+
+        static int TotalHp(BattleWorld world, Squad squad)
+        {
+            int health = 0;
+            for (int i = squad.FirstSoldier; i < squad.FirstSoldier + squad.SoldierCount; i++)
+                health += world.Soldiers[i].Hp;
+            return health;
+        }
+
+        static Projectile AtSoldier(BattleWorld world, int target) => new()
+        {
+            ShooterId = world.Squads[3].FirstSoldier, Side = 1, Origin = world.Squads[3].Anchor,
+            Target = world.Soldiers[target].Position, TotalTicks = 1, TicksLeft = 1, Attack = 18,
+        };
+
+        static List<Projectile> InFlight(BattleWorld world) => (List<Projectile>)typeof(BattleWorld)
+            .GetField("_projectiles", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+    }
+
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
     public void TheAiReservesStaminaForACounterAndUsesOneRallyToRescueBothLines(ulong seed, BattleWeather weather)
     {
         GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
