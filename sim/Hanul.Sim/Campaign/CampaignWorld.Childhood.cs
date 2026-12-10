@@ -8,7 +8,7 @@ namespace Hanul.Sim.Campaign;
 
 public enum ChildhoodExample : byte { Relief, Smithing, WaterJourney, HouseholdLedger }
 public enum ChildhoodResponse : byte { Unresolved, HearThem, GiveResponsibility }
-public enum SiblingReunionChoice : byte { None, Remember, WorkTogether, RememberOnRoad }
+public enum SiblingReunionChoice : byte { None, Remember, WorkTogether, RememberOnRoad, SeekCounsel }
 
 public readonly record struct ChildhoodEpisode(int Child, int Witness, int Region, int Day, int Stage,
     ChildhoodExample Example, ChildhoodResponse Response = ChildhoodResponse.Unresolved, int Teacher = -1,
@@ -494,7 +494,8 @@ public sealed partial class CampaignWorld
                 || !Enum.IsDefined(entry.Example) || !Enum.IsDefined(entry.Response) || !Enum.IsDefined(entry.Reunion)
                 || (entry.Reunion != SiblingReunionChoice.None && (entry.Response == ChildhoodResponse.Unresolved
                     || CharacterById(entry.Teacher) is not { } sibling || !SharesParent(sibling, child)
-                    || entry.Reunion == SiblingReunionChoice.WorkTogether && entry.Response != ChildhoodResponse.GiveResponsibility))
+                    || entry.Reunion == SiblingReunionChoice.WorkTogether && entry.Response != ChildhoodResponse.GiveResponsibility
+                    || entry.Reunion == SiblingReunionChoice.SeekCounsel && entry.Response != ChildhoodResponse.HearThem))
                 || !stages.Add((entry.Child, entry.Stage))
                 || (entry.Response == ChildhoodResponse.Unresolved ? entry.Teacher != -1
                     : CharacterById(entry.Teacher) is not { } teacher || (!IsParent(teacher, child) && !SharesParent(teacher, child))))

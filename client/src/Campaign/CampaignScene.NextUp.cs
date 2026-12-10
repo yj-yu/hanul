@@ -318,8 +318,10 @@ public partial class CampaignScene
         bool canSpeak = present && (reunion ? World.CanRevisitSiblingLesson(hero, person)
             : run.ContactWith(hero, person) == CampaignRun.PersonContact.Town);
         string text = reunion && present
-            ? canSpeak ? Loc.F(reunionLesson?.Reunion == SiblingReunionChoice.RememberOnRoad
-                ? "{0} 어릴 적 배운 일 이어가기" : "{0} 어릴 적 이야기 나누기", PeopleText.With(person.Shown()))
+            ? canSpeak ? Loc.F(reunionLesson is { } lesson && World.CanSeekSiblingCounsel(hero, person, lesson)
+                ? "{0} 마음에 걸리는 일 이야기하기"
+                : reunionLesson?.Reunion == SiblingReunionChoice.RememberOnRoad
+                    ? "{0} 어릴 적 배운 일 이어가기" : "{0} 어릴 적 이야기 나누기", PeopleText.With(person.Shown()))
                 : Loc.F("{0}의 재회 자리 보기", person.Shown())
             : canSpeak ? Loc.F("{0} 만나기", PeopleText.Object(person.Shown()))
             : present ? Loc.F("{0}의 성장 기록 보기", person.Shown())

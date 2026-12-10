@@ -3366,6 +3366,7 @@ E 물때표 읽기,E Read tide staff
 요구를 받아들였다,Demand accepted
 "요구를 받아들이면 국고의 절반을 나눠 주고 가문의 명망이 깎인다. 물리치면 들고일어나며, 지면 우두머리는 쫓겨나고 나머지의 약점을 쥔다.","Accepting hands out half the treasury and costs the house prestige. Rejecting makes them rise; if they lose, their leader is banished and you hold hooks on the rest."
 "요구를 받아들이면 군주가 물러나고 옹립된 이가 오른다. 물리치면 들고일어나며, 세력이 클수록 이길 공산이 크다.","Accepting means the ruler steps down and the claimant takes the throne. Rejecting makes them rise, and the stronger they are the likelier they win."
+요즘 마음에 걸리는 일 말하기,Talk about what's been weighing on you
 요즘 어떻게 지내시오?,How have you been?
 요즘 이 고을은 조용하다. 주막에 들러 귀를 기울여 보자.,It is quiet here lately. Listen at the inn.
 요즘: {1},{0} {1}
@@ -5247,6 +5248,7 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 나중에 선택,Decide later
 기한이 지나면 답이 정해집니다.,An answer is chosen when time runs out.
 "{0} 장터 입고 예정, {1}","Due at the {0} market on {1}"
+지난번에 말한 일은 좀 나아졌어? 가는 길에 잠깐 앉았다 가도 돼.,"Has it gotten any better since we talked? You can sit with me awhile, if you like."
 지난번에 이어 오늘도 {0} 장터 짐을 나르고 있어요.,I hauled goods with {0} last time too. We are working together again today.
 오늘은 {0} 장터 짐을 나르기로 했어요.,I am hauling goods at the market with {0} today.
 "며칠 전 {0} 여기서 짐을 날라 은 {1}냥을 벌었어요.","I earned {1} silver hauling goods with {0} here the other day."
@@ -5625,6 +5627,7 @@ Esc 닫기,Esc Close
 {0}까지 알려진 길이 없습니다.,There is no known road to {0}.
 지금은 방문할 수 있는 고을에 머물고 있지 않습니다.,They are away from any town you can visit right now.
 {0} 만나러 가는 길,Route to visit {0}
+{0} 마음에 걸리는 일 이야기하기,Talk things through with {0}
 {0} 만나기,Meet {0}
 {0}의 성장 기록 보기,See {0}'s childhood record
 {0} 지금 이 고을에 없다,{0} is away from this town
@@ -6485,6 +6488,7 @@ R 경로 비교,R Compare routes
 그날 이야기 나누기,Talk about that day
 배운 일 함께 이어가기,Put the old lesson to work
 "{0}시간, 서로의 관계 +{1}","{0} hours, mutual relationship +{1}"
+"{0}시간, 서로의 관계 +{1}\n스트레스가 {2} 이상인 사람은 {3} 감소","{0} hours, mutual relationship +{1}\nAnyone with at least {2} stress loses {3}"
 "{0}시간, 서로의 관계 +{1}, 가문 명성 +1","{0} hours, mutual relationship +{1}, house prestige +1"
 그날 일은 나도 기억해. 다만 그 뒤로 우리가 못다 한 이야기가 많아.,I remember that day too. There's a lot we haven't said to each other since.
 그때 곡식을 나눠 주던 이야기 기억나? 한 되도 사람에 따라 하루치 끼니가 되더라.,Remember our talk about handing out grain? A single measure can be a whole day's meals for someone.
@@ -6496,6 +6500,7 @@ R 경로 비교,R Compare routes
 형제자매와의 재회,Reunions with siblings
 "다시 손을 맞춰 보니 어릴 때보다 제법 잘하던데. 다음에도 같이 하자.","We work better together than we did as kids. Let’s do it again sometime."
 "네가 먼저 그날 얘길 꺼내 줘서 좋았어. 나도 오래 기억하고 있었거든.","I’m glad you brought up that day. I’ve been thinking about it for a long time too."
+형제자매가 어릴 적처럼 서로의 말을 끝까지 들어 주었다.,"The siblings heard each other out, just as they did growing up."
 형제자매에게 어린 시절의 이야기를 꺼내는 길,A visit to talk with a sibling about childhood
 {0} 어릴 적 이야기 나누기,Talk with {0} about childhood
 {0}의 재회 자리 보기,View the reunion with {0}

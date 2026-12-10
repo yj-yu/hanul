@@ -124,11 +124,15 @@ public partial class PeoplePanel
         {
             var heading = new HBoxContainer { Name = $"SiblingReunion{relative.Id}" };
             heading.AddThemeConstantOverride("separation", 8);
-            heading.AddChild(NameButton(relative.Id));
+            Button name = NameButton(relative.Id);
+            name.CustomMinimumSize = new Vector2(150, 0);
+            heading.AddChild(name);
             _rows.AddChild(heading);
             if (run.PendingSiblingReunion(relative) is not null)
             {
                 Control place = FamilyPlace(run, relative, FamilyWhere(run, relative), TextStyle.Small, reunion: true);
+                if (place is Label)
+                    place.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 heading.AddChild(place);
                 int town = run.StationaryTownOf(relative);
                 int here = run.StationaryTownOf(hero);
