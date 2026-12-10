@@ -6186,6 +6186,7 @@ R 경로 비교,R Compare routes
 대기 지점으로 복귀 중,Returning to the reserve post
 복귀 중에 멈춤,Stopped on the way back
 대기 지점 보기,View reserve post
+대기 지점 복귀,Recall to post
 "{0}번 예비대, {1}","Reserve {0}, {1}"
 {0}번 예비대,Reserve {0}
 대기 지점 복귀 (약 {0}초),Recall to post (about {0}s)
@@ -6199,6 +6200,7 @@ R 경로 비교,R Compare routes
 {0}번 예비대가 엄호 지점에 있다.,Reserve {0} is in position.
 {0}번 예비대가 약 {1}초 뒤 도착한다.,Reserve {0} arrives in about {1}s.
 {0}번 예비대가 기병보다 약 {1}초 늦는다.,Reserve {0} arrives about {1}s after the cavalry.
+{0}번 예비대보다 기병이 조금 앞선다.,Cavalry reaches the screen just before reserve {0}.
 제때 도착할 대기 보병이 없다.,No reserve can reach it in time.
 {0}번 예비대 투입 ({1}초),Send reserve {0} ({1}s)
 {0}번 예비대 추가 투입 ({1}초),Send backup reserve {0} ({1}s)

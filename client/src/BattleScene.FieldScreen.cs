@@ -163,14 +163,26 @@ public partial class BattleScene
 
         int number = ReliefSquadNumber(screen.Reserve);
         _fieldScreenArrivalText.AddThemeColorOverride("font_color", covered ? UiPalette.Jade : UiPalette.GoldHi);
-        _fieldScreenArrivalText.Text = screen.Seconds switch
+        if (screen.Seconds is not { } seconds)
         {
-            null => Loc.F("{0}번 예비대의 도착 시각을 알 수 없다.", number),
-            { } seconds when seconds == Fix64.Zero => Loc.F("{0}번 예비대가 엄호 지점에 있다.", number),
-            { } seconds when covered => Loc.F("{0}번 예비대가 약 {1}초 뒤 도착한다.", number, FieldScreenSeconds(seconds)),
-            { } seconds => Loc.F("{0}번 예비대가 기병보다 약 {1}초 늦는다.", number,
-                FieldScreenSeconds(seconds - approach.EnemySeconds)),
-        };
+            _fieldScreenArrivalText.Text = Loc.F("{0}번 예비대의 도착 시각을 알 수 없다.", number);
+            return;
+        }
+
+        int arrivalSeconds = FieldScreenSeconds(seconds);
+        int delay = arrivalSeconds - FieldScreenSeconds(Fix64.Max(Fix64.Zero, approach.EnemySeconds));
+        if (covered)
+        {
+            _fieldScreenArrivalText.Text = seconds == Fix64.Zero
+                ? Loc.F("{0}번 예비대가 엄호 지점에 있다.", number)
+                : Loc.F("{0}번 예비대가 약 {1}초 뒤 도착한다.", number, arrivalSeconds);
+        }
+        else
+        {
+            _fieldScreenArrivalText.Text = delay > 0
+                ? Loc.F("{0}번 예비대가 기병보다 약 {1}초 늦는다.", number, delay)
+                : Loc.F("{0}번 예비대보다 기병이 조금 앞선다.", number);
+        }
     }
 
     private void DispatchFieldScreen()

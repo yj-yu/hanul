@@ -137,15 +137,16 @@ public partial class BattleScene
             : AtFieldScreenPost(unit, selected.Plan.Approach.Post) ? Loc.T("엄호 지점에 배치됨") : Loc.T("엄호 지점 앞에서 멈춤");
         _fieldScreenPostingText.Text = Loc.F("{0}번 예비대, {1}", ReliefSquadNumber(unit.Id), status);
         if (!selected.Returning)
-            _fieldScreenPostingText.Text += "  " + Loc.F("{0}번 부대 엄호", ReliefSquadNumber(selected.Plan.Approach.Guarded));
+            _fieldScreenPostingText.Text += ", " + Loc.F("{0}번 부대 엄호", ReliefSquadNumber(selected.Plan.Approach.Guarded));
         if (moving)
-            _fieldScreenPostingText.Text += "  " + (_fieldScreenMarch is { } march
+            _fieldScreenPostingText.Text += ", " + (_fieldScreenMarch is { } march
                 ? Loc.F("도착까지 약 {0}초", FieldScreenSeconds(march.Seconds))
                 : Loc.T("도착 시각 미정"));
         _fieldScreenViewMarch.Visible = !selected.Returning && _fieldScreenMarch is not null;
         _fieldScreenRecall.Visible = !returning && _fieldScreenReturnQuote is not null;
         if (_fieldScreenReturnQuote is { } route && !returning)
-            _fieldScreenRecall.Text = Loc.F("대기 지점 복귀 (약 {0}초)", FieldScreenSeconds(route.Seconds));
+            _fieldScreenRecall.Text = route.Seconds == Fix64.Zero ? Loc.T("대기 지점 복귀")
+                : Loc.F("대기 지점 복귀 (약 {0}초)", FieldScreenSeconds(route.Seconds));
         else if (!returning)
             _fieldScreenPostingText.Text += "  " + Loc.T("복귀 경로 확보 대기");
     }
