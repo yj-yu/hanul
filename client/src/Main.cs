@@ -60,9 +60,6 @@ public partial class Main : Node
         GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, scene);
     }
 
-    /// <summary>Where Godot writes this run's log, for players to attach to a bug report.</summary>
-    public static string LogPath => ProjectSettings.GlobalizePath("user://logs/godot.log");
-
     /// <summary>A plain screen for a problem the game cannot get past: what went wrong, the log file, and Esc to quit.</summary>
     private void ShowFatal(string message, string detail)
     {
@@ -72,7 +69,7 @@ public partial class Main : Node
         layer.AddChild(new ColorRect { Color = new Color("#0d0b14"), Size = new Vector2(640, 360) });
         var label = new Label
         {
-            Text = $"{message}\n\n{detail}\n\n" + Loc.F("로그: {0}", LogPath) + "\n\n" + Loc.T("Esc 또는 Enter: 종료"),
+            Text = $"{message}\n\n{detail}\n\n" + Loc.F("로그: {0}", CrashGuard.ErrorLogPath) + "\n\n" + Loc.T("Esc 또는 Enter: 종료"),
             Position = new Vector2(24, 24),
             Size = new Vector2(592, 312),
             AutowrapMode = TextServer.AutowrapMode.WordSmart,

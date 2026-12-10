@@ -69,7 +69,7 @@ godot --path client -- --campaign --hero --scenario=border --seed=3 --walk=0 --h
 `--scenario=border|world|five_continents`, `--culture=ID`로 세력을 고르고, `--hero=CULTURE`로 영웅의 출신을 정한다.
 타이틀 화면 버튼: 이어하기(저장이 있을 때) / 유세를 시작한다 / 불러오기 / 소규모 전투 / 나가기.
 
-저장은 자동 저장(10일마다, 그리고 직접 싸우는 전투 직전), 빠른 저장(F5), 1~4번 칸으로 나뉜다. 파일은 Windows `%APPDATA%\Heavenspire\saves`, macOS `~/Library/Application Support/Heavenspire/saves`, Linux `~/.local/share/Heavenspire/saves`에 있다. 같은 폴더에 설정(`settings.cfg`)과 로그(`logs/godot.log`)도 있다. 기본은 1280×720 창 모드이고 Esc 메뉴의 설정에서 전체 화면과 음량을 바꾼다. `--load=SLOT`(auto, quick, 1~4)으로 바로 열 수도 있다.
+저장은 자동 저장(10일마다, 그리고 직접 싸우는 전투 직전), 빠른 저장(F5), 1~4번 칸으로 나뉜다. 파일은 Windows `%APPDATA%\Heavenspire\saves`, macOS `~/Library/Application Support/Heavenspire/saves`, Linux `~/.local/share/Heavenspire/saves`에 있다. 같은 폴더에 설정(`settings.cfg`)과 오류 기록(`logs/errors.log`, `logs/crash.log`)도 있다. 전체 엔진 출력이 필요한 테스트에는 `--log-file <경로>`를 사용한다. 기본은 1280×720 창 모드이고 Esc 메뉴의 설정에서 전체 화면과 음량을 바꾼다. `--load=SLOT`(auto, quick, 1~4)으로 바로 열 수도 있다.
 
 ### 조작
 
