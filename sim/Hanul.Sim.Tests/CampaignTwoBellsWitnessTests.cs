@@ -10,12 +10,17 @@ namespace Hanul.Sim.Tests;
 public sealed partial class CampaignTwoBellsTests
 {
     [Theory]
-    [InlineData(0, 0, 0, "public", "signed", 10, 12)]
-    [InlineData(0, 1, 1, "public", "margin", -6, 10)]
-    [InlineData(1, 1, 0, "sealed", "key", 12, 14)]
-    [InlineData(1, 0, 1, "sealed", "seal", -4, 12)]
+    [InlineData(0, 0, 0, "public", "signed", 10, 12, 0, 0)]
+    [InlineData(0, 1, 1, "public", "margin", -6, 10, 0, 1)]
+    [InlineData(1, 1, 0, "sealed", "key", 12, 14, 1, 0)]
+    [InlineData(1, 0, 1, "sealed", "seal", -4, 12, 1, 1)]
+    [InlineData(0, 0, 0, "public", "signed", 10, 12, 1, 1)]
+    [InlineData(0, 1, 1, "public", "margin", -6, 10, 1, 0)]
+    [InlineData(1, 1, 0, "sealed", "key", 12, 14, 0, 1)]
+    [InlineData(1, 0, 1, "sealed", "seal", -4, 12, 0, 0)]
     public void TheSameWitnessRemembersTheFuneralAndTheNextAgeCanReadTheirAccount(
-        int funeralAnswer, int design, int reply, string funeralPath, string ending, int relation, int fee)
+        int funeralAnswer, int design, int reply, string funeralPath, string ending, int relation, int fee,
+        int inheritedAnswer, int ferryAnswer)
     {
         CampaignSetup border = Setup(711);
         var setup = new CampaignSetup(border.Content, border.Seed, border.Factions, [], border.Regions,
@@ -140,7 +145,96 @@ public sealed partial class CampaignTwoBellsTests
         heir.Silver = fee - 1;
         Assert.Equal("personalSilver", successor.SagaChoiceObstacle(inherited, successor.SagaBeats[inherited.Beat].Options[0]));
         heir.Silver = fee + 5;
-        Answer(successor, heir, inheritedChoice, 0);
-        Assert.Equal(5, heir.Silver);
+        Answer(successor, heir, inheritedChoice, inheritedAnswer);
+        Assert.Equal(inheritedAnswer == 0 ? 5 : fee + 5, heir.Silver);
+        CheckFerryAppeal(successor, next, heir, inheritedChoice, inheritedAnswer, ferryAnswer);
+    }
+
+    private static void CheckFerryAppeal(CampaignWorld world, CampaignSetup setup, Character hero, int source,
+        int inheritedAnswer, int answer)
+    {
+        const string paid = "witness_04_paid";
+        const string spoken = "witness_04_spoken";
+        bool hasCopy = inheritedAnswer == 0;
+        string hearing = hasCopy ? paid : spoken;
+        string outcome = (hasCopy, answer) switch
+        {
+            (true, 0) => "witness_05_paid_copy",
+            (true, _) => "witness_05_paid_reading",
+            (false, 0) => "witness_05_spoken_wages",
+            _ => "witness_05_spoken_sealed",
+        };
+        int harbour = world.RegionIndexOf(ContentId.Parse("core:region/maenaru"));
+        int original = world.LocationOf(hero);
+        Assert.Equal(harbour, Assert.Single(world.PromisedSagaVisits(hero.Id), visit => visit.SourceEntry == source).Region);
+        Assert.Equal(-1, Entry(world, hearing, hero));
+
+        RideTo(world, hero, harbour);
+        AdvanceUntil(world, () => Entry(world, hearing, hero) >= 0, world.Day + 4);
+        Assert.Equal(-1, Entry(world, hasCopy ? spoken : paid, hero));
+        int meeting = Entry(world, hearing, hero);
+        SagaEntry lodged = world.SagaLog[meeting];
+        Character clerk = Assert.IsType<Character>(world.CharacterById(lodged.Subject));
+        Assert.Equal(harbour, world.LocationOf(clerk));
+        Assert.NotEqual(hero.Id, clerk.Id);
+        int before = clerk.RelationWith(hero.Id);
+        SagaBeatDef def = world.SagaBeats[lodged.Beat];
+        Assert.True(lodged.Court >= 0);
+        int personalCost = hasCopy && answer == 0 ? 8 : 0;
+        int treasuryCost = !hasCopy && answer == 0 ? 24 : 0;
+        if (personalCost > 0)
+        {
+            hero.Silver = personalCost - 1;
+            Assert.Equal("personalSilver", world.SagaChoiceObstacle(lodged, def.Options[answer]));
+        }
+
+        if (treasuryCost > 0)
+        {
+            world.Factions[lodged.Court].Silver = treasuryCost - 1;
+            Assert.Equal("silver", world.SagaChoiceObstacle(lodged, def.Options[answer]));
+        }
+
+        hero.Silver = personalCost + 20;
+        world.Factions[lodged.Court].Silver = treasuryCost + 100;
+        world.RealmOf(harbour).Order = 55;
+        Answer(world, hero, meeting, answer);
+        Assert.Equal(20, hero.Silver);
+        Assert.Equal(100, world.Factions[lodged.Court].Silver);
+        Assert.Equal(55 + (answer == 0 ? 3 : 0), world.RealmOf(harbour).Order);
+        int change = hasCopy ? (answer == 0 ? 7 : -2) : (answer == 0 ? 9 : 4);
+        Assert.Equal(Math.Clamp(before + change, -100, 100), clerk.RelationWith(hero.Id));
+
+        int heroId = hero.Id;
+        int clerkId = clerk.Id;
+        int wait = hasCopy ? (answer == 0 ? 6 : 9) : (answer == 0 ? 7 : 12);
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        clerk = world.CharacterById(clerkId)!;
+        SagaVisit appointment = Assert.Single(world.PromisedSagaVisits(hero.Id), visit => visit.SourceEntry == meeting);
+        Assert.Equal(harbour, appointment.Region);
+        Assert.Equal(lodged.Day + wait, appointment.EarliestDay);
+        AdvanceUntil(world, () => world.Day >= appointment.EarliestDay - 1, appointment.EarliestDay);
+        Assert.Equal(-1, Entry(world, outcome, hero));
+
+        clerk.Region = original;
+        clerk.TravelTo = clerk.ArriveTick = -1;
+        AdvanceUntil(world, () => world.Day > appointment.EarliestDay, appointment.EarliestDay + 2);
+        Assert.Equal(-1, Entry(world, outcome, hero));
+        clerk.Region = harbour;
+        clerk.TravelTo = clerk.ArriveTick = -1;
+        AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.Day + 4);
+        SagaEntry returned = world.SagaLog[Entry(world, outcome, hero)];
+        Assert.Equal(clerkId, returned.Subject);
+        Assert.NotNull(world.SagaBeats[returned.Beat].SubjectGreeting);
+
+        AgeRecord record = WorldLegacy.Record(world, "ferry-appeal", CampaignSetup.BorderWarScenario.Value,
+            heroId, AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
+        AgeDecision decision = Assert.Single(record.Decisions, item => item.Beat == Id("saga", hearing));
+        Assert.Equal(Id("saga", outcome), decision.EchoBeat);
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy([record]).ToBytes()));
+        CampaignWorld next = CampaignWorld.Create(inherited);
+        AgeSite mark = Assert.Single(next.AgeSites, item => item.Kind == AgeSiteKind.Memorial && item.Outcome == decision.EchoBeat);
+        Assert.Equal(harbour, next.Sites[mark.Site].Region);
+        Assert.NotNull(next.MemorialOf(mark));
     }
 }

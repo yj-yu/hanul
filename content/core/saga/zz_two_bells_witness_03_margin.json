@@ -33,8 +33,8 @@
         "en": "Pay both fares and look for the old ferry record"
       },
       "text": {
-        "ko": "아이는 이름을 내놓기 전에 그날의 기록부터 읽고 싶다고 했다. 서린은 아이보다 앞서 서고에 들어가지 않았다.",
-        "en": "The child wants to read about that day before giving a name. Seorin waits so the child can be the first through the archive door."
+        "ko": "아이는 이름을 내놓기 전에 그날의 기록부터 읽고 싶다고 했다. 서린은 아이보다 앞서 서고에 들어가지 않았다. 아이가 옮겨도 좋다고 한 날짜만 운항 기록과 함께 매나루에 보낸다. 포구에서 그 기록을 읽은 사람을 만난다.",
+        "en": "The child wants to read about that day before giving a name. Seorin waits so the child can be the first through the archive door. Send only the date the child agrees to share, alongside the ferry record. Meet the person who read it at Maenaru."
       },
       "personalCost": 10,
       "repute": 3
@@ -45,8 +45,8 @@
         "en": "Keep the date and let the child choose whom to tell"
       },
       "text": {
-        "ko": "서린은 글자가 비에 번지지 않도록 종이를 뒤집어 달았다. 이름을 적을 자리는 아이가 보이는 쪽에만 남겼다.",
-        "en": "Seorin turns the paper away from the rain. The empty line for the name faces only the child."
+        "ko": "서린은 글자가 비에 번지지 않도록 종이를 뒤집어 달았다. 이름을 적을 자리는 아이가 보이는 쪽에만 남겼다. 매나루에서 당사자들이 말할 자리를 찾는다.",
+        "en": "Seorin turns the paper away from the rain. The empty line for the name faces only the child. Find a place for the people themselves to speak at Maenaru."
       },
       "piety": 4
     }
