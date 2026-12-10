@@ -1,0 +1,12 @@
+{
+  "source": "Original artwork generated for Hanul with the built-in OpenAI ImageGen tool",
+  "prompt": "Use case: illustration-story. Original in-game background for the HEAVENSPIRE role-playing game’s character creation screen. Widescreen 16:9 edge-to-edge atmospheric environment: look from inside a dark, timber-framed East Asian hilltop observatory along a caravan road that winds beside a pale turquoise river toward layered slate-blue mountains. A tiny cluster of warm town lights in the valley, pale dawn in the far left, bronze pine silhouettes and textured masonry framing the corners. Highly finished hand-painted HD-2D pixel-art environment, crisp clustered small pixel marks and substantive shapes, no noisy dithering, grounded cinematic perspective and deliberate cool shadows against restrained golden reflected light. The left third is brighter and has broad negative space around its center for a separately composited character bust. The right two thirds must remain dark, quiet, low-detail behind translucent game controls. Keep the foreground timber very dark and the river and mountains legible. This is environment art only, no characters, no portraits, no typography, no logo, no border, no UI. Create an original composition.",
+  "file": "hero-creation-observatory.webp",
+  "source_sha256": "1505af83371906f166258687d2ddf6e129457cb5fd796f9c6cd91510e6bbf731",
+  "runtime_sha256": "8c1dc9a8dac95e1ecefdd7e7edc5ebb67e66125eb287a5b6a0df12a18bb185b2",
+  "dimensions": [
+    1672,
+    941
+  ],
+  "conversion": "WebP encoding, quality 92, method 6"
+}

@@ -331,7 +331,7 @@ public static class PortraitLife
     /// Brings a portrait to life when it has a meta (a person's bust), and dissolves it in; anything else is left as it
     /// is. Returns the material so a screen can set a mood or dim it.
     /// </summary>
-    public static ShaderMaterial? Attach(TextureRect rect, Texture2D? picture, float motes = 0f, bool animate = true)
+    public static ShaderMaterial? Attach(TextureRect rect, Texture2D? picture, float motes = 0f, bool animate = true, bool dissolve = true)
     {
         if (picture is null || MetaOf(picture) is not { } meta)
         {
@@ -376,7 +376,7 @@ public static class PortraitLife
         }
 
         rect.Material = material;
-        if (!still && !meta.UseOriginalLighting)
+        if (dissolve && !still && !meta.UseOriginalLighting)
         {
             material.SetShaderParameter("appear", 0f);
             rect.CreateTween().TweenMethod(Callable.From<float>(a => material.SetShaderParameter("appear", a)), 0f, 1f, 0.45)

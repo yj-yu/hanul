@@ -706,11 +706,17 @@ public partial class TitleScene : Node2D
         var artStack = new Control { Size = curtain.Size, ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(curtain);
         curtain.AddChild(artStack);
-        curtain.AddChild(Shade(new Vector2(0, 220), new Vector2(Width, 140), vertical: true, 0.95f));
+        curtain.AddChild(Shade(new Vector2(0, 224), new Vector2(Width, 136), vertical: true, 0.92f));
+        curtain.AddChild(new ColorRect
+        {
+            Position = new Vector2(0, Height - 37), Size = new Vector2(Width, 37),
+            Color = new Color(UiPalette.Void, 0.65f), MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
 
-        Label skip = Widgets.Text("Esc  " + Loc.T("건너뛰기"), TextStyle.Small,
-            new Vector2(Width - 152, Height - 22), new Vector2(128, 14), UiPalette.CreamLo, HorizontalAlignment.Right);
-        skip.MouseFilter = Control.MouseFilterEnum.Ignore;
+        Button skip = Widgets.Button(Loc.T("건너뛰기"), new Vector2(Width - 100, Height - 31), new Vector2(84, 23), small: true, padding: 2);
+        skip.Name = "SkipPrologue";
+        skip.TooltipText = "Esc";
+        skip.Pressed += SkipIntro;
         curtain.AddChild(skip);
 
         string[] lines =
@@ -722,7 +728,9 @@ public partial class TitleScene : Node2D
         Tween tween = curtain.CreateTween().SetParallel();
         Control? previous = null;
         double start = 0.20;
-        const double Cut = 0.68;
+        const double Cut = 0.74;
+        bool moveCamera = !UiFx.Still && !GameOptions.LowGraphics;
+        Vector2[] cameraStops = [new(-10, 2), new(0, -7), new(-12, -4)];
         for (int i = 0; i < lines.Length; i++)
         {
             Texture2D? texture = KeyArt.Load(OpeningArt[i])
@@ -741,8 +749,8 @@ public partial class TitleScene : Node2D
             panel.Modulate = Colors.Transparent;
             artStack.AddChild(panel);
 
-            Label caption = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(78, 264),
-                new Vector2(Width - 156, 46), UiPalette.Cream, HorizontalAlignment.Center);
+            Label caption = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(82, 264),
+                new Vector2(Width - 164, 49), UiPalette.Cream, HorizontalAlignment.Center);
             caption.AddThemeFontSizeOverride("font_size", 16);
             caption.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             caption.VerticalAlignment = VerticalAlignment.Center;
@@ -754,9 +762,12 @@ public partial class TitleScene : Node2D
             // Keep the preceding shot opaque until the incoming plate covers it.
             double duration = Math.Clamp(lines[i].Length / (Loc.IsEnglish ? 22.0 : 13.0) + 0.85, 3.2, 5.4);
             tween.TweenProperty(panel, "modulate", Colors.White, Cut).SetDelay(start).SetTrans(Tween.TransitionType.Sine);
-            if (!GameOptions.LowGraphics)
+            if (moveCamera)
             {
-                tween.TweenProperty(panel, "scale", Vector2.One * 1.045f, duration).SetDelay(start)
+                panel.Scale = Vector2.One * 1.025f;
+                tween.TweenProperty(panel, "scale", Vector2.One * 1.065f, duration).SetDelay(start)
+                    .SetTrans(Tween.TransitionType.Sine);
+                tween.TweenProperty(panel, "position", cameraStops[i], duration).SetDelay(start)
                     .SetTrans(Tween.TransitionType.Sine);
             }
             tween.TweenProperty(caption, "modulate", Colors.White, 0.30).SetDelay(start + 0.34);
@@ -769,6 +780,7 @@ public partial class TitleScene : Node2D
             start += duration;
         }
 
+        curtain.MoveChild(skip, -1);
         tween.TweenCallback(Callable.From(() => Reveal(quick: false))).SetDelay(start);
         tween.Chain().TweenProperty(curtain, "modulate:a", 0f, 0.65).SetTrans(Tween.TransitionType.Sine);
         tween.Chain().TweenCallback(Callable.From(EndIntro));
@@ -929,14 +941,14 @@ void fragment() {
     private int IndexOf(Entry action) => Math.Max(0, _entries.FindIndex(e => e.Action == action));
 
     /// <summary>A gradient from clear to the ink colour, downwards or to the right.</summary>
-    private static TextureRect Shade(Vector2 position, Vector2 size, bool vertical, float strength, bool reverse = false)
+    internal static TextureRect Shade(Vector2 position, Vector2 size, bool vertical, float strength, bool reverse = false)
     {
         var gradient = new Gradient();
         Color ink = UiPalette.Void;
         if (vertical)
         {
-            gradient.SetColor(0, new Color(ink, 0f));
-            gradient.SetColor(1, new Color(ink, strength));
+            gradient.SetColor(0, new Color(ink, reverse ? strength : 0f));
+            gradient.SetColor(1, new Color(ink, reverse ? 0f : strength));
         }
         else
         {

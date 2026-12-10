@@ -5,6 +5,7 @@ namespace Hanul.Client.Story;
 
 internal static class KeyArt
 {
+    internal const string HeroCreation = "res://assets/keyart/hero-creation-observatory.webp";
     internal const string Title = "res://assets/keyart/opening-title.webp";
     internal const string Stars = "res://assets/keyart/opening-stars.webp";
     internal const string Eclipse = "res://assets/keyart/opening-eclipse.webp";
