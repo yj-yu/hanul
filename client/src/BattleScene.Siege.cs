@@ -331,7 +331,7 @@ public partial class BattleScene
             _interiorReliefButton.Text = Loc.F("안쪽 방어선 배치 (약 {0}초)", fallback.Seconds);
             _interiorReliefButton.TooltipText = Loc.F("{0}번 부대가 돌파에 대비해 안쪽 길목에 선다.", ReliefSquadNumber(fallback.Squad.Id));
             if (_reliefOpenings[(int)_siegeSector] is { } opening)
-                _interiorReliefButton.TooltipText += "\n" + ReliefTimingText(opening.Compare(fallback.Seconds));
+                _interiorReliefButton.TooltipText += "\n" + ReliefTimingText(opening, fallback.Seconds);
         }
 
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();

@@ -136,7 +136,7 @@ public partial class BattleScene
 
         if (need.CommittedSeconds > 0)
             line += ", " + Loc.F("기존 지원보다 약 {0}초 빠름", need.CommittedSeconds - dispatch.Seconds);
-        string timing = need.Opening is { } opening ? ReliefTimingText(opening.Compare(dispatch.Seconds)) : string.Empty;
+        string timing = ReliefTimingText(need.Opening, dispatch.Seconds);
         return timing.Length > 0 ? line + ", " + timing : line;
     }
 
