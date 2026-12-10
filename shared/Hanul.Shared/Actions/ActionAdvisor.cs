@@ -333,6 +333,32 @@ public sealed class ActionAdvisor
         return picked;
     }
 
+    /// <summary>Prioritize available personal encounters over generic conversation, without arming unrelated actions.</summary>
+    public static List<ActionOption> ConversationStarters(ActionContext context, IReadOnlyList<ActionOption> options, int count = 4)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(options);
+        if (context.Person is null || count <= 0)
+        {
+            return new List<ActionOption>();
+        }
+
+        return options.Where(o => o.Open && (IsPersonalSupport(context.World, o.Entry) || o.RoadDirections.HasValue
+                || o.PilgrimAccount.HasValue || o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue
+                || o.RoadFood.HasValue || o.Entry.Key is "core:interaction/chat" or "core:interaction/ask_rumors"
+                or "core:interaction/ask_advice" or "core:action/discuss_house_tie" or "core:action/request_house_aid"))
+            .OrderByDescending(o => IsPersonalSupport(context.World, o.Entry))
+            .ThenByDescending(o => o.RoadDirections.HasValue || o.PilgrimAccount.HasValue)
+            .ThenByDescending(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
+            .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
+            .ThenByDescending(o => o.Entry.Key is "core:action/discuss_house_tie" or "core:action/request_house_aid")
+            .Take(count).ToList();
+    }
+
+    public static bool IsPersonalSupport(CampaignWorld world, ActionEntry entry) =>
+        entry.Kind == ActionKind.Interaction && world.InteractionList[entry.Index].Special
+            is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions;
+
     private static bool IsMartialPractice(ActivityDef activity) => activity.Venue == "yard"
         || activity.Success.Any(effect => effect.Amount > 0 &&
             (effect.Kind == LifeEffectKind.Ability && effect.Ability is ("valour" or "command")
