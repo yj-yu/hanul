@@ -113,7 +113,8 @@ public partial class BattleScene
         _fieldScreenPlan = null;
         _fieldScreenPostings.Clear();
         _fieldScreenPostingId = -1;
-        _fieldScreenReturnMap = false;
+        _fieldScreenPostingMap = _fieldScreenReturnMap = false;
+        _fieldScreenMarch = null;
         _fieldScreenReturnFor = null;
         _fieldScreenTransferSource = null;
         _fieldScreenTransferQuote = null;

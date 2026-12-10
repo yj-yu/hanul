@@ -506,6 +506,41 @@ public sealed class BattleCommandTests
     }
 
     [Theory]
+    [InlineData(BattleWeather.Clear, 31UL)]
+    [InlineData(BattleWeather.Rain, 78UL)]
+    [InlineData(BattleWeather.Snow, 144UL)]
+    public void FieldScreenForecastUsesTheRemainingOrdersAndDropsAStalledOrCanceledMarch(BattleWeather weather, ulong seed)
+    {
+        FixVec2 origin = FixVec2.FromInts(80, 100);
+        FixVec2 bend = FixVec2.FromInts(82, 111);
+        FixVec2 post = FixVec2.FromInts(90, 100);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, seed,
+            new ArmySetup(0, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, origin, Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"),
+                16, FixVec2.FromInts(135, 100), Fix64.Pi)]), weather: weather));
+        Squad reserve = world.Squads[0];
+        var queue = new OrderQueue();
+        queue.Set(reserve.Id, [QueuedStep.MoveTo(bend), QueuedStep.MoveTo(post), QueuedStep.StandFast()]);
+        var before = Assert.IsType<FieldScreenReturn>(BattlePlanner.ForecastFieldScreenMarch(world, queue, reserve, post));
+        Assert.Equal([bend, post], before.Route);
+        Assert.True(world.TryPlotFieldMarch(reserve, origin, post, [], out Fix64 shortcut));
+        Assert.True(before.Seconds > shortcut);
+
+        for (int tick = 0; tick < SimClock.BattleTicksPerSecond; tick++)
+            world.Advance(queue.Pump(world));
+
+        var marching = Assert.IsType<FieldScreenReturn>(BattlePlanner.ForecastFieldScreenMarch(world, queue, reserve, post));
+        Assert.Equal([bend, post], marching.Route);
+        Assert.True(marching.Seconds < before.Seconds);
+        reserve.State = SquadState.Wavering;
+        Assert.Null(BattlePlanner.ForecastFieldScreenMarch(world, queue, reserve, post));
+        reserve.State = SquadState.Steady;
+        Assert.True(queue.CancelPendingOrders(reserve.Id));
+        Assert.Null(BattlePlanner.ForecastFieldScreenMarch(world, queue, reserve, post));
+        Assert.NotNull(BattlePlanner.ForecastFieldScreenMarch(world, queue, reserve, bend));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void CoveredWithdrawalOffersADifferentDepthOnlyWhenTheWholeGroupCanReachIt(bool blocked)

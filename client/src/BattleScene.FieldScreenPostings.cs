@@ -16,12 +16,15 @@ public partial class BattleScene
     private Label _fieldScreenPostingText = null!;
     private OptionButton _fieldScreenPostingPicker = null!;
     private Button _fieldScreenRecall = null!;
+    private Button _fieldScreenViewMarch = null!;
     private int[] _fieldScreenPostingChoices = [];
     private int _fieldScreenPostingId = -1;
     private int _fieldScreenReturnTick = -4;
     private FieldScreenPosting? _fieldScreenReturnFor;
     private FieldScreenReturn? _fieldScreenReturnQuote;
     private bool _fieldScreenReturnMap;
+    private bool _fieldScreenPostingMap;
+    private FieldScreenReturn? _fieldScreenMarch;
 
     private Control BuildFieldScreenPostings()
     {
@@ -37,8 +40,8 @@ public partial class BattleScene
         _fieldScreenPostingPicker.ItemSelected += _ =>
         {
             _fieldScreenPostingId = _fieldScreenPostingPicker.GetSelectedId();
-            _fieldScreenReturnMap = false;
-            RefreshFieldScreenPostings();
+            _fieldScreenPostingMap = _fieldScreenReturnMap = false;
+            RefreshFieldScreen();
         };
         actions.AddChild(_fieldScreenPostingPicker);
 
@@ -49,12 +52,27 @@ public partial class BattleScene
             if (!CanManageFieldScreenPostings() || !_fieldScreenPostings.TryGetValue(_fieldScreenPostingId, out var posting))
                 return;
 
-            _fieldScreenMap = false;
+            _fieldScreenMap = _fieldScreenPostingMap = false;
             _fieldScreenReturnMap = true;
             _swallowLeft = true;
             InspectBattlePoint(ToPixels(posting.Home));
         };
         actions.AddChild(view);
+
+        _fieldScreenViewMarch = HotkeyButtons.Make(Loc.T("엄호 경로 보기"), "map");
+        _fieldScreenViewMarch.Name = "ViewFieldScreenMarch";
+        _fieldScreenViewMarch.Pressed += () =>
+        {
+            if (!CanManageFieldScreenPostings() || !_fieldScreenPostings.TryGetValue(_fieldScreenPostingId, out var posting)
+                || posting.Returning || _fieldScreenMarch is null)
+                return;
+
+            _fieldScreenMap = _fieldScreenReturnMap = false;
+            _fieldScreenPostingMap = true;
+            _swallowLeft = true;
+            InspectBattlePoint(ToPixels(posting.Plan.Approach.Post));
+        };
+        actions.AddChild(_fieldScreenViewMarch);
 
         _fieldScreenRecall = HotkeyButtons.Make(string.Empty);
         _fieldScreenRecall.Name = "RecallFieldScreenReserve";
@@ -89,14 +107,14 @@ public partial class BattleScene
         _fieldScreenPostingPanel.Visible = CanManageFieldScreenPostings() && _fieldScreenPostings.Count > 0;
         if (!_fieldScreenPostingPanel.Visible)
         {
-            _fieldScreenReturnMap = false;
+            _fieldScreenPostingMap = _fieldScreenReturnMap = false;
             return;
         }
 
         if (!_fieldScreenPostings.ContainsKey(_fieldScreenPostingId))
         {
             _fieldScreenPostingId = _fieldScreenPostings.Keys.First();
-            _fieldScreenReturnMap = false;
+            _fieldScreenPostingMap = _fieldScreenReturnMap = false;
         }
         SyncFieldScreenPostingPicker();
 
@@ -104,6 +122,8 @@ public partial class BattleScene
         Squad unit = World.Squads[_fieldScreenPostingId];
         bool moving = FieldScreenMoving(unit);
         bool returning = selected.Returning && moving;
+        FixVec2 destination = selected.Returning ? selected.Home : selected.Plan.Approach.Post;
+        _fieldScreenMarch = moving ? BattlePlanner.ForecastFieldScreenMarch(World, _queue, unit, destination) : null;
         if (_fieldScreenReturnFor != selected || World.Tick - _fieldScreenReturnTick >= 4)
         {
             _fieldScreenReturnFor = selected;
@@ -114,8 +134,15 @@ public partial class BattleScene
         string status = returning ? Loc.T("대기 지점으로 복귀 중")
             : selected.Returning ? Loc.T("복귀 중에 멈춤")
             : moving ? Loc.T("엄호 지점으로 이동 중")
-            : FieldScreenPostsMatch(unit.Anchor, selected.Plan.Approach.Post) ? Loc.T("엄호 지점에 배치됨") : Loc.T("엄호 지점 앞에서 멈춤");
+            : AtFieldScreenPost(unit, selected.Plan.Approach.Post) ? Loc.T("엄호 지점에 배치됨") : Loc.T("엄호 지점 앞에서 멈춤");
         _fieldScreenPostingText.Text = Loc.F("{0}번 예비대, {1}", ReliefSquadNumber(unit.Id), status);
+        if (!selected.Returning)
+            _fieldScreenPostingText.Text += "  " + Loc.F("{0}번 부대 엄호", ReliefSquadNumber(selected.Plan.Approach.Guarded));
+        if (moving)
+            _fieldScreenPostingText.Text += "  " + (_fieldScreenMarch is { } march
+                ? Loc.F("도착까지 약 {0}초", FieldScreenSeconds(march.Seconds))
+                : Loc.T("도착 시각 미정"));
+        _fieldScreenViewMarch.Visible = !selected.Returning && _fieldScreenMarch is not null;
         _fieldScreenRecall.Visible = !returning && _fieldScreenReturnQuote is not null;
         if (_fieldScreenReturnQuote is { } route && !returning)
             _fieldScreenRecall.Text = Loc.F("대기 지점 복귀 (약 {0}초)", FieldScreenSeconds(route.Seconds));
@@ -155,28 +182,32 @@ public partial class BattleScene
         TakeOver([id]);
         _queue.Set(id, home.Route.Select(QueuedStep.MoveTo).Append(QueuedStep.FaceTo(posting.HomeFacing)).Append(QueuedStep.StandFast()));
         _fieldScreenPostings.Add(id, posting with { Returning = true });
+        _fieldScreenPostingMap = false;
         _lastOrder = Loc.F("{0}번 예비대에 복귀를 지시했다.", ReliefSquadNumber(id));
         RefreshFieldScreenPostings();
     }
 
-    private void DrawFieldScreenReturn(float px)
+    private void DrawFieldScreenPostingRoute(float px)
     {
-        if (!_fieldScreenReturnMap || _fieldScreenPostingPanel is not { Visible: true }
+        if ((!_fieldScreenPostingMap && !_fieldScreenReturnMap) || _fieldScreenPostingPanel is not { Visible: true }
             || !_fieldScreenPostings.TryGetValue(_fieldScreenPostingId, out var posting))
         {
             return;
         }
 
-        Vector2 home = PresentedBattleFoot(ToPixels(posting.Home));
-        DrawCircle(home, 7f * px, UiPalette.Sky, filled: false, width: 1.5f * px);
-        if (_fieldScreenReturnQuote is not { } path)
+        FixVec2 destination = _fieldScreenReturnMap ? posting.Home : posting.Plan.Approach.Post;
+        Color color = _fieldScreenReturnMap ? UiPalette.Sky : UiPalette.Jade;
+        Vector2 point = PresentedBattleFoot(ToPixels(destination));
+        DrawCircle(point, 7f * px, color, filled: false, width: 1.5f * px);
+        FieldScreenReturn? path = _fieldScreenReturnMap && !posting.Returning ? _fieldScreenReturnQuote : _fieldScreenMarch;
+        if (path is null)
             return;
 
         Vector2 from = PresentedBattleFoot(ToPixels(World.Squads[posting.Plan.Reserve].Anchor));
         foreach (FixVec2 waypoint in path.Route)
         {
             Vector2 to = PresentedBattleFoot(ToPixels(waypoint));
-            DrawDashedLine(from, to, UiPalette.Sky, 1.4f * px, 4);
+            DrawDashedLine(from, to, color, 1.4f * px, 4);
             from = to;
         }
     }

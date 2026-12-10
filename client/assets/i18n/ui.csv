@@ -6176,6 +6176,10 @@ R 경로 비교,R Compare routes
 추천장 의뢰 보기,View the letter at the mission board
 방진으로 전환,Form square
 엄호 지점 보기,View screening position
+엄호 경로 보기,View screening route
+{0}번 부대 엄호,Screening squad {0}
+도착까지 약 {0}초,About {0}s to arrival
+도착 시각 미정,Arrival time unknown
 엄호 지점으로 이동 중,Moving to the screen
 엄호 지점에 배치됨,Holding the screen
 엄호 지점 앞에서 멈춤,Stopped short of the screen
@@ -6191,8 +6195,13 @@ R 경로 비교,R Compare routes
 {0}번 부대에도 기병이 접근 중이다.,Cavalry is still closing on squad {0}.
 기병이 엄호 지점에 닿았다.,Cavalry at the screening position.
 기병이 엄호 지점까지 약 {0}초,Cavalry reaches the screen in about {0}s
+{0}번 예비대의 도착 시각을 알 수 없다.,Reserve {0} has no reliable arrival estimate.
+{0}번 예비대가 엄호 지점에 있다.,Reserve {0} is in position.
+{0}번 예비대가 약 {1}초 뒤 도착한다.,Reserve {0} arrives in about {1}s.
+{0}번 예비대가 기병보다 약 {1}초 늦는다.,Reserve {0} arrives about {1}s after the cavalry.
 제때 도착할 대기 보병이 없다.,No reserve can reach it in time.
 {0}번 예비대 투입 ({1}초),Send reserve {0} ({1}s)
+{0}번 예비대 추가 투입 ({1}초),Send backup reserve {0} ({1}s)
 {0}번 부대가 {1}번 부대를 엄호한다.,Squad {0} will screen squad {1}.
 쉬고 난 뒤의 도착 시각을 계산할 수 없다.,The arrival time after resting is unknown.
 여관에서 쉬기 (은 {0}),Rest at the inn ({0} silver)
