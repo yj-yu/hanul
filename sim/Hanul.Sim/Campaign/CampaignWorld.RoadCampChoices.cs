@@ -3,6 +3,7 @@ using Hanul.Sim.Campaign.People;
 namespace Hanul.Sim.Campaign;
 
 public readonly record struct ShortRoadCamp(int Wake, int Arrive, int FatigueAfter, bool Rough);
+public readonly record struct RoadCampArrival(int Tick, RoadSeasonalWait? SeasonalWait = null, long? DeadlineMargin = null);
 public readonly record struct RoadCampSupplies(int RationsAtBedtime, int CanBuyBeforeLeaving, bool TheftRisk, int? BanditReportDay);
 public readonly record struct RoadCampChoices(int Way, int Departure, RoadCampForecast? RegularCamp, ShortRoadCamp? ShortCamp,
     int? FatigueIfPressingOn, int? DeferredBedtime)
@@ -68,6 +69,16 @@ public sealed partial class CampaignWorld
 
     private bool HasCampWatch(Character hero) =>
         _people.Any(person => person.IsAlive && person.Post == CharacterPost.Companion && person.Follows == hero.Id);
+
+    /// <summary>Projects a camp choice to the pinned destination, including a seasonal wait and any work due there.</summary>
+    public RoadCampArrival? ForecastRoadCampArrival(Character hero, IReadOnlyList<int> stops, int leg, int legArrival, RoadLead? lead = null)
+    {
+        if (ForecastPinnedRoad(hero, stops, leg, Tick, legArrival, allowSeasonalWait: true) is not { } journey)
+            return null;
+
+        long? margin = lead is { } timed && timed.Region == stops[^1] ? RoadDeadlineMargin(timed, journey.Ticks) : null;
+        return new RoadCampArrival(Tick + journey.Ticks, journey.FirstSeasonalWait, margin);
+    }
 
     /// <summary>Options available on this exact leg, while a played traveler is free to decide where to rest.</summary>
     public RoadCampChoices? QuoteRoadCampChoices(Character hero)

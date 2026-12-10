@@ -77,7 +77,7 @@ public partial class FieldView
             _roadCampCard = new DoorCard
             {
                 Name = "RoadCampCard", CardWidth = width, BodyMaxHeight = 80f, SelectedHintHeight = 56f,
-                Position = new Vector2((Width - width) * 0.5f, 48f), ZIndex = 5,
+                Position = new Vector2((Width - width) * 0.5f, 42f), ZIndex = 5,
             };
             AddChild(_roadCampCard);
         }
@@ -100,59 +100,99 @@ public partial class FieldView
             ? Loc.F("{0} 야영 예정", run.Clock(regular.Bedtime))
             : quote.DeferredBedtime.HasValue ? Loc.T("이번 밤에는 야영을 미루기로 했다.") : Loc.T("현재 예정된 야영 없음");
         int arrival = (int)Math.Min(int.MaxValue, (long)hero.ArriveTick + (quote.RegularCamp?.RestTicks ?? 0));
-        string body = Loc.F("{0}\n예상 도착 {1}, 현재 피로 {2}", plan, run.Clock(arrival), world.DailyOf(hero.Id)!.Fatigue);
+        var journey = run.PinnedCampJourney(hero);
+        string town = run.RegionName(journey is { } pinned ? pinned.Stops[^1] : hero.TravelTo);
+        RoadCampArrival? baseline = Estimate(arrival);
+        string body = Loc.F("{0}, 현재 피로 {1}", plan, world.DailyOf(hero.Id)!.Fatigue) + "\n" + ArrivalText(baseline);
         if (quote.RegularCamp.HasValue && world.ForecastRoadCampSupplies(hero, hero.TravelTo) is { } supplies)
             body += "\n" + run.RoadCampSupplyLine(supplies);
-        var deadline = run.RoadCampDeadline(hero);
-        string DeadlineHint(int legArrival)
+        RoadCampArrival? Estimate(int legArrival) => journey is { } current
+            ? world.ForecastRoadCampArrival(hero, current.Stops, current.Leg, legArrival, current.Deadline)
+            : new RoadCampArrival(legArrival);
+
+        string ArrivalText(RoadCampArrival? outcome)
         {
-            if (deadline is not { } journey)
-                return string.Empty;
+            if (outcome is not { } found)
+                return Loc.F("{0}까지의 도착 시각을 계산할 수 없다.", town);
 
-            string town = run.RegionName(journey.Lead.Region);
-            if (world.ForecastPinnedRoad(hero, journey.Stops, journey.Leg, world.Tick, legArrival) is not { } forecast)
-                return "\n" + Loc.F("{0}까지 가는 길이 도중에 닫힐 전망이다.", town);
-
-            long margin = world.RoadDeadlineMargin(journey.Lead, forecast.Ticks)!.Value;
-            string outlook = margin switch
+            var lines = new List<string>(3)
             {
-                <= 0 => Loc.F("{0}에선 기한을 넘길 전망이다.", town),
-                < CampaignWorld.TicksPerHour => Loc.F("{0}에서 기한까지 한 시간도 남지 않을 전망이다.", town),
-                _ => Loc.F("{0}에서 기한까지 약 {1} 남을 전망이다.", town,
-                    TimeText.JourneyDuration(margin / CampaignWorld.TicksPerHour * CampaignWorld.TicksPerHour)),
+                Loc.F("{0} 예상 도착 {1}", town, ArrivalClock(found.Tick)),
             };
-            return "\n" + outlook;
+            if (found.SeasonalWait is { } wait)
+                lines.Add(Loc.F("{0}에서 {1}까지 길이 열리기를 기다린다.", run.RegionName(wait.From), ArrivalClock(wait.Departure)));
+            if (found.DeadlineMargin is long margin && margin > 0)
+                lines.Add(margin switch
+                {
+                    < CampaignWorld.TicksPerHour => Loc.F("{0}에서 기한까지 한 시간도 남지 않을 전망이다.", town),
+                    _ => Loc.F("{0}에서 기한까지 약 {1} 남을 전망이다.", town,
+                        TimeText.JourneyDuration(margin / CampaignWorld.TicksPerHour * CampaignWorld.TicksPerHour)),
+                });
+            return string.Join('\n', lines);
         }
 
-        body += DeadlineHint(arrival);
+        string ArrivalClock(int tick)
+        {
+            string clock = run.Clock(tick);
+            int year = world.YearOf(tick / CampaignWorld.TicksPerDay);
+            int currentYear = world.YearOf(world.Day);
+            if (year == currentYear + 1)
+                return Loc.F("내년 {0}", clock);
+            return year == currentYear || world.SeasonAt(tick).Season is null ? clock : Loc.F("{0}년 {1}", year, clock);
+        }
+
+        string ChoiceLabel(string choice, RoadCampArrival? outcome)
+        {
+            string timing;
+            if (outcome is not { } found)
+            {
+                timing = Loc.T("예상 도착 미정");
+            }
+            else if (found.DeadlineMargin is long margin)
+            {
+                timing = margin <= 0 ? Loc.T("기한을 넘김") : Loc.T("기한에 맞음");
+            }
+            else if (baseline is { } planned && found.Tick != planned.Tick)
+            {
+                int difference = found.Tick - planned.Tick;
+                timing = difference < 0 ? Loc.F("약 {0} 빠름", TimeText.JourneyDuration(-difference))
+                    : Loc.F("약 {0} 늦음", TimeText.JourneyDuration(difference));
+            }
+            else
+            {
+                return choice;
+            }
+            return Loc.F("{0} ({1})", choice, timing);
+        }
         var choices = new List<DoorChoice>(3);
         if (quote.ShortCamp is { } camp)
         {
-            string rest = Loc.F("{0} 기상, 피로 {1}. 다시 출발하면 약 {2} 도착.",
-                run.Clock(camp.Wake), camp.FatigueAfter, run.Clock(camp.Arrive));
-            rest += DeadlineHint(camp.Arrive);
+            RoadCampArrival? campArrival = Estimate(camp.Arrive);
+            string rest = Loc.F("{0}에 일어나면 피로 {1}.", ArrivalClock(camp.Wake), camp.FatigueAfter)
+                + "\n" + ArrivalText(campArrival);
             if (camp.Rough)
                 rest += "\n" + Loc.T("길양식이 없으면 피로가 더디게 풀리고, 혼자 잘 때는 도둑을 조심해야 한다.");
-            choices.Add(new DoorChoice(Loc.T("지금 짧게 야영한다"), null,
+            choices.Add(new DoorChoice(ChoiceLabel(Loc.T("지금 짧게 야영한다"), campArrival), null,
                 () => run.ChooseRoadCamp(quote, RoadCampChoice.RestNow), rest));
         }
 
         if (quote.FatigueIfPressingOn is int fatigue && quote.RegularCamp is { } bedtime)
         {
-            string road = Loc.F("약 {0} 도착, 피로 {1} 예상. 잠을 미루면 시름 +{2}.",
-                run.Clock(hero.ArriveTick), fatigue, CampaignWorld.RoadPressOnStress);
-            choices.Add(new DoorChoice(Loc.T("야영을 미루고 계속 간다"), null,
-                () => run.ChooseRoadCamp(quote, RoadCampChoice.RidePastBedtime, bedtime.Bedtime), road + DeadlineHint(hero.ArriveTick)));
+            RoadCampArrival? rideArrival = Estimate(hero.ArriveTick);
+            string road = Loc.F("이 구간이 끝날 때 피로 {0} 예상. 잠을 미루면 시름 +{1}.",
+                fatigue, CampaignWorld.RoadPressOnStress) + "\n" + ArrivalText(rideArrival);
+            choices.Add(new DoorChoice(ChoiceLabel(Loc.T("야영을 미루고 계속 간다"), rideArrival), null,
+                () => run.ChooseRoadCamp(quote, RoadCampChoice.RidePastBedtime, bedtime.Bedtime), road));
         }
         else if (quote.DeferredBedtime is int deferred)
         {
             int restoredArrival = (int)Math.Min(int.MaxValue, (long)hero.ArriveTick + (quote.RestoredCamp?.RestTicks ?? 0));
-            string restored = DeadlineHint(restoredArrival).TrimStart('\n');
-            choices.Add(new DoorChoice(Loc.T("원래 야영 계획으로 돌아간다"), null,
-                () => run.ChooseRoadCamp(quote, RoadCampChoice.RestoreBedtime, deferred), restored));
+            RoadCampArrival? restored = Estimate(restoredArrival);
+            choices.Add(new DoorChoice(ChoiceLabel(Loc.T("원래 야영 계획으로 돌아간다"), restored), null,
+                () => run.ChooseRoadCamp(quote, RoadCampChoice.RestoreBedtime, deferred), ArrivalText(restored)));
         }
 
-        choices.Add(new DoorChoice(Loc.T("계획을 그대로 둔다"), null, () => { }));
+        choices.Add(new DoorChoice(ChoiceLabel(Loc.T("계획을 그대로 둔다"), baseline), null, () => { }));
         return (title, body, choices);
     }
 }

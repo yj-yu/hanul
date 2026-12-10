@@ -5880,19 +5880,26 @@ X 수련 계획 취소,X cancel training plan
 {0} 야영 예정,Camp scheduled for {0}
 이번 밤에는 야영을 미루기로 했다.,You plan to ride through tonight.
 현재 예정된 야영 없음,No camp is currently planned
-"{0}\n예상 도착 {1}, 현재 피로 {2}","{0}\nExpected arrival {1}, current fatigue {2}"
-"{0} 기상, 피로 {1}. 다시 출발하면 약 {2} 도착.","Wake at {0} with {1} fatigue. If you set off then, expect to arrive at {2}."
+"{0}, 현재 피로 {1}","{0}, current fatigue {1}"
+{0} 예상 도착 {1},Expected arrival at {0} on {1}
+"{0}년 {1}","Year {0}, {1}"
+예상 도착 미정,Arrival uncertain
+기한을 넘김,Over deadline
+기한에 맞음,Within deadline
+약 {0} 빠름,About {0} earlier
+약 {0} 늦음,About {0} later
+{0}에 일어나면 피로 {1}.,Wake at {0} with {1} fatigue.
 "길양식이 없으면 피로가 더디게 풀리고, 혼자 잘 때는 도둑을 조심해야 한다.",Without rations you recover slowly. Camping alone risks theft.
 지금 짧게 야영한다,Stop for a short camp
-"약 {0} 도착, 피로 {1} 예상. 잠을 미루면 시름 +{2}.","Expected arrival {0}, with {1} fatigue. Riding past bedtime adds {2} stress."
+이 구간이 끝날 때 피로 {0} 예상. 잠을 미루면 시름 +{1}.,Expect {0} fatigue at the next stop. Riding past bedtime adds {1} stress.
 야영을 미루고 계속 간다,Ride on past bedtime
 원래 야영 계획으로 돌아간다,Restore the planned camp
 계획을 그대로 둔다,Keep the current plan
 "야영 미룸, 이동 {0}시간 남음","Camp deferred, {0}h left to travel"
 {0} {1} 길가에 불을 피우고 잠깐 쉬었다,{0} {1} lit a fire beside the road and rested a while.
 {0} {1} 야영을 미루고 밤길을 이어 갔다,{0} {1} kept riding into the night instead of making camp.
-{0}까지 가는 길이 도중에 닫힐 전망이다.,A crossing on the way to {0} will likely close.
-{0}에선 기한을 넘길 전망이다.,You will likely miss the deadline at {0}.
+{0}까지의 도착 시각을 계산할 수 없다.,Arrival at {0} is uncertain.
+{0}에서 {1}까지 길이 열리기를 기다린다.,Wait at {0} until the crossing opens on {1}.
 {0}에서 기한까지 한 시간도 남지 않을 전망이다.,You will likely have less than an hour to spare at {0}.
 {0}에서 기한까지 약 {1} 남을 전망이다.,You will likely have about {1} to spare at {0}.
 전에 끼니를 나눴던 {0}에게서 길양식 {1}끼를 받았다.,{0} remembered the meal you shared and gave you {1} rations.
