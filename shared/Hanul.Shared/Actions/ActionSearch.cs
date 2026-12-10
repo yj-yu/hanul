@@ -119,6 +119,14 @@ public sealed class ActionSearch
         return matches.OrderByDescending(m => m.Score).Take(count).ToList();
     }
 
+    /// <summary>Keep the explicit list in its original order, using only offers that still exist.
+    /// Do not run another search or introduce unrelated actions when the world changes.</summary>
+    public static List<ActionOption> RefreshResults(IReadOnlyList<ActionOption> previous, IReadOnlyList<ActionOption> offered)
+    {
+        Dictionary<ActionEntry, ActionOption> current = offered.ToDictionary(o => o.Entry);
+        return previous.Where(o => current.ContainsKey(o.Entry)).Select(o => current[o.Entry]).ToList();
+    }
+
     /// <summary>Whether typed results genuinely answer the wish and may arm their first card.
     /// Recommendations shown instead of a match must wait for an explicit selection.</summary>
     public static (int BestIntent, bool SelectFirst) PresentationFor(float[] intents,
