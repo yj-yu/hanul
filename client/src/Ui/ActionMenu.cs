@@ -62,6 +62,7 @@ public partial class ActionMenu : Control
     private double _refreshDelay;
     private int _optionsTick;
     private bool _recommendedView;
+    private bool _directSearchView;
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
@@ -834,7 +835,8 @@ public partial class ActionMenu : Control
 
         _category = null;
         _picks = new HashSet<ActionOption>();
-        Fill(QuotedSearch(text.Trim()), matches.Select(m => m.Option).ToList(), selectFirst: selectFirst);
+        Fill(QuotedSearch(text.Trim()), matches.Select(m => m.Option).ToList(), selectFirst: selectFirst,
+            directSearch: _context!.Person is null);
         GameAudio.UiConfirm();
     }
 
@@ -1039,10 +1041,11 @@ public partial class ActionMenu : Control
     }
 
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false,
-        int requestedPage = 0)
+        int requestedPage = 0, bool directSearch = false)
     {
         ClearReplyAction();
         _recommendedView = recommended;
+        _directSearchView = directSearch;
         _recommendedButton!.AddThemeStyleboxOverride("normal", UiKit.Box(recommended ? "button_selected" : "button"));
         foreach ((ActionCategory category, Button button, Label _) in _categoryButtons)
         {
@@ -1264,8 +1267,7 @@ public partial class ActionMenu : Control
         }
         else
         {
-            Dictionary<ActionEntry, ActionOption> current = _options.ToDictionary(o => o.Entry);
-            _pageOptions = _pageOptions.Where(o => current.ContainsKey(o.Entry)).Select(o => current[o.Entry]).ToList();
+            _pageOptions = ActionSearch.RefreshResults(_pageOptions, _options);
         }
         _picks = _run!.Advisor.CategoryHighlights(_context!, _options, _category).ToHashSet();
         RenderPage(page, selectFirst: false);
@@ -1322,6 +1324,11 @@ public partial class ActionMenu : Control
         if (_category is { } category)
         {
             Show(category, selectFirst: false, requestedPage: _page.Index);
+        }
+        else if (_directSearchView)
+        {
+            // A typed non-person wish is still the player's focus after a nonclosing success.
+            RefreshList();
         }
         else
         {
