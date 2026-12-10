@@ -236,6 +236,14 @@ public sealed class CampaignPilgrimPatronageTests
         ActionOption option = Assert.Single(advisor.Options(context), item => item.Entry.Builtin?.Verb == "hear_pilgrim_account");
         Assert.True(option.Open);
         Assert.Equal(offer, option.PilgrimAccount);
+        List<ActionOption> offered = advisor.Options(context).Where(item => item.Open).ToList();
+        // A real reunion belongs in the first conversation slots, before ordinary small talk.
+        Assert.Contains(option, ActionAdvisor.ConversationStarters(context, offered));
+        ActionOption chat = Assert.Single(advisor.Options(context), item => item.Entry.Key == "core:interaction/chat");
+        Assert.Equal(option, Assert.Single(ActionAdvisor.ConversationStarters(context, new[] { chat, option }, 1)));
+        Assert.DoesNotContain(ActionAdvisor.ConversationStarters(context, new[] { option with { Obstacle = "state" } }), item => item.PilgrimAccount.HasValue);
+        Assert.Empty(ActionAdvisor.ConversationStarters(context with { Person = null }, offered));
+        Assert.Empty(ActionAdvisor.ConversationStarters(context, offered, 0));
         ContentId hearing = Words(referral ? "01_referral" : "01_thanks");
         Assert.DoesNotContain(world.SagaLog, item => item.Beat == world.BeatIndex(hearing));
         world.ClearEvents();
@@ -256,6 +264,7 @@ public sealed class CampaignPilgrimPatronageTests
         Assert.Equal((meeting, shrine), (shared.Region, shared.Value));
         Assert.Equal(relation + 2, pilgrim.RelationWith(hero.Id));
         Assert.DoesNotContain(advisor.Options(context), item => item.Entry.Builtin?.Verb == "hear_pilgrim_account");
+        Assert.DoesNotContain(ActionAdvisor.ConversationStarters(context, advisor.Options(context)), item => item.PilgrimAccount.HasValue);
         Assert.DoesNotContain(world.PilgrimPatronageLeads(hero), lead => lead.Pilgrim == pilgrim.Id);
         Assert.True(world.KnowsLore(lore, -1, hero.Id));
         Assert.Equal(!alreadyKnows, world.Events.Any(e => e.Kind == CampaignEventKind.LoreFound && e.CharacterA == hero.Id && e.Value == lore));
