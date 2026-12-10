@@ -80,6 +80,7 @@
         "sell_local_craft",
         "share_road_food",
         "tell_road_directions",
+        "hear_pilgrim_account",
         "discuss_house_tie",
         "request_house_aid",
         "travel"

@@ -966,6 +966,7 @@ public partial class PeoplePanel : Control
         return soul.Memories.AsEnumerable().Reverse().Where(m => m.Kind is not
             (MemoryKind.PilgrimHelpReceived or MemoryKind.PilgrimHelpGiven or MemoryKind.PilgrimLetterSent
             or MemoryKind.PilgrimLetterReceived or MemoryKind.PilgrimThanked or MemoryKind.PilgrimThanksReceived
+            or MemoryKind.PilgrimAccountHeard or MemoryKind.PilgrimAccountShared
             or MemoryKind.ChildhoodHeard or MemoryKind.ChildhoodTrusted)
             || (viewer is not null && (viewer.Id == person.Id || viewer.Id == m.Other)));
     }

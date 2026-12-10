@@ -43,6 +43,8 @@ public sealed record ActionOption
 
     public RoadDirectionsReunion? RoadDirections { get; init; }
 
+    public PilgrimAccountOffer? PilgrimAccount { get; init; }
+
     public MarketHomeRoad? HomeRoad { get; init; }
 
     public MarketWelcome? Welcome { get; init; }
@@ -184,8 +186,10 @@ public sealed class ActionAdvisor
                 ? context.World.QuoteRumourAftermath(context.Actor, participant, choice) : null;
             RoadDirectionsReunion? directions = entry.Builtin?.Verb == "tell_road_directions" && context.Person is { } guide
                 ? context.World.RoadDirectionsReunions(context.Actor, guide.Id).First() : null;
+            PilgrimAccountOffer? account = entry.Builtin?.Verb == "hear_pilgrim_account" && context.Person is { } pilgrim
+                ? context.World.PilgrimAccountOf(context.Actor, pilgrim.Id) : null;
             string? obstacle = handoff is not null || sale.HasValue || food.HasValue || homeRoad.HasValue || welcome.HasValue
-                || aftermath.HasValue || directions.HasValue
+                || aftermath.HasValue || directions.HasValue || account.HasValue
                 ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
@@ -215,7 +219,7 @@ public sealed class ActionAdvisor
             {
                 Entry = entry, Actor = context.Actor.Id, Venue = context.Venue, Person = context.Person?.Id ?? -1,
                 ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, HomeRoad = homeRoad, Welcome = welcome, RumourAftermath = aftermath,
-                RoadDirections = directions, Obstacle = obstacle, Score = score, Reason = reason,
+                RoadDirections = directions, PilgrimAccount = account, Obstacle = obstacle, Score = score, Reason = reason,
             });
         }
 
@@ -397,6 +401,8 @@ public sealed class ActionAdvisor
             return context.Person is { } host && context.World.QuoteMarketWelcome(context.Actor, host, gesture).HasValue;
         if (entry.Builtin?.Verb == "tell_road_directions")
             return context.Person is { } guide && context.World.RoadDirectionsReunions(context.Actor, guide.Id).Any();
+        if (entry.Builtin?.Verb == "hear_pilgrim_account")
+            return context.Person is { } pilgrim && context.World.PilgrimAccountOf(context.Actor, pilgrim.Id).HasValue;
         if (entry.Builtin?.Verb == "discuss_house_tie")
             return context.Person is { } other && context.World.HouseMeetingWith(context.Actor, other).HasValue;
         if (entry.Builtin?.Verb == "request_house_aid")
@@ -457,6 +463,7 @@ public sealed class ActionAdvisor
             "take_homecoming_provisions" or "accept_homecoming_good_word" or "hear_homecoming_road_warning" => Offered(context, entry) ? null : "target",
             "sell_local_craft" => other is not null && world.OfferLocalCraft(actor, other).HasValue ? null : "target",
             "share_road_food" => other is not null && world.QuoteRoadFoodGift(actor, other).HasValue ? null : "target",
+            "hear_pilgrim_account" => Offered(context, entry) ? null : "target",
             "swear_kinship" => other is null ? "target" : world.SwearObstacle(actor, other),
             "name_successor" => other is null ? "target" : world.SuccessorObstacle(actor, other),
             "drill" => world.DrillObstacle(actor),

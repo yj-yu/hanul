@@ -4898,8 +4898,11 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 길을 떠나기 전에 같은 고을에서 만나야 한다.,Meet in the same town before the pilgrim sets out.
 "순례 후원, {0}, 성지 {1}까지, 은 {2}","Sponsor a pilgrim, {0}, headed to {1}, {2} silver"
 "{0}의 이야기, {1}시간","Hear {0}, {1} hr"
-성지 {0}에서 {1}의 순례 이야기를 들었다,Heard {1}'s pilgrimage account at {0}
-"여비를 도운 {0}에게 성지 {1}에서 직접 듣는다. 신앙 수련 +{2}, {3}","Hear from {0} at {1} after helping with their fare. Faith practice +{2}, {3}"
+{0}에서 {1}의 순례 이야기를 들었다,Heard {1}'s pilgrimage account at {0}
+{0}에서 {1}에게 {2} 순례 이야기를 들려줬다,Told {1} in {0} about the pilgrimage to {2}
+마지막 소식은 성지에서 왔다.,The last word came from the shrine.
+"{0} 순례, {1}시간","Pilgrimage to {0}, {1} hour"
+"여비를 보탠 {0}에게 {1} 순례 이야기를 듣는다. 신앙 수련 +{2}, {3}","Hear {0} recount the pilgrimage to {1}. Faith practice +{2}, {3}"
 "이야기를 들었다, 신앙 수련 +{0}","Account heard, Faith practice +{0}"
 이곳 순례자를 만난다,Meet the pilgrim here
 가족,Family

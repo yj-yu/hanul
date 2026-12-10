@@ -4,7 +4,7 @@ using Hanul.Sim.Core;
 
 namespace Hanul.Sim.Campaign;
 
-public readonly record struct PilgrimAccountOffer(int Witness, int Region, int CompletedDay, int Lore);
+public readonly record struct PilgrimAccountOffer(int Witness, int Shrine, int CompletedDay, int Lore, int Meeting);
 public readonly record struct PilgrimPatronageLead(int Pilgrim, int Shrine, int Day, bool Arrived, bool Referral = false);
 
 public sealed record HearPilgrimAccountCommand : SimCommand
@@ -16,6 +16,7 @@ public sealed partial class CampaignWorld
 {
     public const int PilgrimAccountHours = 1;
     public const int PilgrimAccountPractice = 1;
+    private const int PilgrimAccountTrust = 2;
     private static readonly ContentId PilgrimAccountSkill = ContentId.Parse("core:skill/faith");
 
     /// <summary>Sponsored journeys and unread accounts, based on what the patron has been told.</summary>
@@ -44,7 +45,7 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>A supported pilgrim who finished here and is available to talk in person.</summary>
+    /// <summary>A supported pilgrim who completed the journey and can talk at the current meeting place.</summary>
     public PilgrimAccountOffer? PilgrimAccountOf(Character hero, int witness = -1)
     {
         if (!IsHero(hero.Id) || hero.Follows >= 0 || IsAsleep(hero) || LifeStateObstacle(hero) is not null
@@ -57,10 +58,10 @@ public sealed partial class CampaignWorld
         int here = LocationOf(hero);
         foreach (var (receipt, pilgrim, lore) in UnheardPilgrimAccounts(hero, patron))
         {
-            if ((witness < 0 || witness == pilgrim.Id) && receipt.Region == here && pilgrim.Region == here
+            if ((witness < 0 || witness == pilgrim.Id) && pilgrim.Region == here
                 && Mingles(pilgrim) && !IsAsleep(pilgrim) && !IsBusy(pilgrim) && OpinionOf(pilgrim, hero) >= -25)
             {
-                return new PilgrimAccountOffer(pilgrim.Id, here, receipt.Day, lore);
+                return new PilgrimAccountOffer(pilgrim.Id, receipt.Region, receipt.Day, lore, here);
             }
         }
 
@@ -103,7 +104,7 @@ public sealed partial class CampaignWorld
         Character pilgrim = CharacterById(offer.Witness)!;
         if (!KnowsLore(offer.Lore, -1, hero.Id))
         {
-            TeachLore(-1, hero.Id, offer.Lore, offer.Region);
+            TeachLore(-1, hero.Id, offer.Lore, offer.Meeting);
         }
 
         Practise(hero, SkillIndex(PilgrimAccountSkill), PilgrimAccountPractice);
@@ -111,8 +112,10 @@ public sealed partial class CampaignWorld
         Busy(pilgrim, PilgrimAccountHours);
         Soul patron = SoulOf(hero.Id)!;
         bool referral = patron.Memories.Any(memory => memory is { Kind: MemoryKind.PilgrimLetterReceived }
-            && memory.Other == offer.Witness && memory.Region == offer.Region && memory.Day == offer.CompletedDay);
-        patron.Remember(new Memory(Day, MemoryKind.PilgrimAccountHeard, pilgrim.Id, offer.Region, offer.Lore));
-        RecordPilgrimAccount(hero, pilgrim, offer.Region, referral ? PilgrimAccountReception.Referral : PilgrimAccountReception.Thanks);
+            && memory.Other == offer.Witness && memory.Region == offer.Shrine && memory.Day == offer.CompletedDay);
+        patron.Remember(new Memory(Day, MemoryKind.PilgrimAccountHeard, pilgrim.Id, offer.Meeting, offer.Lore));
+        SoulOf(pilgrim.Id)!.Remember(new Memory(Day, MemoryKind.PilgrimAccountShared, hero.Id, offer.Meeting, offer.Shrine));
+        pilgrim.ChangeRelation(hero.Id, PilgrimAccountTrust);
+        RecordPilgrimAccount(hero, pilgrim, offer, referral ? PilgrimAccountReception.Referral : PilgrimAccountReception.Thanks);
     }
 }

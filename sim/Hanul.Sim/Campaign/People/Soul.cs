@@ -211,6 +211,9 @@ public enum MemoryKind : byte
     MemorialStoryHeard,
     /// <summary>Told Other the story of the fallen person in Value.</summary>
     MemorialStoryShared,
+
+    /// <summary>Told Other about the pilgrimage completed at the shrine in Value.</summary>
+    PilgrimAccountShared,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

@@ -238,7 +238,7 @@ public partial class CampaignScene
             {
                 if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
                     run.TryHearPilgrimAccount(account);
-            }, Identity: $"pilgrim-account:{hero.Id}:{account.Witness}:{account.Region}:{account.CompletedDay}"));
+            }, Identity: $"pilgrim-account:{hero.Id}:{account.Witness}:{account.Meeting}:{account.CompletedDay}"));
         }
         if (!WalkingField && run.World.MemorialInvitations(hero).FirstOrDefault(visit => CanOpenMemorialVisit(run, visit))
             is { DueDay: > 0 } memorial)
