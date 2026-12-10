@@ -41,6 +41,8 @@ public sealed record ActionOption
 
     public RoadFoodGift? RoadFood { get; init; }
 
+    public RoadDirectionsReunion? RoadDirections { get; init; }
+
     public MarketHomeRoad? HomeRoad { get; init; }
 
     public MarketWelcome? Welcome { get; init; }
@@ -180,7 +182,10 @@ public sealed class ActionAdvisor
                 && context.Person is { } host ? context.World.QuoteMarketWelcome(context.Actor, host, gesture) : null;
             RumourAftermath? aftermath = RumourChoice(entry.Builtin?.Verb) is { } choice && context.Person is { } participant
                 ? context.World.QuoteRumourAftermath(context.Actor, participant, choice) : null;
-            string? obstacle = handoff is not null || sale.HasValue || food.HasValue || homeRoad.HasValue || welcome.HasValue || aftermath.HasValue
+            RoadDirectionsReunion? directions = entry.Builtin?.Verb == "tell_road_directions" && context.Person is { } guide
+                ? context.World.RoadDirectionsReunions(context.Actor, guide.Id).First() : null;
+            string? obstacle = handoff is not null || sale.HasValue || food.HasValue || homeRoad.HasValue || welcome.HasValue
+                || aftermath.HasValue || directions.HasValue
                 ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
@@ -210,7 +215,7 @@ public sealed class ActionAdvisor
             {
                 Entry = entry, Actor = context.Actor.Id, Venue = context.Venue, Person = context.Person?.Id ?? -1,
                 ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, HomeRoad = homeRoad, Welcome = welcome, RumourAftermath = aftermath,
-                Obstacle = obstacle, Score = score, Reason = reason,
+                RoadDirections = directions, Obstacle = obstacle, Score = score, Reason = reason,
             });
         }
 
@@ -390,6 +395,8 @@ public sealed class ActionAdvisor
             return context.Person is { } participant && context.World.QuoteRumourAftermath(context.Actor, participant, choice).HasValue;
         if (WelcomeChoice(entry.Builtin?.Verb) is { } gesture)
             return context.Person is { } host && context.World.QuoteMarketWelcome(context.Actor, host, gesture).HasValue;
+        if (entry.Builtin?.Verb == "tell_road_directions")
+            return context.Person is { } guide && context.World.RoadDirectionsReunions(context.Actor, guide.Id).Any();
         if (entry.Builtin?.Verb == "discuss_house_tie")
             return context.Person is { } other && context.World.HouseMeetingWith(context.Actor, other).HasValue;
         if (entry.Builtin?.Verb == "request_house_aid")
