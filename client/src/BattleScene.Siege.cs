@@ -22,6 +22,7 @@ public partial class BattleScene
     private Label _siegeDetail = null!;
     private Button _siegeLead = null!;
     private Button _siegeCounter = null!;
+    private Button _siegeCounterRecall = null!;
     private Button _siegeBrace = null!;
     private readonly Button[] _assaultProgressButtons = new Button[3];
     private SiegeSector _siegeSector = SiegeSector.Gate;
@@ -104,6 +105,11 @@ public partial class BattleScene
         _siegeCounter.Pressed += () => IssueSiegeOrder(counter: true);
         actions.AddChild(_siegeCounter);
         column.AddChild(actions);
+        _siegeCounterRecall = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+        _siegeCounterRecall.Name = "RecallSiegeCounterattack";
+        _siegeCounterRecall.Pressed += RecallSiegeCounterattack;
+        _siegeCounterRecall.Hide();
+        column.AddChild(_siegeCounterRecall);
         _interiorReliefButton = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _interiorReliefButton.Name = "IssueInteriorRelief";
         _interiorReliefButton.Pressed += IssueInteriorRelief;
@@ -339,7 +345,7 @@ public partial class BattleScene
 
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
         var counterReserve = hasCounterTarget && selected.Count == 0 ? ChooseCounterReserve() : null;
-        bool hasSelectedGarrison = defending && selected.Any(s => SiegeOrders.InGarrison(World, s));
+        bool hasSelectedGarrison = defending && selected.Any(CanLaunchSiegeCounterattack);
         _siegeDetail.Text = selected.Count switch
         {
             0 when !canOrderSelection => Loc.T("지휘할 수 있는 부대가 없습니다."),
@@ -385,6 +391,7 @@ public partial class BattleScene
                 Loc.Of(World.UnitTypeOf(plan.Reserve).Names), plan.Reserve.Alive, seconds);
         }
 
+        UpdateSiegeCounterRecall(defending && canOrder);
         if (!defending)
         {
             UpdateAssaultFallback(canOrder);
@@ -881,6 +888,11 @@ public partial class BattleScene
         {
             _lastOrder = receipt;
         }
+        if (LocalSide == 1 && counter)
+        {
+            _reliefDeploymentTick = _reliefDisplayTick = int.MinValue / 2;
+            UpdateSiegePanel();
+        }
         GameAudio.PlayOneOf("drawKnife", 3, -8f, 150, 0.1f);
     }
 
@@ -1123,7 +1135,7 @@ public partial class BattleScene
         }
 
         int issued = 0;
-        foreach (Squad squad in candidates.Where(s => SiegeOrders.InGarrison(World, s)))
+        foreach (Squad squad in candidates.Where(CanLaunchSiegeCounterattack))
         {
             FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5 + issued % 3);
             if ((automaticTarget ?? SiegeCounterattack.FirstContact(World, squad, _siegeSector, post)?.Enemy) is { } enemy)
@@ -1142,6 +1154,57 @@ public partial class BattleScene
         }
 
         return issued;
+    }
+
+    private bool CanLaunchSiegeCounterattack(Squad squad) => SiegeOrders.InGarrison(World, squad)
+        && (!_siegeManeuvers.TryGetValue(squad.Id, out var maneuver) || !maneuver.Counterattack.HasValue)
+        && (!_siegeReserves.TryGetValue(squad.Id, out var relief) || !relief.Returning);
+
+    private IEnumerable<KeyValuePair<int, SiegeManeuver>> ActiveSiegeCounterattacks(SiegeSector sector) =>
+        _siegeManeuvers.Where(pair => pair.Value.Counterattack.HasValue && pair.Value.Sector == sector
+            && World.Squads[pair.Key].IsFighting && World.Squads[pair.Key].Side == LocalSide);
+
+    private IEnumerable<KeyValuePair<int, SiegeManeuver>> RecallableSiegeCounterattacks() =>
+        ActiveSiegeCounterattacks(_siegeSector).Where(pair => _selectedSquads.Count == 0 || _selectedSquads.Contains(pair.Key));
+
+    private void UpdateSiegeCounterRecall(bool canOrder)
+    {
+        int count = canOrder ? RecallableSiegeCounterattacks().Count() : 0;
+        _siegeCounterRecall.Visible = count > 0;
+        if (count == 0)
+            return;
+
+        _siegeCounterRecall.Text = _selectedSquads.Count == 0
+            ? Loc.F("이 구역 역습대 {0}개 복귀", count)
+            : Loc.F("선택한 역습대 {0}개 복귀", count);
+        _siegeCounterRecall.TooltipText = Loc.T("추격을 끝내고 출격 전에 정한 수비 위치로 돌아간다.");
+    }
+
+    private void RecallSiegeCounterattack()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || World.IsOver)
+            return;
+
+        var recalls = RecallableSiegeCounterattacks().OrderBy(pair => pair.Key).ToArray();
+        if (recalls.Length == 0)
+            return;
+
+        _swallowLeft = true;
+        _moveTargetSquads.Clear();
+        foreach ((int id, SiegeManeuver order) in recalls)
+            ReturnSiegeCounterattack(id, order);
+
+        _lastOrder = Loc.F("{0} 역습대 {1}개 복귀 명령", SiegeSectorName(_siegeSector), recalls.Length);
+        UpdateSiegePanel();
+        UpdateOrderBar();
+    }
+
+    private void ReturnSiegeCounterattack(int id, SiegeManeuver order)
+    {
+        _siegeManeuvers.Remove(id);
+        _queue.Set(id, new[] { QueuedStep.MoveTo(order.ReturnTo), QueuedStep.FaceTo(Fix64.Pi) });
+        _siegeReserves[id] = new ReliefOrder(order.ReturnTo, Fix64.Pi, order.Sector, order.ReturnTo, Returning: true);
+        _reliefDeploymentTick = _reliefDisplayTick = int.MinValue / 2;
     }
 
     private void AdvanceSiegeManeuvers()
@@ -1249,8 +1312,7 @@ public partial class BattleScene
                 SiegeCounterattack? next = counter.Advance(World, squad, World.Squads[order.TargetId], order.Sector, order.ReturnTo);
                 if (next is null)
                 {
-                    _siegeManeuvers.Remove(id);
-                    _queue.Set(id, new[] { QueuedStep.MoveTo(order.ReturnTo), QueuedStep.FaceTo(Fix64.Pi) });
+                    ReturnSiegeCounterattack(id, order);
                     _lastOrder = Loc.F("{0} 역습 종료, 수비 위치로 복귀", SiegeSectorName(order.Sector));
                 }
                 else if (next.Value != counter)
