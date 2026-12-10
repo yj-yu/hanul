@@ -686,15 +686,7 @@ public partial class ActionMenu : Control
         List<ActionOption> picks;
         if (_context.Person is not null)
         {
-            picks = _options.Where(o => IsPersonalSupport(o.Entry) || o.RoadDirections.HasValue || o.RumourAftermath.HasValue
-                || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue || o.Entry.Key is
-                "core:interaction/chat" or "core:interaction/ask_rumors" or "core:interaction/ask_advice"
-                or "core:action/discuss_house_tie" or "core:action/request_house_aid")
-                .OrderByDescending(o => IsPersonalSupport(o.Entry))
-                .ThenByDescending(o => o.RoadDirections.HasValue)
-                .ThenByDescending(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
-                .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
-                .ThenByDescending(o => o.Entry.Key is "core:action/discuss_house_tie" or "core:action/request_house_aid").Take(4).ToList();
+            picks = ActionAdvisor.ConversationStarters(_context, _options);
         }
         else
         {
@@ -710,8 +702,7 @@ public partial class ActionMenu : Control
     }
 
     private bool IsPersonalSupport(ActionEntry entry) =>
-        entry.Kind == ActionKind.Interaction && _run!.World.InteractionList[entry.Index].Special
-            is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions;
+        ActionAdvisor.IsPersonalSupport(_run!.World, entry);
 
     private void Show(ActionCategory category, bool selectFirst = true, int requestedPage = 0)
     {
