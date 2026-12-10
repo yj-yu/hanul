@@ -369,7 +369,11 @@ public partial class BattleScene
         {
             if (singleSquad is null || singleSquad == squad.Id)
             {
-                canceled |= _queue.CancelPendingOrders(squad.Id);
+                if (_queue.CancelPendingOrders(squad.Id))
+                {
+                    _fieldScreenPostings.Remove(squad.Id);
+                    canceled = true;
+                }
             }
         }
 
