@@ -64,7 +64,7 @@ public sealed partial class CampaignRun
             || !_recentBattleReviews.Contains(review))
             yield break;
 
-        var useBySkill = review.TechniqueUses.Where(use => use.Casts > use.EffectiveCasts)
+        var useBySkill = review.TechniqueUses.Where(use => use.Casts > 0)
             .ToDictionary(use => use.Skill, StringComparer.Ordinal);
         foreach (var (_, training) in World.LearnedTechniquesOf(hero).Where(option => option.Training.NextPracticeLevel > 0))
         {
