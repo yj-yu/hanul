@@ -9,6 +9,8 @@ namespace Hanul.Client;
 public partial class BattleScene
 {
     private readonly record struct ReliefHandoff(int Replacement, SiegeSector Destination);
+    private enum ReliefHandoffState { Marching, Ready, ReplacementLost, ReplacementShaken, ReplacementBlocked, Shortfall, DestinationBlocked }
+    private readonly record struct ReliefHandoffForecast(ReliefHandoffState State, SiegeReliefRisk? Gap = null, int Wait = -1, int March = -1);
     private readonly record struct ReliefReplacement(int Id, int Eta, SiegeReliefDispatch? NewOrder = null);
     private readonly record struct ReliefOrder(FixVec2 Home, Fix64 HomeFacing, SiegeSector Sector, FixVec2 Post, bool Returning,
         ReliefHandoff? Handoff = null, SiegeInteriorThreat? InteriorTarget = null, bool Fallback = false)
@@ -37,8 +39,11 @@ public partial class BattleScene
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
     private Button _reliefRecall = null!;
+    private HBoxContainer _reliefHandoffActions = null!;
     private Button _reliefHandoff = null!;
+    private Button _reliefHandoffRetry = null!;
     private (int Guard, SiegeSector Destination, ReliefReplacement Replacement)? _reliefHandoffQuote;
+    private (int Guard, ReliefHandoff Previous, ReliefReplacement Replacement)? _reliefHandoffRetryQuote;
     private Button _interiorReliefButton = null!;
     private Button _interiorRedirect = null!;
     private Label _reliefChangeForecast = null!;
@@ -73,11 +78,20 @@ public partial class BattleScene
         _interiorRedirect.Pressed += RedirectInteriorReserve;
         _interiorRedirect.Hide();
         _reliefControls.AddChild(_interiorRedirect);
+        _reliefHandoffActions = new HBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _reliefControls.AddChild(_reliefHandoffActions);
         _reliefHandoff = Widgets.Button(Loc.T("교대 후 전환"), Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _reliefHandoff.Name = "ReserveHandoff";
+        _reliefHandoff.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         _reliefHandoff.Pressed += ChangeReliefHandoff;
         _reliefHandoff.Hide();
-        _reliefControls.AddChild(_reliefHandoff);
+        _reliefHandoffActions.AddChild(_reliefHandoff);
+        _reliefHandoffRetry = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+        _reliefHandoffRetry.Name = "ReplaceStalledSiegeRelief";
+        _reliefHandoffRetry.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _reliefHandoffRetry.Pressed += ReplaceStalledRelief;
+        _reliefHandoffRetry.Hide();
+        _reliefHandoffActions.AddChild(_reliefHandoffRetry);
         _reliefChangeForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
         _reliefChangeForecast.Name = "ReserveTransferForecast";
         _reliefChangeForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -437,6 +451,9 @@ public partial class BattleScene
     private void UpdateReliefButtons()
     {
         _reliefHandoffQuote = null;
+        _reliefHandoffRetryQuote = null;
+        _reliefHandoffRetry.Hide();
+        _reliefHandoffActions.Hide();
         int id = _reliefPicker.GetSelectedId();
         if (!_siegeReserves.TryGetValue(id, out ReliefOrder order))
         {
@@ -495,19 +512,28 @@ public partial class BattleScene
             _reliefRecall.TooltipText += "\n" + ReliefDepartureText(abandoned);
         var incoming = ready && redirectRisk is { } risk ? FindReliefReplacement(squad, order, risk, _siegePressure) : null;
         _reliefHandoff.Visible = order.Handoff.HasValue || incoming.HasValue;
+        _reliefHandoffActions.Visible = _reliefHandoff.Visible;
         _reliefHandoff.Disabled = !ready;
         _reliefHandoff.Text = order.Handoff.HasValue ? Loc.T("교대 명령 취소")
             : incoming?.NewOrder is not null ? Loc.T("교대대를 보내고 전환") : Loc.T("교대 후 전환");
         _reliefHandoff.TooltipText = Loc.T("교대 대기를 취소하고 지금 위치를 지킨다.");
         if (order.Handoff is { } handoff)
         {
-            int wait = _reliefEtas.GetValueOrDefault(handoff.Replacement, -1);
-            string status = wait > 0
-                ? Loc.F("{0}번 교대대 도착까지 약 {1}초", ReliefSquadNumber(handoff.Replacement), wait)
-                : Loc.T("교대대가 자리를 잡고 방어 병력이 충분해지면 출발한다.");
-            timing = Loc.F("{0} 전환 대기", SiegeSectorName(handoff.Destination)) + "\n" + status;
+            ReliefHandoffForecast forecast = ForecastHandoff(squad, order, handoff, _siegePressure);
+            timing = Loc.F("{0} 전환 대기", SiegeSectorName(handoff.Destination)) + "\n"
+                + PendingHandoffStatus(handoff, forecast.State, forecast.Wait);
             if (_reliefHandoffEtas.TryGetValue(id, out int arrival))
                 timing += "\n" + HandoffArrivalText(arrival, _reliefOpenings[(int)handoff.Destination]);
+            if (ready && StalledHandoff(forecast.State) && forecast.Gap is { } gap
+                && FindReliefReplacement(squad, order, gap, _siegePressure, replace: handoff.Replacement) is { } replacement)
+            {
+                _reliefHandoffRetryQuote = (id, handoff, replacement);
+                _reliefHandoffRetry.Text = Loc.F("{0}번 교대 투입 ({1}초)", ReliefSquadNumber(replacement.Id), replacement.Eta);
+                _reliefHandoffRetry.TooltipText = Loc.F("지금 위치를 지키면서 {0}번 부대가 들어오기를 기다린다.", ReliefSquadNumber(replacement.Id));
+                _reliefHandoffRetry.Show();
+                int afterRelief = SiegeOrders.ReliefHandoffArrival(replacement.Eta, forecast.March);
+                timing += "\n" + HandoffArrivalText(afterRelief, _reliefOpenings[(int)handoff.Destination]);
+            }
         }
         else if (incoming is { } next)
         {
@@ -802,26 +828,36 @@ public partial class BattleScene
         UpdateSiegePanel();
     }
 
-    private SiegeReliefRisk? ReliefDepartureRisk(Squad guard, FixVec2 destination, IReadOnlyList<SiegePressure> pressure) =>
-        SiegeOrders.ReserveDepartureRisk(World, guard, destination, pressure,
-            DepartingSiegeReserves());
+    private SiegeReliefRisk? ReliefDepartureRisk(Squad guard, FixVec2 destination, IReadOnlyList<SiegePressure> pressure,
+        bool steadyOnly = false)
+    {
+        var leaving = DepartingSiegeReserves();
+        if (steadyOnly)
+        {
+            var wavering = World.Squads.Where(squad => squad.Side == 1 && squad.State == SquadState.Wavering);
+            leaving = leaving.Where(move => move.Squad.State != SquadState.Wavering)
+                .Concat(wavering.Select(squad => (squad, destination)));
+        }
+        return SiegeOrders.ReserveDepartureRisk(World, guard, destination, pressure, leaving);
+    }
 
     private IEnumerable<(Squad Squad, FixVec2 Post)> DepartingSiegeReserves() =>
         _siegeReserves.Where(pair => _queue.Has(pair.Key)).Select(pair => (World.Squads[pair.Key], pair.Value.Post));
 
     private ReliefReplacement? FindReliefReplacement(Squad guard, ReliefOrder order, SiegeReliefRisk risk,
-        IReadOnlyList<SiegePressure> pressure)
+        IReadOnlyList<SiegePressure> pressure, int replace = -1)
     {
-        if (order.Returning || order.Handoff.HasValue || order.Sector != risk.Sector || !AtReliefPost(guard, order)
-            || _siegeReserves.Values.Any(other => other.Sector == order.Sector && other.Handoff.HasValue))
+        if (order.Returning || order.Sector != risk.Sector || !AtReliefPost(guard, order)
+            || _siegeReserves.Any(pair => pair.Value.Sector == order.Sector && pair.Value.Handoff.HasValue
+                && (replace < 0 || pair.Key != guard.Id)))
             return null;
 
         ReliefReplacement? best = null;
         foreach ((int id, ReliefOrder incoming) in _siegeReserves)
         {
             Squad replacement = World.Squads[id];
-            if (id == guard.Id || incoming.Returning || incoming.Sector != order.Sector || !_queue.Has(id)
-                || !SiegeOrders.CanCoverReserveTransfer(World, risk, replacement, incoming.Post))
+            if (id == guard.Id || id == replace || incoming.Returning || incoming.Sector != order.Sector || !_queue.Has(id)
+                || !SiegeOrders.CanFinishReserveTransfer(World, risk, replacement, incoming.Post))
                 continue;
 
             int eta = ReliefEta(replacement, incoming.Post, followCurrentPath: true);
@@ -833,7 +869,7 @@ public partial class BattleScene
             return best;
 
         SiegeReliefDispatch? fresh = SiegeOrders.PlanReliefReplacement(World, risk, pressure,
-            squad => squad.Id != guard.Id && !HasSiegeAssignment(squad), DepartingSiegeReserves().ToArray());
+            squad => squad.Id != guard.Id && squad.Id != replace && !HasSiegeAssignment(squad), DepartingSiegeReserves().ToArray());
         return fresh is { } dispatch ? new ReliefReplacement(dispatch.Squad.Id, dispatch.Seconds, dispatch) : null;
     }
 
@@ -902,20 +938,81 @@ public partial class BattleScene
 
     private int PendingHandoffArrival(Squad guard, ReliefOrder order, ReliefHandoff handoff)
     {
-        Squad replacement = World.Squads[handoff.Replacement];
-        if (!SiegeOrders.InGarrison(World, guard) || !TryHandoffReplacement(order, replacement, out ReliefOrder incoming))
-            return -1;
+        var forecast = ForecastHandoff(guard, order, handoff, _siegePressure);
+        return forecast.State is ReliefHandoffState.Marching or ReliefHandoffState.Ready
+            ? SiegeOrders.ReliefHandoffArrival(forecast.Wait, forecast.March) : -1;
+    }
 
+    private ReliefHandoffForecast ForecastHandoff(Squad guard, ReliefOrder order, ReliefHandoff handoff,
+        IReadOnlyList<SiegePressure> pressure)
+    {
         FixVec2 destination = SiegeOrders.ReinforcementPost(World, handoff.Destination, 5);
-        if (!CanDeployRelief(guard, handoff.Destination, destination))
-            return -1;
+        int march = CanDeployRelief(guard, handoff.Destination, destination)
+            ? ReliefEta(guard, destination, followCurrentPath: false) : -1;
+        if (march < 0)
+            return new(ReliefHandoffState.DestinationBlocked);
 
-        if (ReliefDepartureRisk(guard, destination, _siegePressure) is { } risk
-            && !SiegeOrders.CanCoverReserveTransfer(World, risk, replacement, incoming.Post))
-            return -1;
+        Squad replacement = World.Squads[handoff.Replacement];
+        var risk = ReliefDepartureRisk(guard, destination, pressure, steadyOnly: true);
+        if (!TryHandoffReplacement(order, replacement, out ReliefOrder incoming))
+            return new(ReliefHandoffState.ReplacementLost, risk, March: march);
+        if (replacement.State != SquadState.Steady)
+            return new(ReliefHandoffState.ReplacementShaken, risk, March: march);
+        if (risk is { } gap && !SiegeOrders.CanFinishReserveTransfer(World, gap, replacement, incoming.Post))
+            return new(ReliefHandoffState.Shortfall, gap, March: march);
+        if (SettledHandoffReplacement(replacement, incoming))
+            return new(ReliefHandoffState.Ready, Wait: 0, March: march);
 
-        int wait = SettledHandoffReplacement(replacement, incoming) ? 0 : _reliefEtas.GetValueOrDefault(replacement.Id, -1);
-        return wait < 0 ? -1 : SiegeOrders.ReliefHandoffArrival(wait, ReliefEta(guard, destination, followCurrentPath: false));
+        int wait = _queue.Has(replacement.Id) ? ReliefEta(replacement, incoming.Post, followCurrentPath: true) : -1;
+        return wait < 0 ? new(ReliefHandoffState.ReplacementBlocked, risk, March: march)
+            : new(ReliefHandoffState.Marching, Wait: wait, March: march);
+    }
+
+    private static bool StalledHandoff(ReliefHandoffState state) => state is ReliefHandoffState.ReplacementLost
+        or ReliefHandoffState.ReplacementShaken or ReliefHandoffState.ReplacementBlocked or ReliefHandoffState.Shortfall;
+
+    private string PendingHandoffStatus(ReliefHandoff handoff, ReliefHandoffState state, int wait)
+    {
+        int unit = ReliefSquadNumber(handoff.Replacement);
+        return state switch
+        {
+            ReliefHandoffState.Marching => Loc.F("{0}번 교대대 도착까지 약 {1}초", unit, wait),
+            ReliefHandoffState.ReplacementLost => Loc.F("{0}번 교대대가 이탈해 수비대가 자리를 지킨다.", unit),
+            ReliefHandoffState.ReplacementShaken => Loc.F("{0}번 교대대가 흔들려 수비대가 자리를 지킨다.", unit),
+            ReliefHandoffState.ReplacementBlocked => Loc.F("{0}번 교대대가 방어 지점에 닿지 못하고 있다.", unit),
+            ReliefHandoffState.Shortfall => Loc.T("교대대만으로는 수비가 부족하다. 기존 수비대가 버틴다."),
+            ReliefHandoffState.DestinationBlocked => Loc.T("다음 배치 지점까지 갈 수 없어 기존 위치를 지킨다."),
+            _ => Loc.T("교대대가 자리를 잡고 방어 병력이 충분해지면 출발한다."),
+        };
+    }
+
+    private void ReplaceStalledRelief()
+    {
+        int id = _reliefPicker.GetSelectedId();
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || World.IsOver
+            || _reliefHandoffRetryQuote is not { } shown || shown.Guard != id
+            || !_siegeReserves.TryGetValue(id, out ReliefOrder order) || order.Handoff != shown.Previous)
+            return;
+
+        Squad guard = World.Squads[id];
+        SiegePressure[] pressure = SiegeOrders.Inspect(World);
+        var forecast = ForecastHandoff(guard, order, shown.Previous, pressure);
+        if (!StalledHandoff(forecast.State) || forecast.Gap is not { } gap
+            || FindReliefReplacement(guard, order, gap, pressure, replace: shown.Previous.Replacement) is not { } replacement
+            || replacement.Id != shown.Replacement.Id || replacement.NewOrder?.Post != shown.Replacement.NewOrder?.Post)
+        {
+            _lastOrder = Loc.T("예비대 배치 예상이 바뀌었다. 다시 확인하세요.");
+            _siegeObservedTick = _reliefDisplayTick = int.MinValue / 2;
+            UpdateSiegePanel();
+            return;
+        }
+
+        if (replacement.NewOrder is { } dispatch)
+            DeployRelief(dispatch.Squad, dispatch.Sector, dispatch.Post);
+        _siegeReserves[id] = order with { Handoff = shown.Previous with { Replacement = replacement.Id } };
+        _lastOrder = Loc.F("{0}번 부대는 {1}번 부대가 올 때까지 자리를 지킨다.", ReliefSquadNumber(id), ReliefSquadNumber(replacement.Id));
+        _reliefDisplayTick = int.MinValue / 2;
+        UpdateSiegePanel();
     }
 
     private void AdvanceReliefHandoffs()
@@ -928,35 +1025,19 @@ public partial class BattleScene
 
             Squad guard = World.Squads[id];
             Squad replacement = World.Squads[handoff.Replacement];
-            if (!TryHandoffReplacement(order, replacement, out ReliefOrder incoming))
-            {
-                CancelReliefHandoff(id, order);
-                continue;
-            }
-
-            if (!SettledHandoffReplacement(replacement, incoming))
+            if (!TryHandoffReplacement(order, replacement, out ReliefOrder incoming) || !SettledHandoffReplacement(replacement, incoming))
                 continue;
 
             FixVec2 destination = SiegeOrders.ReinforcementPost(World, handoff.Destination, 5);
-            if (ReliefDepartureRisk(guard, destination, pressure).HasValue)
+            if (ReliefDepartureRisk(guard, destination, pressure, steadyOnly: true).HasValue)
                 continue;
 
             if (!CanDeployRelief(guard, handoff.Destination, destination) || ReliefEta(guard, destination, followCurrentPath: false) < 0)
-            {
-                CancelReliefHandoff(id, order);
                 continue;
-            }
 
             DeployRelief(guard, handoff.Destination, destination);
             _lastOrder = Loc.F("교대를 마친 {0}번 부대가 {1}으로 출발한다.", ReliefSquadNumber(id), SiegeSectorName(handoff.Destination));
         }
-    }
-
-    private void CancelReliefHandoff(int id, ReliefOrder order)
-    {
-        _siegeReserves[id] = order with { Handoff = null };
-        _reliefDisplayTick = int.MinValue / 2;
-        _lastOrder = Loc.F("{0}번 부대는 교대가 무산되어 자리를 지킨다.", ReliefSquadNumber(id));
     }
 
     private void ForgetReliefOrder(int squadId)

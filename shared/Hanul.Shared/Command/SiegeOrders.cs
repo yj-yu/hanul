@@ -436,6 +436,17 @@ public static class SiegeOrders
             && risk.DefendersLeft + replacement.Alive >= Math.Max(1, risk.Attackers);
     }
 
+    /// <summary>Checks a committed replacement without counting soldiers already covering the wall twice.</summary>
+    public static bool CanFinishReserveTransfer(BattleWorld world, SiegeReliefRisk risk, Squad replacement, FixVec2 post)
+    {
+        if (!InGarrison(world, replacement) || replacement.State != SquadState.Steady || !CanHoldReliefPost(world, risk.Sector, post))
+            return false;
+
+        Fix64 row = ReinforcementPost(world, risk.Sector, depth: 0).Y;
+        int incoming = CoversWall(world, replacement.Anchor, row) ? 0 : replacement.Alive;
+        return risk.DefendersLeft + incoming >= Math.Max(1, risk.Attackers);
+    }
+
     /// <summary>Finds a fresh relief formation that can cover the outgoing guard without leaving another wall short.</summary>
     public static SiegeReliefDispatch? PlanReliefReplacement(BattleWorld world, SiegeReliefRisk risk,
         IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
