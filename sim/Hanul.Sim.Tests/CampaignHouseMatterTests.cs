@@ -183,6 +183,10 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Equal(first, Assert.Single(world.HousePeaceOf(descendant)).Peace);
         Assert.Equal(first, Assert.Single(world.HousePeaceOf(other)).Peace);
         Assert.Null(world.HouseConnectionOf(descendant, other));
+        Assert.Equal((first, (int?)null), world.HousePeaceBetween(descendant, other));
+        Assert.Equal(world.HousePeaceBetween(descendant, other), world.HousePeaceBetween(other, descendant));
+        Assert.Null(world.HousePeaceBetween(descendant, hero));
+        Assert.Null(world.HousePeaceBetween(descendant, descendant));
 
         SetDay(world, first.Day + 3 * world.DaysPerYear);
         hero.Region = world.LinksOf(first.Region).First();
@@ -193,6 +197,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Call(world, "RememberHouseDeed", founder, other, -18);
         SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
         Assert.True(Assert.Single(world.HousePeaceOf(descendant)).FeudReturned);
+        Assert.Equal((first, (int?)world.HouseConnectionOf(descendant, other)!.Value.Day), world.HousePeaceBetween(descendant, other));
         HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(descendant, other));
         Assert.Equal(-9, feud.Regard);
         Soul listener = world.SoulOf(other.Id)!;
@@ -206,6 +211,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.False(latest.FeudReturned);
         Assert.Equal(descendant.Id, latest.Peace.DelegateA);
         Assert.True(latest.Peace.Day > first.Day);
+        Assert.Equal((latest.Peace, (int?)null), world.HousePeaceBetween(descendant, other));
 
         static PendingCourtEvent Ask(CampaignWorld world, Character actor, Character other)
         {
