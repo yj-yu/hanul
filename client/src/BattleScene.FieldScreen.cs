@@ -11,6 +11,12 @@ public partial class BattleScene
     private VBoxContainer? _fieldScreen;
     private Label _fieldScreenText = null!;
     private Button _fieldScreenDispatch = null!;
+    private Button _fieldScreenTransfer = null!;
+    private Label _fieldScreenTransferWarning = null!;
+    private FieldScreenTransfer? _fieldScreenTransferQuote;
+    private int _fieldScreenTransferTick = -4;
+    private FieldScreenApproach _fieldScreenTransferApproach;
+    private FieldScreenPosting? _fieldScreenTransferSource;
     private int _fieldScreenTick = -1;
     private int _fieldScreenTarget = -1;
     private bool _fieldScreenMap;
@@ -27,6 +33,10 @@ public partial class BattleScene
         _fieldScreenDispatch.Name = "DispatchFieldScreen";
         _fieldScreenDispatch.Pressed += DispatchFieldScreen;
         actions.AddChild(_fieldScreenDispatch);
+        _fieldScreenTransfer = HotkeyButtons.Make(string.Empty);
+        _fieldScreenTransfer.Name = "TransferFieldScreenReserve";
+        _fieldScreenTransfer.Pressed += TransferFieldScreen;
+        actions.AddChild(_fieldScreenTransfer);
 
         Button square = HotkeyButtons.Make(Loc.T("방진으로 전환"));
         square.Name = "SquareAgainstFieldCharge";
@@ -53,6 +63,9 @@ public partial class BattleScene
         };
         actions.AddChild(view);
         _fieldScreen.AddChild(actions);
+        _fieldScreenTransferWarning = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Vermilion);
+        _fieldScreenTransferWarning.Name = "FieldScreenTransferWarning";
+        _fieldScreen.AddChild(_fieldScreenTransferWarning);
         return _fieldScreen;
     }
 
@@ -93,20 +106,22 @@ public partial class BattleScene
         if (!_fieldScreen.Visible || _fieldScreenPlan is not { } plan)
             return;
 
-        FieldScreenPosting? matching = _fieldScreenPostings.Values.FirstOrDefault(order => !order.Returning
-            && order.Plan.Approach.Attacker == plan.Approach.Attacker && order.Plan.Approach.Guarded == id
-            && FieldScreenPostsMatch(order.Plan.Approach.Post, plan.Approach.Post));
-        bool moving = matching is { } active && _queue.Has(active.Plan.Reserve);
-        bool posted = matching is { } ready && World.Squads[ready.Plan.Reserve] is { Order: SquadOrderKind.Hold } reserve
-            && FieldScreenPostsMatch(reserve.Anchor, plan.Approach.Post);
+        bool covered = FieldScreenCovered(plan.Approach);
         _fieldScreenText.Text = plan.Approach.EnemySeconds <= Fix64.Zero ? Loc.T("기병이 엄호 지점에 닿았다.")
             : Loc.F("기병이 엄호 지점까지 약 {0}초", FieldScreenSeconds(plan.Approach.EnemySeconds));
-        if (!moving && !posted && !plan.CanDispatch)
+        UpdateFieldScreenTransfer(plan.Approach, covered);
+        if (!covered && !plan.CanDispatch && !_fieldScreenTransfer.Visible)
             _fieldScreenText.Text += "  " + Loc.T("제때 도착할 대기 보병이 없다.");
-        _fieldScreenDispatch.Visible = plan.CanDispatch && !moving && !posted;
+        _fieldScreenDispatch.Visible = plan.CanDispatch && !covered;
         if (_fieldScreenDispatch.Visible)
             _fieldScreenDispatch.Text = Loc.F("{0}번 예비대 투입 ({1}초)", ReliefSquadNumber(plan.Reserve), FieldScreenSeconds(plan.MarchSeconds));
     }
+
+    private bool FieldScreenCovered(FieldScreenApproach approach) => _fieldScreenPostings.Values.Any(order =>
+        !order.Returning && order.Plan.Approach.Attacker == approach.Attacker && order.Plan.Approach.Guarded == approach.Guarded
+        && FieldScreenPostsMatch(order.Plan.Approach.Post, approach.Post)
+        && World.Squads[order.Plan.Reserve] is { IsFighting: true } reserve
+        && (_queue.Has(reserve.Id) || reserve.Order == SquadOrderKind.Hold && FieldScreenPostsMatch(reserve.Anchor, approach.Post)));
 
     private void DispatchFieldScreen()
     {
@@ -122,14 +137,71 @@ public partial class BattleScene
 
         Squad reserve = World.Squads[live.Reserve];
         var posting = new FieldScreenPosting(live, reserve.Anchor, reserve.Facing);
-        TakeOver([live.Reserve]);
-        Fix64 facing = (World.Squads[live.Approach.Attacker].Anchor - live.Approach.Post).Angle();
-        _queue.Set(live.Reserve, live.Route.Select(QueuedStep.MoveTo)
+        IssueFieldScreen(posting);
+    }
+
+    private void UpdateFieldScreenTransfer(FieldScreenApproach approach, bool covered)
+    {
+        _fieldScreenPostings.TryGetValue(_fieldScreenPostingId, out var posting);
+        if (posting != _fieldScreenTransferSource || _fieldScreenTransferApproach.Guarded != approach.Guarded
+            || _fieldScreenTransferApproach.Attacker != approach.Attacker || World.Tick - _fieldScreenTransferTick >= 4)
+        {
+            _fieldScreenTransferTick = World.Tick;
+            _fieldScreenTransferSource = posting;
+            _fieldScreenTransferApproach = approach;
+            _fieldScreenTransferQuote = QuoteFieldScreenTransfer(posting, approach);
+        }
+
+        _fieldScreenTransfer.Visible = !covered && _fieldScreenTransferQuote is not null;
+        _fieldScreenTransferWarning.Visible = _fieldScreenTransfer.Visible && _fieldScreenTransferQuote!.LeavesThreatenedSquad;
+        if (_fieldScreenTransfer.Visible && _fieldScreenTransferQuote is { } transfer)
+        {
+            _fieldScreenTransfer.Text = Loc.F("{0}번 예비대 전환 (약 {1}초)", ReliefSquadNumber(transfer.Plan.Reserve),
+                FieldScreenSeconds(transfer.Plan.MarchSeconds));
+            if (_fieldScreenTransferWarning.Visible && posting is not null)
+                _fieldScreenTransferWarning.Text = Loc.F("{0}번 부대에도 기병이 접근 중이다.", ReliefSquadNumber(posting.Plan.Approach.Guarded));
+        }
+    }
+
+    private FieldScreenTransfer? QuoteFieldScreenTransfer(FieldScreenPosting? posting, FieldScreenApproach approach)
+    {
+        if (posting is not { Returning: false } || _aide?.Leads(posting.Plan.Reserve) == true)
+            return null;
+
+        return BattlePlanner.PlanFieldScreenTransfer(World, World.Squads[posting.Plan.Reserve], approach,
+            World.Squads[posting.Plan.Approach.Guarded]);
+    }
+
+    private void TransferFieldScreen()
+    {
+        if (!_fieldScreenTransfer.IsVisibleInTree() || _fieldScreenTransferQuote is not { } shown
+            || !_fieldScreenPostings.TryGetValue(_fieldScreenPostingId, out var posting)
+            || posting != _fieldScreenTransferSource || ValidFieldScreenSelection() is not { } target
+            || QuoteFieldScreen(target) is not { } threat || FieldScreenCovered(threat.Approach)
+            || QuoteFieldScreenTransfer(posting, threat.Approach) is not { } live
+            || live.Plan.Approach.Attacker != shown.Plan.Approach.Attacker || live.Plan.Approach.Guarded != shown.Plan.Approach.Guarded
+            || live.LeavesThreatenedSquad != shown.LeavesThreatenedSquad
+            || !FieldScreenPostsMatch(live.Plan.Approach.Post, shown.Plan.Approach.Post))
+        {
+            _fieldScreenTransferTick = _fieldScreenTick = -4;
+            RefreshFieldScreen();
+            return;
+        }
+
+        IssueFieldScreen(posting with { Plan = live.Plan });
+    }
+
+    private void IssueFieldScreen(FieldScreenPosting posting)
+    {
+        FieldScreenPlan plan = posting.Plan;
+        TakeOver([plan.Reserve]);
+        Fix64 facing = (World.Squads[plan.Approach.Attacker].Anchor - plan.Approach.Post).Angle();
+        _queue.Set(plan.Reserve, plan.Route.Select(QueuedStep.MoveTo)
             .Append(QueuedStep.FaceTo(facing)).Append(QueuedStep.StandFast()));
-        _fieldScreenPostings.Add(live.Reserve, posting);
-        _fieldScreenPostingId = live.Reserve;
-        _fieldScreenTick = -4;
-        _lastOrder = Loc.F("{0}번 부대가 {1}번 부대를 엄호한다.", ReliefSquadNumber(live.Reserve), ReliefSquadNumber(live.Approach.Guarded));
+        _fieldScreenPostings.Add(plan.Reserve, posting);
+        _fieldScreenPostingId = plan.Reserve;
+        _fieldScreenTransferTick = _fieldScreenTick = -4;
+        _lastOrder = Loc.F("{0}번 부대가 {1}번 부대를 엄호한다.", ReliefSquadNumber(plan.Reserve), ReliefSquadNumber(plan.Approach.Guarded));
         RefreshFieldScreen();
     }
 
@@ -146,6 +218,8 @@ public partial class BattleScene
 
         Vector2 post = PresentedBattleFoot(ToPixels(plan.Approach.Post));
         DrawCircle(post, 7f * px, UiPalette.Jade, filled: false, width: 1.5f * px);
+        if (_fieldScreenTransfer.IsVisibleInTree() && _fieldScreenTransferQuote is { } transfer)
+            plan = transfer.Plan;
         if (!plan.CanDispatch)
             return;
 
