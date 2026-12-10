@@ -472,6 +472,38 @@ public sealed class ActionMenuTests
     }
 
     [Fact]
+    public void UnmatchedSearchShowsAdviceWithoutArmingAnUnrelatedAction()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        IntentDef train = Actions.Value.Intents.Single(i => i.Id == "core:intent/train");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { train }, Actions.Value.Actions)));
+        var context = new ActionContext { World = world, Actor = hero };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption study = Assert.Single(options, o => o.Entry.Key == "core:activity/study");
+        ActionOption unrelated = options.First(o => o.Open && !o.Entry.Intents.Contains(0));
+        ActionOption[] shown = { unrelated };
+
+        void Check(float[] intents, ActionOption[] offered, ActionMatch[] matches, int best, bool selectFirst)
+        {
+            var presentation = ActionSearch.PresentationFor(intents, offered, matches);
+            Assert.Equal((best, selectFirst), presentation);
+            ActionListPage page = ActionListPage.Create(shown.Length, 7, 0);
+            int selection = page.DefaultSelection(presentation.SelectFirst);
+            Assert.Equal(selectFirst ? unrelated : null, page.SelectedItem(shown, selection));
+            Assert.Equal(unrelated, page.SelectedItem(shown, page.MoveSelection(selection, 1)));
+        }
+
+        Check(new[] { 0f }, shown, Array.Empty<ActionMatch>(), 0, false);
+        Check(new[] { 0.9f }, shown, new[] { new ActionMatch(unrelated, 0.89f, -1) }, 0, false);
+        Check(new[] { 0.9f }, shown, new[] { new ActionMatch(unrelated, 1.28f, -1) }, 0, true);
+        Check(new[] { 0.9f }, new[] { study }, new[] { new ActionMatch(study, 0.85f, 0) }, 0, true);
+        Check(new[] { 0.1f }, shown, new[] { new ActionMatch(unrelated, 0.5f, -1) }, 0, true);
+        Check(Array.Empty<float>(), shown, Array.Empty<ActionMatch>(), -1, false);
+        Check(Array.Empty<float>(), shown, new[] { new ActionMatch(unrelated, 1.28f, -1) }, -1, true);
+    }
+
+    [Fact]
     public void SearchingWithAndWithoutTheModelReturnsOpenActionsThatServeTheWish()
     {
         CampaignWorld world = World(5);

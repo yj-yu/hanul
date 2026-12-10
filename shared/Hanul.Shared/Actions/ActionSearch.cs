@@ -119,6 +119,17 @@ public sealed class ActionSearch
         return matches.OrderByDescending(m => m.Score).Take(count).ToList();
     }
 
+    /// <summary>Whether typed results genuinely answer the wish and may arm their first card.
+    /// Recommendations shown instead of a match must wait for an explicit selection.</summary>
+    public static (int BestIntent, bool SelectFirst) PresentationFor(float[] intents,
+        IReadOnlyList<ActionOption> options, IReadOnlyList<ActionMatch> matches)
+    {
+        int best = intents.Length == 0 ? -1 : Array.IndexOf(intents, intents.Max());
+        bool elsewhere = best >= 0 && intents[best] >= Floor && !options.Any(o => o.Entry.Intents.Contains(best))
+            && (matches.Count == 0 || intents[best] >= matches[0].Score - 0.02f);
+        return (best, matches.Count > 0 && !elsewhere);
+    }
+
     private static string NameKey(string text) =>
         string.Join(" ", SenseModel.Normalize(text).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
