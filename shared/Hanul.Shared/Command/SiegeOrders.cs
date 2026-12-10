@@ -20,10 +20,20 @@ public readonly record struct SiegeOpening(SiegeOpeningKind Kind, int Ticks)
         if (reliefSeconds <= 0)
             return SiegeReliefTiming.Unknown;
 
-        long margin = (long)Ticks - (long)reliefSeconds * SimClock.BattleTicksPerSecond;
+        long margin = MarginTicks(reliefSeconds);
         return margin > SimClock.BattleTicksPerSecond ? SiegeReliefTiming.BeforeOpening
             : margin < -SimClock.BattleTicksPerSecond ? SiegeReliefTiming.AfterOpening : SiegeReliefTiming.NearOpening;
     }
+
+    /// <summary>Approximate seconds the reserve would gain before the opening, or lose afterward.</summary>
+    public int MarginSeconds(int reliefSeconds)
+    {
+        long margin = MarginTicks(reliefSeconds);
+        long seconds = (Math.Abs(margin) + SimClock.BattleTicksPerSecond / 2) / SimClock.BattleTicksPerSecond;
+        return (int)(Math.Sign(margin) * seconds);
+    }
+
+    private long MarginTicks(int reliefSeconds) => (long)Ticks - (long)reliefSeconds * SimClock.BattleTicksPerSecond;
 }
 
 public readonly record struct SiegeReliefRisk(SiegeSector Sector, int DefendersLeft, int Attackers);
