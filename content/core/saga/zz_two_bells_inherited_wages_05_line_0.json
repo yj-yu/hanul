@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_05_line_0",
+  "names": {
+    "ko": "물꼬를 지킨 삯",
+    "en": "Pay for Tending the Sluice"
+  },
+  "text": {
+    "ko": "북쪽 둑 일꾼은 자기 대신 물을 뺀 사람이 저녁밥을 먹는 동안 장부에 도장을 찍었다. 밀린 삯을 받고 나갔지만 오늘 처음 와서 기다리던 두 집은 돌아갔다. 여울이 그중 한 집을 따라 나갔다. 받을 돈이 얼마인지 묻기 전에 다음에는 몇 시에 올 수 있는지 물었다.",
+    "en": "The north-bank worker stamps the book while the man who covered the sluice eats his supper. He leaves with his overdue wages. Two households that came for the first time today go home. Yeoul follows one of them out. Before she asks how much they are owed, she asks when they can come back."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_04_line",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_04_line",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_wages_04_line",
+    "text": {
+      "ko": "바람재는 지난번 돌아간 이의 일에 교대를 붙였다. 그는 밀린 삯을 받았고, 새로 온 두 집의 청은 남았다.",
+      "en": "Baramjae paid for cover so a man turned away before could be heard. He received his wages. Two new claims remained."
+    }
+  }
+}

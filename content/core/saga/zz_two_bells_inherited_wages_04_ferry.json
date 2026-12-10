@@ -1,0 +1,69 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_04_ferry",
+  "names": {
+    "ko": "첫 배를 밀기 전에",
+    "en": "Before the First Boat"
+  },
+  "text": {
+    "ko": "도겸이 백수관 나루에 오자 증인이 첫 배를 씻고 있었다. 바람재에는 저녁에 갈 수 없었다고 한 사람이었다. 오늘은 일찍 와서 여울의 어머니가 어느 날 어느 둑에 있었는지 말해 주었다. 그런데 자기 몫을 묻자 그가 목소리를 낮췄다. 삯을 준 집에서 다음 달 배의 당번도 정한다. 사람이 오가는 앞에서 그 집과 셈이 다르다고 말하면, 다음 달에는 배를 못 맡을 수도 있다고 했다.\n\n나루에 관아 서리 둘을 보내 한 사람씩 마주 앉아 기록할 수도 있다. 그러면 증인이 드나드는 모습을 보고 사정을 짐작하는 사람이 생긴다. 도겸 혼자 남아서 이름을 봉하고 두 장부에는 액수와 번호만 남길 수도 있다. 다른 서리가 직접 들은 말이 없어, 잘못 적힌 줄이 있으면 증인이 다시 와야 한다.",
+    "en": "When Dogyeom reaches the Baeksu ferry, the witness is scrubbing the first boat. He was the one who could not come to Baramjae in the evenings. Today he came early and tells you which days Yeoul’s mother worked on which bank. When asked what he himself is owed, he lowers his voice. The household that pays the wages also sets next month’s ferry shifts. If he disputes its figures where passengers can hear him, he may have no boat next month.\n\nThe office could send two clerks to take the accounts individually at the ferry. People will see who goes in and may guess why. Dogyeom could stay alone, seal the names, and leave only sums and numbers in the two books. No other clerk will have heard the testimony. If a line is copied wrong, the witness will have to come back."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_inherited_wages_03_1"
+    ]
+  },
+  "promisedVisit": true,
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "두 서리가 나루에서 따로 증언을 받게 한다",
+        "en": "Send two clerks to hear the witnesses privately at the ferry"
+      },
+      "text": {
+        "ko": "관아에서 첫 배가 뜨기 전에 두 사람이 나올 삯을 마련했다. 여울은 기다리는 사람을 안으로 한꺼번에 들이지 않고 배가 닿을 때마다 한 사람씩 부르자고 했다. 열흘 뒤 백수관 책상에서 두 장부를 확인한다.",
+        "en": "The office sets aside pay for two clerks to come before the first boat. Yeoul asks them to call one person with each landing instead of bringing everyone inside at once. Check the two books at Baeksu in ten days."
+      },
+      "regionalJudgment": {
+        "cost": 20,
+        "order": 2
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "도겸만 듣고 이름은 봉해 둔다",
+        "en": "Let Dogyeom hear them alone and seal the names"
+      },
+      "text": {
+        "ko": "도겸은 배를 닦는 소리가 그칠 때까지 기다렸다. 그날 누구를 만났는지는 새 책 어느 쪽에도 적지 않았다. 이름을 봉한 종이는 본인이 원할 때 같이 열기로 했다. 보름 뒤 백수관에서 첫 지급을 확인한다.",
+        "en": "Dogyeom waits until the scrubbing stops. Neither new book will show whom he met that day. The sealed sheet can be opened with the witness if the witness asks. Return to Baeksu in a fortnight to check the first payment."
+      },
+      "piety": 4,
+      "repute": 1,
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    }
+  ]
+}

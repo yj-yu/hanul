@@ -2288,6 +2288,61 @@ public sealed partial class CampaignTwoBellsTests
         AgeRecord next = WorldLegacy.Record(world, "two-bells-wages", "core:scenario/border_war", hero.Id,
             AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
         Assert.Equal(Id("saga", ending), Assert.Single(next.Decisions, item => item.Beat == Id("saga", hearing)).EchoBeat);
+
+        string branch = answer == 0 ? "line" : "ferry";
+        string otherBranch = answer == 0 ? "ferry" : "line";
+        string followup = "inherited_wages_04_" + branch;
+        int returnTown = answer == 0 ? home : world.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        int witnessed = Entry(world, ending, hero);
+        var returnVisit = new SagaVisit(witnessed, returnTown, world.SagaLog[witnessed].Day);
+        Assert.Contains(returnVisit, world.PromisedSagaVisits(hero.Id));
+        Assert.Equal(-1, Entry(world, followup, hero));
+        world = Reload(world, inherited);
+        hero = world.CharacterById(hero.Id)!;
+        Assert.Contains(returnVisit, world.PromisedSagaVisits(hero.Id));
+        RideTo(world, hero, returnTown);
+        AdvanceUntil(world, () => Entry(world, followup, hero) >= 0, world.Day + 2);
+        Assert.DoesNotContain(returnVisit, world.PromisedSagaVisits(hero.Id));
+        Assert.Equal(-1, Entry(world, "inherited_wages_04_" + otherBranch, hero));
+
+        int choiceEntry = Entry(world, followup, hero);
+        SagaEntry returnHearing = world.SagaLog[choiceEntry];
+        int localCourt = world.Regions[returnTown].Owner;
+        Assert.Equal(localCourt, returnHearing.Court);
+        int witnessCost = answer == 0 ? 24 : 20;
+        int gainedOrder = answer == 0 ? 3 : 2;
+        for (int policy = 0; policy < 2; policy++)
+        {
+            CampaignWorld outcome = Reload(world, inherited);
+            Character heir = outcome.CharacterById(hero.Id)!;
+            outcome.Factions[localCourt].Silver = witnessCost - 1;
+            IReadOnlyList<SagaOption> options = outcome.SagaBeats[returnHearing.Beat].Options;
+            Assert.Equal("silver", outcome.SagaChoiceObstacle(returnHearing, options[0]));
+            Assert.Null(outcome.SagaChoiceObstacle(returnHearing, options[1]));
+            outcome.Factions[localCourt].Silver = 100;
+            outcome.RealmOf(returnTown).Order = 50;
+            Answer(outcome, heir, choiceEntry, policy);
+            Assert.Equal(policy == 0 ? 100 - witnessCost : 100, outcome.Factions[localCourt].Silver);
+            Assert.Equal(policy == 0 ? 50 + gainedOrder : 50, outcome.RealmOf(returnTown).Order);
+
+            int days = policy == 0 ? 10 : 14;
+            int resultDay = returnHearing.Day + days;
+            var outcomeVisit = new SagaVisit(choiceEntry, returnTown, resultDay);
+            Assert.Contains(outcomeVisit, outcome.PromisedSagaVisits(heir.Id));
+            outcome = Reload(outcome, inherited);
+            heir = outcome.CharacterById(heir.Id)!;
+            Assert.Contains(outcomeVisit, outcome.PromisedSagaVisits(heir.Id));
+            string result = $"inherited_wages_05_{branch}_{policy}";
+            AdvanceUntil(outcome, () => outcome.Day >= resultDay - 1, resultDay);
+            Assert.Equal(-1, Entry(outcome, result, heir));
+            AdvanceUntil(outcome, () => Entry(outcome, result, heir) >= 0, resultDay + 2);
+            Assert.DoesNotContain(outcomeVisit, outcome.PromisedSagaVisits(heir.Id));
+            Assert.Equal(-1, Entry(outcome, $"inherited_wages_05_{branch}_{1 - policy}", heir));
+            AgeRecord record = WorldLegacy.Record(outcome, "two-bells-wage-practice", "core:scenario/border_war", heir.Id,
+                AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+            AgeDecision policyRecord = Assert.Single(record.Decisions, item => item.Beat == Id("saga", followup));
+            Assert.Equal(Id("saga", result), policyRecord.EchoBeat);
+        }
     }
 
     [Fact]
