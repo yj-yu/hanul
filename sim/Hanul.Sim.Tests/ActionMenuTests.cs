@@ -127,6 +127,45 @@ public sealed class ActionMenuTests
         Assert.Empty(advisor.Recommended(context, offered, 0));
     }
 
+    [Theory]
+    [InlineData("core:action/retire", false)]
+    [InlineData("core:action/teach", false)]
+    [InlineData("core:action/recruit_band", false)]
+    [InlineData("core:action/name_successor", true)]
+    [InlineData("core:action/take_disciple", true)]
+    [InlineData("core:action/swear_kinship", true)]
+    public void CompanionNeedDoesNotRecommendRelatedButNonRecruitingActions(string key, bool personTarget)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        IntentDef company = Actions.Value.Intents.Single(i => i.Id == "core:intent/company");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { company }, Actions.Value.Actions)));
+        var context = new ActionContext
+        {
+            World = world, Actor = hero,
+            Person = personTarget ? world.People.First(p => p.Id != hero.Id && p.IsAlive) : null,
+        };
+        Assert.Equal(0, world.CompanionCount(hero.Id));
+        ActionOption original = Assert.Single(advisor.Options(context), o => o.Entry.Key == key);
+        Assert.Equal(0, original.Reason);
+
+        // Isolate recommendation policy from each command's independent availability gate.
+        ActionOption available = original with { Obstacle = null };
+        Assert.Empty(advisor.Recommended(context, new[] { available }, 1));
+        var search = new ActionSearch(advisor.Catalog, null);
+        Assert.Equal(key, Assert.Single(search.Search(available.Entry.Names.Ko, new[] { available })).Option.Entry.Key);
+        Assert.Equal(key, Assert.Single(search.Search(available.Entry.Names.En, new[] { available })).Option.Entry.Key);
+
+        if (personTarget)
+        {
+            ActionOption hire = Assert.Single(advisor.Options(context), o => o.Entry.Key == "core:action/hire_companion");
+            Assert.Equal(0, hire.Reason);
+            ActionOption openHire = hire with { Obstacle = null };
+            Assert.Equal(openHire, Assert.Single(advisor.Recommended(context, new[] { available, openHire }, 1)));
+            Assert.Empty(advisor.Recommended(context, new[] { available, hire with { Obstacle = "state" } }, 1));
+        }
+    }
+
     [Fact]
     public void TemperamentSuggestsOneOptionalPastimeWithoutInventingANeed()
     {
@@ -469,6 +508,38 @@ public sealed class ActionMenuTests
         float[] scores = search.IntentScores(query);
         int[] top = scores.Select((s, i) => (s, i)).OrderByDescending(x => x.s).Take(3).Select(x => x.i).ToArray();
         Assert.Contains(top, i => catalog.Intents[i].Id == intent);
+    }
+
+    [Fact]
+    public void UnmatchedSearchShowsAdviceWithoutArmingAnUnrelatedAction()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        IntentDef train = Actions.Value.Intents.Single(i => i.Id == "core:intent/train");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { train }, Actions.Value.Actions)));
+        var context = new ActionContext { World = world, Actor = hero };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption study = Assert.Single(options, o => o.Entry.Key == "core:activity/study");
+        ActionOption unrelated = options.First(o => o.Open && !o.Entry.Intents.Contains(0));
+        ActionOption[] shown = { unrelated };
+
+        void Check(float[] intents, ActionOption[] offered, ActionMatch[] matches, int best, bool selectFirst)
+        {
+            var presentation = ActionSearch.PresentationFor(intents, offered, matches);
+            Assert.Equal((best, selectFirst), presentation);
+            ActionListPage page = ActionListPage.Create(shown.Length, 7, 0);
+            int selection = page.DefaultSelection(presentation.SelectFirst);
+            Assert.Equal(selectFirst ? unrelated : null, page.SelectedItem(shown, selection));
+            Assert.Equal(unrelated, page.SelectedItem(shown, page.MoveSelection(selection, 1)));
+        }
+
+        Check(new[] { 0f }, shown, Array.Empty<ActionMatch>(), 0, false);
+        Check(new[] { 0.9f }, shown, new[] { new ActionMatch(unrelated, 0.89f, -1) }, 0, false);
+        Check(new[] { 0.9f }, shown, new[] { new ActionMatch(unrelated, 1.28f, -1) }, 0, true);
+        Check(new[] { 0.9f }, new[] { study }, new[] { new ActionMatch(study, 0.85f, 0) }, 0, true);
+        Check(new[] { 0.1f }, shown, new[] { new ActionMatch(unrelated, 0.5f, -1) }, 0, true);
+        Check(Array.Empty<float>(), shown, Array.Empty<ActionMatch>(), -1, false);
+        Check(Array.Empty<float>(), shown, new[] { new ActionMatch(unrelated, 1.28f, -1) }, -1, true);
     }
 
     [Fact]

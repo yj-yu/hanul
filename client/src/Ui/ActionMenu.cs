@@ -792,19 +792,15 @@ public partial class ActionMenu : Control
     {
         ActionCatalog catalog = _run!.Advisor.Catalog;
         float[] intents = _run.Search.IntentScores(text);
-        int best = Array.IndexOf(intents, intents.Max());
-
-        // The wish is plainly about something none of the options here serve (wedding someone while no one is in view):
-        // say what it needs instead of offering the nearest unrelated work.
-        bool elsewhere = best >= 0 && intents[best] >= ActionSearch.Floor && !_options.Any(o => o.Entry.Intents.Contains(best))
-            && (matches.Count == 0 || intents[best] >= matches[0].Score - 0.02f);
-        if (matches.Count == 0 || elsewhere)
+        // A wish with no matching action may show advice, but must not arm unrelated work for Enter.
+        var (best, selectFirst) = ActionSearch.PresentationFor(intents, _options, matches);
+        if (!selectFirst)
         {
             bool wantsSomeone = best >= 0 && intents[best] >= ActionSearch.Floor && catalog.Entries.Any(e => e.Target == ActionTarget.Person && e.Intents.Contains(best));
             SetReply(wantsSomeone && _context!.Person is null
                 ? Loc.F("「{0}」은 사람에게 하는 일이다. 마을에서 상대를 눌러 보자.", catalog.Intents[best].Names.Local())
                 : Loc.T("딱 맞는 일은 모르겠다. 대신 지금 할 만한 일은 이렇다."));
-            ShowRecommended();
+            ShowRecommended(selectFirst: selectFirst);
             return;
         }
 
@@ -815,7 +811,7 @@ public partial class ActionMenu : Control
 
         _category = null;
         _picks = new HashSet<ActionOption>();
-        Fill(QuotedSearch(text.Trim()), matches.Select(m => m.Option).ToList());
+        Fill(QuotedSearch(text.Trim()), matches.Select(m => m.Option).ToList(), selectFirst: selectFirst);
         GameAudio.UiConfirm();
     }
 
