@@ -19,6 +19,11 @@ config/custom_user_dir_name="Heavenspire"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[debug]
+
+file_logging/enable_file_logging=false
+file_logging/enable_file_logging.pc=false
+
 [display]
 
 window/size/viewport_width=640

@@ -6,14 +6,14 @@ using Godot;
 namespace Hanul.Client;
 
 /// <summary>
-/// Keeps what a player needs for a bug report: every engine or script error of the run goes to
-/// user://logs/errors.log with the build, the system and the graphics card at the top, an exception that would end the
-/// process goes to user://logs/crash.log, and a marker file tells the next start that the last run never closed
-/// cleanly, so the title can say so and point at the logs instead of the player guessing.
+/// Keeps a bounded error report for the current run and the latest unhandled exception.
+/// A marker tells the next start when the last run ended without closing cleanly.
 /// </summary>
 public static partial class CrashGuard
 {
     private const int MaxErrorsPerRun = 200;
+    private const int MaxLogBytes = 512 * 1024;
+    private const int MaxEntryChars = 8192;
     private static readonly object Gate = new();
     private static bool _installed;
     private static string _logDir = string.Empty;
@@ -36,7 +36,7 @@ public static partial class CrashGuard
         }
     }
 
-    /// <summary>The folder holding godot.log, errors.log and crash.log, as a path the system's file browser opens.</summary>
+    /// <summary>The folder holding the error and crash reports.</summary>
     public static string LogFolder => _logDir;
 
     public static void Install(SceneTree tree)
@@ -54,7 +54,7 @@ public static partial class CrashGuard
             Directory.CreateDirectory(_logDir);
             PreviousRunEnded = File.Exists(_marker);
             File.WriteAllText(_marker, $"{Version} {System.DateTime.UtcNow:O}\n");
-            File.WriteAllText(ErrorsPath, Header());
+            File.WriteAllText(ErrorLogPath, BoundedEntry(Header()));
         }
         catch (IOException ex)
         {
@@ -70,7 +70,10 @@ public static partial class CrashGuard
         System.AppDomain.CurrentDomain.UnhandledException += (_, e) => Crash(e.ExceptionObject?.ToString() ?? "unknown");
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
-            Append(ErrorsPath, "[task] " + e.Exception);
+            lock (Gate)
+            {
+                WriteReport(ErrorLogPath, "[task] " + e.Exception, FileMode.Append);
+            }
             e.SetObserved();
         };
         OS.AddLogger(new ErrorLogger());
@@ -87,7 +90,7 @@ public static partial class CrashGuard
         SceneFailedToOpen = false;
     }
 
-    private static string ErrorsPath => Path.Combine(_logDir, "errors.log");
+    internal static string ErrorLogPath => Path.Combine(_logDir, "errors.log");
 
     private static string Version => $"v{ProjectSettings.GetSetting("application/config/version")}";
 
@@ -104,7 +107,10 @@ public static partial class CrashGuard
 
     private static void Crash(string what)
     {
-        Append(Path.Combine(_logDir, "crash.log"), $"{Version} {System.DateTime.UtcNow:O}\n{what}\n");
+        lock (Gate)
+        {
+            WriteReport(Path.Combine(_logDir, "crash.log"), $"{Version} {System.DateTime.UtcNow:O}\n{what}", FileMode.Create);
+        }
     }
 
     private static void ClearMarker()
@@ -119,23 +125,32 @@ public static partial class CrashGuard
         }
     }
 
-    /// <summary>Appends with plain file IO: Godot's own file calls would log, and logging from the logger recurses.</summary>
-    private static void Append(string path, string line)
+    /// <summary>Writes with plain file IO: Godot's own file calls would log, and logging from the logger recurses.</summary>
+    private static void WriteReport(string path, string message, FileMode mode)
     {
-        lock (Gate)
+        try
         {
-            try
+            using var stream = new FileStream(path, mode, System.IO.FileAccess.Write, FileShare.Read);
+            if (stream.Length < MaxLogBytes)
             {
-                File.AppendAllText(path, line.EndsWith('\n') ? line : line + "\n");
-            }
-            catch (IOException)
-            {
-            }
-            catch (System.UnauthorizedAccessException)
-            {
+                byte[] entry = Encoding.UTF8.GetBytes(BoundedEntry(message));
+                if (entry.Length <= MaxLogBytes - stream.Length)
+                {
+                    stream.Write(entry);
+                }
             }
         }
+        catch (IOException)
+        {
+        }
+        catch (System.UnauthorizedAccessException)
+        {
+        }
     }
+
+    private static string BoundedEntry(string text) => text.Length > MaxEntryChars
+        ? text[..MaxEntryChars] + "\n[entry truncated]\n"
+        : text.EndsWith('\n') ? text : text + "\n";
 
     /// <summary>Receives the engine's error stream (C# exceptions caught in callbacks arrive here as errors too).</summary>
     private sealed partial class ErrorLogger : Logger
@@ -147,26 +162,20 @@ public static partial class CrashGuard
                 return;
             }
 
+            string message = string.IsNullOrEmpty(rationale) ? code : rationale;
             lock (Gate)
             {
                 _errors++;
-                if (_errors > MaxErrorsPerRun)
+                if (message.Contains("._Ready()", System.StringComparison.Ordinal))
                 {
-                    return;
-                }
-            }
-
-            string message = string.IsNullOrEmpty(rationale) ? code : rationale;
-            if (message.Contains("._Ready()", System.StringComparison.Ordinal))
-            {
-                // A screen that throws while it is built would leave the player on a black window.
-                lock (Gate)
-                {
+                    // Screen recovery still has to work after a flood stops writing to disk.
                     _sceneFailed ??= message;
                 }
+                if (_errors <= MaxErrorsPerRun)
+                {
+                    WriteReport(ErrorLogPath, $"[{(ErrorType)errorType}] {message}\n    at {function} ({file}:{line})", FileMode.Append);
+                }
             }
-
-            Append(ErrorsPath, $"[{(ErrorType)errorType}] {message}\n    at {function} ({file}:{line})");
         }
 
         public override void _LogMessage(string message, bool error)
