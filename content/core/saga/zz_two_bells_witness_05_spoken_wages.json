@@ -1,0 +1,57 @@
+{
+  "id": "core:saga/zz_two_bells_witness_05_spoken_wages",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "출석부에 없던 한 사람",
+    "en": "The Name Missing from the Attendance Roll"
+  },
+  "text": {
+    "ko": "돈을 내어 하루를 비워 준 덕에 회의에 남은 사람들은 삯을 되찾았다. {subjectTopic} 그날 배를 탄 집의 쪽지를 내밀었다. 그 집 사람은 바다에서 일하는 동안 돌아올 수 없었고, 그래서 아직도 받은 것이 없다.\n\n관아는 다음 보전 장부에서 일하느라 오지 못한 사람을 출석부와 따로 세기로 했다. {subjectTopic} 오늘은 부두에 서 있지 않고 그 집 배가 돌아오는 곳까지 가 보겠다고 했다.",
+    "en": "The households able to stay get their wages back because a day’s time was paid for. {subject} shows you the slip from the household that took the boat. The person working at sea still hasn’t come back and still hasn’t received anything.\n\nNext time the office will count people kept away by work separately from those able to attend. Today {subject} will leave the dock and go to the place where that boat comes in."
+  },
+  "when": {
+    "reach": [
+      "core:region/maenaru"
+    ],
+    "atRest": true,
+    "subjectFrom": "core:saga/zz_two_bells_witness_04_spoken",
+    "subjectHere": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_04_spoken",
+        "days": 7
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_witness_04_spoken",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "subjectGreeting": {
+    "ko": "옛날에는 못 온 사람을 출석부에서 지우기만 했어요. 이제는 그 사람 배가 언제 들어오는지 먼저 묻습니다.",
+    "en": "We used to strike out people who couldn’t come. Now we ask when their boat is due back."
+  },
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_witness_04_spoken",
+    "text": {
+      "ko": "하루 삯을 보전하고도 회의에 못 온 집이 있었다. 나루는 그 배가 돌아올 때를 따로 적었다.",
+      "en": "Even after a day’s wages were covered, a household couldn’t attend. The dock recorded when their boat would return."
+    },
+    "memorial": {
+      "names": {
+        "ko": "출석부 옆의 쪽지",
+        "en": "The Slip Beside the Attendance Roll"
+      },
+      "text": {
+        "ko": "하루 삯을 보전하고도 회의에 못 온 집이 있었다. 나루는 그 배가 돌아올 때를 따로 적었다.",
+        "en": "Even after a day’s wages were covered, a household couldn’t attend. The dock recorded when their boat would return."
+      }
+    }
+  }
+}
