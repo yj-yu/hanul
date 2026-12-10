@@ -74,7 +74,9 @@ public partial class CampaignScene
                 if (equipped[0] is { } first && equipped[1] is { } second && ChoiceFor(0, second) is { } swap)
                     slots.Add(new DoorChoice(Loc.T("두 기술의 자리 바꾸기"), null, () => Apply(swap),
                         Loc.F("첫째 {0}, 둘째 {1}", SkillName(SkillFor(second, 0)), SkillName(SkillFor(first, 1))), KeepOpen: true));
-                if (!equipped.SequenceEqual(suggested))
+                bool sameSkills = equipped.SequenceEqual(suggested) || (equipped[0].HasValue && equipped[1].HasValue
+                    && equipped[0] == suggested[1] && equipped[1] == suggested[0]);
+                if (!sameSkills)
                 {
                     string hint = JoinHint(LoadoutNames(suggested), PairHint(suggested));
                     slots.Add(new DoorChoice(Loc.T("추천 편성 적용"), null, () => Apply(recommended), hint, KeepOpen: true));
