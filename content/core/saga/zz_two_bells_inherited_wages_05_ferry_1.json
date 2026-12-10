@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_05_ferry_1",
+  "names": {
+    "ko": "봉인을 함께 여는 날",
+    "en": "Opening the Seal Together"
+  },
+  "text": {
+    "ko": "장부의 번호 하나가 맞지 않아 증인은 한 번 더 왔다. 도겸은 그 앞에서만 봉인을 풀었다. 금액은 고쳤고 그날 증인이 받은 돈은 다른 삯과 함께 적혔다. 여울은 이름 없는 줄을 두 번 읽었다. 그 사람에게는 여울의 어머니처럼 그 줄을 두고 다투러 올 수 있는 날이 지금은 한 번 더 있었다.",
+    "en": "One number does not match and the witness comes back. Dogyeom breaks the seal in front of him alone. The sum is corrected, and the payment goes down with the other wages. Yeoul reads the nameless line twice. This time there was still a day when the man himself could come to dispute it, a day her mother never had."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_04_ferry",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_04_ferry",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_wages_04_ferry",
+    "text": {
+      "ko": "백수관에서는 증인과 함께 봉인을 열어 삯을 고쳤다. 그가 다시 자리를 비울 수 있어서 가능한 일이었다.",
+      "en": "Baeksu corrected the wages after opening the seal with the witness. It worked because he could leave his post a second time."
+    }
+  }
+}

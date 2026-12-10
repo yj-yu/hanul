@@ -1,0 +1,69 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_04_line",
+  "names": {
+    "ko": "빈자리의 순서",
+    "en": "The Place Left in Line"
+  },
+  "text": {
+    "ko": "백수관에서 먼저 돌아간 사람은 바람재 북쪽 둑의 물꼬를 맡고 있었다. 막아 둔 물을 제때 빼지 않으면 아래 밭이 잠긴다. 증인에게 하루 삯을 준 덕에 여울의 청은 풀렸다. 다만 물꼬를 지키는 사람에게는 함께 일한 이가 와도 그 말을 들을 때까지 기다릴 수 없었다.\n\n도겸은 북쪽 둑의 일을 맡길 사람에게 품삯을 내고, 그동안 못 들은 청을 보자고 했다. 여울은 이제 막 늦은 청을 들고 온 사람들이 먼저 와서 기다리고 있다고 말했다. 자리를 비웠던 사람들에게 오늘 순서를 내주면 또 누군가는 돌아가야 한다. 순번을 나중에도 지켜 주는 표를 내줄 수도 있다. 그 표로 지난겨울의 삯을 오늘 받아 갈 수는 없다.",
+    "en": "The man who left Baeksu early tends the sluice on Baramjae’s north bank. If he does not let the water out in time, the fields below will flood. Paying the witness made it possible to hear Yeoul’s claim. The sluice keeper could not stay long enough to hear his own fellow worker speak.\n\nDogyeom proposes paying someone to take the north-bank shift so the office can hear the claims it missed. Yeoul points out the newcomers already waiting with old claims of their own. Giving the returning workers the first places today will send somebody else home. You could issue tokens that hold their places for a later hearing. The tokens cannot bring home last winter’s wages today."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "gate_rain",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_inherited_wages_03_0"
+    ]
+  },
+  "promisedVisit": true,
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "교대 품삯을 내고 돌아갔던 이들을 먼저 부른다",
+        "en": "Pay for cover and hear missed claims first"
+      },
+      "text": {
+        "ko": "관아에서 교대할 사람의 삯을 내기로 했다. 여울은 새로 온 사람들에게 왜 먼저 들여보내는지 설명하러 갔다. 열흘 뒤 바람재에서 누가 삯을 받아 갔는지 확인한다.",
+        "en": "The office will pay for cover at the sluice. Yeoul goes to tell the newcomers why some people will be called ahead of them. Return to Baramjae in ten days to see who was paid."
+      },
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 3
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "순번을 기록하고 다음 장날에도 보장한다",
+        "en": "Record each place and honor it on the next market day"
+      },
+      "text": {
+        "ko": "도겸이 표에 사람 이름 대신 접수 순서와 날짜를 적었다. 오늘 끝내지 못한 청은 다음 장날 첫머리에 놓기로 했다. 보름 뒤 바람재 관아로 돌아와 그 표가 제대로 쓰였는지 확인한다.",
+        "en": "Dogyeom writes a number and date on each token, leaving off the names. Today’s unfinished claims will come first on the next market day. Return to Baramjae in a fortnight to see if the tokens were honored."
+      },
+      "piety": 3,
+      "repute": 2,
+      "leans": [
+        {
+          "facet": "temperance",
+          "value": 8
+        }
+      ]
+    }
+  ]
+}

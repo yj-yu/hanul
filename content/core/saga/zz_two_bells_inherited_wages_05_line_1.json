@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_wages_05_line_1",
+  "names": {
+    "ko": "장날까지 들고 온 표",
+    "en": "The Token Kept Until Market Day"
+  },
+  "text": {
+    "ko": "장날 아침, 북쪽 둑 일꾼은 표를 들고 자기보다 늦게 온 사람 앞에 섰다. 도겸은 적어 둔 차례대로 그를 불렀다. 다만 어제 올라간 쌀값은 지난 보름의 값으로 되돌릴 수 없었다. 일꾼이 돈을 받아 먼저 간 곳은 쌀집이 아니라, 그동안 자기 아이에게 밥을 내준 이웃집이었다.",
+    "en": "On market morning the north-bank worker takes his place ahead of those who came after him. Dogyeom calls him by the earlier number. Nothing in the book can bring yesterday’s rice price back down. When the man is paid, he goes first to the neighbor who fed his child while he waited."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "black_moon",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_04_line",
+        "days": 14
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_wages_04_line",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_wages_04_line",
+    "text": {
+      "ko": "바람재에서는 다음 장날에도 청구 순서를 지켰다. 기다리는 동안 밥을 빌린 집은 삯을 받아 이웃에게 먼저 갚았다.",
+      "en": "Baramjae honored the older claims on market day. A household that had borrowed food used its pay to repay the neighbor first."
+    }
+  }
+}
