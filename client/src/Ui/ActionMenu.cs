@@ -740,7 +740,7 @@ public partial class ActionMenu : Control
     {
         _orderRequest++;
         _category = category;
-        _picks = _context!.Person is null ? _run!.Advisor.Recommended(_context, _options, 4).ToHashSet() : new();
+        _picks = _run!.Advisor.CategoryHighlights(_context!, _options, _category).ToHashSet();
         Fill(ActionText.Category(category), _options.Where(o => o.Entry.Category == category).ToList(),
             selectFirst, requestedPage: requestedPage);
     }
@@ -1267,7 +1267,7 @@ public partial class ActionMenu : Control
             Dictionary<ActionEntry, ActionOption> current = _options.ToDictionary(o => o.Entry);
             _pageOptions = _pageOptions.Where(o => current.ContainsKey(o.Entry)).Select(o => current[o.Entry]).ToList();
         }
-        _picks = _context!.Person is null ? _run!.Advisor.Recommended(_context, _options, 4).ToHashSet() : new();
+        _picks = _run!.Advisor.CategoryHighlights(_context!, _options, _category).ToHashSet();
         RenderPage(page, selectFirst: false);
     }
 
