@@ -423,6 +423,21 @@ public sealed partial class CampaignWorld
             -1, -1, person.Faction, person.Id, TechniqueAdvance: advance));
     }
 
+    /// <summary>Edits two signature slots without dropping a learned technique when it moves to the other slot.</summary>
+    public BattleTechniqueChoice? ChooseDeploymentSlot(Army army, int slot, ContentId? selected, ContentId? current, ContentId? other)
+    {
+        if ((uint)slot >= GeneralArchetype.MaxSkills)
+            return null;
+
+        if (selected.HasValue && selected == other)
+            other = current;
+
+        BattleTechniqueChoice choice = selected is { } path ? new(army.Id, true, path, slot, other)
+            : other is { } kept ? new(army.Id, true, kept, 1 - slot)
+            : new(army.Id, false);
+        return FitsTechniqueChoice(army, choice) ? choice : null;
+    }
+
     public bool FitsTechniqueChoice(Army army, BattleTechniqueChoice choice)
     {
         if (choice.ArmyId != army.Id)

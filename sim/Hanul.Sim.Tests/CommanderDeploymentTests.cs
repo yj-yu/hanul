@@ -502,8 +502,15 @@ public sealed class CommanderDeploymentTests
         Assert.Contains(archers, skill => skill.Kind == GeneralSkillKind.Fog);
         Assert.DoesNotContain(archers, skill => skill.Kind == GeneralSkillKind.BreakCharge);
 
-        var choice = new BattleTechniqueChoice(army.Id, true, ChargeBreak, chargeSlot, Medic);
+        var reversed = new BattleTechniqueChoice(army.Id, true, Medic, chargeSlot, ChargeBreak);
+        Assert.Equal(GeneralSkillKind.FieldAid, CampaignBattles.DeploymentStats(world, battle, army, reversed).Skills[chargeSlot].Kind);
+        var choice = Assert.IsType<BattleTechniqueChoice>(world.ChooseDeploymentSlot(army, chargeSlot, ChargeBreak, Medic, ChargeBreak));
+        Assert.Equal(new BattleTechniqueChoice(army.Id, true, ChargeBreak, chargeSlot, Medic), choice);
         Assert.True(world.FitsTechniqueChoice(army, choice));
+        var moved = Assert.IsType<BattleTechniqueChoice>(world.ChooseDeploymentSlot(army, chargeSlot, Medic, null, Medic));
+        Assert.Equal(chargeSlot, moved.SignatureSlot);
+        Assert.Null(moved.SecondSignaturePath);
+        Assert.Null(world.ChooseDeploymentSlot(army, 2, ChargeBreak, null, null));
         Assert.False(world.FitsTechniqueChoice(army, choice with { SecondSignaturePath = ChargeBreak }));
         Assert.False(world.FitsTechniqueChoice(army, choice with { SecondSignaturePath = Banner }));
         Assert.False(world.FitsTechniqueChoice(army, choice with { SignatureSlot = null }));

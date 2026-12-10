@@ -6516,8 +6516,13 @@ R 경로 비교,R Compare routes
 두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다.,Both skills raise morale and compete for the same openings while the line is steady.
 "함성으로 동요하는 적을 흔들고, 아군의 다음 공격으로 압박할 수 있다.",Shake an unsteady enemy line with a war cry and press it with a renewed attack.
 바꾸면 현재 기술 조합의 이점이 사라진다.,This change loses the current pairing’s advantage.
-두 기술과 집결에 기력 {0} 필요 (최대 {1}),Both techniques and rally need {0} stamina (max {1})
+두 기술에 기력 {0} 필요 (최대 {1}). 이어 쓰려면 기력을 회복해야 한다.,Both techniques need {0} stamina (max {1}). Recover stamina between casts.
+두 기술에 기력 {0} 필요 (최대 {1}). 집결까지 쓰려면 기력을 회복해야 한다.,Both techniques need {0} stamina (max {1}). Recover stamina before adding a rally.
 두 기술에 기력 {0} 필요 (최대 {1}),Both techniques need {0} stamina (max {1})
+두 기술의 자리 바꾸기,Swap technique slots
+"첫째 {0}, 둘째 {1}","First {0}, second {1}"
+{0} 자리 옮기기,Move {0} to this slot
+{0} 기술과 자리를 바꾼다.,Switch places with {0}.
 추천 편성 적용,Use recommended skills
 기본 기술로 되돌리기,Restore standard skills
 {0} 복원,Restore {0}

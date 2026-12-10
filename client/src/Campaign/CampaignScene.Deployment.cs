@@ -71,6 +71,9 @@ public partial class CampaignScene
                     slots.Add(new DoorChoice(label, null, () => { editingSlot = slot; page = 0; },
                         SlotHint(slot), KeepOpen: true));
                 }
+                if (equipped[0] is { } first && equipped[1] is { } second && ChoiceFor(0, second) is { } swap)
+                    slots.Add(new DoorChoice(Loc.T("두 기술의 자리 바꾸기"), null, () => Apply(swap),
+                        Loc.F("첫째 {0}, 둘째 {1}", SkillName(SkillFor(second, 0)), SkillName(SkillFor(first, 1))), KeepOpen: true));
                 if (!equipped.SequenceEqual(suggested))
                 {
                     string hint = JoinHint(LoadoutNames(suggested), PairHint(suggested));
@@ -98,9 +101,13 @@ public partial class CampaignScene
                     continue;
 
                 GeneralSkill skill = option.Training.Signature;
-                string label = Mark(skill.Names.Local(), equipped[target] == option.Path, suggested[target] == option.Path);
+                bool movesFromOtherSlot = equipped[1 - target] == option.Path;
+                string label = movesFromOtherSlot ? Loc.F("{0} 자리 옮기기", skill.Names.Local())
+                    : Mark(skill.Names.Local(), equipped[target] == option.Path, suggested[target] == option.Path);
                 string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit),
-                    PairHint(PathsOf(candidate), compare: true), ReplacementHint(target, option),
+                    PairHint(PathsOf(candidate), compare: true),
+                    movesFromOtherSlot && equipped[target].HasValue
+                        ? Loc.F("{0} 기술과 자리를 바꾼다.", SkillName(SkillAt(target))) : ReplacementHint(target, option),
                     GeneralSkillText.Terms(skill), LastUse(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
                 choices.Add(new DoorChoice(label, null, () => Apply(candidate), hint, KeepOpen: true));
             }
@@ -141,15 +148,8 @@ public partial class CampaignScene
             return paths;
         }
 
-        BattleTechniqueChoice? ChoiceFor(int slot, ContentId? path)
-        {
-            ContentId? other = equipped[1 - slot];
-            BattleTechniqueChoice choice = path is { } selected
-                ? new BattleTechniqueChoice(army.Id, true, selected, slot, other)
-                : other is { } kept ? new BattleTechniqueChoice(army.Id, true, kept, 1 - slot)
-                : new BattleTechniqueChoice(army.Id, false);
-            return world.FitsTechniqueChoice(army, choice) ? choice : null;
-        }
+        BattleTechniqueChoice? ChoiceFor(int slot, ContentId? path) =>
+            world.ChooseDeploymentSlot(army, slot, path, equipped[slot], equipped[1 - slot]);
 
         string LoadoutNames(ContentId?[] paths) =>
             string.Join(" / ", paths.Select((path, slot) => SkillName(SkillFor(path, slot))));
@@ -181,8 +181,10 @@ public partial class CampaignScene
 
             int cost = first.Stamina + second.Stamina;
             int withRally = cost + General.RallyStaminaCost;
+            if (cost > assessment.MaxStamina)
+                return Loc.F("두 기술에 기력 {0} 필요 (최대 {1}). 이어 쓰려면 기력을 회복해야 한다.", cost, assessment.MaxStamina);
             return withRally > assessment.MaxStamina
-                ? Loc.F("두 기술과 집결에 기력 {0} 필요 (최대 {1})", withRally, assessment.MaxStamina)
+                ? Loc.F("두 기술에 기력 {0} 필요 (최대 {1}). 집결까지 쓰려면 기력을 회복해야 한다.", cost, assessment.MaxStamina)
                 : Loc.F("두 기술에 기력 {0} 필요 (최대 {1})", cost, assessment.MaxStamina);
         }
 
