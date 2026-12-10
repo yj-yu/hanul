@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_05_ferry_reply",
+  "names": {
+    "ko": "빈 칸을 남긴 표",
+    "en": "The Token with a Blank Space"
+  },
+  "text": {
+    "ko": "아이는 서리에게 편지를 맡겼다. 어릴 적 누룽지를 남긴 쪽은 기억나지만 아직 만나고 싶지는 않다고 썼다. 여자는 답을 받아 읽고 며칠 뒤에야 쪽지를 한 장 더 맡겼다. ‘네가 기억하는 게 맞다.’ 아이가 그 말을 가지러 왔을 때 서리는 표에 적힌 번호를 보고 바로 답장을 찾아 주었다. 줄에서 기다리던 사람이 어디 사는 아이냐고 묻자 서리는 다음 번호를 불렀다.",
+    "en": "The child leaves a letter with the clerk. She remembers which side they saved the scorched rice on, she writes, but does not want to meet yet. The woman reads it and takes several days to leave one more slip. ‘You remember right.’ When the child comes back, the clerk finds it at once by the number. Somebody in the queue asks where the child lives. The clerk calls the next number."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_04_reply",
+        "days": 10
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_04_reply",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_families_04_reply",
+    "text": {
+      "ko": "백수관 나루에서 이름을 공개하지 않고 번호로 답장을 찾았다. 답을 내지 않아도 표는 돌려주지 않아도 됐다.",
+      "en": "At the Baeksu ferry, letters were matched by number without posting names. Those who left no answer did not have to return the token."
+    },
+    "memorial": {
+      "region": "core:region/baeksugwan",
+      "names": {
+        "ko": "답장을 기다리는 표",
+        "en": "The Token Kept for a Reply"
+      },
+      "text": {
+        "ko": "번호가 찍힌 표 옆에는 이름을 쓰지 않는 칸이 있다. 그 아래에 ‘답장이 없어도 표는 네 것’이라고 덧붙였다.",
+        "en": "Beside the numbered token is an unmarked space where a name might have gone. Below it someone added, ‘The token is yours even if there is no reply.’"
+      }
+    }
+  }
+}

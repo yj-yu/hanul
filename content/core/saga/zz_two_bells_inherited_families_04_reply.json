@@ -1,0 +1,82 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_04_reply",
+  "names": {
+    "ko": "받을 사람에게만",
+    "en": "For the Person It Was Meant For"
+  },
+  "text": {
+    "ko": "종이 울린 횟수만 적어 두었던 백수관 장부를 화진이 펼쳤다. 조카를 찾던 여자가 이번에는 장부를 보지 않았다. 어릴 때 둘이 밥을 뜨다가 누룽지를 어느 쪽에 남겨 두었는지 적은 편지를 가져왔다. 화진은 아이에게 편지만 전해도 되느냐고 물었다. 아이는 글을 보고 싶다고 했다. 자기가 묵는 집은 아직 말하지 말아 달라고도 했다.\n\n화진이 편지를 접어 앞에 놓았다. 나루 서리가 양쪽에 번호표를 주고 답장을 맡으면 배를 건너다 없어져도 다시 찾을 수 있다. 다만 서리는 어느 날 누구에게 표를 건넸는지 알게 된다. 서린은 바람재에 갈 때 편지를 가져가겠다고 했다. 받는 사람의 이름을 아는 이가 적은 대신, 서린이 배를 놓치면 편지도 건너지 못한다.",
+    "en": "Hwajin opens the Baeksu book that records only how often the bell rang. This time the woman looking for her niece leaves it alone. She has brought a letter about which side of the pot they used to save the scorched rice on. Hwajin asks the child whether she may pass the letter to her. The child wants to read it. She asks Hwajin to keep the house where she sleeps to herself for now.\n\nHwajin folds the letter and sets it between you. If the ferry clerk hands out numbered tokens and holds the replies, a lost letter can be traced. The clerk will know who took each token and on which day. Seorin offers to take the letter to Baramjae herself. Fewer people would know who receives it, but if she misses the boat, so does the letter."
+  },
+  "rememberedChoice": {
+    "beat": "core:saga/zz_two_bells_inherited_families_02",
+    "passages": [
+      {
+        "option": 1,
+        "text": {
+          "ko": "허락장 옆에 걸린 밥 짓는 법을 읽고, 조카를 찾던 여자가 화진에게 편지를 맡겼다. 조카가 밥을 뜰 때 자기 몫보다 먼저 누룽지를 남겨 두던 이야기를 적었다. 아이를 받아 준 집에서는 종을 대신 쳐 주기로 했지만, 편지를 대신 열어도 되는지는 적은 적이 없다. 서린은 편지를 아이 앞에 내려놓았다. 아이는 자기가 열어 보겠다고 했다.\n\n화진이 편지를 접어 앞에 놓았다. 나루 서리가 양쪽에 번호표를 주고 답장을 맡으면 배를 건너다 없어져도 다시 찾을 수 있다. 다만 서리는 어느 날 누구에게 표를 건넸는지 알게 된다. 서린은 바람재에 갈 때 편지를 가져가겠다고 했다. 받는 사람의 이름을 아는 이가 적은 대신, 서린이 배를 놓치면 편지도 건너지 못한다.",
+          "en": "A woman looking for her niece reads the way to cook rice beside the authorizations, then leaves Hwajin a letter. She writes about how her niece used to set aside the scorched rice before serving herself. The house that took the child in had named someone to ring for her. The slip said nothing about who could open her letters. Seorin lays the letter in front of the child. The child says she will open it herself.\n\nHwajin folds the letter and sets it between you. If the ferry clerk hands out numbered tokens and holds the replies, a lost letter can be traced. The clerk will know who took each token and on which day. Seorin offers to take the letter to Baramjae herself. Fewer people would know who receives it, but if she misses the boat, so does the letter."
+        }
+      }
+    ]
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_inherited_families_03_0",
+      "core:saga/zz_two_bells_inherited_families_03_1"
+    ]
+  },
+  "promisedVisit": true,
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "서리에게 품삯을 주고 나루에서 답장을 받는다",
+        "en": "Pay the clerk to hold replies at the ferry"
+      },
+      "text": {
+        "ko": "화진은 이름 대신 번호를 적은 표를 건넸다. 아이에게는 답장을 쓰지 않아도 표를 돌려주러 올 필요가 없다고 일러 두었다. 열흘 뒤 백수관 나루에서 답장이 왔는지 확인한다.",
+        "en": "Hwajin gives the child a token with a number in place of a name. If she leaves no reply, she need not come back to return the token. In ten days, see whether a reply has reached the Baeksu ferry."
+      },
+      "regionalJudgment": {
+        "cost": 18,
+        "order": 2
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "서린에게 편지를 맡기고 아이가 정할 때까지 기다린다",
+        "en": "Give the letter to Seorin and let the child decide"
+      },
+      "text": {
+        "ko": "서린은 봉투에 이름을 쓰지 않았다. 바람재에 갈 때마다 먼저 아이에게 묻기로 했다. 스무 날 뒤 바람재에서 서린을 만난다.",
+        "en": "Seorin leaves the envelope unmarked. Whenever she goes to Baramjae, she will ask the child first. Meet Seorin in Baramjae in twenty days."
+      },
+      "stress": 2,
+      "piety": 3,
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 7
+        }
+      ]
+    }
+  ]
+}

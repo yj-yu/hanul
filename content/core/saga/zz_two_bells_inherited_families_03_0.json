@@ -30,6 +30,7 @@
       }
     ]
   },
+  "promisedVisit": true,
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_inherited_families_02",
     "text": {
