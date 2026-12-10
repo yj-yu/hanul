@@ -620,7 +620,7 @@ public partial class BattleScene
                 : Loc.F("치료 예상, 부상병 {0}명, 체력 {1} 회복", count.Treated, count.HealthRestored));
         else if (count.RoutPreventions > 0)
             targets.Add("! " + Loc.F("아군 {0}개 부대 중 패주 방지 예상 {1}개", count.Allies, count.RoutPreventions));
-        else if (count.Allies > count.Morale.Steadied)
+        else if (count.Allies > Math.Max(count.Morale.Steadied, count.WardVolleyTargets))
             targets.Add(resolved ? Loc.F("지원받은 아군 {0}개 부대", count.Allies) : Loc.F("아군 {0}개 부대", count.Allies));
         if (count.WardVolleyTargets > 0)
             targets.Add("! " + Loc.F("곧 화살이 닿을 아군 {0}개 부대", count.WardVolleyTargets));
