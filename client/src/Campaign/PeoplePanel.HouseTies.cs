@@ -13,11 +13,12 @@ public partial class PeoplePanel
     {
         CampaignWorld world = run.World;
         HouseTieRecord[] records = world.HouseTiesOf(person).ToArray();
-        if (records.Length == 0)
+        HousePeaceRecord[] peace = world.HousePeaceOf(person).ToArray();
+        if (records.Length == 0 && peace.Length == 0)
             return;
 
-        Button toggle = Widgets.Button(_houseTiesOpen ? Loc.T("가문의 은혜와 원한 접기")
-            : Loc.F("가문의 은혜와 원한 {0}건", records.Length), Vector2.Zero, Vector2.Zero, small: true, padding: 4);
+        Button toggle = Widgets.Button(_houseTiesOpen ? Loc.T("가문 사이의 인연 접기")
+            : Loc.F("가문 사이의 인연 {0}건", records.Length + peace.Length), Vector2.Zero, Vector2.Zero, small: true, padding: 4);
         toggle.Name = "HouseTies";
         toggle.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         toggle.Pressed += () =>
@@ -56,15 +57,7 @@ public partial class PeoplePanel
             card.AddChild(FamilyLabel(tie.Regard < 0 ? Loc.F("{0} 가문과의 원한", house) : Loc.F("{0} 가문과의 은혜", house),
                 TextStyle.Body, tie.Regard < 0 ? UiPalette.Cream : UiPalette.Jade));
 
-            string link = record.Branch switch
-            {
-                HouseTieBranch.Mother => Loc.T("어머니의 가문에서 이어진 인연"),
-                HouseTieBranch.Father => Loc.T("아버지의 가문에서 이어진 인연"),
-                HouseTieBranch.BothParents => Loc.T("부모의 가문에서 이어진 인연"),
-                HouseTieBranch.Grandparent => Loc.T("조부모 쪽 가문에서 이어진 인연"),
-                _ => Loc.T("내 가문에 남은 인연"),
-            };
-            card.AddChild(FamilyLabel(link, TextStyle.Small, UiPalette.CreamLo));
+            card.AddChild(FamilyLabel(HouseLineText(record.Branch), TextStyle.Small, UiPalette.CreamLo));
             card.AddChild(FamilyLabel(Loc.F("{0} {1} 사이에서 시작된 인연이다.",
                 PeopleText.With(run.PersonName(tie.WitnessA)), run.PersonName(tie.WitnessB)),
                 TextStyle.Small, UiPalette.CreamLo));
@@ -75,7 +68,7 @@ public partial class PeoplePanel
             string status = record.TruceEnd > 0
                 ? Loc.F("휴전 {0}일 남음", record.TruceEnd - world.Day)
                 : record.PactEnd > 0 ? Loc.F("협력 약속 {0}일 남음", record.PactEnd - world.Day)
-                : tie.Regard < 0 ? Loc.T("가문 사이에 아직 화해가 이루어지지 않았다.") : Loc.T("두 가문에 옛 은혜가 남아 있다.");
+                : tie.Regard < 0 ? Loc.T("지금의 원한은 아직 풀리지 않았다.") : Loc.T("두 가문에 옛 은혜가 남아 있다.");
             card.AddChild(FamilyLabel(status, TextStyle.Small, UiPalette.CreamLo));
             if (world.RecentHouseMediation(person, tie) is { } memory)
                 card.AddChild(FamilyLabel(Loc.F("{0}에 {1} 앞에서 {2}의 이야기를 들었다.",
@@ -107,7 +100,40 @@ public partial class PeoplePanel
             foreach (var lead in remote)
                 AddHouseVisitLead(run, person, card, lead);
         }
+
+        foreach (HousePeaceRecord record in peace.OrderByDescending(item => item.Peace.Day))
+        {
+            HousePeace agreement = record.Peace;
+            string house = world.HouseById(record.OtherHouse)?.Shown() ?? Loc.T("이름 모를 가문");
+            VBoxContainer card = FamilyCard(_rows, "well", 6);
+            card.Name = $"HousePeace{agreement.HouseA}_{agreement.HouseB}";
+            card.AddChild(FamilyLabel(Loc.F("{0} 가문과 맺은 화해", house), TextStyle.Body, UiPalette.Jade));
+            card.AddChild(FamilyLabel(HouseLineText(record.Branch), TextStyle.Small, UiPalette.CreamLo));
+            card.AddChild(FamilyLabel(Loc.F("{0}에 {1}에서 {2} {3} 화해했다.",
+                run.DayText(agreement.Day), run.RegionName(agreement.Region),
+                PeopleText.With(run.PersonName(agreement.DelegateA)), PeopleText.Subject(run.PersonName(agreement.DelegateB))),
+                TextStyle.Small, UiPalette.CreamLo));
+            if (agreement.DelegateA != agreement.WitnessA && agreement.DelegateA != agreement.WitnessB
+                || agreement.DelegateB != agreement.WitnessA && agreement.DelegateB != agreement.WitnessB)
+            {
+                card.AddChild(FamilyLabel(Loc.F("원한은 {0} {1} 사이에서 시작됐다.",
+                    PeopleText.With(run.PersonName(agreement.WitnessA)), run.PersonName(agreement.WitnessB)),
+                    TextStyle.Small, UiPalette.CreamLo));
+            }
+            if (record.FeudReturned)
+                card.AddChild(FamilyLabel(Loc.T("새 원한이 생겼다. 예전 화해는 다음 회담의 실마리가 될 수 있다."),
+                    TextStyle.Small, UiPalette.GoldHi));
+        }
     }
+
+    private static string HouseLineText(HouseTieBranch branch) => branch switch
+    {
+        HouseTieBranch.Mother => Loc.T("어머니의 가문에서 이어진 인연"),
+        HouseTieBranch.Father => Loc.T("아버지의 가문에서 이어진 인연"),
+        HouseTieBranch.BothParents => Loc.T("부모의 가문에서 이어진 인연"),
+        HouseTieBranch.Grandparent => Loc.T("조부모 쪽 가문에서 이어진 인연"),
+        _ => Loc.T("내 가문에 남은 인연"),
+    };
 
     private bool AddHouseRepresentativeChoice(CampaignRun run, Character actor, HouseConnection tie, VBoxContainer card, int total)
     {

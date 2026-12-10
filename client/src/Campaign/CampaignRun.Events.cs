@@ -253,6 +253,11 @@ public partial class CampaignRun
         foreach (CourtEffect effect in effects)
         {
             string words = EffectWords(effect, pending);
+            if (effect.Kind is CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce
+                && World.HousePeacePrecedent(pending) is { } peace)
+            {
+                words = words.TrimEnd('.') + ". " + Loc.F("두 집안은 {0}에서 맺은 예전 화해를 기억한다.", RegionName(peace.Region));
+            }
             if (words.Length == 0)
             {
                 continue;
