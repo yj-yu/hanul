@@ -110,7 +110,11 @@ public partial class BattleScene
         _fieldScreenTick = -4;
         _fieldScreenTarget = -1;
         _fieldScreenMap = false;
-        _fieldScreenPlan = _fieldScreenIssued = null;
+        _fieldScreenPlan = null;
+        _fieldScreenPostings.Clear();
+        _fieldScreenPostingId = -1;
+        _fieldScreenReturnMap = false;
+        _fieldScreenReturnFor = null;
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
         _interruptedAssaults.Clear();
@@ -701,6 +705,7 @@ public partial class BattleScene
     private void ClearAideOrder(int squadId)
     {
         _queue.Clear(squadId);
+        _fieldScreenPostings.Remove(squadId);
         _siegeManeuvers.Remove(squadId);
         ForgetInterruptedAssault(squadId);
         ForgetReliefOrder(squadId);
@@ -1004,6 +1009,7 @@ public partial class BattleScene
     private void Give(int squadId, IEnumerable<QueuedStep> steps, bool append)
     {
         _aide?.TakeBack(squadId);
+        _fieldScreenPostings.Remove(squadId);
         ForgetReliefOrder(squadId);
         ForgetInterruptedAssault(squadId);
         if (!append)

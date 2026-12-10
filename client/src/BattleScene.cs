@@ -2254,6 +2254,7 @@ public partial class BattleScene : Node2D
         rows.AddChild(BuildRegroupedAction());
         rows.AddChild(BuildSquadCondition());
         rows.AddChild(BuildFieldScreen());
+        rows.AddChild(BuildFieldScreenPostings());
         rows.AddChild(BuildMoveReceipt());
         rows.AddChild(BuildBattleGroupBar());
         _orderBar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
@@ -2399,7 +2400,7 @@ public partial class BattleScene : Node2D
         Vector2 size = _orderPlate.GetCombinedMinimumSize();
         _orderPlate.Size = size;
         _orderPlate.Position = new Vector2(640 - 3 - size.X, 360 - 3 - size.Y);
-        _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition || _redeployRegrouped is { Visible: true } ? 1f : 0.7f);
+        _orderPlate.Modulate = new Color(1f, 1f, 1f, open || hasCondition || _redeployRegrouped is { Visible: true } || _fieldScreenPostingPanel is { Visible: true } ? 1f : 0.7f);
         PositionOrderReview();
     }
 

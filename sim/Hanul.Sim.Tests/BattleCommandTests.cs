@@ -456,6 +456,56 @@ public sealed class BattleCommandTests
     }
 
     [Theory]
+    [InlineData("clear", true)]
+    [InlineData("river", false)]
+    [InlineData("occupied", false)]
+    [InlineData("concealed", true)]
+    [InlineData("burning", false)]
+    public void AFieldScreenReserveCanReturnToAnAvailableOriginalPost(string situation, bool available)
+    {
+        const int size = 200;
+        FixVec2 home = FixVec2.FromInts(64, 100);
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        if (situation == "river")
+        {
+            for (int row = 0; row < size; row++)
+                Array.Fill(cells, (byte)Ground.Water, row * size + 68, 5);
+        }
+        if (situation == "burning")
+            cells[100 * size + 64] = (byte)Ground.Forest;
+
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, Seed,
+            new ArmySetup(0, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"),
+                16, FixVec2.FromInts(82, 100), Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"),
+                16, FixVec2.FromInts(108, 100), Fix64.Pi)]), [],
+            field: Battlefield.FromCells(size, Terrain.Plain, cells)));
+        Squad reserve = world.Squads[0];
+        Squad enemy = world.Squads[1];
+        if (situation is "occupied" or "concealed")
+        {
+            enemy.Anchor = home;
+            enemy.Hidden = situation == "concealed";
+        }
+        if (situation == "burning")
+        {
+            var random = new DeterministicRandom(Seed);
+            for (int attempt = 0; attempt < 20 && !world.Fires.IsBurning(home); attempt++)
+                world.Fires.TryIgnite(world.Field, home, random);
+            Assert.True(world.Fires.IsBurning(home));
+        }
+
+        FieldScreenReturn? quote = BattlePlanner.PlanFieldScreenReturn(world, reserve, home);
+        Assert.Equal(available, quote is not null);
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+        if (quote is { } march)
+        {
+            Assert.Equal(home, march.Route[^1]);
+            Assert.True(march.Seconds > Fix64.Zero);
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void CoveredWithdrawalOffersADifferentDepthOnlyWhenTheWholeGroupCanReachIt(bool blocked)

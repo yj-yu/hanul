@@ -15,7 +15,6 @@ public partial class BattleScene
     private int _fieldScreenTarget = -1;
     private bool _fieldScreenMap;
     private FieldScreenPlan? _fieldScreenPlan;
-    private FieldScreenPlan? _fieldScreenIssued;
 
     private Control BuildFieldScreen()
     {
@@ -46,6 +45,7 @@ public partial class BattleScene
             RefreshFieldScreen();
             if (_fieldScreenPlan is { } live)
             {
+                _fieldScreenReturnMap = false;
                 _fieldScreenMap = true;
                 _swallowLeft = true;
                 InspectBattlePoint(ToPixels(live.Approach.Post));
@@ -69,7 +69,8 @@ public partial class BattleScene
     }
 
     private FieldScreenPlan? QuoteFieldScreen(Squad target) => BattlePlanner.PlanFieldScreen(World, target,
-        id => !_queue.Has(id) && !_queue.IsWithdrawalGuard(id) && _aide?.Leads(id) != true);
+        id => !_fieldScreenPostings.ContainsKey(id) && !_queue.Has(id)
+            && !_queue.IsWithdrawalGuard(id) && _aide?.Leads(id) != true);
 
     private void RefreshFieldScreen()
     {
@@ -87,20 +88,18 @@ public partial class BattleScene
             _fieldScreenTick = World.Tick;
         }
 
+        RefreshFieldScreenPostings();
         _fieldScreen.Visible = target is not null && _fieldScreenPlan is not null;
         if (!_fieldScreen.Visible || _fieldScreenPlan is not { } plan)
             return;
 
-        bool alreadySent = _fieldScreenIssued is { } order
-            && order.Approach.Attacker == plan.Approach.Attacker && order.Approach.Guarded == id
-            && FieldScreenPostsMatch(order.Approach.Post, plan.Approach.Post)
-            && World.Squads[order.Reserve].IsFighting;
-        bool moving = alreadySent && _queue.Has(_fieldScreenIssued!.Reserve);
-        bool posted = alreadySent && World.Squads[_fieldScreenIssued!.Reserve] is { Order: SquadOrderKind.Hold } reserve
+        FieldScreenPosting? matching = _fieldScreenPostings.Values.FirstOrDefault(order => !order.Returning
+            && order.Plan.Approach.Attacker == plan.Approach.Attacker && order.Plan.Approach.Guarded == id
+            && FieldScreenPostsMatch(order.Plan.Approach.Post, plan.Approach.Post));
+        bool moving = matching is { } active && _queue.Has(active.Plan.Reserve);
+        bool posted = matching is { } ready && World.Squads[ready.Plan.Reserve] is { Order: SquadOrderKind.Hold } reserve
             && FieldScreenPostsMatch(reserve.Anchor, plan.Approach.Post);
-        _fieldScreenText.Text = moving ? Loc.T("예비대가 엄호 지점으로 이동 중")
-            : posted ? Loc.T("예비대가 엄호 지점에 배치됨")
-            : plan.Approach.EnemySeconds <= Fix64.Zero ? Loc.T("기병이 엄호 지점에 닿았다.")
+        _fieldScreenText.Text = plan.Approach.EnemySeconds <= Fix64.Zero ? Loc.T("기병이 엄호 지점에 닿았다.")
             : Loc.F("기병이 엄호 지점까지 약 {0}초", FieldScreenSeconds(plan.Approach.EnemySeconds));
         if (!moving && !posted && !plan.CanDispatch)
             _fieldScreenText.Text += "  " + Loc.T("제때 도착할 대기 보병이 없다.");
@@ -121,11 +120,14 @@ public partial class BattleScene
             return;
         }
 
+        Squad reserve = World.Squads[live.Reserve];
+        var posting = new FieldScreenPosting(live, reserve.Anchor, reserve.Facing);
         TakeOver([live.Reserve]);
         Fix64 facing = (World.Squads[live.Approach.Attacker].Anchor - live.Approach.Post).Angle();
         _queue.Set(live.Reserve, live.Route.Select(QueuedStep.MoveTo)
             .Append(QueuedStep.FaceTo(facing)).Append(QueuedStep.StandFast()));
-        _fieldScreenIssued = live;
+        _fieldScreenPostings.Add(live.Reserve, posting);
+        _fieldScreenPostingId = live.Reserve;
         _fieldScreenTick = -4;
         _lastOrder = Loc.F("{0}번 부대가 {1}번 부대를 엄호한다.", ReliefSquadNumber(live.Reserve), ReliefSquadNumber(live.Approach.Guarded));
         RefreshFieldScreen();
@@ -138,6 +140,7 @@ public partial class BattleScene
 
     private void DrawFieldScreen(float px)
     {
+        DrawFieldScreenReturn(px);
         if (!_fieldScreenMap || _fieldScreen is not { Visible: true } || _fieldScreenPlan is not { } plan)
             return;
 

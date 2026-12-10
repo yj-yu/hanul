@@ -9,10 +9,28 @@ public sealed record FieldScreenPlan(FieldScreenApproach Approach, int Reserve, 
     public bool CanDispatch => Reserve >= 0;
 }
 
+public sealed record FieldScreenReturn(IReadOnlyList<FixVec2> Route, Fix64 Seconds);
+
 public static partial class BattlePlanner
 {
     private static readonly Fix64 ScreenReserveRangeSquared = Fix64.FromInt(18 * 18);
     private static readonly Fix64 ReserveContactSquared = Fix64.FromInt(4 * 4);
+
+    /// <summary>Plots the return to a reserve's original post using the ground as it is now.</summary>
+    public static FieldScreenReturn? PlanFieldScreenReturn(BattleWorld world, Squad reserve, FixVec2 home)
+    {
+        if (!reserve.IsFighting || world.Fires.IsBurning(home) || world.Squads.Any(enemy =>
+            enemy.Side != reserve.Side && enemy.IsFighting && !enemy.Hidden
+            && FixVec2.DistanceSquared(enemy.Anchor, home) <= ReserveContactSquared))
+        {
+            return null;
+        }
+
+        var route = new List<FixVec2>();
+        return world.TryPlotFieldMarch(reserve, reserve.Anchor, home, route, out Fix64 seconds)
+            ? new FieldScreenReturn(route, seconds)
+            : null;
+    }
 
     /// <summary>Finds the earliest visible mounted threat and a spare formation that can reach its screen first.</summary>
     public static FieldScreenPlan? PlanFieldScreen(BattleWorld world, Squad guarded, Func<int, bool> canDispatch)

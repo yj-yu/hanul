@@ -6165,8 +6165,17 @@ R 경로 비교,R Compare routes
 추천장 의뢰 보기,View the letter at the mission board
 방진으로 전환,Form square
 엄호 지점 보기,View screening position
-예비대가 엄호 지점으로 이동 중,Reserve moving to screen
-예비대가 엄호 지점에 배치됨,Reserve in position
+엄호 지점으로 이동 중,Moving to the screen
+엄호 지점에 배치됨,Holding the screen
+엄호 지점 앞에서 멈춤,Stopped short of the screen
+대기 지점으로 복귀 중,Returning to the reserve post
+복귀 중에 멈춤,Stopped on the way back
+대기 지점 보기,View reserve post
+"{0}번 예비대, {1}","Reserve {0}, {1}"
+{0}번 예비대,Reserve {0}
+대기 지점 복귀 (약 {0}초),Recall to post (about {0}s)
+복귀 경로 확보 대기,Return route unavailable
+{0}번 예비대에 복귀를 지시했다.,Reserve {0} ordered back to its post.
 기병이 엄호 지점에 닿았다.,Cavalry at the screening position.
 기병이 엄호 지점까지 약 {0}초,Cavalry reaches the screen in about {0}s
 제때 도착할 대기 보병이 없다.,No reserve can reach it in time.
