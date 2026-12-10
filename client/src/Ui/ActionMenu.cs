@@ -677,12 +677,17 @@ public partial class ActionMenu : Control
     private static string? HousePeaceGreeting(CampaignRun run, Character actor, Character other)
     {
         if (!actor.IsAdultAt(run.World.Day, run.World.DaysPerYear) || !other.IsAdultAt(run.World.Day, run.World.DaysPerYear)
-            || run.World.HousePeaceBetween(actor, other) is not { } account
-            || run.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay >= (account.FeudDay ?? account.Peace.Day)))
+            || run.World.HousePeaceBetween(actor, other) is not { } account)
             return null;
 
         string town = run.RegionName(account.Peace.Region);
         bool guarded = other.RelationWith(actor.Id) <= -20;
+        if (!account.FeudDay.HasValue && !guarded && run.World.SoulOf(other.Id)?.Memories.Any(m =>
+            m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == actor.Id && m.Value == account.Peace.Day) == true)
+            return Loc.T("“지난번에 같이 밥 먹었죠. 어른들도 처음엔 이렇게 마주 앉았겠지요.”");
+        if (run.ConversationsWith(actor.Id, other.Id).Any(turn =>
+            turn.Tick / CampaignWorld.TicksPerDay >= (account.FeudDay ?? account.Peace.Day)))
+            return null;
         if (account.FeudDay.HasValue)
             return guarded
                 ? Loc.F("“{0}에서 화해한 이야기는 들었습니다. 그 뒤에 무슨 일이 있었는지도 잊지 않았고요.”", town)
@@ -1146,6 +1151,9 @@ public partial class ActionMenu : Control
                 Loc.F("청혼을 받아들일 가능성 {0}%", _run!.World.ProposalChance(_context.Actor, partner, 0)),
             { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
+            { PeaceMeal: { } meal } when _run is { } run =>
+                Loc.F("{0}의 화해, 은 {1}, {2}시간, 서로의 관계 +{3}", run.RegionName(meal.Peace.Region),
+                    CampaignWorld.HousePeaceMealSilver, CampaignWorld.HousePeaceMealHours, CampaignWorld.HousePeaceMealRegard),
             { FoodReunion: { } meeting } when _run is { } journey =>
                 Loc.F("{0}에서 나눈 식량 이야기", journey.RegionName(meeting.GiftOrigin)),
             { RoadDirections: { } reunion } when _run is { } journey =>
@@ -1185,7 +1193,7 @@ public partial class ActionMenu : Control
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
-                || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
+                || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PeaceMeal.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }

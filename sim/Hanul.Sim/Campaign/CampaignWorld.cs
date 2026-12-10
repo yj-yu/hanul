@@ -1632,6 +1632,9 @@ public sealed partial class CampaignWorld : SimWorld
             case DiscussHouseTieCommand discuss:
                 DiscussHouseTie(discuss);
                 break;
+            case ShareHousePeaceMealCommand peaceMeal:
+                ShareHousePeaceMeal(peaceMeal);
+                break;
             case RequestHouseAidCommand aid:
                 RequestHouseAid(aid);
                 break;

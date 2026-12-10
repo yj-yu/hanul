@@ -200,7 +200,7 @@ public static class ChronicleRules
     {
         switch (kind)
         {
-            case CampaignEventKind.PersonalSupport or CampaignEventKind.PersonalFavorRepaid:
+            case CampaignEventKind.PersonalSupport or CampaignEventKind.PersonalFavorRepaid or CampaignEventKind.SharedHousePeaceMeal:
                 return ChronicleTopic.People;
             case CampaignEventKind.CourtReferral or CampaignEventKind.MarriageRefused or CampaignEventKind.Marriage or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterRefused
                 or CampaignEventKind.CharacterLeft or CampaignEventKind.CharacterAppointed or CampaignEventKind.HeirNamed or CampaignEventKind.RulerSucceeded or CampaignEventKind.RegencyStarted or CampaignEventKind.HouseTieEchoed

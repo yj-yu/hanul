@@ -43,6 +43,8 @@ public sealed record ActionOption
 
     public RoadFoodReunion? FoodReunion { get; init; }
 
+    public HousePeaceMeal? PeaceMeal { get; init; }
+
     public RoadDirectionsReunion? RoadDirections { get; init; }
 
     public PilgrimAccountOffer? PilgrimAccount { get; init; }
@@ -190,10 +192,12 @@ public sealed class ActionAdvisor
                 ? context.World.RoadDirectionsReunions(context.Actor, guide.Id).First() : null;
             RoadFoodReunion? foodReunion = entry.Builtin?.Verb == "recall_road_meal" && context.Person is { } recipient
                 ? context.World.RoadFoodReunionWith(context.Actor, recipient) : null;
+            HousePeaceMeal? peaceMeal = entry.Builtin?.Verb == "share_house_peace_meal" && context.Person is { } guest
+                ? context.World.QuoteHousePeaceMeal(context.Actor, guest) : null;
             PilgrimAccountOffer? account = entry.Builtin?.Verb == "hear_pilgrim_account" && context.Person is { } pilgrim
                 ? context.World.PilgrimAccountOf(context.Actor, pilgrim.Id) : null;
             string? obstacle = handoff is not null || sale.HasValue || food.HasValue || homeRoad.HasValue || welcome.HasValue
-                || aftermath.HasValue || directions.HasValue || foodReunion.HasValue || account.HasValue
+                || aftermath.HasValue || directions.HasValue || foodReunion.HasValue || peaceMeal.HasValue || account.HasValue
                 ? null : Obstacle(context, entry);
             int score = 0;
             int reason = -1;
@@ -223,7 +227,7 @@ public sealed class ActionAdvisor
             {
                 Entry = entry, Actor = context.Actor.Id, Venue = context.Venue, Person = context.Person?.Id ?? -1,
                 ReliefHandoff = handoff, CraftSale = sale, RoadFood = food, HomeRoad = homeRoad, Welcome = welcome, RumourAftermath = aftermath,
-                FoodReunion = foodReunion, RoadDirections = directions, PilgrimAccount = account, Obstacle = obstacle, Score = score, Reason = reason,
+                FoodReunion = foodReunion, PeaceMeal = peaceMeal, RoadDirections = directions, PilgrimAccount = account, Obstacle = obstacle, Score = score, Reason = reason,
             });
         }
 
@@ -443,6 +447,8 @@ public sealed class ActionAdvisor
             return context.Person is { } participant && context.World.QuoteRumourAftermath(context.Actor, participant, choice).HasValue;
         if (WelcomeChoice(entry.Builtin?.Verb) is { } gesture)
             return context.Person is { } host && context.World.QuoteMarketWelcome(context.Actor, host, gesture).HasValue;
+        if (entry.Builtin?.Verb == "share_house_peace_meal")
+            return context.Person is { } guest && context.World.QuoteHousePeaceMeal(context.Actor, guest).HasValue;
         if (entry.Builtin?.Verb == "recall_road_meal")
             return context.Person is { } recipient && context.World.RoadFoodReunionWith(context.Actor, recipient).HasValue;
         if (entry.Builtin?.Verb == "tell_road_directions")
