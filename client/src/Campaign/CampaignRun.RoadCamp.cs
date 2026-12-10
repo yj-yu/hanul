@@ -25,7 +25,7 @@ public sealed partial class CampaignRun
     {
         string line = supplies.RationsAtBedtime > 0
             ? Loc.F("야영할 때 길양식 {0}끼가 남을 전망이다.", supplies.RationsAtBedtime)
-            : Loc.T("야영 전에 길양식이 떨어져 피로가 더디게 풀릴 전망이다.");
+            : Loc.F("야영까지 길양식 {0}끼가 더 필요하다. 식량이 떨어지면 피로가 더디게 풀린다.", supplies.MoreMealsNeeded);
         if (supplies.TheftRisk)
             line += " " + Loc.T("혼자 자면 돈을 도둑맞을 수 있다.");
         if (supplies.BanditReportDay is int day)

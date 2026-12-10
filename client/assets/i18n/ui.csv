@@ -1798,8 +1798,11 @@ E {0}에게 인사한다,E Greet {0}
 길벗으로 맞을 은이 모자란다 (필요 {0}),Not enough silver to take a companion (needs {0})
 길벗으로 삼을 사람을 고른다,Pick someone to take as a companion
 길벗이 됨,becomes a companion
+길세 은 {0},Toll {0} silver
 길세 은 {0}을 냈다. 산적들이 길을 비킨다,Paid a toll of {0} silver; the bandits step aside
 "길세를 낸다, 은 {0}","Pay the toll, {0} silver"
+길양식 {0}끼에 은 {1},Rations bought ({0}) for {1} silver
+길양식을 미리 사 두면 부엌에서 내주는 한 끼는 받지 않는다.,The kitchen serves travelers with empty saddlebags. Buying food here means giving up the free meal.
 "길양식, 들에서 먹을 수 있는 끼니","Rations, meals you can eat out in the field"
 길을 가는 중이다,on the road
 길을 나선다,Set out
@@ -4866,7 +4869,6 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 이 경로를 지도에 표시,Pin this route on the map
 통행료가 가장 적은 길,Lowest tolls
 "약 {0}시간, 관문 통행세 은 {1}","About {0} hours, {1} silver in tolls"
-"첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}","First leg, provisions {1}s ({0} packed), gate {2}s"
 "남은 여정, 약 {0}시간, 통행세 은 {1}","About {0}h remaining, {1} silver in tolls"
 마감이 지났다.,The deadline has passed.
 "예상, 기한 초과",Estimated to miss deadline
@@ -5085,6 +5087,7 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 숙원으로 삼기,Take up this goal
 숙원 내려놓기,Set aside your goal
 선택한 숙원,Selected life's work
+"첫 구간, {0}",First leg: {0}
 첫 단계에 필요한 것,First stage requirements
 시간이 흐르면 숙원 변경이 반영된다.,The change will take effect when time moves again.
 {0}에 시작,Started in {0}
@@ -6194,10 +6197,11 @@ H 도장 수련 보기,H view the training hall
 "성벽을 다 건넌 부대만 전진해 후속대가 들어올 자리를 비운다.","Only formations fully across the wall advance and make room for followers."
 선봉 {0}개 부대가 성 안으로 전진한다,{0} vanguard formations advance inland
 야영할 때 길양식 {0}끼가 남을 전망이다.,Expect {0} meals left at camp.
-야영 전에 길양식이 떨어져 피로가 더디게 풀릴 전망이다.,"Food will run out before camp, so rest will be less effective."
 혼자 자면 돈을 도둑맞을 수 있다.,Sleeping alone leaves your purse at risk.
 야영할 길에서 산적 제보가 있었다 ({0}).,Bandits were reported on the camping leg ({0}).
+야영까지 길양식 {0}끼가 더 필요하다. 식량이 떨어지면 피로가 더디게 풀린다.,Extra rations needed for camp ({0}). Resting hungry takes longer.
 야영용 길양식 {0}끼 사기 (은 {1}),Buy {0} meals for camp ({1} silver)
+부엌의 한 끼 대신 {0}끼 사기 (은 {1}),Buy {0} rations instead of the kitchen meal ({1} silver)
 잠에서 깨야 떠날 수 있다.,You can leave once you wake.
 {0}에 일어나면 여정을 이어갈 수 있다.,You can continue your journey when you wake at {0}.
 "{0}에 기상, 피로 {1} 예상","Wake at {0}, expected fatigue {1}"

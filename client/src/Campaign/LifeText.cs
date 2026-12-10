@@ -13,12 +13,16 @@ public static class LifeText
 {
     public static string FirstLegExpenses(RoadDepartureQuote quote)
     {
-        string expenses = Loc.F("첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
+        var parts = new List<string>(3);
+        if (quote.BoughtRations > 0)
+            parts.Add(Loc.F("길양식 {0}끼에 은 {1}", quote.BoughtRations, quote.RationSilver));
+        if (quote.GateSilver > 0)
+            parts.Add(Loc.F("길세 은 {0}", quote.GateSilver));
         if (quote.GivenRations > 0)
-        {
-            expenses += ", " + GivenRoadMeal(quote);
-        }
-        return quote.RouteMarking is { } marking ? expenses + ", " + MarkedRoad(marking) : expenses;
+            parts.Add(GivenRoadMeal(quote));
+        if (quote.RouteMarking is { } marking)
+            parts.Add(MarkedRoad(marking));
+        return parts.Count == 0 ? string.Empty : Loc.F("첫 구간, {0}", string.Join(", ", parts));
     }
 
     public static string GivenRoadMeal(RoadDepartureQuote quote) => quote.GivenRationSource is { } source
