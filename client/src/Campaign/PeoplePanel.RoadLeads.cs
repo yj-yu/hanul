@@ -142,6 +142,15 @@ public partial class PeoplePanel
             : !sailingOnly && HasSeasonalDeparture(run, hero, region) || RoadRoutes(run.World, hero, region, sailingOnly).Count > 0;
     }
 
+    internal bool OpenSeasonalFieldRoad(CampaignRun run, int crossing)
+    {
+        if (run.Hero is { } hero && PinnedRoad(run, hero, hero.Region) is { Leg: >= 0 } plan
+            && plan.Stops[plan.Leg] == crossing)
+            return OpenPinnedRoadComparison(run);
+
+        return OpenRoadDestination(run, crossing);
+    }
+
     internal bool OpenPinnedRoadAfterRetreat(CampaignRun run, Character hero, int blockedStop)
     {
         return PinnedRoad(run, hero, hero.Region) is { Leg: >= 0 } route && route.Stops[route.Leg] == blockedStop
@@ -437,10 +446,7 @@ public partial class PeoplePanel
 
     internal static string SeasonalStopText(CampaignRun run, RoadSeasonalWait wait)
     {
-        int day = wait.Departure / CampaignWorld.TicksPerDay;
-        string date = run.DayOf(wait.Departure);
-        if (run.World.YearOf(day) > run.World.YearOf(run.World.Day))
-            date = Loc.F("내년 {0}", date);
+        string date = run.RoadCalendarDate(wait.Departure, run.DayOf(wait.Departure));
 
         return Loc.F("{0}에서 약 {1} 대기. {2}에 {3} 방면으로 건널 수 있다.",
             run.RegionName(wait.From), TimeText.JourneyDuration(wait.Departure - wait.Arrival), date, run.RegionName(wait.To));
@@ -448,15 +454,10 @@ public partial class PeoplePanel
 
     internal static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
     {
-        string date = run.DayOf(departure);
+        string date = run.RoadCalendarDate(departure, run.DayOf(departure));
         int days = departure / CampaignWorld.TicksPerDay - run.World.Day;
         if (iceRoad)
         {
-            if (run.World.YearOf(departure / CampaignWorld.TicksPerDay) > run.World.YearOf(run.World.Day))
-            {
-                date = Loc.F("내년 {0}", date);
-            }
-
             return days == 1
                 ? Loc.F("내일({0})부터 얼음길을 건널 수 있다.", date)
                 : Loc.F("얼음길은 {0}부터 건널 수 있다. {1}일 남았다.", date, days);
@@ -668,7 +669,7 @@ public partial class PeoplePanel
             if (comparedWaitTicks is int waiting)
             {
                 int difference = route.TravelTicks - waiting;
-                string duration = TimeText.Duration(Math.Abs((long)difference));
+                string duration = TimeText.JourneyDuration(Math.Abs((long)difference));
                 string timing = difference switch
                 {
                     < 0 => Loc.F("개방을 기다릴 때보다 {0} 먼저 도착", duration),
@@ -1202,7 +1203,7 @@ public partial class PeoplePanel
             && !sleepingHere && _mapRoadDestination < 0 && _mapRoadVisitPerson < 0)
         {
             AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg, lead, waitedTicks, plannedTicks, report?.Way ?? -1,
-                waitedToll, waitingSeasonal ? next : null);
+                waitedToll, seasonalClosure || waitingSeasonal ? next : null);
         }
         var actions = new HBoxContainer();
         entry.AddChild(actions);
@@ -1431,7 +1432,17 @@ public partial class PeoplePanel
             && !run.World.IsAsleep(hero) && run.World.LocationOf(hero) == here && ReferenceEquals(_pinnedRoad?.Stops, pin.Stops)
             && PinnedFamilyVisit(run, hero, here) == family;
 
-        Button compare = HotkeyButtons.Make(expanded ? Loc.T("경로 접기") : Loc.T("다른 길 비교"), "map");
+        string comparison = Loc.T("다른 길 비교");
+        if (waitingCrossing.HasValue && waitedTicks is int waiting)
+        {
+            int fastest = alternatives.Min(route => route.TravelTicks);
+            if (lead is { } deadline && run.World.RoadDeadlineMargin(deadline, waiting) is <= 0
+                && run.World.RoadDeadlineMargin(deadline, fastest) is > 0)
+                comparison = Loc.T("기한에 맞는 우회로 비교");
+            else if (fastest < waiting)
+                comparison = Loc.F("우회로 비교 (최대 {0} 단축)", TimeText.JourneyDuration(waiting - fastest));
+        }
+        Button compare = HotkeyButtons.Make(expanded ? Loc.T("경로 접기") : comparison, "map");
         compare.Name = "ComparePinnedRoadAlternatives";
         compare.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         compare.Pressed += () =>
@@ -1461,7 +1472,8 @@ public partial class PeoplePanel
         RoadCampForecast? firstCamp, bool afterOpening = false)
     {
         int hours = (int)(((long)ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
-        string total = afterOpening ? Loc.F("개방을 기다리면 약 {0}시간, 통행세 은 {1}", hours, toll)
+        string total = afterOpening
+            ? Loc.F("개방을 기다리면 약 {0}, 통행세 은 {1}", TimeText.JourneyDuration(ticks), toll)
             : Loc.F("남은 여정, 약 {0}시간, 통행세 은 {1}", hours, toll);
         Add(total, UiPalette.Muted, wrap: true, entry: entry);
         var arrival = RoadArrival(run, ticks);
@@ -1709,7 +1721,7 @@ public partial class PeoplePanel
         int time = arrival % CampaignWorld.TicksPerDay;
         int hour = time / CampaignWorld.TicksPerHour;
         int minute = (time % CampaignWorld.TicksPerHour) * 60 / CampaignWorld.TicksPerHour;
-        string date = run.DayOf(arrival);
+        string date = run.RoadCalendarDate(arrival, run.DayOf(arrival));
         return CampaignWorld.IsNightAt(arrival)
             ? (Loc.F("예상 도착, {0} {1:00}:{2:00}, 밤", date, hour, minute), UiPalette.GoldHi)
             : (Loc.F("예상 도착, {0} {1:00}:{2:00}", date, hour, minute), UiPalette.Sky);

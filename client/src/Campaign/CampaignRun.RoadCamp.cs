@@ -33,6 +33,15 @@ public sealed partial class CampaignRun
         return line;
     }
 
+    internal string RoadCalendarDate(int tick, string date)
+    {
+        int year = World.YearOf(tick / CampaignWorld.TicksPerDay);
+        int currentYear = World.YearOf(World.Day);
+        if (year == currentYear + 1)
+            return Loc.F("내년 {0}", date);
+        return year == currentYear || World.SeasonAt(tick).Season is null ? date : Loc.F("{0}년 {1}", year, date);
+    }
+
     internal readonly record struct RoadCampJourney(IReadOnlyList<int> Stops, int Leg, RoadLead? Deadline);
 
     internal RoadCampJourney? PinnedCampJourney(Character hero)

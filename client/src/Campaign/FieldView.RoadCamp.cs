@@ -131,15 +131,7 @@ public partial class FieldView
             return string.Join('\n', lines);
         }
 
-        string ArrivalClock(int tick)
-        {
-            string clock = run.Clock(tick);
-            int year = world.YearOf(tick / CampaignWorld.TicksPerDay);
-            int currentYear = world.YearOf(world.Day);
-            if (year == currentYear + 1)
-                return Loc.F("내년 {0}", clock);
-            return year == currentYear || world.SeasonAt(tick).Season is null ? clock : Loc.F("{0}년 {1}", year, clock);
-        }
+        string ArrivalClock(int tick) => run.RoadCalendarDate(tick, run.Clock(tick));
 
         string ChoiceLabel(string choice, RoadCampArrival? outcome)
         {
