@@ -4226,10 +4226,13 @@ Tab 지휘 모드,Tab to command
 재집결할 수 있는 부대 없음,No units can regroup
 이미 재집결한 부대,This unit has already regrouped
 남은 병력이 부족합니다.,Too few soldiers left
+집결부터 쓰는 편성,Set up to Rally first
+집결부터 쓰면 기력 회복 약 {0}초,About {0}s of stamina recovery if you Rally first
 집결을 외칠 장수가 없습니다.,No commander can issue a rally
 집결 범위까지 {0}칸,{0} tiles to rally range
 집결 범위 안 {0}개 부대,Units in rally range ({0})
 지휘할 수 있는 부대가 없습니다.,No selected units can take orders
+집결 직후 두 기술을 이어 쓸 수 있다.,You can use both techniques right after Rally.
 집결!,Rally!
 집결: 흩어진 병사를 장수 곁으로 불러 사기를 올린다,Rally: call scattered soldiers to the general and lift their morale
 "짓고 있는 공사다, X로 멈춘다","Under construction, X stops it"
@@ -6348,6 +6351,7 @@ R 경로 비교,R Compare routes
 "지금 나눌 수 있는 전리품이 없습니다.","There are no spoils to share right now."
 "장수 몫 은 {0}, 병사 몫 은 {1}","Commander gets {0} silver, soldiers get {1}"
 "사기 {0} → {1}, 피로 {2} → {3}","Morale {0} → {1}, fatigue {2} → {3}"
+이 편성에는 최대 기력으로도 쓸 수 없는 기술이 있다.,One technique in this loadout costs more than your maximum stamina.
 "이 풍습으로 나누기","Share by this custom"
 "다른 풍습 고르기","Choose another custom"
 "전리품 은 {0}, {1}에 분배 기한이 끝납니다.","Spoils hold {0} silver. Share them by {1}."
@@ -6537,8 +6541,7 @@ R 경로 비교,R Compare routes
 두 기술 모두 사기를 올린다. 전열이 안정적이면 쓸 때가 겹친다.,Both skills raise morale and compete for the same openings while the line is steady.
 "함성으로 동요하는 적을 흔들고, 아군의 다음 공격으로 압박할 수 있다.",Shake an unsteady enemy line with a war cry and press it with a renewed attack.
 바꾸면 현재 기술 조합의 이점이 사라진다.,This change loses the current pairing’s advantage.
-두 기술에 기력 {0} 필요 (최대 {1}). 이어 쓰려면 기력을 회복해야 한다.,Both techniques need {0} stamina (max {1}). Recover stamina between casts.
-두 기술에 기력 {0} 필요 (최대 {1}). 집결까지 쓰려면 기력을 회복해야 한다.,Both techniques need {0} stamina (max {1}). Recover stamina before adding a rally.
+두 기술 사이에 기력 회복 약 {0}초,About {0}s of recovery between techniques
 두 기술에 기력 {0} 필요 (최대 {1}),Both techniques need {0} stamina (max {1})
 두 기술의 자리 바꾸기,Swap technique slots
 "첫째 {0}, 둘째 {1}","First {0}, second {1}"

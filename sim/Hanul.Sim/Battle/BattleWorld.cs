@@ -111,6 +111,7 @@ public sealed partial class BattleWorld : SimWorld
     private static readonly Fix64 SwingCone = Fix64.FromFraction(7, 10);
     private static readonly Fix64 BlockDamageFactor = Fix64.FromFraction(3, 10);
     private static readonly Fix64 StaminaRegenPerTick = Fix64.FromFraction(1, 2);
+
     private static readonly Fix64 BlockDrainPerTick = Fix64.FromFraction(1, 2);
     private static readonly Fix64 DashCost = Fix64.FromInt(20);
     private static readonly Fix64 SwingCost = Fix64.FromInt(5);
@@ -416,6 +417,10 @@ public sealed partial class BattleWorld : SimWorld
 
         return count;
     }
+
+    /// <summary>Whole seconds to recover this much stamina at the normal, unblocked rate.</summary>
+    public static int StaminaRecoverySeconds(int amount) => Fix64.Ceiling(
+        Fix64.FromInt(Math.Max(0, amount)) / (StaminaRegenPerTick * Fix64.FromInt(SimClock.BattleTicksPerSecond))).FloorToInt();
 
     internal static int StartingSquadMorale(int unitMorale, int campaignShift) =>
         Math.Clamp(unitMorale + campaignShift, 10, 100);

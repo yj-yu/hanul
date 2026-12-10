@@ -25,6 +25,7 @@ public partial class CampaignScene
         BattleTechniqueChoice recommended = assessment.Recommended;
         ContentId?[] equipped = PathsOf(current);
         ContentId?[] suggested = PathsOf(recommended);
+        ContentId?[] rallySuggested = PathsOf(assessment.RallyRecommended);
         var byPath = assessment.Signatures.ToDictionary(option => option.Path);
         int editingSlot = -1;
         bool reviewingTechniques = false;
@@ -74,12 +75,18 @@ public partial class CampaignScene
                 if (equipped[0] is { } first && equipped[1] is { } second && ChoiceFor(0, second) is { } swap)
                     slots.Add(new DoorChoice(Loc.T("두 기술의 자리 바꾸기"), null, () => Apply(swap),
                         Loc.F("첫째 {0}, 둘째 {1}", SkillName(SkillFor(second, 0)), SkillName(SkillFor(first, 1))), KeepOpen: true));
-                bool sameSkills = equipped.SequenceEqual(suggested) || (equipped[0].HasValue && equipped[1].HasValue
-                    && equipped[0] == suggested[1] && equipped[1] == suggested[0]);
-                if (!sameSkills)
+                if (!SameSkills(equipped, suggested))
                 {
                     string hint = JoinHint(LoadoutNames(suggested), PairHint(suggested));
                     slots.Add(new DoorChoice(Loc.T("추천 편성 적용"), null, () => Apply(recommended), hint, KeepOpen: true));
+                }
+                TechniqueOpeningBudget usual = BudgetOf(suggested);
+                TechniqueOpeningBudget afterRally = BudgetOf(rallySuggested);
+                if (afterRally.CanRally && afterRally.Shortfall(withRally: true) < usual.Shortfall(withRally: true)
+                    && !SameSkills(equipped, rallySuggested))
+                {
+                    slots.Add(new DoorChoice(Loc.T("집결부터 쓰는 편성"), null, () => Apply(assessment.RallyRecommended),
+                        JoinHint(LoadoutNames(rallySuggested), PairHint(rallySuggested)), KeepOpen: true));
                 }
                 if (equipped.Any(path => path.HasValue) && suggested.Any(path => path.HasValue))
                 {
@@ -92,7 +99,7 @@ public partial class CampaignScene
 
                 return (Loc.T("출전 기술 고르기"),
                     JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped)),
-                        TechniquePairFitText(assessment.PairFitOf(SkillAt(0), SkillAt(1)))), slots);
+                        StaminaHint(SkillAt(0), SkillAt(1)), TechniquePairFitText(assessment.PairFitOf(SkillAt(0), SkillAt(1)))), slots);
             }
 
             int target = editingSlot;
@@ -153,6 +160,12 @@ public partial class CampaignScene
         BattleTechniqueChoice? ChoiceFor(int slot, ContentId? path) =>
             world.ChooseDeploymentSlot(army, slot, path, equipped[slot], equipped[1 - slot]);
 
+        static bool SameSkills(ContentId?[] first, ContentId?[] second) => first.SequenceEqual(second)
+            || first[0].HasValue && first[1].HasValue && first[0] == second[1] && first[1] == second[0];
+
+        TechniqueOpeningBudget BudgetOf(ContentId?[] paths) =>
+            assessment.OpeningBudgetOf(SkillFor(paths[0], 0), SkillFor(paths[1], 1));
+
         string LoadoutNames(ContentId?[] paths) =>
             string.Join(" / ", paths.Select((path, slot) => SkillName(SkillFor(path, slot))));
 
@@ -181,13 +194,21 @@ public partial class CampaignScene
             if (first is null || second is null)
                 return string.Empty;
 
-            int cost = first.Stamina + second.Stamina;
-            int withRally = cost + General.RallyStaminaCost;
-            if (cost > assessment.MaxStamina)
-                return Loc.F("두 기술에 기력 {0} 필요 (최대 {1}). 이어 쓰려면 기력을 회복해야 한다.", cost, assessment.MaxStamina);
-            return withRally > assessment.MaxStamina
-                ? Loc.F("두 기술에 기력 {0} 필요 (최대 {1}). 집결까지 쓰려면 기력을 회복해야 한다.", cost, assessment.MaxStamina)
-                : Loc.F("두 기술에 기력 {0} 필요 (최대 {1})", cost, assessment.MaxStamina);
+            TechniqueOpeningBudget budget = assessment.OpeningBudgetOf(first, second);
+            if (!budget.CanCastEach)
+                return Loc.T("이 편성에는 최대 기력으로도 쓸 수 없는 기술이 있다.");
+
+            string cost = Loc.F("두 기술에 기력 {0} 필요 (최대 {1})", budget.Cost, budget.Capacity);
+            if (budget.Shortfall(withRally: false) > 0)
+                cost += "  " + Loc.F("두 기술 사이에 기력 회복 약 {0}초", budget.RecoverySeconds(withRally: false));
+            if (!budget.CanRally)
+                return cost;
+            string opening = budget.Shortfall(withRally: true) switch
+            {
+                0 => Loc.T("집결 직후 두 기술을 이어 쓸 수 있다."),
+                _ => Loc.F("집결부터 쓰면 기력 회복 약 {0}초", budget.RecoverySeconds(withRally: true)),
+            };
+            return JoinHint(opening, cost);
         }
 
         static string SkillName(GeneralSkill? skill) => skill is null ? Loc.T("빈 기술 칸") : skill.Names.Local();
