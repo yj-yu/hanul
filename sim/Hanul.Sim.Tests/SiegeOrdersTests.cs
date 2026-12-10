@@ -275,10 +275,12 @@ public sealed class SiegeOrdersTests
         Assert.True(SiegeOrders.CanHoldReliefPost(world, SiegeSector.North, source));
         Assert.False(SiegeOrders.CanHoldReliefPost(world, SiegeSector.North, target));
         Assert.True(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, source));
+        Assert.True(SiegeOrders.CanFinishReserveTransfer(world, risk, replacement, source));
         Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, target));
         Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk with { Attackers = replacement.Alive + 1 }, replacement, source));
         replacement.State = SquadState.Wavering;
         Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, source));
+        Assert.False(SiegeOrders.CanFinishReserveTransfer(world, risk, replacement, source));
         replacement.State = SquadState.Steady;
         Assert.NotNull(Risk());
 
@@ -286,6 +288,8 @@ public sealed class SiegeOrdersTests
         Assert.Null(Risk());
         Assert.Equal(risk, SiegeOrders.ReserveDepartureRisk(world, guard, target, SiegeOrders.Inspect(world), [(replacement, target)]));
         Assert.False(SiegeOrders.CanCoverReserveTransfer(world, risk, replacement, source));
+        Assert.False(SiegeOrders.CanFinishReserveTransfer(world, risk, replacement, source));
+        Assert.True(SiegeOrders.CanFinishReserveTransfer(world, risk with { DefendersLeft = replacement.Alive }, replacement, source));
         replacement.State = SquadState.Routing;
         Assert.NotNull(Risk());
     }

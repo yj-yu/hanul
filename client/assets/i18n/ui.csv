@@ -6006,7 +6006,14 @@ X 수련 계획 취소,X cancel training plan
 교대 명령을 취소했다.,Cancelled the relief transfer.
 {0}번 부대가 교대를 기다린다.,Unit {0} is waiting for relief.
 교대를 마친 {0}번 부대가 {1}으로 출발한다.,"Relieved on the wall, unit {0} is heading to {1}."
-{0}번 부대는 교대가 무산되어 자리를 지킨다.,Relief fell through. Unit {0} is holding its post.
+{0}번 부대가 교대 임무에서 이탈했다. 기존 수비대가 버틴다.,Unit {0} has left the relief assignment. The guard is holding.
+{0}번 교대대의 전열이 흔들린다. 기존 수비대가 버틴다.,Relief unit {0} is wavering. The guard is holding.
+{0}번 교대대가 방어 지점에 닿지 못하고 있다.,Relief unit {0} is held up on the way.
+교대대만으로는 수비가 부족하다. 기존 수비대가 버틴다.,Relief alone cannot hold the sector. The guard is holding.
+다음 배치 지점까지 갈 수 없어 기존 위치를 지킨다.,The guard is holding until a path to the next post opens.
+교대에 {0}번 부대 투입 ({1}초),Send unit {0} to relieve ({1}s)
+지금 위치를 지키면서 {0}번 부대가 들어오기를 기다린다.,The guard holds here while unit {0} moves in.
+{0}번 부대는 {1}번 부대가 올 때까지 자리를 지킨다.,Unit {0} holds its post until unit {1} arrives.
 {0} {1} {2}의 {3}에서 수련을 마쳤다.,{0} {1} completed training at {3} in {2}.
 "수련 완료, {0}","Training complete, {0}"
 수련을 마쳤다,Training complete
