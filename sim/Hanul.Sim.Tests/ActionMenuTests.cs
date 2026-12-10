@@ -214,6 +214,38 @@ public sealed class ActionMenuTests
         Assert.Empty(advisor.CategoryHighlights(context with { Person = other }, offered, work.Entry.Category));
     }
 
+    [Fact]
+    public void RefreshedSearchKeepsTheExplicitOrderAndLiveOffersWithoutArmingAnAction()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 10;
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, Actions.Value));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "market" };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption work = Assert.Single(options, o => o.Entry.Key == "core:activity/haul_sacks");
+        ActionOption performance = Assert.Single(options, o => o.Entry.Key == "core:activity/busk");
+        ActionOption unrelated = options.First(o => o.Entry != work.Entry && o.Entry != performance.Entry);
+        ActionOption[] previous = { performance, work };
+        ActionOption blocked = work with { Obstacle = "busy" };
+        Assert.False(blocked.Open);
+
+        // A successful action can change the next live offer or remove it entirely.
+        List<ActionOption> refreshed = ActionSearch.RefreshResults(previous, new[] { blocked, unrelated, performance });
+        Assert.Equal(new[] { performance, blocked }, refreshed.ToArray());
+        refreshed = ActionSearch.RefreshResults(refreshed, new[] { unrelated, blocked });
+        Assert.Equal(blocked, Assert.Single(refreshed));
+        Assert.Empty(ActionSearch.RefreshResults(refreshed, new[] { unrelated }));
+        Assert.Empty(ActionSearch.RefreshResults(Array.Empty<ActionOption>(), options));
+
+        // Even if one result remains, Enter must wait for a fresh selection.
+        ActionListPage page = ActionListPage.Create(refreshed.Count, 7, 0);
+        int selected = page.DefaultSelection(selectFirst: false);
+        Assert.Equal(-1, selected);
+        Assert.Null(page.SelectedItem(refreshed, selected));
+        Assert.Equal(blocked, page.SelectedItem(refreshed, page.MoveSelection(selected, 1)));
+    }
+
     [Theory]
     [InlineData("core:action/retire", false)]
     [InlineData("core:action/teach", false)]
