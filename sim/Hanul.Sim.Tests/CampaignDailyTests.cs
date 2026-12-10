@@ -402,8 +402,11 @@ public sealed class CampaignDailyTests
         Assert.Equal(arrivalAtWake, hero.ArriveTick);
     }
 
-    [Fact]
-    public void CampProvisionAdviceCountsMealsBeforeBedtimeAndCanStockTheSaddlebag()
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public void CampProvisionAdviceCountsMealsBeforeBedtimeAndCanStockTheSaddlebag(bool kitchen, bool buy)
     {
         Simulation<CampaignWorld> simulation = Border(32, Setup());
         CampaignWorld world = simulation.World;
@@ -430,32 +433,53 @@ public sealed class CampaignDailyTests
         Explorer explorer = world.ExplorerOf(hero.Id)!;
         explorer.Journal.Add(new JournalEntry(world.Day, JournalKind.BanditReport, road.From, -1, way));
 
+        if (kitchen)
+        {
+            var kitchens = (Dictionary<int, SagaRoadMeal>)typeof(CampaignWorld)
+                .GetField("_sagaRoadMeals", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .GetValue(world)!;
+            kitchens[road.From] = new SagaRoadMeal(2, 0);
+            world.Regions[road.From].Food = 140;
+        }
+
+        var quote = Assert.IsType<RoadDepartureQuote>(world.QuoteRoadDeparture(hero, road.To));
+        Assert.Equal(1, quote.Rations);
+        Assert.Equal(kitchen ? 1 : 0, quote.GivenRations);
+        Assert.Equal(kitchen ? 0 : 1, quote.BoughtRations);
+
         ulong before = Hash(world);
         var empty = Assert.IsType<RoadCampSupplies>(world.ForecastRoadCampSupplies(hero, road.To));
         Assert.Equal(0, empty.RationsAtBedtime);
         Assert.Equal(2, empty.CanBuyBeforeLeaving);
+        Assert.Equal(1, empty.MoreMealsNeeded);
         Assert.True(empty.TheftRisk);
         Assert.Equal(world.Day, empty.BanditReportDay);
         Assert.Equal(before, Hash(world));
 
-        Submit(simulation, hero, ref sequence, (t, p, q) => new PackCommand
+        if (buy)
         {
-            Tick = t, PlayerId = p, Sequence = q, Meals = empty.CanBuyBeforeLeaving,
-        });
-        var packed = Assert.IsType<RoadCampSupplies>(world.ForecastRoadCampSupplies(hero, road.To));
-        Assert.Equal(1, packed.RationsAtBedtime);
-        Assert.False(packed.TheftRisk);
-        Assert.Equal(0, packed.CanBuyBeforeLeaving);
+            Submit(simulation, hero, ref sequence, (t, p, q) => new PackCommand
+            {
+                Tick = t, PlayerId = p, Sequence = q, Meals = empty.CanBuyBeforeLeaving,
+            });
+            var packed = Assert.IsType<RoadCampSupplies>(world.ForecastRoadCampSupplies(hero, road.To));
+            Assert.Equal(1, packed.RationsAtBedtime);
+            Assert.False(packed.TheftRisk);
+            Assert.Equal(0, packed.CanBuyBeforeLeaving);
+            Assert.Equal(0, packed.MoreMealsNeeded);
+        }
         explorer.Journal.Add(new JournalEntry(world.Day, JournalKind.BanditCampCleared, road.From, -1, way));
         Assert.Null(world.ForecastRoadCampSupplies(hero, road.To)?.BanditReportDay);
 
         Submit(simulation, hero, ref sequence, (t, p, q) => new TravelCommand { Tick = t, PlayerId = p, Sequence = q, Region = road.To });
-        Assert.Equal(1, world.ForecastRoadCampSupplies(hero, road.To)?.RationsAtBedtime);
+        Assert.Equal(kitchen && !buy, world.Events.Any(e => e.Kind == CampaignEventKind.RoadMealGiven));
+        int expected = buy ? 1 : 0;
+        Assert.Equal(expected, world.ForecastRoadCampSupplies(hero, road.To)?.RationsAtBedtime);
         while (world.HourOfDay < CampaignWorld.BedHour)
             simulation.Step();
         Assert.NotNull(world.RoadRestUntil(hero));
-        Assert.Equal(1, daily.Rations);
-        Assert.False(daily.RoughSleep);
+        Assert.Equal(expected, daily.Rations);
+        Assert.Equal(!buy, daily.RoughSleep);
     }
 
     [Fact]

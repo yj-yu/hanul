@@ -8,6 +8,7 @@ namespace Hanul.Sim.Campaign;
 public readonly record struct RoadDepartureQuote(int TravelTicks, int Rations, int RationSilver, int GateSilver)
 {
     public int GivenRations { get; init; }
+    public int BoughtRations => Rations - GivenRations;
     public LocalizedText? GivenRationSource { get; init; }
     public LocalizedText? RouteMarking { get; init; }
 }

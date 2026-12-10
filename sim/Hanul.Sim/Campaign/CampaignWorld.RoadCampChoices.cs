@@ -4,7 +4,10 @@ namespace Hanul.Sim.Campaign;
 
 public readonly record struct ShortRoadCamp(int Wake, int Arrive, int FatigueAfter, bool Rough);
 public readonly record struct RoadCampArrival(int Tick, RoadSeasonalWait? SeasonalWait = null, long? DeadlineMargin = null);
-public readonly record struct RoadCampSupplies(int RationsAtBedtime, int CanBuyBeforeLeaving, bool TheftRisk, int? BanditReportDay);
+public readonly record struct RoadCampSupplies(int RationsAtBedtime, int CanBuyBeforeLeaving, bool TheftRisk, int? BanditReportDay)
+{
+    public int MoreMealsNeeded { get; init; }
+}
 public readonly record struct RoadCampChoices(int Way, int Departure, RoadCampForecast? RegularCamp, ShortRoadCamp? ShortCamp,
     int? FatigueIfPressingOn, int? DeferredBedtime)
 {
@@ -31,7 +34,7 @@ public sealed partial class CampaignWorld
         else if (hero.TravelTo < 0 && QuoteRoadDeparture(hero, destination) is { } quote)
         {
             camp = ForecastRoadCampOnLeg(hero, hero.Region, destination, quote.TravelTicks);
-            packed = quote.Rations + quote.GivenRations;
+            packed = quote.Rations;
             gate = quote.GateSilver;
             silver -= quote.RationSilver + quote.GateSilver;
         }
@@ -64,7 +67,10 @@ public sealed partial class CampaignWorld
 
         int way = WayBetween(hero.Region, destination);
         int? report = ExplorerOf(hero.Id) is { } explorer && KnownBanditReports(explorer).TryGetValue(way, out int day) ? day : null;
-        return new RoadCampSupplies(remaining, buy, remaining == 0 && silver > 0 && !HasCampWatch(hero), report);
+        return new RoadCampSupplies(remaining, buy, remaining == 0 && silver > 0 && !HasCampWatch(hero), report)
+        {
+            MoreMealsNeeded = Math.Max(0, meals + 1 - needs.Rations - packed),
+        };
     }
 
     private bool HasCampWatch(Character hero) =>

@@ -731,25 +731,7 @@ public partial class PeoplePanel
             var actions = new VBoxContainer();
             lines.AddChild(actions);
             if (!previewOnly && campSupplies is { CanBuyBeforeLeaving: > 0 } stock)
-            {
-                Button pack = HotkeyButtons.Make(Loc.F("야영용 길양식 {0}끼 사기 (은 {1})",
-                    stock.CanBuyBeforeLeaving, stock.CanBuyBeforeLeaving * CampaignWorld.MealPrice));
-                pack.Name = $"PackForRoadCamp{next}";
-                pack.Pressed += () =>
-                {
-                    if (!available() || run.World.ForecastRoadCampSupplies(hero, next) is not { CanBuyBeforeLeaving: > 0 } current
-                        || current.CanBuyBeforeLeaving != stock.CanBuyBeforeLeaving)
-                    {
-                        Rebuild();
-                        return;
-                    }
-
-                    run.Pack(current.CanBuyBeforeLeaving);
-                    run.StepOnce();
-                    Rebuild();
-                };
-                actions.AddChild(pack);
-            }
+                AddRoadCampPacking(actions, run, hero, next, stock, available);
             Button show = HotkeyButtons.Make(replacingPath ? Loc.T("이 경로로 바꾸기") : Loc.T("이 경로를 지도에 표시"));
             show.Pressed += () => SelectRoute(RoadChoice.Preview);
             actions.AddChild(show);
@@ -1003,6 +985,27 @@ public partial class PeoplePanel
         }
     }
 
+    private void AddRoadCampPacking(Container row, CampaignRun run, Character hero, int next, RoadCampSupplies stock, Func<bool> available)
+    {
+        int meals = stock.CanBuyBeforeLeaving;
+        Button pack = HotkeyButtons.Make(Loc.F("야영용 길양식 {0}끼 사기 (은 {1})", meals, meals * CampaignWorld.MealPrice));
+        pack.Name = $"PackForRoadCamp{next}";
+        pack.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        if (run.World.QuoteRoadDeparture(hero, next) is { GivenRations: > 0 })
+            pack.TooltipText = Loc.T("길양식을 미리 사 두면 부엌에서 내주는 한 끼는 받지 않는다.");
+        pack.Pressed += () =>
+        {
+            if (_run == run && run.Hero == hero && available()
+                && run.World.ForecastRoadCampSupplies(hero, next)?.CanBuyBeforeLeaving == meals)
+            {
+                run.Pack(meals);
+                run.StepOnce();
+            }
+            Rebuild();
+        };
+        row.AddChild(pack);
+    }
+
     private void AddPinnedRoad(CampaignRun run, Character hero, int here)
     {
         if (_roadArrival >= 0)
@@ -1080,6 +1083,7 @@ public partial class PeoplePanel
             : string.Join(" → ", plan.Stops.Skip(plan.Leg).Select(run.RegionName));
         Add(detail, UiPalette.Cream, wrap: true, entry: entry);
         int next = plan.Leg >= 0 ? plan.Stops[plan.Leg] : -1;
+        var shownFamilyVisit = _builtPinnedFamilyVisit;
         bool waitingSeasonal = next >= 0 && run.SeasonalRoadDestination == next;
         bool waiting = waitingSeasonal || next >= 0 && run.RoadEbbDestination == next;
         bool ready = next >= 0 && run.ReadyRoadEbbDestination == next;
@@ -1139,8 +1143,12 @@ public partial class PeoplePanel
                 }
                 AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp);
                 if (forecast.FirstCamp.HasValue && world.ForecastRoadCampSupplies(hero, next) is { } supplies)
+                {
                     Add(run.RoadCampSupplyLine(supplies), supplies.RationsAtBedtime > 0 ? UiPalette.CreamLo : UiPalette.GoldHi,
                         wrap: true, entry: entry);
+                    if (supplies.CanBuyBeforeLeaving > 0)
+                        AddRoadCampPacking(entry, run, hero, next, supplies, SamePlannedLeg);
+                }
                 if (trainingLesson is not null)
                 {
                     int rationSilver = hero.TravelTo < 0 ? world.QuoteRoadDeparture(hero, next)?.RationSilver ?? 0 : 0;
@@ -1187,7 +1195,6 @@ public partial class PeoplePanel
             Add(tide.Text, tide.Tint, wrap: true, entry: entry);
         }
 
-        var shownFamilyVisit = _builtPinnedFamilyVisit;
         bool familyAway = shownFamilyVisit is { } shown && shown.Town != shown.Visit.Region;
         ReportedBanditLeg? report = world.FirstReportedBanditLeg(hero, plan.Stops, plan.Leg);
         if (report is { } warning)
@@ -1610,8 +1617,7 @@ public partial class PeoplePanel
 
     private static string? DepartureExpenses(CampaignRun run, Character hero, int destination) =>
         hero.TravelTo < 0 && run.World.QuoteRoadDeparture(hero, destination) is { } quote
-            ? LifeText.FirstLegExpenses(quote)
-            : null;
+            && LifeText.FirstLegExpenses(quote) is { Length: > 0 } expenses ? expenses : null;
 
     private void AddBacktrack(CampaignRun run, Character hero, int here)
     {
