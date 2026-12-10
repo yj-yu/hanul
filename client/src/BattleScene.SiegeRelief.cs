@@ -213,6 +213,17 @@ public partial class BattleScene
             }
 
             var statuses = new List<string>(4);
+            int sorties = 0, fighting = 0;
+            foreach (var (_, order) in ActiveSiegeCounterattacks(sector))
+            {
+                sorties++;
+                if (order.Counterattack is { InContact: true })
+                    fighting++;
+            }
+            if (fighting > 0)
+                statuses.Add(Loc.F("역습대 {0}개 교전 중", fighting));
+            if (sorties > fighting)
+                statuses.Add(Loc.F("역습대 {0}개 접근 중", sorties - fighting));
             if (movingIn > 0)
             {
                 statuses.Add(movingIn == 1 ? Loc.F("도착 약 {0}초", arriving)
@@ -261,7 +272,10 @@ public partial class BattleScene
                 }
                 if (assigned.Count > 5)
                     details.Add(Loc.F("그 외 {0}개 부대", assigned.Count - 5));
-                details.Add(Loc.T("이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다."));
+                if (assigned.Count > 0)
+                    details.Add(Loc.T("이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다."));
+                else if (sorties > 0)
+                    details.Add(Loc.T("이 구역의 역습대를 선택합니다."));
                 progress.TooltipText = string.Join('\n', details);
             }
 
@@ -343,7 +357,23 @@ public partial class BattleScene
                 : _reliefEtas.GetValueOrDefault(pair.Key, -1) >= 0 ? 1 : _queue.Has(pair.Key) ? 3 : 2)
             .ThenBy(pair => _reliefEtas.GetValueOrDefault(pair.Key, -1))
             .Select(pair => pair.Key).FirstOrDefault(-1);
-        SelectReliefSquad(id);
+        if (id >= 0)
+        {
+            SelectReliefSquad(id);
+            return;
+        }
+
+        var sorties = ActiveSiegeCounterattacks(sector).OrderBy(pair => pair.Key).ToArray();
+        if (sorties.Length == 0)
+            return;
+
+        SelectSiegeSector(sector);
+        _selectedSquads.Clear();
+        foreach (var sortie in sorties)
+            _selectedSquads.Add(sortie.Key);
+        FocusOffscreenSiegeSquad(World.Squads[sorties[0].Key]);
+        UpdateSiegePanel();
+        UpdateOrderBar();
     }
 
     private void SelectReliefSquad(int id)

@@ -924,6 +924,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 어딘가,somewhere in {0}
 {0} 얻었다,found {0}
 {0} 업적: {1} (이름 +{2}),{0} Feat: {1} (renown +{2})
+{0} 역습대 {1}개 복귀 명령,{0}: ordered {1} counterattack squads back
 "{0} 영지, {1}고을, {2}, {3}","{0} realm, {1} towns, {2}, {3}"
 {0} 오가는 발길이 굳어 {1}에 큰길이 났다,{0} So many feet have passed that the {1} has hardened into a highway
 {0} 오랜 평온이 깨졌다: {1}에 산적이 일어났다 ({2}명),{0} The long calm broke: outlaws rose in {1} ({2} strong)
@@ -4306,6 +4307,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 최근 한마디: {0},Lately said: {0}
 추격 중 진형 흐트러짐,Disordered during pursuit
 추격: ,Pursuing: 
+추격을 끝내고 출격 전에 정한 수비 위치로 돌아간다.,Break off the pursuit and return to the assigned defensive post.
 추대,Elective
 추천,Tip
 추천 일과,Suggested plan
@@ -4786,6 +4788,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 "공성탑 다리 접힘, 진입 명령 취소","Bridge raised, crossing order cancelled"
 공성탑 대기,Tower holding
 출격할 보병을 고른다. 측문이 없으면 성문이 열려야 한다.,Select infantry for the sortie. Without a postern the main gate must be open.
+선택한 역습대 {0}개 복귀,Recall selected sorties ({0})
 선택한 장비를 부순 뒤 복귀한다.,Destroy the selected engine and return to your post.
 출격과 복귀에 사용할 문을 고른다.,Choose the passage for the sortie and return.
 출격로 자동 선택,Choose sortie passage automatically
@@ -5273,6 +5276,8 @@ Tab 키로 선택지를 이동합니다.,Use Tab to move between choices.
 대기 {0}개,Waiting {0}
 건너는 중 {0}개,Crossing {0}
 {0} 우회 부대 {1}개 선택,Squads selected for {0} ({1})
+이 구역 역습대 {0}개 복귀,Recall sorties in this sector ({0})
+이 구역의 역습대를 선택합니다.,Select the counterattack squads in this sector.
 이 구역의 예비대를 선택합니다. 배치 전환은 현재 고른 구역으로 보냅니다.,Select a reserve from this sector. Redirect sends it to the highlighted sector.
 예비대 {0}번 선택,Reserve {0} selected
 {0}개 부대 경로 없음,Blocked squads ({0})
@@ -5433,6 +5438,8 @@ Enter 구입 수량 고르기,Enter Choose quantity
 성장 기록 접기,Hide childhood records
 성장 기록 {0}건 보기,View childhood records ({0})
 최근 기억 ‘{0}’,Latest memory: {0}
+역습대 {0}개 교전 중,Counterattack ({0} engaged)
+역습대 {0}개 접근 중,Counterattack ({0} approaching)
 역할을 맡기려면 은 {0}이 필요하다.,Giving responsibility costs {0} silver.
 장수 임명,Appoint general
 총독 임명,Appoint governor
