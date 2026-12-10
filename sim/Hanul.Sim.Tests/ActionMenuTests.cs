@@ -237,6 +237,45 @@ public sealed class ActionMenuTests
     }
 
     [Fact]
+    public void CuriosityPrefersDeliberateDiscoveryOverIncidentalOutdoorWork()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 100;
+        hero.Stress = 0;
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Curiosity] = 100;
+
+        // Use the shipped exploration links, but isolate the optional advice from other needs.
+        IntentDef explore = Actions.Value.Intents.Single(i => i.Id == "core:intent/explore");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { explore }, Actions.Value.Actions)));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "wilds" };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption work = Assert.Single(options, o => o.Entry.Key == "core:activity/woodcut");
+        ActionOption cache = Assert.Single(options, o => o.Entry.Key == "core:activity/dig_cache");
+        Assert.Contains(0, work.Entry.Intents);
+        Assert.Contains(0, cache.Entry.Intents);
+        Assert.Equal(-1, work.Reason);
+        Assert.Equal(-1, cache.Reason);
+
+        // A cache may not exist at the fixture's location. Isolate ranking from that world gate.
+        ActionOption openWork = work with { Obstacle = null };
+        ActionOption openCache = cache with { Obstacle = null };
+        Assert.Equal(openCache, Assert.Single(advisor.Recommended(context, new[] { openWork, openCache }, 1)));
+        Assert.Equal(openCache, Assert.Single(advisor.Recommended(context, new[] { openCache, openWork }, 1)));
+        Assert.Equal(openWork, Assert.Single(advisor.Recommended(context, new[] { openWork, openCache with { Obstacle = "cache" } }, 1)));
+        Assert.Equal(openWork, Assert.Single(advisor.Recommended(context, new[] { openWork }, 1)));
+
+        // Neither the search registry nor the normal optional-pastime threshold changes.
+        soul.Facets[(int)Facet.Curiosity] = 0;
+        Assert.Empty(advisor.Recommended(context, new[] { openWork, openCache }, 1));
+        var search = new ActionSearch(advisor.Catalog, null);
+        Assert.Equal(work.Entry.Key, Assert.Single(search.Search(work.Entry.Names.Ko, new[] { openWork })).Option.Entry.Key);
+        Assert.Equal(work.Entry.Key, Assert.Single(search.Search(work.Entry.Names.En, new[] { openWork })).Option.Entry.Key);
+    }
+
+    [Fact]
     public void ImmediateNeedsKeepTheirPlaceAheadOfPastimesAndRespectTheLimit()
     {
         CampaignWorld world = World(5);
