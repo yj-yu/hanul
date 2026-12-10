@@ -55,8 +55,15 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(child.BirthDay + Character.AdultAge * world.DaysPerYear, world.ChildhoodStageEndDay(child));
         AddFamine(world, seat);
         Relieve(world, court, seat);
-        Assert.Equal(2, world.ChildhoodOf(childId).Count());
+        ChildhoodEpisode second = Assert.Single(world.ChildhoodOf(childId), episode => episode.Stage == 1);
+        Assert.Equal(ChildhoodResponse.HearThem, world.PriorChildhoodLesson(second)?.Response);
+        Assert.Equal(CampaignWorld.HearChildHours, world.ChildhoodLessonHours(second, parentId, ChildhoodResponse.HearThem));
+        Assert.Equal(CampaignWorld.ResponsibilityHours, world.ChildhoodLessonHours(second, other.Id, ChildhoodResponse.GiveResponsibility));
+        int followupHours = world.ChildhoodLessonHours(second, parentId, ChildhoodResponse.GiveResponsibility);
+        Assert.Equal(CampaignWorld.ResponsibilityHours - 1, followupHours);
+        int teachingTick = world.Tick;
         Teach(world, court, childId, 1, ChildhoodResponse.GiveResponsibility);
+        Assert.Equal(teachingTick + followupHours * CampaignWorld.TicksPerHour, world.LifeOf(parentId)!.BusyUntil);
         Assert.Equal(200 - CampaignWorld.ResponsibilitySilver, parent.Silver);
 
         SimWriter matured = Save(world);
