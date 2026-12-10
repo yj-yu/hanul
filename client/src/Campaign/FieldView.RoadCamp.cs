@@ -131,7 +131,7 @@ public partial class FieldView
             return string.Join('\n', lines);
         }
 
-        string ArrivalClock(int tick) => run.RoadCalendarDate(tick, run.Clock(tick));
+        string ArrivalClock(int tick) => run.CalendarDateWithYear(tick, run.Clock(tick));
 
         string ChoiceLabel(string choice, RoadCampArrival? outcome)
         {

@@ -342,6 +342,15 @@ public sealed partial class CampaignRun
         return season is null ? Loc.F("{0}일", tick / CampaignWorld.TicksPerDay + 1) : Loc.F("{0} {1}일", season.Names.Local(), day + 1);
     }
 
+    internal string CalendarDateWithYear(int tick, string date)
+    {
+        int year = World.YearOf(tick / CampaignWorld.TicksPerDay);
+        int currentYear = World.YearOf(World.Day);
+        if (year == currentYear + 1)
+            return Loc.F("내년 {0}", date);
+        return year == currentYear || World.SeasonAt(tick).Season is null ? date : Loc.F("{0}년 {1}", year, date);
+    }
+
     /// <summary>The hour part of a tick's date ("08시").</summary>
     public static string HourOf(int tick) => Loc.F("{0:00}시", tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour);
 

@@ -446,7 +446,7 @@ public partial class PeoplePanel
 
     internal static string SeasonalStopText(CampaignRun run, RoadSeasonalWait wait)
     {
-        string date = run.RoadCalendarDate(wait.Departure, run.DayOf(wait.Departure));
+        string date = run.CalendarDateWithYear(wait.Departure, run.DayOf(wait.Departure));
 
         return Loc.F("{0}에서 약 {1} 대기. {2}에 {3} 방면으로 건널 수 있다.",
             run.RegionName(wait.From), TimeText.JourneyDuration(wait.Departure - wait.Arrival), date, run.RegionName(wait.To));
@@ -454,7 +454,7 @@ public partial class PeoplePanel
 
     internal static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
     {
-        string date = run.RoadCalendarDate(departure, run.DayOf(departure));
+        string date = run.CalendarDateWithYear(departure, run.DayOf(departure));
         int days = departure / CampaignWorld.TicksPerDay - run.World.Day;
         if (iceRoad)
         {
@@ -1721,7 +1721,7 @@ public partial class PeoplePanel
         int time = arrival % CampaignWorld.TicksPerDay;
         int hour = time / CampaignWorld.TicksPerHour;
         int minute = (time % CampaignWorld.TicksPerHour) * 60 / CampaignWorld.TicksPerHour;
-        string date = run.RoadCalendarDate(arrival, run.DayOf(arrival));
+        string date = run.CalendarDateWithYear(arrival, run.DayOf(arrival));
         return CampaignWorld.IsNightAt(arrival)
             ? (Loc.F("예상 도착, {0} {1:00}:{2:00}, 밤", date, hour, minute), UiPalette.GoldHi)
             : (Loc.F("예상 도착, {0} {1:00}:{2:00}", date, hour, minute), UiPalette.Sky);

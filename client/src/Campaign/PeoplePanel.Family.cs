@@ -442,7 +442,8 @@ public partial class PeoplePanel
             int days = world.ChildhoodStageEndDay(child) - world.Day;
             if (days > 0)
             {
-                string until = run.DayOf(world.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay);
+                int deadline = world.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay;
+                string until = run.CalendarDateWithYear(deadline, run.DayOf(deadline));
                 string timing = Loc.F("{0} 전까지 이야기할 수 있다.", until) + " " + ChildhoodTimeLeft(run, child);
                 memory.AddChild(FamilyLabel(timing,
                     TextStyle.Small, days <= 7 ? UiPalette.GoldHi : UiPalette.CreamLo));
