@@ -224,6 +224,81 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, false, false)]
+    [InlineData(79UL, true, false)]
+    [InlineData(173UL, true, true)]
+    public void InheritedPeaceEarnsSupportAtTheNextInheritance(ulong seed, bool shareMeal, bool renewFeud)
+    {
+        var (setup, world, parent, witness) = LocalStory(seed, favor: false);
+        Character founder = world.CharacterById(parent.Mother)!;
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        witness.ChangeRelation(parent.Id, 100);
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(parent), Sequence = 0, Other = witness.Id,
+        }]);
+        Answer(world, Assert.Single(world.PendingCourtEvents, item => item.Subject == parent.Id),
+            CircuitPlayer(parent), CourtEffectKind.HouseReconciliation);
+        HousePeace agreement = Assert.Single(world.HousePeaceOf(parent)).Peace;
+
+        int faction = witness.Faction;
+        Character late = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Courtier && p.Sex != parent.Sex
+            && p.House != parent.House && p.House != founder.House && p.House != witness.House);
+        Character heir = parent.Sex == Sex.Male ? Child(world, parent, late) : Child(world, late, parent);
+        heir.Post = CharacterPost.Drifter;
+        heir.Faction = -1;
+        heir.Region = witness.Region = agreement.Region;
+        heir.Silver = 12;
+        SetDay(world, agreement.Day + 3 * world.DaysPerYear);
+        world.Advance([]);
+        witness.ChangeRelation(heir.Id, 20 - witness.RelationWith(heir.Id));
+        heir.ChangeRelation(witness.Id, 20 - heir.RelationWith(witness.Id));
+        Call(world, "EnsureSouls");
+        Assert.Equal((agreement, (int?)null), world.HousePeaceBetween(heir, witness));
+
+        if (shareMeal)
+        {
+            world.SoulOf(heir.Id)!.Facets[(int)Facet.Compassion] = 100;
+            world.Meet(heir, witness, agreement.Region, forced: false);
+            Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SharedHousePeaceMeal && e.CharacterA == heir.Id);
+        }
+
+        if (renewFeud)
+            Call(world, "RememberHouseDeed", founder, witness, -18);
+
+        heir.Post = CharacterPost.Courtier;
+        heir.Faction = late.Faction = faction;
+        late.Fief = Enumerable.Range(0, world.RegionCount)
+            .First(region => region != world.CapitalOf(faction) && world.Regions[region].Owner == faction);
+        world.HouseOf(late)!.Heir = heir.Id;
+        int fief = late.Fief;
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        late = world.CharacterById(late.Id)!;
+        witness = world.CharacterById(witness.Id)!;
+        int relation = witness.RelationWith(heir.Id);
+
+        world.Die(late, world.Day, CampaignEventKind.CharacterDied, faction);
+
+        Assert.Equal(fief, heir.Fief);
+        bool Backed(CampaignEvent e) => e.CharacterB == heir.Id && e.Kind == CampaignEventKind.HousePeaceHonoredAtInheritance;
+        if (renewFeud)
+        {
+            Assert.DoesNotContain(world.Events, Backed);
+            Assert.True(witness.RelationWith(heir.Id) < relation);
+            return;
+        }
+
+        CampaignEvent support = Assert.Single(world.Events, Backed);
+        int gain = shareMeal ? 5 : 3;
+        Assert.Equal((witness.Id, fief, agreement.Region, gain), (support.CharacterA, support.Region, support.Value, support.Amount));
+        Assert.Equal(relation + gain, witness.RelationWith(heir.Id));
+        world = Reload(world, setup);
+        Assert.Contains(world.SoulOf(witness.Id)!.Memories, memory => memory.Kind == MemoryKind.BackedHeirUnderHousePeace
+            && memory.Other == heir.Id && memory.Region == fief && memory.Value == agreement.Day);
+    }
+
+    [Theory]
     [InlineData(51UL, false)]
     [InlineData(79UL, false)]
     [InlineData(173UL, true)]

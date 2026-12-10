@@ -217,6 +217,9 @@ public enum MemoryKind : byte
 
     /// <summary>Shared a meal with Other to remember a reconciliation agreed on the day in Value.</summary>
     SharedHousePeaceMeal,
+
+    /// <summary>Supported Other at their inheritance under a peace agreed on the day in Value.</summary>
+    BackedHeirUnderHousePeace,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

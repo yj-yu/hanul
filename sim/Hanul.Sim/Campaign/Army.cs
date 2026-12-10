@@ -1443,6 +1443,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA paid Amount silver to recall a house peace with CharacterB. Value is where it was agreed.</summary>
     SharedHousePeaceMeal,
+
+    /// <summary>CharacterA backed heir CharacterB because the agreement made in Value still holds. Amount is the relation gain.</summary>
+    HousePeaceHonoredAtInheritance,
 }
 
 /// <summary>Why a band's contract ended.</summary>
