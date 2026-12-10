@@ -289,6 +289,7 @@ public sealed class ActionAdvisor
         {
             ActionOption? pastime = null;
             int best = CampaignWorld.MarkedFacet - 1;
+            bool bestIsIncidentalExploration = false;
             foreach (ActionOption option in options)
             {
                 if (!option.Open || option.Reason >= 0 || option.Entry.Kind != ActionKind.Activity
@@ -307,7 +308,10 @@ public sealed class ActionAdvisor
                         continue;
                     }
 
-                    int affinity = _catalog.Intents[intent].Id switch
+                    string intentId = _catalog.Intents[intent].Id;
+                    bool exploration = intentId == "core:intent/explore";
+                    bool deliberateExploration = exploration && IsDeliberateExploration(context.World.ActivityList[option.Entry.Index]);
+                    int affinity = intentId switch
                     {
                         "core:intent/faith" => soul.FacetOf(Facet.Piety),
                         "core:intent/study" or "core:intent/explore" => soul.FacetOf(Facet.Curiosity),
@@ -316,10 +320,14 @@ public sealed class ActionAdvisor
                         "core:intent/train" when IsMartialPractice(context.World.ActivityList[option.Entry.Index]) => soul.FacetOf(Facet.Courage),
                         _ => 0,
                     };
-                    if (affinity > best)
+                    // An incidental wilds tag is useful for search, but a curious hero should
+                    // prefer a concrete discovery over routine outdoor work at equal affinity.
+                    // Preserve the original order for other facets and equally specific activities.
+                    if (affinity > best || (affinity == best && bestIsIncidentalExploration && deliberateExploration))
                     {
                         best = affinity;
                         pastime = option;
+                        bestIsIncidentalExploration = exploration && !deliberateExploration;
                     }
                 }
             }
@@ -358,6 +366,10 @@ public sealed class ActionAdvisor
     public static bool IsPersonalSupport(CampaignWorld world, ActionEntry entry) =>
         entry.Kind == ActionKind.Interaction && world.InteractionList[entry.Index].Special
             is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions;
+
+    private static bool IsDeliberateExploration(ActivityDef activity) => activity.Requires.Cache
+        || activity.Success.Any(effect => effect.Kind is LifeEffectKind.Cache or LifeEffectKind.Chart
+            or LifeEffectKind.Reveal or LifeEffectKind.Lore or LifeEffectKind.Encounter);
 
     private static bool IsMartialPractice(ActivityDef activity) => activity.Venue == "yard"
         || activity.Success.Any(effect => effect.Amount > 0 &&
