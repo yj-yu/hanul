@@ -223,6 +223,95 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(51UL, false)]
+    [InlineData(79UL, false)]
+    [InlineData(173UL, true)]
+    public void DescendantsCanShareAMealWhileThePeaceHolds(ulong seed, bool autonomous)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: false);
+        Character founder = world.CharacterById(hero.Mother)!;
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        other.ChangeRelation(hero.Id, 100);
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = 0, Other = other.Id,
+        }]);
+        Answer(world, Assert.Single(world.PendingCourtEvents, e => e.Subject == hero.Id),
+            CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        HousePeace peace = Assert.Single(world.HousePeaceOf(hero)).Peace;
+        Assert.Null(world.QuoteHousePeaceMeal(hero, other));
+
+        Character spouse = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Courtier && p.Sex != hero.Sex
+            && p.House != hero.House && p.House != founder.House && p.House != other.House);
+        Character heir = hero.Sex == Sex.Male ? Child(world, hero, spouse) : Child(world, spouse, hero);
+        heir.Post = CharacterPost.Drifter;
+        heir.Faction = -1;
+        heir.Region = other.Region = peace.Region;
+        heir.Silver = 12;
+        SetDay(world, peace.Day + 3 * world.DaysPerYear);
+        if (!autonomous)
+            world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = CircuitPlayer(heir), Sequence = 0, CharacterId = heir.Id }]);
+        else
+            world.Advance([]);
+        heir.ChangeRelation(other.Id, 20 - heir.RelationWith(other.Id));
+        other.ChangeRelation(heir.Id, 20 - other.RelationWith(heir.Id));
+        Call(world, "EnsureSouls");
+        Assert.Equal((peace, (int?)null), world.HousePeaceBetween(heir, other));
+        Assert.True((bool)Call(world, "CanDiscussHouseMatter", heir)!);
+        Assert.True((bool)Call(world, "CanDiscussHouseMatter", other)!);
+        var quote = Assert.IsType<HousePeaceMeal>(world.QuoteHousePeaceMeal(heir, other));
+        Assert.Equal((other.Id, peace.Region, peace), (quote.Guest, quote.Town, quote.Peace));
+
+        if (autonomous)
+        {
+            world.SoulOf(heir.Id)!.Facets[(int)Facet.Compassion] = 100;
+            world.Meet(heir, other, peace.Region, forced: false);
+        }
+        else
+        {
+            var advisor = new ActionAdvisor(ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot)));
+            Assert.Equal(quote, Assert.Single(advisor.Options(new ActionContext
+                { World = world, Actor = heir, Person = other }), action => action.PeaceMeal.HasValue).PeaceMeal);
+
+            CampaignWorld stale = Reload(world, setup);
+            Character staleHeir = stale.CharacterById(heir.Id)!;
+            Character staleOther = stale.CharacterById(other.Id)!;
+            Call(stale, "RememberHouseDeed", stale.CharacterById(founder.Id)!, staleOther, -18);
+            Assert.Null(stale.QuoteHousePeaceMeal(staleHeir, staleOther));
+            Dine(stale, staleHeir);
+            Assert.Equal(12, staleHeir.Silver);
+            Assert.DoesNotContain(stale.Events, e => e.Kind == CampaignEventKind.SharedHousePeaceMeal);
+
+            other.Region = world.LinksOf(peace.Region).First();
+            Dine(world, heir);
+            Assert.Equal(12, heir.Silver);
+            other.Region = peace.Region;
+            Dine(world, heir);
+            Assert.Equal(20 + CampaignWorld.HousePeaceMealRegard, heir.RelationWith(other.Id));
+            Assert.Equal(20 + CampaignWorld.HousePeaceMealRegard, other.RelationWith(heir.Id));
+        }
+
+        Assert.Equal(12 - CampaignWorld.HousePeaceMealSilver, heir.Silver);
+        Assert.True(world.IsBusy(heir));
+        Assert.True(world.IsBusy(other));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SharedHousePeaceMeal
+            && e.CharacterA == heir.Id && e.CharacterB == other.Id && e.Value == peace.Region);
+        Assert.Contains(world.SoulOf(other.Id)!.Memories, m => m.Kind == MemoryKind.SharedHousePeaceMeal
+            && m.Other == heir.Id && m.Value == peace.Day);
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        other = world.CharacterById(other.Id)!;
+        SetDay(world, world.Day + 1);
+        Assert.Null(world.QuoteHousePeaceMeal(heir, other));
+        Assert.Null(world.QuoteHousePeaceMeal(other, heir));
+
+        void Dine(CampaignWorld run, Character host) => run.Advance([new ShareHousePeaceMealCommand
+        {
+            Tick = run.Tick, PlayerId = CircuitPlayer(host), Sequence = run.Tick, Meal = quote,
+        }]);
+    }
+
     [Fact]
     public void GreatGrandchildrenOfTheFoundingWitnessCanRepresentTheirOwnHouse()
     {

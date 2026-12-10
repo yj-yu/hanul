@@ -1,4 +1,6 @@
 using Hanul.Sim.Campaign.People;
+using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
@@ -8,10 +10,20 @@ public readonly record struct HousePeace(int HouseA, int HouseB, int WitnessA, i
 
 public readonly record struct HousePeaceRecord(HousePeace Peace, int OtherHouse, HouseTieBranch Branch, bool FeudReturned);
 
+public readonly record struct HousePeaceMeal(HousePeace Peace, int Guest, int Town);
+
+public sealed record ShareHousePeaceMealCommand : SimCommand
+{
+    public required HousePeaceMeal Meal { get; init; }
+}
+
 public sealed partial class CampaignWorld
 {
     private const uint HousePeaceTag = 0x43414550; // PEAC
     private const int RememberedHousePeaceTrust = 6;
+    public const int HousePeaceMealSilver = 4;
+    public const int HousePeaceMealHours = 2;
+    public const int HousePeaceMealRegard = 5;
     private readonly SortedDictionary<(int A, int B), HousePeace> _housePeace = new();
 
     private void RememberHousePeace(HouseConnection source, Character first, Character second, int region) =>
@@ -82,6 +94,65 @@ public sealed partial class CampaignWorld
         && _content.TryGetCourtEvent(pending.EventId, out var def) && def is not null && IsHouseMatter(def)
         && ActiveHouseMatter(pending, def, subject, other) is { } matter
         && _housePeace.TryGetValue((matter.Tie.HouseA, matter.Tie.HouseB), out HousePeace peace) ? peace : null;
+
+    /// <summary>A town invitation under a peace both households still recognise.</summary>
+    public HousePeaceMeal? QuoteHousePeaceMeal(Character host, Character guest)
+    {
+        if (_housePeace.Count == 0 || host.Id == guest.Id || host.Silver < HousePeaceMealSilver
+            || guest.RelationWith(host.Id) < -10
+            || !CanDiscussHouseMatter(host) || !CanDiscussHouseMatter(guest) || IsAsleep(host) || IsAsleep(guest)
+            || LocationOf(host) != LocationOf(guest) || CityAt(LocationOf(host)) is null)
+            return null;
+
+        if (HousePeaceBetween(host, guest) is not { FeudDay: null, Peace: var peace }
+            || Day <= peace.Day || HouseConnectionOf(host, guest) is { Regard: < 0 }
+            || IsPeaceDelegate(peace, host.Id) && IsPeaceDelegate(peace, guest.Id)
+            || SoulOf(host.Id) is not { } hostSoul || SoulOf(guest.Id) is not { } guestSoul
+            || hostSoul.Memories.Any(m => m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == guest.Id && m.Value == peace.Day)
+            || guestSoul.Memories.Any(m => m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == host.Id && m.Value == peace.Day))
+            return null;
+
+        return new HousePeaceMeal(peace, guest.Id, LocationOf(host));
+    }
+
+    private static bool IsPeaceDelegate(HousePeace peace, int person) =>
+        peace.DelegateA == person || peace.DelegateB == person;
+
+    private void ShareHousePeaceMeal(ShareHousePeaceMealCommand command)
+    {
+        Character? host = CharacterById(HeroOf(command.PlayerId)) ?? RulerOf(command.PlayerId);
+        if (host is null || CharacterById(command.Meal.Guest) is not { } guest
+            || QuoteHousePeaceMeal(host, guest) != command.Meal)
+            return;
+
+        HoldHousePeaceMeal(host, guest, command.Meal);
+    }
+
+    private void TryNpcHousePeaceMeal(Character first, Character second)
+    {
+        if (_housePeace.Count == 0 || first.RelationWith(second.Id) < 12 || second.RelationWith(first.Id) < 12)
+            return;
+
+        if (CanHost(first) && QuoteHousePeaceMeal(first, second) is { } fromFirst)
+            HoldHousePeaceMeal(first, second, fromFirst);
+        else if (CanHost(second) && QuoteHousePeaceMeal(second, first) is { } fromSecond)
+            HoldHousePeaceMeal(second, first, fromSecond);
+
+        bool CanHost(Character person) => person.Silver >= 2 * HousePeaceMealSilver
+            && SoulOf(person.Id)?.FacetOf(Facet.Compassion) >= 30;
+    }
+
+    private void HoldHousePeaceMeal(Character host, Character guest, HousePeaceMeal meal)
+    {
+        host.Silver -= HousePeaceMealSilver;
+        host.ChangeRelation(guest.Id, HousePeaceMealRegard);
+        guest.ChangeRelation(host.Id, HousePeaceMealRegard);
+        Life(host).BusyUntil = Life(guest).BusyUntil = Tick + HousePeaceMealHours * TicksPerHour;
+        SoulOf(host.Id)!.Remember(new Memory(Day, MemoryKind.SharedHousePeaceMeal, guest.Id, meal.Town, meal.Peace.Day));
+        SoulOf(guest.Id)!.Remember(new Memory(Day, MemoryKind.SharedHousePeaceMeal, host.Id, meal.Town, meal.Peace.Day));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.SharedHousePeaceMeal, meal.Town,
+            -1, -1, host.Faction, host.Id, guest.Id, Value: meal.Peace.Region, Amount: HousePeaceMealSilver));
+    }
 
     private SimWriter? HousePeaceBlock()
     {

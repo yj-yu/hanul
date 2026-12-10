@@ -81,6 +81,7 @@
         "share_road_food",
         "tell_road_directions",
         "recall_road_meal",
+        "share_house_peace_meal",
         "hear_pilgrim_account",
         "discuss_house_tie",
         "request_house_aid",

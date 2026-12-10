@@ -448,6 +448,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} {1} '{2}' 지도 조각을 샀다 ({3}장째),{0} {1} bought a piece of the map to '{2}' ({3} held)
 "{0} {1} '{2}' 풍습으로 전리품을 나누었다 (장수 몫 은 {3}, 사기 {4})","{0} {1} shares the spoils by '{2}' (the general keeps {3} silver, morale {4})"
 {0} {1} {2} {3}에 내주고 전쟁을 끝냈다,{0} {1} ceded {2} to {3} and ended the war
+{0} {1} {2} {3}에서 함께 밥을 먹으며 {4}의 화해를 떠올렸다.,{0} {2} and {1} shared a meal in {3} and recalled the peace made in {4}.
 {0} {1} {2} {3}에서 혼인했다,{0} {1} and {2} married at {3}
 {0} {1} {2} 거두었다,{0} {1} revoked {2}
 "{0} {1} {2} 궁정 시회에서 '{3}' 시로 장원을 했다 ({4} 대 {5}, 은 {6})","{0} {1} took first place at the poetry gathering of {2} with ""{3}"" ({4} to {5}, {6} silver)"
@@ -1242,6 +1243,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}의 특허를 거둔다,The charter of {0} is revoked
 {0}의 포로,prisoner of {0}
 {0}의 호감 {1},{0}'s opinion {1}
+"{0}의 화해, 은 {1}, {2}시간, 서로의 관계 +{3}","Peace made in {0}, {1} silver, {2} hours, mutual relationship +{3}"
 {0}의 후계가 되었다,became heir to {0}
 {0}일,{0} days
 {0}일 {1},"Day {0}, {1}"
@@ -6358,6 +6360,7 @@ R 경로 비교,R Compare routes
 "{0}에서 {1}의 전리품 몫이 지나쳤다고 여겼다","At {0}, thought {1} kept too much of the spoils"
 "전리품을 나눈 일","Division of the spoils"
 "“지난 싸움 뒤에 병사들부터 챙기셨지요. 저도 그 자리에 있었습니다.”","“After that battle, you put the soldiers first. I was there.”"
+“지난번에 같이 밥 먹었죠. 어른들도 처음엔 이렇게 마주 앉았겠지요.”,"“Remember our meal? I suppose this is how our elders sat down together the first time, too.”"
 "“지난번에 몫을 남겨 두셨지요. 다음 출전에 쓸 은도 있어야 하니까요.”","“You held some back last time. We need silver for the next campaign, too.”"
 "“그날은 다들 좋아했지요. 그래도 다음 싸움에 쓸 몫은 남겨 두셨으면 합니다.”","“Everyone cheered that day. I only wish you’d kept something for the next fight.”"
 "“지난번 전리품 말입니다. 목숨을 건 병사들 몫이 너무 적지 않았습니까?”","“About the spoils last time. Didn’t the soldiers who risked their lives deserve more?”"

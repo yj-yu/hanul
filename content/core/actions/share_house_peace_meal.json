@@ -1,0 +1,15 @@
+{
+  "id": "core:action/share_house_peace_meal",
+  "category": "talk",
+  "names": {
+    "ko": "화해를 기억하며 한 끼 나누기",
+    "en": "Share a meal in honour of the peace"
+  },
+  "text": {
+    "ko": "화해한 집안 사람을 식사에 초대한다. 두 사람은 오래된 약속을 이야기한다.",
+    "en": "Invite a member of the other household to sit down to a meal and recall the peace your families made."
+  },
+  "target": "person",
+  "mode": "any",
+  "verb": "share_house_peace_meal"
+}

@@ -92,7 +92,7 @@ public sealed partial class CampaignRun
             && !(entry.Kind == ActionKind.Interaction && World.InteractionList[entry.Index].Special
                 is InteractionSpecial.PersonalSupport or InteractionSpecial.DeclinePersonalSupport or InteractionSpecial.AcceptFavorProvisions)
             && entry.Builtin?.Verb is not ("dine" or "lodge" or "sleep" or "buy_home" or "pack" or "gamble" or "browse_books"
-                or "discuss_house_tie" or "request_house_aid"
+                or "discuss_house_tie" or "request_house_aid" or "share_house_peace_meal"
                 or "take_homecoming_provisions" or "accept_homecoming_good_word" or "hear_homecoming_road_warning"
                 or "keep_rumour_private" or "ask_rumour_good_word" or "offer_rumour_truce" or "tell_road_directions" or "recall_road_meal" or "hear_pilgrim_account");
     }
@@ -199,6 +199,21 @@ public sealed partial class CampaignRun
         if (entry.Builtin?.Verb == "show_market_home_road" && option.Open)
         {
             return RunMarketHomeRoad(option.HomeRoad);
+        }
+
+        if (entry.Builtin?.Verb == "share_house_peace_meal")
+        {
+            if (option.PeaceMeal is not { } meal || context.Person is not { } guest
+                || World.QuoteHousePeaceMeal(context.Actor, guest) != meal)
+                return new(LifeText.Obstacle("state"), Blocked: true);
+
+            _simulation.Submit(new ShareHousePeaceMealCommand
+            {
+                Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Meal = meal,
+            });
+            if (!Time.Running)
+                StepOnce(wait: false);
+            return new(name, AlreadyNoted: true, CloseMenu: true);
         }
 
         if (entry.Builtin?.Verb == "recall_road_meal")

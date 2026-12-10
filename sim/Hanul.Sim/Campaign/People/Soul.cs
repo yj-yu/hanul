@@ -214,6 +214,9 @@ public enum MemoryKind : byte
 
     /// <summary>Told Other about the pilgrimage completed at the shrine in Value.</summary>
     PilgrimAccountShared,
+
+    /// <summary>Shared a meal with Other to remember a reconciliation agreed on the day in Value.</summary>
+    SharedHousePeaceMeal,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

@@ -1440,6 +1440,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterB marked Region on CharacterA’s map, reached from Amount, while meeting on way Value.</summary>
     RoadFoodDirectionsShared,
+
+    /// <summary>CharacterA paid Amount silver to recall a house peace with CharacterB. Value is where it was agreed.</summary>
+    SharedHousePeaceMeal,
 }
 
 /// <summary>Why a band's contract ended.</summary>
