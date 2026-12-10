@@ -82,7 +82,8 @@ public partial class HeroSetupScene : Node2D
     private readonly List<ColorRect> _abilityFills = new();
     private readonly List<Label> _rowValues = new();
     private readonly List<List<Label>> _pickRows = new();
-    private static readonly float[] ColumnX = { 10, 100, 160, 240, 300, 330, 440, 530, 570 };
+    private readonly List<Control> _pickHits = new();
+    private static readonly float[] ColumnX = { 10, 102, 192, 287, 329, 357, 459, 553, 583 };
     private Control? _createPanel;
     private Panel? _pickPanel;
     private string? _screenshotPath;
@@ -807,6 +808,8 @@ public partial class HeroSetupScene : Node2D
         {
             int at = _scroll + i;
             List<Label> row = _pickRows[i + 1];
+            Control hit = _pickHits[i];
+            hit.Visible = at < _candidates.Count;
             if (at >= _candidates.Count)
             {
                 foreach (Label cell in row)
@@ -831,6 +834,7 @@ public partial class HeroSetupScene : Node2D
                 p.Fame.ToString(CultureInfo.InvariantCulture),
                 p.Silver.ToString(CultureInfo.InvariantCulture),
             };
+            hit.TooltipText = $"{cells[0]}  /  {cells[3]}\n{cells[1]}  /  {cells[2]}\n{cells[6]}";
             Color colour = at == _pick ? UiPalette.GoldHi : p.Post == CharacterPost.Drifter ? UiPalette.Cream : UiPalette.CreamLo;
             for (int c = 0; c < cells.Length; c++)
             {

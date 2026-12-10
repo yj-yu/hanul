@@ -266,9 +266,10 @@ public partial class HeroSetupScene
             var cells = new List<Label>();
             for (int c = 0; c < ColumnX.Length; c++)
             {
-                float width = (c + 1 < ColumnX.Length ? ColumnX[c + 1] : Width - 44) - ColumnX[c] - 2;
+                float width = (c + 1 < ColumnX.Length ? ColumnX[c + 1] : 609) - ColumnX[c] - 5;
                 Label cell = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(ColumnX[c], 8 + i * 13), new Vector2(width, 12), i == 0 ? UiPalette.Muted : UiPalette.Cream);
                 cell.ClipText = true;
+                cell.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
                 _pickPanel.AddChild(cell);
                 cells.Add(cell);
             }
@@ -298,6 +299,7 @@ public partial class HeroSetupScene
                 }
             };
             _pickPanel.AddChild(hit);
+            _pickHits.Add(hit);
         }
     }
 
