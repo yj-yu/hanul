@@ -140,12 +140,23 @@ public sealed partial class CampaignRun
         });
     }
 
-    internal void TellRoadDirectionsReunion(RoadDirectionsReunion reunion)
+    internal IEnumerable<RoadDirectionsReunion> RoadDirectionsReunionsHere() =>
+        Hero is { } hero && InFields?.Invoke() != true && AwaitingBattle is null && AutoResolvingBattle is null
+            ? World.RoadDirectionsReunions(hero)
+            : [];
+
+    internal bool TryTellRoadDirectionsReunion(RoadDirectionsReunion reunion)
     {
+        if (!RoadDirectionsReunionsHere().Contains(reunion))
+            return false;
+
         _simulation.Submit(new TellRoadDirectionsReunionCommand
         {
             Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Reunion = reunion,
         });
+        if (!Time.Running)
+            StepOnce();
+        return true;
     }
 
     public void MeetPasser(int passer, PasserAct act)

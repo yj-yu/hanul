@@ -6161,6 +6161,7 @@ R 경로 비교,R Compare routes
 추천장을 전하는 데 실패했다.,The letter went undelivered.
 알현 기한이 지났다.,The audience deadline has passed.
 오늘까지 추천장을 전해야 한다.,Deliver the letter today.
+오늘까지,Last day
 추천장을 전할 수 있는 날이 {0}일 남았다.,{0} days left to deliver the letter.
 추천장 의뢰 보기,View the letter at the mission board
 방진으로 전환,Form square
@@ -6580,6 +6581,8 @@ R 경로 비교,R Compare routes
 길을 알려 준 사람,Traveller who gave directions
 길손에게 전할 이야기,Stories to bring back to travellers
 다녀온 이야기 전하기,Tell them about the trip
+{0}에 다녀온 이야기,Your visit to {0}
+“{0}에는 무사히 다녀오셨어요? 그 길이 영 마음에 걸렸거든요.”,“Did you make it to {0} safely? I've been wondering about that road.”
 행방 단서 보기,Follow the last clue
 안내를 들었을 때 {0}에서 나오는 길이었다 ({1}).,They had set out from {0} when they gave directions ({1}).
 {0}의 행방 단서. {1},A clue to {0}’s whereabouts. {1}

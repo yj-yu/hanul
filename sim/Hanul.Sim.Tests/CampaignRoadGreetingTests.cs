@@ -268,6 +268,82 @@ public sealed class CampaignRoadGreetingTests
     }
 
     [Theory]
+    [InlineData(17UL)]
+    [InlineData(630UL)]
+    public void SeveralRoadReunionsLeaveTheChoiceToTheHeroAndKeepTheOtherStoryOpen(ulong seed)
+    {
+        var (setup, world, hero, first) = Prepare(opposite: false, seed: seed);
+        int town = hero.Region;
+        int destination = hero.TravelTo;
+        Character second = world.People.First(person => person.Id != hero.Id && person.Id != first.Id
+            && person.Post == CharacterPost.Drifter && world.MayTravel(person));
+        hero.TravelTo = -1;
+        int aim = Enumerable.Range(0, world.AimList.Count).First(i => world.AimList[i].Kind == AimKind.Fortune);
+        foreach (Character guide in new[] { first, second })
+        {
+            guide.Region = town;
+            guide.TravelTo = -1;
+            world.SoulOf(guide.Id)!.Aim = aim;
+            world.SoulOf(guide.Id)!.RestUntil = 30;
+        }
+
+        ContentId story = ContentId.Parse("core:event/zzz_living_directions");
+        var map = world.ExplorerOf(hero.Id)!;
+        map.Regions[destination] = RegionKnowledge.Visited;
+        map.AppendJournal(new JournalEntry(0, JournalKind.RoadFoodDirections, destination, first.Id, town));
+        map.AppendJournal(new JournalEntry(1, JournalKind.RoadFoodDirections, destination, first.Id, town));
+        map.AppendJournal(new JournalEntry(1, JournalKind.RoadFoodDirections, destination, second.Id, town));
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, 3 * CampaignWorld.TicksPerDay - 1);
+        world.Advance([]);
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        foreach (PendingCourtEvent earlier in world.PendingCourtEvents.Where(item => item.Subject == hero.Id).ToArray())
+            Choose(world, hero, earlier.Id, 0);
+
+        var firstOffer = new RoadDirectionsReunion(first.Id, town, destination, 1);
+        var secondOffer = new RoadDirectionsReunion(second.Id, town, destination, 1);
+        Assert.Equal(new[] { secondOffer, firstOffer }, world.RoadDirectionsReunions(hero));
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, ActionContent.LoadDirectory(RepoPaths.ContentRoot)));
+        Assert.Equal(firstOffer, Assert.Single(GuideActions(first)).RoadDirections);
+        Assert.Equal(secondOffer, Assert.Single(GuideActions(second)).RoadDirections);
+
+        CampaignWorld restored = Reload(setup, Save(world));
+        Assert.Equal(new[] { secondOffer, firstOffer }, restored.RoadDirectionsReunions(restored.CharacterById(hero.Id)!));
+        first.Region = destination;
+        Assert.Empty(GuideActions(first));
+        Tell(world, hero, firstOffer);
+        Assert.DoesNotContain(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        first.Region = town;
+
+        Tell(world, hero, firstOffer);
+        PendingCourtEvent chosen = Assert.Single(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
+        Assert.Equal(first.Id, chosen.Other);
+        Assert.Equal(destination, world.RoadDirectionsReunionDestination(hero.Id, first.Id, chosen.Day));
+        Assert.Empty(world.RoadDirectionsReunions(hero));
+        Choose(world, hero, chosen.Id, 1);
+        Assert.Equal(secondOffer, Assert.Single(world.RoadDirectionsReunions(hero)));
+        Assert.DoesNotContain(world.UnfinishedRoadDirections(hero), note => note.Site == first.Id);
+        Assert.Empty(GuideActions(first));
+
+        IEnumerable<ActionOption> GuideActions(Character person) =>
+            advisor.Options(new ActionContext { World = world, Actor = hero, Person = person })
+                .Where(option => option.Entry.Builtin?.Verb == "tell_road_directions");
+
+        static void Tell(CampaignWorld campaign, Character actor, RoadDirectionsReunion reunion) =>
+            campaign.Advance([new TellRoadDirectionsReunionCommand
+            {
+                Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(actor.Id), Sequence = campaign.Tick, Reunion = reunion,
+            }]);
+
+        static void Choose(CampaignWorld campaign, Character actor, int eventId, int option) =>
+            campaign.Advance([new ChooseCourtEventCommand
+            {
+                Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(actor.Id), Sequence = campaign.Tick,
+                EventId = eventId, Option = option,
+            }]);
+    }
+
+    [Theory]
     [InlineData(17UL, 0, "_market", 3, false)]
     [InlineData(630UL, 1, "_word", 6, false)]
     [InlineData(17UL, 0, "_market", 3, true)]
@@ -293,24 +369,24 @@ public sealed class CampaignRoadGreetingTests
         foreach (PendingCourtEvent earlier in world.PendingCourtEvents.Where(item => item.Subject == hero.Id).ToArray())
             Choose(world, hero, earlier.Id, 0);
 
-        Assert.Null(world.QuoteRoadDirectionsReunion(hero));
+        Assert.Empty(world.RoadDirectionsReunions(hero));
         Assert.Empty(world.UnfinishedRoadDirections(hero));
         map.Regions[destination] = RegionKnowledge.Visited;
         JournalEntry unfinished = Assert.Single(world.UnfinishedRoadDirections(hero));
         Assert.Equal((guide.Id, destination, town), (unfinished.Site, unfinished.Region, unfinished.Value));
         if (initiated)
         {
-            RoadDirectionsReunion offer = Assert.IsType<RoadDirectionsReunion>(world.QuoteRoadDirectionsReunion(hero));
+            RoadDirectionsReunion offer = Assert.Single(world.RoadDirectionsReunions(hero));
             Assert.Equal((guide.Id, town, destination, 0), (offer.Guide, offer.Town, offer.Destination, offer.NoteDay));
             guide.Region = destination;
-            Assert.Null(world.QuoteRoadDirectionsReunion(hero));
+            Assert.Empty(world.RoadDirectionsReunions(hero));
             Assert.Equal(unfinished, Assert.Single(world.UnfinishedRoadDirections(hero)));
             world.Advance([Tell()]);
             Assert.DoesNotContain(world.PendingCourtEvents, item => item.EventId == story);
             guide.Region = town;
-            Assert.Equal(offer, world.QuoteRoadDirectionsReunion(hero));
+            Assert.Equal(offer, Assert.Single(world.RoadDirectionsReunions(hero)));
             world.Advance([Tell(), Tell() with { Sequence = world.Tick + 1 }]);
-            Assert.Null(world.QuoteRoadDirectionsReunion(hero));
+            Assert.Empty(world.RoadDirectionsReunions(hero));
 
             TellRoadDirectionsReunionCommand Tell() => new()
             {
