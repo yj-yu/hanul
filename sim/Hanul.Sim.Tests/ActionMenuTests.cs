@@ -173,6 +173,47 @@ public sealed class ActionMenuTests
         Assert.Equal(offered[0], Assert.Single(advisor.Recommended(context, offered, 2)));
     }
 
+    [Fact]
+    public void CategoryHighlightsDoNotLeakIntoExplicitListsAfterOfferChanges()
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 10;
+        hero.Fame = 0;
+        IntentDef earn = Actions.Value.Intents.Single(i => i.Id == "core:intent/earn");
+        IntentDef fame = Actions.Value.Intents.Single(i => i.Id == "core:intent/fame");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { earn, fame }, Actions.Value.Actions)));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "market" };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption work = Assert.Single(options, o => o.Entry.Key == "core:activity/haul_sacks");
+        ActionOption performance = Assert.Single(options, o => o.Entry.Key == "core:activity/busk");
+        Assert.True(work.Open);
+        Assert.True(performance.Open);
+
+        ActionOption[] offered = { work, performance };
+        ActionOption[] refreshed = { work, performance with { Obstacle = "busy" } };
+
+        // Category badges use the same global recommendations, including reassigned reasons.
+        List<ActionOption> picks = advisor.Recommended(context, offered, 4);
+        Assert.Equal(2, picks.Count);
+        Assert.Equal(picks.ToArray(), advisor.CategoryHighlights(context, offered, work.Entry.Category).ToArray());
+        Assert.Equal(work, Assert.Single(advisor.CategoryHighlights(context, refreshed, work.Entry.Category)));
+
+        // A direct search or a verb-only list is not a category, even after a world tick
+        // or a failed action changes availability. The explicit result is still searchable.
+        var search = new ActionSearch(advisor.Catalog, null);
+        foreach (string name in new[] { performance.Entry.Names.Ko, performance.Entry.Names.En })
+        {
+            Assert.Equal(performance, search.Search(name, offered)[0].Option);
+            Assert.Equal(refreshed[1], search.Search(name, refreshed)[0].Option);
+            Assert.Empty(advisor.CategoryHighlights(context, offered, null));
+            Assert.Empty(advisor.CategoryHighlights(context, refreshed, null));
+        }
+
+        Character other = world.People.First(p => p.Id != hero.Id && p.IsAlive);
+        Assert.Empty(advisor.CategoryHighlights(context with { Person = other }, offered, work.Entry.Category));
+    }
+
     [Theory]
     [InlineData("core:action/retire", false)]
     [InlineData("core:action/teach", false)]
