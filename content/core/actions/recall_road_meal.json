@@ -1,0 +1,15 @@
+{
+  "id": "core:action/recall_road_meal",
+  "category": "talk",
+  "names": {
+    "ko": "길에서 나눈 한 끼 이야기하기",
+    "en": "Talk about the meal you shared"
+  },
+  "text": {
+    "ko": "길에서 식량을 건넨 사람에게 그날 일을 꺼낸다.",
+    "en": "Ask the traveller you fed about the day you met."
+  },
+  "target": "person",
+  "mode": "hero",
+  "verb": "recall_road_meal"
+}

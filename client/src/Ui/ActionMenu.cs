@@ -574,6 +574,9 @@ public partial class ActionMenu : Control
                         return $"“{SoulText.MarketReliefGreeting(relief, actor.Id)}”";
                     }
 
+                    if (_options.Any(option => option.FoodReunion.HasValue))
+                        return Loc.T("“그날 길에서 밥을 나눠 주셨죠. 덕분에 장터까지 무사히 왔어요.”");
+
                     if (_options.FirstOrDefault(option => option.RoadDirections.HasValue)?.RoadDirections is { } reunion)
                         return Loc.F("“{0}에는 무사히 다녀오셨어요? 그 길이 영 마음에 걸렸거든요.”", run.RegionName(reunion.Destination));
 
@@ -1143,6 +1146,8 @@ public partial class ActionMenu : Control
                 Loc.F("청혼을 받아들일 가능성 {0}%", _run!.World.ProposalChance(_context.Actor, partner, 0)),
             { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
                 Loc.F("{0} → {1} 구호", run.PersonName(handoff.SuccessorId), run.RegionName(delivery.Region)),
+            { FoodReunion: { } meeting } when _run is { } journey =>
+                Loc.F("{0}에서 나눈 식량 이야기", journey.RegionName(meeting.GiftOrigin)),
             { RoadDirections: { } reunion } when _run is { } journey =>
                 Loc.F("{0}에 다녀온 이야기", journey.RegionName(reunion.Destination)),
             { PilgrimAccount: { } account } when _run is { } run =>
@@ -1180,7 +1185,7 @@ public partial class ActionMenu : Control
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
-                || option.RoadDirections.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
+                || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }

@@ -1731,6 +1731,9 @@ public sealed partial class CampaignWorld : SimWorld
             case AcceptRoadFoodRepaymentCommand acceptRoadFood:
                 AcceptRoadFoodRepayment(acceptRoadFood);
                 break;
+            case TellRoadFoodReunionCommand foodReunion:
+                TellRoadFoodReunion(foodReunion);
+                break;
             case TellRoadDirectionsReunionCommand directionsReunion:
                 TellRoadDirectionsReunion(directionsReunion);
                 break;

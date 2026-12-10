@@ -140,6 +140,22 @@ public sealed partial class CampaignRun
         });
     }
 
+    internal bool TryTellRoadFoodReunion(RoadFoodReunion reunion)
+    {
+        if (InFields?.Invoke() == true || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || Hero is not { } hero || World.CharacterById(reunion.Recipient) is not { } recipient
+            || World.RoadFoodReunionWith(hero, recipient) != reunion)
+            return false;
+
+        _simulation.Submit(new TellRoadFoodReunionCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Reunion = reunion,
+        });
+        if (!Time.Running)
+            StepOnce();
+        return true;
+    }
+
     internal IEnumerable<RoadDirectionsReunion> RoadDirectionsReunionsHere() =>
         Hero is { } hero && InFields?.Invoke() != true && AwaitingBattle is null && AutoResolvingBattle is null
             ? World.RoadDirectionsReunions(hero)
