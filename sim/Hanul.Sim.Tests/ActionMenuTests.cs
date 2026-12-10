@@ -127,6 +127,45 @@ public sealed class ActionMenuTests
         Assert.Empty(advisor.Recommended(context, offered, 0));
     }
 
+    [Theory]
+    [InlineData("core:action/retire", false)]
+    [InlineData("core:action/teach", false)]
+    [InlineData("core:action/recruit_band", false)]
+    [InlineData("core:action/name_successor", true)]
+    [InlineData("core:action/take_disciple", true)]
+    [InlineData("core:action/swear_kinship", true)]
+    public void CompanionNeedDoesNotRecommendRelatedButNonRecruitingActions(string key, bool personTarget)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        IntentDef company = Actions.Value.Intents.Single(i => i.Id == "core:intent/company");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { company }, Actions.Value.Actions)));
+        var context = new ActionContext
+        {
+            World = world, Actor = hero,
+            Person = personTarget ? world.People.First(p => p.Id != hero.Id && p.IsAlive) : null,
+        };
+        Assert.Equal(0, world.CompanionCount(hero.Id));
+        ActionOption original = Assert.Single(advisor.Options(context), o => o.Entry.Key == key);
+        Assert.Equal(0, original.Reason);
+
+        // Isolate recommendation policy from each command's independent availability gate.
+        ActionOption available = original with { Obstacle = null };
+        Assert.Empty(advisor.Recommended(context, new[] { available }, 1));
+        var search = new ActionSearch(advisor.Catalog, null);
+        Assert.Equal(key, Assert.Single(search.Search(available.Entry.Names.Ko, new[] { available })).Option.Entry.Key);
+        Assert.Equal(key, Assert.Single(search.Search(available.Entry.Names.En, new[] { available })).Option.Entry.Key);
+
+        if (personTarget)
+        {
+            ActionOption hire = Assert.Single(advisor.Options(context), o => o.Entry.Key == "core:action/hire_companion");
+            Assert.Equal(0, hire.Reason);
+            ActionOption openHire = hire with { Obstacle = null };
+            Assert.Equal(openHire, Assert.Single(advisor.Recommended(context, new[] { available, openHire }, 1)));
+            Assert.Empty(advisor.Recommended(context, new[] { available, hire with { Obstacle = "state" } }, 1));
+        }
+    }
+
     [Fact]
     public void TemperamentSuggestsOneOptionalPastimeWithoutInventingANeed()
     {
