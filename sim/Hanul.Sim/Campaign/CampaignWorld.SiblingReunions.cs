@@ -19,6 +19,9 @@ public sealed partial class CampaignWorld
     private const int SiblingReunionTrust = 15;
     public const int SiblingReunionHours = 2;
     public const int RoadSiblingReunionRegard = 4;
+    public const int SiblingCounselStressThreshold = 12;
+    public const int SiblingCounselStressRelief = 8;
+    public const int SiblingCounselRegard = 3;
 
     /// <summary>The latest lesson this pair shared, whether or not the reunion has already taken place.</summary>
     public ChildhoodEpisode? SharedSiblingLesson(Character first, Character second)
@@ -58,7 +61,7 @@ public sealed partial class CampaignWorld
 
     /// <summary>A brief roadside reunion is only possible while both siblings can speak on the same journey.</summary>
     public RoadGreeting? QuoteSiblingReunionOnRoad(Character hero, Character sibling) =>
-        QuoteRoadContact(hero, sibling) is { } meeting && !IsAsleep(hero) && !IsAsleep(sibling)
+        AdultSiblingPair(hero, sibling) && QuoteRoadContact(hero, sibling) is { } meeting && !IsAsleep(hero) && !IsAsleep(sibling)
         && SharedSiblingLesson(hero, sibling) is { Reunion: SiblingReunionChoice.None }
             ? meeting : null;
 
@@ -74,8 +77,18 @@ public sealed partial class CampaignWorld
     }
 
     public bool HasPendingSiblingReunion(Character first, Character second, ChildhoodEpisode lesson) =>
-        lesson.Reunion == SiblingReunionChoice.None
-        || lesson.Reunion == SiblingReunionChoice.RememberOnRoad && CanContinueSiblingWork(first, second, lesson);
+        AdultSiblingPair(first, second) && (lesson.Reunion == SiblingReunionChoice.None
+            || lesson.Reunion == SiblingReunionChoice.RememberOnRoad && CanContinueSiblingWork(first, second, lesson)
+            || CanSeekSiblingCounsel(first, second, lesson));
+
+    private bool AdultSiblingPair(Character first, Character second) =>
+        first.IsAlive && second.IsAlive && first.IsAdultAt(Day, DaysPerYear) && second.IsAdultAt(Day, DaysPerYear);
+
+    public bool CanSeekSiblingCounsel(Character first, Character second, ChildhoodEpisode lesson) =>
+        lesson.Response == ChildhoodResponse.HearThem
+        && lesson.Reunion is SiblingReunionChoice.None or SiblingReunionChoice.Remember or SiblingReunionChoice.RememberOnRoad
+        && first.RelationWith(second.Id) >= SiblingReunionTrust && second.RelationWith(first.Id) >= SiblingReunionTrust
+        && Math.Max(first.Stress, second.Stress) >= SiblingCounselStressThreshold;
 
     public bool CanContinueSiblingWork(Character first, Character second, ChildhoodEpisode lesson) =>
         lesson.Response == ChildhoodResponse.GiveResponsibility
@@ -94,7 +107,8 @@ public sealed partial class CampaignWorld
 
         ChildhoodEpisode lesson = _childhood[index];
         if (command.Choice == SiblingReunionChoice.Remember && lesson.Reunion == SiblingReunionChoice.None
-            || command.Choice == SiblingReunionChoice.WorkTogether && CanContinueSiblingWork(hero, other, lesson))
+            || command.Choice == SiblingReunionChoice.WorkTogether && CanContinueSiblingWork(hero, other, lesson)
+            || command.Choice == SiblingReunionChoice.SeekCounsel && CanSeekSiblingCounsel(hero, other, lesson))
             ApplySiblingReunion(index, hero, other, command.Choice);
     }
 
@@ -104,8 +118,9 @@ public sealed partial class CampaignWorld
         if (index < 0 || !CanMeetForSiblingLesson(first, second, _childhood[index]))
             return;
 
-        SiblingReunionChoice choice = CanContinueSiblingWork(first, second, _childhood[index])
-            ? SiblingReunionChoice.WorkTogether : SiblingReunionChoice.Remember;
+        ChildhoodEpisode lesson = _childhood[index];
+        SiblingReunionChoice choice = CanSeekSiblingCounsel(first, second, lesson) ? SiblingReunionChoice.SeekCounsel
+            : CanContinueSiblingWork(first, second, lesson) ? SiblingReunionChoice.WorkTogether : SiblingReunionChoice.Remember;
         ApplySiblingReunion(index, first, second, choice);
     }
 
@@ -119,10 +134,18 @@ public sealed partial class CampaignWorld
         {
             SiblingReunionChoice.WorkTogether => 2,
             SiblingReunionChoice.RememberOnRoad => RoadSiblingReunionRegard,
+            SiblingReunionChoice.SeekCounsel => SiblingCounselRegard,
             _ => 6,
         };
         if (work)
             AddPrestige(HouseOf(learner), 1);
+        if (choice == SiblingReunionChoice.SeekCounsel)
+        {
+            if (first.Stress >= SiblingCounselStressThreshold)
+                first.Stress -= SiblingCounselStressRelief;
+            if (second.Stress >= SiblingCounselStressThreshold)
+                second.Stress -= SiblingCounselStressRelief;
+        }
         first.ChangeRelation(second.Id, regard);
         second.ChangeRelation(first.Id, regard);
         if (road >= 0)

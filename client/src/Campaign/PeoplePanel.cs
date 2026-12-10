@@ -835,12 +835,21 @@ public partial class PeoplePanel : Control
         if (world.CanContinueSiblingWork(hero, person, lesson))
             AddChoice(Loc.T("배운 일 함께 이어가기"), SiblingReunionChoice.WorkTogether,
                 Loc.F("{0}시간, 서로의 관계 +{1}, 가문 명성 +1", CampaignWorld.SiblingReunionHours, 2));
+        if (world.CanSeekSiblingCounsel(hero, person, lesson))
+            AddChoice(Loc.T("요즘 마음에 걸리는 일 말하기"), SiblingReunionChoice.SeekCounsel,
+                Loc.F("{0}시간, 서로의 관계 +{1}\n스트레스가 {2} 이상인 사람은 {3} 감소", CampaignWorld.SiblingReunionHours,
+                    CampaignWorld.SiblingCounselRegard, CampaignWorld.SiblingCounselStressThreshold, CampaignWorld.SiblingCounselStressRelief));
         _rows!.AddChild(row);
 
         void AddChoice(string text, SiblingReunionChoice choice, string tooltip)
         {
             Button button = HotkeyButtons.Make(text);
-            button.Name = choice == SiblingReunionChoice.Remember ? "RememberSiblingLesson" : "ContinueSiblingWork";
+            button.Name = choice switch
+            {
+                SiblingReunionChoice.Remember => "RememberSiblingLesson",
+                SiblingReunionChoice.SeekCounsel => "SeekSiblingCounsel",
+                _ => "ContinueSiblingWork",
+            };
             button.TooltipText = tooltip;
             button.Pressed += () =>
             {

@@ -380,6 +380,82 @@ public sealed class CampaignChildhoodTests
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void AListeningLessonCanHelpAdultSiblingsUnderStressAfterTheyHaveReunited(bool acrossContinents, bool bothStressed)
+    {
+        var (setup, world, father, mother, elder, younger) = FamilyWithGrownSibling(acrossContinents);
+        int town = younger.Region, elderId = elder.Id, youngerId = younger.Id;
+        int away = world.LandRegions.First(region => region != town);
+        int start = ((world.Day + 6) / 7) * 7;
+        RunChildhoodDay(world, start);
+        father.Region = mother.Region = away;
+        RunChildhoodDay(world, start + 14);
+
+        var taught = Assert.IsType<ChildhoodEpisode>(world.SharedSiblingLesson(younger, elder));
+        Assert.Equal(ChildhoodResponse.HearThem, taught.Response);
+        Assert.False(world.CanRevisitSiblingLesson(younger, elder));
+
+        int adulthood = younger.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(world, adulthood);
+        world.PeopleDaily(adulthood);
+        elder.Region = younger.Region = town;
+        elder.TravelTo = younger.TravelTo = -1;
+        AtDay(world, adulthood + 2);
+        int player = CampaignWorld.HeroPlayerId(youngerId);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = youngerId }]);
+        elder.ChangeRelation(youngerId, 20 - elder.RelationWith(youngerId));
+        younger.ChangeRelation(elderId, 20 - younger.RelationWith(elderId));
+        elder.Stress = younger.Stress = 0;
+
+        Revisit(SiblingReunionChoice.SeekCounsel);
+        Assert.Equal(SiblingReunionChoice.None, world.SharedSiblingLesson(younger, elder)?.Reunion);
+        Revisit(SiblingReunionChoice.Remember);
+        Assert.Equal(SiblingReunionChoice.Remember, world.SharedSiblingLesson(younger, elder)?.Reunion);
+        Assert.False(world.CanRevisitSiblingLesson(younger, elder));
+
+        AtDay(world, world.Day + 1);
+        elder.Stress = bothStressed ? 18 : 7;
+        younger.Stress = 22;
+        elder.ChangeRelation(youngerId, -elder.RelationWith(youngerId));
+        Assert.False(world.CanRevisitSiblingLesson(younger, elder));
+        elder.ChangeRelation(youngerId, 20);
+        Assert.True(world.CanRevisitSiblingLesson(younger, elder));
+        world = Reload(world, setup);
+        younger = world.CharacterById(youngerId)!;
+        elder = world.CharacterById(elderId)!;
+        int youngerRegard = younger.RelationWith(elderId), elderRegard = elder.RelationWith(youngerId);
+        int prestige = world.HouseOf(younger)!.Prestige;
+
+        elder.Region = away;
+        Revisit(SiblingReunionChoice.SeekCounsel);
+        Assert.Equal(22, younger.Stress);
+        elder.Region = town;
+        Revisit(SiblingReunionChoice.SeekCounsel);
+        Assert.Equal(14, younger.Stress);
+        Assert.Equal(bothStressed ? 10 : 7, elder.Stress);
+        Assert.Equal(youngerRegard + CampaignWorld.SiblingCounselRegard, younger.RelationWith(elderId));
+        Assert.Equal(elderRegard + CampaignWorld.SiblingCounselRegard, elder.RelationWith(youngerId));
+        Assert.Equal(prestige, world.HouseOf(younger)!.Prestige);
+        Assert.True(world.IsBusy(younger));
+        Assert.True(world.IsBusy(elder));
+
+        world = Reload(world, setup);
+        younger = world.CharacterById(youngerId)!;
+        elder = world.CharacterById(elderId)!;
+        AtDay(world, world.Day + 1);
+        Assert.Equal(SiblingReunionChoice.SeekCounsel, world.SharedSiblingLesson(younger, elder)?.Reunion);
+        Assert.False(world.CanRevisitSiblingLesson(younger, elder));
+        Revisit(SiblingReunionChoice.SeekCounsel);
+        Assert.Equal(14, younger.Stress);
+
+        void Revisit(SiblingReunionChoice choice) => world.Advance([new RevisitSiblingLessonCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 0, Sibling = elderId, Choice = choice,
+        }]);
+    }
+
+    [Theory]
     [InlineData(false, false, 0)]
     [InlineData(true, false, 1)]
     [InlineData(false, true, 0)]
