@@ -220,6 +220,9 @@ public enum MemoryKind : byte
 
     /// <summary>Supported Other at their inheritance under a peace agreed on the day in Value.</summary>
     BackedHeirUnderHousePeace,
+
+    /// <summary>Kept the faith in Value under ruler Other thanks to the house peace made in Region.</summary>
+    FaithKeptUnderHousePeace,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

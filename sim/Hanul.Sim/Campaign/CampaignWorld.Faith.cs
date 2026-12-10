@@ -1041,6 +1041,25 @@ public sealed partial class CampaignWorld
         ConvertCourt(f, ruler, faith, old);
     }
 
+    /// <summary>People whose conversion or loss of loyalty at court would be prevented by an honored house peace.</summary>
+    public int CountHousePeaceProtectionsAtConversion(Character ruler, int nextFaith)
+    {
+        int oldFaith = FaithOf(ruler);
+        if (_housePeace.Count == 0 || (uint)nextFaith >= (uint)_faithDefs.Length || oldFaith == nextFaith
+            || RulerOf(ruler.Faction)?.Id != ruler.Id)
+            return 0;
+
+        return _people.Count(person => AtCourtWithFaith(person, ruler, ruler.Faction, oldFaith)
+            && (InImmediateHousehold(person, ruler) || PietyFacet(person) >= ZealousFacet)
+            && HousePeaceInFaith(person, ruler, oldFaith, nextFaith).HasValue);
+    }
+
+    private bool AtCourtWithFaith(Character person, Character ruler, int faction, int oldFaith) =>
+        person.IsAlive && person.Faction == faction && person.Id != ruler.Id && FaithOf(person) == oldFaith;
+
+    private static bool InImmediateHousehold(Character person, Character ruler) =>
+        person.Spouse == ruler.Id || person.Father == ruler.Id || person.Mother == ruler.Id;
+
     /// <summary>The ruler takes up a faith; the household follows unless zealous, and the zealots of the old faith at court resent it.</summary>
     private void ConvertCourt(int f, Character ruler, int faith, int old)
     {
@@ -1049,14 +1068,15 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
-            if (!person.IsAlive || person.Faction != f || person.Id == ruler.Id || FaithOf(person) != old)
+            if (!AtCourtWithFaith(person, ruler, f, old))
             {
                 continue;
             }
 
-            bool family = person.Spouse == ruler.Id || person.Father == ruler.Id || person.Mother == ruler.Id;
+            bool family = InImmediateHousehold(person, ruler);
             int zeal = PietyFacet(person);
-            if (HouseFaithResponse(person, ruler, old, faith, zeal))
+            if (HouseFaithResponse(person, ruler, old, faith, zeal)
+                || (family || zeal >= ZealousFacet) && KeepFaithUnderHousePeace(person, ruler, old, faith))
             {
                 continue;
             }
@@ -1210,9 +1230,11 @@ public sealed partial class CampaignWorld
 
                 if (zeal >= ZealousFacet && HostilityOf(mine, theirs) >= 2)
                 {
-                    person.Loyalty = Math.Max(0, person.Loyalty - 1);
+                    if (!KeepFaithUnderHousePeace(person, lord, mine, theirs))
+                        person.Loyalty = Math.Max(0, person.Loyalty - 1);
                 }
-                else if (zeal < PliantFacet && !_faithDefs[mine].Secret && dice.NextInt(12) == 0)
+                else if (zeal < PliantFacet && !_faithDefs[mine].Secret && dice.NextInt(12) == 0
+                    && !KeepFaithUnderHousePeace(person, lord, mine, theirs))
                 {
                     SetFaith(person, theirs);
                 }

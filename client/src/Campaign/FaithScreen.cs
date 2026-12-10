@@ -1093,7 +1093,11 @@ public partial class FaithScreen : Panel
             string cost = _faith == mine ? Loc.T("우리가 지키는 믿음") : def.Secret ? Loc.T("숨은 신앙")
                 : !Rules(world) ? Loc.T("나라의 제례와 성전은 군주가 정한다")
                 : Loc.F("Enter 귀의: 신앙심 {0}", world.ConversionCostOf(me, _faith));
-            _detail!.Text = Loc.F("{0} ({1}) — {2}", def.Names.Local(), FamilyName(world, def), def.Description?.Local() ?? string.Empty)
+            int protectedCount = _faith != mine && Rules(world) ? world.CountHousePeaceProtectionsAtConversion(me, _faith) : 0;
+            string preview = protectedCount > 0
+                ? Loc.F("가문의 화해로 {0}명이 기존 신앙을 지킨다", protectedCount) + "\n"
+                : string.Empty;
+            _detail!.Text = preview + Loc.F("{0} ({1}) — {2}", def.Names.Local(), FamilyName(world, def), def.Description?.Local() ?? string.Empty)
                 + "\n" + Loc.F("교의 {0}, 성지 {1}, {2}, {3}, {4}", tenets, sites, head, StanceName(def.Stance), cost)
                 + "\n" + MythLine(world, _faith);
         }

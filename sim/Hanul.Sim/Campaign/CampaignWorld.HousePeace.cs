@@ -122,6 +122,35 @@ public sealed partial class CampaignWorld
             && memory.Day > peace.Day) == true;
     }
 
+    private HousePeace? HousePeaceInFaith(Character believer, Character ruler, int faith, int proposedFaith)
+    {
+        if (_housePeace.Count == 0 || faith < 0 || proposedFaith < 0 || faith == proposedFaith
+            || _faithDefs[faith].Secret || _faithDefs[proposedFaith].Secret || HostilityOf(faith, proposedFaith) < 2
+            || believer.RelationWith(ruler.Id) < 0 || ruler.RelationWith(believer.Id) < 0
+            || HousePeaceBetween(believer, ruler) is not { FeudDay: null, Peace: var peace }
+            || HouseConnectionOf(believer, ruler) is { Regard: < 0 or >= HouseConnectionThreshold }
+            || PietyFacet(ruler) >= ZealousFacet && !RemembersPeaceMeal(believer, ruler, peace))
+            return null;
+
+        return peace;
+    }
+
+    private bool KeepFaithUnderHousePeace(Character believer, Character ruler, int faith, int proposedFaith)
+    {
+        if (HousePeaceInFaith(believer, ruler, faith, proposedFaith) is not { } peace)
+            return false;
+
+        if (SoulOf(believer.Id) is { } soul && !soul.Memories.Any(memory => memory.Kind == MemoryKind.FaithKeptUnderHousePeace
+            && memory.Other == ruler.Id && memory.Value == faith && memory.Day >= peace.Day && Day - memory.Day <= DaysPerYear))
+        {
+            soul.Remember(new Memory(Day, MemoryKind.FaithKeptUnderHousePeace, ruler.Id, peace.Region, faith));
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredInFaith, LocationOf(believer), -1, -1,
+                believer.Faction, believer.Id, ruler.Id, Value: faith, Amount: peace.Region));
+        }
+
+        return true;
+    }
+
     private void RememberPeaceAtInheritance(Character heir, IReadOnlyList<Character> witnesses, HashSet<int> represented, int region)
     {
         if (_housePeace.Count == 0)

@@ -224,6 +224,94 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, false, false, false, true)]
+    [InlineData(79UL, true, false, false, false)]
+    [InlineData(173UL, true, true, false, true)]
+    [InlineData(112UL, false, true, true, false)]
+    public void AnHonoredPeaceLetsAnHeirKeepAnOlderFaith(ulong seed, bool zealousRuler, bool shareMeal, bool renewFeud, bool protectedFaith)
+    {
+        var (setup, world, parent, lord) = LocalStory(seed, favor: false);
+        Character founder = world.CharacterById(parent.Mother)!;
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        lord.ChangeRelation(parent.Id, 100);
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(parent), Sequence = 0, Other = lord.Id,
+        }]);
+        Answer(world, Assert.Single(world.PendingCourtEvents, e => e.Subject == parent.Id),
+            CircuitPlayer(parent), CourtEffectKind.HouseReconciliation);
+        HousePeace peace = Assert.Single(world.HousePeaceOf(parent)).Peace;
+
+        Character heir = Child(world, lord, founder);
+        heir.Post = CharacterPost.Drifter;
+        heir.Faction = -1;
+        heir.Region = lord.Region = peace.Region;
+        heir.Silver = 12;
+        SetDay(world, peace.Day + 3 * world.DaysPerYear);
+        world.Advance([]);
+        Call(world, "EnsureSouls");
+        // The heir shares the ruler's house and carries the reconciliation through their mother.
+        Assert.Equal(lord.House, heir.House);
+        Assert.Equal((peace, (int?)null), world.HousePeaceBetween(heir, lord));
+        heir.ChangeRelation(lord.Id, 20 - heir.RelationWith(lord.Id));
+        lord.ChangeRelation(heir.Id, 20 - lord.RelationWith(heir.Id));
+        Soul heirSoul = world.SoulOf(heir.Id)!;
+        heirSoul.Tempered = true;
+        heirSoul.Facets[(int)Facet.Piety] = 0;
+        heirSoul.Facets[(int)Facet.Compassion] = 100;
+        Soul rulerSoul = world.SoulOf(lord.Id)!;
+        rulerSoul.Tempered = true;
+        rulerSoul.Facets[(int)Facet.Piety] = zealousRuler ? (sbyte)80 : (sbyte)0;
+
+        if (shareMeal)
+        {
+            world.Meet(heir, lord, peace.Region, forced: false);
+            Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SharedHousePeaceMeal && e.CharacterA == heir.Id);
+        }
+
+        if (renewFeud)
+            Call(world, "RememberHouseDeed", founder, lord, -18);
+
+        heir.Post = CharacterPost.Courtier;
+        heir.Faction = lord.Faction;
+        var original = ContentId.Parse("core:faith/mandate");
+        var adoption = ContentId.Parse("core:faith/first_light");
+        int oldFaith = world.FaithIndexOf(original);
+        int newFaith = world.FaithIndexOf(adoption);
+        world.ForceFaith(lord, oldFaith);
+        world.ForceFaith(heir, oldFaith);
+        world.AddPiety(lord, 1000);
+        Assert.Equal(protectedFaith ? 1 : 0, world.CountHousePeaceProtectionsAtConversion(lord, newFaith));
+
+        world.Advance([new AdoptFaithCommand { Tick = world.Tick, PlayerId = lord.Faction, Sequence = 0, Faith = adoption }]);
+
+        Assert.Equal(newFaith, world.FaithOf(lord));
+        Assert.Equal(protectedFaith ? oldFaith : newFaith, world.FaithOf(heir));
+        bool Protected(CampaignEvent e) => e.Kind == CampaignEventKind.HousePeaceHonoredInFaith && e.CharacterA == heir.Id;
+        if (!protectedFaith)
+        {
+            Assert.DoesNotContain(world.Events, Protected);
+            return;
+        }
+
+        var testimony = Assert.Single(world.Events, Protected);
+        Assert.Equal((lord.Id, oldFaith, peace.Region), (testimony.CharacterB, testimony.Value, testimony.Amount));
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        lord = world.CharacterById(lord.Id)!;
+        heirSoul = world.SoulOf(heir.Id)!;
+        Assert.Contains(heirSoul.Memories, m => m.Kind == MemoryKind.FaithKeptUnderHousePeace && m.Other == lord.Id);
+        heirSoul.Facets[(int)Facet.Piety] = 80;
+        int loyalty = heir.Loyalty;
+        Call(world, "FaithTickStep");
+        Assert.Equal(loyalty, heir.Loyalty);
+        Assert.DoesNotContain(world.Events, Protected);
+        lord.ChangeRelation(heir.Id, -1 - lord.RelationWith(heir.Id));
+        Call(world, "FaithTickStep");
+        Assert.Equal(loyalty - 1, heir.Loyalty);
+    }
+
+    [Theory]
     [InlineData(51UL, false, false)]
     [InlineData(79UL, true, false)]
     [InlineData(173UL, true, true)]
