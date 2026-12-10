@@ -64,10 +64,8 @@ public sealed partial class BattleWorld
         ArgumentNullException.ThrowIfNull(route);
         route.Clear();
         seconds = Fix64.Zero;
-        UnitType unit = UnitTypeOf(squad);
-        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
-        Fix64 speed = unit.Stats.Speed * WeatherRules.SpeedFactor(Weather, mounted) * Flanking.SpeedFactor(squad.Formation);
-        if (IsSiege || speed <= Fix64.Zero || ClampToField(from) != from || ClampToField(to) != to)
+        bool mounted = (UnitTypeOf(squad).Traits & UnitTraits.Mounted) != 0;
+        if (IsSiege || ClampToField(from) != from || ClampToField(to) != to)
         {
             return false;
         }
@@ -81,19 +79,38 @@ public sealed partial class BattleWorld
             return false;
         }
 
+        if (EstimateFieldMarchSeconds(squad, from, route) is { } estimate)
+        {
+            seconds = estimate;
+            return true;
+        }
+
+        route.Clear();
+        return false;
+    }
+
+    /// <summary>Measures the specified field waypoints without substituting a different route.</summary>
+    public Fix64? EstimateFieldMarchSeconds(Squad squad, FixVec2 from, IReadOnlyList<FixVec2> route)
+    {
+        UnitType unit = UnitTypeOf(squad);
+        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
+        Fix64 speed = unit.Stats.Speed * WeatherRules.SpeedFactor(Weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+        if (IsSiege || speed <= Fix64.Zero || ClampToField(from) != from)
+            return null;
+
+        Fix64 seconds = Fix64.Zero;
         foreach (FixVec2 point in route)
         {
-            if (!_paths.LineIsClear(from, point, mounted))
-            {
-                route.Clear();
-                seconds = Fix64.Zero;
-                return false;
-            }
+            if (ClampToField(point) != point || !_paths.LineIsClear(from, point, mounted))
+                return null;
 
-            seconds += MarchLegSeconds(from, point, unit, mounted, speed);
+            Fix64 leg = MarchLegSeconds(from, point, unit, mounted, speed);
+            if (leg == Fix64.MaxValue)
+                return null;
+            seconds += leg;
             from = point;
         }
-        return true;
+        return seconds;
     }
 
     private Fix64 MarchLegSeconds(FixVec2 from, FixVec2 to, UnitType unit, bool mounted, Fix64 speed)

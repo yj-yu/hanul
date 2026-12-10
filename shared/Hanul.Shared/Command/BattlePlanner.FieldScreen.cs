@@ -33,6 +33,31 @@ public static partial class BattlePlanner
             : null;
     }
 
+    /// <summary>Estimates the outstanding moves of an issued screen or recall, including the active path.</summary>
+    public static FieldScreenReturn? ForecastFieldScreenMarch(BattleWorld world, OrderQueue queue, Squad reserve, FixVec2 destination)
+    {
+        if (reserve.State != SquadState.Steady || world.Fires.IsBurning(destination))
+            return null;
+
+        var route = new List<FixVec2>();
+        if (queue.Running(reserve.Id) is { Kind: QueuedStepKind.Move } active)
+        {
+            if (reserve.Order == SquadOrderKind.MoveTo && reserve.TargetPosition == active.Target && reserve.PathGoal == active.Target)
+            {
+                for (int i = reserve.PathIndex; i < reserve.Path.Count; i++)
+                    route.Add(reserve.Path[i]);
+            }
+            if (route.Count == 0 || route[^1] != active.Target)
+                route.Add(active.Target);
+        }
+        route.AddRange(queue.Waiting(reserve.Id).Where(step => step.Kind == QueuedStepKind.Move).Select(step => step.Target));
+        if (route.Count == 0 || route[^1] != destination
+            || world.EstimateFieldMarchSeconds(reserve, reserve.Anchor, route) is not { } seconds)
+            return null;
+
+        return new FieldScreenReturn(route, seconds);
+    }
+
     /// <summary>Finds the earliest visible mounted threat and a spare formation that can reach its screen first.</summary>
     public static FieldScreenPlan? PlanFieldScreen(BattleWorld world, Squad guarded, Func<int, bool> canDispatch)
     {
