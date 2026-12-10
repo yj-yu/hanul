@@ -93,12 +93,10 @@ public sealed partial class CampaignWorld
         }
     }
 
-    private bool DescendedFromHouseWitness(Character person, HouseConnection tie)
-    {
-        bool Matches(Character subject) => tie.IsParentOf(subject);
-        return Matches(person) || (CharacterById(person.Father) is { } father && Matches(father))
-            || (CharacterById(person.Mother) is { } mother && Matches(mother));
-    }
+    private bool DescendedFromHouseWitness(Character person, HouseConnection tie, int generations = 3) =>
+        tie.IsParentOf(person) || generations > 1
+        && (CharacterById(person.Father) is { } father && DescendedFromHouseWitness(father, tie, generations - 1)
+            || CharacterById(person.Mother) is { } mother && DescendedFromHouseWitness(mother, tie, generations - 1));
 
     private bool CanDiscussHouseMatter(Character person) =>
         person.IsAdultAt(Day, DaysPerYear) && AtRestForSaga(person) && !IsBusy(person)
@@ -187,13 +185,12 @@ public sealed partial class CampaignWorld
 
     public bool HasHouseTruceReviewWindow(Character subject)
     {
-        int father = CharacterById(subject.Father)?.House ?? -1;
-        int mother = CharacterById(subject.Mother)?.House ?? -1;
+        Span<HouseLineEntry> line = stackalloc HouseLineEntry[HouseLineSize];
+        int length = DescribeHouseLine(subject, line);
         foreach ((var pair, HouseSettlement state) in _houseSettlements)
         {
             if (TruceReviewWindow(state) && HouseMeetingDue(state)
-                && (pair.A == subject.House || pair.B == subject.House || pair.A == father || pair.B == father
-                    || pair.A == mother || pair.B == mother))
+                && (FindHouseBranch(line[..length], pair.A) >= 0 || FindHouseBranch(line[..length], pair.B) >= 0))
                 return true;
         }
         return false;
@@ -358,20 +355,12 @@ public sealed partial class CampaignWorld
         }
 
         var byHouse = new Dictionary<int, List<Character>>();
+        Span<HouseLineEntry> line = stackalloc HouseLineEntry[HouseLineSize];
         foreach (Character person in _people.Where(CanDiscussHouseMatter))
         {
-            int father = CharacterById(person.Father)?.House ?? -1;
-            int mother = CharacterById(person.Mother)?.House ?? -1;
-            IndexHouseRepresentative(byHouse, person.House, person);
-            if (father != person.House)
-            {
-                IndexHouseRepresentative(byHouse, father, person);
-            }
-
-            if (mother != person.House && mother != father)
-            {
-                IndexHouseRepresentative(byHouse, mother, person);
-            }
+            int length = DescribeHouseLine(person, line);
+            for (int i = 0; i < length; i++)
+                IndexHouseRepresentative(byHouse, line[i].House, person);
         }
 
         var seen = new HashSet<int>();

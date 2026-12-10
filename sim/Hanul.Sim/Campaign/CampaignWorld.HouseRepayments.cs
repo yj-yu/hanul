@@ -8,8 +8,11 @@ public sealed partial class CampaignWorld
     private const uint HouseRepaymentsTag = 0x59415052; // RPAY
     private readonly record struct HouseRepayment(int Payer, int Recipient, int Day, int Silver);
 
-    private bool InHouseLine(Character person, int house) =>
-        person.House == house || CharacterById(person.Father)?.House == house || CharacterById(person.Mother)?.House == house;
+    private bool InHouseLine(Character person, int house)
+    {
+        Span<HouseLineEntry> line = stackalloc HouseLineEntry[HouseLineSize];
+        return FindHouseBranch(line[..DescribeHouseLine(person, line)], house) >= 0;
+    }
 
     private bool RepaymentIsCurrent(HouseRepayment? repayment) =>
         repayment is { } deed && Day - deed.Day < 12 * DaysPerYear;
