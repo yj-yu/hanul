@@ -669,7 +669,7 @@ public partial class PeoplePanel
             if (comparedWaitTicks is int waiting)
             {
                 int difference = route.TravelTicks - waiting;
-                string duration = TimeText.Duration(Math.Abs((long)difference));
+                string duration = TimeText.JourneyDuration(Math.Abs((long)difference));
                 string timing = difference switch
                 {
                     < 0 => Loc.F("개방을 기다릴 때보다 {0} 먼저 도착", duration),
@@ -1472,7 +1472,8 @@ public partial class PeoplePanel
         RoadCampForecast? firstCamp, bool afterOpening = false)
     {
         int hours = (int)(((long)ticks + CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
-        string total = afterOpening ? Loc.F("개방을 기다리면 약 {0}시간, 통행세 은 {1}", hours, toll)
+        string total = afterOpening
+            ? Loc.F("개방을 기다리면 약 {0}, 통행세 은 {1}", TimeText.JourneyDuration(ticks), toll)
             : Loc.F("남은 여정, 약 {0}시간, 통행세 은 {1}", hours, toll);
         Add(total, UiPalette.Muted, wrap: true, entry: entry);
         var arrival = RoadArrival(run, ticks);
