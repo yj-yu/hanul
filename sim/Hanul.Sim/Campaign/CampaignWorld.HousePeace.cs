@@ -107,12 +107,53 @@ public sealed partial class CampaignWorld
         if (HousePeaceBetween(host, guest) is not { FeudDay: null, Peace: var peace }
             || Day <= peace.Day || HouseConnectionOf(host, guest) is { Regard: < 0 }
             || IsPeaceDelegate(peace, host.Id) && IsPeaceDelegate(peace, guest.Id)
-            || SoulOf(host.Id) is not { } hostSoul || SoulOf(guest.Id) is not { } guestSoul
-            || hostSoul.Memories.Any(m => m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == guest.Id && m.Value == peace.Day)
-            || guestSoul.Memories.Any(m => m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == host.Id && m.Value == peace.Day))
+            || SoulOf(host.Id) is null || SoulOf(guest.Id) is null || RemembersPeaceMeal(host, guest, peace))
             return null;
 
         return new HousePeaceMeal(peace, guest.Id, LocationOf(host));
+    }
+
+    private bool RemembersPeaceMeal(Character first, Character second, HousePeace peace)
+    {
+        return RemembersMeal(first, second.Id) || RemembersMeal(second, first.Id);
+
+        bool RemembersMeal(Character person, int guest) => SoulOf(person.Id)?.Memories.Any(memory =>
+            memory.Kind == MemoryKind.SharedHousePeaceMeal && memory.Other == guest && memory.Value == peace.Day
+            && memory.Day > peace.Day) == true;
+    }
+
+    private void RememberPeaceAtInheritance(Character heir, IReadOnlyList<Character> witnesses, HashSet<int> represented, int region)
+    {
+        if (_housePeace.Count == 0)
+            return;
+
+        var supporters = new List<(Character Witness, HousePeace Peace, bool SharedMeal)>();
+        foreach (Character witness in witnesses)
+        {
+            if (represented.Contains(witness.House) || witness.RelationWith(heir.Id) < -10
+                || HousePeaceBetween(witness, heir) is not { FeudDay: null, Peace: var peace }
+                || HouseConnectionOf(witness, heir) is { Regard: < 0 })
+                continue;
+
+            supporters.Add((witness, peace, RemembersPeaceMeal(witness, heir, peace)));
+        }
+
+        var honored = new HashSet<(int, int)>();
+        foreach (var (witness, peace, sharedMeal) in supporters.OrderByDescending(item => item.SharedMeal))
+        {
+            if (represented.Contains(witness.House) || !honored.Add((peace.HouseA, peace.HouseB)))
+                continue;
+
+            represented.Add(witness.House);
+            int response = sharedMeal ? 5 : 3;
+            witness.ChangeRelation(heir.Id, response);
+            if (heir.Post == CharacterPost.Ruler)
+                witness.Loyalty = Math.Min(Character.MaxLoyalty, witness.Loyalty + response);
+
+            SoulOf(witness.Id)?.Remember(new Memory(Day, MemoryKind.BackedHeirUnderHousePeace, heir.Id, region, peace.Day));
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredAtInheritance, region, -1, -1,
+                witness.Faction, witness.Id, heir.Id, Value: peace.Region, Amount: response));
+        }
     }
 
     private static bool IsPeaceDelegate(HousePeace peace, int person) =>
