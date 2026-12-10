@@ -1157,7 +1157,8 @@ public partial class BattleScene
     }
 
     private bool CanLaunchSiegeCounterattack(Squad squad) => SiegeOrders.InGarrison(World, squad)
-        && (!_siegeManeuvers.TryGetValue(squad.Id, out var order) || !order.Counterattack.HasValue);
+        && (!_siegeManeuvers.TryGetValue(squad.Id, out var maneuver) || !maneuver.Counterattack.HasValue)
+        && (!_siegeReserves.TryGetValue(squad.Id, out var relief) || !relief.Returning);
 
     private IEnumerable<KeyValuePair<int, SiegeManeuver>> ActiveSiegeCounterattacks(SiegeSector sector) =>
         _siegeManeuvers.Where(pair => pair.Value.Counterattack.HasValue && pair.Value.Sector == sector
