@@ -128,6 +128,52 @@ public sealed class ActionMenuTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MultiIntentAdviceCoversBothNeedsWithoutChangingTheFirstAction(bool performanceFirst)
+    {
+        CampaignWorld world = World(5);
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        hero.Silver = 10;
+        hero.Fame = 0;
+        IntentDef earn = Actions.Value.Intents.Single(i => i.Id == "core:intent/earn");
+        IntentDef fame = Actions.Value.Intents.Single(i => i.Id == "core:intent/fame");
+        var advisor = new ActionAdvisor(ActionCatalog.Build(world, new ActionContent(new[] { earn, fame }, Actions.Value.Actions)));
+        var context = new ActionContext { World = world, Actor = hero, Venue = "market" };
+        List<ActionOption> options = advisor.Options(context);
+        ActionOption work = Assert.Single(options, o => o.Entry.Key == "core:activity/haul_sacks");
+        ActionOption performance = Assert.Single(options, o => o.Entry.Key == "core:activity/busk");
+        Assert.True(work.Open);
+        Assert.True(performance.Open);
+        int earnIndex = work.Reason;
+        int fameIndex = Enumerable.Range(0, advisor.Catalog.Intents.Count)
+            .Single(i => advisor.Catalog.Intents[i].Id == fame.Id);
+        Assert.Equal(earn.Id, advisor.Catalog.Intents[earnIndex].Id);
+        Assert.Equal(earnIndex, performance.Reason);
+        Assert.DoesNotContain(fameIndex, work.Entry.Intents);
+        Assert.Contains(fameIndex, performance.Entry.Intents);
+
+        ActionOption[] offered = performanceFirst ? new[] { performance, work } : new[] { work, performance };
+        Assert.Equal(offered[0], Assert.Single(advisor.Recommended(context, offered, 1)));
+
+        List<ActionOption> picks = advisor.Recommended(context, offered, 2);
+        Assert.Equal(offered.Select(o => o.Entry.Key).ToArray(), picks.Select(o => o.Entry.Key).ToArray());
+        Assert.Equal(earnIndex, Assert.Single(picks, o => o.Entry == work.Entry).Reason);
+        Assert.Equal(fameIndex, Assert.Single(picks, o => o.Entry == performance.Entry).Reason);
+        Assert.Equal(earnIndex, performance.Reason); // The search/category offer is untouched.
+        Assert.Equal(picks.ToArray(), advisor.Recommended(context, offered, 2).ToArray());
+
+        Assert.Equal(work, Assert.Single(advisor.Recommended(context, new[] { performance with { Obstacle = "busy" }, work }, 2)));
+        Assert.Equal(performance, Assert.Single(advisor.Recommended(context, new[] { performance, performance }, 2)));
+        var search = new ActionSearch(advisor.Catalog, null);
+        Assert.Equal(performance.Entry, Assert.Single(search.Search(performance.Entry.Names.Ko, new[] { performance })).Option.Entry);
+        Assert.Equal(performance.Entry, Assert.Single(search.Search(performance.Entry.Names.En, new[] { performance })).Option.Entry);
+
+        hero.Fame = 10;
+        Assert.Equal(offered[0], Assert.Single(advisor.Recommended(context, offered, 2)));
+    }
+
+    [Theory]
     [InlineData("core:action/retire", false)]
     [InlineData("core:action/teach", false)]
     [InlineData("core:action/recruit_band", false)]

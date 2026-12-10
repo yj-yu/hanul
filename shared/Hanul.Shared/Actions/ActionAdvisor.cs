@@ -61,7 +61,7 @@ public sealed record ActionOption
     /// <summary>How strongly it is recommended (needs of the hero it answers, plus the place and the person in view).</summary>
     public int Score { get; init; }
 
-    /// <summary>The intent whose need lifted it most, or -1.</summary>
+    /// <summary>The strongest need in Options, or the assigned need in Recommended; -1 for no need.</summary>
     public int Reason { get; init; } = -1;
 
     public bool Open => Obstacle is null;
@@ -258,7 +258,9 @@ public sealed class ActionAdvisor
             return picked;
         }
 
-        var reasons = new HashSet<int>();
+        int[] needs = Needs(context);
+        var owners = new Dictionary<int, int>();
+        var selected = new HashSet<ActionEntry>();
         bool hungry = Stat(context, "hunger") is >= CampaignWorld.HungryHunger;
         bool weary = Stat(context, "fatigue") is >= CampaignWorld.WearyFatigue;
         // When the recommendation slots are scarce, direct relief of an urgent physical
@@ -271,11 +273,67 @@ public sealed class ActionAdvisor
                 _ => false,
             })
             : options;
+        bool UrgentRelief(ActionOption option) => option.Entry.Builtin?.Verb switch
+        {
+            "dine" => hungry,
+            "sleep" => weary,
+            _ => false,
+        };
+
+        // Preserve the ranked action order. If its strongest need is already covered, try
+        // another positive, direct need first. Only then move an earlier pick to another
+        // reason, without dropping that action or moving urgent food/sleep advice.
+        bool TryAssign(ActionOption option, HashSet<int> visited, out int reason)
+        {
+            int[] candidates = option.Entry.Intents
+                .Where(i => needs[i] > 0 && !IsIndirectNeedMatch(option, i))
+                .OrderByDescending(i => needs[i])
+                .ThenByDescending(i => i == option.Reason)
+                .ToArray();
+
+            foreach (int intent in candidates)
+            {
+                if (!owners.ContainsKey(intent) && !visited.Contains(intent))
+                {
+                    reason = intent;
+                    return true;
+                }
+            }
+
+            foreach (int intent in candidates)
+            {
+                if (!visited.Add(intent) || !owners.TryGetValue(intent, out int index)
+                    || UrgentRelief(picked[index]))
+                {
+                    continue;
+                }
+
+                if (TryAssign(picked[index], visited, out int alternative))
+                {
+                    picked[index] = picked[index] with { Reason = alternative };
+                    owners[alternative] = index;
+                    reason = intent;
+                    return true;
+                }
+            }
+
+            reason = -1;
+            return false;
+        }
+
         foreach (ActionOption option in ranked)
         {
-            if (option.Open && option.Reason >= 0 && !IsCrime(context, option) && !IsIndirectNeedMatch(option) && reasons.Add(option.Reason))
+            if (!option.Open || option.Reason < 0 || IsCrime(context, option)
+                || IsIndirectNeedMatch(option, option.Reason) || selected.Contains(option.Entry))
             {
-                picked.Add(option);
+                continue;
+            }
+
+            if (TryAssign(option, new HashSet<int>(), out int reason))
+            {
+                owners[reason] = picked.Count;
+                selected.Add(option.Entry);
+                picked.Add(option with { Reason = reason });
                 if (picked.Count == count)
                 {
                     return picked;
@@ -311,7 +369,7 @@ public sealed class ActionAdvisor
                     // An action may serve many broad search intents (e.g. every temple activity
                     // serves faith). Only suppress a need that was actually recommended for that
                     // intent, not a different action with an incidental matching tag.
-                    if (reasons.Contains(intent))
+                    if (owners.ContainsKey(intent))
                     {
                         continue;
                     }
@@ -395,7 +453,7 @@ public sealed class ActionAdvisor
 
     // Search intentionally links related actions to broad intents. Advice must address the
     // actual need: buying supplies is not eating, and handing over the story is not finding a companion.
-    private bool IsIndirectNeedMatch(ActionOption option) => _catalog.Intents[option.Reason].Id switch
+    private bool IsIndirectNeedMatch(ActionOption option, int intent) => _catalog.Intents[intent].Id switch
     {
         // A successful wager pays silver, but losing can make a light purse even lighter.
         "core:intent/earn" => option.Entry.Key == "core:interaction/gamble_with",

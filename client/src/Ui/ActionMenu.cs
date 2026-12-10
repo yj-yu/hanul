@@ -1124,7 +1124,10 @@ public partial class ActionMenu : Control
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         card.AddChild(name);
         name.SetDeferred(Control.PropertyName.Size, new Vector2(CardWidth - 60, 13));
-        bool recommended = _picks.Contains(option);
+        // Recommendation may assign a different valid need to the same offered action.
+        // Match the complete live offer apart from that presentation-only reason.
+        ActionOption? advice = _picks.FirstOrDefault(p => (p with { Reason = option.Reason }) == option);
+        bool recommended = advice is not null;
         string detail = option switch
         {
             _ when IsPersonalSupport(option.Entry) && _context?.Person is { } benefactor
@@ -1172,7 +1175,7 @@ public partial class ActionMenu : Control
             { HomeRoad: { Via: >= 0 } road } when _run is { } run =>
                 Loc.F("{0} 경유, {1}행", run.RegionName(road.Via), run.RegionName(road.Home)),
             { HomeRoad: { } road } when _run is { } run => Loc.F("돌아갈 고을은 {0}", run.RegionName(road.Home)),
-            _ => ActionText.Meta(option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")),
+            _ => ActionText.Meta(advice ?? option, catalog, recommended, _context?.Person?.Shown() ?? Loc.T("상대")),
         };
         var meta = Widgets.Text(detail, TextStyle.Muted, new Vector2(20, 15), new Vector2(CardWidth - 26, 12),
             option.Open ? recommended ? UiPalette.Gold : UiPalette.Muted : UiPalette.Vermilion);
