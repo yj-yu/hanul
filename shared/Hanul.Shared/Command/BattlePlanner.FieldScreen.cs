@@ -61,20 +61,7 @@ public static partial class BattlePlanner
     /// <summary>Finds the earliest visible mounted threat and a spare formation that can reach its screen first.</summary>
     public static FieldScreenPlan? PlanFieldScreen(BattleWorld world, Squad guarded, Func<int, bool> canDispatch)
     {
-        if (world.IsSiege || !guarded.IsFighting)
-            return null;
-
-        FieldScreenApproach? first = null;
-        foreach (Squad enemy in world.Squads)
-        {
-            if (world.FieldScreenAgainst(enemy, guarded) is { } approach
-                && (first is null || approach.EnemySeconds < first.Value.EnemySeconds))
-            {
-                first = approach;
-            }
-        }
-
-        if (first is not { } threat)
+        if (world.FirstFieldScreenThreat(guarded) is not { } threat)
             return null;
 
         var plan = new FieldScreenPlan(threat, -1, Fix64.Zero, []);

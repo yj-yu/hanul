@@ -6227,6 +6227,10 @@ R 경로 비교,R Compare routes
 {0}번 예비대에 복귀를 지시했다.,Reserve {0} ordered back to its post.
 {0}번 예비대 전환 (약 {1}초),Redirect reserve {0} (about {1}s)
 {0}번 부대에도 기병이 접근 중이다.,Cavalry is still closing on squad {0}.
+{0}번 부대 엄호 확보,Squad {0} has cover
+{0}번 부대 엄호까지 {1}초,Cover for squad {0} in {1}s
+{0}번 부대 기병 임박,Cavalry at squad {0}
+{0}번 부대 기병까지 {1}초,Cavalry to squad {0} in {1}s
 기병이 엄호 지점에 닿았다.,Cavalry at the screening position.
 기병이 엄호 지점까지 약 {0}초,Cavalry reaches the screen in about {0}s
 {0}번 예비대의 도착 시각을 알 수 없다.,Reserve {0} has no reliable arrival estimate.
