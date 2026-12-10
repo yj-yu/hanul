@@ -11,7 +11,7 @@ public enum TechniqueFit
     BreakUnsteadyLine,
 }
 
-public enum TechniquePairFit { Independent, CoverShotsAndCharges, ProtectAndTreat, OverlappingRallies }
+public enum TechniquePairFit { Independent, CoverShotsAndCharges, ProtectAndTreat, OverlappingRallies, BreakAndPress }
 
 public readonly record struct SignaturePlacement(int Slot, TechniqueFit ReplacedFit);
 
@@ -35,6 +35,11 @@ public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills
     IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy)
 {
     public TechniquePairFit RecommendedPairFit { get; init; }
+    public int MaxStamina { get; init; }
+    internal CampaignBattles.TechniqueContext Context { get; init; }
+
+    public TechniquePairFit PairFitOf(GeneralSkill? first, GeneralSkill? second) =>
+        CampaignBattles.AssessTechniquePair(first, second, Context).Fit;
 }
 
 public static partial class CampaignBattles
@@ -106,11 +111,12 @@ public static partial class CampaignBattles
             assault is not null, assault?.Defender == army.Id,
             DeploymentForceOf(world, army, assault, SpiritIn(world, battle, army).Total),
             DeploymentForceOf(world, enemy, assault, SpiritIn(world, battle, enemy).Total));
-        var culture = world.GeneralStatsFor(army, equipSignature: false).Skills;
+        GeneralStats baseline = world.GeneralStatsFor(army, equipSignature: false);
+        var culture = baseline.Skills;
         var standard = culture.Select(skill => AssessTechnique(skill, context)).ToArray();
         TechniqueFit[] cultureFits = standard.Select(item => item.Fit).ToArray();
         int cultureScore = standard.Sum(item => item.Score);
-        var originalPair = AssessTechniquePair(CultureKindAt(0), CultureKindAt(1), context);
+        var originalPair = AssessTechniquePair(CultureSkillAt(0), CultureSkillAt(1), context);
         int best = cultureScore + originalPair.Score;
         TechniquePairFit pairFit = originalPair.Fit;
         BattleTechniqueChoice choice = new(army.Id, false);
@@ -129,7 +135,7 @@ public static partial class CampaignBattles
             foreach (SignaturePlacement placement in placements)
             {
                 int slot = placement.Slot;
-                var pair = AssessTechniquePair(training.Signature.Kind, CultureKindAt(1 - slot), context);
+                var pair = AssessTechniquePair(training.Signature, CultureSkillAt(1 - slot), context);
                 int score = cultureScore + signature.Score - (slot < standard.Length ? standard[slot].Score : 0) + pair.Score;
                 if (score > best)
                 {
@@ -145,7 +151,7 @@ public static partial class CampaignBattles
             for (int second = first + 1; second < signatures.Count; second++)
             {
                 SignatureDeployment a = signatures[first], b = signatures[second];
-                var pair = AssessTechniquePair(a.Training.Signature.Kind, b.Training.Signature.Kind, context);
+                var pair = AssessTechniquePair(a.Training.Signature, b.Training.Signature, context);
                 int score = signatureScores[first] + signatureScores[second] + pair.Score;
                 if (score <= best || a.Training.Signature.Kind == b.Training.Signature.Kind)
                     continue;
@@ -163,13 +169,15 @@ public static partial class CampaignBattles
         return new TechniqueBriefing(culture, cultureFits, signatures, context.Weather, choice, context.Enemy)
         {
             RecommendedPairFit = pairFit,
+            MaxStamina = baseline.MaxStamina,
+            Context = context,
         };
 
-        GeneralSkillKind? CultureKindAt(int slot) => slot < culture.Count ? culture[slot].Kind : null;
+        GeneralSkill? CultureSkillAt(int slot) => slot < culture.Count ? culture[slot] : null;
         TechniqueFit ReplacedFit(int slot) => slot < standard.Length ? standard[slot].Fit : TechniqueFit.GeneralUse;
     }
 
-    private readonly record struct TechniqueContext(Terrain Terrain, BattleWeather Weather, bool Siege, bool Defending,
+    internal readonly record struct TechniqueContext(Terrain Terrain, BattleWeather Weather, bool Siege, bool Defending,
         DeploymentForce Ally, DeploymentForce Enemy);
 
     internal static DeploymentForce DeploymentForceOf(CampaignWorld world, Army army, Assault? assault, int moraleShift = 0)
@@ -199,9 +207,12 @@ public static partial class CampaignBattles
     private static bool ChargeRestricted(TechniqueContext context) => context.Siege
         || context.Terrain is Terrain.Forest or Terrain.Jungle or Terrain.Mountain or Terrain.River or Terrain.Coast;
 
-    private static (int Score, TechniquePairFit Fit) AssessTechniquePair(GeneralSkillKind? first, GeneralSkillKind? second,
+    internal static (int Score, TechniquePairFit Fit) AssessTechniquePair(GeneralSkill? first, GeneralSkill? second,
         TechniqueContext context)
     {
+        if (first is null || second is null)
+            return (0, TechniquePairFit.Independent);
+
         if (HasBoth(GeneralSkillKind.Fog, GeneralSkillKind.BreakCharge)
             && context.Enemy.RangedPercent >= 20 && context.Enemy.ChargingPercent >= 20
             && !ChargeRestricted(context) && WeatherRules.ChargeDivisor(context.Weather) == 1)
@@ -214,10 +225,18 @@ public static partial class CampaignBattles
         if (HasBoth(GeneralSkillKind.Bind, GeneralSkillKind.Fervour) && context.Ally.BelowMoralePercent(50) < 20)
             return (-10, TechniquePairFit.OverlappingRallies);
 
+        if (HasBoth(GeneralSkillKind.Terror, GeneralSkillKind.Fervour)
+            && context.Ally.RangedPercent < 50 && context.Enemy.RangedPercent < 50)
+        {
+            GeneralSkill terror = first.Kind == GeneralSkillKind.Terror ? first : second;
+            if (context.Enemy.BelowMoralePercent(BattleWorld.WaveringMorale + terror.Power) >= 20)
+                return (10, TechniquePairFit.BreakAndPress);
+        }
+
         return (0, TechniquePairFit.Independent);
 
         bool HasBoth(GeneralSkillKind a, GeneralSkillKind b) =>
-            first == a && second == b || first == b && second == a;
+            first.Kind == a && second.Kind == b || first.Kind == b && second.Kind == a;
     }
 
     private static (int Score, TechniqueFit Fit) AssessTechnique(GeneralSkill skill, TechniqueContext context)
