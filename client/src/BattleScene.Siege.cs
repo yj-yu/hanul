@@ -17,6 +17,7 @@ public partial class BattleScene
     private StyleBox? _siegeRowSkin;
     private StyleBox? _siegeSelectedRowSkin;
     private PanelContainer? _siegePanel;
+    private ScrollContainer _siegeScroll = null!;
     private Label _siegeTitle = null!;
     private Label _siegeDetail = null!;
     private Button _siegeLead = null!;
@@ -48,7 +49,9 @@ public partial class BattleScene
         _siegePanel.AddThemeStyleboxOverride("panel", UiKit.Box("panel_glass", 4));
         var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         column.AddThemeConstantOverride("separation", 2);
-        _siegePanel.AddChild(column);
+        _siegeScroll = BuildCommandScroll(column);
+        _siegeScroll.Name = "SiegeOrderScroll";
+        _siegePanel.AddChild(_siegeScroll);
         _siegeTitle = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.GoldHi);
         column.AddChild(_siegeTitle);
         _siegeRowSkin = UiKit.Box("button");
@@ -411,7 +414,23 @@ public partial class BattleScene
 
         UpdateGateBracePanel(defending && gate, canOrder && canOrderSelection, selected);
         UpdateEnginePanel(canOrder, defending);
+        ResizeSiegePanel();
         _enginePanel!.Position = _siegePanel.Position + new Vector2(_siegePanel.GetCombinedMinimumSize().X + 8, 0);
+    }
+
+    private void ResizeSiegePanel()
+    {
+        PanelContainer panel = _siegePanel!;
+        Vector2 contents = _siegeScroll.GetChild<Control>(0).GetCombinedMinimumSize();
+        float insets = panel.GetThemeStylebox("panel").GetMinimumSize().Y;
+        float room = Mathf.Max(18f, _help!.Size.Y - panel.Position.Y - insets - 4f);
+        float scrollbar = contents.Y > room ? Widgets.VerticalScrollbarWidth : 0f;
+        var size = new Vector2(contents.X + scrollbar, Mathf.Min(contents.Y, room));
+        if (_siegeScroll.CustomMinimumSize != size)
+        {
+            _siegeScroll.CustomMinimumSize = size;
+            panel.ResetSize();
+        }
     }
 
     private void UpdateAssaultProgress(SiegeSector sector)
