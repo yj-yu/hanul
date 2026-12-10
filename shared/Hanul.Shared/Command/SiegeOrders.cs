@@ -436,6 +436,15 @@ public static class SiegeOrders
             && risk.DefendersLeft + replacement.Alive >= Math.Max(1, risk.Attackers);
     }
 
+    /// <summary>Finds a fresh relief formation that can cover the outgoing guard without leaving another wall short.</summary>
+    public static SiegeReliefDispatch? PlanReliefReplacement(BattleWorld world, SiegeReliefRisk risk,
+        IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        FixVec2 post = ReinforcementPost(world, risk.Sector, 5);
+        return PlanWallRelief(world, risk.Sector, pressure,
+            squad => available(squad) && CanCoverReserveTransfer(world, risk, squad, post), leaving);
+    }
+
     /// <summary>Time to reach the next sector if the replacement can take position on schedule.</summary>
     public static int ReliefHandoffArrival(int replacementSeconds, int travelSeconds) =>
         replacementSeconds < 0 || travelSeconds <= 0 ? -1 : (int)Math.Min(int.MaxValue, (long)replacementSeconds + travelSeconds);

@@ -291,6 +291,45 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(3, 2, BattleWeather.Rain)]
+    [InlineData(5, 4, BattleWeather.Snow)]
+    public void ANewHandoffUsesAFreeReserveWithoutStrippingTheOtherThreatenedFront(
+        int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 0, attacker: FixVec2.FromInts(146, 76),
+            secondAttacker: FixVec2.FromInts(133, 100), defender: FixVec2.FromInts(151, 76),
+            secondReserve: FixVec2.FromInts(156, 100), thirdReserve: FixVec2.FromInts(182, 82),
+            thickness: thickness, bastions: bastions, weather: weather);
+        Squad[] garrison = world.Squads.Where(squad => squad.Side == 1).ToArray();
+        Squad guard = garrison[0];
+        garrison[1].Anchor = FixVec2.FromInts(190, 110);
+        Squad gateGuard = garrison[2];
+        Squad spare = garrison[3];
+        FixVec2 destination = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        SiegeReliefRisk risk = Assert.IsType<SiegeReliefRisk>(SiegeOrders.ReserveDepartureRisk(world, guard, destination, pressure));
+        Assert.Equal(SiegeSector.North, risk.Sector);
+        FixVec2 post = SiegeOrders.ReinforcementPost(world, risk.Sector, 5);
+        Assert.Equal(SiegeSector.Gate, SiegeOrders.ReserveDepartureRisk(world, gateGuard, post, pressure)?.Sector);
+
+        SiegeReliefDispatch dispatch = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanReliefReplacement(world, risk, pressure,
+            squad => squad.Id != guard.Id, []));
+        Assert.Same(spare, dispatch.Squad);
+        Assert.Equal(post, dispatch.Post);
+        Assert.True(dispatch.Seconds > 0);
+        Assert.Null(SiegeOrders.PlanReliefReplacement(world, risk, pressure, squad => squad.Id == gateGuard.Id, []));
+        spare.State = SquadState.Wavering;
+        Assert.Null(SiegeOrders.PlanReliefReplacement(world, risk, pressure, squad => squad.Id != guard.Id, []));
+
+        world.Squads[1].Hidden = true;
+        SiegeReliefDispatch released = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanReliefReplacement(world, risk,
+            SiegeOrders.Inspect(world), squad => squad.Id == gateGuard.Id, []));
+        Assert.Same(gateGuard, released.Squad);
+        Assert.All(world.Squads.Where(squad => squad.Side == 1), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
+    }
+
+    [Theory]
     [InlineData(BattleWeather.Clear)]
     [InlineData(BattleWeather.Rain)]
     [InlineData(BattleWeather.Snow)]
