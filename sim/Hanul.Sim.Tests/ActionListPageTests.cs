@@ -55,6 +55,20 @@ public sealed class ActionListPageTests
         Assert.Equal(page.Length - 1, page.MoveSelection(selected, -1));
     }
 
+    [Fact]
+    public void ConversationShortcutOnlyRefersToTheCurrentlyArmedCard()
+    {
+        string[] shown = { "drink", "chat", "advice" };
+        ActionListPage page = ActionListPage.Create(shown.Length, 7, 0);
+        int selected = page.DefaultSelection(selectFirst: true);
+        Assert.Equal("drink", page.SelectedItem(shown, selected));
+        Assert.Equal("chat", page.SelectedItem(shown, page.MoveSelection(selected, 1)));
+        Assert.Null(page.SelectedItem(shown, page.DefaultSelection(selectFirst: false)));
+        Assert.Null(page.SelectedItem(shown, 3));
+        Assert.Null(page.SelectedItem(new[] { "drink" }, 1));
+        Assert.Null(ActionListPage.Create(0, 7, 0).SelectedItem(shown, 0));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(7)]
