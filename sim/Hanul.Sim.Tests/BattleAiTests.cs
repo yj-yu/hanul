@@ -145,6 +145,22 @@ public class BattleAiTests
         world.Advance(new SimCommand[] { screen });
         Assert.Equal(SquadOrderKind.MoveTo, reserve.Order);
 
+        Squad previous = world.Squads[3];
+        FixVec2 original = previous.Anchor;
+        var currentApproach = Assert.IsType<FieldScreenApproach>(world.FieldScreenAgainst(horse, guarded));
+        Assert.Null(BattlePlanner.PlanFieldScreenTransfer(world, reserve, currentApproach, guarded));
+        previous.Anchor = guarded.Anchor;
+        var transfer = Assert.IsType<FieldScreenTransfer>(BattlePlanner.PlanFieldScreenTransfer(world, reserve, currentApproach, previous));
+        Assert.True(transfer.LeavesThreatenedSquad);
+        Assert.Equal(currentApproach.Post, transfer.Plan.Route[^1]);
+        Assert.Equal(reserve.Id, transfer.Plan.Reserve);
+        previous.Anchor = original;
+        var safe = Assert.IsType<FieldScreenTransfer>(BattlePlanner.PlanFieldScreenTransfer(world, reserve, currentApproach, previous));
+        Assert.False(safe.LeavesThreatenedSquad);
+        reserve.State = SquadState.Wavering;
+        Assert.Null(BattlePlanner.PlanFieldScreenTransfer(world, reserve, currentApproach, previous));
+        reserve.State = SquadState.Steady;
+
         // The horsemen break off during the march. Keep reserve control in the real battle loop.
         horse.Anchor = FixVec2.FromInts(104, 78);
         horse.TargetPosition = FixVec2.FromInts(104, 52);

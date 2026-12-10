@@ -115,6 +115,9 @@ public partial class BattleScene
         _fieldScreenPostingId = -1;
         _fieldScreenReturnMap = false;
         _fieldScreenReturnFor = null;
+        _fieldScreenTransferSource = null;
+        _fieldScreenTransferQuote = null;
+        _fieldScreenTransferTick = -4;
         _queue = new OrderQueue();
         _siegeManeuvers.Clear();
         _interruptedAssaults.Clear();

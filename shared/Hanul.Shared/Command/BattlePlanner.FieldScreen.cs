@@ -10,6 +10,7 @@ public sealed record FieldScreenPlan(FieldScreenApproach Approach, int Reserve, 
 }
 
 public sealed record FieldScreenReturn(IReadOnlyList<FixVec2> Route, Fix64 Seconds);
+public sealed record FieldScreenTransfer(FieldScreenPlan Plan, bool LeavesThreatenedSquad);
 
 public static partial class BattlePlanner
 {
@@ -60,24 +61,11 @@ public static partial class BattlePlanner
         bool hasSpears = false;
         foreach (Squad reserve in world.Squads)
         {
-            if (reserve.Side != guarded.Side || reserve.Id == guarded.Id || reserve.State != SquadState.Steady
-                || reserve.Order != SquadOrderKind.Hold || reserve.Alive * 2 < reserve.SoldierCount
-                || FixVec2.DistanceSquared(reserve.Anchor, threat.Post) > ScreenReserveRangeSquared
-                || !canDispatch(reserve.Id))
-            {
+            if (reserve.Order != SquadOrderKind.Hold || !canDispatch(reserve.Id)
+                || !TryPlotFieldScreen(world, reserve, threat, route, out Fix64 march))
                 continue;
-            }
 
-            UnitType unit = world.UnitTypeOf(reserve);
-            if (unit.Stats.IsRanged || unit.Spell is not null || (unit.Traits & UnitTraits.Mounted) != 0
-                || world.Squads.Any(enemy => enemy.Side != guarded.Side && enemy.IsFighting && !enemy.Hidden
-                    && FixVec2.DistanceSquared(enemy.Anchor, reserve.Anchor) <= ReserveContactSquared)
-                || !world.TryPlotFieldMarch(reserve, reserve.Anchor, threat.Post, route, out Fix64 march))
-            {
-                continue;
-            }
-
-            bool spears = (unit.Traits & UnitTraits.AntiCavalry) != 0;
+            bool spears = (world.UnitTypeOf(reserve).Traits & UnitTraits.AntiCavalry) != 0;
             if (march > latest || (plan.CanDispatch && march == latest && (!spears || hasSpears)))
                 continue;
 
@@ -87,5 +75,40 @@ public static partial class BattlePlanner
         }
 
         return plan;
+    }
+
+    /// <summary>Replots a committed reserve toward another formation and reports any visible threat it leaves behind.</summary>
+    public static FieldScreenTransfer? PlanFieldScreenTransfer(BattleWorld world, Squad reserve, FieldScreenApproach approach,
+        Squad previousGuard)
+    {
+        if ((uint)approach.Attacker >= (uint)world.Squads.Count || (uint)approach.Guarded >= (uint)world.Squads.Count
+            || approach.Guarded == previousGuard.Id || reserve.Side != previousGuard.Side
+            || reserve.Order is not (SquadOrderKind.Hold or SquadOrderKind.MoveTo)
+            || world.FieldScreenAgainst(world.Squads[approach.Attacker], world.Squads[approach.Guarded]) != approach
+            || approach.EnemySeconds <= Fix64.Zero || world.Fires.IsBurning(approach.Post))
+            return null;
+
+        var route = new List<FixVec2>();
+        if (!TryPlotFieldScreen(world, reserve, approach, route, out Fix64 seconds) || seconds > approach.EnemySeconds)
+            return null;
+
+        bool exposed = world.Squads.Any(enemy => world.FieldScreenAgainst(enemy, previousGuard) is not null);
+        return new FieldScreenTransfer(new FieldScreenPlan(approach, reserve.Id, seconds, route), exposed);
+    }
+
+    private static bool TryPlotFieldScreen(BattleWorld world, Squad reserve, FieldScreenApproach threat,
+        List<FixVec2> route, out Fix64 seconds)
+    {
+        seconds = Fix64.Zero;
+        if (reserve.Side != world.Squads[threat.Guarded].Side || reserve.Id == threat.Guarded
+            || reserve.State != SquadState.Steady || reserve.Alive * 2 < reserve.SoldierCount
+            || FixVec2.DistanceSquared(reserve.Anchor, threat.Post) > ScreenReserveRangeSquared)
+            return false;
+
+        UnitType unit = world.UnitTypeOf(reserve);
+        return !unit.Stats.IsRanged && unit.Spell is null && (unit.Traits & UnitTraits.Mounted) == 0
+            && !world.Squads.Any(enemy => enemy.Side != reserve.Side && enemy.IsFighting && !enemy.Hidden
+                && FixVec2.DistanceSquared(enemy.Anchor, reserve.Anchor) <= ReserveContactSquared)
+            && world.TryPlotFieldMarch(reserve, reserve.Anchor, threat.Post, route, out seconds);
     }
 }
