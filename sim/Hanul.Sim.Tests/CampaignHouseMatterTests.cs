@@ -76,6 +76,101 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(79UL, true, true)]
+    [InlineData(173UL, false, false)]
+    public void TheGrandparentsHouseCanStillArrangeAPactOrEndAFeud(ulong seed, bool favor, bool automatic)
+    {
+        var (setup, world, parent, other) = LocalStory(seed, favor);
+        Character witness = world.CharacterById(parent.Mother)!;
+        SetDay(world, world.DaysPerYear / 8 + 1);
+        Call(world, "RememberHouseDeed", witness, other, favor ? 8 : -8);
+        Character spouse = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Courtier
+            && person.Sex != parent.Sex && person.Id != parent.Father && person.Id != witness.Id
+            && person.House != parent.House && person.House != witness.House && person.House != other.House);
+        Character heir = parent.Sex == Sex.Male ? Child(world, parent, spouse) : Child(world, spouse, parent);
+        heir.Post = CharacterPost.Drifter;
+        heir.Faction = -1;
+        parent.Region = world.LinksOf(heir.Region).First();
+        Assert.NotEqual(witness.House, heir.House);
+        Assert.NotEqual(witness.House, parent.House);
+
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(heir), Sequence = 0, CharacterId = heir.Id,
+        }]);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        HouseTieRecord legacy = Assert.Single(world.HouseTiesOf(heir));
+        Assert.Equal(HouseTieBranch.Grandparent, legacy.Branch);
+        Assert.Equal(witness.Id, new[] { legacy.Connection.WitnessA, legacy.Connection.WitnessB }.Single(id => id != other.Id));
+        Assert.Equal(favor ? 9 : -9, legacy.Connection.Regard);
+        Assert.Equal(legacy.Connection, world.HouseConnectionOf(heir, other));
+
+        string topic = favor ? "house_favor" : "house_feud";
+        Assert.Equal(topic, world.HouseMeetingWith(heir, other)?.Kind);
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        other = world.CharacterById(other.Id)!;
+        Assert.Equal(legacy, Assert.Single(world.HouseTiesOf(heir)));
+        other.ChangeRelation(heir.Id, 100);
+        Assert.Equal(topic, world.HouseMeetingWith(heir, other)?.Kind);
+        PendingCourtEvent meeting;
+        if (automatic)
+        {
+            // Only the two delegates are free to meet. Other relatives are on the road.
+            int away = world.LinksOf(heir.Region).First();
+            foreach (Character relative in world.People.Where(person => person.Id != heir.Id && person.Id != other.Id))
+            {
+                relative.TravelTo = away;
+                relative.ArriveTick = world.Tick + 30 * CampaignWorld.TicksPerDay;
+            }
+            meeting = WaitFor(world, heir, topic);
+        }
+        else
+        {
+            world.Advance([new DiscussHouseTieCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(heir), Sequence = world.Tick, Other = other.Id,
+            }]);
+            meeting = Assert.Single(world.PendingCourtEvents, item => item.Subject == heir.Id);
+        }
+        Assert.Equal(topic, world.Content.GetCourtEvent(meeting.EventId).Other);
+        Assert.Equal(other.Id, meeting.Other);
+        Answer(world, meeting, CircuitPlayer(heir), favor ? CourtEffectKind.HousePact : CourtEffectKind.HouseReconciliation);
+        Assert.Contains(world.Events, item => item.CharacterA == heir.Id && item.CharacterB == other.Id
+            && item.HouseEcho is { ReachedAChild: true } echo && echo.Kind == (favor ? HouseEcho.Pact : HouseEcho.Reconciliation));
+        if (favor)
+            Assert.True(world.HousePactEndOf(heir, other) > world.Day);
+        else
+            Assert.Empty(world.HouseTiesOf(heir));
+    }
+
+    [Fact]
+    public void GreatGrandchildrenOfTheFoundingWitnessCanRepresentTheirOwnHouse()
+    {
+        var (_, world, child, other) = LocalStory(51, favor: false);
+        Character founder = world.CharacterById(child.Mother)!;
+        Character male = world.CharacterById(child.Father)!;
+        Character female = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Courtier
+            && person.Sex == Sex.Female && person.Id != founder.Id && person.House != other.House);
+        Character DescendantOf(Character parent) => parent.Sex == Sex.Male
+            ? Child(world, parent, female)
+            : Child(world, male, parent);
+
+        Character grandchild = DescendantOf(child);
+        Character heir = DescendantOf(grandchild);
+        heir.House = founder.House;
+        heir.Post = CharacterPost.Drifter;
+        heir.Faction = -1;
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(heir), Sequence = 0, CharacterId = heir.Id,
+        }]);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        Assert.Equal(HouseTieBranch.Own, Assert.Single(world.HouseTiesOf(heir)).Branch);
+        Assert.Equal("house_feud", world.HouseMeetingWith(heir, other)?.Kind);
+    }
+
+    [Theory]
     [InlineData(51UL, true, 100, CourtEffectKind.HouseMemorial, HouseEcho.MemorialRestored, -7)]
     [InlineData(79UL, false, 100, CourtEffectKind.HouseMemorial, HouseEcho.MemorialRestored, 1)]
     [InlineData(173UL, true, -100, CourtEffectKind.HouseMemorial, HouseEcho.MemorialRefused, -15)]

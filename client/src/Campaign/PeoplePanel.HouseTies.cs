@@ -61,6 +61,7 @@ public partial class PeoplePanel
                 HouseTieBranch.Mother => Loc.T("어머니의 가문에서 이어진 인연"),
                 HouseTieBranch.Father => Loc.T("아버지의 가문에서 이어진 인연"),
                 HouseTieBranch.BothParents => Loc.T("부모의 가문에서 이어진 인연"),
+                HouseTieBranch.Grandparent => Loc.T("조부모 쪽 가문에서 이어진 인연"),
                 _ => Loc.T("내 가문에 남은 인연"),
             };
             card.AddChild(FamilyLabel(link, TextStyle.Small, UiPalette.CreamLo));

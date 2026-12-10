@@ -15,7 +15,7 @@ public readonly record struct HouseConnection(int HouseA, int HouseB, int Witnes
 
 public readonly record struct HouseMemorial(int Mourner, int Fallen, int Region, bool Included);
 
-public enum HouseTieBranch : byte { Own, Mother, Father, BothParents }
+public enum HouseTieBranch : byte { Own, Mother, Father, BothParents, Grandparent }
 
 public readonly record struct HouseTieRecord(HouseConnection Connection, int OtherHouse, HouseTieBranch Branch,
     int PactEnd, int TruceEnd);
@@ -36,6 +36,8 @@ public sealed partial class CampaignWorld
     private const uint HouseConnectionsTag = 0x53454954; // TIES
     private const int HouseConnectionLimit = 24;
     private const int HouseConnectionThreshold = 6;
+    private const int HouseLineSize = 7;
+    private readonly record struct HouseLineEntry(int House, HouseTieBranch Branch);
     private readonly SortedDictionary<(int A, int B), HouseConnection> _houseConnections = new();
     private readonly SortedDictionary<(HouseEcho Kind, int Person, int Other), int> _recentHouseEchoes = new();
 
@@ -64,74 +66,134 @@ public sealed partial class CampaignWorld
         }
     }
 
-    /// <summary>The strongest surviving tie between today's people or either of their parents' houses.</summary>
+    /// <summary>The strongest surviving tie between today's people or their parents' and grandparents' houses.</summary>
     public HouseConnection? HouseConnectionOf(Character a, Character b)
     {
         if (_houseConnections.Count == 0 || a.Id == b.Id)
-        {
             return null;
-        }
 
-        Span<int> first = stackalloc int[3] { a.House, CharacterById(a.Mother)?.House ?? -1, CharacterById(a.Father)?.House ?? -1 };
-        Span<int> second = stackalloc int[3] { b.House, CharacterById(b.Mother)?.House ?? -1, CharacterById(b.Father)?.House ?? -1 };
+        Span<HouseLineEntry> first = stackalloc HouseLineEntry[HouseLineSize];
+        Span<HouseLineEntry> second = stackalloc HouseLineEntry[HouseLineSize];
+        first = first[..DescribeHouseLine(a, first)];
+        second = second[..DescribeHouseLine(b, second)];
         HouseConnection? best = null;
-        for (int i = 0; i < first.Length; i++)
+        foreach (HouseLineEntry mine in first)
         {
-            for (int j = 0; j < second.Length; j++)
+            foreach (HouseLineEntry theirs in second)
             {
-                if (first[i] < 0 || second[j] < 0 || first[i] == second[j]
-                    || (first.Contains(second[j]) && second.Contains(first[i]))
-                    || !_houseConnections.TryGetValue(HousePair(first[i], second[j]), out HouseConnection tie))
-                {
+                if (mine.House == theirs.House
+                    || !_houseConnections.TryGetValue(HousePair(mine.House, theirs.House), out HouseConnection tie))
                     continue;
-                }
 
-                int regard = HouseRegard(tie);
-                if (first[i] != a.House || second[j] != b.House)
-                {
-                    regard = regard * 3 / 4;
-                }
+                int depth = Math.Max(HouseBranchDepth(mine.Branch), HouseBranchDepth(theirs.Branch));
+                int crossedFirst = FindHouseBranch(first, theirs.House);
+                int crossedSecond = FindHouseBranch(second, mine.House);
+                // A distant branch does not make an otherwise clear match between two houses ambiguous.
+                int overlapDepth = Math.Max(1, depth);
+                if (crossedFirst >= 0 && crossedSecond >= 0
+                    && HouseBranchDepth(first[crossedFirst].Branch) <= overlapDepth
+                    && HouseBranchDepth(second[crossedSecond].Branch) <= overlapDepth)
+                    continue;
 
+                int regard = InheritedHouseRegard(HouseRegard(tie), depth);
                 if (Math.Abs(regard) > Math.Abs(best?.Regard ?? 0))
-                {
                     best = tie with { Regard = regard };
-                }
             }
         }
 
         return best;
     }
 
-    /// <summary>Living records of the houses a person belongs to through their own or their parents' line.</summary>
+    /// <summary>Living records of the houses a person belongs to through their own or inherited lines.</summary>
     public IEnumerable<HouseTieRecord> HouseTiesOf(Character person)
     {
-        int mother = CharacterById(person.Mother)?.House ?? -1;
-        int father = CharacterById(person.Father)?.House ?? -1;
+        if (_houseConnections.Count == 0)
+            return [];
+
+        Span<HouseLineEntry> line = stackalloc HouseLineEntry[HouseLineSize];
+        line = line[..DescribeHouseLine(person, line)];
+        var records = new List<HouseTieRecord>();
         foreach (HouseConnection tie in _houseConnections.Values)
         {
-            // A mother's and father's houses may themselves have an unresolved history.
-            // For such a pair, describe the link from the closest branch.
-            int home = InTie(person.House) ? person.House : InTie(mother) ? mother : InTie(father) ? father : -1;
-            if (home < 0)
-                continue;
+            // A tie can connect two of this person's branches. Show it from the closest branch.
+            foreach (HouseLineEntry home in line)
+            {
+                if (home.House != tie.HouseA && home.House != tie.HouseB)
+                    continue;
 
-            HouseTieBranch branch = home == person.House ? HouseTieBranch.Own
-                : home == mother && home == father ? HouseTieBranch.BothParents
-                : home == mother ? HouseTieBranch.Mother : HouseTieBranch.Father;
-            int regard = HouseRegard(tie);
-            if (branch != HouseTieBranch.Own)
-                regard = regard * 3 / 4;
-            if (regard == 0)
-                continue;
-
-            int other = home == tie.HouseA ? tie.HouseB : tie.HouseA;
-            int pact = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).PactUntil;
-            yield return new HouseTieRecord(tie with { Regard = regard }, other, branch,
-                regard > 0 && pact > Day ? pact : 0, regard < 0 ? HouseTruceEnd(tie) : 0);
-
-            bool InTie(int house) => house == tie.HouseA || house == tie.HouseB;
+                int regard = InheritedHouseRegard(HouseRegard(tie), HouseBranchDepth(home.Branch));
+                if (regard != 0)
+                {
+                    int other = home.House == tie.HouseA ? tie.HouseB : tie.HouseA;
+                    int pact = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB)).PactUntil;
+                    records.Add(new HouseTieRecord(tie with { Regard = regard }, other, home.Branch,
+                        regard > 0 && pact > Day ? pact : 0, regard < 0 ? HouseTruceEnd(tie) : 0));
+                }
+                break;
+            }
         }
+
+        return records;
     }
+
+    private int DescribeHouseLine(Character person, Span<HouseLineEntry> line)
+    {
+        Character? mother = CharacterById(person.Mother);
+        Character? father = CharacterById(person.Father);
+        int count = 0;
+        AddHouseBranch(line, ref count, person.House, HouseTieBranch.Own);
+        if (mother?.House == father?.House)
+            AddHouseBranch(line, ref count, mother?.House, HouseTieBranch.BothParents);
+        else
+        {
+            AddHouseBranch(line, ref count, mother?.House, HouseTieBranch.Mother);
+            AddHouseBranch(line, ref count, father?.House, HouseTieBranch.Father);
+        }
+
+        if (mother is not null)
+        {
+            AddHouseBranch(line, ref count, CharacterById(mother.Mother)?.House, HouseTieBranch.Grandparent);
+            AddHouseBranch(line, ref count, CharacterById(mother.Father)?.House, HouseTieBranch.Grandparent);
+        }
+        if (father is not null)
+        {
+            AddHouseBranch(line, ref count, CharacterById(father.Mother)?.House, HouseTieBranch.Grandparent);
+            AddHouseBranch(line, ref count, CharacterById(father.Father)?.House, HouseTieBranch.Grandparent);
+        }
+
+        return count;
+    }
+
+    private static void AddHouseBranch(Span<HouseLineEntry> line, ref int count, int? house, HouseTieBranch branch)
+    {
+        if (house is >= 0 and var id && FindHouseBranch(line[..count], id) < 0)
+            line[count++] = new HouseLineEntry(id, branch);
+    }
+
+    private static int FindHouseBranch(ReadOnlySpan<HouseLineEntry> line, int house)
+    {
+        for (int i = 0; i < line.Length; i++)
+        {
+            if (line[i].House == house)
+                return i;
+        }
+
+        return -1;
+    }
+
+    private static int HouseBranchDepth(HouseTieBranch branch) => branch switch
+    {
+        HouseTieBranch.Own => 0,
+        HouseTieBranch.Grandparent => 2,
+        _ => 1,
+    };
+
+    private static int InheritedHouseRegard(int regard, int depth) => depth switch
+    {
+        2 => regard / 2,
+        1 => regard * 3 / 4,
+        _ => regard,
+    };
 
     private static (int A, int B) HousePair(int a, int b) => a < b ? (a, b) : (b, a);
 
