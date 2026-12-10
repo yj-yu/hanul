@@ -256,7 +256,7 @@ public sealed class ActionAdvisor
             : options;
         foreach (ActionOption option in ranked)
         {
-            if (option.Open && option.Reason >= 0 && !IsCrime(context, option) && !IsPreparationOnly(option) && reasons.Add(option.Reason))
+            if (option.Open && option.Reason >= 0 && !IsCrime(context, option) && !IsIndirectNeedMatch(option) && reasons.Add(option.Reason))
             {
                 picked.Add(option);
                 if (picked.Count == count)
@@ -338,14 +338,15 @@ public sealed class ActionAdvisor
         _ => false,
     };
 
-    // Search intentionally links preparations to the same broad intents, but buying supplies or
-    // a house does not itself relieve a physical need. The sleep command already finds a bed
-    // or sleeps rough; the camp activity is a separate stress-relief outing.
-    private bool IsPreparationOnly(ActionOption option) => _catalog.Intents[option.Reason].Id switch
+    // Search intentionally links related actions to broad intents. Advice must address the
+    // actual need: buying supplies is not eating, and handing over the story is not finding a companion.
+    private bool IsIndirectNeedMatch(ActionOption option) => _catalog.Intents[option.Reason].Id switch
     {
         "core:intent/eat" => option.Entry.Builtin?.Verb == "pack",
         "core:intent/sleep" => option.Entry.Builtin?.Verb is "buy_home" or "lodge"
             || option.Entry.Key == "core:activity/camp_out",
+        "core:intent/company" => option.Entry.Builtin?.Verb is "retire" or "teach" or "name_successor" or "take_disciple" or "swear_kinship"
+            || option.Entry.Builtin?.Hotkey == "hero.recruit",
         _ => false,
     };
 
