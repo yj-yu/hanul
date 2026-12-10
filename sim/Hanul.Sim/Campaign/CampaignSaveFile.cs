@@ -194,8 +194,7 @@ public readonly record struct SavedSeasonalRoadWait(int Hero, int Region, int De
         }
 
         if (next != Destination || plan.Stops[^1] == Region
-            || world.TravelObstacle(hero, Destination) is not (null or "seasonal_crossing")
-            || world.ForecastSeasonalDeparture(hero, Destination) is not int departure)
+            || world.ForecastSeasonalWaitEnd(hero, Destination, Opening) is not int departure)
             return null;
 
         return this with { Opening = departure };

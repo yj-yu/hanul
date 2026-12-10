@@ -5797,11 +5797,15 @@ M 건설 장부로,M Back to construction
 길이 열린 뒤에도 남은 여정의 도착 시각을 계산할 수 없다.,An arrival time is unavailable even after this crossing opens.
 개방을 기다릴 때보다 {0} 먼저 도착,Arrive {0} earlier than waiting
 개방을 기다릴 때보다 {0} 늦게 도착,Arrive {0} later than waiting
+개방을 기다릴 때보다 통행세 은 {0}푼 더 듦,Costs {0} more silver in tolls than waiting
+개방을 기다릴 때보다 통행세 은 {0}푼 절약,Saves {0} silver in tolls compared with waiting
 개방을 기다릴 때와 도착 시각이 같다,Same arrival time as waiting
 계절길이 열릴 때까지 기다리기,Wait for the crossing to open
 계절길이 열렸다. 이제 출발할 수 있다.,The crossing is open. You can leave now.
 대기가 멈췄다. 계절길이 열리기까지 {0} 남았다.,Waiting paused. The crossing opens in {0}.
 계절길이 열리기까지 {0} 남았다.,The crossing opens in {0}.
+대기가 멈췄다. 일어나 건널 수 있기까지 {0} 남았다.,Waiting paused. {0} until you wake and can cross.
+일어나 건널 수 있기까지 {0} 남았다.,{0} until you wake and can cross.
 {0} 전까지 이야기할 수 있다.,Talk before {0}.
 지금 여정을 시작하면 약 {0} 뒤 도착,Estimated arrival in {0} if you plan the trip now
 이야기를 나눌 수 있는 시기가 지난 뒤 도착할 것으로 보인다.,The visit would likely come too late for this lesson.
