@@ -144,6 +144,79 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
             Assert.Empty(world.HouseTiesOf(heir));
     }
 
+    [Theory]
+    [InlineData(51UL)]
+    [InlineData(79UL)]
+    [InlineData(173UL)]
+    public void DescendantsRememberAPeaceAfterReloadAndCanInvokeItWhenAnotherFeudBegins(ulong seed)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: false);
+        Character founder = world.CharacterById(hero.Mother)!;
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        Assert.Empty(world.HousePeaceOf(hero));
+        other.ChangeRelation(hero.Id, 100);
+        Answer(world, Ask(world, hero, other), CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+
+        HousePeace first = Assert.Single(world.HousePeaceOf(hero)).Peace;
+        Assert.Contains(founder.Id, new[] { first.WitnessA, first.WitnessB });
+        Assert.Equal((hero.Id, other.Id, hero.Region), (first.DelegateA, first.DelegateB, first.Region));
+        Assert.Null(world.HouseConnectionOf(hero, other));
+
+        Character parent = hero;
+        Character spouse = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Courtier
+            && person.Sex != parent.Sex && person.House != parent.House && person.House != founder.House && person.House != other.House);
+        Character descendant = parent.Sex == Sex.Male ? Child(world, parent, spouse) : Child(world, spouse, parent);
+        descendant.Post = CharacterPost.Drifter;
+        descendant.Faction = -1;
+        descendant.Region = first.Region;
+        Assert.NotEqual(founder.House, descendant.House);
+        HousePeaceRecord inherited = Assert.Single(world.HousePeaceOf(descendant));
+        Assert.Equal(first, inherited.Peace);
+        Assert.Equal(HouseTieBranch.Grandparent, inherited.Branch);
+        Assert.Equal(first, Assert.Single(world.HousePeaceOf(other)).Peace);
+
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        other = world.CharacterById(other.Id)!;
+        founder = world.CharacterById(founder.Id)!;
+        descendant = world.CharacterById(descendant.Id)!;
+        Assert.Equal(first, Assert.Single(world.HousePeaceOf(descendant)).Peace);
+        Assert.Equal(first, Assert.Single(world.HousePeaceOf(other)).Peace);
+        Assert.Null(world.HouseConnectionOf(descendant, other));
+
+        SetDay(world, first.Day + 3 * world.DaysPerYear);
+        hero.Region = world.LinksOf(first.Region).First();
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(descendant), Sequence = 0, CharacterId = descendant.Id,
+        }]);
+        Call(world, "RememberHouseDeed", founder, other, -18);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        Assert.True(Assert.Single(world.HousePeaceOf(descendant)).FeudReturned);
+        HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(descendant, other));
+        Assert.Equal(-9, feud.Regard);
+        Soul listener = world.SoulOf(other.Id)!;
+        int disposition = (listener.FacetOf(Facet.Compassion) + listener.FacetOf(Facet.Temperance)) / 4;
+        other.ChangeRelation(descendant.Id, -3 - disposition - feud.Regard - 27 - other.RelationWith(descendant.Id));
+        PendingCourtEvent renewed = Ask(world, descendant, other);
+        Assert.Equal(first, world.HousePeacePrecedent(renewed));
+        Answer(world, renewed, CircuitPlayer(descendant), CourtEffectKind.HouseReconciliation);
+        Assert.Null(world.HouseConnectionOf(descendant, other));
+        HousePeaceRecord latest = Assert.Single(world.HousePeaceOf(descendant));
+        Assert.False(latest.FeudReturned);
+        Assert.Equal(descendant.Id, latest.Peace.DelegateA);
+        Assert.True(latest.Peace.Day > first.Day);
+
+        static PendingCourtEvent Ask(CampaignWorld world, Character actor, Character other)
+        {
+            world.Advance([new DiscussHouseTieCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(actor), Sequence = world.Tick, Other = other.Id,
+            }]);
+            return Assert.Single(world.PendingCourtEvents, pending => pending.Subject == actor.Id && pending.Other == other.Id);
+        }
+    }
+
     [Fact]
     public void GreatGrandchildrenOfTheFoundingWitnessCanRepresentTheirOwnHouse()
     {

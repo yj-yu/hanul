@@ -588,6 +588,9 @@ public sealed partial class CampaignWorld
 
         int patience = soul?.FacetOf(Facet.Temperance) ?? 0;
         int baseMargin = regard + (mercy + patience) / 4 + tie.Regard;
+        if (kind is CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation
+            && _housePeace.ContainsKey((tie.HouseA, tie.HouseB)))
+            baseMargin += RememberedHousePeaceTrust;
         return kind switch
         {
             CourtEffectKind.HouseMemorial => (baseMargin + 55, 0),
@@ -716,6 +719,7 @@ public sealed partial class CampaignWorld
                 echo = HouseEcho.Mediated;
                 break;
             case CourtEffectKind.HouseReconciliation:
+                RememberHousePeace(tie, subject, other, where);
                 _houseConnections.Remove(key);
                 _houseSettlements[key] = new HouseSettlement(Day + 2 * DaysPerYear, 0, -1);
                 subject.ChangeRelation(other.Id, 18);

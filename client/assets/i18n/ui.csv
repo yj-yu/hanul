@@ -6101,8 +6101,13 @@ H 도장 수련 보기,H view the training hall
 {0}에게 옛 원한을 꺼내기,Raise the old feud with {0}
 {0}에게 옛 은혜를 꺼내기,Raise the old favor with {0}
 가문 사이에 아직 화해가 이루어지지 않았다.,The houses have yet to reconcile.
-가문의 은혜와 원한 {0}건,Family favors and feuds ({0})
-가문의 은혜와 원한 접기,Hide family favors and feuds
+가문 사이의 인연 {0}건,House relations ({0})
+가문 사이의 인연 접기,Hide house relations
+{0} 가문과 맺은 화해,Reconciliation with House {0}
+{0}에 {1}에서 {2} {3} 화해했다.,{3} made peace with {2} at {1} on {0}.
+원한은 {0} {1} 사이에서 시작됐다.,The feud began between {0} and {1}.
+새 원한이 생겼다. 예전 화해는 다음 회담의 실마리가 될 수 있다.,A new quarrel has begun. The old agreement can help at the next meeting.
+두 집안은 {0}에서 맺은 예전 화해를 기억한다.,Both houses remember making peace at {0}.
 "{0}에게 동맹을 제안하러 가기","Travel to propose an alliance to {0}"
 "{0}에게 위령에서 빠진 이름을 이야기하러 가기","Travel to speak with {0} about a name left out of the memorial"
 "{0}에게 옛 원한을 이야기하러 가기","Travel to speak with {0} about the old feud"

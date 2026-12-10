@@ -989,6 +989,11 @@ public sealed partial class CampaignWorld : SimWorld
         HashRegencies(hasher);
         HashHouseConnections(hasher);
         HashHouseSettlements(hasher);
+        if (HousePeaceBlock() is { } peace)
+        {
+            hasher.Add(HousePeaceTag);
+            hasher.Add(peace.WrittenMemory.Span);
+        }
         HashGeneralTraining(hasher);
         HashArmyWithdrawals(hasher);
         HashBanditClearances(hasher);
@@ -1135,6 +1140,11 @@ public sealed partial class CampaignWorld : SimWorld
         SaveRegencies(writer);
         SaveHouseConnections(writer);
         SaveHouseSettlements(writer);
+        if (HousePeaceBlock() is { } peace)
+        {
+            writer.WriteUInt32(HousePeaceTag);
+            writer.WriteBytes(peace.WrittenMemory.Span);
+        }
         SaveGeneralTraining(writer);
         SaveArmyWithdrawals(writer);
         SaveBanditClearances(writer);
@@ -1292,6 +1302,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadRegencies(reader);
         LoadHouseConnections(reader);
         LoadHouseSettlements(reader);
+        LoadHousePeace(reader);
         LoadGeneralTraining(reader);
         LoadArmyWithdrawals(reader);
         LoadBanditClearances(reader);
