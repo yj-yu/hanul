@@ -17,7 +17,7 @@ public sealed partial class CampaignWorld
     public const int BanditRoadNoticeDays = 3;
     private const int RoadNoticeCaution = 24;
     private const uint BanditRoadNoticeTag = 0x544E5242; // BRNT
-    private readonly SortedDictionary<(int Way, int Town), int> _banditRoadNotices = new();
+    private readonly SortedDictionary<(int Way, int Town), List<int>> _banditRoadNotices = new();
 
     public BanditRoadNotice? QuoteBanditRoadNotice(Character hero, int index)
     {
@@ -38,10 +38,27 @@ public sealed partial class CampaignWorld
     public int? BanditRoadNoticeUntil(int way, int from) =>
         ActiveBanditNoticePostedAt(way, from) is int posted ? posted + BanditRoadNoticeDays * TicksPerDay : null;
 
+    public bool PasserHeardBanditWarning(Passer passer) => passer.Start <= Tick && NoticeHeardBy(passer).HasValue;
+
     private int? ActiveBanditNoticePostedAt(int way, int from) =>
         (uint)way < (uint)_ways.Count && _ways[way].Camp > 0
-        && _banditRoadNotices.TryGetValue((way, from), out int posted) && Tick - posted < BanditRoadNoticeDays * TicksPerDay
-            ? posted : null;
+        && _banditRoadNotices.TryGetValue((way, from), out var notices) && NoticeCoversDeparture(notices[^1], Tick)
+            ? notices[^1] : null;
+
+    private static bool NoticeCoversDeparture(int posted, int departure) =>
+        departure >= posted && departure - posted < BanditRoadNoticeDays * TicksPerDay;
+
+    private int? NoticeHeardBy(Passer passer)
+    {
+        if ((uint)passer.Way < (uint)_ways.Count && _ways[passer.Way].Camp > 0
+            && _banditRoadNotices.TryGetValue((passer.Way, passer.From), out var notices))
+        {
+            for (int i = notices.Count - 1; i >= 0; i--)
+                if (NoticeCoversDeparture(notices[i], passer.Start))
+                    return notices[i];
+        }
+        return null;
+    }
 
     private void PostBanditRoadNotice(PostBanditRoadNoticeCommand command)
     {
@@ -49,7 +66,11 @@ public sealed partial class CampaignWorld
         if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteBanditRoadNotice(hero, notice.Way) != notice)
             return;
 
-        _banditRoadNotices[(notice.Way, notice.Town)] = Tick;
+        var key = (notice.Way, notice.Town);
+        if (!_banditRoadNotices.TryGetValue(key, out var notices))
+            _banditRoadNotices.Add(key, notices = new List<int>());
+        DiscardFinishedNotices(key, notices);
+        notices.Add(Tick);
         Life(hero).BusyUntil = Tick + TicksPerHour;
         AddJournal(ExplorerFor(hero), JournalKind.BanditRoadNoticePosted, notice.Town, site: notice.Evidence.Day, value: notice.Way);
     }
@@ -60,13 +81,13 @@ public sealed partial class CampaignWorld
         if (camp <= 0)
             return 0;
 
-        bool warned = !ignoreNotice && ActiveBanditNoticePostedAt(passer.Way, passer.From) is int posted && passer.Start >= posted;
+        bool warned = !ignoreNotice && NoticeHeardBy(passer).HasValue;
         return Math.Clamp(camp * 8 - guards * 12 - (escorted ? 60 : 0) - (warned ? RoadNoticeCaution : 0), 0, 85);
     }
 
     private void RecordCargoSavedByBanditNotice(Passer passer, int roll, int guards, bool escorted)
     {
-        if (roll < 0 || ActiveBanditNoticePostedAt(passer.Way, passer.From) is not int posted || passer.Start < posted
+        if (roll < 0 || NoticeHeardBy(passer) is not int posted
             || roll >= PasserRobberyOdds(passer, guards, escorted, ignoreNotice: true))
             return;
 
@@ -104,10 +125,19 @@ public sealed partial class CampaignWorld
         if (_banditRoadNotices.Count == 0)
             return;
 
-        foreach (var key in _banditRoadNotices.Where(item => Tick - item.Value >= BanditRoadNoticeDays * TicksPerDay)
-            .Select(item => item.Key).ToArray())
-            _banditRoadNotices.Remove(key);
+        foreach (var (key, notices) in _banditRoadNotices.ToArray())
+        {
+            DiscardFinishedNotices(key, notices);
+            if (notices.Count == 0)
+                _banditRoadNotices.Remove(key);
+        }
     }
+
+    private void DiscardFinishedNotices((int Way, int Town) key, List<int> notices) =>
+        // A notice can stop reaching new travelers while the people who heard it are still on the road.
+        notices.RemoveAll(posted => !NoticeCoversDeparture(posted, Tick)
+            && !_passers.Any(passer => passer.Way == key.Way && passer.From == key.Town
+                && NoticeCoversDeparture(posted, passer.Start)));
 
     private SimWriter? BanditRoadNoticeBlock()
     {
@@ -115,12 +145,15 @@ public sealed partial class CampaignWorld
             return null;
 
         var writer = new SimWriter();
-        writer.WriteInt32(_banditRoadNotices.Count);
-        foreach (var (key, posted) in _banditRoadNotices)
+        writer.WriteInt32(_banditRoadNotices.Values.Sum(notices => notices.Count));
+        foreach (var (key, notices) in _banditRoadNotices)
         {
-            writer.WriteInt32(key.Way);
-            writer.WriteInt32(key.Town);
-            writer.WriteInt32(posted);
+            foreach (int posted in notices)
+            {
+                writer.WriteInt32(key.Way);
+                writer.WriteInt32(key.Town);
+                writer.WriteInt32(posted);
+            }
         }
         return writer;
     }
@@ -133,7 +166,7 @@ public sealed partial class CampaignWorld
 
         var notices = new SimReader(reader.ReadBytes());
         int count = notices.ReadInt32();
-        if (count < 1 || count > _ways.Count * 2)
+        if (count < 1 || count > notices.Remaining / (3 * sizeof(int)))
             throw new InvalidDataException("Invalid bandit notice count.");
 
         for (int i = 0; i < count; i++)
@@ -142,8 +175,14 @@ public sealed partial class CampaignWorld
             int town = notices.ReadInt32();
             int posted = notices.ReadInt32();
             if ((uint)way >= (uint)_ways.Count || (_ways[way].A != town && _ways[way].B != town)
-                || posted < 0 || posted > Tick || !_banditRoadNotices.TryAdd((way, town), posted))
+                || posted < 0 || posted > Tick)
                 throw new InvalidDataException("Invalid bandit road notice.");
+            var key = (way, town);
+            if (!_banditRoadNotices.TryGetValue(key, out var history))
+                _banditRoadNotices.Add(key, history = new List<int>());
+            if (history.Count > 0 && posted - history[^1] < BanditRoadNoticeDays * TicksPerDay)
+                throw new InvalidDataException("Overlapping bandit road notices.");
+            history.Add(posted);
         }
         if (!notices.EndOfData)
             throw new InvalidDataException("Unexpected data after bandit road notices.");

@@ -242,6 +242,7 @@ public partial class FieldView
         CampaignWorld world = _run.World;
         _roadActions.Clear();
         var labels = new List<(string Text, string? Why)>();
+        float extraBodyHeight = 0;
         if (_cardBandits)
         {
             Way way = world.Ways[_way];
@@ -359,6 +360,13 @@ public partial class FieldView
                 int day = CampaignWorld.RoadPostingTick(passer) / CampaignWorld.TicksPerDay;
                 _roadBody.Text = Loc.F("{0} 장터 입고 예정, {1}", _run.RegionName(passer.To), _run.DayText(day));
             }
+            if (world.PasserHeardBanditWarning(passer))
+            {
+                string warning = Loc.F("“{0}에서 나오기 전에 산적 얘길 들었어요. 주위를 살피면서 가는 중이에요.”",
+                    _run.RegionName(passer.From));
+                _roadBody.Text = def.Role == "relief" ? _roadBody.Text + "\n" + warning : warning;
+                extraBodyHeight = Math.Max(0, _roadBody.GetMinimumSize().Y - 28);
+            }
             int id = passer.Id;
             if (def.Offers.Contains("trade"))
             {
@@ -411,6 +419,7 @@ public partial class FieldView
         for (int i = 0; i < _roadButtons.Count; i++)
         {
             Button button = _roadButtons[i];
+            button.Position = new Vector2(button.Position.X, 70 + (i / 2 * 22) + extraBodyHeight);
             button.Visible = i < labels.Count;
             if (i < labels.Count)
             {
@@ -429,8 +438,14 @@ public partial class FieldView
             _roadClose!.Position = new Vector2(230, footerTop);
             _roadCard!.Size = new Vector2(300, footerTop + 32);
         }
+        else
+        {
+            _roadClose!.Position = new Vector2(230, 134 + extraBodyHeight);
+            _roadCard!.Size = new Vector2(300, 170 + extraBodyHeight);
+        }
 
         _roadWhy!.Visible = firstWhy is not null;
+        _roadWhy.Position = new Vector2(12, 138 + extraBodyHeight);
         _roadWhy.Text = firstWhy is null ? string.Empty : RoadText.Obstacle(firstWhy);
 
         void Add(string text, string? why, Action act)
