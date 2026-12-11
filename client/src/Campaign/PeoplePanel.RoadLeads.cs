@@ -1145,6 +1145,7 @@ public partial class PeoplePanel
         Add(detail, UiPalette.Cream, wrap: true, entry: entry);
         int next = plan.Leg >= 0 ? plan.Stops[plan.Leg] : -1;
         var shownFamilyVisit = _builtPinnedFamilyVisit;
+        bool familyAway = shownFamilyVisit is { } shown && shown.Town != shown.Visit.Region;
         bool waitingSeasonal = next >= 0 && run.SeasonalRoadDestination == next;
         bool waiting = waitingSeasonal || next >= 0 && run.RoadEbbDestination == next;
         bool ready = next >= 0 && run.ReadyRoadEbbDestination == next;
@@ -1158,7 +1159,7 @@ public partial class PeoplePanel
         bool canWaitForSeasonalRoad = false;
         CampaignWorld world = run.World;
         RoadRestStop? plannedShelter = run.RoadPlan?.Shelter;
-        if (plannedShelter is { } shelter)
+        if (plannedShelter is { } shelter && !familyAway)
             AddPlannedShelter(entry, run, hero, plan.Stops, plan.Leg, shelter, lead);
         bool sleepingHere = hero.TravelTo < 0 && world.IsAsleep(hero);
         if (sleepingHere && world.DailyOf(hero.Id) is { } needs)
@@ -1259,7 +1260,6 @@ public partial class PeoplePanel
             Add(tide.Text, tide.Tint, wrap: true, entry: entry);
         }
 
-        bool familyAway = shownFamilyVisit is { } shown && shown.Town != shown.Visit.Region;
         bool plannedRestHere = !sleepingHere && !waiting && !ready && !familyAway && plan.Leg >= 0
             && plannedShelter is { } preferredRest && run.CanRestAtRoadStop(preferredRest);
         ReportedBanditLeg? report = world.FirstReportedBanditLeg(hero, plan.Stops, plan.Leg);
@@ -1571,20 +1571,29 @@ public partial class PeoplePanel
     private void AddPlannedShelter(VBoxContainer entry, CampaignRun run, Character hero, IReadOnlyList<int> stops, int leg,
         RoadRestStop shelter, RoadLead? lead)
     {
+        CampaignWorld world = run.World;
+        RoadShelterPlanReview review = Review();
         Add(Loc.F("쉬어 갈 곳, {0}의 {1}", run.RegionName(shelter.Region), LifeText.RoadRestStopName(shelter.Kind)),
             UiPalette.Jade, wrap: true, entry: entry);
-        if (run.World.ForecastPlannedRoadShelter(hero, stops, leg, shelter) is { } quote)
+        if (review.RestTicks is int restTicks)
         {
-            var arrival = RoadArrival(run, quote.TravelTicks, afterShelter: true);
+            var arrival = RoadArrival(run, restTicks, afterShelter: true);
             Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
-            if (JourneyDeadline(run.World, lead, quote.TravelTicks) is { } deadline)
+            if (JourneyDeadline(world, lead, restTicks) is { } deadline)
                 Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
+            if (review.ContinueTicks is int direct && lead is { } errand && world.RoadDeadlineMargin(errand, restTicks) is <= 0
+                && world.RoadDeadlineMargin(errand, direct) is > 0)
+                Add(Loc.T("이대로 쉬지 않고 가면 기한을 맞출 수 있다."), UiPalette.Jade, wrap: true, entry: entry);
         }
-        else if (run.World.LocationOf(hero) == shelter.Region && run.World.RoadRestStopAvailableDay(hero, shelter) is int day)
+        else if (world.LocationOf(hero) == shelter.Region && world.RoadRestStopAvailableDay(hero, shelter) is int day)
         {
             int tick = day * CampaignWorld.TicksPerDay;
             Add(Loc.F("{0}부터 다시 쉴 수 있다.", run.CalendarDateWithYear(tick, run.DayOf(tick))),
                 UiPalette.CreamLo, wrap: true, entry: entry);
+        }
+        else if (leg >= 0 && world.LocationOf(hero) != shelter.Region && !run.Sleeping)
+        {
+            Add(Loc.T("지금 상황에서는 이 쉼터에 들렀을 때의 도착 시각을 예상하기 어렵다."), UiPalette.GoldHi, wrap: true, entry: entry);
         }
 
         Button remove = HotkeyButtons.Make(Loc.T("쉼터를 계획에서 빼기"));
@@ -1597,6 +1606,46 @@ public partial class PeoplePanel
             Rebuild();
         };
         entry.AddChild(remove);
+
+        if (review.Shortcut is not { } shortcut || !CanChangeRoad())
+            return;
+
+        var quickerArrival = RoadArrival(run, shortcut.TravelTicks);
+        Add(Loc.F("쉼터를 빼고 빠른 길로 가면 약 {0}, 통행세 은 {1}",
+            TimeText.JourneyDuration(shortcut.TravelTicks), shortcut.GateToll), UiPalette.Sky, wrap: true, entry: entry);
+        Add(quickerArrival.Text, quickerArrival.Tint, wrap: true, entry: entry);
+        if (JourneyDeadline(world, lead, shortcut.TravelTicks) is { } shortcutDeadline)
+            Add(shortcutDeadline.Text, shortcutDeadline.Tint, wrap: true, entry: entry);
+        if (shortcut.FirstSeasonalWait is { } wait)
+            Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
+        if (BanditWarningLine(world, shortcut) is { } warning)
+            Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+
+        Button change = HotkeyButtons.Make(Loc.T("쉼터를 빼고 빠른 길로 바꾸기"), "map");
+        change.Name = "SkipShelterAndReroute";
+        change.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        entry.AddChild(change);
+        change.Pressed += () =>
+        {
+            if (CanChangeRoad() && _run == run && BookOpen && _page == RoadPage && run.RoadPlan?.Shelter == shelter
+                && _pinnedRoad is { } pin && ReferenceEquals(pin.Stops, stops)
+                && PinnedRoad(run, hero, world.LocationOf(hero)) is { Leg: var currentLeg } && currentLeg == leg
+                && Review().Shortcut is { } current && current.Regions.SequenceEqual(shortcut.Regions)
+                && current.GateToll == shortcut.GateToll)
+                PinRoad(run, hero, world.LocationOf(hero), current.Regions.ToArray(), pin.Lead, replacingPath: true);
+            Rebuild();
+        };
+
+        bool CanChangeRoad() => hero.TravelTo < 0 && !run.Sleeping && run.InFields?.Invoke() != true
+            && run.AwaitingBattle is null && run.AutoResolvingBattle is null;
+
+        RoadShelterPlanReview Review()
+        {
+            int next = (uint)leg < (uint)stops.Count ? stops[leg] : -1;
+            int? waitUntil = next == run.SeasonalRoadDestination ? run.SeasonalRoadOpensAt
+                : next == run.RoadEbbDestination ? run.RoadEbbOpensAt : null;
+            return world.ReviewRoadShelterPlan(hero, stops, leg, shelter, waitUntil);
+        }
     }
 
     private void AddRoadRestOptions(VBoxContainer entry, CampaignRun run, IReadOnlyList<RoadInnStop> stops,

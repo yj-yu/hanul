@@ -55,6 +55,36 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(world.ForecastPlannedRoadShelter(hero, detour.Regions, 0, restStop)?.TravelTicks, detour.TravelTicks);
         Assert.True(detour.TravelTicks > choices[0].TravelTicks);
 
+        RoadShelterPlanReview travelling = world.ReviewRoadShelterPlan(hero, detour.Regions, 0, restStop);
+        Assert.Equal(detour.TravelTicks, travelling.RestTicks);
+        Assert.True(travelling.ContinueTicks < travelling.RestTicks);
+        RoadItinerary shortcut = Assert.IsType<RoadItinerary>(travelling.Shortcut);
+        Assert.Equal(new[] { junction, destination }, shortcut.Regions);
+        Assert.True(shortcut.TravelTicks < travelling.ContinueTicks);
+
+        int beforeJourney = world.Tick;
+        hero.Region = shelter;
+        DailyRecord daily = world.DailyOf(hero.Id)!;
+        daily.Fatigue = 40;
+        RoadShelterPlanReview atShelter = world.ReviewRoadShelterPlan(hero, detour.Regions, 2, restStop);
+        int directTicks = Assert.IsType<int>(atShelter.ContinueTicks);
+        Assert.True(atShelter.RestTicks > directTicks);
+        int leaveAfterWait = world.Tick + 3 * CampaignWorld.TicksPerHour;
+        var withWait = world.ReviewRoadShelterPlan(hero, detour.Regions, 2, restStop, waitUntil: leaveAfterWait);
+        Assert.Equal(withWait.ContinueTicks, withWait.RestTicks);
+        Assert.True(withWait.RestTicks > atShelter.RestTicks);
+
+        const int dueDay = 3;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world,
+            (dueDay + 1) * CampaignWorld.TicksPerDay - directTicks - CampaignWorld.TicksPerHour / 2);
+        var late = world.ReviewRoadShelterPlan(hero, detour.Regions, 2, restStop);
+        var errand = new RoadLead(RoadLeadKind.Mission, 1, destination, null, -1, dueDay);
+        Assert.True(world.RoadDeadlineMargin(errand, late.ContinueTicks!.Value) > 0);
+        Assert.True(world.RoadDeadlineMargin(errand, late.RestTicks!.Value) <= 0);
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, beforeJourney);
+        daily.Fatigue = 0;
+        hero.Region = origin;
         explorer.Regions[shelter] = RegionKnowledge.Unknown;
         Assert.Single(world.RoadItineraries(hero, destination, includeShelterDetour: true));
         explorer.Regions[shelter] = RegionKnowledge.Known;
