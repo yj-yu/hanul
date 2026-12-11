@@ -6097,6 +6097,13 @@ X 수련 계획 취소,X cancel training plan
 귀향길에 산적이 있는 {0} 구간을 피해 돌아갔다.,"On the way home, you took a detour around the bandits on the {0} road."
 여행 일지에 산적 제보를 남긴다,Record a bandit warning in your journal
 교대 후 전환,Transfer after relief
+교대 후 복귀,Recall after relief
+교대대를 보내고 복귀,Send relief then recall
+복귀 전 교대 대기,Waiting for relief before returning
+"{0}번으로 교대하면 약 {1}초 뒤 원래 자리에 복귀","With squad {0} relieving them, back at the original post in about {1}s"
+교대가 순조로우면 약 {0}초 뒤 원래 자리에 복귀,Back at the original post in about {0}s if relief goes to plan
+복귀할 길이 막혀 지금 위치를 지킨다.,Holding position because the way back is blocked.
+교대를 마친 {0}번 부대가 원래 자리로 돌아간다.,Relieved squad {0} is returning to its original post.
 교대대를 보내고 전환,Send relief then transfer
 "{0}에 {1}번 교대대 파견, 약 {2}초","Send squad {1} to relieve {0}, about {2}s"
 교대 경유 약 {0}초,Handoff arrival in about {0}s
