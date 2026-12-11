@@ -39,7 +39,9 @@ public partial class BattleScene
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
     private Button _reliefRecall = null!;
+    private VBoxContainer _reliefExchangeControls = null!;
     private Button _reliefExchange = null!;
+    private Label _reliefExchangeForecast = null!;
     private SiegeReliefExchange? _reliefExchangeQuote;
     private HBoxContainer _reliefHandoffActions = null!;
     private Button _reliefHandoff = null!;
@@ -75,11 +77,6 @@ public partial class BattleScene
         _reliefRecall.Pressed += () => ChangeReliefOrder(recall: true);
         actions.AddChild(_reliefRecall);
         _reliefControls.AddChild(actions);
-        _reliefExchange = Widgets.Button(Loc.T("두 예비대의 목적지 맞바꾸기"), Vector2.Zero, Vector2.Zero, small: true, padding: 3);
-        _reliefExchange.Name = "ExchangeMarchingReserves";
-        _reliefExchange.Pressed += ExchangeMarchingRelief;
-        _reliefExchange.Hide();
-        _reliefControls.AddChild(_reliefExchange);
         _interiorRedirect = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _interiorRedirect.Name = "RedirectInteriorReserve";
         _interiorRedirect.Pressed += RedirectInteriorReserve;
@@ -105,6 +102,20 @@ public partial class BattleScene
         _reliefChangeForecast.Hide();
         _reliefControls.AddChild(_reliefChangeForecast);
         panel.AddChild(_reliefControls);
+    }
+
+    private void BuildReliefExchangeControls(VBoxContainer panel)
+    {
+        _reliefExchangeControls = new VBoxContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _reliefExchangeControls.AddThemeConstantOverride("separation", 2);
+        _reliefExchange = Widgets.Button(Loc.T("두 예비대의 목적지 맞바꾸기"), Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+        _reliefExchange.Name = "ExchangeMarchingReserves";
+        _reliefExchange.Pressed += ExchangeMarchingRelief;
+        _reliefExchangeControls.AddChild(_reliefExchange);
+        _reliefExchangeForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
+        _reliefExchangeForecast.Name = "ReserveExchangeForecast";
+        _reliefExchangeControls.AddChild(_reliefExchangeForecast);
+        panel.AddChild(_reliefExchangeControls);
     }
 
     private int ReliefEta(Squad squad, FixVec2 post, bool followCurrentPath)
@@ -415,6 +426,7 @@ public partial class BattleScene
         _reliefControls.Visible = ids.Length > 0;
         if (ids.Length == 0)
         {
+            _reliefExchangeControls.Hide();
             _reliefPicker.Clear();
             return;
         }
@@ -493,7 +505,7 @@ public partial class BattleScene
     private void UpdateReliefButtons()
     {
         _reliefExchangeQuote = null;
-        _reliefExchange.Hide();
+        _reliefExchangeControls.Hide();
         _reliefHandoffQuote = null;
         _reliefHandoffRetryQuote = null;
         _reliefHandoffRetry.Hide();
@@ -598,14 +610,12 @@ public partial class BattleScene
         if (ready && !sameSector && PlanMarchingReliefExchange(id, _siegePressure, _reliefOpenings) is { } exchange)
         {
             _reliefExchangeQuote = exchange;
-            _reliefExchange.Show();
+            _reliefExchangeControls.Show();
             string selected = ReliefExchangeEta(exchange.ToSelectedWall, exchange.SelectedWallBefore);
             string original = ReliefExchangeEta(exchange.ToOriginalWall, exchange.OriginalWallBefore);
             _reliefExchange.TooltipText = selected + "\n" + original;
-            string difference = Loc.F("맞바꾸면 {0} {1}초 → {2}초 / {3} {4}초 → {5}초",
-                SiegeSectorName(exchange.ToSelectedWall.Sector), exchange.SelectedWallBefore, exchange.ToSelectedWall.Seconds,
-                SiegeSectorName(exchange.ToOriginalWall.Sector), exchange.OriginalWallBefore, exchange.ToOriginalWall.Seconds);
-            timing = timing.Length > 0 ? timing + "\n" + difference : difference;
+            _reliefExchangeForecast.Text = ExchangeTime(exchange.ToSelectedWall, exchange.SelectedWallBefore)
+                + "\n" + ExchangeTime(exchange.ToOriginalWall, exchange.OriginalWallBefore);
         }
 
         UpdateReliefChangeForecast(timing, redirectRisk, recallRisk);
@@ -638,6 +648,9 @@ public partial class BattleScene
         int eta = ReliefEta(squad, order.Post, followCurrentPath: true);
         return eta > 0 ? new SiegeReliefDispatch(squad, order.Sector, order.Post, eta) : null;
     }
+
+    private static string ExchangeTime(SiegeReliefDispatch dispatch, int before) =>
+        Loc.F("{0} 도착 {1}초 → {2}초", SiegeSectorName(dispatch.Sector), before, dispatch.Seconds);
 
     private string ReliefExchangeEta(SiegeReliefDispatch dispatch, int before)
     {

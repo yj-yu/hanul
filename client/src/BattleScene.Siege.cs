@@ -105,6 +105,7 @@ public partial class BattleScene
         _siegeCounter.Pressed += () => IssueSiegeOrder(counter: true);
         actions.AddChild(_siegeCounter);
         column.AddChild(actions);
+        BuildReliefExchangeControls(column);
         _siegeCounterRecall = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _siegeCounterRecall.Name = "RecallSiegeCounterattack";
         _siegeCounterRecall.Pressed += RecallSiegeCounterattack;
@@ -398,6 +399,7 @@ public partial class BattleScene
             UpdateBridgehead(canOrder && canOrderSelection, selected);
             UpdateWallEntryControl(canOrder);
             _reliefControls.Hide();
+            _reliefExchangeControls.Hide();
             foreach (Button button in _splitReliefButtons)
                 button.Hide();
             foreach (Button button in _singleReliefButtons)
