@@ -10,10 +10,25 @@ public readonly record struct FieldAidEffect(int Health, int Soldiers, int Sever
 public sealed partial class BattleWorld
 {
     private const uint ChargeBreakSnapshotTag = 0x4B524243; // CBRK
+    private const uint ChargeBreakSourceSnapshotTag = 0x53524243; // CBRS
     public const int FieldAidWoundsForDecisiveCast = 2;
 
-    private bool HasChargeBonus(in Soldier soldier, UnitType unit) =>
-        unit.Stats.Charge > 0 && soldier.MovingTicks >= ChargeTicks && _squads[soldier.SquadId].ChargeBreakTicks == 0;
+    private static bool CanDeliverCharge(in Soldier soldier, UnitType unit) =>
+        unit.Stats.Charge > 0 && soldier.MovingTicks >= ChargeTicks;
+
+    private void RecordWeakenedCharge((int General, int Slot) source, int damagePrevented)
+    {
+        if (damagePrevented <= 0)
+            return;
+
+        General general = _generals[source.General];
+        BattleTechniqueTally tally = general.TechniqueTallyAt(source.Slot);
+        general.SetTechniqueTally(source.Slot, tally with
+        {
+            ChargeHitsWeakened = tally.ChargeHitsWeakened + 1,
+            ChargeDamagePrevented = tally.ChargeDamagePrevented + damagePrevented,
+        });
+    }
 
     /// <summary>Survivors at half health or less, including troops who fled with their wounds.</summary>
     public int SeverelyWounded(Squad squad)
@@ -92,7 +107,7 @@ public sealed partial class BattleWorld
         return new(restored, treated, severeWoundsCleared);
     }
 
-    private void ApplyFormationTechnique(General general, GeneralSkill skill, Fix64 radiusSquared, int durationTicks,
+    private void ApplyFormationTechnique(General general, int slot, GeneralSkill skill, Fix64 radiusSquared, int durationTicks,
         BattleAbilityImpact impact)
     {
         foreach (Squad squad in _squads)
@@ -115,6 +130,7 @@ public sealed partial class BattleWorld
                     break;
                 case GeneralSkillKind.BreakCharge when squad.ChargeBreakTicks < durationTicks:
                     squad.ChargeBreakTicks = durationTicks;
+                    squad.ChargeBreakSource = (general.Id, slot);
                     impact.AffectFormation(squad, BattleAbilityEffect.Disrupt, visible: !squad.Hidden);
                     break;
             }
@@ -149,6 +165,48 @@ public sealed partial class BattleWorld
             if (remaining < 0)
                 throw new InvalidDataException("Invalid charge break duration.");
             squad.ChargeBreakTicks = remaining;
+            squad.ChargeBreakSource = null;
+        }
+    }
+
+    private void WriteChargeBreakSources(SimWriter writer)
+    {
+        int count = _squads.Count(squad => squad.ChargeBreakSource.HasValue);
+        if (count == 0)
+            return;
+
+        writer.WriteUInt32(ChargeBreakSourceSnapshotTag);
+        writer.WriteInt32(count);
+        foreach (Squad squad in _squads)
+        {
+            if (squad.ChargeBreakSource is not { } source)
+                continue;
+
+            writer.WriteInt32(squad.Id);
+            writer.WriteInt32(source.General);
+            writer.WriteInt32(source.Slot);
+        }
+    }
+
+    private void ReadChargeBreakSources(SimReader reader)
+    {
+        int count = reader.ReadInt32();
+        if (count <= 0 || count > _squads.Length)
+            throw new InvalidDataException("Invalid charge break source count.");
+
+        for (int i = 0; i < count; i++)
+        {
+            int squad = reader.ReadInt32();
+            int general = reader.ReadInt32();
+            int slot = reader.ReadInt32();
+            if ((uint)squad >= (uint)_squads.Length || _squads[squad].ChargeBreakTicks <= 0
+                || _squads[squad].ChargeBreakSource.HasValue || (uint)general >= (uint)_generals.Length
+                || _generals[general].Side == _squads[squad].Side
+                || (uint)slot >= (uint)_generals[general].Stats.Skills.Count
+                || _generals[general].Stats.Skills[slot].Kind != GeneralSkillKind.BreakCharge)
+                throw new InvalidDataException("Invalid charge break source.");
+
+            _squads[squad].ChargeBreakSource = (general, slot);
         }
     }
 }

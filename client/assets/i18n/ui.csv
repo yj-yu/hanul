@@ -6053,6 +6053,7 @@ X 수련 계획 취소,X cancel training plan
 탁 트인 곳에서 적의 돌격을 끊어 아군 사격선을 지킨다.,Break enemy charges in open ground before they reach your ranged line.
 이번 전투에서 쓰지 않음,Unused this battle
 부상병 치료 {0}회,Treatments {0}
+"돌격 {0}회 약화, 피해 {1} 감소","Charge hits weakened: {0}, damage prevented: {1}"
 효과를 받은 대상 없음,No targets affected
 범위 안에 치료할 부상병 없음,No wounded allies in range
 "부상병 {0}명 치료, 체력 {1} 회복",Wounded treated {0}. HP restored {1}

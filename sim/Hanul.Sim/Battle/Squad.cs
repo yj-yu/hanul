@@ -151,6 +151,7 @@ public sealed class Squad
 
     /// <summary>Time remaining before this formation can use charge bonuses again.</summary>
     public int ChargeBreakTicks { get; internal set; }
+    internal (int General, int Slot)? ChargeBreakSource { get; set; }
 
     /// <summary>True when the commander pointed the squad's next spell at <see cref="CastTarget"/>.</summary>
     public bool CastOrdered { get; set; }

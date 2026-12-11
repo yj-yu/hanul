@@ -912,6 +912,7 @@ public sealed partial class BattleWorld : SimWorld
         WriteGateBrace(writer);
         WriteFieldOfficers(writer);
         WriteChargeBreak(writer);
+        WriteChargeBreakSources(writer);
         WriteTechniqueTallies(writer);
     }
 
@@ -1179,7 +1180,16 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
-        if (tag is not (TechniqueTallySnapshotTag or TechniqueTreatmentSnapshotTag or TechniqueMoraleSnapshotTag or TechniqueTriageSnapshotTag))
+        if (tag == ChargeBreakSourceSnapshotTag)
+        {
+            ReadChargeBreakSources(reader);
+            if (reader.EndOfData)
+                return;
+            tag = reader.ReadUInt32();
+        }
+
+        if (tag is not (TechniqueTallySnapshotTag or TechniqueTreatmentSnapshotTag or TechniqueMoraleSnapshotTag
+            or TechniqueTriageSnapshotTag or TechniqueChargeSnapshotTag))
         {
             throw new InvalidDataException("Unknown battle snapshot extension.");
         }
@@ -1477,8 +1487,8 @@ public sealed partial class BattleWorld : SimWorld
     private void UpdateSquad(Squad squad)
     {
         squad.Skirmishing = false;
-        if (squad.ChargeBreakTicks > 0)
-            squad.ChargeBreakTicks--;
+        if (squad.ChargeBreakTicks > 0 && --squad.ChargeBreakTicks == 0)
+            squad.ChargeBreakSource = null;
         if (squad.BoundTicks > 0)
         {
             squad.BoundTicks--;
@@ -2122,7 +2132,7 @@ public sealed partial class BattleWorld : SimWorld
     {
         UnitType targetUnit = _unitTypes[target.UnitIndex];
         Ground footing = GroundAt(attacker.Position);
-        bool charging = HasChargeBonus(in attacker, unit) && Battlefield.AllowsCharge(footing);
+        bool chargeReady = CanDeliverCharge(in attacker, unit) && Battlefield.AllowsCharge(footing);
         Ground targetGround = GroundAt(target.Position);
         int footingBonus = Battlefield.MeleeBonus(footing, targetGround) + Battlefield.TraitFooting(unit.Traits, footing)
             + WallReachRelief(unit, attacker.Side, attacker.Position, footing, targetGround);
@@ -2161,7 +2171,14 @@ public sealed partial class BattleWorld : SimWorld
         }
 
         int chargeDivisor = WeatherRules.ChargeDivisor(_weather) * Flanking.ChargeDivisor(struck.Formation);
-        int damage = MeleeDamage(unit, targetUnit, charging, Random.NextInt(0, 4), footingBonus, aspect, struck.Formation, chargeDivisor, striker.Formation, situation);
+        bool charging = chargeReady && striker.ChargeBreakTicks == 0;
+        int roll = Random.NextInt(0, 4);
+        int damage = MeleeDamage(unit, targetUnit, charging, roll, footingBonus, aspect, struck.Formation, chargeDivisor, striker.Formation, situation);
+        if (chargeReady && !charging && striker.ChargeBreakSource is { } source)
+        {
+            int chargedDamage = MeleeDamage(unit, targetUnit, true, roll, footingBonus, aspect, struck.Formation, chargeDivisor, striker.Formation, situation);
+            RecordWeakenedCharge(source, chargedDamage - damage);
+        }
         _pendingHits.Add(new PendingHit(
             target.Id,
             damage,
@@ -2908,7 +2925,7 @@ public sealed partial class BattleWorld : SimWorld
             case GeneralSkillKind.Bulwark:
             case GeneralSkillKind.FieldAid:
             case GeneralSkillKind.BreakCharge:
-                ApplyFormationTechnique(g, skill, radiusSquared, durationTicks, impact);
+                ApplyFormationTechnique(g, slot, skill, radiusSquared, durationTicks, impact);
                 break;
 
             default:
@@ -3494,20 +3511,20 @@ public sealed partial class BattleWorld : SimWorld
 
     private void StrikeGeneral(ref Soldier attacker, General target, UnitType unit)
     {
-        int damage = unit.Stats.Attack - target.Stats.Defense / 2 + Random.NextInt(0, 4);
-        if (HasChargeBonus(in attacker, unit))
-        {
-            damage += unit.Stats.Charge;
-        }
+        int baseDamage = unit.Stats.Attack - target.Stats.Defense / 2 + Random.NextInt(0, 4);
+        Squad striker = _squads[attacker.SquadId];
+        bool chargeReady = CanDeliverCharge(in attacker, unit);
+        bool charging = chargeReady && striker.ChargeBreakTicks == 0;
+        int damage = AfterBlock(charging ? baseDamage + unit.Stats.Charge : baseDamage);
+        if (chargeReady && !charging && striker.ChargeBreakSource is { } source)
+            RecordWeakenedCharge(source, AfterBlock(baseDamage + unit.Stats.Charge) - damage);
 
-        if (target.Blocking)
-        {
-            damage = (Fix64.FromInt(damage) * BlockDamageFactor).FloorToInt();
-        }
-
-        _pendingHits.Add(new PendingHit(target.Id, System.Math.Max(1, damage), TargetIsGeneral: true, SourceGeneralId: -1));
+        _pendingHits.Add(new PendingHit(target.Id, damage, TargetIsGeneral: true, SourceGeneralId: -1));
         attacker.Cooldown = MeleeCooldownTicks;
         attacker.MovingTicks = 0;
+
+        int AfterBlock(int hitDamage) => System.Math.Max(1, target.Blocking
+            ? (Fix64.FromInt(hitDamage) * BlockDamageFactor).FloorToInt() : hitDamage);
     }
 
     /// <summary>

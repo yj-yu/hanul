@@ -320,6 +320,8 @@ public partial class CampaignScene
             details.Add(Loc.F("적을 동요시킨 횟수 {0}회", effects.WaveringCrossings));
         if (effects.RoutCrossings > 0)
             details.Add(Loc.F("적 사기를 패주 기준 아래로 낮춘 횟수 {0}회", effects.RoutCrossings));
+        if (effects.ChargeHitsWeakened > 0)
+            details.Add(Loc.F("돌격 {0}회 약화, 피해 {1} 감소", effects.ChargeHitsWeakened, effects.ChargeDamagePrevented));
         if (details.Count == 0 && effects.Formations > 0)
             details.Add(Loc.F("부대에 효과를 준 횟수 {0}회", effects.Formations));
         return details.Count == 0 ? result : result + "\n" + string.Join(", ", details);
