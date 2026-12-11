@@ -306,8 +306,8 @@ public partial class EventWindow : Panel
             name.Text = $"{i + 1}  {caption}{(nature.Length > 0 ? "   " + nature : string.Empty)}";
             name.AddThemeColorOverride("font_color", nature.Contains('★') ? UiPalette.GoldHi : nature.Contains('✕') ? new Color("#f08a80") : UiPalette.Cream);
             string what = run.EffectsLine(option.Effects, pending);
-            string? householdHint = option.Effects.Any(effect => effect.Kind is CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce)
-                ? run.HouseWeddingOptionHint(pending) : null;
+            string? householdHint = option.Effects.Select(effect => run.HousePersonalOptionHint(pending, effect.Kind))
+                .FirstOrDefault(hint => hint is not null);
             effects.Text = householdHint ?? (what.Length > 0 ? what : Loc.T("별일 없다"));
             HouseNegotiationMood? mood = option.Check is null
                 ? option.Effects.Select(effect => world.HouseProposalMood(pending, effect.Kind)).FirstOrDefault(hint => hint.HasValue)

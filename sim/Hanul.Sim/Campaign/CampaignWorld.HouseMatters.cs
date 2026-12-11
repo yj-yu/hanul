@@ -592,7 +592,8 @@ public sealed partial class CampaignWorld
             && _housePeace.TryGetValue((tie.HouseA, tie.HouseB), out HousePeace peace))
         {
             baseMargin += RememberedHousePeaceTrust;
-            if (PeaceMealSupport(subject, other, peace).HasValue || PeaceWeddingSupport(subject, other, peace).HasValue)
+            if (PeaceMealSupport(subject, other, peace).HasValue || PeaceLessonSupport(subject, other, peace, kind).HasValue
+                || PeaceWeddingSupport(subject, other, peace).HasValue)
                 baseMargin += PersonalPeaceReconciliationTrust;
         }
         return kind switch

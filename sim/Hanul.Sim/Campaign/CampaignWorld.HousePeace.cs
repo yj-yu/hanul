@@ -109,6 +109,36 @@ public sealed partial class CampaignWorld
         HousePeacePrecedent(pending) is { } peace && CharacterById(pending.Subject) is { } subject
         && CharacterById(pending.Other) is { } other ? PeaceMealSupport(subject, other, peace) : null;
 
+    public ChildhoodEpisode? HouseLessonPrecedent(PendingCourtEvent pending, CourtEffectKind kind) =>
+        HousePeacePrecedent(pending) is { } peace && CharacterById(pending.Subject) is { } subject
+        && CharacterById(pending.Other) is { } other ? PeaceLessonSupport(subject, other, peace, kind) : null;
+
+    private ChildhoodEpisode? PeaceLessonSupport(Character subject, Character other, HousePeace peace, CourtEffectKind kind)
+    {
+        if (kind is not (CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce))
+            return null;
+
+        ChildhoodResponse response = kind == CourtEffectKind.HouseReconciliation
+            ? ChildhoodResponse.HearThem : ChildhoodResponse.GiveResponsibility;
+        return ChildhoodPeaceAccount(subject, peace, response) ?? ChildhoodPeaceAccount(other, peace, response);
+    }
+
+    private ChildhoodEpisode? ChildhoodPeaceAccount(Character person, HousePeace peace, ChildhoodResponse response)
+    {
+        if (CharacterById(person.Father) is not { } father || CharacterById(person.Mother) is not { } mother
+            || WeddingMemory(father, mother.Id) is not { } wedding || WeddingMemory(mother, father.Id) is not { } counterpart
+            || wedding.Day != counterpart.Day || wedding.Value != counterpart.Value || wedding.Region != counterpart.Region
+            || wedding.Value > peace.Day || !WeddingJoinsHouses(father, mother, peace))
+            return null;
+
+        foreach (ChildhoodEpisode episode in ChildhoodOf(person.Id))
+            if (episode.Example == ChildhoodExample.HousePeace && episode.Response == response
+                && episode.Day >= wedding.Day && (episode.Teacher == father.Id || episode.Teacher == mother.Id))
+                return episode;
+
+        return null;
+    }
+
     public HouseWeddingSupport? HouseWeddingPrecedent(PendingCourtEvent pending) =>
         HousePeacePrecedent(pending) is { } peace && CharacterById(pending.Subject) is { } subject
         && CharacterById(pending.Other) is { } other ? PeaceWeddingSupport(subject, other, peace) : null;

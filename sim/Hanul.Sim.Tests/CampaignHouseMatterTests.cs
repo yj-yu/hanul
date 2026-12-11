@@ -1801,6 +1801,108 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(107UL, ChildhoodResponse.HearThem, CourtEffectKind.HouseReconciliation, true)]
+    [InlineData(149UL, ChildhoodResponse.GiveResponsibility, CourtEffectKind.HouseTruce, true)]
+    [InlineData(193UL, ChildhoodResponse.HearThem, CourtEffectKind.HouseTruce, false)]
+    [InlineData(107UL, ChildhoodResponse.GiveResponsibility, CourtEffectKind.HouseReconciliation, false)]
+    [InlineData(149UL, ChildhoodResponse.Unresolved, CourtEffectKind.HouseReconciliation, false)]
+    public void AnAdultHeirCanUseTheLessonTheirParentsTaughtWhenTheFeudReturns(
+        ulong seed, ChildhoodResponse upbringing, CourtEffectKind proposal, bool supported)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: false);
+        Character elder = world.CharacterById(hero.Mother)!;
+        hero.House = elder.House;
+        int town = hero.Region;
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        other.ChangeRelation(hero.Id, 100);
+        Answer(world, Discuss(hero), CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        HousePeace peace = Assert.Single(world.HousePeaceOf(hero)).Peace;
+
+        Character first = DescendantOf(hero);
+        Character second = Enumerable.Range(0, 16).Select(_ => DescendantOf(other, first)).First(child => child.Sex != first.Sex);
+        SetDay(world, peace.Day + world.DaysPerYear);
+        Call(world, "EnsureSouls");
+        Call(world, "Marry", first, second, int.MinValue);
+        Assert.Equal(peace.Day, world.RememberedHouseWedding(first, second)?.Wedding.Value);
+        Claim(first);
+        first.Silver = 40;
+
+        Character father = first.Sex == Sex.Male ? first : second;
+        Character mother = first.Sex == Sex.Female ? first : second;
+        var heir = (Character)Call(world, "NewChild", father, mother, world.Day, -1, town)!;
+        int lessonDay = (heir.BirthDay + 14 * world.DaysPerYear + 6) / 7 * 7;
+        SetDay(world, lessonDay);
+        Call(world, "ChildhoodDaily", lessonDay);
+        ChildhoodEpisode lesson = Assert.Single(world.ChildhoodOf(heir.Id));
+        Assert.Equal(ChildhoodExample.HousePeace, lesson.Example);
+        if (upbringing != ChildhoodResponse.Unresolved)
+        {
+            world.Advance([new ChildhoodLessonCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(first), Sequence = world.Tick, Child = heir.Id,
+                Stage = lesson.Stage, Response = upbringing, ExpectedExample = ChildhoodExample.HousePeace,
+            }]);
+            Assert.Equal(upbringing, Assert.Single(world.ChildhoodOf(heir.Id)).Response);
+        }
+
+        int adulthood = world.ChildhoodStageEndDay(heir, 1);
+        SetDay(world, adulthood);
+        world.PeopleDaily(adulthood);
+        Assert.True(heir.IsAdultAt(world.Day, world.DaysPerYear));
+        heir.Region = other.Region = town;
+        first.Region = second.Region = world.LinksOf(town).First();
+        Claim(heir);
+        Call(world, "RememberHouseDeed", elder, other, -24);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        other = world.CharacterById(other.Id)!;
+
+        HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(heir, other));
+        Assert.True(feud.Regard < 0);
+        Soul listener = world.SoulOf(other.Id)!;
+        int disposition = (listener.FacetOf(Facet.Compassion) + listener.FacetOf(Facet.Temperance)) / 4;
+        int offer = proposal == CourtEffectKind.HouseTruce ? 45 : 27;
+        other.ChangeRelation(heir.Id, -9 - disposition - feud.Regard - offer - other.RelationWith(heir.Id));
+        PendingCourtEvent meeting = Discuss(heir);
+        Assert.Null(world.HouseMealPrecedent(meeting));
+        Assert.Null(world.HouseWeddingPrecedent(meeting));
+        ChildhoodEpisode? precedent = world.HouseLessonPrecedent(meeting, proposal);
+        Assert.Equal(supported, precedent.HasValue);
+        if (supported)
+            Assert.Equal((heir.Id, first.Id), (precedent!.Value.Child, precedent.Value.Teacher));
+        Answer(world, meeting, CircuitPlayer(heir), proposal);
+        Assert.Equal(supported, proposal == CourtEffectKind.HouseTruce ? world.HouseTruceEndOf(heir, other) > world.Day
+            : world.HouseConnectionOf(heir, other) is null);
+
+        void Claim(Character actor) => world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(actor), Sequence = world.Tick, CharacterId = actor.Id,
+        }]);
+
+        PendingCourtEvent Discuss(Character actor)
+        {
+            world.Advance([new DiscussHouseTieCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(actor), Sequence = world.Tick, Other = other.Id,
+            }]);
+            return Assert.Single(world.PendingCourtEvents, pending => pending.Subject == actor.Id && pending.Other == other.Id);
+        }
+
+        Character DescendantOf(Character parent, Character? otherChild = null)
+        {
+            Character mate = world.People.First(person => person.IsAlive && person.IsAdultAt(world.Day, world.DaysPerYear)
+                && person.Sex != parent.Sex && person.House != elder.House && person.House != hero.House
+                && person.House != other.House && person.Id != otherChild?.Father && person.Id != otherChild?.Mother);
+            Character child = parent.Sex == Sex.Male ? Child(world, parent, mate) : Child(world, mate, parent);
+            child.Post = CharacterPost.Drifter;
+            child.Faction = -1;
+            child.Region = town;
+            return child;
+        }
+    }
+
     private static (CampaignSetup, CampaignWorld, Character, Character) LocalStory(ulong seed, bool favor)
     {
         CampaignSetup setup = Border(seed);
