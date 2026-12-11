@@ -5,8 +5,8 @@
     "en": "Room for Two at the Table"
   },
   "text": {
-    "ko": "{other:이} 장터 끝에서 밥그릇을 내왔다. 내민 동전에 제 돈을 조금 보태 두 사람 몫을 마련했다고 한다. 한 사람은 벌써 자리에 앉았고, 다른 사람은 값을 낼 형편이 아니라며 걸음을 멈췄다. {other:은} 그 사람을 불러 세우기 전에 당신에게 먼저 손짓했다.",
-    "en": "{other} has set out bowls at the end of the market. They added some of their own money to the coins and paid for two meals. One traveler has already sat down. The other has stopped a ways off, saying they cannot pay. Before calling out to them, {other} beckons to you."
+    "ko": "{other:이} 장터 끝에서 빈 그릇 하나를 내밀었다. 지난번에 돌려받지 않은 동전으로 누구 한 사람의 밥값을 내기로 했다며, 당신도 그 사람에게 말을 건네 주겠느냐고 물었다.",
+    "en": "{other} holds up an empty bowl at the edge of the market. They kept the coins you turned down and want to buy someone a meal. Would you help them welcome the guest?"
   },
   "subject": "road",
   "other": "same_traveller",
@@ -16,8 +16,29 @@
   "options": [
     {
       "names": {
-        "ko": "같이 앉아서 먼저 한술을 뜬다",
-        "en": "Sit with them and take the first bite"
+        "ko": "길손을 불러 함께 밥을 대접한다",
+        "en": "Invite the traveler over for a meal"
+      },
+      "effects": [
+        {
+          "kind": "pay_road_meal_forward"
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ],
+      "successText": {
+        "ko": "길손은 몇 번이나 값을 물었다. 밥값은 이미 치렀다고 하자 마지막 한술을 뜨고 두 사람의 이름을 물었다.",
+        "en": "The traveler asked the price more than once. When you said it was paid, they finished the last bite and asked both your names."
+      }
+    },
+    {
+      "names": {
+        "ko": "동전은 아껴 두고 오늘은 이야기만 나눈다",
+        "en": "Save the coins and sit together for a while"
       },
       "effects": [
         {
@@ -38,8 +59,8 @@
     },
     {
       "names": {
-        "ko": "그릇을 두고 나중에 쓸 자리를 비워 준다",
-        "en": "Leave the bowl and make space for whoever comes later"
+        "ko": "주막 주인에게 사정을 말해 둔다",
+        "en": "Tell the innkeeper what you had in mind"
       },
       "effects": [
         {

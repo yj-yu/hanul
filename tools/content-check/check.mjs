@@ -930,6 +930,12 @@ for (const [id, { file, courtEvent }] of events) {
         || courtEvent.options.every(choice => choice.effects?.some(item => item.kind === kind)))) {
         errors.push(file + ": a shared market shift needs the same traveler, a single unconditional effect, and another choice");
       }
+      if (kind === "pay_road_meal_forward" && (courtEvent.subject !== "road" || courtEvent.other !== "same_traveller"
+        || !courtEvent.chainOnly || (effect.amount ?? 0) !== 0 || option.check
+        || (option.effects?.length ?? 0) !== 1 || (option.failure?.length ?? 0) !== 0
+        || courtEvent.options.every(choice => choice.effects?.some(item => item.kind === kind)))) {
+        errors.push(file + ": a paid-forward meal needs the same traveller, a single unconditional effect, and another choice");
+      }
       if (effect.kind === "receive_other_silver" && (!courtEvent.other || !(effect.amount > 0))) errors.push(file + ": taking silver needs a named payer and a positive amount");
       if (effect.kind === "relation_other" && !courtEvent.other) errors.push(`${file}: event ${id} changes the relation with an other it never names`);
       if (effect.kind === "ability" && !effect.ability) errors.push(`${file}: event ${id} raises an ability without naming it`);

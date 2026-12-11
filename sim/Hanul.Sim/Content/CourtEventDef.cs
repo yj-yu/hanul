@@ -97,6 +97,9 @@ public enum CourtEffectKind : byte
     MarkPublicWell,
     ArrangeTeaRest,
     ArrangeRoadRestFollowUp,
+
+    /// <summary>The returning traveller buys a meal for a third person at the market.</summary>
+    PayRoadMealForward,
 }
 
 /// <summary>
