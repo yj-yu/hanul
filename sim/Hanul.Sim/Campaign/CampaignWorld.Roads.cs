@@ -212,13 +212,16 @@ public sealed partial class CampaignWorld
 
             way.Traffic += relief || def.Role == "caravan" ? CaravanWear : CrossingWear;
             way.Passed += 10;
+            int robberyRoll = -1;
+            bool guarded = false;
             bool robbed = false;
             if (way.Camp > 0)
             {
                 Character? escort = passer.Escort >= 0 ? CharacterById(passer.Escort) : null;
-                bool guarded = escort is { IsAlive: true } && (TravelsWith(escort, passer) || FinishedGuardingRoad(escort, passer));
+                guarded = escort is { IsAlive: true } && (TravelsWith(escort, passer) || FinishedGuardingRoad(escort, passer));
                 int odds = PasserRobberyOdds(passer, def.Guards, guarded);
-                robbed = _roadRandom.NextInt(100) < odds;
+                robberyRoll = _roadRandom.NextInt(100);
+                robbed = robberyRoll < odds;
             }
 
             City? market = passer.Goods >= 0 && passer.Units > 0 ? CityAt(passer.To) : null;
@@ -240,6 +243,7 @@ public sealed partial class CampaignWorld
                 {
                     market.Stock[passer.Goods] += passer.Units * 1000L;
                     _cityDirty = true;
+                    RecordCargoSavedByBanditNotice(passer, robberyRoll, def.Guards, guarded);
                 }
 
                 int paidEscort = -1;

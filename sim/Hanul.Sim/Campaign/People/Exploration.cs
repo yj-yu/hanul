@@ -174,6 +174,12 @@ public enum JournalKind : byte
 
     /// <summary>Posted a warning for travelers leaving Region on way Value, using firsthand evidence from day Site.</summary>
     BanditRoadNoticePosted,
+
+    /// <summary>Goods saved by a warning, Site units on way Value. The author has yet to hear in Region.</summary>
+    BanditRoadCargoNewsPending,
+
+    /// <summary>Learned in Region that a warning saved Site units of cargo on way Value.</summary>
+    BanditRoadCargoNewsHeard,
 }
 
 /// <summary>One line of the travel journal.</summary>

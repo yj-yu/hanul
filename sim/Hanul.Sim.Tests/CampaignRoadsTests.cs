@@ -1080,6 +1080,73 @@ public sealed class CampaignRoadsTests
     }
 
     [Fact]
+    public void CargoSavedByAWarningEarnsReputeOnlyWhenTheAuthorHearsInTown()
+    {
+        const ulong seed = 22;
+        var (simulation, hero, sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int town = world.CapitalOf(0);
+        hero.Region = town;
+        int wayIndex = world.WaysOf(town).First(index => index >= 0 && world.CityAt(world.Ways[index].Other(town)) is not null
+            && world.Regions[world.Ways[index].Other(town)].Owner == world.Regions[town].Owner);
+        Way way = world.Ways[wayIndex];
+        int destination = way.Other(town);
+        way.Camp = 8;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditEncountered, town, way.Gang, wayIndex));
+        var notice = Assert.IsType<BanditRoadNotice>(world.QuoteBanditRoadNotice(hero, wayIndex));
+        Submit(simulation, new PostBanditRoadNoticeCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Notice = notice,
+        });
+
+        hero.Region = Enumerable.Range(0, world.RegionCount).First(region => region != town && region != destination
+            && world.CityAt(region) is not null);
+        int caravan = Enumerable.Range(0, world.PasserList.Count).First(i => world.PasserList[i].Role == "caravan");
+        int goods = Enumerable.Range(0, world.CommodityList.Count).First(i => world.CommodityList[i].Kind == CommodityKind.Food);
+        const int arrival = CampaignWorld.TicksPerDay - 1;
+        var passer = new Passer(90000, caravan, wayIndex, town, destination)
+        {
+            Start = world.Tick + 1, Arrive = arrival, Goods = goods, Units = 3, Silver = 10,
+        };
+        Assert.IsAssignableFrom<IList<Passer>>(world.Passers).Add(passer);
+        int guards = world.PasserList[caravan].Guards;
+        int before = world.PasserRobberyOdds(passer, guards, false, ignoreNotice: true);
+        int after = world.PasserRobberyOdds(passer, guards, false);
+        ulong roadSeed = Enumerable.Range(0, 100).Select(i => (ulong)i)
+            .First(i => new DeterministicRandom(i).NextInt(100) is int roll && roll >= after && roll < before);
+        typeof(CampaignWorld).GetField("_roadRandom", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .SetValue(world, new DeterministicRandom(roadSeed));
+        var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        tick.SetValue(world, arrival);
+        simulation.Step();
+        Assert.Contains(world.Events, entry => entry.Kind == CampaignEventKind.MarketCargoPosted && entry.Value == passer.Id && entry.Amount == 3);
+        Assert.Single(explorer.Journal, entry => entry.Kind == JournalKind.BanditRoadCargoNewsPending);
+        Assert.DoesNotContain(explorer.Journal, entry => entry.Kind == JournalKind.BanditRoadCargoNewsHeard);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        restored.Load(new SimReader(writer.WrittenMemory));
+        var author = restored.CharacterById(hero.Id)!;
+        int reputation = restored.ReputeIn(author.Id, town);
+        author.TravelTo = town;
+        author.ArriveTick = restored.Tick;
+        restored.Advance([]);
+        var journal = restored.ExplorerOf(author.Id)!.Journal;
+        var news = Assert.Single(journal, entry => entry.Kind == JournalKind.BanditRoadCargoNewsHeard);
+        Assert.Equal((town, 3, wayIndex), (news.Region, news.Site, news.Value));
+        Assert.Single(restored.Events, entry => entry.Kind == CampaignEventKind.BanditRoadCargoNewsHeard
+            && entry.CharacterA == author.Id && entry.Region == town && entry.Value == wayIndex && entry.Amount == 3);
+        Assert.DoesNotContain(journal, entry => entry.Kind == JournalKind.BanditRoadCargoNewsPending);
+        Assert.Equal(reputation + 2, restored.ReputeIn(author.Id, town));
+        tick.SetValue(restored, restored.Tick + CampaignWorld.TicksPerHour - 1);
+        restored.Advance([]);
+        Assert.Single(journal, entry => entry.Kind == JournalKind.BanditRoadCargoNewsHeard);
+        Assert.Equal(reputation + 2, restored.ReputeIn(author.Id, town));
+    }
+
+    [Fact]
     public void AClosedBountyUpdatesKnownRoadsOnlyAfterHearingTheNewsInTown()
     {
         const ulong seed = 7;

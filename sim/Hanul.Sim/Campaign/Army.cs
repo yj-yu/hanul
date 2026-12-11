@@ -1475,6 +1475,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA and CharacterB married while the house peace made in Value still held.</summary>
     HousePeaceHonoredAtMarriage,
+
+    /// <summary>CharacterA heard in Region that their warning saved Amount cargo units on road Value.</summary>
+    BanditRoadCargoNewsHeard,
 }
 
 /// <summary>Why a band's contract ended.</summary>

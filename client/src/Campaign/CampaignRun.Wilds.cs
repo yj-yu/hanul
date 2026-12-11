@@ -146,6 +146,9 @@ public sealed partial class CampaignRun
             : Loc.T("지금은 이 길의 산적을 제보할 수 없습니다.");
     }
 
+    internal string BanditRoadCargoNewsLine(int town, int way, int units) =>
+        Loc.F("{0}에서 들은 소식. 길손들이 내 경고를 듣고 {1}에서 짐 {2}개를 무사히 운반했다.", RegionName(town), WayName(way), units);
+
     internal string PostBanditRoadNotice(BanditRoadNotice notice)
     {
         if (AwaitingBattle is not null || AutoResolvingBattle is not null || Hero is not { } hero
