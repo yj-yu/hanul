@@ -1042,16 +1042,30 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>People whose conversion or loss of loyalty at court would be prevented by an honored house peace.</summary>
-    public int CountHousePeaceProtectionsAtConversion(Character ruler, int nextFaith)
+    public int CountHousePeaceProtectionsAtConversion(Character ruler, int nextFaith) =>
+        PreviewHousePeaceProtectionsAtConversion(ruler, nextFaith).Protected;
+
+    public (int Protected, int WrittenAccounts) PreviewHousePeaceProtectionsAtConversion(Character ruler, int nextFaith)
     {
         int oldFaith = FaithOf(ruler);
         if (_housePeace.Count == 0 || (uint)nextFaith >= (uint)_faithDefs.Length || oldFaith == nextFaith
             || RulerOf(ruler.Faction)?.Id != ruler.Id)
-            return 0;
+            return default;
 
-        return _people.Count(person => AtCourtWithFaith(person, ruler, ruler.Faction, oldFaith)
-            && (InImmediateHousehold(person, ruler) || PietyFacet(person) >= ZealousFacet)
-            && HousePeaceInFaith(person, ruler, oldFaith, nextFaith).HasValue);
+        int total = 0, written = 0;
+        foreach (Character person in _people)
+        {
+            if (!AtCourtWithFaith(person, ruler, ruler.Faction, oldFaith)
+                || !InImmediateHousehold(person, ruler) && PietyFacet(person) < ZealousFacet
+                || HousePeaceInFaith(person, ruler, oldFaith, nextFaith) is not { } protection)
+                continue;
+
+            total++;
+            if (protection.WrittenAccount.HasValue)
+                written++;
+        }
+
+        return (total, written);
     }
 
     private bool AtCourtWithFaith(Character person, Character ruler, int faction, int oldFaith) =>
