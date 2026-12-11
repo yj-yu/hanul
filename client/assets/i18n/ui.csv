@@ -6768,3 +6768,10 @@ R 경로 비교,R Compare routes
 지금 상황에서는 이 쉼터에 들렀을 때의 도착 시각을 예상하기 어렵다.,Arrival with this rest stop is uncertain.
 "쉼터를 빼고 빠른 길로 가면 약 {0}, 통행세 은 {1}","Faster route without the rest stop, about {0}, gate toll {1} silver"
 쉼터를 빼고 빠른 길로 바꾸기,Skip the shelter and take the faster route
+"초반 대응, {0}","Opening counters, {0}"
+이렇게 바꾸면 {0}에 쓸 기술이 빠진다.,This swap removes your technique for {0}.
+"별도 대비 필요, {0}",Prepare another response to {0}
+흔들리는 전열에는 기본 집결을 남겨 둘 수 있다.,You can save your Rally for wavering troops.
+적 사격,enemy fire
+적 돌격,enemy charges
+아군의 낮은 사기,low allied morale

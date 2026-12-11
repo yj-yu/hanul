@@ -86,7 +86,7 @@ public partial class CampaignScene
                     && !SameSkills(equipped, rallySuggested))
                 {
                     slots.Add(new DoorChoice(Loc.T("집결부터 쓰는 편성"), null, () => Apply(assessment.RallyRecommended),
-                        JoinHint(LoadoutNames(rallySuggested), PairHint(rallySuggested)), KeepOpen: true));
+                        JoinHint(LoadoutNames(rallySuggested), PairHint(rallySuggested, withRally: true)), KeepOpen: true));
                 }
                 if (equipped.Any(path => path.HasValue) && suggested.Any(path => path.HasValue))
                 {
@@ -97,9 +97,13 @@ public partial class CampaignScene
                     slots.Add(new DoorChoice(Loc.T("지난 전투 기술 기록"), null,
                         () => reviewingTechniques = true, KeepOpen: true));
 
+                GeneralSkill? firstSkill = SkillAt(0), secondSkill = SkillAt(1);
+                string opening = OpeningPressureHint(firstSkill, secondSkill, compare: false, withRally: false, compact: true);
+                if (opening.Length == 0)
+                    opening = TechniquePairFitText(assessment.PairFitOf(firstSkill, secondSkill));
                 return (Loc.T("출전 기술 고르기"),
-                    JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped)),
-                        StaminaHint(SkillAt(0), SkillAt(1)), TechniquePairFitText(assessment.PairFitOf(SkillAt(0), SkillAt(1)))), slots);
+                    JoinHint(briefing, Loc.F("장착한 기술 {0}", LoadoutNames(equipped)), opening,
+                        StaminaHint(firstSkill, secondSkill, compact: true)), slots);
             }
 
             int target = editingSlot;
@@ -113,10 +117,13 @@ public partial class CampaignScene
                 bool movesFromOtherSlot = equipped[1 - target] == option.Path;
                 string label = movesFromOtherSlot ? Loc.F("{0} 자리 옮기기", skill.Names.Local())
                     : Mark(skill.Names.Local(), equipped[target] == option.Path, suggested[target] == option.Path);
+                ContentId?[] candidatePaths = PathsOf(candidate);
+                OpeningPressure lost = LostOpeningPressure(assessment.OpeningCoverageOf(
+                    SkillFor(candidatePaths[0], 0), SkillFor(candidatePaths[1], 1)));
                 string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit),
-                    PairHint(PathsOf(candidate), compare: true),
+                    PairHint(candidatePaths, compare: true),
                     movesFromOtherSlot && equipped[target].HasValue
-                        ? Loc.F("{0} 기술과 자리를 바꾼다.", SkillName(SkillAt(target))) : ReplacementHint(target, option),
+                        ? Loc.F("{0} 기술과 자리를 바꾼다.", SkillName(SkillAt(target))) : ReplacementHint(target, option, lost),
                     GeneralSkillText.Terms(skill), LastUse(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
                 choices.Add(new DoorChoice(label, null, () => Apply(candidate), hint, KeepOpen: true));
             }
@@ -176,20 +183,45 @@ public partial class CampaignScene
 
         GeneralSkill? SkillAt(int slot) => SkillFor(equipped[slot], slot);
 
-        string PairHint(ContentId?[] paths, bool compare = false)
+        string PairHint(ContentId?[] paths, bool compare = false, bool withRally = false)
         {
             GeneralSkill? first = SkillFor(paths[0], 0);
             GeneralSkill? second = SkillFor(paths[1], 1);
             TechniquePairFit fit = assessment.PairFitOf(first, second);
+            OpeningPressure lost = compare ? LostOpeningPressure(assessment.OpeningCoverageOf(first, second)) : OpeningPressure.None;
             string advice = TechniquePairFitText(fit);
-            if (compare && fit == TechniquePairFit.Independent
+            if (compare && lost == OpeningPressure.None && fit == TechniquePairFit.Independent
                 && assessment.PairFitOf(SkillAt(0), SkillAt(1)) is not (TechniquePairFit.Independent or TechniquePairFit.OverlappingRallies))
                 advice = Loc.T("바꾸면 현재 기술 조합의 이점이 사라진다.");
 
-            return JoinHint(advice, StaminaHint(first, second));
+            return JoinHint(advice, OpeningPressureHint(first, second, compare, withRally),
+                StaminaHint(first, second, compact: lost != OpeningPressure.None));
         }
 
-        string StaminaHint(GeneralSkill? first, GeneralSkill? second)
+        OpeningPressure LostOpeningPressure(TechniqueOpeningCoverage coverage) =>
+            assessment.OpeningCoverageOf(SkillAt(0), SkillAt(1)).Covered & coverage.Uncovered;
+
+        string OpeningPressureHint(GeneralSkill? first, GeneralSkill? second, bool compare, bool withRally, bool compact = false)
+        {
+            TechniqueOpeningCoverage coverage = assessment.OpeningCoverageOf(first, second, withRally);
+            if (coverage.Pressures == OpeningPressure.None)
+                return string.Empty;
+
+            OpeningPressure lost = compare ? LostOpeningPressure(coverage) : OpeningPressure.None;
+            string covered = coverage.Covered == OpeningPressure.None ? string.Empty
+                : Loc.F("초반 대응, {0}", OpeningPressureNames(coverage.Covered));
+            string uncovered = lost != OpeningPressure.None
+                ? Loc.F("이렇게 바꾸면 {0}에 쓸 기술이 빠진다.", OpeningPressureNames(lost))
+                : coverage.Uncovered != OpeningPressure.None
+                    ? Loc.F("별도 대비 필요, {0}", OpeningPressureNames(coverage.Uncovered)) : string.Empty;
+            string rally = coverage.Uncovered.HasFlag(OpeningPressure.ShakenAllies) && assessment.MaxStamina >= General.RallyStaminaCost
+                ? Loc.T("흔들리는 전열에는 기본 집결을 남겨 둘 수 있다.") : string.Empty;
+            if (compact)
+                return string.Join("  /  ", new[] { covered, uncovered }.Where(line => line.Length > 0));
+            return JoinHint(uncovered, covered, rally);
+        }
+
+        string StaminaHint(GeneralSkill? first, GeneralSkill? second, bool compact = false)
         {
             if (first is null || second is null)
                 return string.Empty;
@@ -208,7 +240,7 @@ public partial class CampaignScene
                 0 => Loc.T("집결 직후 두 기술을 이어 쓸 수 있다."),
                 _ => Loc.F("집결부터 쓰면 기력 회복 약 {0}초", budget.RecoverySeconds(withRally: true)),
             };
-            return JoinHint(opening, cost);
+            return compact ? opening : JoinHint(opening, cost);
         }
 
         static string SkillName(GeneralSkill? skill) => skill is null ? Loc.T("빈 기술 칸") : skill.Names.Local();
@@ -219,7 +251,7 @@ public partial class CampaignScene
                 return string.Empty;
 
             TechniqueFit fit = equipped[slot] is { } path ? byPath[path].Fit : assessment.CultureFits[slot];
-            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), StaminaHint(SkillAt(0), SkillAt(1)),
+            return JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(fit), PairHint(equipped),
                 GeneralSkillText.Terms(skill), LastUse(skill));
         }
 
@@ -232,7 +264,7 @@ public partial class CampaignScene
             return JoinHint(changes, Loc.F("지난 기록, {0}에서 {1}", run.RegionName(last.Review.Region), TechniqueUseText(last.Use)));
         }
 
-        string ReplacementHint(int slot, SignatureDeployment option)
+        string ReplacementHint(int slot, SignatureDeployment option, OpeningPressure lost)
         {
             if (equipped[slot] == option.Path || SkillAt(slot) is not { } replaced)
                 return string.Empty;
@@ -240,7 +272,7 @@ public partial class CampaignScene
             TechniqueFit fit = equipped[slot] is { } prior ? byPath[prior].Fit
                 : assessment.CultureFits[slot];
             return JoinHint(Loc.F("{0} 대신 장착. 빠지는 효과는 {1}", replaced.Names.Local(), GeneralSkillText.Effect(replaced)),
-                ReplacedTechniqueFitText(fit));
+                lost == OpeningPressure.None ? ReplacedTechniqueFitText(fit) : string.Empty);
         }
 
         void Apply(BattleTechniqueChoice choice)
@@ -258,6 +290,18 @@ public partial class CampaignScene
     }
 
     private static string JoinHint(params string[] lines) => string.Join('\n', lines.Where(line => line.Length > 0));
+
+    private static string OpeningPressureNames(OpeningPressure pressures)
+    {
+        var names = new List<string>(3);
+        if (pressures.HasFlag(OpeningPressure.EnemyFire))
+            names.Add(Loc.T("적 사격"));
+        if (pressures.HasFlag(OpeningPressure.CavalryCharge))
+            names.Add(Loc.T("적 돌격"));
+        if (pressures.HasFlag(OpeningPressure.ShakenAllies))
+            names.Add(Loc.T("아군의 낮은 사기"));
+        return string.Join(", ", names);
+    }
 
     private static string TechniquePairFitText(TechniquePairFit fit) => fit switch
     {

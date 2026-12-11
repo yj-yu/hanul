@@ -256,7 +256,13 @@ public sealed class CommanderDeploymentTests
         var mixed = CampaignBattles.DeploymentStats(world, clear, army).Skills;
         Assert.Equal(GeneralSkillKind.BreakCharge, mixed[0].Kind);
         Assert.Equal(GeneralSkillKind.Fog, mixed[1].Kind);
-        Assert.Equal(TechniquePairFit.CoverShotsAndCharges, CampaignBattles.BriefTechniques(world, clear, army)!.RecommendedPairFit);
+        TechniqueBriefing mixedBrief = CampaignBattles.BriefTechniques(world, clear, army)!;
+        Assert.Equal(TechniquePairFit.CoverShotsAndCharges, mixedBrief.RecommendedPairFit);
+        OpeningPressure twoThreats = OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge;
+        Assert.Equal(new TechniqueOpeningCoverage(twoThreats, twoThreats), mixedBrief.OpeningCoverageOf(mixed[0], mixed[1]));
+        Assert.Equal(OpeningPressure.EnemyFire, mixedBrief.OpeningCoverageOf(mixed[0], null).Uncovered);
+        GeneralSkill uncastable = mixed[0] with { Stamina = mixedBrief.MaxStamina + 1 };
+        Assert.Equal(OpeningPressure.CavalryCharge, mixedBrief.OpeningCoverageOf(uncastable, mixed[1]).Uncovered);
 
         foe.Squads.Clear();
         foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/karamsar_archer"), 40));
@@ -382,6 +388,9 @@ public sealed class CommanderDeploymentTests
         Assert.NotEqual(ChargeBreak, wetBrief.Recommended.SignaturePath);
         Assert.Equal(TechniqueFit.WeatherDampenedCharge, wetBrief.Signatures.Single(option => option.Path == ChargeBreak).Fit);
         Assert.Equal((40, 0, 18, 0), (wetBrief.Enemy.Total, wetBrief.Enemy.Ranged, wetBrief.Enemy.Charging, wetBrief.Enemy.Garrison));
+        GeneralSkill chargeBreak = dryBrief.Signatures.Single(option => option.Path == ChargeBreak).Training.Signature;
+        Assert.Equal(OpeningPressure.CavalryCharge, dryBrief.OpeningCoverageOf(chargeBreak, null).Covered);
+        Assert.Equal(OpeningPressure.None, wetBrief.OpeningCoverageOf(chargeBreak, null).Pressures);
 
         army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_archer"), 32));
         Assert.Equal(TechniqueFit.ProtectArchersFromCharge, CampaignBattles.BriefTechniques(world, dry, army)!
@@ -393,6 +402,7 @@ public sealed class CommanderDeploymentTests
         foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_infantry"), 400));
         var sparse = CampaignBattles.BriefTechniques(world, dry, army)!;
         Assert.Equal((402, 1, 1), (sparse.Enemy.Total, sparse.Enemy.Ranged, sparse.Enemy.Charging));
+        Assert.Equal(OpeningPressure.None, sparse.OpeningCoverageOf(null, null).Pressures);
         Assert.Equal(TechniqueFit.OpenGroundCavalry, sparse.Signatures.Single(option => option.Path == ChargeBreak).Fit);
         Assert.DoesNotContain(sparse.Signatures, option => option.Training.Signature.Kind == GeneralSkillKind.Fog && option.Fit == TechniqueFit.NoArchers);
         Assert.NotEqual(ChargeBreak, sparse.Recommended.SignaturePath);
@@ -434,6 +444,9 @@ public sealed class CommanderDeploymentTests
         GeneralSkill banner = rally.Signatures.Single(entry => entry.Path == Banner).Training.Signature;
         Assert.Equal(TechniquePairFit.Independent, rally.PairFitOf(banner, fervour));
         Assert.Equal(Banner, rally.Recommended.SignaturePath);
+        Assert.Equal(OpeningPressure.ShakenAllies, rally.OpeningCoverageOf(null, null).Uncovered);
+        Assert.Equal(OpeningPressure.ShakenAllies, rally.OpeningCoverageOf(banner, null).Covered);
+        Assert.Equal(OpeningPressure.ShakenAllies, rally.OpeningCoverageOf(null, null, withRally: true).Covered);
         BattleWorld rallyField = BattleWorld.Create(CampaignBattles.Setup(world, battle, encounterSeed));
         Assert.All(rallyField.Squads.Where(squad => squad.Side == 0), squad => Assert.True(squad.Morale.FloorToInt() < 50));
         Assert.Contains(rallyField.Generals[0].Stats.Skills, skill => skill.Kind == GeneralSkillKind.Bind);
