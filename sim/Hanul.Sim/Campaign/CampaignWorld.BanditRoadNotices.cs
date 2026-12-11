@@ -40,6 +40,28 @@ public sealed partial class CampaignWorld
 
     public bool PasserHeardBanditWarning(Passer passer) => passer.Start <= Tick && NoticeHeardBy(passer).HasValue;
 
+    private int? UnheardPasserWarning(Character hero, Passer passer)
+    {
+        if (NoticeHeardBy(passer) is not int posted || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        int day = posted / TicksPerDay;
+        return Day - day <= RoadReportRecentDays && !explorer.Journal.Any(entry => entry.Value == passer.Way
+            && (entry.IsBanditReport || entry.IsBanditClearance) && entry.BanditNewsDay >= day) ? day : null;
+    }
+
+    private void HearPasserBanditWarning(Character hero, Passer passer)
+    {
+        if (UnheardPasserWarning(hero, passer) is not int day)
+            return;
+
+        Explorer explorer = ExplorerFor(hero);
+        See(explorer, passer.From, RegionKnowledge.Known);
+        AddJournal(explorer, JournalKind.BanditRoadWarningRelayed, passer.From, site: day, value: passer.Way);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.PasserNews, LocationOf(hero), -1, -1, -1,
+            hero.Id, passer.Id, People: passer.From, Value: passer.Way, Amount: (int)PasserNewsKind.CarriedBanditWarning));
+    }
+
     private int? ActiveBanditNoticePostedAt(int way, int from) =>
         (uint)way < (uint)_ways.Count && _ways[way].Camp > 0
         && _banditRoadNotices.TryGetValue((way, from), out var notices) && NoticeCoversDeparture(notices[^1], Tick)

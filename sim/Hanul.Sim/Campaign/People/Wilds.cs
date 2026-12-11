@@ -145,6 +145,7 @@ public enum PasserAct
     Escort,
     Alms,
     Provisions,
+    HearBanditWarning,
 }
 
 /// <summary>What the traveller heard. The event value identifies a way or, for food news, the town.</summary>
@@ -157,6 +158,7 @@ public enum PasserNewsKind
     Nothing,
     MarketShortage,
     MarketShortageWithClosures,
+    CarriedBanditWarning,
 }
 
 /// <summary>How a hero answers bandits who bar the road.</summary>

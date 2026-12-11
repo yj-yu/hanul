@@ -38,7 +38,7 @@ public sealed partial class CampaignWorld
                 if (entry.Value != way || !entry.IsBanditReport && entry.Kind != JournalKind.BanditComplaint)
                     continue;
 
-                if (entry.Day <= clearance.Day)
+                if (entry.BanditNewsDay <= clearance.Day)
                 {
                     See(explorer, _ways[way].A, RegionKnowledge.Known);
                     See(explorer, _ways[way].B, RegionKnowledge.Known);

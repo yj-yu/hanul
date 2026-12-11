@@ -892,9 +892,9 @@ public sealed partial class CampaignWorld
         {
             JournalEntry entry = explorer.Journal[i];
             if ((entry.IsBanditReport || entry.IsBanditClearance)
-                && entry.Day >= 0 && Day - entry.Day is >= 0 and <= RoadReportRecentDays
+                && entry.BanditNewsDay >= 0 && Day - entry.BanditNewsDay is >= 0 and <= RoadReportRecentDays
                 && (uint)entry.Value < (uint)_ways.Count
-                && (!latest.TryGetValue(entry.Value, out JournalEntry newer) || entry.Day > newer.Day))
+                && (!latest.TryGetValue(entry.Value, out JournalEntry newer) || entry.BanditNewsDay > newer.BanditNewsDay))
             {
                 latest[entry.Value] = entry;
             }
@@ -902,7 +902,7 @@ public sealed partial class CampaignWorld
 
         // Firsthand clearance supersedes older reports along the same road.
         return latest.Where(item => item.Value.IsBanditReport)
-            .ToDictionary(item => item.Key, item => item.Value.Day);
+            .ToDictionary(item => item.Key, item => item.Value.BanditNewsDay);
     }
 
     private RoadItinerary? BuildRoadItinerary(Character hero, int from, int destination, Explorer explorer,

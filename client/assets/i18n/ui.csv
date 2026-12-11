@@ -5,6 +5,10 @@ ko,en
 {0}에서 떠나는 길손에게 알렸다. {1}에 산적이 있다.,You warned travelers leaving {0} about bandits on {1}.
 {0}에서 이 길로 떠나는 사람들에게 알렸다.,You warned those leaving {0} along this road.
 “{0}에서 나오기 전에 산적 얘길 들었어요. 주위를 살피면서 가는 중이에요.”,“We heard about the bandits before we left {0}. We're keeping an eye out.”
+이 길의 산적 소식,Bandits on this road
+“{0}에서 떠나기 전에 이 길에 산적이 있다는 말을 들었어요.”,"“Before leaving {0}, we were warned about bandits on this road.”"
+아직 돌아갈 수 있다. ‘산적 제보와 우회로’에서 길을 비교할 수 있다.,You can still turn back and compare routes under Bandit report and detours.
+{0}에서 출발한 길손에게 {1}의 산적 제보를 들었다.,A traveler from {0} relayed a warning about bandits on {1}.
 {0}  정무 {1} / 충성 {2},{0}  Governance {1} / Loyalty {2}
 "{0} (장착 중)","{0} (equipped)"
 "{0} (추천)","{0} (recommended)"
