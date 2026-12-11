@@ -162,6 +162,15 @@ public enum JournalKind : byte
 
     /// <summary>The guide in Site arranged a different way to use this stop. Value is its arrangement.</summary>
     RoadRestStopArranged,
+
+    /// <summary>The traveller copied a stop in Region from their predecessor in Site. Value is the kind.</summary>
+    RoadRestStopInherited,
+
+    /// <summary>The keeper at Region remembers predecessor Site and has yet to meet the current traveller.</summary>
+    RoadRestWelcomePassed,
+
+    /// <summary>Site records the day of the predecessor's last rest, for the shared interval before a return.</summary>
+    RoadRestStopUseInherited,
 }
 
 /// <summary>One line of the travel journal.</summary>

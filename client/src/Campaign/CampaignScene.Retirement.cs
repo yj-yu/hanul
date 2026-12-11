@@ -106,6 +106,7 @@ public partial class CampaignScene
             : quote.Mission >= 0 ? Loc.T("지금 맡은 임무는 은퇴하는 인물에게 남는다.") : string.Empty;
         return string.Join("\n", Loc.F("{0}의 이야기를 이어간다.", run.PersonName(quote.Successor)),
             Loc.F("넘기는 물자  은 {0}, 길양식 {1}끼", quote.Silver, quote.Rations),
-            Loc.F("따라가는 길벗 {0}명, 남는 길벗 {1}명", quote.FollowingCompanions, quote.StayingCompanions), mission).TrimEnd();
+            Loc.F("따라가는 길벗 {0}명, 남는 길벗 {1}명", quote.FollowingCompanions, quote.StayingCompanions),
+            run.Explorer is not null ? Loc.T("여행 지도와 쉼터 기록도 넘긴다.") : string.Empty, mission).TrimEnd();
     }
 }

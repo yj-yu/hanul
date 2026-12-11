@@ -226,7 +226,8 @@ public sealed class CampaignHeroLineTests
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HeroRetired && e.CharacterA == heirId && e.CharacterB == parent.Id);
         CampaignEvent inherited = Assert.Single(world.Events, e => e.Kind == CampaignEventKind.StoryInherited && e.CharacterA == heirId);
         Assert.Equal(2, inherited.Value);
-        Assert.Equal(CampaignWorld.InheritedNemesis | CampaignWorld.InheritedTalent | CampaignWorld.InheritedFame, inherited.Amount & ~CampaignWorld.InheritedTemper);
+        Assert.Equal(CampaignWorld.InheritedNemesis | CampaignWorld.InheritedTalent | CampaignWorld.InheritedFame
+            | CampaignWorld.InheritedTravelNotes, inherited.Amount & ~CampaignWorld.InheritedTemper);
 
         // Nobody plays the elder now, so they cannot retire again; the save keeps the line.
         Assert.Equal("heir", world.RetireObstacle(heir));
@@ -237,6 +238,117 @@ public sealed class CampaignHeroLineTests
         Assert.Equal(Hash(world), Hash(copy));
         Assert.Equal(2, copy.GenerationOf(heirId));
         Assert.Equal(line, copy.LineOf(heirId));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TravelNotesSurviveSuccessionWhileTheTeaHouseStillNeedsAnIntroduction(bool retire)
+    {
+        CampaignSetup setup = CampaignSetup.BorderWar(Content.Value, 52, Hanmoe, Cheonwon);
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character parent = world.People.First(person => person.IsAlive
+            && person.Post is not (CharacterPost.Child or CharacterPost.Prisoner or CharacterPost.Ruler)
+            && person.IsAdultAt(world.Day, world.DaysPerYear)
+            && world.People.Any(child => child.IsAlive && (child.Father == person.Id || child.Mother == person.Id)
+                && child.IsAdultAt(world.Day, world.DaysPerYear) && child.Post != CharacterPost.Child));
+        int player = CampaignWorld.HeroPlayerId(parent.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = parent.Id, Needs = true }]);
+        int heirId = world.HeirOf(parent);
+        Character heir = world.CharacterById(heirId)!;
+        heir.Faction = heir.Army = heir.TravelTo = -1;
+        heir.Post = CharacterPost.Drifter;
+        heir.Region = parent.Region;
+
+        int origin = parent.Region;
+        int wellRegion = world.TravelLinksOf(origin).First(region => world.IsRoad(origin, region) && world.HasTown(region));
+        int teaRegion = world.LandRegions.First(region => region != origin && region != wellRegion && world.HasTown(region));
+        var well = new RoadRestStop(wellRegion, RoadRestStopKind.PublicWell);
+        var tea = new RoadRestStop(teaRegion, RoadRestStopKind.TeaHouse);
+        Explorer map = world.ExplorerOf(parent.Id)!;
+        map.Regions[wellRegion] = map.Regions[teaRegion] = RegionKnowledge.Visited;
+        map.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged, wellRegion, -1, (int)RoadRestArrangement.WellSupplies));
+        map.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged, teaRegion, -1, (int)RoadRestArrangement.TeaWelcome));
+        map.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopUsed, wellRegion, 1, (int)well.Kind));
+        map.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadDirectionsDiscussed, wellRegion, -1, 0));
+
+        if (retire)
+        {
+            world.Advance([new NameSuccessorCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, CharacterId = heirId }]);
+            RetirementQuote quote = Assert.IsType<RetirementQuote>(world.QuoteRetirement(parent));
+            world.Advance([new RetireCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Expected = quote }]);
+        }
+        else
+        {
+            world.Die(parent, world.Day, CampaignEventKind.CharacterDied, parent.Faction);
+        }
+        Assert.True(world.IsHero(heirId));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.StoryInherited
+            && (e.Amount & CampaignWorld.InheritedTravelNotes) != 0);
+        Assert.Equal(RegionKnowledge.Visited, map.Regions[wellRegion]);
+        Explorer inherited = world.ExplorerOf(heirId)!;
+        Assert.Equal(RegionKnowledge.Known, inherited.Regions[wellRegion]);
+        Assert.Equal(RegionKnowledge.Known, inherited.Regions[teaRegion]);
+        Assert.DoesNotContain(inherited.Journal, e => e.Kind == JournalKind.RoadDirectionsDiscussed);
+        Assert.NotEmpty(world.RoadItineraries(heir, wellRegion));
+        Assert.Contains(well, world.KnownRoadRestStops(heir));
+        Assert.Contains(tea, world.KnownRoadRestStops(heir));
+        Assert.Equal(RoadRestArrangement.WellSupplies, world.RoadRestArrangementAt(heir, well));
+        Assert.Equal(RoadRestArrangement.None, world.RoadRestArrangementAt(heir, tea));
+        Assert.Equal(parent.Id, world.InheritedTeaWelcomeFrom(heir, tea));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = CampaignWorld.Create(setup);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+        world = restored;
+        heir = world.CharacterById(heirId)!;
+        int successorPlayer = CampaignWorld.HeroPlayerId(heirId);
+        DailyRecord daily = world.DailyOf(heirId)!;
+        daily.Fatigue = 60;
+        PlaceAt(well);
+        Assert.False(world.CanRestAtRoadStop(heir, well));
+        RenewWelcome();
+        Assert.Equal(RoadRestArrangement.None, world.RoadRestArrangementAt(heir, tea));
+        Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.RoadRestWelcomeRenewed);
+
+        PlaceAt(tea);
+        Assert.True(world.CanRenewTeaWelcome(heir, tea));
+        int start = world.Tick;
+        RenewWelcome();
+        Assert.Equal(RoadRestArrangement.TeaWelcome, world.RoadRestArrangementAt(heir, tea));
+        Assert.False(world.CanRenewTeaWelcome(heir, tea));
+        Assert.False(world.CanRestAtRoadStop(heir, tea));
+        Assert.Equal(start + CampaignWorld.TicksPerHour, world.LifeOf(heirId)!.BusyUntil);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.RoadRestWelcomeRenewed && e.CharacterB == parent.Id);
+        while (world.Tick < start + CampaignWorld.TicksPerHour)
+            world.Advance([]);
+        heir.Stress = 20;
+        world.Advance([new RestAtRoadStopCommand
+        {
+            Tick = world.Tick, PlayerId = successorPlayer, Sequence = world.Tick, Stop = tea,
+        }]);
+        Assert.Equal(16, heir.Stress);
+        WorldInvariants.Check(world, world.Day);
+
+        int nextWellDay = world.Day + world.RoadRestBenefitsAt(heir, well).ReuseDays;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, nextWellDay * CampaignWorld.TicksPerDay);
+        PlaceAt(well);
+        daily.Fatigue = 60;
+        daily.Rations = 0;
+        Assert.True(world.CanRestAtRoadStop(heir, well));
+        world.Advance([new RestAtRoadStopCommand
+        {
+            Tick = world.Tick, PlayerId = successorPlayer, Sequence = world.Tick, Stop = well,
+        }]);
+        Assert.Equal(1, daily.Rations);
+
+        void PlaceAt(RoadRestStop stop) => heir.Region = stop.Region;
+        void RenewWelcome() => world.Advance([new RenewTeaWelcomeCommand
+        {
+            Tick = world.Tick, PlayerId = successorPlayer, Sequence = world.Tick, Stop = tea,
+        }]);
     }
 
     private static ulong Run(out int heirId)

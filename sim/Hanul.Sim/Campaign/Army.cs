@@ -1452,6 +1452,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA is resting at the roadside stop in Region. Value is its kind and Amount is the hours of rest.</summary>
     RestedAtRoadStop,
+
+    /// <summary>CharacterA renewed the tea-house welcome once given to CharacterB in Region.</summary>
+    RoadRestWelcomeRenewed,
 }
 
 /// <summary>Why a band's contract ended.</summary>

@@ -6232,6 +6232,15 @@ H 도장 수련 보기,H view the training hall
 쉬어 갈 때 스트레스가 최대 {0} 줄어든다.,Rest here to relieve up to {0} stress.
 {0}의 {1}. {2},{1} in {0}. {2}
 {0} 쉼터에 새 약속이 생겼다. {1},There is a new arrangement for the shelter in {0}. {1}
+선대,Your predecessor
+여행 지도와 기록,travel maps and notes
+여행 지도와 쉼터 기록도 넘긴다.,Pass on the travel map and shelter notes as well.
+찻집에 선대의 이름 전하기 ({0}시간),Introduce yourself at the tea house ({0}h)
+{0}에게서 {1}의 쉼터를 물려받았다.,Inherited the resting place in {1} from {0}.
+{0}의 찻집 주인은 {1}의 이름을 기억한다.,The tea-house keeper in {0} remembers {1}.
+{0} 쉼터에는 선대가 최근에 들렀다.,Your predecessor rested at the shelter in {0} recently.
+주인에게 {0}의 이름을 전하면 환대를 이어받을 수 있다.,Mention {0} to the keeper to renew the welcome.
+{0} {1} {2}의 찻집에 {3}의 이름을 전하고 환대를 이어받았다.,{0} {1} renewed the tea-house welcome in {2} by mentioning {3}.
 {0}에서 쉬며 길양식 한 끼를 챙겼다.,Rested in {0} and took one travel ration.
 쉬고 떠나도 다음 구간에서 야영할 전망이다.,Expect to camp on the next leg even after resting here.
 기존 계획보다 {0} 먼저 도착,Arrive {0} earlier than planned

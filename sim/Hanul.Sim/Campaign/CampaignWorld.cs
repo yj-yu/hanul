@@ -1748,6 +1748,9 @@ public sealed partial class CampaignWorld : SimWorld
             case RestAtRoadStopCommand restAtStop:
                 RestAtRoadStop(restAtStop);
                 break;
+            case RenewTeaWelcomeCommand welcome:
+                RenewTeaWelcome(welcome);
+                break;
             case TellRoadFoodReunionCommand foodReunion:
                 TellRoadFoodReunion(foodReunion);
                 break;

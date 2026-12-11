@@ -90,6 +90,11 @@ public sealed record RestAtRoadStopCommand : SimCommand
     public required RoadRestStop Stop { get; init; }
 }
 
+public sealed record RenewTeaWelcomeCommand : SimCommand
+{
+    public required RoadRestStop Stop { get; init; }
+}
+
 public readonly record struct ReportedRoadRetreat(int Way, int Departure, int ReportDay, int ReturnTicks);
 
 /// <summary>Return along this exact journey leg while the warning on it is still current.</summary>

@@ -2175,6 +2175,9 @@ public sealed partial class CampaignRun
             parts.Add(Loc.T("구호 약속"));
         }
 
+        if ((flags & CampaignWorld.InheritedTravelNotes) != 0)
+            parts.Add(Loc.T("여행 지도와 기록"));
+
         return parts.Count == 0 ? Loc.T("이야기만을") : PeopleText.Object(string.Join(", ", parts));
     }
 
@@ -2475,6 +2478,8 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1} 살아 넘긴 풋내기 {2}명이 노련병이 됐다", when, ArmyLabel(e.ArmyA), e.Amount),
             CampaignEventKind.Drilled => Loc.F("{0} {1} 하루 내내 무리를 조련했다 — 풋내기 {2}명이 노련병이 됐다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.RoadRestWelcomeRenewed => Loc.F("{0} {1} {2}의 찻집에 {3}의 이름을 전하고 환대를 이어받았다.",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
             CampaignEventKind.RestedAtRoadStop => Loc.F("{0} {1} {2}의 {3}에서 {4}시간 쉬기로 했다",
                 when, PeopleText.Subject(PersonName(e.CharacterA)), where, LifeText.RoadRestStopName((RoadRestStopKind)e.Value), e.Amount),
             CampaignEventKind.RoadMealGiven => Loc.F("{0} {1} {2}에서 길양식 한 끼를 받았다", when,
