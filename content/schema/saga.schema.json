@@ -452,6 +452,16 @@
       "$ref": "#/$defs/localized",
       "description": "What the named subject tells the hero when they meet again after this choice's town outcome."
     },
+    "residentGreeting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line", "guarded"],
+      "properties": {
+        "line": { "$ref": "#/$defs/localized" },
+        "guarded": { "$ref": "#/$defs/localized" }
+      },
+      "description": "Aftermath a local resident can tell the hero, independent of the story's named subject."
+    },
     "keepInAnnals": {
       "type": "boolean",
       "description": "Keep the resolved decision in this age's annals."
@@ -638,6 +648,12 @@
       "description": "A painted story scene (tools/storypaint) its card shows."
     }
   },
+  "allOf": [
+    {
+      "if": { "required": ["residentGreeting"] },
+      "then": { "required": ["scope"], "properties": { "scope": { "const": "hero" } } }
+    }
+  ],
   "$defs": {
     "choiceRef": {
       "type": "object",

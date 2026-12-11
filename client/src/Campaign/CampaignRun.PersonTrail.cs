@@ -9,25 +9,53 @@ public sealed partial class CampaignRun
     private const int PersonMeetingClueDays = 40;
     private readonly Dictionary<int, LocalizedText> _sagaGreetings = new();
     private (int Region, int Hero, int Entries)? _sagaGreetingSource;
+    private SagaResidentGreeting? _residentSagaGreeting;
+    private int _sagaGreetingTick = -1;
+    private int _residentSagaSpeaker = -1;
 
     internal IReadOnlyDictionary<int, LocalizedText> SagaGreetingsAt(int region)
     {
         var source = (region, HeroId, World.SagaLog.Count);
-        if (_sagaGreetingSource == source)
+        if (_sagaGreetingSource != source)
         {
-            return _sagaGreetings;
+            _sagaGreetingSource = source;
+            _sagaGreetings.Clear();
+            _residentSagaGreeting = null;
+            _sagaGreetingTick = -1;
+            _residentSagaSpeaker = -1;
+            for (int i = World.SagaLog.Count - 1; i >= 0; i--)
+            {
+                SagaEntry entry = World.SagaLog[i];
+                if (entry.Hero != HeroId || entry.Region != region)
+                    continue;
+
+                SagaBeatDef beat = World.SagaBeats[entry.Beat];
+                _residentSagaGreeting ??= beat.ResidentGreeting;
+                if (entry.Subject >= 0 && beat.SubjectGreeting is { } greeting)
+                    _sagaGreetings.TryAdd(entry.Subject, greeting);
+            }
         }
 
-        _sagaGreetingSource = source;
-        _sagaGreetings.Clear();
-        for (int i = World.SagaLog.Count - 1; i >= 0; i--)
+        if (_residentSagaGreeting is not { } local || _sagaGreetingTick == World.Tick)
+            return _sagaGreetings;
+
+        _sagaGreetingTick = World.Tick;
+        if (_residentSagaSpeaker >= 0)
+            _sagaGreetings.Remove(_residentSagaSpeaker);
+        _residentSagaSpeaker = -1;
+
+        // A resident can tell the town's version of what happened. Named witnesses keep their own accounts.
+        foreach (Character person in World.People)
         {
-            SagaEntry entry = World.SagaLog[i];
-            if (entry.Hero == HeroId && entry.Region == region && entry.Subject >= 0
-                && World.SagaBeats[entry.Beat].SubjectGreeting is { } greeting)
-            {
-                _sagaGreetings.TryAdd(entry.Subject, greeting);
-            }
+            if (person.Region != region || person.Id == HeroId || World.IsHero(person.Id)
+                || person.Follows >= 0 || person.Army >= 0 || person.Post is not (CharacterPost.Drifter or CharacterPost.Courtier)
+                || !person.IsAdultAt(World.Day, World.DaysPerYear) || StationaryTownOf(person) != region
+                || _sagaGreetings.ContainsKey(person.Id))
+                continue;
+
+            _residentSagaSpeaker = person.Id;
+            _sagaGreetings.Add(person.Id, person.RelationWith(HeroId) <= -20 ? local.Guarded : local.Line);
+            break;
         }
 
         return _sagaGreetings;

@@ -30,6 +30,16 @@
     ]
   },
   "promisedVisit": true,
+  "residentGreeting": {
+    "line": {
+      "ko": "짐수레가 다시 샛길로 다녀요. 어느 집이 먼저 물러났는지는 지금도 말이 다르지만, 누구 이름도 함부로 오르내리진 않더군요.",
+      "en": "The carts are taking the lane again. People still disagree about who stepped back first, but nobody's name has been dragged through the market."
+    },
+    "guarded": {
+      "ko": "샛길은 다시 열렸소. 그날 어느 집이 먼저 양보했는지까지 정해졌다고들 옮기진 마시오.",
+      "en": "The lane is open again. Just don't go telling people that settled which house yielded first."
+    }
+  },
   "localOrder": 4,
   "annalsEcho": {
     "beat": "core:saga/zzzz_heirs_house_peace_01_trusted",

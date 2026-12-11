@@ -430,6 +430,9 @@ public sealed record SagaBeatDef
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
 
+    /// <summary>Word of the outcome from a local resident, even when the scene's subject was elsewhere.</summary>
+    public SagaResidentGreeting? ResidentGreeting { get; init; }
+
     /// <summary>The local witness's change in regard for the hero when the meeting begins.</summary>
     public int WitnessFirstImpression { get; init; }
 
@@ -476,6 +479,8 @@ public sealed record SagaChildhoodReturn
 }
 
 /// <summary>The seat where a court recorded the outcome heard by a traveler.</summary>
+public sealed record SagaResidentGreeting(LocalizedText Line, LocalizedText Guarded);
+
 public sealed record SagaCourtOutcome(ContentId Seat, ContentId Beat);
 
 /// <summary>A brief inscription belonging to a choice that this beat follows.</summary>
