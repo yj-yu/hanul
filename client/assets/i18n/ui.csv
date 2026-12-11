@@ -6762,3 +6762,5 @@ R 경로 비교,R Compare routes
 쉼터를 계획에서 빼기,Remove shelter from plan
 쉬어 가면 {0} {1:00}:{2:00} 도착 예정,"With a rest stop, arrive {0} at {1:00}:{2:00}"
 "쉬어 가면 {0} {1:00}:{2:00} 도착 예정, 밤","With a rest stop, arrive {0} at {1:00}:{2:00}, after dark"
+쉼터에 들르는 길,Route via a shelter
+가장 빠른 길보다 {0} 더 걸림,Takes {0} longer than the fastest route

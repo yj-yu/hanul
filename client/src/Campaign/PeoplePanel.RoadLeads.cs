@@ -582,9 +582,10 @@ public partial class PeoplePanel
             previewOnly: previewOnly);
     }
 
-    private static IReadOnlyList<RoadItinerary> RoadRoutes(CampaignWorld world, Character hero, int destination, bool sailingOnly) =>
+    private static IReadOnlyList<RoadItinerary> RoadRoutes(CampaignWorld world, Character hero, int destination, bool sailingOnly,
+        bool includeShelterDetour = false) =>
         sailingOnly ? world.SailingItineraries(hero).Where(route => route.Regions[^1] == destination).ToArray()
-            : world.RoadItineraries(hero, destination, includeDirections: true);
+            : world.RoadItineraries(hero, destination, includeDirections: true, includeShelterDetour: includeShelterDetour);
 
     private void AddRouteChoices(VBoxContainer entry, CampaignRun run, Character hero, int destination,
         RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
@@ -593,7 +594,7 @@ public partial class PeoplePanel
         int? comparedWaitToll = null)
     {
         bool replacingPath = replacementRoutes is not null;
-        IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly);
+        IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly, includeShelterDetour: true);
         int immediateToll = routes.Where(route => route.FirstSeasonalWait is null)
             .Select(route => route.GateToll).DefaultIfEmpty(0).Min();
         if (showDirectSeasonalRoute && AddSeasonalRoute(entry, run, hero, destination, available, lead, immediateToll))
@@ -614,6 +615,7 @@ public partial class PeoplePanel
         }
 
         ActivityDef? trainingLesson = TrainingRoadLesson(run, trainingActivity);
+        int? fastestWithoutShelter = routes.Where(route => route.Shelter is null).Min(route => (int?)route.TravelTicks);
         int cardsPerRow = routes.Count > 3 ? 2 : 3;
         var comparisons = new VBoxContainer();
         comparisons.AddThemeConstantOverride("separation", 5);
@@ -637,12 +639,13 @@ public partial class PeoplePanel
             card.AddChild(lines);
             string name = route.Kind switch
             {
-                RoadItineraryKind.Fastest when routes.Any(other => other.FirstSeasonalWait is not null)
+                RoadItineraryKind.Fastest when routes.Any(other => other.Shelter is null && other.FirstSeasonalWait is not null)
                     => Loc.T("대기 없이 가는 길"),
                 RoadItineraryKind.Fastest => Loc.T("가장 빠른 길"),
                 RoadItineraryKind.SeasonalWait => Loc.T("계절길을 기다리는 경로"),
                 RoadItineraryKind.TravellerDirections => Loc.T("길손이 알려 준 길"),
                 RoadItineraryKind.Sailing => Loc.T("나루에서 확인한 해로"),
+                RoadItineraryKind.ShelterDetour => Loc.T("쉼터에 들르는 길"),
                 RoadItineraryKind.LowestToll => Loc.T("통행료가 가장 적은 길"),
                 RoadItineraryKind.FewerBanditReports => Loc.T("산적 제보가 적은 길"),
                 RoadItineraryKind.BanditDetour when reportedWay < 0 || run.World.RecentBanditRetreat(hero)?.Value == reportedWay
@@ -721,8 +724,16 @@ public partial class PeoplePanel
             {
                 RouteLine(deadline.Text, deadline.Tint);
             }
-            RoadShelterLayover? layover = run.World.ForecastRoadShelterLayover(hero, route.Regions);
-            if (layover is { } shelter)
+            RoadShelterLayover? layover = route.Shelter is null ? run.World.ForecastRoadShelterLayover(hero, route.Regions) : null;
+            if (route.Shelter is { } restStop)
+            {
+                RouteLine(Loc.F("쉬어 갈 곳, {0}의 {1}", run.RegionName(restStop.Region),
+                    LifeText.RoadRestStopName(restStop.Kind)), UiPalette.Jade);
+                RouteLine(LifeText.RoadRestPreview(restStop, run.World.RoadRestBenefitsAt(hero, restStop)), UiPalette.CreamLo);
+                if (fastestWithoutShelter is int fastestTicks && route.TravelTicks > fastestTicks)
+                    RouteLine(Loc.F("가장 빠른 길보다 {0} 더 걸림", TimeText.JourneyDuration(route.TravelTicks - fastestTicks)), UiPalette.Muted);
+            }
+            else if (layover is { } shelter)
             {
                 RouteLine(Loc.F("{0}의 {1}에서 쉬어 간다면", run.RegionName(shelter.Stop.Region),
                     LifeText.RoadRestStopName(shelter.Stop.Kind)), UiPalette.Jade);
@@ -806,11 +817,12 @@ public partial class PeoplePanel
                 {
                     bool Matches(RoadItinerary current) =>
                         current.GateToll == route.GateToll && current.Regions.SequenceEqual(route.Regions)
+                        && current.Shelter == route.Shelter
                         && (route.Kind != RoadItineraryKind.TravellerDirections || current.Kind == route.Kind);
 
                     if (reportedWay >= 0 && route.Kind == RoadItineraryKind.BanditDetour)
                         return run.World.RoadDetourAround(hero, destination, reportedWay) is { } detour && Matches(detour);
-                    return RoadRoutes(run.World, hero, destination, sailingOnly).Any(Matches);
+                    return RoadRoutes(run.World, hero, destination, sailingOnly, includeShelterDetour: route.Shelter.HasValue).Any(Matches);
                 }
                 bool waiting = choice is RoadChoice.WaitForEbb or RoadChoice.WaitForSeasonalCrossing;
                 bool accepted = choice switch
@@ -826,7 +838,7 @@ public partial class PeoplePanel
                 }
 
                 int origin = run.World.LocationOf(hero);
-                RoadRestStop? plannedShelter = null;
+                RoadRestStop? plannedShelter = route.Shelter;
                 if (choice == RoadChoice.PlanShelter)
                 {
                     if (layover is not { } shown

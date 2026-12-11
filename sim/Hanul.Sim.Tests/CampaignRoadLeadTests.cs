@@ -14,6 +14,57 @@ public sealed class CampaignRoadLeadTests
     [Theory]
     [InlineData(711UL)]
     [InlineData(1879UL)]
+    public void RoadComparisonCanFollowAKnownDetourToAnOffRouteShelter(ulong seed)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start(seed);
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, CharacterId = hero.Id, Needs = true,
+        }]);
+        var (origin, junction, shelter, destination) = (
+            from start in world.LandRegions
+            from bend in world.LinksOf(start)
+            where !world.IsSea(bend) && world.WayBetween(start, bend) >= 0
+            from rest in world.LinksOf(bend)
+            where rest != start && world.HasTown(rest) && world.WayBetween(bend, rest) >= 0
+                && !world.LinksOf(start).Contains(rest)
+            from goal in world.LinksOf(bend)
+            where goal != start && goal != rest && !world.IsSea(goal) && !world.LinksOf(start).Contains(goal)
+                && world.WayBetween(bend, goal) >= 0 && world.WayBetween(rest, goal) >= 0
+            where world.TravelTicks(bend, goal) < world.TravelTicks(bend, rest) + world.TravelTicks(rest, goal)
+            select (start, bend, rest, goal)).First();
+        hero.Region = origin;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[origin] = RegionKnowledge.Visited;
+        explorer.Regions[junction] = explorer.Regions[shelter] = explorer.Regions[destination] = RegionKnowledge.Known;
+        Assert.Equal(new[] { junction, destination }, Assert.Single(world.RoadItineraries(hero, destination)).Regions);
+
+        var restStop = new RoadRestStop(shelter, RoadRestStopKind.TeaHouse);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopRecorded, shelter, -1, (int)restStop.Kind));
+        var before = new StateHasher();
+        world.WriteHash(before);
+        IReadOnlyList<RoadItinerary> choices = world.RoadItineraries(hero, destination, includeShelterDetour: true);
+        var after = new StateHasher();
+        world.WriteHash(after);
+
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(2, choices.Count);
+        RoadItinerary detour = Assert.Single(choices, choice => choice.Kind == RoadItineraryKind.ShelterDetour);
+        Assert.Equal(new[] { junction, shelter, destination }, detour.Regions);
+        Assert.Equal(restStop, detour.Shelter);
+        Assert.Equal(world.ForecastPlannedRoadShelter(hero, detour.Regions, 0, restStop)?.TravelTicks, detour.TravelTicks);
+        Assert.True(detour.TravelTicks > choices[0].TravelTicks);
+
+        explorer.Regions[shelter] = RegionKnowledge.Unknown;
+        Assert.Single(world.RoadItineraries(hero, destination, includeShelterDetour: true));
+        explorer.Regions[shelter] = RegionKnowledge.Known;
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopUsed, shelter, -1, (int)restStop.Kind));
+        Assert.Single(world.RoadItineraries(hero, destination, includeShelterDetour: true));
+    }
+
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(1879UL)]
     public void RoadComparisonIncludesOnlyUsableIntermediateShelters(ulong seed)
     {
         (CampaignWorld world, Character hero, Explorer explorer) = Start(seed);
