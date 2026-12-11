@@ -354,6 +354,74 @@ public sealed class CommanderTechniqueTests
         Assert.True(BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterFog) > world.WardVolleyTicks(caster, ward, target));
     }
 
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
+    public void AnAiCommanderSequencesFogAndWardByImpactAndRecovery(ulong seed, BattleWeather weather)
+    {
+        const GeneralButtons skills = GeneralButtons.Skill1 | GeneralButtons.Skill2;
+        foreach (bool wardFirst in new[] { true, false })
+        {
+            GeneralButtons wardButton = wardFirst ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
+            GeneralButtons fogButton = wardFirst ? GeneralButtons.Skill2 : GeneralButtons.Skill1;
+            var (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 8, shortfall: 0);
+            Assert.Equal(fogButton, AdvanceWithAi(sim, ai));
+            Assert.True(sim.World.Squads[3].BlindTicks > 0);
+            Assert.Equal(0, sim.World.Squads[0].WardTicks);
+            Assert.Equal(wardButton, AdvanceWithAi(sim, ai));
+            Assert.True(sim.World.Squads[0].WardTicks > 0);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 1, shortfall: 1);
+            Assert.Equal(wardButton, AdvanceWithAi(sim, ai));
+            Assert.Equal(0, sim.World.Squads[3].BlindTicks);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 6, impact: 1, shortfall: 0);
+            Assert.Equal(wardButton, AdvanceWithAi(sim, ai));
+            Assert.Equal(0, sim.World.Squads[3].BlindTicks);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 0, shortfall: 0);
+            Assert.Equal(skills, AdvanceWithAi(sim, ai));
+            Assert.True(sim.World.Squads[0].WardTicks > 0);
+            Assert.True(sim.World.Squads[3].BlindTicks > 0);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 2, shortfall: 1);
+            Assert.Equal(fogButton, PlannedTechnique(ai, sim.World));
+        }
+
+        (Simulation<BattleWorld> Sim, BattleAi Ai) CounterTest(bool wardFirst, int shot, int impact, int shortfall)
+        {
+            GeneralSkill ward = Skill(GeneralSkillKind.Bulwark);
+            GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
+                .First(skill => skill.Kind == GeneralSkillKind.Fog) with { Radius = Fix64.FromInt(36) };
+            BattleSetup setup = Setup(wardFirst ? ward : fog, seed, weather, secondSkill: wardFirst ? fog : ward, archers: true);
+            var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+            BattleWorld world = sim.World;
+            Squad archer = world.Squads[3], ally = world.Squads[0];
+            General caster = world.Generals[0];
+            caster.Stamina = Fix64.FromInt(ward.Stamina + fog.Stamina - shortfall);
+            var soldiers = (Soldier[])typeof(BattleWorld).GetField("_soldiers",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+            for (int i = archer.FirstSoldier; i < archer.FirstSoldier + archer.SoldierCount; i++)
+                soldiers[i].Cooldown = shot + 1;
+
+            List<Projectile> shots = InFlight(world);
+            shots.Add(AtSoldier(world, ally.FirstSoldier) with { TotalTicks = impact + 1, TicksLeft = impact + 1 });
+            shots.Add(AtSoldier(world, ally.FirstSoldier + 1) with { TotalTicks = impact + 1, TicksLeft = impact + 1 });
+            Assert.Equal(impact, world.WardVolleyTicks(caster, ward, ally));
+            Assert.Equal(new FogShotForecast(shot, true), world.PreviewFogShot(caster, fog, archer));
+            return (sim, new BattleAi(0, 0, seed));
+        }
+
+        static GeneralButtons AdvanceWithAi(Simulation<BattleWorld> run, BattleAi opponent)
+        {
+            GeneralInputCommand input = opponent.Think(run.World).OfType<GeneralInputCommand>().Single();
+            run.Submit(input);
+            run.Step();
+            return input.Buttons & skills;
+        }
+    }
+
     private static Projectile AtSoldier(BattleWorld world, int target) => new()
     {
         ShooterId = world.Squads[3].FirstSoldier, Side = 1, Origin = world.Squads[3].Anchor,
