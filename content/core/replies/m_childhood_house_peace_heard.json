@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/m_childhood_house_peace_heard",
+  "on": [
+    "past"
+  ],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "childhood_heard",
+      "with": true,
+      "value": 4,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 18,
+  "lines": [
+    {
+      "ko": "부모님이 같은 화해를 두고 다르게 말씀하셨지요. 제 생각부터 물어봐 주셔서, 어느 한쪽 말만 외우지 않아도 됐어요.",
+      "en": "You and my other parent told the story differently. When you asked what I thought, it meant I didn't have to learn just one side by heart."
+    }
+  ]
+}
