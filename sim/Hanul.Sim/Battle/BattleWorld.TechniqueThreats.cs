@@ -49,12 +49,15 @@ public sealed partial class BattleWorld
         return new FogShotForecast(next, next <= CounterRefreshTicks && next < suppression);
     }
 
-    /// <summary>Whether a ward would cover an imminent volley aimed at the formation as it stands now.</summary>
-    public bool WouldWardIncomingVolley(General general, GeneralSkill skill, Squad squad)
+    public bool WouldWardIncomingVolley(General general, GeneralSkill skill, Squad squad) =>
+        WardVolleyTicks(general, skill, squad).HasValue;
+
+    /// <summary>Ticks until the first exposed impact of a threatening volley at the formation's current position.</summary>
+    public int? WardVolleyTicks(General general, GeneralSkill skill, Squad squad)
     {
         if (skill.Kind != GeneralSkillKind.Bulwark || _projectiles.Count < 2 || squad.WardTicks > CounterRefreshTicks
             || !PreviewFormationSkill(general, skill, squad).Primary)
-            return false;
+            return null;
 
         int until = Math.Min(CounterRefreshTicks, skill.Duration * SimClock.BattleTicksPerSecond);
         int end = squad.FirstSoldier + squad.SoldierCount;
@@ -72,10 +75,12 @@ public sealed partial class BattleWorld
         }
 
         int hits = 0;
+        int firstImpact = int.MaxValue;
         foreach (Projectile arrow in _projectiles)
         {
             // The old ward loses a tick before damage is applied, so equal times expose the unit.
             if (arrow.Side == squad.Side || arrow.TargetEngineId.HasValue || arrow.TicksLeft < squad.WardTicks || arrow.TicksLeft > until
+                || (hits >= 2 && arrow.TicksLeft - 1 >= firstImpact)
                 || arrow.Target.X < left - ImpactRadius || arrow.Target.X > right + ImpactRadius
                 || arrow.Target.Y < top - ImpactRadius || arrow.Target.Y > bottom + ImpactRadius)
                 continue;
@@ -86,12 +91,14 @@ public sealed partial class BattleWorld
                 if (!soldier.IsAlive || FixVec2.DistanceSquared(soldier.Position, arrow.Target) > ImpactRadiusSquared)
                     continue;
 
-                if (++hits >= 2)
-                    return true;
+                // Generals can raise a ward on the same tick the projectile lands.
+                firstImpact = Math.Min(firstImpact, Math.Max(0, arrow.TicksLeft - 1));
+                if (++hits >= 2 && firstImpact == 0)
+                    return firstImpact;
                 break;
             }
         }
-        return false;
+        return hits >= 2 ? firstImpact : null;
     }
 
     internal bool IsWithinBowshot(Squad archer, FixVec2 position)
