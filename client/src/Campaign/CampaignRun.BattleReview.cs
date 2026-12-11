@@ -51,16 +51,16 @@ public sealed partial class CampaignRun
         return null;
     }
 
-    internal readonly record struct BattlePracticeOption(BattleTechniqueUse Use, GeneralTraining Training, ActivityDef? Lesson,
-        DojoDef? Hall)
+    internal readonly record struct BattlePracticeOption(BattleTechniqueUse Use, GeneralTraining Training,
+        IReadOnlyList<LocalTechniquePractice> Lessons)
     {
-        public bool CanPractiseHere => Lesson is not null || Hall is not null;
+        public bool CanPractiseHere => Lessons is { Count: > 0 };
     }
 
     internal IEnumerable<BattlePracticeOption> BattlePracticeOptions(SavedBattleReview review)
     {
         if (Hero is not { } hero || hero.Id != review.Commander || InFields?.Invoke() == true
-            || StationaryTownOf(hero) is not (>= 0 and var town) || !review.HasRecentTechniqueUse(World.Tick)
+            || StationaryTownOf(hero) < 0 || !review.HasRecentTechniqueUse(World.Tick)
             || !_recentBattleReviews.Contains(review))
             yield break;
 
@@ -71,16 +71,7 @@ public sealed partial class CampaignRun
             if (!useBySkill.TryGetValue(training.Signature.Id, out BattleTechniqueUse use))
                 continue;
 
-            ActivityDef? lesson = World.ActivityList.Where(activity => !activity.Story && !activity.Crime
-                && activity.PracticeGain(training.PracticeSkill.Id).Max > 0 && World.ActivityObstacle(hero, activity) is null)
-                .OrderByDescending(activity => training.PreviewPractice(activity).Milestone)
-                .ThenBy(activity => activity.Hours).ThenBy(activity => activity.Cost)
-                .ThenBy(activity => activity.Id.Value, StringComparer.Ordinal).FirstOrDefault();
-            DojoDef? hall = lesson is not null ? null : World.DojosAt(town)
-                .Where(index => World.DojoObstacle(hero, index) is null)
-                .Select(index => World.DojoDefs[index])
-                .FirstOrDefault(dojo => dojo.Curriculum?.Skill == training.PracticeSkill.Id && World.DojoPracticeOf(hero, dojo).HasValue);
-            yield return new BattlePracticeOption(use, training, lesson, hall);
+            yield return new BattlePracticeOption(use, training, World.LocalPracticeOptions(hero, training));
         }
     }
 

@@ -22,7 +22,7 @@ public partial class CampaignScene
 
     private void OpenDojos() => OpenDojos(preferred: null);
 
-    private void OpenDojos(Ability? preferred, ContentId? school = null)
+    private void OpenDojos(Ability? preferred, ContentId? school = null, string? technique = null)
     {
         if (_dojos is null || _run?.Hero is not { IsAlive: true })
         {
@@ -40,7 +40,7 @@ public partial class CampaignScene
         _realm?.Close();
         _city?.Close();
         _explorePanel?.DismissArrival();
-        _dojos.Open(_run, preferred, school);
+        _dojos.Open(_run, preferred, school, technique);
         GameAudio.Play("bookOpen", -8f, 100);
     }
 

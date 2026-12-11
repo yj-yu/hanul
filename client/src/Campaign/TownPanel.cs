@@ -25,6 +25,7 @@ public partial class TownPanel : Panel
     private const int GeneralTechniqueRow = int.MaxValue - 2;
     private readonly List<GeneralTraining> _techniqueRows = new();
     private SkillDef? _trainingFilter;
+    private string? _practiceTechnique;
     private GeneralTraining? _trainingComparison;
     private CampaignRun.PracticeAppointment? _presentedReadyPractice;
 
@@ -275,6 +276,7 @@ public partial class TownPanel : Panel
         _marketLedger?.Hide();
         VenueFilter = null;
         _trainingFilter = null;
+        _practiceTechnique = null;
         _detailScrollContext = null;
         if (!Visible)
         {
@@ -309,6 +311,7 @@ public partial class TownPanel : Panel
         _run?.StopPracticeWait();
         _page = page;
         _trainingFilter = null;
+        _practiceTechnique = null;
         _selected = 0;
         _scroll = 0;
     }
@@ -1022,8 +1025,9 @@ public partial class TownPanel : Panel
     {
         IReadOnlyList<ActivityDef> all = world.ActivityList;
         SkillDef? practice = _trainingFilter;
-        GeneralTraining? training = practice is not null && world.GeneralTrainingForPractice(hero, practice.Id) is { NextPracticeLevel: > 0 } technique
-            ? technique : null;
+        GeneralTraining? training = practice is not null
+            && world.GeneralTrainingForPractice(hero, practice.Id, _practiceTechnique) is { NextPracticeLevel: > 0 } focused
+            ? focused : null;
         _trainingComparison = training;
         int planned = practice is not null ? _run!.TrainingVisitHere() : -1;
         List<ActivityDef> offered = world.ActivitiesFor(hero);
@@ -1252,18 +1256,15 @@ public partial class TownPanel : Panel
         Refresh();
     }
 
-    internal void OpenBattlePractice(CampaignRun run, CampaignRun.BattlePracticeOption option)
+    internal void OpenBattlePractice(CampaignRun run, GeneralTraining training, ActivityDef lesson)
     {
         Open(run);
-        ShowTechniquePractice(option.Training.PracticeSkill);
-        if (option.Lesson is { } lesson)
+        ShowTechniquePractice(training.PracticeSkill, training.Signature.Id);
+        int row = _rows.IndexOf(IndexOf(run.World.ActivityList, lesson));
+        if (row >= 0)
         {
-            int row = _rows.IndexOf(IndexOf(run.World.ActivityList, lesson));
-            if (row >= 0)
-            {
-                _selected = row;
-                Refresh();
-            }
+            _selected = row;
+            Refresh();
         }
     }
 
@@ -1296,10 +1297,11 @@ public partial class TownPanel : Panel
         return true;
     }
 
-    private void ShowTechniquePractice(SkillDef practice)
+    private void ShowTechniquePractice(SkillDef practice, string? technique = null)
     {
         Turn(Page.Deeds);
         _trainingFilter = practice;
+        _practiceTechnique = technique;
         if (_filter is { } search)
         {
             search.Text = string.Empty;
