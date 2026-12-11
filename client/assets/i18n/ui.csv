@@ -6749,3 +6749,9 @@ R 경로 비교,R Compare routes
 {0}에 쉴 곳을 적어 두었다. {1},Recorded a place to rest in {0}. {1}
 {0}의 {1}에서 쉬기 시작했다.,Started resting at {1} in {0}.
 길에서 쉴 곳,Places to rest on the road
+{0}부터 다시 쉴 수 있다.,You can rest here again from {0}.
+쉼터 목록 접기,Show fewer shelters
+쉼터 {0}곳 더 보기,Show {0} more shelters
+{0}시간 쉬면 피로 최대 {1} 회복,{0}h rest removes up to {1} fatigue
+스트레스 최대 {0} 감소,Up to {0} stress relief
+길양식 한 끼,One travel ration

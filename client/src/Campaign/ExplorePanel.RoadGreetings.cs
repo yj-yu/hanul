@@ -16,6 +16,8 @@ public partial class ExplorePanel
     internal Func<JournalEntry, bool>? PlanJournalDirections { get; set; }
     internal Func<int, bool>? PlanJournalGuideTrail { get; set; }
     private IReadOnlyList<int>? _journalFirstStops;
+    private bool _showAllRoadRestStops;
+    private bool _filteringJournal;
 
     private HBoxContainer DestinationActions(CampaignRun run, int region, JournalEntry? directions = null)
     {
@@ -146,20 +148,28 @@ public partial class ExplorePanel
     private void BuildJournalRoadRestStops(CampaignWorld world, Character hero)
     {
         CampaignRun run = _run!;
-        RoadRestStop[] stops = world.KnownRoadRestStops(hero).OrderByDescending(stop => stop.Region == world.LocationOf(hero))
-            .Take(4).ToArray();
+        const int previewLimit = 4;
+        int here = world.LocationOf(hero);
+        RoadRestStop[] stops = world.KnownRoadRestStops(hero).OrderByDescending(stop => stop.Region == here)
+            .ThenByDescending(stop => world.InheritedTeaWelcomeFrom(hero, stop).HasValue).ToArray();
         if (stops.Length == 0)
             return;
 
         _rows!.AddChild(Row(Loc.T("길에서 쉴 곳"), UiPalette.GoldHi));
-        foreach (RoadRestStop stop in stops)
+        bool showAll = _showAllRoadRestStops || _filteringJournal;
+        foreach (RoadRestStop stop in stops.Take(showAll ? stops.Length : previewLimit))
         {
             var row = new VBoxContainer { Name = $"JournalRoadRest{stop.Region}_{stop.Kind}" };
             _rows.AddChild(row);
             row.AddChild(Row(Loc.F("{0}, {1}", run.RegionName(stop.Region), LifeText.RoadRestStopName(stop.Kind)), UiPalette.Sky, wrap: true));
-            string arrangement = LifeText.RoadRestArrangementText(world.RoadRestArrangementAt(hero, stop));
-            if (arrangement.Length > 0)
-                row.AddChild(Row(arrangement, UiPalette.CreamLo, wrap: true));
+            RoadRestBenefits benefits = world.RoadRestBenefitsAt(hero, stop);
+            row.AddChild(Row(LifeText.RoadRestPreview(stop, benefits), UiPalette.CreamLo, wrap: true));
+            if (world.RoadRestStopAvailableDay(hero, stop) is int day)
+            {
+                int tick = day * CampaignWorld.TicksPerDay;
+                string date = run.CalendarDateWithYear(tick, run.DayOf(tick));
+                row.AddChild(Row(Loc.F("{0}부터 다시 쉴 수 있다.", date), UiPalette.CreamLo, wrap: true));
+            }
             if (world.InheritedTeaWelcomeFrom(hero, stop) is int elder)
             {
                 row.AddChild(Row(Loc.F("주인에게 {0}의 이름을 전하면 환대를 이어받을 수 있다.", run.PersonName(elder)),
@@ -192,11 +202,23 @@ public partial class ExplorePanel
                 };
                 row.AddChild(rest);
             }
-            else if (world.LocationOf(hero) != stop.Region && hero.TravelTo < 0
-                && (world.RoadItineraries(hero, stop.Region).Count > 0 || PeoplePanel.HasSeasonalDeparture(run, hero, stop.Region)))
+            else if (here != stop.Region)
             {
                 row.AddChild(DestinationActions(run, stop.Region));
             }
+        }
+
+        if (stops.Length > previewLimit && !_filteringJournal)
+        {
+            Button more = HotkeyButtons.Make(_showAllRoadRestStops ? Loc.T("쉼터 목록 접기")
+                : Loc.F("쉼터 {0}곳 더 보기", stops.Length - previewLimit), "book");
+            more.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            more.Pressed += () =>
+            {
+                _showAllRoadRestStops = !_showAllRoadRestStops;
+                RebuildWhileReading();
+            };
+            _rows.AddChild(more);
         }
     }
 
