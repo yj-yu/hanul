@@ -6650,6 +6650,13 @@ R 경로 비교,R Compare routes
 엄호대 {0}개 부대의 대열이 흔들린다,Wavering rearguard units ({0})
 엄호 {0}초 연장,Extend cover by {0}s
 엄호대가 자리를 더 지킨다. 선발대가 도착하면 바로 복귀한다.,The rearguard holds longer and falls back as soon as the first wave arrives.
+엄호 뒤 도달할 수 있는 가까운 자리로 뒤처진 부대만 보낸다. 엄호 시간은 그대로다.,Send the stragglers to nearer positions behind the screen within the existing cover time.
+뒤처진 {0}개 부대 후퇴선 당기기,Shorten fallback for {0} squads
+가장 늦는 부대 도착까지 약 {0}초,Last squad arrives in about {0}s
+엄호 종료 전 도착이 어려운 부대 {0}개,{0} squads unlikely to arrive before cover ends
+현재 후퇴 경로가 막힌 부대 {0}개,{0} squads with blocked fallback routes
+뒤처진 {0}개 부대를 가까운 후퇴선으로 보낸다.,Sending {0} trailing squads to a nearer fallback line.
+전열이 바뀌었다. 남은 후퇴 경로를 다시 확인하자.,The line has shifted. Check the remaining fallback routes again.
 엄호 시간을 {0}초 늘렸다,Extended cover by {0}s
 "“그날은 그 한 끼로 버텼어요. 양식을 드릴까요, 아니면 산적 얘기를 들으실래요?”","“That meal got me through the day. Will you take provisions or hear about the bandits?”"
 “그날은 그 한 끼로 버텼어요. 앞길 어디에 산적이 있는지 알려 드릴게요.”,“That meal got me through the day. I can tell you where the bandits are.”

@@ -105,6 +105,73 @@ public sealed class OrderQueue
         && plan.Guards.All(id => Fighting(world, id) && world.Squads[id].State == SquadState.Steady)
         && plan.Withdrawing.Any(move => Fighting(world, move.Key) && world.Squads[move.Key].Anchor != move.Value);
 
+    public readonly record struct WithdrawalReview(int LastArrivalTicks, int Late, int Blocked, IReadOnlyList<PlannedMove> Shorter);
+
+    /// <summary>Checks the current first wave against the remaining cover and suggests nearer posts for stragglers.</summary>
+    public WithdrawalReview ReviewWithdrawal(BattleWorld world, FixVec2? enemy)
+    {
+        int ticksLeft = WithdrawalTicksLeft(world);
+        if (world.IsOver || ticksLeft == 0 || _withdrawal is not { Guards.Count: > 0 } plan)
+            return new(0, 0, 0, []);
+
+        int side = world.Squads[plan.Guards.First()].Side;
+        var occupied = plan.Withdrawing.Values.Select(post => (post.X.FloorToInt(), post.Y.FloorToInt())).ToHashSet();
+        foreach (Squad friend in world.Squads)
+            if (friend.Side == side && friend.IsFighting && !plan.Withdrawing.ContainsKey(friend.Id))
+                occupied.Add((friend.Anchor.X.FloorToInt(), friend.Anchor.Y.FloorToInt()));
+
+        Squad[] guards = enemy.HasValue ? plan.Guards.Where(id => Fighting(world, id) && world.Squads[id].State == SquadState.Steady)
+            .OrderBy(id => id).Select(id => world.Squads[id]).ToArray() : [];
+        int last = 0, late = 0, blocked = 0;
+        var route = new List<FixVec2>();
+        var shorter = new List<PlannedMove>();
+        foreach ((int id, FixVec2 post) in plan.Withdrawing.OrderBy(move => move.Key))
+        {
+            if (!Fighting(world, id) || world.Squads[id].Anchor == post)
+                continue;
+
+            Squad squad = world.Squads[id];
+            int? arrival = HasStagingSteps(id) ? BattlePlanner.PendingWithdrawalArrival(world, squad, post, route) : null;
+            if (arrival is int time)
+            {
+                last = Math.Max(last, time);
+                if (time <= ticksLeft)
+                    continue;
+                late++;
+            }
+            else
+            {
+                blocked++;
+            }
+
+            if (enemy is { } threat && guards.MinBy(guard => FixVec2.DistanceSquared(squad.Anchor, guard.Anchor)) is { } screen
+                && BattlePlanner.CloserWithdrawalPost(world, squad, post, screen.Anchor, threat, ticksLeft, occupied, route) is { } move)
+            {
+                shorter.Add(move);
+                occupied.Add((move.Target.X.FloorToInt(), move.Target.Y.FloorToInt()));
+            }
+        }
+        return new(last, late, blocked, shorter);
+    }
+
+    /// <summary>Replots only the shown first-wave moves, leaving the guards and the signal time intact.</summary>
+    public bool ShortenWithdrawal(BattleWorld world, FixVec2 enemy, IReadOnlyList<int> shownSquads)
+    {
+        if (_withdrawal is not { } plan || shownSquads.Count == 0)
+            return false;
+
+        var current = ReviewWithdrawal(world, enemy).Shorter;
+        if (!current.Select(move => move.Id).SequenceEqual(shownSquads))
+            return false;
+
+        foreach (PlannedMove move in current)
+        {
+            Set(move.Id, new[] { QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing) });
+            plan.Withdrawing[move.Id] = move.Target;
+        }
+        return true;
+    }
+
     /// <summary>Lets a steady rearguard hold once more without delaying its recall when the first wave arrives.</summary>
     public bool ExtendWithdrawal(BattleWorld world)
     {
