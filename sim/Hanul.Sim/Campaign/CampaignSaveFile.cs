@@ -205,7 +205,7 @@ public readonly record struct SavedSeasonalRoadWait(int Hero, int Region, int De
 }
 
 /// <summary>A school the player intends to visit on a pinned journey or has just reached.</summary>
-public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School);
+public readonly record struct SavedDojoVisit(int Hero, int Region, ContentId School, string? Technique = null);
 
 /// <summary>The relative the player intended to meet at the journey's destination.</summary>
 public readonly record struct SavedFamilyVisit(int Hero, int Region, int Person)
@@ -217,7 +217,7 @@ public readonly record struct SavedFamilyVisit(int Hero, int Region, int Person)
 }
 
 /// <summary>A lesson the player intends to take upon arrival.</summary>
-public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId Activity)
+public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId Activity, string? Technique = null)
 {
     public bool FitsJourney(CampaignWorld world, int heroId, CampaignRoadPlan? road) =>
         Hero == heroId && world.IsHero(Hero) && world.CharacterById(Hero) is { IsAlive: true } hero
@@ -234,7 +234,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattleTechniqueEffectsVersion;
+    public const int Version = TrainingVisitTechniqueVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -268,6 +268,7 @@ public static class CampaignSaveFile
     private const int BattleReviewWoundsVersion = 31;
     private const int RoadShelterPlanVersion = 32;
     private const int BattleTechniqueEffectsVersion = 33;
+    private const int TrainingVisitTechniqueVersion = 34;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -292,7 +293,8 @@ public static class CampaignSaveFile
         SavedSeasonalRoadWait? seasonalWait = extras.SeasonalRoadWait?.Resolve(world, header.HeroId, extras.RoadPlan);
         bool hasTechniqueEffects = extras.BattleReviews?.Any(report => report.TechniqueUses.Any(use => use.Effects != default)) == true
             || extras.BattleResults?.Any(result => result.TechniqueUses.Any(use => use.Effects != default)) == true;
-        int version = hasTechniqueEffects ? BattleTechniqueEffectsVersion
+        int version = extras.DojoVisit?.Technique is not null || extras.TrainingVisit?.Technique is not null ? TrainingVisitTechniqueVersion
+            : hasTechniqueEffects ? BattleTechniqueEffectsVersion
             : extras.RoadPlan?.Shelter is not null ? RoadShelterPlanVersion
             : extras.BattleReviews?.Any(report => report.Wounds.HasValue) == true ? BattleReviewWoundsVersion
             : seasonalWait.HasValue ? SeasonalRoadWaitVersion
@@ -404,6 +406,8 @@ public static class CampaignSaveFile
             writer.WriteInt32(visit.Hero);
             writer.WriteInt32(visit.Region);
             writer.WriteString(visit.School.ToString());
+            if (version >= TrainingVisitTechniqueVersion)
+                writer.WriteString(visit.Technique ?? string.Empty);
         }
         if (version >= ChronicleLocationsVersion)
         {
@@ -432,6 +436,8 @@ public static class CampaignSaveFile
             writer.WriteInt32(training.Hero);
             writer.WriteInt32(training.Region);
             writer.WriteString(training.Activity.ToString());
+            if (version >= TrainingVisitTechniqueVersion)
+                writer.WriteString(training.Technique ?? string.Empty);
         }
         if (version >= BattlePracticeVersion)
             writer.WriteBool(extras.BattleTechnique.HasValue);
@@ -606,7 +612,8 @@ public static class CampaignSaveFile
                 int region = reader.ReadInt32();
                 if (!ContentId.TryParse(reader.ReadString(), out ContentId dojo))
                     throw new InvalidDataException("The save has an invalid school identifier.");
-                dojoVisit = new SavedDojoVisit(hero, region, dojo);
+                string? skill = header.Version >= TrainingVisitTechniqueVersion ? reader.ReadString(160) : null;
+                dojoVisit = new SavedDojoVisit(hero, region, dojo, string.IsNullOrEmpty(skill) ? null : skill);
             }
 
             if (header.Version >= ChronicleLocationsVersion)
@@ -627,7 +634,8 @@ public static class CampaignSaveFile
                 int town = reader.ReadInt32();
                 if (!ContentId.TryParse(reader.ReadString(), out ContentId activity))
                     throw new InvalidDataException("The save has an invalid activity identifier.");
-                trainingVisit = new SavedTrainingVisit(hero, town, activity);
+                string? skill = header.Version >= TrainingVisitTechniqueVersion ? reader.ReadString(160) : null;
+                trainingVisit = new SavedTrainingVisit(hero, town, activity, string.IsNullOrEmpty(skill) ? null : skill);
             }
             if (header.Version >= BattleTechniqueVersion && (header.Version < BattlePracticeVersion || reader.ReadBool()))
             {

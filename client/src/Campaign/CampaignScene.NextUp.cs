@@ -133,7 +133,7 @@ public partial class CampaignScene
             _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0} 수련 살펴보기", hall.Names.Local()), () =>
             {
                 if (_run == run && run.Hero == hero && !CampaignOverlayOpen && PlannedSchoolHere(run, hero) == dojo)
-                    OpenDojos(preferred: null, school: hall.Id);
+                    OpenDojos(preferred: null, school: hall.Id, technique: run.DojoVisit?.Technique);
             }, Identity: $"dojo:{hero.Id}:{hall.Id}"));
         }
 

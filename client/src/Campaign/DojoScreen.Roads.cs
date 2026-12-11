@@ -15,7 +15,7 @@ internal sealed partial class DojoScreen
     private DojoRoadSelection? _firstJourney;
     private Button _roadSchools = null!;
 
-    internal event Func<int, DojoDef, bool>? RoadRequested;
+    internal event Func<int, DojoDef, string?, bool>? RoadRequested;
 
     private void AddRoadSchoolControls()
     {
@@ -134,8 +134,12 @@ internal sealed partial class DojoScreen
 
         CampaignWorld world = run.World;
         DojoJourney school = selection.Journey;
+        DojoDef hall = world.DojoDefs[school.Dojo];
+        string? technique = _requestedTechnique is { } requested && hall.Curriculum is { } curriculum
+            && world.GeneralTrainingForPractice(hero, curriculum.Skill, requested) is { NextPracticeLevel: > 0 } training
+            && training.Signature.Id == requested ? requested : null;
         if (selection.IsOffered(world.DojosByRoad(hero, _roadAbility))
-            && RoadRequested?.Invoke(school.Region, world.DojoDefs[school.Dojo]) == true)
+            && RoadRequested?.Invoke(school.Region, hall, technique) == true)
         {
             Close();
         }

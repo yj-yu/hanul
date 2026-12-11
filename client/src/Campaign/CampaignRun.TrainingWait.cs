@@ -23,8 +23,18 @@ public sealed partial class CampaignRun
 
     internal SkillDef? PracticeSkillOf(Character hero, int lesson) => PracticeSkillOf(hero, World.ActivityList[lesson]);
 
+    internal string? PlannedTechniqueFor(int lesson) =>
+        Hero is { } hero ? PlannedTrainingFor(hero, World.ActivityList[lesson])?.Signature.Id : null;
+
     private SkillDef? PracticeSkillOf(Character hero, ActivityDef lesson) =>
-        World.GeneralTrainingForLesson(hero, lesson)?.PracticeSkill;
+        (PlannedTrainingFor(hero, lesson) ?? World.GeneralTrainingForLesson(hero, lesson))?.PracticeSkill;
+
+    private GeneralTraining? PlannedTrainingFor(Character hero, ActivityDef lesson) =>
+        TrainingVisit is { Technique: { } technique } visit && visit.Hero == hero.Id && visit.Activity == lesson.Id
+        && StationaryTownOf(hero) == visit.Region
+            ? World.GeneralTrainingOptionsOf(hero).FirstOrDefault(training => training.Signature.Id == technique
+                && training.NextPracticeLevel > 0 && lesson.PracticeGain(training.PracticeSkill.Id).Max > 0)
+            : null;
 
     internal int TrainingVisitLesson(SavedTrainingVisit visit)
     {

@@ -304,7 +304,7 @@ public sealed class CampaignSaveFileTests
         };
         byte[] detailsFile = CampaignSaveFile.Write(header, withDetails, world);
         var restoredDetails = CampaignSaveFile.Restore(Content.Value, detailsFile);
-        Assert.Equal(CampaignSaveFile.Version, restoredDetails.Header.Version);
+        Assert.Equal(33, restoredDetails.Header.Version);
         Assert.Equal(withDetails.BattleReviews![0].TechniqueUses, Assert.Single(restoredDetails.Extras.BattleReviews!).TechniqueUses);
         var detailedResult = Assert.Single(restoredDetails.Extras.BattleResults!);
         Assert.Equal(detailed, Assert.Single(detailedResult.Command(world.Tick, -1, 0).TechniqueUses));
@@ -521,8 +521,10 @@ public sealed class CampaignSaveFileTests
         Assert.Equal("core:scenario/world_war", CampaignSaveFile.ReadHeader(file).Scenario);
     }
 
-    [Fact]
-    public void AChosenSchoolSurvivesSavingOnTheRoadAndAfterArrival()
+    [Theory]
+    [InlineData(null, 10, 11)]
+    [InlineData("fog_of_war", 34, 34)]
+    public void AChosenSchoolSurvivesSavingOnTheRoadAndAfterArrival(string? technique, int version, int chronicleVersion)
     {
         CampaignSaveHeader header = Header("core:scenario/border_war", seed: 107) with { PlayerFaction = -1 };
         CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
@@ -538,20 +540,20 @@ public sealed class CampaignSaveFileTests
         int origin = hero.Region;
         int destination = world.TravelLinksOf(origin).First(region => world.DojosAt(region).Count > 1);
         int dojo = world.DojosAt(destination)[1];
-        var visit = new SavedDojoVisit(hero.Id, destination, world.DojoDefs[dojo].Id);
+        var visit = new SavedDojoVisit(hero.Id, destination, world.DojoDefs[dojo].Id, technique);
         world.ExplorerOf(hero.Id)!.Regions[destination] = RegionKnowledge.Known;
         var route = new CampaignRoadPlan(hero.Id, origin, [destination], null);
 
         byte[] beforeArrival = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: route, DojoVisit: visit), world);
         var planned = CampaignSaveFile.Restore(Content.Value, beforeArrival);
-        Assert.Equal(10, planned.Header.Version);
+        Assert.Equal(version, planned.Header.Version);
         Assert.Equal(visit, planned.Extras.DojoVisit);
         Assert.Equal(beforeArrival, CampaignSaveFile.Write(planned.Header, planned.Extras, planned.World));
 
         byte[] withChronicle = CampaignSaveFile.Write(header, new CampaignSaveExtras(["School found"], [],
             RoadPlan: route, DojoVisit: visit, ChronicleLocations: new Dictionary<int, int> { [0] = destination }), world);
         var plannedWithChronicle = CampaignSaveFile.Restore(Content.Value, withChronicle);
-        Assert.Equal(11, plannedWithChronicle.Header.Version);
+        Assert.Equal(chronicleVersion, plannedWithChronicle.Header.Version);
         Assert.Equal(visit, plannedWithChronicle.Extras.DojoVisit);
         Assert.Equal(destination, plannedWithChronicle.Extras.ChronicleLocations![0]);
 
@@ -614,9 +616,11 @@ public sealed class CampaignSaveFileTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void APlannedLessonSurvivesTheJourneyAndArrival(bool withFamily)
+    [InlineData(false, null, 14)]
+    [InlineData(true, null, 14)]
+    [InlineData(false, "rally", 34)]
+    [InlineData(true, "rally", 34)]
+    public void APlannedLessonSurvivesTheJourneyAndArrival(bool withFamily, string? technique, int version)
     {
         CampaignSaveHeader header = Header("core:scenario/border_war", seed: 107) with { PlayerFaction = -1 };
         CampaignWorld world = CampaignWorld.Create(CampaignSaveFile.SetupFor(Content.Value, header));
@@ -632,7 +636,7 @@ public sealed class CampaignSaveFileTests
         int origin = hero.Region;
         int town = world.TravelLinksOf(origin).First(world.HasTown);
         world.ExplorerOf(hero.Id)!.Regions[town] = RegionKnowledge.Known;
-        var lesson = new SavedTrainingVisit(hero.Id, town, ContentId.Parse("core:activity/drill_arms"));
+        var lesson = new SavedTrainingVisit(hero.Id, town, ContentId.Parse("core:activity/drill_arms"), technique);
         var road = new CampaignRoadPlan(hero.Id, origin, [town], null);
         Character relative = world.People.First(person => person.IsAlive && person.Id != hero.Id);
         SavedFamilyVisit? family = withFamily ? new SavedFamilyVisit(hero.Id, town, relative.Id) : null;
@@ -640,7 +644,7 @@ public sealed class CampaignSaveFileTests
         byte[] file = CampaignSaveFile.Write(header, extras, world);
         var restored = CampaignSaveFile.Restore(Content.Value, file);
 
-        Assert.Equal(14, restored.Header.Version);
+        Assert.Equal(version, restored.Header.Version);
         Assert.Equal(family, restored.Extras.FamilyVisit);
         Assert.Equal(lesson, restored.Extras.TrainingVisit);
         Assert.Equal(Hash(world), Hash(restored.World));
