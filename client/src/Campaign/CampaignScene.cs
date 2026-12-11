@@ -2271,6 +2271,11 @@ public partial class CampaignScene : Node2D
         _fieldView.Left += () => _run?.Note(Loc.T("들판을 떠나 지도로 돌아왔다"));
         _fieldView.JournalWanted += OpenJournal;
         _fieldView.OpenFieldRoadPlan = region => _run is { } run && _peoplePanel?.OpenSeasonalFieldRoad(run, region) == true;
+        _fieldView.RoadDetourPinned = () =>
+        {
+            if (_run is { } run)
+                _peoplePanel?.AttachRoadPlan(run);
+        };
         _explorePanel = new ExplorePanel();
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);

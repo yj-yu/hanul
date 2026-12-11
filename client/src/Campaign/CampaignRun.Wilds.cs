@@ -101,14 +101,28 @@ public sealed partial class CampaignRun
         }
     }
 
-    internal void TurnBackOnRoadReport(ReportedRoadRetreat offer)
+    internal bool TurnBackOnRoadReport(ReportedRoadRetreat offer, RoadItinerary? detour = null)
     {
+        if (Hero is not { } hero || Time.Running || World.QuoteReportedRoadRetreat(hero) != offer)
+            return false;
+
+        int home = hero.Region;
         _simulation.Submit(new TurnBackOnRoadReportCommand
         {
             Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++,
             Way = offer.Way, Departure = offer.Departure, ReportDay = offer.ReportDay,
         });
-        if (!Time.Running) StepOnce(wait: false);
+        if (!StepOnce(wait: false) || hero.TravelTo != home)
+            return false;
+
+        if (detour is { Regions.Count: > 0 } route)
+        {
+            RoadPlan = RoadPlan is { } previous && previous.Hero == hero.Id && previous.Stops[^1] == route.Regions[^1]
+                ? previous with { Origin = home, Stops = route.Regions, Shelter = null }
+                : new CampaignRoadPlan(hero.Id, home, route.Regions, null);
+        }
+
+        return true;
     }
 
     internal string RequestBanditBounty(BanditComplaint offer)

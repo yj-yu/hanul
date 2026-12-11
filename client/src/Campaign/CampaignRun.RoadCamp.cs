@@ -35,6 +35,30 @@ public sealed partial class CampaignRun
 
     internal readonly record struct RoadCampJourney(IReadOnlyList<int> Stops, int Leg, RoadLead? Deadline);
 
+    internal readonly record struct ReportedRoadReview(int Destination, RoadCampArrival? Onward,
+        RoadItinerary? Detour, RoadCampArrival? AfterRetreat);
+
+    internal ReportedRoadReview ReviewReportedRoad(Character hero, ReportedRoadRetreat offer)
+    {
+        RoadCampJourney? pinned = PinnedCampJourney(hero);
+        int destination = pinned?.Stops[^1] ?? hero.TravelTo;
+        int remainingCamp = World.ForecastRoadCamp(hero)?.RestTicks ?? 0;
+        int legArrival = (int)Math.Min(int.MaxValue, (long)hero.ArriveTick + remainingCamp);
+        RoadCampArrival? onward = pinned is { } plan
+            ? World.ForecastRoadCampArrival(hero, plan.Stops, plan.Leg, legArrival, plan.Deadline)
+            : new RoadCampArrival(legArrival);
+        RoadItinerary? detour = World.ForecastReportedRoadDetour(hero, destination, offer);
+        RoadCampArrival? afterRetreat = null;
+        if (detour is { } route)
+        {
+            int total = offer.ReturnTicks + route.TravelTicks;
+            long? margin = pinned?.Deadline is { } deadline ? World.RoadDeadlineMargin(deadline, total) : null;
+            afterRetreat = new RoadCampArrival(World.Tick + total, route.FirstSeasonalWait, margin);
+        }
+
+        return new ReportedRoadReview(destination, onward, detour, afterRetreat);
+    }
+
     internal RoadCampJourney? PinnedCampJourney(Character hero)
     {
         if (RoadPlan is not { Stops.Count: > 0 } plan || plan.Hero != hero.Id || hero.TravelTo < 0)

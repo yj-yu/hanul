@@ -6627,8 +6627,16 @@ R 경로 비교,R Compare routes
 {0}에 더 빠른 예비대 투입,Send a faster reserve to {0}
 {0}에 먼저 닿을 예비대 없음,No faster reserve for {0}
 먼저 닿을 부대를 추가로 보낸다. 이동 중인 부대도 계속 전진한다.,Send a squad that can arrive sooner. The first reserve keeps moving.
-"제보를 듣고 돌아가기 ({0})","Turn back after the warning ({0})"
-"산적 제보를 참고해 출발지인 {0}까지 돌아갑니다.","Head back to {0} after hearing a bandit warning."
+"산적 제보와 우회로","Bandit report and detour"
+"{0}까지 돌아가는 데 약 {1}이 걸립니다.","Returning to {0} takes about {1}."
+"지금은 제보를 따라 되돌아갈 수 없다.","You cannot turn back on that report now."
+"이 길에 산적 제보가 있다. 되돌아가면 {0}에 {1}쯤 도착한다.","Bandits were reported on this road. If you turn back, expect to reach {0} around {1}."
+"현재 경로 유지","Keep the current route"
+"{0} 경유, 통행세 은 {1}","Via {0}, toll {1} silver"
+"우회로에도 산적 제보가 {0}구간 있다.","Bandits were also reported on {0} detour legs."
+"되돌아가 우회로를 저장한다","Turn back and pin the detour"
+"알려진 길에는 이 구간을 피하는 우회로가 없다.","There is no known route that avoids this stretch."
+"{0}까지만 돌아간다","Turn back to {0} only"
 "{0} {1}의 산적 소식을 듣고 {2} 쪽으로 발길을 돌렸다.","{0} Turned back toward {2} after hearing of bandits on {1}."
 "산적 제보를 듣고 {0} 쪽으로 발길을 돌렸다.","Turned back toward {0} after hearing a bandit warning."
 "산적 소식을 듣고 발길을 돌렸다.","Turned back after hearing of bandits."

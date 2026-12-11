@@ -982,7 +982,8 @@ public partial class PeoplePanel
         }
 
         int stop = Array.IndexOf(pin.Stops, here);
-        return (pin.Stops, here == pin.Origin ? 0 : stop < 0 ? -1 : stop + 1);
+        int leg = here == pin.Origin ? 0 : stop >= 0 && stop + 1 < pin.Stops.Length ? stop + 1 : -1;
+        return (pin.Stops, leg);
     }
 
     private void UpdatePinnedRoad()
