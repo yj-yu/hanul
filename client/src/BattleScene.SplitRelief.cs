@@ -124,7 +124,7 @@ public partial class BattleScene
         }
 
         string availability = _singleReliefChoices.Any(choice => choice.HasValue)
-            ? Loc.T("지금은 한 구역만 지원할 수 있다.") : Loc.T("투입 가능한 예비대 없음");
+            ? Loc.T("대기 중인 예비대로는 한 구역만 지원할 수 있다.") : Loc.T("투입 가능한 예비대 없음");
         _splitReliefForecast.Text = availability + "\n" + string.Join('\n', outlook);
     }
 

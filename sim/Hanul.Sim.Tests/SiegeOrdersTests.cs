@@ -334,6 +334,68 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(3, 2, BattleWeather.Rain)]
+    [InlineData(5, 4, BattleWeather.Snow)]
+    public void CrossingReservesCanSwapMarchesWithoutLeavingAThreatenedWallUncovered(int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(1000, FixVec2.FromInts(133, 75), secondAttacker: FixVec2.FromInts(133, 125),
+            secondReserve: FixVec2.FromInts(182, 75), thickness: thickness, bastions: bastions, weather: weather);
+        Squad[] defenders = world.Squads.Where(squad => squad.Side == 1).ToArray();
+        Squad northbound = defenders[0], southbound = defenders[2];
+        defenders[1].Anchor = FixVec2.FromInts(185, 100);
+        FixVec2 north = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        FixVec2 south = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        northbound.Anchor = FixVec2.FromInts(182, south.Y.FloorToInt());
+        southbound.Anchor = FixVec2.FromInts(182, north.Y.FloorToInt());
+        world.Advance([Move(northbound, north), Move(southbound, south)]);
+        Assert.Equal(SquadOrderKind.MoveTo, northbound.Order);
+        Assert.Equal(SquadOrderKind.MoveTo, southbound.Order);
+        SiegeReliefDispatch originalNorth = new(northbound, SiegeSector.North, north, Seconds(northbound, north));
+        SiegeReliefDispatch originalSouth = new(southbound, SiegeSector.South, south, Seconds(southbound, south));
+        SiegePressure[] pressure = SiegeOrders.Inspect(world);
+        // Keep the deadline separate from troop pressure so the two forecasts can be exercised independently.
+        var openings = new SiegeOpening?[3];
+        openings[(int)SiegeSector.South] = new(SiegeOpeningKind.TowerDocking, SimClock.BattleTicks(10));
+
+        SiegeReliefExchange? Exchange(SiegeReliefDispatch fromNorth) => SiegeOrders.PlanReliefExchange(world, fromNorth,
+            SiegeSector.South, [originalSouth], pressure, openings, [(northbound, north), (southbound, south)]);
+
+        SiegeReliefExchange plan = Assert.IsType<SiegeReliefExchange>(Exchange(originalNorth));
+        Assert.Equal((northbound, south, originalSouth.Seconds),
+            (plan.ToSelectedWall.Squad, plan.ToSelectedWall.Post, plan.SelectedWallBefore));
+        Assert.Equal((southbound, north, originalNorth.Seconds),
+            (plan.ToOriginalWall.Squad, plan.ToOriginalWall.Post, plan.OriginalWallBefore));
+        Assert.True(plan.ToSelectedWall.Seconds <= originalSouth.Seconds - 2);
+        Assert.True(plan.ToOriginalWall.Seconds < originalNorth.Seconds);
+        Assert.Equal(north, northbound.PathGoal);
+        Assert.Equal(south, southbound.PathGoal);
+
+        openings[(int)SiegeSector.North] = new(SiegeOpeningKind.TowerDocking, SimClock.BattleTicks(1));
+        Assert.Null(Exchange(originalNorth with { Seconds = 1 }));
+        southbound.State = SquadState.Wavering;
+        Assert.Null(Exchange(originalNorth));
+        southbound.State = SquadState.Steady;
+        SiegePressure southPressure = pressure[(int)SiegeSector.South];
+        pressure[(int)SiegeSector.South] = southPressure with { Attackers = 20, Defenders = 0 };
+        int troops = northbound.Alive;
+        northbound.Alive = 5;
+        Assert.Null(Exchange(originalNorth));
+        northbound.Alive = troops;
+        pressure[(int)SiegeSector.South] = southPressure;
+
+        world.Advance([Move(plan.ToSelectedWall.Squad, plan.ToSelectedWall.Post), Move(plan.ToOriginalWall.Squad, plan.ToOriginalWall.Post)]);
+        Assert.Equal(south, northbound.PathGoal);
+        Assert.Equal(north, southbound.PathGoal);
+
+        SimCommand Move(Squad squad, FixVec2 post) =>
+            OrderQueue.ToCommand(squad.Id, QueuedStep.MoveTo(post)) with { Tick = world.Tick, PlayerId = 1, Sequence = squad.Id };
+
+        int Seconds(Squad squad, FixVec2 post) =>
+            Fix64.Ceiling(world.SiegeReinforcementTravelSeconds(squad, post, followCurrentPath: true)).FloorToInt();
+    }
+
+    [Theory]
     [InlineData(BattleWeather.Clear)]
     [InlineData(BattleWeather.Rain)]
     [InlineData(BattleWeather.Snow)]

@@ -43,6 +43,8 @@ public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? 
 }
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
+public readonly record struct SiegeReliefExchange(SiegeReliefDispatch ToSelectedWall, SiegeReliefDispatch ToOriginalWall,
+    int SelectedWallBefore, int OriginalWallBefore);
 
 public readonly record struct SiegeInteriorBlock(SiegeReliefDispatch Dispatch, SiegeInteriorThreat Threat,
     Fix64? EnemyTravel, bool DeeperPost)
@@ -682,6 +684,79 @@ public static class SiegeOrders
         {
             if (!ReserveDepartureRisk(world, squad, post, pressure, leaving).HasValue)
                 yield return new SiegeReliefDispatch(squad, sector, post, Math.Max(1, Fix64.Ceiling(travel).FloorToInt()));
+        }
+    }
+
+    /// <summary>Exchange two marching reserves when it improves the selected wall's arrival while preserving support at the other wall.</summary>
+    public static SiegeReliefExchange? PlanReliefExchange(BattleWorld world, SiegeReliefDispatch current,
+        SiegeSector target, IEnumerable<SiegeReliefDispatch> marching, IReadOnlyList<SiegePressure> pressure,
+        IReadOnlyList<SiegeOpening?> openings, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+    {
+        if (current.Sector == target || !Eligible(current)
+            || !(pressure[(int)target].Critical || openings[(int)target] is { Seconds: <= 12 }))
+            return null;
+
+        SiegePressure original = pressure[(int)current.Sector];
+        SiegeReliefExchange? best = null;
+        var route = new List<FixVec2>();
+        foreach (SiegeReliefDispatch other in marching)
+        {
+            if (other.Sector != target || other.Squad.Id == current.Squad.Id || !Eligible(other))
+                continue;
+
+            if (!KeepsEnoughDefenders(current.Squad, other.Squad, original)
+                || !KeepsEnoughDefenders(other.Squad, current.Squad, pressure[(int)target]))
+                continue;
+
+            int targetEta = MarchSeconds(current.Squad, other.Post);
+            int originalEta = MarchSeconds(other.Squad, current.Post);
+            if (targetEta <= 0 || originalEta <= 0 || targetEta > other.Seconds - 2)
+                continue;
+
+            int delay = originalEta - current.Seconds;
+            if (delay > 0 && (delay >= other.Seconds - targetEta
+                || (original.Critical || openings[(int)current.Sector].HasValue)
+                    && openings[(int)current.Sector]?.Compare(originalEta) != SiegeReliefTiming.BeforeOpening))
+                continue;
+
+            var updated = leaving.Where(move => move.Squad.Id != current.Squad.Id && move.Squad.Id != other.Squad.Id)
+                .Append((current.Squad, other.Post)).Append((other.Squad, current.Post)).ToArray();
+            if (ReserveDepartureRisk(world, current.Squad, other.Post, pressure, updated).HasValue
+                || ReserveDepartureRisk(world, other.Squad, current.Post, pressure, updated).HasValue)
+                continue;
+
+            if (best is { } previous && (targetEta, originalEta, other.Squad.Id).CompareTo(
+                    (previous.ToSelectedWall.Seconds, previous.ToOriginalWall.Seconds, previous.ToOriginalWall.Squad.Id)) >= 0)
+                continue;
+
+            best = new SiegeReliefExchange(new(current.Squad, target, other.Post, targetEta),
+                new(other.Squad, current.Sector, current.Post, originalEta), other.Seconds, current.Seconds);
+        }
+
+        return best;
+
+        static bool KeepsEnoughDefenders(Squad assigned, Squad replacement, SiegePressure wall)
+        {
+            int shortfall = Math.Max(1, wall.Attackers) - wall.Defenders;
+            return !(wall.Critical || wall.ThreateningEngine is not null)
+                || replacement.Alive >= Math.Min(assigned.Alive, shortfall);
+        }
+
+        bool Eligible(SiegeReliefDispatch order) => order.Seconds > 0 && order.Squad.State == SquadState.Steady
+            && InGarrison(world, order.Squad) && CanHoldReliefPost(world, order.Sector, order.Post)
+            && FixVec2.DistanceSquared(order.Squad.Anchor, order.Post) > Fix64.FromFraction(1, 16);
+
+        int MarchSeconds(Squad squad, FixVec2 post)
+        {
+            if (FixVec2.DistanceSquared(squad.Anchor, post) <= Fix64.FromFraction(1, 16))
+                return 1;
+
+            world.PreviewMarchRoute(squad, post, route);
+            if (route.Count == 0 || route[^1] != post)
+                return -1;
+
+            Fix64 time = world.SiegeReinforcementTravelSeconds(squad, post, plannedRoute: route);
+            return time == Fix64.MaxValue ? -1 : Math.Max(1, Fix64.Ceiling(time).FloorToInt());
         }
     }
 
