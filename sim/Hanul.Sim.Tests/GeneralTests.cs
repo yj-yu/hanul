@@ -179,6 +179,58 @@ public class GeneralTests
         Assert.All(sim.World.Soldiers.ToArray().Where(s => s.Side == 0), s => Assert.Equal(SoldierState.Fighting, s.State));
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public void OwnRegroupForecastMatchesMoraleChecksWithAndWithoutSupport(bool commanderNearby, int expectedChecks)
+    {
+        Simulation<BattleWorld> sim = Arena(
+            generalPosition: FixVec2.FromInts(commanderNearby ? 93 : 60, 100),
+            enemyPosition: FixVec2.FromInts(150, 100),
+            friendPosition: FixVec2.FromInts(95, 100));
+        Squad friends = sim.World.Squads[0];
+        Assert.Null(sim.World.EstimateOwnRegroupTicks(friends));
+        friends.Morale = Fix64.Zero;
+        sim.Run(11);
+        Assert.Equal(SquadState.Routing, friends.State);
+        friends.Morale = Fix64.FromInt(35);
+        int next = BattleWorld.MoraleCheckInterval - sim.World.Tick % BattleWorld.MoraleCheckInterval;
+        int expected = next + (expectedChecks - 1) * BattleWorld.MoraleCheckInterval;
+        ulong before = WorldHash(sim.World);
+        Assert.Equal(expected, sim.World.EstimateOwnRegroupTicks(friends));
+        Assert.Equal(before, WorldHash(sim.World));
+
+        sim.Run(expected - 1);
+        Assert.Equal(SquadState.Routing, friends.State);
+        Assert.Equal(1, sim.World.EstimateOwnRegroupTicks(friends));
+        sim.Step();
+
+        Assert.True(friends.IsFighting);
+        Assert.Equal(1, friends.Rallies);
+        Assert.Equal(0, sim.World.Generals[0].RallyShouts);
+    }
+
+    [Fact]
+    public void OwnRegroupForecastStopsUnderVisiblePursuitButTheCommanderCanStillHelp()
+    {
+        Simulation<BattleWorld> sim = Arena(
+            generalPosition: FixVec2.FromInts(92, 100),
+            enemyPosition: FixVec2.FromInts(103, 100),
+            friendPosition: FixVec2.FromInts(95, 100));
+        Squad friends = sim.World.Squads[0];
+        friends.Morale = Fix64.Zero;
+        sim.Run(11);
+        Assert.Equal(SquadState.Routing, friends.State);
+        Assert.True(BattleWorld.CanRally(friends));
+        Assert.Null(sim.World.EstimateOwnRegroupTicks(friends));
+        Assert.True(sim.World.IsRallyShoutSquadTarget(sim.World.Generals[0], friends));
+
+        sim.Submit(Input(sim.World.Tick, buttons: GeneralButtons.Rally));
+        sim.Step();
+        Assert.True(friends.IsFighting);
+        Assert.Equal(1, sim.World.Generals[0].RallyShouts);
+    }
+
     [Fact]
     public void RallyShoutLiftsNearbyFightingSquads()
     {

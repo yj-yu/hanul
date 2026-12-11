@@ -2546,11 +2546,7 @@ public sealed partial class BattleWorld : SimWorld
             return;
         }
 
-        squad.Morale += RallyRecovery;
-        if (HasOwnGeneralNear(squad))
-        {
-            squad.Morale += GeneralRallyBonus;
-        }
+        squad.Morale += RoutingMoraleRecovery(squad.Side, squad.Anchor);
 
         if (squad.Morale >= WaverMorale)
         {
@@ -3661,12 +3657,15 @@ public sealed partial class BattleWorld : SimWorld
         return false;
     }
 
-    private bool HasOwnGeneralNear(Squad squad)
+    private Fix64 RoutingMoraleRecovery(int side, FixVec2 anchor) =>
+        RallyRecovery + (HasOwnGeneralNear(side, anchor) ? GeneralRallyBonus : Fix64.Zero);
+
+    private bool HasOwnGeneralNear(int side, FixVec2 anchor)
     {
         for (int i = 0; i < _generals.Length; i++)
         {
             General g = _generals[i];
-            if (g.Side == squad.Side && g.IsAlive && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= GeneralAuraRadiusSquared)
+            if (g.Side == side && g.IsAlive && FixVec2.DistanceSquared(anchor, g.Position) <= GeneralAuraRadiusSquared)
             {
                 return true;
             }

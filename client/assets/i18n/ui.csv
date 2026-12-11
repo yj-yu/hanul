@@ -4225,6 +4225,13 @@ Tab 지휘 모드,Tab to command
 "전투에서 빠진 부대 {0}개, 생존 {1}명","{0} squads out of battle, {1} survivors"
 전멸한 부대 {0}개,Squads wiped out ({0})
 집결 범위 보기,Show rally range
+추격을 벗어나야 스스로 재집결,Must lose the pursuers to regroup
+추격 때문에 {0}개 부대의 재집결이 멈춤,Pursuit is keeping {0} squads from regrouping
+추격이 없으면 약 {0}초 뒤 스스로 재집결,Regroups in about {0}s if clear of pursuit
+약 {0}초,about {0}s
+약 {0}~{1}초,about {0}–{1}s
+추격이 없으면 {1} 뒤 {0}개 부대 재집결,{0} squads regroup in {1} if clear of pursuit
+"재집결 예상 {0}개, {1} / 추격 중 {2}개","{0} regroup in {1} / {2} under pursuit"
 패주 중인 부대 {0}개,Routing units ({0})
 재집결할 수 있는 부대 없음,No units can regroup
 이미 재집결한 부대,This unit has already regrouped
