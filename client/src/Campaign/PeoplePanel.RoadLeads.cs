@@ -710,6 +710,16 @@ public partial class PeoplePanel
             {
                 RouteLine(deadline.Text, deadline.Tint);
             }
+            if (run.World.ForecastRoadShelterLayover(hero, route.Regions) is { } shelter)
+            {
+                RouteLine(Loc.F("{0}의 {1}에서 쉬어 간다면", run.RegionName(shelter.Stop.Region),
+                    LifeText.RoadRestStopName(shelter.Stop.Kind)), UiPalette.Jade);
+                RouteLine(LifeText.RoadRestPreview(shelter.Stop, shelter.Benefits), UiPalette.CreamLo);
+                var restedArrival = RoadArrival(run, shelter.TravelTicks);
+                RouteLine(restedArrival.Text, restedArrival.Tint);
+                if (JourneyDeadline(run.World, lead, shelter.TravelTicks) is { } restedDeadline)
+                    RouteLine(restedDeadline.Text, restedDeadline.Tint);
+            }
             RouteLine(stops, UiPalette.Muted);
             if (BanditWarningLine(run.World, route) is { } warning)
             {
