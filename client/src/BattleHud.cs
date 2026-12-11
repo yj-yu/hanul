@@ -524,7 +524,10 @@ public partial class BattleHud : Control
 }
 
 public readonly record struct BattleAbilityWindows(int TechniqueSlots, int RallyPreventions, int RallyRecoveries,
-    int FirstFogReload = 0, int SecondFogReload = 0);
+    int? FirstFogShotTicks = null, int? SecondFogShotTicks = null)
+{
+    public int? FogShotTicks(int slot) => slot switch { 1 => FirstFogShotTicks, 2 => SecondFogShotTicks, _ => null };
+}
 
 /// <summary>
 /// The top strip of the battle HUD: the general's health, stamina and skill slots on a glass plate beside the
@@ -935,7 +938,7 @@ public partial class BattleTopHud : Control
         bool rallyPrevention = kind is null && windows.RallyPreventions > 0;
         bool rallyRecovery = kind is null && windows.RallyRecoveries > 0;
         bool opportunity = status.Ready && (rallyPrevention || rallyRecovery || (windows.TechniqueSlots & (1 << index)) != 0);
-        int fogReload = index == 1 ? windows.FirstFogReload : index == 2 ? windows.SecondFogReload : 0;
+        int fogReload = SecondsRemaining(windows.FogShotTicks(index) ?? 0);
         string timelyUse = opportunity ? kind switch
         {
             GeneralSkillKind.Fog => Loc.T("지금 사격 위협을 막을 수 있다."),
