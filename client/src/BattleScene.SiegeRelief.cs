@@ -39,6 +39,8 @@ public partial class BattleScene
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
     private Button _reliefRecall = null!;
+    private Button _reliefExchange = null!;
+    private SiegeReliefExchange? _reliefExchangeQuote;
     private HBoxContainer _reliefHandoffActions = null!;
     private Button _reliefHandoff = null!;
     private Button _reliefHandoffRetry = null!;
@@ -73,6 +75,11 @@ public partial class BattleScene
         _reliefRecall.Pressed += () => ChangeReliefOrder(recall: true);
         actions.AddChild(_reliefRecall);
         _reliefControls.AddChild(actions);
+        _reliefExchange = Widgets.Button(Loc.T("두 예비대의 목적지 맞바꾸기"), Vector2.Zero, Vector2.Zero, small: true, padding: 3);
+        _reliefExchange.Name = "ExchangeMarchingReserves";
+        _reliefExchange.Pressed += ExchangeMarchingRelief;
+        _reliefExchange.Hide();
+        _reliefControls.AddChild(_reliefExchange);
         _interiorRedirect = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _interiorRedirect.Name = "RedirectInteriorReserve";
         _interiorRedirect.Pressed += RedirectInteriorReserve;
@@ -485,6 +492,8 @@ public partial class BattleScene
 
     private void UpdateReliefButtons()
     {
+        _reliefExchangeQuote = null;
+        _reliefExchange.Hide();
         _reliefHandoffQuote = null;
         _reliefHandoffRetryQuote = null;
         _reliefHandoffRetry.Hide();
@@ -586,8 +595,84 @@ public partial class BattleScene
             timing = string.Join('\n', new[] { timing, wait, forecast }.Where(line => line.Length > 0));
         }
 
+        if (ready && !sameSector && PlanMarchingReliefExchange(id, _siegePressure, _reliefOpenings) is { } exchange)
+        {
+            _reliefExchangeQuote = exchange;
+            _reliefExchange.Show();
+            string selected = ReliefExchangeEta(exchange.ToSelectedWall, exchange.SelectedWallBefore);
+            string original = ReliefExchangeEta(exchange.ToOriginalWall, exchange.OriginalWallBefore);
+            _reliefExchange.TooltipText = selected + "\n" + original;
+            string difference = Loc.F("맞바꾸면 {0} {1}초 → {2}초 / {3} {4}초 → {5}초",
+                SiegeSectorName(exchange.ToSelectedWall.Sector), exchange.SelectedWallBefore, exchange.ToSelectedWall.Seconds,
+                SiegeSectorName(exchange.ToOriginalWall.Sector), exchange.OriginalWallBefore, exchange.ToOriginalWall.Seconds);
+            timing = timing.Length > 0 ? timing + "\n" + difference : difference;
+        }
+
         UpdateReliefChangeForecast(timing, redirectRisk, recallRisk);
         _reliefPicker.TooltipText = Loc.Of(World.UnitTypeOf(squad).Names) + "\n" + ReliefStatus(id, order);
+    }
+
+    private SiegeReliefExchange? PlanMarchingReliefExchange(int id, IReadOnlyList<SiegePressure> pressure,
+        IReadOnlyList<SiegeOpening?> openings)
+    {
+        if (MarchingRelief(id) is not { } selected || selected.Sector == _siegeSector)
+            return null;
+
+        IEnumerable<SiegeReliefDispatch> others = _siegeReserves.Where(pair => pair.Value.Sector == _siegeSector)
+            .Select(pair => MarchingRelief(pair.Key)).OfType<SiegeReliefDispatch>();
+        return SiegeOrders.PlanReliefExchange(World, selected, _siegeSector, others, pressure, openings,
+            DepartingSiegeReserves().ToArray());
+    }
+
+    private SiegeReliefDispatch? MarchingRelief(int id)
+    {
+        if (!_siegeReserves.TryGetValue(id, out ReliefOrder order) || order.Returning || order.Interior
+            || order.Handoff.HasValue || !_queue.Has(id)
+            || _siegeReserves.Values.Any(reserve => reserve.Handoff?.Replacement == id))
+            return null;
+
+        Squad squad = World.Squads[id];
+        if (AtReliefPost(squad, order) || !SiegeOrders.InGarrison(World, squad))
+            return null;
+
+        int eta = ReliefEta(squad, order.Post, followCurrentPath: true);
+        return eta > 0 ? new SiegeReliefDispatch(squad, order.Sector, order.Post, eta) : null;
+    }
+
+    private string ReliefExchangeEta(SiegeReliefDispatch dispatch, int before)
+    {
+        string line = Loc.F("{0}, {1}번 부대 (약 {2}초 → {3}초)", SiegeSectorName(dispatch.Sector),
+            ReliefSquadNumber(dispatch.Squad.Id), before, dispatch.Seconds);
+        string forecast = ReliefTimingText(_reliefOpenings[(int)dispatch.Sector], dispatch.Seconds);
+        return forecast.Length > 0 ? line + ", " + forecast : line;
+    }
+
+    private void ExchangeMarchingRelief()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || LocalSide != 1 || World.IsOver
+            || _reliefExchangeQuote is not { } shown || shown.ToSelectedWall.Sector != _siegeSector
+            || shown.ToSelectedWall.Squad.Id != _reliefPicker.GetSelectedId())
+            return;
+
+        SiegePressure[] pressure = SiegeOrders.Inspect(World);
+        SiegeOpening?[] openings = pressure.Select(sector => SiegeOrders.EstimateOpening(World, sector, _reliefRoute)).ToArray();
+        if (PlanMarchingReliefExchange(shown.ToSelectedWall.Squad.Id, pressure, openings) is not { } plan
+            || plan.ToOriginalWall.Squad.Id != shown.ToOriginalWall.Squad.Id
+            || plan.ToOriginalWall.Post != shown.ToOriginalWall.Post || plan.ToSelectedWall.Post != shown.ToSelectedWall.Post)
+        {
+            _lastOrder = Loc.T("예비대 배치 예상이 바뀌었다. 다시 확인하세요.");
+            _siegeObservedTick = _reliefDisplayTick = int.MinValue / 2;
+            UpdateSiegePanel();
+            return;
+        }
+
+        _swallowLeft = true;
+        _moveTargetSquads.Clear();
+        DeployRelief(plan.ToSelectedWall.Squad, plan.ToSelectedWall.Sector, plan.ToSelectedWall.Post);
+        DeployRelief(plan.ToOriginalWall.Squad, plan.ToOriginalWall.Sector, plan.ToOriginalWall.Post);
+        _lastOrder = Loc.F("{0}번과 {1}번 예비대의 목적지를 바꿨다.",
+            ReliefSquadNumber(plan.ToSelectedWall.Squad.Id), ReliefSquadNumber(plan.ToOriginalWall.Squad.Id));
+        UpdateSiegePanel();
     }
 
     private static string HandoffArrivalText(int arrival, SiegeOpening? opening)
