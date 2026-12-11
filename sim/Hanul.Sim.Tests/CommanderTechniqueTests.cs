@@ -62,7 +62,7 @@ public sealed class CommanderTechniqueTests
         BattleWorld restored = BattleWorld.Create(Setup(skill, 31, BattleWeather.Clear));
         restored.Load(new SimReader(snapshot.WrittenMemory));
         Assert.Equal(tally, restored.Generals[0].TechniqueTallyAt(0));
-        Assert.Equal(1, CampaignBattles.TechniquePracticePoints(restored.Generals[0].TechniqueTallyAt(0)));
+        Assert.Equal(1, CampaignBattles.TechniquePracticePoints(skill.Kind, restored.Generals[0].TechniqueTallyAt(0)));
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
         var used = new BattleTechniqueUse(0, skill.Id, skill.Names, 2, 1, 0)
@@ -831,6 +831,7 @@ public sealed class CommanderTechniqueTests
         int prevented = protectedRun.World.Generals[0].Hp - unprotected.World.Generals[0].Hp;
         Assert.True(prevented > 0);
         var effects = Assert.Single(CampaignBattles.Outcome(protectedRun.World, 2).TechniqueUses).Effects;
+        Assert.Equal(1, Assert.Single(CampaignBattles.TechniquePracticeOf(protectedRun.World, false)).Points);
         Assert.Equal(1, effects.ChargeHitsWeakened);
         Assert.Equal(prevented, effects.ChargeDamagePrevented);
 
@@ -854,6 +855,7 @@ public sealed class CommanderTechniqueTests
         var beforeImpact = original.World.Generals[0].TechniqueTallyAt(0);
         Assert.True(beforeImpact.FormationsAffected > 0);
         Assert.Equal(0, beforeImpact.ChargeHitsWeakened);
+        Assert.Empty(CampaignBattles.TechniquePracticeOf(original.World, false));
 
         var snapshot = new SimWriter();
         original.World.Save(snapshot);
@@ -871,7 +873,20 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(original.World.Generals[0].TechniqueTallyAt(0), tally);
     }
 
-    private static void StageCharge(BattleWorld world, Squad horse, General target, Fix64 leadDistance, int runUp = BattleWorld.ChargeTicks)
+    [Theory]
+    [InlineData(8, 0, 0)]
+    [InlineData(1, 1, 1)]
+    [InlineData(3, 2, 1)]
+    [InlineData(1, 3, 2)]
+    [InlineData(1, 7, 2)]
+    public void ChargeCounterPracticeCountsActualImpactsInsteadOfRepeatedCasts(int casts, int hits, int points)
+    {
+        var tally = new BattleTechniqueTally(casts, casts, casts, 0, 0, 0,
+            ChargeHitsWeakened: hits, ChargeDamagePrevented: hits * 4);
+        Assert.Equal(points, CampaignBattles.TechniquePracticePoints(GeneralSkillKind.BreakCharge, tally));
+    }
+
+    internal static void StageCharge(BattleWorld world, Squad horse, General target, Fix64 leadDistance, int runUp = BattleWorld.ChargeTicks)
     {
         horse.Anchor = target.Position + FixVec2.FromInts(7, 1);
         horse.Order = SquadOrderKind.MoveTo;
