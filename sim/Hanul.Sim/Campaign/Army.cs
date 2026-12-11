@@ -269,17 +269,21 @@ public readonly record struct BattleTechniqueUse(int Army, string Skill, Localiz
 
 /// <summary>Recorded effects summed over casts. A formation or person can be counted again on a later cast.</summary>
 public readonly record struct BattleTechniqueEffects(int Formations, int SoldiersHit, int CommandersHit, int Treated,
-    int SevereWoundsCleared, int Steadied, int WaveringCrossings, int RoutCrossings)
+    int SevereWoundsCleared, int Steadied, int WaveringCrossings, int RoutCrossings,
+    int ChargeHitsWeakened = 0, int ChargeDamagePrevented = 0)
 {
     internal static BattleTechniqueEffects Of(BattleTechniqueTally tally) =>
         new(tally.FormationsAffected, tally.SoldiersHit, tally.CommandersHit, tally.SoldiersTreated, tally.SevereWoundsCleared,
-            tally.SteadiedFormations, tally.WaveringThresholdCrossings, tally.RoutThresholdCrossings);
+            tally.SteadiedFormations, tally.WaveringThresholdCrossings, tally.RoutThresholdCrossings,
+            tally.ChargeHitsWeakened, tally.ChargeDamagePrevented);
 
     internal bool Fits(int effectiveCasts) => this == default || effectiveCasts > 0
         && Formations >= 0 && SoldiersHit >= 0 && CommandersHit >= 0 && Treated >= 0
         && SevereWoundsCleared >= 0 && SevereWoundsCleared <= Treated
         && Steadied >= 0 && WaveringCrossings >= 0 && RoutCrossings >= 0
-        && (long)Steadied + WaveringCrossings + RoutCrossings <= Formations;
+        && (long)Steadied + WaveringCrossings + RoutCrossings <= Formations
+        && ChargeHitsWeakened >= 0 && ChargeDamagePrevented >= ChargeHitsWeakened
+        && (ChargeHitsWeakened > 0 || ChargeDamagePrevented == 0);
 }
 
 /// <summary>The technique values the commander actually carried into this battle.</summary>

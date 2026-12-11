@@ -1,3 +1,4 @@
+using Hanul.Sim.Content;
 using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Battle;
@@ -6,14 +7,15 @@ namespace Hanul.Sim.Battle;
 public readonly record struct BattleTechniqueTally(int Casts, int EffectiveCasts, int FormationsAffected,
     int SoldiersHit, int CommandersHit, int HealthRestored, int SoldiersTreated = 0,
     int SteadiedFormations = 0, int WaveringThresholdCrossings = 0, int RoutThresholdCrossings = 0, int DecisiveCasts = 0,
-    int SevereWoundsCleared = 0)
+    int SevereWoundsCleared = 0, int ChargeHitsWeakened = 0, int ChargeDamagePrevented = 0)
 {
     public BattleTechniqueTally Add(BattleTechniqueTally other) =>
         new(Casts + other.Casts, EffectiveCasts + other.EffectiveCasts, FormationsAffected + other.FormationsAffected,
             SoldiersHit + other.SoldiersHit, CommandersHit + other.CommandersHit, HealthRestored + other.HealthRestored,
             SoldiersTreated + other.SoldiersTreated, SteadiedFormations + other.SteadiedFormations,
             WaveringThresholdCrossings + other.WaveringThresholdCrossings, RoutThresholdCrossings + other.RoutThresholdCrossings,
-            DecisiveCasts + other.DecisiveCasts, SevereWoundsCleared + other.SevereWoundsCleared);
+            DecisiveCasts + other.DecisiveCasts, SevereWoundsCleared + other.SevereWoundsCleared,
+            ChargeHitsWeakened + other.ChargeHitsWeakened, ChargeDamagePrevented + other.ChargeDamagePrevented);
 }
 
 public sealed partial class BattleWorld
@@ -22,6 +24,7 @@ public sealed partial class BattleWorld
     private const uint TechniqueTreatmentSnapshotTag = 0x4D4C5954; // TYLM
     private const uint TechniqueMoraleSnapshotTag = 0x4D525954; // TYRM
     private const uint TechniqueTriageSnapshotTag = 0x47525954; // TYRG
+    private const uint TechniqueChargeSnapshotTag = 0x48435954; // TYCH
     private readonly List<(General General, int Slot, BattleAbilityImpact Impact)> _techniquesThisTick = new();
 
     private void CompleteTechniqueTallies()
@@ -78,11 +81,13 @@ public sealed partial class BattleWorld
         if (records.Count == 0)
             return;
 
-        bool hasTriage = records.Any(record => record.Tally.SevereWoundsCleared > 0);
+        bool hasChargeMitigation = records.Any(record => record.Tally.ChargeHitsWeakened > 0);
+        bool hasTriage = hasChargeMitigation || records.Any(record => record.Tally.SevereWoundsCleared > 0);
         bool hasMorale = hasTriage || records.Any(record => record.Tally.SteadiedFormations > 0
             || record.Tally.WaveringThresholdCrossings > 0 || record.Tally.RoutThresholdCrossings > 0);
         bool hasTreatments = hasMorale || records.Any(record => record.Tally.SoldiersTreated > 0);
-        writer.WriteUInt32(hasTriage ? TechniqueTriageSnapshotTag : hasMorale ? TechniqueMoraleSnapshotTag
+        writer.WriteUInt32(hasChargeMitigation ? TechniqueChargeSnapshotTag : hasTriage ? TechniqueTriageSnapshotTag
+            : hasMorale ? TechniqueMoraleSnapshotTag
             : hasTreatments ? TechniqueTreatmentSnapshotTag : TechniqueTallySnapshotTag);
         writer.WriteInt32(records.Count);
         foreach (var (general, slot, tally) in records)
@@ -106,6 +111,11 @@ public sealed partial class BattleWorld
             }
             if (hasTriage)
                 writer.WriteInt32(tally.SevereWoundsCleared);
+            if (hasChargeMitigation)
+            {
+                writer.WriteInt32(tally.ChargeHitsWeakened);
+                writer.WriteInt32(tally.ChargeDamagePrevented);
+            }
         }
     }
 
@@ -120,13 +130,15 @@ public sealed partial class BattleWorld
             int slot = reader.ReadInt32();
             var tally = new BattleTechniqueTally(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
                 reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), tag != TechniqueTallySnapshotTag ? reader.ReadInt32() : 0);
-            if (tag is TechniqueMoraleSnapshotTag or TechniqueTriageSnapshotTag)
+            if (tag is TechniqueMoraleSnapshotTag or TechniqueTriageSnapshotTag or TechniqueChargeSnapshotTag)
             {
                 tally = tally with { SteadiedFormations = reader.ReadInt32(), WaveringThresholdCrossings = reader.ReadInt32(),
                     RoutThresholdCrossings = reader.ReadInt32(), DecisiveCasts = reader.ReadInt32() };
             }
-            if (tag == TechniqueTriageSnapshotTag)
+            if (tag is TechniqueTriageSnapshotTag or TechniqueChargeSnapshotTag)
                 tally = tally with { SevereWoundsCleared = reader.ReadInt32() };
+            if (tag == TechniqueChargeSnapshotTag)
+                tally = tally with { ChargeHitsWeakened = reader.ReadInt32(), ChargeDamagePrevented = reader.ReadInt32() };
             if ((uint)general >= (uint)_generals.Length || (uint)slot >= (uint)_generals[general].Stats.Skills.Count
                 || _generals[general].TechniqueTallyAt(slot).Casts > 0
                 || tally.Casts <= 0 || tally.EffectiveCasts < 0 || tally.EffectiveCasts > tally.Casts
@@ -136,6 +148,10 @@ public sealed partial class BattleWorld
                 || (long)tally.SteadiedFormations + tally.WaveringThresholdCrossings + tally.RoutThresholdCrossings > tally.FormationsAffected
                 || tally.DecisiveCasts < 0 || tally.DecisiveCasts > tally.EffectiveCasts
                 || tally.SevereWoundsCleared < 0 || tally.SevereWoundsCleared > tally.SoldiersTreated
+                || tally.ChargeHitsWeakened < 0 || tally.ChargeDamagePrevented < tally.ChargeHitsWeakened
+                || (tally.ChargeHitsWeakened == 0 && tally.ChargeDamagePrevented != 0)
+                || (tally.ChargeHitsWeakened > 0 && (tally.EffectiveCasts == 0
+                    || _generals[general].Stats.Skills[slot].Kind != GeneralSkillKind.BreakCharge))
                 || tally.DecisiveCasts > (long)tally.SteadiedFormations + tally.RoutThresholdCrossings
                     + tally.SevereWoundsCleared / FieldAidWoundsForDecisiveCast)
                 throw new InvalidDataException("Invalid battle technique tally.");

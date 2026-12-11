@@ -314,6 +314,23 @@ public sealed class CampaignSaveFileTests
             BattleResults = [completed with { TechniqueUses = [detailed with { Effects = detailed.Effects with { SevereWoundsCleared = 4 } }] }],
         }, world));
 
+        var counter = technique with
+        {
+            Skill = "test-counter",
+            Effects = new BattleTechniqueEffects(1, 0, 0, 0, 0, 0, 0, 0, ChargeHitsWeakened: 3, ChargeDamagePrevented: 21),
+        };
+        var withCounter = withDetails with
+        {
+            BattleResults = [completed with { TechniqueUses = [counter] }],
+            BattleReviews = [prior with { TechniqueUses = [detailed, counter] }],
+        };
+        byte[] counterFile = CampaignSaveFile.Write(header, withCounter, world);
+        var restoredCounter = CampaignSaveFile.Restore(Content.Value, counterFile);
+        Assert.Equal(35, restoredCounter.Header.Version);
+        Assert.Equal(withCounter.BattleReviews![0].TechniqueUses, Assert.Single(restoredCounter.Extras.BattleReviews!).TechniqueUses);
+        Assert.Equal(counter, Assert.Single(Assert.Single(restoredCounter.Extras.BattleResults!).TechniqueUses));
+        Assert.Equal(counterFile, CampaignSaveFile.Write(restoredCounter.Header, restoredCounter.Extras, restoredCounter.World));
+
         var campaignWithTechniques = new Simulation<CampaignWorld>(restoredRecords.World);
         campaignWithTechniques.Submit(restoredResult.Command(world.Tick, -1, 0));
         campaignWithTechniques.Submit(later.Command(world.Tick, -1, 1));

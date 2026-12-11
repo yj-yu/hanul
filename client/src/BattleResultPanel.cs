@@ -336,6 +336,8 @@ public partial class BattleResultPanel : CanvasLayer
                 facts.Add(Loc.F("부상병 치료 {0}회", tally.SoldiersTreated));
             if (tally.SevereWoundsCleared > 0)
                 facts.Add(Loc.F("중상 회복 {0}회", tally.SevereWoundsCleared));
+            if (tally.ChargeHitsWeakened > 0)
+                facts.Add(Loc.F("돌격 {0}회 약화, 피해 {1} 감소", tally.ChargeHitsWeakened, tally.ChargeDamagePrevented));
             if (tally.HealthRestored > 0)
                 facts.Add(Loc.F("체력 회복 {0}", tally.HealthRestored));
             if (tally.EffectiveCasts == 0)

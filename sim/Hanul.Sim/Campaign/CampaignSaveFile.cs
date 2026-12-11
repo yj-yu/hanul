@@ -234,7 +234,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = TrainingVisitTechniqueVersion;
+    public const int Version = BattleChargeMitigationVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -269,6 +269,7 @@ public static class CampaignSaveFile
     private const int RoadShelterPlanVersion = 32;
     private const int BattleTechniqueEffectsVersion = 33;
     private const int TrainingVisitTechniqueVersion = 34;
+    private const int BattleChargeMitigationVersion = 35;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -293,7 +294,10 @@ public static class CampaignSaveFile
         SavedSeasonalRoadWait? seasonalWait = extras.SeasonalRoadWait?.Resolve(world, header.HeroId, extras.RoadPlan);
         bool hasTechniqueEffects = extras.BattleReviews?.Any(report => report.TechniqueUses.Any(use => use.Effects != default)) == true
             || extras.BattleResults?.Any(result => result.TechniqueUses.Any(use => use.Effects != default)) == true;
-        int version = extras.DojoVisit?.Technique is not null || extras.TrainingVisit?.Technique is not null ? TrainingVisitTechniqueVersion
+        bool hasChargeMitigation = extras.BattleReviews?.Any(report => report.TechniqueUses.Any(use => use.Effects.ChargeHitsWeakened > 0)) == true
+            || extras.BattleResults?.Any(result => result.TechniqueUses.Any(use => use.Effects.ChargeHitsWeakened > 0)) == true;
+        int version = hasChargeMitigation ? BattleChargeMitigationVersion
+            : extras.DojoVisit?.Technique is not null || extras.TrainingVisit?.Technique is not null ? TrainingVisitTechniqueVersion
             : hasTechniqueEffects ? BattleTechniqueEffectsVersion
             : extras.RoadPlan?.Shelter is not null ? RoadShelterPlanVersion
             : extras.BattleReviews?.Any(report => report.Wounds.HasValue) == true ? BattleReviewWoundsVersion
@@ -1203,6 +1207,11 @@ public static class CampaignSaveFile
                 writer.WriteInt32(effects.Steadied);
                 writer.WriteInt32(effects.WaveringCrossings);
                 writer.WriteInt32(effects.RoutCrossings);
+                if (version >= BattleChargeMitigationVersion)
+                {
+                    writer.WriteInt32(effects.ChargeHitsWeakened);
+                    writer.WriteInt32(effects.ChargeDamagePrevented);
+                }
             }
         }
     }
@@ -1230,7 +1239,9 @@ public static class CampaignSaveFile
             }
             if (version >= BattleTechniqueEffectsVersion)
                 use = use with { Effects = new BattleTechniqueEffects(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
-                    reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()) };
+                    reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
+                    version >= BattleChargeMitigationVersion ? reader.ReadInt32() : 0,
+                    version >= BattleChargeMitigationVersion ? reader.ReadInt32() : 0) };
             uses[i] = use;
         }
 

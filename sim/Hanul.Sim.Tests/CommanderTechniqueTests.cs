@@ -828,7 +828,47 @@ public sealed class CommanderTechniqueTests
         }
         unprotected.Step();
         Cast(protectedRun);
-        Assert.True(unprotected.World.Generals[0].Hp < protectedRun.World.Generals[0].Hp);
+        int prevented = protectedRun.World.Generals[0].Hp - unprotected.World.Generals[0].Hp;
+        Assert.True(prevented > 0);
+        var effects = Assert.Single(CampaignBattles.Outcome(protectedRun.World, 2).TechniqueUses).Effects;
+        Assert.Equal(1, effects.ChargeHitsWeakened);
+        Assert.Equal(prevented, effects.ChargeDamagePrevented);
+
+        var snapshot = new SimWriter();
+        protectedRun.World.Save(snapshot);
+        BattleWorld restored = BattleWorld.Create(setup);
+        var reader = new SimReader(snapshot.WrittenMemory);
+        restored.Load(reader);
+        Assert.True(reader.EndOfData);
+        Assert.Equal(effects, Assert.Single(CampaignBattles.Outcome(restored, 2).TechniqueUses).Effects);
+    }
+
+    [Fact]
+    public void AnActiveCounterKeepsItsCasterAfterReloadBeforeAChargeHits()
+    {
+        GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
+        BattleSetup setup = Setup(counter, 31, BattleWeather.Clear, field: Battlefield.Flat(200));
+        var original = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        StageCharge(original.World, original.World.Squads[2], original.World.Generals[0], Fix64.FromInt(3));
+        Cast(original);
+        var beforeImpact = original.World.Generals[0].TechniqueTallyAt(0);
+        Assert.True(beforeImpact.FormationsAffected > 0);
+        Assert.Equal(0, beforeImpact.ChargeHitsWeakened);
+
+        var snapshot = new SimWriter();
+        original.World.Save(snapshot);
+        var restored = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        var reader = new SimReader(snapshot.WrittenMemory);
+        restored.World.Load(reader);
+        Assert.True(reader.EndOfData);
+        foreach (BattleWorld world in new[] { original.World, restored.World })
+            StageCharge(world, world.Squads[2], world.Generals[0], Fix64.Half);
+
+        Assert.Equal(original.Step(), restored.Step());
+        var tally = restored.World.Generals[0].TechniqueTallyAt(0);
+        Assert.Equal(1, tally.ChargeHitsWeakened);
+        Assert.True(tally.ChargeDamagePrevented > 0);
+        Assert.Equal(original.World.Generals[0].TechniqueTallyAt(0), tally);
     }
 
     private static void StageCharge(BattleWorld world, Squad horse, General target, Fix64 leadDistance, int runUp = BattleWorld.ChargeTicks)
