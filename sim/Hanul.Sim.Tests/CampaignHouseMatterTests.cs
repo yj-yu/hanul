@@ -597,8 +597,14 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         world = Reload(world, setup);
         hero = world.CharacterById(heroId)!;
         heir = world.CharacterById(heirId)!;
-        Assert.Equal(purse > 0, world.RemembersHouseSupport(heir, hero));
-        Assert.False(world.RemembersHouseSupport(world.CharacterById(unrelatedId)!, hero));
+        HouseSupportMemory? remembered = world.RememberedHouseSupport(heir, hero);
+        Assert.Equal(purse > 0, remembered.HasValue);
+        if (remembered is { } deed)
+        {
+            Assert.Equal(heroId, deed.Giver);
+            Assert.Equal(recipientId, deed.Receiver);
+        }
+        Assert.Null(world.RememberedHouseSupport(world.CharacterById(unrelatedId)!, hero));
 
         var tie = world.HouseConnectionOf(hero, heir)!.Value;
         if (world.SoulOf(heir.Id) is { } soul)
@@ -730,10 +736,12 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         first = world.CharacterById(firstId)!;
         second = world.CharacterById(secondId)!;
         firstHeir = world.CharacterById(heirId)!;
-        Assert.True(world.RemembersHouseSupport(hero, first));
-        Assert.True(world.RemembersHouseSupport(hero, second));
-        Assert.True(world.RemembersHouseSupport(hero, firstHeir));
-        Assert.False(world.RemembersHouseSupport(first, hero));
+        var firstDeed = new HouseSupportMemory(firstId, heroId, firstDay, CampaignWorld.HouseAidRequestLimit);
+        var secondDeed = new HouseSupportMemory(secondId, heroId, secondDay, CampaignWorld.HouseAidRequestLimit);
+        Assert.Equal(firstDeed, world.RememberedHouseSupport(hero, first));
+        Assert.Equal(secondDeed, world.RememberedHouseSupport(hero, second));
+        Assert.Equal(firstDeed, world.RememberedHouseSupport(hero, firstHeir));
+        Assert.Null(world.RememberedHouseSupport(first, hero));
 
         SetDay(world, firstDay + 12 * world.DaysPerYear);
         Call(world, "HouseSettlementsYearly");
