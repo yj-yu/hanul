@@ -177,7 +177,9 @@
               "shown_market_home_road",
               "independent_lesson_given",
               "learned_at_independent_school",
-              "married_under_house_peace"
+              "married_under_house_peace",
+              "faith_kept_by_written_accord",
+              "road_directions_story_heard"
             ]
           },
           "with": {
