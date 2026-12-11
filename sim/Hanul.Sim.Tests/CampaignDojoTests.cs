@@ -232,6 +232,68 @@ public sealed class CampaignDojoTests
         Assert.Empty(world.DojosByRoad(hero, Ability.Command));
     }
 
+    [Theory]
+    [InlineData(107UL)]
+    [InlineData(149UL)]
+    public void AStudentSeesTheAffordableBranchWhenATollPricesOutTheClosestSchool(ulong seed)
+    {
+        Simulation<CampaignWorld> simulation = Border(seed);
+        CampaignWorld world = simulation.World;
+        Character hero = Claim(simulation);
+        int from = world.LandRegions.First(region => world.LinksOf(region).Count(next => world.WayBetween(region, next) >= 0
+            && !world.IsSea(next)) >= 2);
+        int[] twoTowns = world.LinksOf(from).Where(next => !world.IsSea(next) && world.WayBetween(from, next) >= 0).Take(2).ToArray();
+        hero.Region = from;
+        hero.Set(Ability.Command, 30);
+        world.Regions[from].Owner = 0;
+        Explorer chart = world.ExplorerOf(hero.Id)!;
+        Array.Clear(chart.Regions);
+        chart.Regions[from] = RegionKnowledge.Visited;
+        foreach (int town in twoTowns)
+        {
+            world.Regions[town].Owner = 1;
+            chart.Regions[town] = RegionKnowledge.Known;
+        }
+        foreach (Way way in world.Ways)
+            way.Toll = 0;
+        int school = world.DojoIndexOf(ContentId.Parse("core:dojo/cheonwon_war_college"));
+        long start = CampaignWorld.TicksPerDay - CampaignWorld.TicksPerHour;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, (int)start);
+        DojoDef hall = world.DojoDefs[school];
+        hero.Silver = CampaignWorld.DojoFee(hero, hall);
+        var fast = world.KnownRoadTravelEstimates(hero);
+        int near = twoTowns.OrderBy(town => fast[town].Ticks).ThenBy(town => town).First();
+        int farther = twoTowns.Single(town => town != near);
+        Way gate = world.Ways[world.WayBetween(from, near)];
+        gate.Paved = true;
+        gate.TollBy = 1;
+        gate.Toll = 2;
+        ulong before = Hash(world);
+
+        DojoJourney[] offers = world.DojosByRoad(hero, Ability.Command).Where(entry => entry.Dojo == school).ToArray();
+        Assert.Equal(new[] { farther, near }, offers.Select(entry => entry.Region));
+        DojoJourney affordable = offers[0], closest = offers[1];
+        Assert.Equal(0, affordable.GateToll);
+        Assert.Equal(6, closest.GateToll);
+        Assert.Equal(hero.Silver, affordable.TotalSilver);
+        Assert.Equal(6, closest.SilverShortfall(hero.Silver));
+        Assert.Equal(world.RoadItineraries(hero, near)[0].GateToll, closest.GateToll);
+        Assert.Equal(before, Hash(world));
+
+        hero.Silver += closest.GateToll;
+        Assert.Equal(new[] { near, farther }, world.DojosByRoad(hero, Ability.Command)
+            .Where(offer => offer.Dojo == school).Select(offer => offer.Region));
+        hero.Silver -= closest.GateToll;
+
+        int arrivalTick = (int)(start + affordable.TravelTicks);
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, arrivalTick);
+        hero.Region = affordable.Region;
+        DojoCourse course = world.BeginCourse(hero, school);
+        Assert.Equal(affordable.CourseDays, course.DueDay - course.StartDay);
+        Assert.Equal((long)course.DueDay * CampaignWorld.TicksPerDay, start + affordable.CompletionTicks);
+        Assert.Equal(0, hero.Silver);
+    }
+
     [Fact]
     public void ACourseUnderWayIsDeterministicAndSurvivesSaveLoad()
     {

@@ -14,6 +14,13 @@ public readonly record struct DojoPractice(int Skill, int Points);
 /// <summary>The nearest known town offering a particular course away from home.</summary>
 public readonly record struct DojoJourney(int Region, int Dojo, int TravelTicks)
 {
+    public int GateToll { get; init; }
+    public int Fee { get; init; }
+    public int CourseDays { get; init; }
+    public long CompletionTicks { get; init; }
+    public long TotalSilver => (long)Fee + GateToll;
+    public long SilverShortfall(int purse) => Math.Max(0, TotalSilver - purse);
+
     public int TravelHours => (int)((TravelTicks + (long)CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
 }
 
@@ -85,38 +92,52 @@ public sealed partial class CampaignWorld
         return halls;
     }
 
-    /// <summary>Reachable teachings in this ability that the traveller cannot already find in the present town.</summary>
+    /// <summary>The nearest and least expensive towns for each course absent from the present town.</summary>
     public IReadOnlyList<DojoJourney> DojosByRoad(Character hero, Ability ability)
     {
         ArgumentNullException.ThrowIfNull(hero);
-        if (hero.TravelTo >= 0 || !MayTravel(hero) || ExplorerOf(hero.Id) is not { } chart)
-        {
-            return Array.Empty<DojoJourney>();
-        }
+        IReadOnlyList<(int Ticks, int GateToll)> routes = KnownRoadTravelEstimates(hero);
+        if (routes.Count == 0)
+            return [];
 
-        int here = hero.Region;
+        int here = LocationOf(hero);
         var local = DojosAt(here).ToHashSet();
-        (int[] ticks, _, _) = KnownRoads(hero, here, chart);
         var closest = new Dictionary<int, DojoJourney>();
-        for (int region = 0; region < ticks.Length; region++)
+        var cheapest = new Dictionary<int, DojoJourney>();
+        for (int region = 0; region < routes.Count; region++)
         {
-            if (region == here || ticks[region] == int.MaxValue)
-            {
+            var (travel, toll) = routes[region];
+            if (region == here || travel == int.MaxValue)
                 continue;
-            }
+
             foreach (int dojo in DojosAt(region))
             {
                 DojoDef hall = DojoDefs[dojo];
-                if (!local.Contains(dojo) && DojoAbility(hall) == ability && CanImproveAtDojo(hero, hall) &&
-                    (!closest.TryGetValue(dojo, out DojoJourney earlier) || ticks[region] < earlier.TravelTicks))
+                if (local.Contains(dojo) || DojoAbility(hall) != ability || !CanImproveAtDojo(hero, hall))
+                    continue;
+
+                int days = DojoDays(hero, hall);
+                long arrivalDay = ((long)Tick + travel) / TicksPerDay;
+                var journey = new DojoJourney(region, dojo, travel)
                 {
-                    closest[dojo] = new DojoJourney(region, dojo, ticks[region]);
-                }
+                    GateToll = toll,
+                    Fee = DojoFee(hero, hall),
+                    CourseDays = days,
+                    CompletionTicks = (arrivalDay + days) * TicksPerDay - Tick,
+                };
+                if (!closest.TryGetValue(dojo, out DojoJourney near)
+                    || (journey.TravelTicks, journey.GateToll).CompareTo((near.TravelTicks, near.GateToll)) < 0)
+                    closest[dojo] = journey;
+                if (!cheapest.TryGetValue(dojo, out DojoJourney low)
+                    || (journey.GateToll, journey.TravelTicks).CompareTo((low.GateToll, low.TravelTicks)) < 0)
+                    cheapest[dojo] = journey;
             }
         }
 
-        return closest.Values.OrderBy(journey => journey.TravelTicks).ThenBy(journey => journey.Region)
-            .ThenBy(journey => journey.Dojo).ToArray();
+        return closest.Values.Concat(cheapest.Values).Distinct()
+            .OrderBy(journey => journey.SilverShortfall(hero.Silver) > 0)
+            .ThenBy(journey => journey.CompletionTicks).ThenBy(journey => journey.TravelTicks)
+            .ThenBy(journey => journey.Region).ThenBy(journey => journey.Dojo).ToArray();
     }
 
     /// <summary>Silver a course at the hall costs the person: the fee, and two in a hundred more for each point they stand at.</summary>
