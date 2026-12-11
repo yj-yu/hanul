@@ -72,6 +72,9 @@ public partial class TownPanel : Panel
     private GeneralSkillIcon? _techniqueIcon;
     private Label? _result;
     private string? _techniqueNotice;
+    private string? _techniqueNoticeSkill;
+    private int _techniqueNoticeHero = -1;
+    private Button? _viewTechniqueGrowth;
     private Label? _footer;
     private HFlowContainer? _actions;
     private string _actionsFor = string.Empty;
@@ -157,6 +160,19 @@ public partial class TownPanel : Panel
         _result.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _result.ClipText = true;
         AddChild(_result);
+        _viewTechniqueGrowth = HotkeyButtons.Make(Loc.T("전투 기술 보기"));
+        _viewTechniqueGrowth.Position = new Vector2(PanelWidth - 137, PanelHeight - 54);
+        _viewTechniqueGrowth.Size = new Vector2(125, 21);
+        _viewTechniqueGrowth.Hide();
+        _viewTechniqueGrowth.Pressed += () =>
+        {
+            if (Visible && _viewTechniqueGrowth.Visible && _techniqueNoticeSkill is { } skill)
+            {
+                _techniqueNoticeSkill = null;
+                FocusGeneralTechnique(skill);
+            }
+        };
+        AddChild(_viewTechniqueGrowth);
         _footer = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(10, PanelHeight - 26), new Vector2(PanelWidth - 20, 24));
         _footer.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _footer.Visible = false;
@@ -230,6 +246,7 @@ public partial class TownPanel : Panel
             _run?.StopPracticeWait();
             _detailScrollContext = null;
             _presentedReadyPractice = null;
+            _techniqueNotice = _techniqueNoticeSkill = null;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
         bool wasOpen = Visible && _tween is null;
@@ -255,7 +272,12 @@ public partial class TownPanel : Panel
     }
 
     /// <summary>Keeps a technique milestone beside the activity result until the player closes the town panel.</summary>
-    public void ShowTechniqueProgress(string message) => _techniqueNotice = message;
+    internal void ShowTechniqueProgress(string message, string skill)
+    {
+        _techniqueNoticeHero = _run?.HeroId ?? -1;
+        _techniqueNotice = message;
+        _techniqueNoticeSkill = skill;
+    }
 
     public void Close() => Close(animate: true);
 
@@ -270,7 +292,7 @@ public partial class TownPanel : Panel
     {
         _returnToHero = null;
         _run?.StopPracticeWait();
-        _techniqueNotice = null;
+        _techniqueNotice = _techniqueNoticeSkill = null;
         _trainingJourneyCard?.Close();
         _journeySearch = null;
         _marketLedger?.Hide();
@@ -819,6 +841,7 @@ public partial class TownPanel : Panel
         _trainingComparison = null;
         if (_run.Hero is not { IsAlive: true } hero)
         {
+            _viewTechniqueGrowth!.Hide();
             _welcomeInn!.Visible = false;
             _title!.Text = Loc.T("저잣거리");
             PresentTownDetail(Loc.T("길 위의 영웅이 있어야 저잣거리를 거닐 수 있다."), null, null);
@@ -918,7 +941,13 @@ public partial class TownPanel : Panel
             ? Loc.F("학당에서 {0} 지도, {1}: {2} +1", _run.PersonName(schoolLesson.Teacher),
                 _run.PersonName(schoolLesson.Student), PeopleText.Ability(schoolLesson.Ability))
             : LatestNote(world, hero);
-        _result!.Text = _techniqueNotice is { } technique && townResult.Length > 0
+        if (hero.Id != _techniqueNoticeHero)
+            _techniqueNotice = _techniqueNoticeSkill = null;
+        bool viewTechnique = _page != Page.Skills && _techniqueNoticeSkill is not null
+            && _run.AwaitingBattle is null && _run.AutoResolvingBattle is null && _run.StationaryTownOf(hero) >= 0;
+        _viewTechniqueGrowth!.Visible = viewTechnique;
+        _result!.Size = new Vector2(PanelWidth - (viewTechnique ? 154 : 24), 24);
+        _result.Text = _techniqueNotice is { } technique && townResult.Length > 0
             ? $"{technique}\n{townResult}" : _techniqueNotice ?? townResult;
         ActivityDef? selectedActivity = _page == Page.Deeds && Picked(out int activityRow) ? world.ActivityList[activityRow] : null;
         bool canDoActivity = selectedActivity is not null && world.ActivityObstacle(hero, selectedActivity) is null;
@@ -1241,19 +1270,29 @@ public partial class TownPanel : Panel
         return TeaHouseLessonKey(key, world, hero);
     }
 
-    internal void OpenGeneralTechnique(CampaignRun run, Action returnToHero)
+    internal void OpenGeneralTechnique(CampaignRun run, Action? returnToHero = null, string? skill = null)
+    {
+        Open(run, (int)Page.Skills);
+        _returnToHero = returnToHero;
+        FocusGeneralTechnique(skill);
+    }
+
+    private void FocusGeneralTechnique(string? skill)
     {
         if (_filter is { } search)
         {
             search.Text = string.Empty;
             search.ReleaseFocus();
         }
-        Open(run, (int)Page.Skills);
-        _returnToHero = returnToHero;
-        int row = _rows.IndexOf(GeneralTechniqueRow);
-        if (row >= 0)
-            _selected = row;
+
+        Turn(Page.Skills);
         Refresh();
+        int index = skill is null ? 0 : _techniqueRows.FindIndex(training => training.Signature.Id == skill);
+        if (index >= 0 && _rows.IndexOf(GeneralTechniqueRow - index) is >= 0 and var row)
+        {
+            _selected = row;
+            Refresh();
+        }
     }
 
     internal void OpenBattlePractice(CampaignRun run, GeneralTraining training, ActivityDef lesson)

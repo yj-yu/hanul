@@ -290,11 +290,18 @@ public sealed partial class CampaignWorld
             }
 
             DojoPractice? study = DojoPracticeOf(hero, def);
+            CampaignEvent? growth = null;
             if (study is { } practice)
+            {
+                int eventStart = _events.Count;
                 Practise(hero, practice.Skill, practice.Points);
+                growth = _events.Skip(eventStart).FirstOrDefault(entry =>
+                    entry.Kind is CampaignEventKind.GeneralTechniqueLearned or CampaignEventKind.GeneralTechniqueAdvanced);
+            }
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.TrainingCompleted, course.Region, -1, -1,
-                hero.Faction, hero.Id, Value: index, Amount: gain, DojoPractice: study));
+                hero.Faction, hero.Id, Value: index, Amount: gain, DojoPractice: study,
+                TechniqueLearned: growth?.TechniqueLearned, TechniqueAdvance: growth?.TechniqueAdvance));
             _courses.RemoveAt(i);
             i--;
         }

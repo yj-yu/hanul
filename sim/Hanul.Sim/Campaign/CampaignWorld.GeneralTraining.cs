@@ -395,7 +395,8 @@ public sealed partial class CampaignWorld
             {
                 int rank = TechniqueRank(technique, SkillPaths.RankFor(person.Victories), practice);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GeneralTechniqueLearned, LocationOf(person),
-                    -1, -1, person.Faction, person.Id, Amount: rank, TechniqueName: technique.Skill.Names));
+                    -1, -1, person.Faction, person.Id, Amount: rank, TechniqueName: technique.Skill.Names,
+                    TechniqueLearned: GrowSkill(technique.Skill, path, rank)));
             }
             return;
         }

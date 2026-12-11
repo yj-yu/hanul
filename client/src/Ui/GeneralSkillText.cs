@@ -148,6 +148,16 @@ internal static class GeneralSkillText
         _ => string.Empty,
     };
 
+    public static string GrowthHeadline(CampaignEvent entry, GeneralSkill skill) =>
+        entry.TechniqueAdvance is not null
+            ? Loc.F("‘{0}’ 숙련 {1}단계", skill.Names.Local(), skill.Rank)
+            : skill.Rank > 0
+                ? Loc.F("새로 배운 무예 ‘{0}’, 숙련 {1}단계", skill.Names.Local(), skill.Rank)
+                : Loc.F("새로 배운 무예 ‘{0}’", skill.Names.Local());
+
+    public static string GrowthDetails(CampaignEvent entry, GeneralSkill skill) =>
+        entry.TechniqueAdvance is { } advance ? AdvanceDetails(advance) : Effect(skill);
+
     public static string AdvanceDetails(TechniqueAdvance advance)
     {
         GeneralSkill before = advance.Previous;

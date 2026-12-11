@@ -21,6 +21,8 @@ internal sealed partial class DojoScreen : Panel
     private string? _requestedTechnique;
     private DisplayState? _display;
     private string? _courseResult;
+    private CampaignEvent? _completedCourse;
+    internal event Action<string>? TechniqueReviewRequested;
     private VBoxContainer _rows = null!;
     private VBoxContainer _detail = null!;
     private Label _context = null!;
@@ -92,6 +94,7 @@ internal sealed partial class DojoScreen : Panel
         _findingSchools = false;
         _display = null;
         _courseResult = null;
+        _completedCourse = null;
         Show();
         Refresh();
     }
@@ -187,10 +190,12 @@ internal sealed partial class DojoScreen : Panel
         if (entry.Kind == CampaignEventKind.TrainingBegun)
         {
             _courseResult = null;
+            _completedCourse = null;
         }
         else if (entry.Kind == CampaignEventKind.TrainingCompleted && (uint)entry.Value < (uint)run.World.DojoDefs.Count)
         {
             string gains = run.DojoCourseGains(entry);
+            _completedCourse = entry;
             _courseResult = gains.Length > 0 ? Loc.F("수련 완료, {0}", gains) : Loc.T("수련을 마쳤다");
         }
         else if (entry.Kind == CampaignEventKind.TrainingAbandoned)
@@ -272,6 +277,20 @@ internal sealed partial class DojoScreen : Panel
 
         AddLine(_detail, hall.Names.Local(), TextStyle.Heading, UiPalette.GoldHi);
         AddLine(_detail, Loc.F("사범, {0}", hall.Master.Local()), TextStyle.Body, UiPalette.Sky);
+        if (_completedCourse is { } completed && completed.Value == dojo
+            && (completed.TechniqueAdvance?.Current ?? completed.TechniqueLearned) is { } skill)
+        {
+            string title = GeneralSkillText.GrowthHeadline(completed, skill);
+            string change = GeneralSkillText.GrowthDetails(completed, skill);
+            AddLine(_detail, change.Length > 0 ? $"{title}\n{change}" : title,
+                TextStyle.Body, UiPalette.Jade);
+            Button view = HotkeyButtons.Make(Loc.T("전투 기술 보기"));
+            view.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            view.Visible = _run.AwaitingBattle is null && _run.AutoResolvingBattle is null
+                && _run.StationaryTownOf(hero) == _region;
+            view.Pressed += () => TechniqueReviewRequested?.Invoke(skill.Id);
+            _detail.AddChild(view);
+        }
         var measures = new HBoxContainer();
         measures.AddThemeConstantOverride("separation", 5);
         _detail.AddChild(measures);

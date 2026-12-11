@@ -17,6 +17,15 @@ public partial class CampaignScene
         _dojos = new DojoScreen();
         _dojos.RoadRequested += (region, hall, technique) => _run is { } run && _peoplePanel?.OpenRoadDestination(run,
             region, reason: Loc.F("{0} 수련 살펴보기", hall.Names.Local()), school: hall.Id, trainingTechnique: technique) == true;
+        _dojos.TechniqueReviewRequested += skill =>
+        {
+            if (_run is not { Hero: { IsAlive: true } hero, AwaitingBattle: null, AutoResolvingBattle: null } run
+                || _town is null || run.StationaryTownOf(hero) < 0)
+                return;
+            _dojos.Close();
+            _town.OpenGeneralTechnique(run, skill: skill);
+            GameAudio.Play("bookOpen", -8f, 100);
+        };
         layer.AddChild(_dojos);
     }
 
