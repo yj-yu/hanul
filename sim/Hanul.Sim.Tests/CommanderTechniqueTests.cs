@@ -65,7 +65,11 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(1, CampaignBattles.TechniquePracticePoints(restored.Generals[0].TechniqueTallyAt(0)));
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
-        var used = new BattleTechniqueUse(0, skill.Id, skill.Names, 2, 1, 0) { Profile = BattleTechniqueProfile.Of(skill) };
+        var used = new BattleTechniqueUse(0, skill.Id, skill.Names, 2, 1, 0)
+        {
+            Profile = BattleTechniqueProfile.Of(skill),
+            Effects = new BattleTechniqueEffects(1, 0, 0, 2, 0, 0, 0, 0),
+        };
         Assert.Contains(used, CampaignBattles.Outcome(sim.World, 2).TechniqueUses);
         Assert.Contains(used with { Army = 1 }, CampaignBattles.Outcome(sim.World, 2, armyBOnLeft: true).TechniqueUses);
         for (int treatment = 0; treatment < 3; treatment++)
@@ -110,6 +114,7 @@ public sealed class CommanderTechniqueTests
         Assert.Empty(outcome.SevereWoundsA);
         Assert.Equal(new[] { 3 - cleared, 1 }, outcome.SevereWoundsB);
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, cleared), Assert.Single(outcome.TechniquePractice));
+        Assert.Equal(new BattleTechniqueEffects(1, 0, 0, 3, cleared, 0, 0, 0), Assert.Single(outcome.TechniqueUses).Effects);
 
         var writer = new SimWriter();
         sim.World.Save(writer);
@@ -741,6 +746,7 @@ public sealed class CommanderTechniqueTests
 
         Assert.Equal(SquadState.Steady, ally.State);
         Assert.Equal(1, sim.World.Generals[0].TechniqueTallyAt(0).SteadiedFormations);
+        Assert.Equal(1, Assert.Single(CampaignBattles.Outcome(sim.World, 2).TechniqueUses).Effects.Steadied);
         Assert.Equal(BattleTechniquePractice.MaxPoints, Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)).Points);
     }
 

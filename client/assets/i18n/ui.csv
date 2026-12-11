@@ -6812,3 +6812,11 @@ R 경로 비교,R Compare routes
 적 사격과 돌격 중 하나는 바로 막을 수 있다. 두 번째 대응에는 기력 회복이 필요하다.,You can answer either enemy fire or a charge immediately. Recover stamina before answering the other.
 "기력을 회복한 뒤 대응, {0}","After recovering stamina, answer {0}"
 "화살이 먼저 닿습니다. {0} 준비까지 약 {1}초","Arrows will land first. {0} will be ready in about {1}s."
+치료 {0}건,Treatments {0}
+중상 회복 {0}건,Severe wounds cleared {0}
+병사 타격 {0}건,Hits on soldiers {0}
+장수 타격 {0}건,Hits on commanders {0}
+동요한 부대를 안정시킨 횟수 {0}회,Shaken formations steadied {0}
+적을 동요시킨 횟수 {0}회,Enemies pushed below steady morale {0}
+적 사기를 패주 기준 아래로 낮춘 횟수 {0}회,Enemies pushed below the rout threshold {0}
+부대에 효과를 준 횟수 {0}회,Formation effects {0}
