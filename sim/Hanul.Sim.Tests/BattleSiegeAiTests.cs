@@ -1937,6 +1937,41 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
+    [InlineData(13, 2, 9, false, false, true)]
+    [InlineData(19, 4, 9, false, true, true)]
+    [InlineData(27, 3, 30, false, true, false)]
+    [InlineData(33, 2, 9, true, false, false)]
+    public void ASecondReserveStartsBeforeAnEscortedTowerDocks(
+        int seed, int wallDepth, int approach, bool hiddenEscort, bool bothMoving, bool dispatch)
+    {
+        (BattleWorld world, SiegeEngine north, SiegeEngine south) = TwoFrontArena(seed: seed, wallDepth: wallDepth);
+        BattleAi ai = Ready(world, 1);
+        north.State = bothMoving ? SiegeEngineState.Moving : SiegeEngineState.Docked;
+        north.Position = north.Dock - FixVec2.FromInts(bothMoving ? 9 : 0, 0);
+        south.State = SiegeEngineState.Moving;
+        south.Position = south.Dock - FixVec2.FromInts(approach, 0);
+        world.Squads[1].Hidden = hiddenEscort;
+
+        SquadOrderCommand[] orders = ai.Think(world).OfType<SquadOrderCommand>().ToArray();
+        Assert.Contains(orders, order => order.SquadId == 3 && order.Order == SquadOrderKind.MoveTo
+            && order.TargetPosition.Y.FloorToInt() == north.Dock.Y.FloorToInt());
+        Assert.DoesNotContain(orders, order => order.SquadId == 2 && order.Order == SquadOrderKind.MoveTo);
+        Assert.Equal(dispatch, orders.Any(order => order.SquadId == 4 && order.Order == SquadOrderKind.MoveTo
+            && order.TargetPosition.Y.FloorToInt() == south.Dock.Y.FloorToInt()));
+
+        if (dispatch)
+        {
+            FixVec2 destination = orders.Single(order => order.SquadId == 4 && order.Order == SquadOrderKind.MoveTo).TargetPosition;
+            Fix64 originalDistance = FixVec2.DistanceSquared(world.Squads[4].Anchor, destination);
+            world.Advance(orders);
+            while (world.Tick < SimClock.BattleTicks(2))
+                world.Advance(ai.Think(world));
+            Assert.Equal(SiegeEngineState.Moving, south.State);
+            Assert.True(FixVec2.DistanceSquared(world.Squads[4].Anchor, destination) < originalDistance);
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void TheSecondReserveHoldsThroughABriefGapAndReturnsWhenTheWingClears(bool damageWhileGuarded)
@@ -2136,7 +2171,7 @@ public sealed class BattleSiegeAiTests
             && order.Order == SquadOrderKind.MoveTo && order.TargetPosition.Y.FloorToInt() == row));
     }
 
-    private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0, bool withIntruder = false, int southStrength = 34)
+    private static (BattleWorld World, SiegeEngine North, SiegeEngine South) TwoFrontArena(int unready = 0, bool withIntruder = false, int southStrength = 34, int seed = 13, int wallDepth = 2)
     {
         var assault = new List<SquadSetup>
         {
@@ -2156,8 +2191,8 @@ public sealed class BattleSiegeAiTests
             new SquadSetup(Guard, 30, FixVec2.FromInts(152, 135), Fix64.Pi),
             new SquadSetup(Guard, 24, FixVec2.FromInts(141, 96), Fix64.Pi),
         });
-        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 13, attackers, defenders,
-            field: Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2, 2, 0))
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, (ulong)seed, attackers, defenders,
+            field: Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2, wallDepth, 0))
         {
             GateHp = 30000,
             Kit = new SiegeKit(0, 2, 0),
