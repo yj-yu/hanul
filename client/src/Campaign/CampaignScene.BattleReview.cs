@@ -247,18 +247,12 @@ public partial class CampaignScene
             foreach (DojoJourney school in run.BattlePracticeSchools(hero, option.Training))
             {
                 var hall = run.World.DojoDefs[school.Dojo];
-                int days = CampaignWorld.DojoDays(hero, hall);
-                int fee = CampaignWorld.DojoFee(hero, hall);
-                long completion = school.TravelTicks + (long)days * CampaignWorld.TicksPerDay;
                 int points = run.World.DojoPracticeOf(hero, hall)!.Value.Points;
                 var preview = new TechniquePracticePreview(option.Training.Practice, option.Training.NextPractice, points, points);
                 string caption = Loc.F("{0}, {1}", run.RegionName(school.Region), hall.Names.Local());
-                string hint = Loc.F("이동 약 {0}시간, 수련 {1}일, 은 {2}", school.TravelHours, days, fee)
-                    + "\n" + GeneralSkillText.PracticeResult(option.Training, preview);
-                if (fee > hero.Silver)
-                    hint += "\n" + Loc.F("수련에 은 {0} 부족", fee - hero.Silver);
+                string hint = JoinHint(DojoScreen.SchoolJourneyTerms(hero, school), GeneralSkillText.PracticeResult(option.Training, preview));
                 var choice = new DoorChoice(caption, null, () => OpenBattleSchoolRoad(run, card, review, skill, school), hint);
-                roads.Add((true, fee <= hero.Silver, completion, school.Region, choice));
+                roads.Add((true, school.SilverShortfall(hero.Silver) == 0, school.CompletionTicks, school.Region, choice));
             }
         }
 

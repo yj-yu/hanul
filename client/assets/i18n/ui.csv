@@ -6091,7 +6091,7 @@ X 수련 계획 취소,X cancel training plan
 "수련 완료, {0}","Training complete, {0}"
 수련을 마쳤다,Training complete
 {0} 수련 +{1},{0} practice +{1}
-"이동 약 {0}시간, 수련 {1}일, 은 {2}","About {0}h away, {1} days of training, {2} silver"
+"이동 {0}, 수련 {1}일","Travel {0}, training {1} days"
 H 도장 수련 보기,H view the training hall
 {0}에서도 수련할 수 있다.,You can also practise at {0}.
 휴전을 연장했다,The truce was renewed
@@ -6822,3 +6822,4 @@ R 경로 비교,R Compare routes
 부대에 효과를 준 횟수 {0}회,Formation effects {0}
 무료,Free
 성공 확률 {0}%,Success chance {0}%
+"수련비 은 {0}, 빠른 길 통행료 은 {1}, 합계 은 {2}","Tuition {0} silver, fastest route toll {1}, total {2}"
