@@ -364,16 +364,7 @@ public sealed partial class CampaignWorld
                 }
                 else
                 {
-                    int skill = episode.Example switch
-                    {
-                        ChildhoodExample.WaterJourney => SkillIndex(LettersSkill),
-                        ChildhoodExample.HouseholdLedger => TradeSkill,
-                        _ => SkillIndex(SmithingSkill),
-                    };
-                    if (skill >= 0)
-                    {
-                        Practise(child, skill, 6);
-                    }
+                    Practise(child, ChildhoodPracticeSkill(episode.Example), 6);
                 }
 
                 AddPrestige(HouseOf(child), 1);
@@ -389,6 +380,14 @@ public sealed partial class CampaignWorld
                 child.Faction, episode.Teacher, child.Id, Value: (int)episode.Example, Amount: (int)episode.Response));
         }
     }
+
+    public int ChildhoodPracticeSkill(ChildhoodExample example) => example switch
+    {
+        ChildhoodExample.Smithing => SkillIndex(SmithingSkill),
+        ChildhoodExample.WaterJourney => SkillIndex(LettersSkill),
+        ChildhoodExample.HouseholdLedger => TradeSkill,
+        _ => -1,
+    };
 
     private int ChildhoodPlace(Character person)
     {

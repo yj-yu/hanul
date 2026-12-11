@@ -176,6 +176,15 @@ public static class SoulText
         };
     }
 
+    public static string SiblingWorkAction(ChildhoodExample example) => example switch
+    {
+        ChildhoodExample.Relief => Loc.T("구휼 배분표 함께 짜기"),
+        ChildhoodExample.Smithing => Loc.T("함께 쇠 다루기"),
+        ChildhoodExample.WaterJourney => Loc.T("나루 기록 함께 읽기"),
+        ChildhoodExample.HouseholdLedger => Loc.T("함께 장부 맞추기"),
+        _ => Loc.T("배운 일 함께 이어가기"),
+    };
+
     public static string SiblingReunionResult(SiblingReunionChoice choice) => choice switch
     {
         SiblingReunionChoice.WorkTogether => Loc.T("어릴 적 맡았던 일을 다시 함께 해내 가문의 이름을 높였다."),

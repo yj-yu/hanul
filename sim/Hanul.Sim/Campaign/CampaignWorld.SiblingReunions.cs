@@ -18,6 +18,8 @@ public sealed partial class CampaignWorld
 {
     private const int SiblingReunionTrust = 15;
     public const int SiblingReunionHours = 2;
+    public const int SiblingWorkPractice = 6;
+    public const int SiblingWorkGovernance = 1;
     public const int RoadSiblingReunionRegard = 4;
     public const int SiblingCounselStressThreshold = 12;
     public const int SiblingCounselStressRelief = 8;
@@ -138,7 +140,13 @@ public sealed partial class CampaignWorld
             _ => 6,
         };
         if (work)
+        {
             AddPrestige(HouseOf(learner), 1);
+            if (lesson.Example == ChildhoodExample.Relief)
+                learner.Raise(Ability.Governance, SiblingWorkGovernance);
+            else
+                Practise(learner, ChildhoodPracticeSkill(lesson.Example), SiblingWorkPractice);
+        }
         if (choice == SiblingReunionChoice.SeekCounsel)
         {
             if (first.Stress >= SiblingCounselStressThreshold)
