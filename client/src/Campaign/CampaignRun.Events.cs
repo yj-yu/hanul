@@ -245,6 +245,11 @@ public partial class CampaignRun
 
     internal string HouseDiscussionWait(int reopen) => Loc.F("회담을 다시 열려면 {0}일을 기다려야 한다.", reopen - World.Day);
 
+    internal string? HouseWeddingOptionHint(PendingCourtEvent pending) =>
+        World.HouseMealPrecedent(pending) is null && World.HouseWeddingPrecedent(pending) is { } marriage
+            ? Loc.F("{0} {1} 협상을 지지한다.", PeopleText.With(PersonName(marriage.First)), PeopleText.Subject(PersonName(marriage.Second)))
+            : null;
+
     /// <summary>The effects of a list in one line ("금고 −60, 가문 위세 +6").</summary>
     public string EffectsLine(IReadOnlyList<CourtEffect> effects, PendingCourtEvent pending)
     {
@@ -268,12 +273,17 @@ public partial class CampaignRun
             {
                 words = words.TrimEnd('.') + ". " + Loc.F("두 집안은 {0}에서 맺은 예전 화해를 기억한다.", RegionName(peace.Region));
             }
-            if (effect.Kind is CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce
-                && World.HouseMealPrecedent(pending) is { } support)
-                words += " " + (support.Kin >= 0
-                    ? Loc.F("{0} {1}에서 함께 나눈 식사를 떠올리며 협상을 지지한다.",
-                        PeopleText.Subject(PersonName(support.Kin)), RegionName(support.Meal.Region))
-                    : Loc.F("두 사람은 {0}에서 함께 밥을 먹던 일도 기억한다.", RegionName(support.Meal.Region)));
+            if (effect.Kind is CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce)
+            {
+                if (World.HouseMealPrecedent(pending) is { } support)
+                    words += " " + (support.Kin >= 0
+                        ? Loc.F("{0} {1}에서 함께 나눈 식사를 떠올리며 협상을 지지한다.",
+                            PeopleText.Subject(PersonName(support.Kin)), RegionName(support.Meal.Region))
+                        : Loc.F("두 사람은 {0}에서 함께 밥을 먹던 일도 기억한다.", RegionName(support.Meal.Region)));
+                else if (World.HouseWeddingPrecedent(pending) is { } marriage)
+                    words += " " + Loc.F("{0} {1} 예전 화해 덕에 혼인할 수 있었다며 이 제안을 지지한다.",
+                        PeopleText.With(PersonName(marriage.First)), PeopleText.Subject(PersonName(marriage.Second)));
+            }
             if (words.Length == 0)
             {
                 continue;
