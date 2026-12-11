@@ -220,6 +220,44 @@ public sealed class CommanderTechniqueTests
     [InlineData(31UL, BattleWeather.Clear)]
     [InlineData(47UL, BattleWeather.Rain)]
     [InlineData(73UL, BattleWeather.Snow)]
+    public void FogWaitsForArchersToReloadAndLeavesArrowsAlreadyInFlight(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
+            .First(skill => skill.Kind == GeneralSkillKind.Fog) with { Radius = Fix64.FromInt(36) };
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(fog, seed, weather, archers: true)));
+        BattleWorld world = sim.World;
+        General general = world.Generals[0];
+        Squad archer = world.Squads[3];
+        var ai = new BattleAi(0, 0, seed);
+        var soldiers = (Soldier[])typeof(BattleWorld).GetField("_soldiers",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+        for (int i = archer.FirstSoldier; i < archer.FirstSoldier + archer.SoldierCount; i++)
+            soldiers[i].Cooldown = BattleWorld.RangedCooldownTicks;
+
+        Assert.Equal(new FogShotForecast(BattleWorld.RangedCooldownTicks - 1, false), world.PreviewFogShot(general, fog, archer));
+        Assert.False(world.IsImmediateCounterTarget(general, fog, archer));
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+
+        ref Soldier first = ref soldiers[archer.FirstSoldier];
+        first.Cooldown = SimClock.BattleTicksPerSecond + 1;
+        var briefFog = fog with { Duration = 1 };
+        Assert.Equal(new FogShotForecast(SimClock.BattleTicksPerSecond, false), world.PreviewFogShot(general, briefFog, archer));
+        Assert.True(world.IsImmediateCounterTarget(general, fog, archer));
+        first.Cooldown--;
+        Assert.Equal(new FogShotForecast(SimClock.BattleTicksPerSecond - 1, true), world.PreviewFogShot(general, briefFog, archer));
+        Assert.Equal(GeneralButtons.Skill1, PlannedTechnique(ai, world));
+
+        Projectile flying = AtSoldier(world, world.Squads[0].FirstSoldier) with { TotalTicks = 3, TicksLeft = 3 };
+        InFlight(world).Add(flying);
+        Cast(sim);
+        Assert.True(archer.BlindTicks > 0);
+        Assert.Contains(InFlight(world), arrow => arrow.ShooterId == flying.ShooterId && arrow.TicksLeft == 2);
+    }
+
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
     public void WardTurnsAnImminentVolleyIntoAReasonToProtectInsteadOfObscuringFutureShots(ulong seed, BattleWeather weather)
     {
         GeneralSkill ward = Skill(GeneralSkillKind.Bulwark);
@@ -276,15 +314,16 @@ public sealed class CommanderTechniqueTests
             return health;
         }
 
-        static Projectile AtSoldier(BattleWorld world, int target) => new()
-        {
-            ShooterId = world.Squads[3].FirstSoldier, Side = 1, Origin = world.Squads[3].Anchor,
-            Target = world.Soldiers[target].Position, TotalTicks = 1, TicksLeft = 1, Attack = 18,
-        };
-
-        static List<Projectile> InFlight(BattleWorld world) => (List<Projectile>)typeof(BattleWorld)
-            .GetField("_projectiles", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
     }
+
+    private static Projectile AtSoldier(BattleWorld world, int target) => new()
+    {
+        ShooterId = world.Squads[3].FirstSoldier, Side = 1, Origin = world.Squads[3].Anchor,
+        Target = world.Soldiers[target].Position, TotalTicks = 1, TicksLeft = 1, Attack = 18,
+    };
+
+    private static List<Projectile> InFlight(BattleWorld world) => (List<Projectile>)typeof(BattleWorld)
+        .GetField("_projectiles", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
 
     [Theory]
     [InlineData(31UL, BattleWeather.Clear)]

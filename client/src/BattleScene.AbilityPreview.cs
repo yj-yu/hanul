@@ -47,7 +47,8 @@ public partial class BattleScene
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
         int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0,
-        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0, int EnemyRouts = 0, int WardVolleyTargets = 0);
+        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0,
+        int EnemyRouts = 0, int WardVolleyTargets = 0, int? FogShotSeconds = null);
 
     private readonly record struct AbilityMoraleCounts(int Steadied, int Wavering, int Rout)
     {
@@ -84,17 +85,40 @@ public partial class BattleScene
             }
         }
 
-        int techniqueSlots = 0;
+        int techniqueSlots = 0, firstFogReload = 0, secondFogReload = 0;
         for (int slot = 0; slot < Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
             GeneralSkill skill = caster.Stats.Skills[slot];
             if (!caster.SkillStatus(slot).Ready)
                 continue;
 
+            if (skill.Kind == GeneralSkillKind.Fog)
+            {
+                int? nextShot = null;
+                foreach (Squad squad in World.Squads)
+                {
+                    if (World.PreviewFogShot(caster, skill, squad) is not { } forecast)
+                        continue;
+                    if (forecast.Immediate)
+                    {
+                        techniqueSlots |= 1 << (slot + 1);
+                        break;
+                    }
+                    nextShot = Math.Min(nextShot ?? int.MaxValue, forecast.TicksUntilShot);
+                }
+                if ((techniqueSlots & (1 << (slot + 1))) == 0 && nextShot is > 0 and var ticks)
+                {
+                    if (slot == 0)
+                        firstFogReload = FogSeconds(ticks);
+                    else
+                        secondFogReload = FogSeconds(ticks);
+                }
+                continue;
+            }
+
             bool opportunity = skill.Kind switch
             {
-                GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge
-                    => World.Squads.Any(squad => World.IsImmediateCounterTarget(caster, skill, squad)),
+                GeneralSkillKind.BreakCharge => World.Squads.Any(squad => World.IsImmediateCounterTarget(caster, skill, squad)),
                 GeneralSkillKind.Bind or GeneralSkillKind.Fervour
                     => World.Squads.Any(squad => World.PreventsRoutAtNextCheck(caster, skill, squad)),
                 GeneralSkillKind.Terror => World.Squads.Any(squad => World.CanForceRoutAtNextCheck(caster, skill, squad)),
@@ -106,9 +130,12 @@ public partial class BattleScene
                 techniqueSlots |= 1 << (slot + 1);
         }
 
-        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries);
+        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries, firstFogReload, secondFogReload);
         return _abilityWindows;
     }
+
+    private static int FogSeconds(int ticks) =>
+        (ticks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
 
     private void CycleAbilityPreview()
     {
@@ -203,6 +230,7 @@ public partial class BattleScene
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
         int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0, immediateThreats = 0, routPreventions = 0;
         int enemyRouts = 0, wardVolleyTargets = 0;
+        int? fogShotSeconds = null;
         AbilityMoraleCounts morale = default;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
@@ -242,7 +270,18 @@ public partial class BattleScene
             if (bonus) supported++;
             if (primary || bonus)
             {
-                bool immediate = primary && enemy && World.IsImmediateCounterTarget(ability.Caster, skill, squad);
+                bool immediate = false;
+                if (primary && enemy)
+                {
+                    if (skill.Kind == GeneralSkillKind.Fog && World.PreviewFogShot(ability.Caster, skill, squad) is { } forecast)
+                    {
+                        immediate = forecast.Immediate;
+                        if (!immediate && forecast.TicksUntilShot > 0)
+                            fogShotSeconds = Math.Min(fogShotSeconds ?? int.MaxValue, FogSeconds(forecast.TicksUntilShot));
+                    }
+                    else if (skill.Kind == GeneralSkillKind.BreakCharge)
+                        immediate = World.IsImmediateCounterTarget(ability.Caster, skill, squad);
+                }
                 if (immediate) immediateThreats++;
                 AbilityMarkKind kind = immediate ? AbilityMarkKind.ImmediateThreat
                     : !primary ? AbilityMarkKind.Mastery : enemy ? AbilityMarkKind.Enemy : AbilityMarkKind.Ally;
@@ -312,7 +351,7 @@ public partial class BattleScene
         }
 
         _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions, enemyRouts, wardVolleyTargets);
+            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions, enemyRouts, wardVolleyTargets, fogShotSeconds);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
@@ -541,6 +580,11 @@ public partial class BattleScene
         else
         {
             targets = AbilityTargetsText(count, selfRecovery);
+            if (count.FogShotSeconds is int reload)
+            {
+                string reloadHint = GeneralSkillText.FogReload(reload);
+                targets = targets.Length == 0 ? reloadHint : $"{reloadHint}\n{targets}";
+            }
         }
         if (ability.Skill?.Kind == GeneralSkillKind.FieldAid && count.Treated == 0)
         {
