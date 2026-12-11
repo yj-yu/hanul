@@ -6505,6 +6505,12 @@ R 경로 비교,R Compare routes
 {0} {1} {2} {3}에서 다시 만났다. {4},{0} {1} and {2} met again in {3}. {4}
 그날 이야기 나누기,Talk about that day
 배운 일 함께 이어가기,Put the old lesson to work
+구휼 배분표 함께 짜기,Draw up a relief roster together
+함께 쇠 다루기,Work the iron together
+나루 기록 함께 읽기,Read the ferry records together
+함께 장부 맞추기,Balance the ledger together
+{0}: {1} 숙련 +{2},{0}: {1} practice +{2}
+{0}: 정무 +{1},{0}: Governance +{1}
 "{0}시간, 서로의 관계 +{1}","{0} hours, mutual relationship +{1}"
 "{0}시간, 서로의 관계 +{1}\n스트레스가 {2} 이상인 사람은 {3} 감소","{0} hours, mutual relationship +{1}\nAnyone with at least {2} stress loses {3}"
 "{0}시간, 서로의 관계 +{1}, 가문 명성 +1","{0} hours, mutual relationship +{1}, house prestige +1"

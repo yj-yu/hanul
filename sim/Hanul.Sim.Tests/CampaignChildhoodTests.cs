@@ -260,6 +260,9 @@ public sealed class CampaignChildhoodTests
         Assert.True(world.CanRevisitSiblingLesson(younger, elder));
         SiblingReunionChoice expected = response == ChildhoodResponse.GiveResponsibility
             ? SiblingReunionChoice.WorkTogether : SiblingReunionChoice.Remember;
+        younger.Set(Ability.Governance, Character.MaxAbility - 5);
+        int governance = younger.Governance + (expected == SiblingReunionChoice.WorkTogether ? CampaignWorld.SiblingWorkGovernance : 0);
+        int elderGovernance = elder.Governance;
         if (npcReunion)
         {
             world.Meet(elder, younger, town, forced: false);
@@ -319,6 +322,8 @@ public sealed class CampaignChildhoodTests
             }]);
         }
 
+        Assert.Equal(governance, younger.Governance);
+        Assert.Equal(elderGovernance, elder.Governance);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SiblingLessonReunion
             && e.CharacterA == elderId && e.CharacterB == youngerId && e.Amount == (int)expected);
         world = Reload(world, setup);
@@ -326,7 +331,57 @@ public sealed class CampaignChildhoodTests
         elder = world.CharacterById(elderId)!;
         AtDay(world, world.Day + 30);
         Assert.Equal(expected, world.SharedSiblingLesson(younger, elder)?.Reunion);
+        Assert.Equal(governance, younger.Governance);
         Assert.False(world.CanRevisitSiblingLesson(younger, elder));
+    }
+
+    [Theory]
+    [InlineData(ChildhoodExample.Smithing, "smithing")]
+    [InlineData(ChildhoodExample.WaterJourney, "letters")]
+    [InlineData(ChildhoodExample.HouseholdLedger, "trade")]
+    public void SharedWorkAfterARoadsideReunionPractisesTheLearnersSkillOnce(ChildhoodExample example, string skillName)
+    {
+        var (setup, world, father, _, elder, younger) = FamilyWithGrownSibling(acrossContinents: true);
+        int learner = younger.Id;
+        int teacher = elder.Id;
+        AtDay(world, younger.BirthDay + Character.AdultAge * world.DaysPerYear);
+        world.PeopleDaily(world.Day);
+        AtDay(world, world.Day + 30);
+        younger.House = world.Houses[0].Id;
+        elder.Region = younger.Region;
+        elder.TravelTo = younger.TravelTo = -1;
+        elder.ChangeRelation(learner, 30 - elder.RelationWith(learner));
+        younger.ChangeRelation(teacher, 30 - younger.RelationWith(teacher));
+        var episodes = (List<ChildhoodEpisode>)typeof(CampaignWorld).GetField("_childhood",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(world)!;
+        episodes.Add(new ChildhoodEpisode(learner, father.Id, younger.Region, world.Day - 180, 1, example,
+            ChildhoodResponse.GiveResponsibility, Teacher: teacher, Reunion: SiblingReunionChoice.RememberOnRoad));
+
+        // The hero can be either sibling. Only the sibling who received the lesson gains practice.
+        int player = CampaignWorld.HeroPlayerId(teacher);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = teacher }]);
+        int skill = world.SkillIndex(ContentId.Parse("core:skill/" + skillName));
+        Assert.True(skill >= 0);
+        int practiceBefore = world.LifeOrNew(younger).Practice[skill];
+        int elderBefore = world.LifeOrNew(elder).Practice[skill];
+        var command = new RevisitSiblingLessonCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Sibling = learner, Choice = SiblingReunionChoice.WorkTogether,
+        };
+        Assert.True(world.IsHero(teacher));
+        Assert.True(world.HasTown(younger.Region));
+        Assert.NotEqual(CharacterPost.Child, younger.Post);
+        Assert.True(world.CanRevisitSiblingLesson(elder, younger));
+        world.Advance([command]);
+        Assert.Equal(SiblingReunionChoice.WorkTogether, world.SharedSiblingLesson(elder, younger)?.Reunion);
+        Assert.Equal(practiceBefore + CampaignWorld.SiblingWorkPractice, world.LifeOf(learner)!.Practice[skill]);
+        Assert.Equal(elderBefore, world.LifeOf(teacher)!.Practice[skill]);
+
+        world = Reload(world, setup);
+        AtDay(world, world.Day + 1);
+        world.Advance([command with { Tick = world.Tick, Sequence = 2 }]);
+        Assert.Equal(practiceBefore + CampaignWorld.SiblingWorkPractice, world.LifeOf(learner)!.Practice[skill]);
+        Assert.False(world.CanRevisitSiblingLesson(world.CharacterById(teacher)!, world.CharacterById(learner)!));
     }
 
     [Theory]
