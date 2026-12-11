@@ -257,9 +257,12 @@ public partial class CampaignScene
                         run.TryRenewTeaWelcome(stop);
                 }, Identity: $"road-welcome:{hero.Id}:{stop.Region}"));
             }
-            foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRestAtRoadStop))
+            foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRestAtRoadStop)
+                .OrderByDescending(stop => run.RoadPlan?.Shelter == stop))
             {
-                _nextUp.Add(new NextUpItem(group, "inn", LifeText.RoadRestStopAction(stop), () =>
+                bool planned = run.RoadPlan?.Shelter == stop;
+                string label = planned ? Loc.F("계획한 쉼터, {0}", LifeText.RoadRestStopAction(stop)) : LifeText.RoadRestStopAction(stop);
+                _nextUp.Add(new NextUpItem(group, "inn", label, () =>
                 {
                     if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
                         run.TryRestAtRoadStop(stop);

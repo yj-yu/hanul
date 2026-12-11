@@ -6756,3 +6756,9 @@ R 경로 비교,R Compare routes
 스트레스 최대 {0} 감소,Up to {0} stress relief
 길양식 한 끼,One travel ration
 {0}의 {1}에서 쉬어 간다면,If you stop at the {1} in {0}
+"계획한 쉼터, {0}","Planned shelter, {0}"
+쉼터를 들르는 여정으로 잡기,Plan a stop at this shelter
+"쉬어 갈 곳, {0}의 {1}","Rest stop, {1} in {0}"
+쉼터를 계획에서 빼기,Remove shelter from plan
+쉬어 가면 {0} {1:00}:{2:00} 도착 예정,"With a rest stop, arrive {0} at {1:00}:{2:00}"
+"쉬어 가면 {0} {1:00}:{2:00} 도착 예정, 밤","With a rest stop, arrive {0} at {1:00}:{2:00}, after dark"

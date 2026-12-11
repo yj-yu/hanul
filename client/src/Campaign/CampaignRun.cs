@@ -615,6 +615,9 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            if (e.Kind == CampaignEventKind.RestedAtRoadStop && RoadPlan is { Shelter: { } shelter } road
+                && e.CharacterA == road.Hero && e.Region == shelter.Region && e.Value == (int)shelter.Kind)
+                RoadPlan = road with { Shelter = null };
             RecordRumourAftermath(e);
             if (e.Kind == CampaignEventKind.CityWorkDone)
             {

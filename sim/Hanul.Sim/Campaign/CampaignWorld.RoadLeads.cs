@@ -79,23 +79,33 @@ public sealed partial class CampaignWorld
         if (stops.Count < 2 || hero.TravelTo >= 0 || !MayTravel(hero) || DailyOf(hero.Id) is null)
             return null;
 
-        var intermediate = stops.Take(stops.Count - 1).ToHashSet();
         RoadShelterLayover? best = null;
         foreach (RoadRestStop stop in KnownRoadRestStops(hero))
         {
-            if (!intermediate.Contains(stop.Region) || stop.Region == LocationOf(hero) || WarIn(stop.Region)
-                || ForecastPinnedRoad(hero, stops, 0, Tick, currentLegArrival: null, departureFatigue: null,
-                    allowSeasonalWait: true, layover: stop) is not { } trip)
+            if (QuoteRoadShelterLayover(hero, stops, 0, stop) is not { } candidate)
                 continue;
 
-            RoadRestBenefits benefits = RoadRestBenefitsAt(hero, stop);
-            var candidate = new RoadShelterLayover(stop, benefits, trip.Ticks);
             if (best is not { } current
-                || (candidate.TravelTicks, !benefits.Supplies, -benefits.Comfort)
+                || (candidate.TravelTicks, !candidate.Benefits.Supplies, -candidate.Benefits.Comfort)
                     .CompareTo((current.TravelTicks, !current.Benefits.Supplies, -current.Benefits.Comfort)) < 0)
                 best = candidate;
         }
         return best;
+    }
+
+    public RoadShelterLayover? ForecastPlannedRoadShelter(Character hero, IReadOnlyList<int> stops, int firstLeg, RoadRestStop stop) =>
+        DailyOf(hero.Id) is not null && MayTravel(hero) && KnownRoadRestStops(hero).Contains(stop)
+            ? QuoteRoadShelterLayover(hero, stops, firstLeg, stop) : null;
+
+    private RoadShelterLayover? QuoteRoadShelterLayover(Character hero, IReadOnlyList<int> stops, int firstLeg, RoadRestStop stop)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || stops[^1] == stop.Region || LocationOf(hero) == stop.Region
+            || !stops.Skip(firstLeg).Contains(stop.Region) || WarIn(stop.Region))
+            return null;
+
+        return ForecastPinnedRoad(hero, stops, firstLeg, Tick, currentLegArrival: null, departureFatigue: null,
+            allowSeasonalWait: true, layover: stop) is { } trip
+            ? new RoadShelterLayover(stop, RoadRestBenefitsAt(hero, stop), trip.Ticks) : null;
     }
 
     private RoadInnStop? ForecastRestBeforeRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
