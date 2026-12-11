@@ -89,6 +89,31 @@ public sealed class FieldStepCadenceTests
     }
 
     [Fact]
+    public void StationaryGatheringDoesNotConsumeWalkingAudio()
+    {
+        string way = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
+            "client", "src", "Campaign", "FieldView.Way.cs"));
+        string press = way.Split("private void WayPress(bool spare)", StringSplitOptions.None)[1]
+            .Split("private void OnWayEvent", StringSplitOptions.None)[0];
+        string gather = press.Split("else if (_cardNode is { } node)", StringSplitOptions.None)[1];
+
+        // Gathering is stationary; only measured movement should consume the footstep cadence.
+        Assert.DoesNotContain("\"footstep", gather);
+        Assert.DoesNotContain("AdvanceFieldStride(", gather);
+        Assert.DoesNotContain("_walked", gather);
+        Assert.Contains("_run.GatherWild(_way, node.Def);", gather);
+        string beforeSubmit = gather.Split("_run.GatherWild(_way, node.Def);", StringSplitOptions.None)[0];
+        Assert.Contains("if (world.GatherObstacle(hero, _way, node.Def) is { } why)", beforeSubmit);
+        Assert.Contains("return;", beforeSubmit);
+        Assert.Contains("node.Used = true;", gather);
+        Assert.Contains("model.Hide();", gather);
+        string fish = gather.Split("if (node.Look == \"fish\")", StringSplitOptions.None)[1];
+        Assert.Contains("_spatial!.ShowFishingCast(water, mainChannel);", fish);
+        Assert.Contains("GameAudio.Play(\"drop_001\", -15f, 130, 0.08f);", fish);
+        Assert.Contains("CloseCard();", gather);
+    }
+
+    [Fact]
     public void LocalFieldMovementStopsUnderCardsAndCampaignOverlays()
     {
         string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
