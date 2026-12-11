@@ -254,7 +254,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Visited places the player can still tell their original guide about, newest first.</summary>
-    public IEnumerable<JournalEntry> UnfinishedRoadDirections(Character hero)
+    public IEnumerable<JournalEntry> UnfinishedRoadDirections(Character hero, int guideId = -1)
     {
         if (!IsHero(hero.Id) || !RoadStoryParticipant(hero) || DirectionsRoadEvents.Count == 0
             || ExplorerOf(hero.Id) is not { } explorer)
@@ -264,6 +264,8 @@ public sealed partial class CampaignWorld
         for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
             JournalEntry note = explorer.Journal[i];
+            if (guideId >= 0 && note.Site != guideId)
+                continue;
             var key = (note.Site, note.Region);
             if (note.Kind == JournalKind.RoadDirectionsDiscussed)
             {
@@ -288,9 +290,14 @@ public sealed partial class CampaignWorld
         if (ExplorerOf(hero.Id) is not { } explorer || !FireRoadEvent(hero, DirectionsRoadEvents, reunion.Guide))
             return false;
 
-        AddJournal(explorer, JournalKind.RoadDirectionsDiscussed, reunion.Destination, reunion.Guide, reunion.NoteDay);
-        SoulOf(hero.Id)?.Remember(new Memory(Day, MemoryKind.RoadDirectionsReunionHeld, reunion.Guide, reunion.Town, reunion.Destination));
+        RememberDirectionsReunion(hero, explorer, reunion.Guide, reunion.Destination, reunion.NoteDay, reunion.Town);
         return true;
+    }
+
+    private void RememberDirectionsReunion(Character hero, Explorer explorer, int guide, int destination, int noteDay, int where)
+    {
+        AddJournal(explorer, JournalKind.RoadDirectionsDiscussed, destination, guide, noteDay);
+        SoulOf(hero.Id)?.Remember(new Memory(Day, MemoryKind.RoadDirectionsReunionHeld, guide, where, destination));
     }
 
     private void TellRoadDirectionsReunion(TellRoadDirectionsReunionCommand command)

@@ -232,6 +232,9 @@ public enum MemoryKind : byte
 
     /// <summary>Kept the faith in Value under ruler Other by reading the accord made in Region.</summary>
     FaithKeptByWrittenAccord,
+
+    /// <summary>Heard how Other's journey to Region went. Value is one if the guide showed them the way to a well.</summary>
+    RoadDirectionsStoryHeard,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

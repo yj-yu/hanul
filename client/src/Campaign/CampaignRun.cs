@@ -1746,7 +1746,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.SecretUncovered => e.Faction != ViewFaction,
             CampaignEventKind.ArmyRationsBoughtWithSpoils => !Near(e.CharacterA) && !HereOrOurs(e.Region)
                 && (HeroMode || e.Faction != ViewFaction),
-            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.RoadFoodWarningShared or CampaignEventKind.RoadFoodDirectionsShared or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.RoadFoodWarningShared or CampaignEventKind.RoadFoodDirectionsShared or CampaignEventKind.RoadDirectionsStoryShared
+                or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.MarketHomewardDelayed or CampaignEventKind.MarketHomewardArrived or CampaignEventKind.MarketWelcomeAccepted => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.BattleWoundBurden => World.ArmyById(e.ArmyA) is not { } army || !Commands(army),
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,

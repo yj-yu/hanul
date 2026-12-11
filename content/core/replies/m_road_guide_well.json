@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/m_road_guide_well",
+  "on": [
+    "past"
+  ],
+  "recalls": [
+    {
+      "kind": "road_directions_story_heard",
+      "with": true,
+      "value": 1,
+      "days": 180
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 18,
+  "lines": [
+    {
+      "ko": "우물 자리는 적어 두셨죠? 목마르고 나서 물을 찾으면 그때부턴 한참을 돌아가게 되거든요.",
+      "en": "You wrote down where the well is, didn't you? If you wait until you're thirsty to look for water, you'll end up going a long way out of your way."
+    }
+  ]
+}
