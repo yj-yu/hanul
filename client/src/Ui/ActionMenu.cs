@@ -1114,8 +1114,12 @@ public partial class ActionMenu : Control
 
         if (_shown.Count == 0)
         {
-            string empty = _recommendedView && _options.Count > 0
-                ? Loc.T("다른 행동 찾기") : Loc.T("지금 여기서는 할 수 있는 일이 없다.");
+            string empty = ActionListPage.EmptyState(_directSearchView, _recommendedView, _options.Count > 0) switch
+            {
+                ActionListEmptyState.NoSearchMatches => Loc.T("검색과 일치하는 행동이 없다."),
+                ActionListEmptyState.FindOtherActions => Loc.T("다른 행동 찾기"),
+                _ => Loc.T("지금 여기서는 할 수 있는 일이 없다."),
+            };
             list.AddChild(Widgets.Text(empty, TextStyle.Muted, Vector2.Zero, new Vector2(CardWidth, 14)));
         }
 

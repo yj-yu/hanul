@@ -6,6 +6,22 @@ namespace Hanul.Sim.Tests;
 public sealed class ActionListPageTests
 {
     [Theory]
+    [InlineData(true, false, true, ActionListEmptyState.NoSearchMatches)]
+    [InlineData(true, false, false, ActionListEmptyState.NoActions)]
+    [InlineData(false, true, true, ActionListEmptyState.FindOtherActions)]
+    [InlineData(false, true, false, ActionListEmptyState.NoActions)]
+    [InlineData(false, false, true, ActionListEmptyState.NoActions)]
+    [InlineData(false, false, false, ActionListEmptyState.NoActions)]
+    public void EmptySearchDoesNotClaimThatOtherOfferedActionsAreGone(
+        bool directSearch, bool recommended, bool hasOffers, ActionListEmptyState expected)
+    {
+        Assert.Equal(expected, ActionListPage.EmptyState(directSearch, recommended, hasOffers));
+        ActionListPage page = ActionListPage.Create(0, 7, 2);
+        Assert.Equal(-1, page.DefaultSelection(selectFirst: true));
+        Assert.Equal(-1, page.MoveSelection(-1, 1));
+    }
+
+    [Theory]
     [InlineData(0, true, -1)]
     [InlineData(3, true, 0)]
     [InlineData(3, false, -1)]

@@ -1,8 +1,23 @@
 namespace Hanul.Shared.Actions;
 
+/// <summary>Why the current action list is empty, independent of its localized wording.</summary>
+public enum ActionListEmptyState
+{
+    NoActions,
+    NoSearchMatches,
+    FindOtherActions,
+}
+
 /// <summary>A bounded, zero-based window of an action list; even an empty list has one empty page.</summary>
 public readonly record struct ActionListPage(int Index, int Count, int Start, int Length)
 {
+    /// <summary>Distinguish a missing search match from a venue with no offers at all.</summary>
+    public static ActionListEmptyState EmptyState(bool directSearch, bool recommended, bool hasOffers) =>
+        !hasOffers ? ActionListEmptyState.NoActions
+        : directSearch ? ActionListEmptyState.NoSearchMatches
+        : recommended ? ActionListEmptyState.FindOtherActions
+        : ActionListEmptyState.NoActions;
+
     /// <summary>Conversation-only replies leave the cards visible without arming an action for Enter.</summary>
     public int DefaultSelection(bool selectFirst) => selectFirst && Length > 0 ? 0 : -1;
 
