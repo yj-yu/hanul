@@ -983,6 +983,8 @@ public partial class CampaignScene : Node2D
         WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
         AnnounceTechniqueGrowth(_run, fresh);
+        if (fresh.LastOrDefault(e => e.Kind == CampaignEventKind.BanditRoadCargoNewsHeard && e.CharacterA == _run.HeroId) is { } cargoNews)
+            _menu?.Toast(_run.BanditRoadCargoNewsLine(cargoNews.Region, cargoNews.Value, cargoNews.Amount));
         PresentPlayerBattleReview(_run);
         AnnounceLore(fresh);
         NoteAchievements(fresh);

@@ -589,6 +589,15 @@ public partial class ExplorePanel : Control
                 _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
             return;
         }
+        if (entry.Kind == JournalKind.BanditRoadCargoNewsPending)
+            return;
+        if (entry.Kind == JournalKind.BanditRoadCargoNewsHeard)
+        {
+            CampaignRun run = _run!;
+            string news = run.BanditRoadCargoNewsLine(entry.Region, entry.Value, entry.Site);
+            _rows!.AddChild(Row($"{run.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {news}", UiPalette.Jade, wrap: true));
+            return;
+        }
         if (entry.Kind == JournalKind.BanditRoadNoticePosted)
         {
             CampaignRun run = _run!;

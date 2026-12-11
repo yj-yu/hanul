@@ -54,14 +54,49 @@ public sealed partial class CampaignWorld
         AddJournal(ExplorerFor(hero), JournalKind.BanditRoadNoticePosted, notice.Town, site: notice.Evidence.Day, value: notice.Way);
     }
 
-    internal int PasserRobberyOdds(Passer passer, int guards, bool escorted)
+    internal int PasserRobberyOdds(Passer passer, int guards, bool escorted, bool ignoreNotice = false)
     {
         int camp = _ways[passer.Way].Camp;
         if (camp <= 0)
             return 0;
 
-        bool warned = ActiveBanditNoticePostedAt(passer.Way, passer.From) is int posted && passer.Start >= posted;
+        bool warned = !ignoreNotice && ActiveBanditNoticePostedAt(passer.Way, passer.From) is int posted && passer.Start >= posted;
         return Math.Clamp(camp * 8 - guards * 12 - (escorted ? 60 : 0) - (warned ? RoadNoticeCaution : 0), 0, 85);
+    }
+
+    private void RecordCargoSavedByBanditNotice(Passer passer, int roll, int guards, bool escorted)
+    {
+        if (roll < 0 || ActiveBanditNoticePostedAt(passer.Way, passer.From) is not int posted || passer.Start < posted
+            || roll >= PasserRobberyOdds(passer, guards, escorted, ignoreNotice: true))
+            return;
+
+        int day = posted / TicksPerDay;
+        Explorer? author = _explorers.FirstOrDefault(explorer => explorer.Journal.Any(entry =>
+            entry.Kind == JournalKind.BanditRoadNoticePosted && entry.Day == day
+            && entry.Region == passer.From && entry.Value == passer.Way));
+        if (author is not null)
+            AddJournal(author, JournalKind.BanditRoadCargoNewsPending, passer.From, site: passer.Units, value: passer.Way);
+    }
+
+    private void HearBanditRoadCargoNews(Character hero, Explorer explorer, int town)
+    {
+        if (!IsHero(hero.Id) || !MayTravel(hero) || hero.TravelTo >= 0 || hero.Army >= 0 || hero.Follows >= 0
+            || CityAt(town) is not { Peril: < 2 }
+            || !explorer.Journal.Any(entry => entry.Kind == JournalKind.BanditRoadCargoNewsPending && entry.Region == town))
+            return;
+
+        JournalEntry[] pending = explorer.Journal.Where(entry => entry.Kind == JournalKind.BanditRoadCargoNewsPending
+            && entry.Region == town).ToArray();
+        foreach (JournalEntry entry in pending)
+            explorer.Journal.Remove(entry);
+        foreach (var route in pending.GroupBy(entry => entry.Value))
+        {
+            int units = route.Sum(entry => entry.Site);
+            AddJournal(explorer, JournalKind.BanditRoadCargoNewsHeard, town, site: units, value: route.Key);
+            AddRepute(hero, town, 2);
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.BanditRoadCargoNewsHeard, town, -1, -1, hero.Faction,
+                hero.Id, Value: route.Key, Amount: units));
+        }
     }
 
     private void ExpireBanditRoadNotices()

@@ -311,6 +311,8 @@ public sealed partial class CampaignWorld
 
             if (_banditClearances.Count > 0 && (arrived || (Tick + 1) % TicksPerHour == 0))
                 HearBanditClearances(hero, explorer, where);
+            if (arrived || (Tick + 1) % TicksPerHour == 0)
+                HearBanditRoadCargoNews(hero, explorer, where);
 
             if (arrived || daily)
             {
