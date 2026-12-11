@@ -12,6 +12,7 @@ public enum RoadContinuationPreference { Fastest, LowestToll, FewerBanditReports
 
 public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour, SeasonalWait, TravellerDirections, ShelterDetour }
 public readonly record struct ReportedBanditLeg(int Way, int From, int To, int Day);
+public readonly record struct RoadLandingDetour(ReportedBanditLeg Warning, RoadItinerary Route);
 public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, int Departure);
 public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCampForecast? FirstCamp,
     RoadSeasonalWait? FirstSeasonalWait);
@@ -743,7 +744,12 @@ public sealed partial class CampaignWorld
         if ((uint)from >= (uint)RegionCount || hero.TravelTo >= 0 && stops[firstLeg] != hero.TravelTo)
             return null;
 
-        Dictionary<int, int> reports = KnownBanditReports(explorer);
+        return FirstReportedBanditLeg(from, stops, firstLeg, KnownBanditReports(explorer));
+    }
+
+    private ReportedBanditLeg? FirstReportedBanditLeg(int from, IReadOnlyList<int> stops, int firstLeg,
+        IReadOnlyDictionary<int, int> reports)
+    {
         for (int leg = firstLeg; leg < stops.Count; leg++)
         {
             int to = stops[leg];
@@ -855,18 +861,54 @@ public sealed partial class CampaignWorld
     public RoadItinerary? RoadAfterCurrentLeg(Character hero, int destination,
         RoadContinuationPreference preference = RoadContinuationPreference.Fastest)
     {
-        if (!IsHero(hero.Id) || !MayTravel(hero) || hero.TravelTo < 0 || hero.ArriveTick < Tick)
+        if (CurrentRoadLeg(hero) is not { } current)
             return null;
 
         int junction = hero.TravelTo;
-        int remaining = hero.ArriveTick - Tick;
+        int remaining = current.Ticks;
         if (junction == destination)
-            return new RoadItinerary([junction], remaining, 0, RoadItineraryKind.Fastest);
+            return new RoadItinerary([junction], remaining, 0, RoadItineraryKind.Fastest) { FirstCamp = current.FirstCamp };
 
-        return RoadContinuation(hero, junction, destination, hero.ArriveTick, preference) is { } onward
-            ? onward with { Regions = [junction, .. onward.Regions], TravelTicks = remaining + onward.TravelTicks }
+        return RoadContinuation(hero, junction, destination, Tick + remaining, preference) is { } onward
+            ? IncludeCurrentRoadLeg(onward, junction, current)
             : null;
     }
+
+    /// <summary>A way around the first reported road beyond the current ride, with arrival and costs from now.</summary>
+    public RoadLandingDetour? RoadDetourAfterCurrentLeg(Character hero, IReadOnlyList<int> stops, int firstLeg)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || stops[firstLeg] != hero.TravelTo
+            || firstLeg == stops.Count - 1 || (uint)stops[^1] >= (uint)RegionCount
+            || CurrentRoadLeg(hero) is not { } current || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        int junction = hero.TravelTo;
+        int destination = stops[^1];
+        if (explorer.Regions[junction] == RegionKnowledge.Unknown)
+            return null;
+
+        var reports = KnownBanditReports(explorer);
+        if (FirstReportedBanditLeg(junction, stops, firstLeg + 1, reports) is not { } warning)
+            return null;
+
+        int departure = Tick + current.Ticks;
+        var (ticks, first, previous) = KnownRoads(hero, junction, explorer, reports: reports, excludedWay: warning.Way,
+            allowSeasonalWait: true, departure: departure);
+        if (first[destination] < 0)
+            return null;
+
+        RoadItinerary route = DescribeRoadItinerary(hero, junction, destination, ticks, previous, reports, RoadItineraryKind.BanditDetour,
+            departure: departure, includeSeasonalWait: true);
+        return new(warning, IncludeCurrentRoadLeg(route, junction, current));
+    }
+
+    private PinnedRoadForecast? CurrentRoadLeg(Character hero) =>
+        IsHero(hero.Id) && MayTravel(hero) && hero.TravelTo >= 0 && hero.ArriveTick >= Tick
+            ? ForecastPinnedRoad(hero, [hero.TravelTo], 0, Tick) : null;
+
+    private static RoadItinerary IncludeCurrentRoadLeg(RoadItinerary onward, int junction, PinnedRoadForecast current) =>
+        onward with { Regions = [junction, .. onward.Regions], TravelTicks = current.Ticks + onward.TravelTicks,
+            FirstCamp = current.FirstCamp };
 
     /// <summary>Known detour from the original stop after a retreat, avoiding that reported stretch entirely.</summary>
     public RoadItinerary? ForecastReportedRoadDetour(Character hero, int destination, ReportedRoadRetreat retreat)

@@ -201,6 +201,8 @@ public partial class PeoplePanel : Control
         bool hourChanged = _builtTick < 0 || run.World.Tick / CampaignWorld.TicksPerHour != _builtTick / CampaignWorld.TicksPerHour;
         bool familyVisitChanged = roadPage && (PinnedFamilyVisitChanged(run)
             || _mapRoadVisitPerson >= 0 && (FamilyVisitTown(run) != _builtFamilyVisitTown || Here(run) != _builtFamilyVisitOrigin));
+        bool roadNewsChanged = roadPage && run.Hero is { IsAlive: true, TravelTo: >= 0 } traveler
+            && run.World.ExplorerOf(traveler.Id) is { } explorer && explorer.JournalRevision != _builtRoadJournalRevision;
         bool roadWaitChanged = roadPage && (_builtEbbDestination != run.RoadEbbDestination
             || _builtReadyEbbDestination != run.ReadyRoadEbbDestination
             || _builtSeasonalDestination != run.SeasonalRoadDestination
@@ -209,7 +211,7 @@ public partial class PeoplePanel : Control
             || waitingForRoad && _builtRoadWaitPaused != run.Time.PlayerPaused);
         bool familyActionSettled = _page == FamilyPage && (_familyLessonTick >= 0 && _familyLessonTick != run.World.Tick
             || _familySuccessorTick >= 0 && _familySuccessorTick != run.World.Tick);
-        if (hourChanged && !waitingForRoad || roadWaitChanged || familyActionSettled || familyVisitChanged)
+        if (hourChanged && !waitingForRoad || roadWaitChanged || familyActionSettled || familyVisitChanged || roadNewsChanged)
         {
             Rebuild();
         }

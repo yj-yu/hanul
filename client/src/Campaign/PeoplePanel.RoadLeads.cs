@@ -43,6 +43,7 @@ public partial class PeoplePanel
     private int? _builtReadySeasonalDestination;
     private bool _builtRoadWaitPaused;
     private bool _builtRoadSleeping;
+    private long _builtRoadJournalRevision;
     private (RoadRestStop? Place, int Hours)? _roadRestChoice;
     private Label? _roadWaitCountdown;
     private enum RoadChoice { Preview, Depart, WaitForEbb, WaitForSeasonalCrossing, PlanShelter }
@@ -200,6 +201,7 @@ public partial class PeoplePanel
             AddBanditHunts(run, hero);
 
         _builtPinnedFamilyVisit = PinnedFamilyVisit(run, hero, here);
+        _builtRoadJournalRevision = world.ExplorerOf(hero.Id)?.JournalRevision ?? 0;
         if (!_changingFamilyRoute)
         {
             AddPinnedRoad(run, hero, here);
@@ -1286,6 +1288,9 @@ public partial class PeoplePanel
             AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg, lead, waitedTicks, plannedTicks, report?.Way ?? -1,
                 waitedToll, seasonalClosure || waitingSeasonal ? next : null);
         }
+        if (!familyAway && hero.TravelTo >= 0 && _mapRoadDestination < 0 && _mapRoadVisitPerson < 0)
+            AddRoadDetourAfterLanding(entry, run, hero, here, plan.Stops, plan.Leg, lead, plannedTicks);
+
         var actions = new HBoxContainer();
         entry.AddChild(actions);
         if (waiting)
@@ -1486,6 +1491,53 @@ public partial class PeoplePanel
         };
         actions.AddChild(clear);
         entry.AddChild(new HSeparator());
+    }
+
+    private void AddRoadDetourAfterLanding(VBoxContainer entry, CampaignRun run, Character hero, int here,
+        IReadOnlyList<int> stops, int leg, RoadLead? lead, int? plannedTicks)
+    {
+        CampaignWorld world = run.World;
+        if (world.RoadDetourAfterCurrentLeg(hero, stops, leg) is not { } detour)
+            return;
+
+        RoadItinerary route = detour.Route;
+        Add(Loc.F("{0}에 도착한 뒤 {1}에서 {2}로 가는 길을 피할 수 있다.", run.RegionName(hero.TravelTo),
+            run.RegionName(detour.Warning.From), run.RegionName(detour.Warning.To)), UiPalette.GoldHi, wrap: true, entry: entry);
+        Add(string.Join(" → ", route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
+        if (plannedTicks is int planned && route.TravelTicks != planned)
+        {
+            string duration = TimeText.JourneyDuration(Math.Abs(route.TravelTicks - planned));
+            Add(route.TravelTicks > planned ? Loc.F("지금 경로보다 {0} 더 걸림", duration)
+                : Loc.F("지금 경로보다 {0} 빠름", duration), UiPalette.Muted, wrap: true, entry: entry);
+        }
+        AddJourneyForecast(entry, run, lead, route.TravelTicks, route.GateToll, route.FirstCamp);
+        if (route.FirstSeasonalWait is { } wait)
+            Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
+        if (BanditWarningLine(world, route) is { } warning)
+            Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+        else
+            Add(Loc.T("이 경로의 남은 구간에는 최근 산적 제보가 없다."), UiPalette.Muted, wrap: true, entry: entry);
+
+        Button choose = HotkeyButtons.Make(Loc.T("도착 후 우회로 예약"), "map");
+        choose.Name = "ReserveRoadDetourAfterLanding";
+        choose.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        choose.Pressed += () =>
+        {
+            FamilyRouteLocation? family = PinnedFamilyVisit(run, hero, Here(run));
+            if (_run == run && BookOpen && _page == RoadPage && world.LocationOf(hero) == here
+                && PinnedRoad(run, hero, here) is { } current && ReferenceEquals(stops, current.Stops) && current.Leg == leg
+                && (family is not { } visit || visit.Town == visit.Visit.Region)
+                && world.RoadDetourAfterCurrentLeg(hero, stops, leg) is { } updated && updated.Warning == detour.Warning
+                && updated.Route.GateToll == route.GateToll && updated.Route.ReportedLegs == route.ReportedLegs
+                && updated.Route.LatestReportDay == route.LatestReportDay && updated.Route.Regions.SequenceEqual(route.Regions))
+            {
+                RoadRestStop? shelter = run.RoadPlan?.Shelter;
+                PinRoad(run, hero, here, updated.Route.Regions.ToArray(), lead, replacingPath: true,
+                    plannedShelter: shelter is { } stop && updated.Route.Regions.Contains(stop.Region) ? stop : null);
+            }
+            Rebuild();
+        };
+        entry.AddChild(choose);
     }
 
     private void AddPinnedRouteAlternatives(VBoxContainer entry, CampaignRun run, Character hero, int here, int leg,
