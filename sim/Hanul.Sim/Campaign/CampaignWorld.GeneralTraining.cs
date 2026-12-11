@@ -444,6 +444,32 @@ public sealed partial class CampaignWorld
         return FitsTechniqueChoice(army, choice) ? choice : null;
     }
 
+    /// <summary>Rebuilds the recorded loadout in its original order if the commander can still field it.</summary>
+    public BattleTechniqueChoice? RecallTechniqueChoice(Army army, SavedBattleReview review)
+    {
+        if (review.TechniqueUses.Count is 0 or > GeneralArchetype.MaxSkills || army.General != review.Commander
+            || CharacterById(army.General) is not { IsAlive: true } commander)
+            return null;
+
+        var learned = LearnedTechniquesOf(commander).ToArray();
+        ContentId? PathAt(int slot) => slot < review.TechniqueUses.Count
+            ? learned.Where(option => option.Training.Signature.Id == review.TechniqueUses[slot].Skill)
+                .Select(option => (ContentId?)option.Path).FirstOrDefault()
+            : null;
+
+        ContentId? first = PathAt(0);
+        ContentId? second = PathAt(1);
+        BattleTechniqueChoice choice = first is { } primary ? new(army.Id, true, primary, 0, second)
+            : second is { } secondary ? new(army.Id, true, secondary, 1)
+            : new(army.Id, false);
+        if (!FitsTechniqueChoice(army, choice))
+            return null;
+
+        var skills = GeneralStatsFor(army, choice.EquipSignature, choice.SignaturePath, choice.SignatureSlot, choice.SecondSignaturePath).Skills;
+        return skills.Select(skill => skill.Id).SequenceEqual(review.TechniqueUses.Select(use => use.Skill), StringComparer.Ordinal)
+            ? choice : null;
+    }
+
     public bool FitsTechniqueChoice(Army army, BattleTechniqueChoice choice)
     {
         if (choice.ArmyId != army.Id)

@@ -63,6 +63,42 @@ public sealed class CommanderDeploymentTests
     }
 
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void ARecordedLoadoutCanBeRecalledAfterTraining(int slot, bool both)
+    {
+        var (world, mine, enemy, commander) = Fixture(19);
+        LearnThree(world, commander);
+        var battle = new PendingBattle(90, mine.Id, enemy.Id, world.LocationOf(commander), world.Tick);
+        var prior = new BattleTechniqueChoice(mine.Id, true, Medic, slot, both ? ChargeBreak : null);
+        var priorSkills = CampaignBattles.Setup(world, battle, 19, false, prior).Generals
+            .Single(general => general.Side == 0 && general.FieldCorps == 0).Stats!.Skills;
+        var review = new SavedBattleReview(90, world.Tick, battle.Region, mine.Id, commander.Id, mine.Strength, mine.Strength,
+            enemy.Id, -1, BattleReviewCommanderStatus.None, -1)
+        {
+            TechniqueUses = priorSkills.Select(skill => new BattleTechniqueUse(0, skill.Id, skill.Names, 0, 0, 0)
+                { Profile = BattleTechniqueProfile.Of(skill) }).ToArray(),
+        };
+
+        ContentId medicine = ContentId.Parse("core:skill/medicine");
+        var training = world.GeneralTrainingForPractice(commander, medicine)!;
+        world.LifeOrNew(commander).Practice[world.SkillIndex(medicine)] = training.NextPractice - 1;
+        world.PerformActivity(commander, world.ActivityList.Single(activity => activity.Id.Name == "herb_lore"));
+        BattleTechniqueChoice recalled = Assert.IsType<BattleTechniqueChoice>(world.RecallTechniqueChoice(mine, review));
+        var newSkills = CampaignBattles.Setup(world, battle, 19, false, recalled).Generals
+            .Single(general => general.Side == 0 && general.FieldCorps == 0).Stats!.Skills;
+        Assert.Equal(priorSkills.Select(skill => skill.Id), newSkills.Select(skill => skill.Id));
+        Assert.True(newSkills[slot].Rank > priorSkills[slot].Rank);
+        Assert.Null(world.RecallTechniqueChoice(mine, review with { Commander = enemy.General }));
+        Assert.Null(world.RecallTechniqueChoice(mine, review with
+        {
+            TechniqueUses = [review.TechniqueUses[0] with { Skill = "removed-technique" }, review.TechniqueUses[1]],
+        }));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]

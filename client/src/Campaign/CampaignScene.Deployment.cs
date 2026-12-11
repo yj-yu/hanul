@@ -28,8 +28,9 @@ public partial class CampaignScene
         ContentId?[] rallySuggested = PathsOf(assessment.RallyRecommended);
         var byPath = assessment.Signatures.ToDictionary(option => option.Path);
         int editingSlot = -1;
-        bool reviewingTechniques = false;
-        SavedBattleReview? history = run.PreviousTechniqueReview(commander.Id);
+        int historyIndex = -1;
+        var history = run.PreviousTechniqueReviews(commander.Id)
+            .Select(report => (Report: report, Loadout: world.RecallTechniqueChoice(army, report))).ToArray();
         int page = 0;
 
         DeploymentForce force = assessment.Enemy;
@@ -50,12 +51,8 @@ public partial class CampaignScene
         const int pageSize = 3;
         _hudView!.ShowDeployment(() =>
         {
-            if (reviewingTechniques && history is { } last)
-            {
-                return (Loc.T("지난 전투 기술 기록"),
-                    JoinHint(Loc.F("{0}, {1}", run.DayOf(last.Tick), run.RegionName(last.Region)), TechniqueReviewText(last)),
-                    new[] { new DoorChoice(Loc.T("출전 편성으로"), null, () => reviewingTechniques = false, KeepOpen: true) });
-            }
+            if (historyIndex >= 0)
+                return HistoryChoices();
 
             if (editingSlot < 0)
             {
@@ -97,9 +94,9 @@ public partial class CampaignScene
                     slots.Add(new DoorChoice(Loc.T("기본 기술로 되돌리기"), null,
                         () => Apply(new BattleTechniqueChoice(army.Id, false)), KeepOpen: true));
                 }
-                if (history is not null)
+                if (history.Length > 0)
                     slots.Add(new DoorChoice(Loc.T("지난 전투 기술 기록"), null,
-                        () => reviewingTechniques = true, KeepOpen: true));
+                        () => historyIndex = 0, KeepOpen: true));
 
                 GeneralSkill? firstSkill = SkillAt(0), secondSkill = SkillAt(1);
                 string opening = OpeningPressureHint(firstSkill, secondSkill, compare: false, withRally: false, compact: true);
@@ -146,6 +143,34 @@ public partial class CampaignScene
             rows.Add(new DoorChoice(Loc.T("출전 편성으로"), null, () => editingSlot = -1, KeepOpen: true));
             return (target == 0 ? Loc.T("첫째 기술 고르기") : Loc.T("둘째 기술 고르기"), briefing, rows);
         }, 0);
+
+        (string, string, IReadOnlyList<DoorChoice>) HistoryChoices()
+        {
+            var (report, loadout) = history[historyIndex];
+            var rows = new List<DoorChoice>();
+            if (loadout is { } choice)
+            {
+                ContentId?[] paths = PathsOf(choice);
+                if (!equipped.SequenceEqual(paths))
+                {
+                    string[] changes = report.TechniqueUses.Select((use, slot) =>
+                        use.Profile is { } profile && SkillFor(paths[slot], slot) is { } skill
+                            && GeneralSkillText.BattleProfileChanges(profile, skill) is { Length: > 0 } change
+                            ? Loc.F("{0}, {1}", skill.Names.Local(), change) : string.Empty).ToArray();
+                    string hint = JoinHint(LoadoutNames(paths), PairHint(paths, compare: true), JoinHint(changes));
+                    rows.Add(new DoorChoice(Loc.T("이때의 기술 편성 적용"), null, () => Apply(choice), hint, KeepOpen: true));
+                }
+            }
+
+            if (historyIndex + 1 < history.Length)
+                rows.Add(new DoorChoice(Loc.T("더 오래된 기록"), null, () => historyIndex++, KeepOpen: true));
+            if (historyIndex > 0)
+                rows.Add(new DoorChoice(Loc.T("더 최근 기록"), null, () => historyIndex--, KeepOpen: true));
+            rows.Add(new DoorChoice(Loc.T("출전 편성으로"), null, () => historyIndex = -1, KeepOpen: true));
+
+            string place = Loc.F("{0}, {1}", run.DayOf(report.Tick), run.RegionName(report.Region));
+            return (Loc.T("지난 전투 기술 기록"), JoinHint(place, TechniqueReviewText(report)), rows);
+        }
 
         ContentId?[] PathsOf(BattleTechniqueChoice? choice)
         {
@@ -297,6 +322,7 @@ public partial class CampaignScene
             run.ChooseTechnique(battle, choice);
             equipped = PathsOf(choice);
             editingSlot = -1;
+            historyIndex = -1;
             UpdateWaitingBattleSkills(run, battle, army);
             UpdatePrompt();
         }
