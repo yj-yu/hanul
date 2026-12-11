@@ -6820,3 +6820,5 @@ R 경로 비교,R Compare routes
 적을 동요시킨 횟수 {0}회,Enemies pushed below steady morale {0}
 적 사기를 패주 기준 아래로 낮춘 횟수 {0}회,Enemies pushed below the rout threshold {0}
 부대에 효과를 준 횟수 {0}회,Formation effects {0}
+무료,Free
+성공 확률 {0}%,Success chance {0}%

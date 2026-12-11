@@ -18,6 +18,7 @@ internal sealed partial class DojoScreen : Panel
     private int _commandAt = -1;
     private Ability? _requestedAbility;
     private ContentId? _requestedSchool;
+    private string? _requestedTechnique;
     private DisplayState? _display;
     private string? _courseResult;
     private VBoxContainer _rows = null!;
@@ -77,7 +78,7 @@ internal sealed partial class DojoScreen : Panel
         return column;
     }
 
-    internal void Open(CampaignRun run, Ability? preferred = null, ContentId? school = null)
+    internal void Open(CampaignRun run, Ability? preferred = null, ContentId? school = null, string? technique = null)
     {
         DetachRun();
         _run = run;
@@ -87,6 +88,7 @@ internal sealed partial class DojoScreen : Panel
         _commandAt = -1;
         _requestedAbility = preferred;
         _requestedSchool = school;
+        _requestedTechnique = technique;
         _findingSchools = false;
         _display = null;
         _courseResult = null;
@@ -314,14 +316,14 @@ internal sealed partial class DojoScreen : Panel
         }
     }
 
-    private static string? CurriculumText(CampaignWorld world, Character hero, DojoDef hall)
+    private string? CurriculumText(CampaignWorld world, Character hero, DojoDef hall)
     {
         if (world.DojoPracticeOf(hero, hall) is not { } practice)
             return null;
 
         SkillDef skill = world.SkillList[practice.Skill];
         string line = Loc.F("{0} 수련 +{1}", skill.Names.Local(), practice.Points);
-        if (world.GeneralTrainingForPractice(hero, skill.Id) is { NextPracticeLevel: > 0 } training)
+        if (world.GeneralTrainingForPractice(hero, skill.Id, _requestedTechnique) is { NextPracticeLevel: > 0 } training)
         {
             var preview = new TechniquePracticePreview(training.Practice, training.NextPractice, practice.Points, practice.Points);
             line += $"\n{training.Signature.Names.Local()} {GeneralSkillText.PracticeResult(training, preview)}";

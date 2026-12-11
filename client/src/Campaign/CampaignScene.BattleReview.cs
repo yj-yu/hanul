@@ -182,13 +182,18 @@ public partial class CampaignScene
             return TechniqueReviewChoices(run, card, review);
 
         var choices = new List<DoorChoice>();
-        if (option.CanPractiseHere)
+        foreach (LocalTechniquePractice offer in option.Lessons)
         {
-            string place = option.Lesson?.Names.Local() ?? option.Hall!.Names.Local();
-            string hint = option.Lesson is { } lesson
-                ? GeneralSkillText.PracticeForecast(option.Training, lesson)
-                : GeneralSkillText.MasteryProgress(option.Training);
-            choices.Add(new DoorChoice(place, null, () => OpenBattlePractice(run, card, review, skill), KeepOpen: true, Hint: hint));
+            string place = offer.Lesson?.Names.Local() ?? offer.Hall!.Names.Local();
+            string duration = offer.Lesson is not null ? Loc.F("{0}시간", offer.Duration) : Loc.F("{0}일", offer.Duration);
+            string price = offer.Cost > 0 ? Loc.F("은 {0}", offer.Cost) : Loc.T("무료");
+            string hint = JoinHint(
+                Loc.F("{0}, {1}, {2}", duration, price, GeneralSkillText.PracticeResult(option.Training, offer.Progress)),
+                offer.CheckChance is int chance ? Loc.F("성공 확률 {0}%", chance) : string.Empty,
+                offer.Hall is { } hall && offer.AbilityGain > 0
+                    ? Loc.F("{0} +{1}", LifeText.AbilityName(hall.Ability), offer.AbilityGain) : string.Empty,
+                GeneralSkillText.NextMasteryEffects(option.Training));
+            choices.Add(new DoorChoice(place, null, () => OpenBattlePractice(run, card, review, skill, offer), KeepOpen: true, Hint: hint));
         }
         if (CanTravelToBattlePractice(run, option.Training))
         {
@@ -203,24 +208,25 @@ public partial class CampaignScene
         return (Loc.Of(option.Use.Names), body, choices);
     }
 
-    private void OpenBattlePractice(CampaignRun run, DoorCard card, SavedBattleReview review, string skill)
+    private void OpenBattlePractice(CampaignRun run, DoorCard card, SavedBattleReview review, string skill, LocalTechniquePractice offer)
     {
         if (_run != run || _supplyLineBattle != review
-            || run.BattlePracticeOptions(review).FirstOrDefault(item => item.Use.Skill == skill) is not { CanPractiseHere: true } option)
+            || run.BattlePracticeOptions(review).FirstOrDefault(item => item.Use.Skill == skill) is not { CanPractiseHere: true } option
+            || !option.Lessons.Contains(offer))
         {
             card.Open(() => BattlePracticeChoices(run, card, review, skill));
             return;
         }
 
-        if (option.Hall is { } hall)
+        if (offer.Hall is { } hall)
         {
             card.Close();
-            OpenDojos(preferred: null, school: hall.Id);
+            OpenDojos(preferred: null, school: hall.Id, technique: option.Training.Signature.Id);
         }
-        else if (option.Lesson is not null && _town is { } town)
+        else if (offer.Lesson is { } lesson && _town is { } town)
         {
             card.Close();
-            town.OpenBattlePractice(run, option);
+            town.OpenBattlePractice(run, option.Training, lesson);
         }
     }
 

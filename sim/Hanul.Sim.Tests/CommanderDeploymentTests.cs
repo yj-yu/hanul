@@ -668,6 +668,63 @@ public sealed class CommanderDeploymentTests
         Assert.True(world.LearnedTechniquesOf(commander).Count() >= 2);
     }
 
+    [Theory]
+    [InlineData(19UL)]
+    [InlineData(73UL)]
+    public void AReturningCommanderCanCompareAnActivityWithTheLocalSchool(ulong seed)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, CampaignSetup.DefaultScenario, seed));
+        Army army = world.Armies.First(item => item.Faction == 0 && item.General >= 0);
+        Character hero = world.CharacterById(army.General)!;
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        }]);
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Compassion] = 95;
+        var medicine = ContentId.Parse("core:skill/medicine");
+        int skill = world.SkillIndex(medicine);
+        ActivityDef herbs = world.ActivityList.Single(activity => activity.Id.Name == "herb_lore");
+        world.LifeOrNew(hero).Practice[skill] = LifeRecord.LevelPractice[2] - 1;
+        world.PerformActivity(hero, herbs);
+        world.LifeOrNew(hero).BusyUntil = world.Tick;
+        GeneralTraining training = world.LearnedTechniquesOf(hero).Single(entry => entry.Path == Medic).Training;
+        hero.Silver = 500;
+        int hallIndex = world.DojoIndexOf(ContentId.Parse("core:dojo/solbaram_grove_school"));
+        int town = world.LandRegions.First(region => world.DojosAt(region).Contains(hallIndex)
+            && world.ActivityOfferedAt(hero, herbs, region));
+        hero.Region = town;
+        army.Node = town;
+
+        var choices = world.LocalPracticeOptions(hero, training);
+        LocalTechniquePractice lesson = Assert.Single(choices, offer => offer.Lesson == herbs);
+        LocalTechniquePractice school = Assert.Single(choices, offer => offer.Hall is not null);
+        DojoDef hall = world.DojoDefs[hallIndex];
+        Assert.Equal((herbs.Hours, herbs.Cost, training.PreviewPractice(herbs)), (lesson.Duration, lesson.Cost, lesson.Progress));
+        Assert.Equal((hall, CampaignWorld.DojoDays(hero, hall), CampaignWorld.DojoFee(hero, hall), CampaignWorld.DojoGain(hero, hall)),
+            (school.Hall, school.Duration, school.Cost, school.AbilityGain));
+        Assert.Equal(world.DojoPracticeOf(hero, hall)!.Value.Points, school.Progress.MinimumGain);
+        Assert.True(school.Progress.MinimumGain > lesson.Progress.MaximumGain);
+        Assert.All(choices.Where(offer => offer.Lesson is not null), offer =>
+        {
+            Assert.Null(world.ActivityObstacle(hero, offer.Lesson!));
+            if (offer.Lesson!.Check is { } check)
+                Assert.Equal(world.CheckChance(hero, check), offer.CheckChance);
+        });
+
+        hero.Silver = school.Cost - 1;
+        Assert.DoesNotContain(world.LocalPracticeOptions(hero, training), offer => offer.Hall is not null);
+        hero.Silver = 500;
+        world.Advance([new TrainAtDojoCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Dojo = hallIndex,
+        }]);
+        DojoCourse course = Assert.IsType<DojoCourse>(world.CourseOf(hero.Id));
+        Assert.Equal((hall.Id, town, school.Duration), (course.Dojo, course.Region, course.DueDay - course.StartDay));
+        Assert.DoesNotContain(world.LocalPracticeOptions(hero, training), offer => offer.Hall is not null);
+    }
+
     private static (CampaignWorld World, Army Mine, Army Enemy, Character Commander) Fixture(int seed)
     {
         CampaignWorld world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, (ulong)seed, Hanmoe, Cheonwon));

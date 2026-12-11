@@ -174,8 +174,13 @@ public sealed partial class CampaignWorld
     }
 
 
-    public GeneralTraining? GeneralTrainingForPractice(Character person, ContentId practice) =>
-        GeneralTrainingOptionsOf(person).FirstOrDefault(training => training.PracticeSkill.Id == practice);
+    public GeneralTraining? GeneralTrainingForPractice(Character person, ContentId practice, string? preferredTechnique = null)
+    {
+        var choices = GeneralTrainingOptionsOf(person).Where(training => training.PracticeSkill.Id == practice);
+        if (preferredTechnique is null)
+            return choices.FirstOrDefault();
+        return choices.OrderByDescending(training => training.Signature.Id == preferredTechnique).FirstOrDefault();
+    }
 
     public GeneralTraining? GeneralTrainingForLesson(Character person, ActivityDef lesson) =>
         GeneralTrainingOptionsOf(person).Where(training => training.NextPracticeLevel > 0
