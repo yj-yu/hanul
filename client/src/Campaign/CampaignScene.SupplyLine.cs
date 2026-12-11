@@ -37,7 +37,7 @@ public partial class CampaignScene
                 Position = new Vector2((ViewWidth - 320f) / 2, 50),
                 ZIndex = 9,
                 BodyMaxHeight = 72,
-                SelectedHintHeight = 38,
+                SelectedHintHeight = 56,
             };
             _supplyLineCard.Closed += () => _run?.CancelArmyCampWait();
             _hudLayer.AddChild(_supplyLineCard);
@@ -322,26 +322,48 @@ public partial class CampaignScene
                 Hint: MarchHint(advance), KeepOpen: true));
         }
 
-        if (run.QuoteBattlePursuitRest(review) is { } rest)
+        int shortHours = CampaignRun.ShortPursuitRestHours;
+        ArmyPursuitRestForecast? shortRest = run.QuoteBattlePursuitRest(review, shortHours);
+        if (shortRest is { } brief)
+            AddRest(brief, shortHours, Loc.F("{0}까지 쉬고 다시 판단", run.Clock(brief.Rest.UntilTick)));
+
+        if (run.QuoteBattleRecovery(review) is { } recovery && recovery.Camp != shortRest?.Rest
+            && run.QuoteBattlePursuitRest(review, recovery.Hours) is { } woundRest)
+        {
+            string label = recovery.ReachesBaseline
+                ? Loc.F("부상 여파를 덜고 {0}에 다시 판단", run.Clock(woundRest.Rest.UntilTick))
+                : Loc.F("부상병과 더 쉬고 {0}에 다시 판단", run.Clock(woundRest.Rest.UntilTick));
+            AddRest(woundRest, recovery.Hours, label);
+        }
+
+        choices.Add(back);
+        return (title, body, choices);
+
+        void AddRest(ArmyPursuitRestForecast rest, int hours, string label)
         {
             string hint = rest.AfterRest?.Chase is { } after
                 ? Loc.F("휴식 후 출발하면 {0} 도착 예상 {1}, 피로 {2}", run.RegionName(rest.AfterRest.Value.ChaseRegion),
                     run.Clock(after.ArrivalTick), after.ArrivalFatigue.FloorToInt())
                 : Loc.T("휴식을 마치면 지금 경로로는 추격하기 어렵습니다.");
+            if (rest.AfterRest is { EarliestClash: int restedClash } rested && rested.ChaseRegion == pursuit.ChaseRegion
+                && pursuit.EarliestClash is int immediateClash)
+            {
+                hint += "\n" + (restedClash == immediateClash
+                    ? Loc.F("적이 머물면 교전 가능 시각은 {0} 그대로입니다.", run.Clock(restedClash))
+                    : Loc.F("적이 머물면 교전 가능 시각이 {0}에서 {1}로 바뀝니다.",
+                        run.Clock(immediateClash), run.Clock(restedClash)));
+            }
             if (rest.Rest.FirstShortfallTick is not null || rest.AfterRest?.Chase?.FirstShortfallTick is not null)
                 hint += "\n" + Loc.T("새 보급이 없으면 군량이 떨어질 수 있습니다.");
 
-            choices.Add(new DoorChoice(Loc.F("{0}까지 쉬고 다시 판단", run.Clock(rest.Rest.UntilTick)), null, () =>
+            choices.Add(new DoorChoice(label, null, () =>
             {
-                if (run.RestBeforePursuit(review, rest))
+                if (run.RestBeforePursuit(review, hours, rest))
                     card.Open(SupplyLineChoices);
                 else
                     card.Notice(Loc.T("퇴각로 상황이 달라졌습니다."));
             }, Hint: hint, KeepOpen: true));
         }
-
-        choices.Add(back);
-        return (title, body, choices);
 
         string MarchHint(ArmyMarchForecast march)
         {
