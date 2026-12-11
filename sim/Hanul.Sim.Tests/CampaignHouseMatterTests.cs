@@ -688,6 +688,75 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL)]
+    [InlineData(79UL)]
+    public void PledgedAidFromAnotherBranchDoesNotEraseTheEarlierFamilyStory(ulong seed)
+    {
+        var (setup, world, hero, _) = LocalStory(seed, favor: true);
+        PendingCourtEvent meeting = WaitFor(world, hero, "house_favor");
+        Character first = world.CharacterById(meeting.Other)!;
+        first.ChangeRelation(hero.Id, 100);
+        Answer(world, meeting, CircuitPlayer(hero), CourtEffectKind.HousePact);
+        int heroId = hero.Id;
+        int firstId = first.Id;
+        int firstDay = world.Day;
+        AskForAid(first);
+        Assert.True(world.RemembersHouseSupport(hero, first));
+
+        // The first deed is saved in the original RPAY format and continues into the extended history.
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        first = world.CharacterById(firstId)!;
+        int secondDay = firstDay + world.DaysPerYear / 2;
+        SetDay(world, secondDay);
+        Character second = world.People.First(person => person.IsAlive && person.Post == CharacterPost.Courtier
+            && person.Id != firstId && person.Id != heroId && person.Id != hero.Mother && person.Id != hero.Father
+            && person.Father != firstId && person.Mother != firstId && person.Army < 0 && person.Follows < 0
+            && person.TravelTo < 0);
+        second.House = first.House;
+        second.Faction = first.Faction;
+        second.Region = first.Region;
+        int secondId = second.Id;
+        AskForAid(second);
+
+        Character parent = world.People.First(person => person.IsAlive && person.Sex == Sex.Female
+            && person.Id != hero.Mother && person.Id != first.Mother && person.Id != second.Mother
+            && person.House != first.House && person.House != hero.House);
+        Character firstHeir = Child(world, first, parent);
+        int heirId = firstHeir.Id;
+        Call(world, "EnsureSouls");
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        first = world.CharacterById(firstId)!;
+        second = world.CharacterById(secondId)!;
+        firstHeir = world.CharacterById(heirId)!;
+        Assert.True(world.RemembersHouseSupport(hero, first));
+        Assert.True(world.RemembersHouseSupport(hero, second));
+        Assert.True(world.RemembersHouseSupport(hero, firstHeir));
+        Assert.False(world.RemembersHouseSupport(first, hero));
+
+        SetDay(world, firstDay + 12 * world.DaysPerYear);
+        Call(world, "HouseSettlementsYearly");
+        world = Reload(world, setup);
+        hero = world.CharacterById(heroId)!;
+        Assert.False(world.RemembersHouseSupport(hero, world.CharacterById(firstId)!));
+        Assert.True(world.RemembersHouseSupport(hero, world.CharacterById(secondId)!));
+
+        void AskForAid(Character donor)
+        {
+            hero.Silver = 4;
+            donor.Silver = 30;
+            donor.ChangeRelation(heroId, 100);
+            Assert.True(world.CanRequestHouseAid(hero, donor));
+            world.Advance([new RequestHouseAidCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Donor = donor.Id,
+            }]);
+            Assert.Equal(20, hero.Silver);
+        }
+    }
+
+    [Theory]
     [InlineData(51UL, true)]
     [InlineData(79UL, true)]
     [InlineData(173UL, false)]
