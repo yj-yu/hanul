@@ -315,6 +315,9 @@ public sealed class PendingCourtEvent
 
     public int Day { get; }
 
+    /// <summary>The original resting place a guide's follow-up is about.</summary>
+    public RoadRestStop? RestStop { get; internal set; }
+
     /// <summary>Past this day the person's own nature decides.</summary>
     public int ExpiresDay { get; }
 }

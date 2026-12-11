@@ -997,6 +997,11 @@ public sealed partial class CampaignWorld : SimWorld
         HashGeneralTraining(hasher);
         HashArmyWithdrawals(hasher);
         HashBanditClearances(hasher);
+        if (RoadRestStoryLinks() is { } restLinks)
+        {
+            hasher.Add(RoadRestStoryLinksTag);
+            hasher.Add(restLinks.WrittenMemory.Span);
+        }
     }
 
     public override void Save(SimWriter writer)
@@ -1148,6 +1153,11 @@ public sealed partial class CampaignWorld : SimWorld
         SaveGeneralTraining(writer);
         SaveArmyWithdrawals(writer);
         SaveBanditClearances(writer);
+        if (RoadRestStoryLinks() is { } restLinks)
+        {
+            writer.WriteUInt32(RoadRestStoryLinksTag);
+            writer.WriteBytes(restLinks.WrittenMemory.Span);
+        }
     }
 
     public override void Load(SimReader reader)
@@ -1306,6 +1316,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadGeneralTraining(reader);
         LoadArmyWithdrawals(reader);
         LoadBanditClearances(reader);
+        LoadRoadRestStoryLinks(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");

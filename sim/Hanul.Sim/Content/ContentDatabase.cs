@@ -1713,6 +1713,18 @@ public sealed partial class ContentDatabase
                     throw new ContentException(def.Id.Value, "a roadside rest stop needs a reunion with a road guide.");
                 }
 
+                if (effect.Kind == CourtEffectKind.ArrangeRoadRestFollowUp
+                    && (def.Subject != CourtEventSubject.Road || def.Other != "same_traveller" || !def.ChainOnly
+                        || effect.Amount is < (int)RoadRestArrangement.WellCare or > (int)RoadRestArrangement.TeaWelcome
+                        || option.Check is not null
+                        || def.Options.SelectMany(choice => choice.Effects).Any(candidate =>
+                            candidate.Kind == CourtEffectKind.ArrangeRoadRestFollowUp
+                            && CampaignWorld.ArrangementPlace((RoadRestArrangement)candidate.Amount)
+                                != CampaignWorld.ArrangementPlace((RoadRestArrangement)effect.Amount))))
+                {
+                    throw new ContentException(def.Id.Value, "a roadside arrangement needs a follow-up with the same traveller and kind of shelter.");
+                }
+
                 if (effect.Kind == CourtEffectKind.ReceiveOtherSilver && (def.Other is null || effect.Amount <= 0))
                 {
                     throw new ContentException(def.Id.Value, "taking silver needs a named payer and a positive amount.");

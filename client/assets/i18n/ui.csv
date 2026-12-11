@@ -6227,6 +6227,12 @@ H 도장 수련 보기,H view the training hall
 숙소 ({0}시간),Lodging ({0}h)
 "무료, 스트레스 {0} 감소","Free, reduces stress by {0}"
 무료로 쉴 수 있다.,No charge to rest here.
+{0}일마다 쉬어 갈 수 있다.,You can rest here every {0} days.
+쉬어 갈 때 길양식 한 끼를 받는다.,Receive one travel ration when you rest.
+쉬어 갈 때 스트레스가 최대 {0} 줄어든다.,Rest here to relieve up to {0} stress.
+{0}의 {1}. {2},{1} in {0}. {2}
+{0} 쉼터에 새 약속이 생겼다. {1},There is a new arrangement for the shelter in {0}. {1}
+{0}에서 쉬며 길양식 한 끼를 챙겼다.,Rested in {0} and took one travel ration.
 쉬고 떠나도 다음 구간에서 야영할 전망이다.,Expect to camp on the next leg even after resting here.
 기존 계획보다 {0} 먼저 도착,Arrive {0} earlier than planned
 기존 계획보다 {0} 늦게 도착,Arrive {0} later than planned
