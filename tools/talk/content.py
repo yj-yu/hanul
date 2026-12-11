@@ -36,11 +36,13 @@ MEMORY_KINDS = ["met", "befriended", "quarrelled", "won_duel", "lost_duel", "swo
                 "beat_in_battle", "beaten_in_battle", "saw_wonder", "came_home", "studied", "saw_new_land", "made_fortune", "gave_up",
                 "met_hero", "left_court", "fought_beside", "rode_with", "mourned", "outlived_foe", "reputation_defended",
                 "defended_reputation", "pilgrim_help_received", "pilgrim_help_given", "pilgrim_letter_sent",
-                "pilgrim_letter_received", "pilgrim_thanked", "pilgrim_thanks_received", "childhood_heard", "childhood_trusted",
+                "pilgrim_letter_received", "pilgrim_thanked", "pilgrim_account_shared", "pilgrim_thanks_received", "childhood_heard", "childhood_trusted",
                 "released_by", "captive_advice_given", "displaced_by_hardship", "returned_after_relief",
+                "stayed_with_family_after_relief",
                 "displaced_by_market_hunger", "returned_after_market_recovery", "received_road_food",
-                "shared_market_shift", "shown_market_home_road", "independent_lesson_given", "learned_at_independent_school",
-                "married_under_house_peace"]
+                "shared_market_shift", "personal_support_received", "personal_support_turned_down",
+                "shown_market_home_road", "independent_lesson_given", "learned_at_independent_school",
+                "married_under_house_peace", "faith_kept_by_written_accord", "road_directions_story_heard"]
 RECALLS = {"type": "array", "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
     "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"},
     "value": {"type": "integer", "description": "Match the optional detail of this memory exactly."},
