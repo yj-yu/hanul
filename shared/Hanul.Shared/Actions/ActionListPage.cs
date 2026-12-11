@@ -18,6 +18,12 @@ public readonly record struct ActionListPage(int Index, int Count, int Start, in
         : recommended ? ActionListEmptyState.FindOtherActions
         : ActionListEmptyState.NoActions;
 
+    /// <summary>Keep a category only while it has offers; keep direct searches even when their matches disappear.
+    /// Other temporary lists return to recommendations after a successful action, not on passive or blocked refreshes.</summary>
+    public static bool ShouldReturnToRecommendations(bool recommended, bool categorySelected,
+        bool categoryHasOffers, bool directSearch, bool afterSuccess) =>
+        recommended || (categorySelected ? !categoryHasOffers : afterSuccess && !directSearch);
+
     /// <summary>Conversation-only replies leave the cards visible without arming an action for Enter.</summary>
     public int DefaultSelection(bool selectFirst) => selectFirst && Length > 0 ? 0 : -1;
 
