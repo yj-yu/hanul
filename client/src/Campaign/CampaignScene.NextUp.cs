@@ -249,6 +249,14 @@ public partial class CampaignScene
         }
         if (!WalkingField && _townView is not { Active: true, InnOpen: true })
         {
+            foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRenewTeaWelcome))
+            {
+                _nextUp.Add(new NextUpItem(group, "inn", LifeText.RenewTeaWelcomeAction(), () =>
+                {
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                        run.TryRenewTeaWelcome(stop);
+                }, Identity: $"road-welcome:{hero.Id}:{stop.Region}"));
+            }
             foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRestAtRoadStop))
             {
                 _nextUp.Add(new NextUpItem(group, "inn", LifeText.RoadRestStopAction(stop), () =>

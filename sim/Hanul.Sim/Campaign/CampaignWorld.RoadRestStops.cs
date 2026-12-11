@@ -20,6 +20,7 @@ public sealed partial class CampaignWorld
     public const int TendedRestStopReuseDays = 4;
     public const int TeaHouseRestComfort = 2;
     public const int TeaWelcomeComfort = 4;
+    public const int RenewTeaWelcomeHours = 1;
     private const uint RoadRestStoryLinksTag = 0x4B4E4C52; // RLNK
 
     public static RoadRestStopKind? ArrangementPlace(RoadRestArrangement arrangement) => arrangement switch
@@ -114,20 +115,21 @@ public sealed partial class CampaignWorld
         return new(days, comfort, Supplies: arrangement == RoadRestArrangement.WellSupplies);
     }
 
-    public IEnumerable<RoadRestStop> KnownRoadRestStops(Character hero)
-    {
-        if (!IsHero(hero.Id) || ExplorerOf(hero.Id) is not { } map)
-            yield break;
+    public IEnumerable<RoadRestStop> KnownRoadRestStops(Character hero) =>
+        IsHero(hero.Id) && ExplorerOf(hero.Id) is { } map ? RecordedRoadRestStops(map) : [];
 
+    private IEnumerable<RoadRestStop> RecordedRoadRestStops(Explorer map)
+    {
         var seen = new HashSet<RoadRestStop>();
         for (int i = map.Journal.Count - 1; i >= 0; i--)
         {
             JournalEntry note = map.Journal[i];
             RoadRestStopKind? kind = note.Kind switch
             {
-                JournalKind.RoadRestStopRecorded when note.Value is (int)RoadRestStopKind.PublicWell or (int)RoadRestStopKind.TeaHouse
-                    => (RoadRestStopKind)note.Value,
+                JournalKind.RoadRestStopRecorded or JournalKind.RoadRestStopInherited
+                    when note.Value is (int)RoadRestStopKind.PublicWell or (int)RoadRestStopKind.TeaHouse => (RoadRestStopKind)note.Value,
                 JournalKind.RoadRestStopArranged => ArrangementPlace((RoadRestArrangement)note.Value),
+                JournalKind.RoadRestWelcomePassed => RoadRestStopKind.TeaHouse,
                 _ => null,
             };
             if (kind is not { } place || !ValidRoadRestStop(note.Region, place))
@@ -150,8 +152,97 @@ public sealed partial class CampaignWorld
             return false;
 
         int reuse = RoadRestBenefitsAt(hero, stop).ReuseDays;
-        return ExplorerOf(hero.Id) is { } map && !map.Journal.Any(note => note.Kind == JournalKind.RoadRestStopUsed
-            && note.Region == stop.Region && note.Value == (int)stop.Kind && Day - note.Day >= 0 && Day - note.Day < reuse);
+        return ExplorerOf(hero.Id) is { } map && LastRoadRestDay(map, stop) < Day - reuse + 1;
+    }
+
+    private int LastRoadRestDay(Explorer map, RoadRestStop stop) => map.Journal
+        .Where(note => note.Kind is JournalKind.RoadRestStopUsed or JournalKind.RoadRestStopUseInherited
+            && note.Region == stop.Region && note.Value == (int)stop.Kind)
+        .Select(note => note.Kind == JournalKind.RoadRestStopUsed ? note.Day : note.Site)
+        .Where(day => day >= 0 && day <= Day).DefaultIfEmpty(int.MinValue).Max();
+
+    public int? InheritedTeaWelcomeFrom(Character hero, RoadRestStop stop)
+    {
+        if (stop.Kind != RoadRestStopKind.TeaHouse || ExplorerOf(hero.Id) is not { } map
+            || RoadRestArrangementAt(hero, stop) != RoadRestArrangement.None)
+            return null;
+
+        for (int i = map.Journal.Count - 1; i >= 0; i--)
+        {
+            JournalEntry note = map.Journal[i];
+            if (note.Kind == JournalKind.RoadRestWelcomePassed && note.Region == stop.Region)
+                return note.Site;
+        }
+        return null;
+    }
+
+    private bool PassTravelNotes(Character elder, Character heir)
+    {
+        if (ExplorerOf(elder.Id) is not { } source)
+            return false;
+
+        Explorer notebook = ExplorerFor(heir);
+        bool passed = false;
+        for (int region = 0; region < RegionCount; region++)
+        {
+            if (source.Regions[region] == RegionKnowledge.Unknown || notebook.Regions[region] != RegionKnowledge.Unknown)
+                continue;
+
+            See(notebook, region, RegionKnowledge.Known);
+            passed = true;
+        }
+
+        var familiar = RecordedRoadRestStops(notebook).ToHashSet();
+        foreach (RoadRestStop stop in RecordedRoadRestStops(source).Reverse())
+        {
+            if (familiar.Add(stop))
+            {
+                See(notebook, stop.Region, RegionKnowledge.Known);
+                AddJournal(notebook, JournalKind.RoadRestStopInherited, stop.Region, elder.Id, (int)stop.Kind);
+                passed = true;
+            }
+
+            if (RoadRestArrangementAt(heir, stop) == RoadRestArrangement.None)
+            {
+                RoadRestArrangement arrangement = RoadRestArrangementAt(elder, stop);
+                int? hostKnows = arrangement == RoadRestArrangement.TeaWelcome ? elder.Id : InheritedTeaWelcomeFrom(elder, stop);
+                if (hostKnows is int remembered && InheritedTeaWelcomeFrom(heir, stop) is null)
+                {
+                    AddJournal(notebook, JournalKind.RoadRestWelcomePassed, stop.Region, remembered);
+                    passed = true;
+                }
+                else if (arrangement is not (RoadRestArrangement.None or RoadRestArrangement.TeaWelcome))
+                {
+                    AddJournal(notebook, JournalKind.RoadRestStopArranged, stop.Region, elder.Id, (int)arrangement);
+                    passed = true;
+                }
+            }
+
+            int lastUsed = LastRoadRestDay(source, stop);
+            if (lastUsed >= Day - RoadRestBenefitsAt(heir, stop).ReuseDays + 1 && lastUsed > LastRoadRestDay(notebook, stop))
+            {
+                AddJournal(notebook, JournalKind.RoadRestStopUseInherited, stop.Region, lastUsed, (int)stop.Kind);
+                passed = true;
+            }
+        }
+        return passed;
+    }
+
+    public bool CanRenewTeaWelcome(Character hero, RoadRestStop stop) =>
+        IsHero(hero.Id) && MayTravel(hero) && LocationOf(hero) == stop.Region && ValidRoadRestStop(stop.Region, stop.Kind)
+        && !WarIn(stop.Region) && !Awaiting(hero.Id) && DailyObstacle(hero) is null
+        && InheritedTeaWelcomeFrom(hero, stop) is not null;
+
+    private void RenewTeaWelcome(RenewTeaWelcomeCommand command)
+    {
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || !CanRenewTeaWelcome(hero, command.Stop)
+            || InheritedTeaWelcomeFrom(hero, command.Stop) is not int elder)
+            return;
+
+        Life(hero).BusyUntil = Tick + RenewTeaWelcomeHours * TicksPerHour;
+        AddJournal(ExplorerFor(hero), JournalKind.RoadRestStopArranged, command.Stop.Region, elder, (int)RoadRestArrangement.TeaWelcome);
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RoadRestWelcomeRenewed, command.Stop.Region, -1, -1,
+            hero.Faction, hero.Id, elder));
     }
 
     private void RestAtRoadStop(RestAtRoadStopCommand command)

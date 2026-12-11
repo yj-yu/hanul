@@ -144,6 +144,11 @@ public static class ExploreText
             JournalKind.RoadFoodDirections when world.CharacterById(entry.Site) is { } guide =>
                 Loc.F("전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.", guide.Shown(), regionName(entry.Value), where),
             JournalKind.RoadRestStopRecorded => Loc.F("{0}에 쉴 곳을 적어 두었다. {1}", where, LifeText.RoadRestStopName((RoadRestStopKind)entry.Value)),
+            JournalKind.RoadRestStopInherited => Loc.F("{0}에게서 {1}의 쉼터를 물려받았다.",
+                world.CharacterById(entry.Site)?.Shown() ?? Loc.T("선대"), where),
+            JournalKind.RoadRestWelcomePassed => Loc.F("{0}의 찻집 주인은 {1}의 이름을 기억한다.",
+                where, world.CharacterById(entry.Site)?.Shown() ?? Loc.T("선대")),
+            JournalKind.RoadRestStopUseInherited => Loc.F("{0} 쉼터에는 선대가 최근에 들렀다.", where),
             JournalKind.RoadRestStopArranged => Loc.F("{0} 쉼터에 새 약속이 생겼다. {1}",
                 where, LifeText.RoadRestArrangementText((RoadRestArrangement)entry.Value)),
             JournalKind.RoadRestStopUsed when entry.Site == 1 => Loc.F("{0}에서 쉬며 길양식 한 끼를 챙겼다.", where),

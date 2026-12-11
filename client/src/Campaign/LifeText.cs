@@ -17,6 +17,9 @@ public static class LifeText
     public static string RoadRestStopAction(RoadRestStop stop) =>
         Loc.F("{0}에서 쉬기 ({1}시간)", RoadRestStopName(stop.Kind), stop.Hours);
 
+    public static string RenewTeaWelcomeAction() =>
+        Loc.F("찻집에 선대의 이름 전하기 ({0}시간)", CampaignWorld.RenewTeaWelcomeHours);
+
     public static string RoadRestArrangementText(RoadRestArrangement arrangement) => arrangement switch
     {
         RoadRestArrangement.WellCare or RoadRestArrangement.TeaNotice =>

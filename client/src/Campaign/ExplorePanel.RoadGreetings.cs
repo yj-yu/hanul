@@ -160,6 +160,24 @@ public partial class ExplorePanel
             string arrangement = LifeText.RoadRestArrangementText(world.RoadRestArrangementAt(hero, stop));
             if (arrangement.Length > 0)
                 row.AddChild(Row(arrangement, UiPalette.CreamLo, wrap: true));
+            if (world.InheritedTeaWelcomeFrom(hero, stop) is int elder)
+            {
+                row.AddChild(Row(Loc.F("주인에게 {0}의 이름을 전하면 환대를 이어받을 수 있다.", run.PersonName(elder)),
+                    UiPalette.CreamLo, wrap: true));
+                if (run.CanRenewTeaWelcome(stop))
+                {
+                    Button greet = HotkeyButtons.Make(LifeText.RenewTeaWelcomeAction(), "inn");
+                    greet.Name = "RenewInheritedTeaWelcome";
+                    greet.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                    greet.Pressed += () =>
+                    {
+                        if (_run == run && BookOpen)
+                            run.TryRenewTeaWelcome(stop);
+                        Rebuild();
+                    };
+                    row.AddChild(greet);
+                }
+            }
             if (run.CanRestAtRoadStop(stop))
             {
                 Button rest = HotkeyButtons.Make(LifeText.RoadRestStopAction(stop), "inn");
