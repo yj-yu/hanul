@@ -678,6 +678,9 @@ public sealed partial class CampaignWorld
 
     private void Marry(Character a, Character b, int day = int.MinValue)
     {
+        if (day == int.MinValue)
+            RememberMarriageUnderHousePeace(a, b, LocationOf(a));
+
         a.Spouse = b.Id;
         b.Spouse = a.Id;
         Record(a, DeedKind.Married, b.Id, day);
@@ -827,7 +830,8 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            int score = single.RelationWith(other.Id) * 2 - Math.Abs(age - otherAge) + regard * 2;
+            int score = single.RelationWith(other.Id) * 2 - Math.Abs(age - otherAge)
+                + (regard + HouseMarriagePeaceBonus(single, other)) * 2;
             if (score > best)
             {
                 best = score;
@@ -1944,7 +1948,7 @@ public sealed partial class CampaignWorld
             chance -= 15;
         }
 
-        chance = Math.Clamp(chance, 10, 95);
+        chance = Math.Clamp(chance + HouseMarriagePeaceBonus(a, b), 10, 95);
         int where = LocationOf(a);
         if (where < 0)
         {
@@ -2099,7 +2103,7 @@ public sealed partial class CampaignWorld
             chance += 5;
         }
 
-        return Math.Clamp(chance, 5, 95);
+        return Math.Clamp(chance + HouseMarriagePeaceBonus(hero, other), 5, 95);
     }
 
     /// <summary>

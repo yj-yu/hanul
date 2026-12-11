@@ -21,6 +21,7 @@ public sealed partial class CampaignWorld
 {
     private const uint HousePeaceTag = 0x43414550; // PEAC
     private const int RememberedHousePeaceTrust = 6;
+    private const int SharedMealMarriageBonus = 10;
     public const int HousePeaceMealSilver = 4;
     public const int HousePeaceMealHours = 2;
     public const int HousePeaceMealRegard = 5;
@@ -120,6 +121,36 @@ public sealed partial class CampaignWorld
         bool RemembersMeal(Character person, int guest) => SoulOf(person.Id)?.Memories.Any(memory =>
             memory.Kind == MemoryKind.SharedHousePeaceMeal && memory.Other == guest && memory.Value == peace.Day
             && memory.Day > peace.Day) == true;
+    }
+
+    /// <summary>An inherited peace that can support a match the two people would consider.</summary>
+    public (HousePeace Agreement, bool SharedMeal)? HouseMarriagePeace(Character first, Character second)
+    {
+        if (_housePeace.Count == 0 || first.RelationWith(second.Id) < 0 || second.RelationWith(first.Id) < 0
+            || HousePeaceBetween(first, second) is not { FeudDay: null, Peace: var peace }
+            || IsPeaceDelegate(peace, first.Id) && IsPeaceDelegate(peace, second.Id)
+            || HouseConnectionOf(first, second) is { Regard: < 0 })
+            return null;
+
+        return (peace, RemembersPeaceMeal(first, second, peace));
+    }
+
+    private int HouseMarriagePeaceBonus(Character first, Character second)
+    {
+        if (HouseMarriagePeace(first, second) is not { SharedMeal: var meal })
+            return 0;
+
+        return meal ? SharedMealMarriageBonus : 6;
+    }
+
+    private void RememberMarriageUnderHousePeace(Character first, Character second, int region)
+    {
+        if (HouseMarriagePeace(first, second) is { Agreement: var peace })
+        {
+            int venue = region >= 0 ? region : Math.Max(0, LocationOf(second));
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredAtMarriage, venue, -1, -1,
+                first.Faction, first.Id, second.Id, Value: peace.Region));
+        }
     }
 
     private HousePeace? HousePeaceInFaith(Character believer, Character ruler, int faith, int proposedFaith)

@@ -427,7 +427,7 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.PersonalFavorRepaid or CampaignEventKind.CourtReferral
                 or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.DiscipleTaken
                 or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.SharedHousePeaceMeal or CampaignEventKind.HousePeaceHonoredAtInheritance
-                or CampaignEventKind.HousePeaceHonoredInFaith
+                or CampaignEventKind.HousePeaceHonoredInFaith or CampaignEventKind.HousePeaceHonoredAtMarriage
                 => [e.CharacterA, e.CharacterB],
             CampaignEventKind.ComingOfAge or CampaignEventKind.BloodTraitBorn or CampaignEventKind.CharacterDied
                 or CampaignEventKind.CharacterFell or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterLeft
@@ -2363,6 +2363,8 @@ public sealed partial class CampaignRun
                 when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), RegionName(e.Amount), World.FaithList[e.Value].Names.Local()),
             CampaignEventKind.HousePeaceHonoredAtInheritance => Loc.F("{0} {1} {3}에서 맺은 화해를 기억해 {2}의 상속에 힘을 보탰다",
                 when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), RegionName(e.Value)),
+            CampaignEventKind.HousePeaceHonoredAtMarriage => Loc.F("{0} {1} {2} 혼인했다. 두 가문은 {3}에서 맺었던 화해를 기억했다.",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.With(PersonName(e.CharacterB)), RegionName(e.Value)),
             CampaignEventKind.SharedHousePeaceMeal => Loc.F("{0} {1} {2} {3}에서 함께 밥을 먹으며 {4}의 화해를 떠올렸다.",
                 when, PeopleText.With(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)), RegionName(e.Region), RegionName(e.Value)),
             CampaignEventKind.PersonalSupport => e.Amount > 0

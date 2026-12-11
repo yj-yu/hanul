@@ -1455,6 +1455,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA renewed the tea-house welcome once given to CharacterB in Region.</summary>
     RoadRestWelcomeRenewed,
+
+    /// <summary>CharacterA and CharacterB married while the house peace made in Value still held.</summary>
+    HousePeaceHonoredAtMarriage,
 }
 
 /// <summary>Why a band's contract ended.</summary>
