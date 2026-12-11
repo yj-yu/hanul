@@ -5413,6 +5413,17 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 두 가문의 화해가 혼담에 힘이 됩니다.,The peace between your houses helps your suit.
 "{0} {1} {2} 혼인했다. 두 가문은 {3}에서 맺었던 화해를 기억했다.","{0} {1} wed {2}. Their houses remembered the peace made in {3}."
 "{0} 혼인했다. 두 가문이 화해한 곳은 {1}이었다.","Married {0}. Our houses made peace in {1}."
+"부모가 혼인에 앞서 두 가문이 어떻게 화해했는지 서로 다르게 이야기했다. 아이가 두 사람에게 어느 이야기가 맞느냐고 물었다.","The parents tell different stories about how their houses made peace before the wedding. Their child asks which story is true."
+"아이의 생각을 듣는다","Listen to the child"
+"두 이야기를 적게 한다","Have them write both accounts"
+"아이와 양쪽 이야기를 되짚으면 성년기에 지혜와 연민이 자란다.","Hearing both sides nurtures wisdom and compassion by adulthood."
+"양쪽 이야기를 글로 남기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다.","Writing both accounts builds literacy and honor by adulthood, and raises house prestige."
+"같은 화해, 두 가지 기억","One peace, two memories"
+"{0} {1} {2}에서 같은 화해를 두고 부모가 서로 다르게 기억하는 이야기를 들었다.","{0} {1} heard two different accounts of the same peace from their parents in {2}."
+"어른들이 같은 화해를 두고도 다르게 기억하던 거 생각나? 듣는 쪽에 따라 먼저 손을 내민 사람이 달랐지.","Remember how the elders told the story of the peace? Each side remembered a different person reaching out first."
+"두 가문의 기록 함께 읽기","Read both houses' accounts"
+"{0}에서 {1} 같은 화해를 두고 왜 두 가문의 이야기가 다른지 함께 생각했다.","In {0}, I talked with {1} about why the two houses remembered the same peace differently."
+"{0}에서 {1} 두 가문의 화해 이야기를 양쪽 말 그대로 적어 보라고 했다.","In {0}, {1} asked me to write down how each house remembered the peace, in their own words."
 길벗 보내기,Part ways
 길벗 삼기,Invite to travel together
 뒤를 맡기기,Name as successor

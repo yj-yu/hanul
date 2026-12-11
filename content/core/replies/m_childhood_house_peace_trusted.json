@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/m_childhood_house_peace_trusted",
+  "on": [
+    "past"
+  ],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "childhood_trusted",
+      "with": true,
+      "value": 4,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 18,
+  "lines": [
+    {
+      "ko": "두 가문의 말을 고치지 말고 적으라고 하셨죠. 한쪽만 맞는 것처럼 쓰는 게 오히려 쉽다는 걸 그때 알았어요.",
+      "en": "You told me to write down both sides without correcting either. That's when I learned how much easier it is to write as if one side were entirely right."
+    }
+  ]
+}

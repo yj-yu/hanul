@@ -194,6 +194,7 @@ public static class SoulText
             ChildhoodExample.Relief => Loc.T("그때 곡식을 나눠 주던 이야기 기억나? 한 되도 사람에 따라 하루치 끼니가 되더라."),
             ChildhoodExample.Smithing => Loc.T("달군 쇠를 모루에 올리면 소리가 어떻게 바뀌는지, 그 이야기를 했었지. 아직도 귀에 선해."),
             ChildhoodExample.WaterJourney => Loc.T("물 불어난 날 나루를 건넌 이야기를 한참 했잖아. 나루에 설 때면 그 말이 생각나."),
+            ChildhoodExample.HousePeace => Loc.T("어른들이 같은 화해를 두고도 다르게 기억하던 거 생각나? 듣는 쪽에 따라 먼저 손을 내민 사람이 달랐지."),
             _ => Loc.T("장부를 보면서 이야기했지. 같은 한 줄도 누구 몫인지를 알고 나면 다르게 읽힌다고."),
         };
     }
@@ -204,6 +205,7 @@ public static class SoulText
         ChildhoodExample.Smithing => Loc.T("함께 쇠 다루기"),
         ChildhoodExample.WaterJourney => Loc.T("나루 기록 함께 읽기"),
         ChildhoodExample.HouseholdLedger => Loc.T("함께 장부 맞추기"),
+        ChildhoodExample.HousePeace => Loc.T("두 가문의 기록 함께 읽기"),
         _ => Loc.T("배운 일 함께 이어가기"),
     };
 
@@ -296,6 +298,10 @@ public static class SoulText
                 Loc.F("{0}에서 {1} 물길에 대한 내 질문을 끝까지 들어 줬다.", where, PeopleText.Subject(other)),
             MemoryKind.ChildhoodTrusted when memory.Value == (int)ChildhoodExample.WaterJourney =>
                 Loc.F("{0}에서 {1} 여행 수첩을 내게 맡겼다.", where, PeopleText.Subject(other)),
+            MemoryKind.ChildhoodHeard when memory.Value == (int)ChildhoodExample.HousePeace =>
+                Loc.F("{0}에서 {1} 같은 화해를 두고 왜 두 가문의 이야기가 다른지 함께 생각했다.", where, PeopleText.With(other)),
+            MemoryKind.ChildhoodTrusted when memory.Value == (int)ChildhoodExample.HousePeace =>
+                Loc.F("{0}에서 {1} 두 가문의 화해 이야기를 양쪽 말 그대로 적어 보라고 했다.", where, PeopleText.Subject(other)),
             MemoryKind.ChildhoodHeard => Loc.F("{0}에서 본 일을 {1} 끝까지 들어 줬다", where, PeopleText.Subject(other)),
             MemoryKind.ChildhoodTrusted => Loc.F("{0}에서 {1} 작은 몫을 맡겨 주었다", where, PeopleText.Subject(other)),
             MemoryKind.IndependentLessonGiven => Loc.F("{0} 학당에서 {1}에게 {2} 수업을 열었다", where, other, PeopleText.Ability((Ability)memory.Value)),
