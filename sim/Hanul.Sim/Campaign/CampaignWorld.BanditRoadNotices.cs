@@ -96,18 +96,21 @@ public sealed partial class CampaignWorld
         if (!reader.TryReadTag(BanditRoadNoticeTag))
             return;
 
-        int count = reader.ReadInt32();
+        var notices = new SimReader(reader.ReadBytes());
+        int count = notices.ReadInt32();
         if (count < 1 || count > _ways.Count * 2)
             throw new InvalidDataException("Invalid bandit notice count.");
 
         for (int i = 0; i < count; i++)
         {
-            int way = reader.ReadInt32();
-            int town = reader.ReadInt32();
-            int posted = reader.ReadInt32();
+            int way = notices.ReadInt32();
+            int town = notices.ReadInt32();
+            int posted = notices.ReadInt32();
             if ((uint)way >= (uint)_ways.Count || (_ways[way].A != town && _ways[way].B != town)
                 || posted < 0 || posted > Tick || !_banditRoadNotices.TryAdd((way, town), posted))
                 throw new InvalidDataException("Invalid bandit road notice.");
         }
+        if (!notices.EndOfData)
+            throw new InvalidDataException("Unexpected data after bandit road notices.");
     }
 }
