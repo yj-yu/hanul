@@ -1,0 +1,14 @@
+{
+  "id": "core:chain/zzzz_heirs_house_peace",
+  "names": {
+    "ko": "두 장의 화해문",
+    "en": "Two Copies of the Peace"
+  },
+  "summary": {
+    "ko": "같은 화해를 다르게 배운 후계자가 고향으로 돌아온다. 옛 증언을 읽어야 다시 열린 길을 지킬 수 있지만, 모든 이야기가 세상에 나올 준비를 마친 것은 아니다.",
+    "en": "An heir returns to the town where they heard two versions of a family peace. The old testimony could keep a road open, but some of it was never meant to be read aloud."
+  },
+  "kind": "tale",
+  "scope": "hero",
+  "scene": "lantern_market"
+}

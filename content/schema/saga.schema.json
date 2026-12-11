@@ -182,7 +182,7 @@
           "additionalProperties": false,
           "required": ["example", "response"],
           "properties": {
-            "example": { "enum": ["relief", "smithing", "waterJourney", "householdLedger"] },
+            "example": { "enum": ["relief", "smithing", "waterJourney", "householdLedger", "housePeace"] },
             "response": { "enum": ["hearThem", "giveResponsibility"] }
           },
           "description": "Bind the predecessor at the place where the heir experienced the named childhood lesson."

@@ -1,0 +1,17 @@
+{
+  "id": "core:lore/house_peace_two_copies",
+  "names": {
+    "ko": "두 갈래로 전해진 화해문",
+    "en": "The Two Kept Accounts"
+  },
+  "category": "history",
+  "summary": {
+    "ko": "두 가문이 어느 쪽 말이 먼저였는지 합의하지 못한 채 같은 약속을 지켰다.",
+    "en": "Two houses kept the same promise without settling whose account came first."
+  },
+  "text": {
+    "ko": "한 집 문서에는 문을 열었다고 적혔고, 다른 집 문서에는 열린 문을 닫지 않았다고 적혔다. 이를 함께 묶은 이는 어느 문장이 옳은지 쓰지 않았다. 두 집이 문을 닫지 않기로 한 날짜만 두 장에 똑같이 덧붙였다.",
+    "en": "One account said the gate was opened. The other said it was left open. The person who bound the two together did not say which was right. On both pages they added the date when the houses promised to leave the gate open."
+  },
+  "known": false
+}

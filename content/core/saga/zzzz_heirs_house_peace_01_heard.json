@@ -1,0 +1,48 @@
+{
+  "id": "core:saga/zzzz_heirs_house_peace_01_heard",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzzz_heirs_house_peace",
+  "scene": "lantern_market",
+  "names": {
+    "ko": "먼저 열었다는 문",
+    "en": "Who Opened the Gate"
+  },
+  "text": {
+    "ko": "{region}의 장터로 통하는 샛길에 다시 말뚝이 박혔다. 양쪽 집에서 서로 먼저 길을 내주었다고 주장했다. 샛길에서 수레를 몰던 이가 낡은 종이 두 장을 가져왔다. 어느 집이 먼저 약속했는지는 서로 다르게 적혔지만, 길을 함께 쓴다는 마지막 문장은 같았다.\n\n어릴 적 {subjectNominative} 먼저 당신의 생각을 물었다. 어른들 앞에서는 누구 말이 옳으냐고 묻기조차 어려웠지만, 그날은 질문을 끝까지 해도 됐다.\n\n수레꾼은 그 마지막 문장을 읽어 달라고 했다. 종이를 건넨 사람의 이름은 장터에 퍼뜨리지 말아 달라고도 부탁했다.",
+    "en": "Stakes have gone back up across the lane to the market in {region}. Each house claims it gave the other passage first. A carter brings you two old pages. They disagree about who made the first promise, but end with the same words about sharing the lane.\n\nWhen you were a child, {subject} asked what you thought first. You had not even dared ask which grown-up was right. That day you were allowed to finish the question.\n\nThe carter asks you to read that last line aloud. Whoever gave him the papers, he adds, should not hear their name going round the market."
+  },
+  "when": {
+    "atRest": true,
+    "inheritedChildhoodReturn": {
+      "example": "housePeace",
+      "response": "hearThem"
+    }
+  },
+  "keepInAnnals": true,
+  "wait": 7,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "이름을 가리고 약속을 공개한다 (사흘 뒤 치안 +4)",
+        "en": "Read it without names (order +4 in 3 days)"
+      },
+      "text": {
+        "ko": "은 12푼으로 이름을 가린 사본을 마련한다. 사흘 뒤 같은 고을에서 약속을 읽는다. 샛길이 다시 열리면 치안이 4 오른다.",
+        "en": "Pay 12 silver to prepare copies without names. Return here in 3 days to hear the promise read. Reopening the lane raises local order by 4."
+      },
+      "personalCost": 12
+    },
+    {
+      "names": {
+        "ko": "두 기록을 양쪽 집에 따로 맡긴다 (나흘 뒤 기록)",
+        "en": "Give each house both accounts privately (4 days)"
+      },
+      "text": {
+        "ko": "나흘 뒤 같은 고을에서 두 집이 남긴 기록을 받는다. 샛길 문제는 남지만 두 증언을 지식 기록에 남긴다.",
+        "en": "Return here in 4 days for the two accounts. The lane stays disputed, and both recollections are added to your lore."
+      }
+    }
+  ]
+}
