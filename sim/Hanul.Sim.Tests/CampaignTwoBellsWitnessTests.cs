@@ -10,6 +10,103 @@ namespace Hanul.Sim.Tests;
 public sealed partial class CampaignTwoBellsTests
 {
     [Theory]
+    [InlineData(711, 0, 0)]
+    [InlineData(713, 0, 1)]
+    [InlineData(1794, 1, 0)]
+    [InlineData(1795, 1, 1)]
+    public void EitherLetterMemorialCanLeadToAWorkingAndInheritedFerryKitchen(int seed, int inheritedAnswer, int kitchenAnswer)
+    {
+        CampaignSetup setup = Setup((ulong)seed);
+        (CampaignWorld earlier, Character earlierHero) = Start(setup);
+        const string family = "inherited_families_";
+        string source = family + "04_reply";
+        string legacyEnding = family + (inheritedAnswer == 0 ? "05_ferry_reply" : "05_rope_reply");
+        SagaBeatDef oldChoice = earlier.SagaBeats.Single(beat => beat.Id == Id("saga", source));
+        SagaBeatDef oldEnding = earlier.SagaBeats.Single(beat => beat.Id == Id("saga", legacyEnding));
+        var ferryId = ContentId.Parse("core:region/baeksugwan");
+        var homeId = ContentId.Parse("core:region/baramjae");
+        ContentId memorialRegion = inheritedAnswer == 0 ? ferryId : homeId;
+        var speakers = new PlainLegacyNames(Content.Value);
+        AgeRecord memory = WorldLegacy.Record(earlier, "ferry-letters", CampaignSetup.BorderWarScenario.Value,
+            earlierHero.Id, AgeEnding.LaidDown, speakers) with
+        {
+            Decisions = [new AgeDecision(oldChoice.Id, ferryId, oldChoice.Names,
+                oldChoice.Options[inheritedAnswer].Names, oldEnding.AnnalsEcho!.Text, oldEnding.Id)],
+        };
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy([memory]).ToBytes()));
+        (CampaignWorld world, Character hero) = Start(inherited, needs: true);
+        int id = hero.Id;
+        int memorialTown = world.RegionIndexOf(memorialRegion);
+        int ferry = world.RegionIndexOf(ferryId);
+        string remembered = family + (inheritedAnswer == 0 ? "06_read_token" : "06_read_slip");
+        string otherMemory = family + (inheritedAnswer == 0 ? "06_read_slip" : "06_read_token");
+        const string question = family + "07_rice_accounts";
+        if (hero.Region != memorialTown)
+            RideTo(world, hero, memorialTown);
+        Assert.Equal(-1, Entry(world, remembered, hero));
+        Assert.Equal(-1, Entry(world, question, hero));
+        AgeSite memorial = Assert.Single(world.AgeSites, site => site.Kind == AgeSiteKind.Memorial && site.Outcome == oldEnding.Id);
+        ReadMemorial(world, hero, memorial.Site);
+        AdvanceUntil(world, () => Entry(world, remembered, hero) >= 0, world.Day + 4);
+        Assert.Equal(-1, Entry(world, otherMemory, hero));
+        if (hero.Region != ferry)
+            RideTo(world, hero, ferry);
+        AdvanceUntil(world, () => Entry(world, question, hero) >= 0, world.Day + 4);
+        int hearing = Entry(world, question, hero);
+        SagaEntry invitation = world.SagaLog[hearing];
+        Assert.Equal(ferry, invitation.Region);
+        Assert.Equal(world.Regions[ferry].Owner, invitation.Court);
+        Assert.Null(world.RoadMealAt(ferry));
+        world.Factions[invitation.Court].Silver = 23;
+        Assert.Equal("silver", world.SagaChoiceObstacle(invitation, world.SagaBeats[invitation.Beat].Options[0]));
+        Assert.Null(world.SagaChoiceObstacle(invitation, world.SagaBeats[invitation.Beat].Options[1]));
+        world.Factions[invitation.Court].Silver = 24;
+        Answer(world, hero, hearing, kitchenAnswer);
+        Assert.Equal(kitchenAnswer == 0 ? 0 : 24, world.Factions[invitation.Court].Silver);
+        int day = invitation.Day + (kitchenAnswer == 0 ? 5 : 10);
+        Assert.Contains(new SagaVisit(hearing, ferry, day), world.PromisedSagaVisits(id));
+
+        world = Reload(world, inherited);
+        hero = world.CharacterById(id)!;
+        AdvanceUntil(world, () => world.Day >= day - 1, day);
+        Assert.Null(world.RoadMealAt(ferry));
+        string ending = family + (kitchenAnswer == 0 ? "08_market_pot" : "08_small_pot");
+        string otherEnding = family + (kitchenAnswer == 0 ? "08_small_pot" : "08_market_pot");
+        AdvanceUntil(world, () => Entry(world, ending, hero) >= 0, day + 4);
+        Assert.Equal(-1, Entry(world, otherEnding, hero));
+        Assert.DoesNotContain(new SagaVisit(hearing, ferry, day), world.PromisedSagaVisits(id));
+
+        SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(world.RoadMealAt(ferry));
+        Assert.Equal(kitchenAnswer == 1, meal.OnlyWithoutSilver);
+        Assert.Equal(kitchenAnswer == 0 ? (4, 80) : (2, 30), (meal.Grain, meal.Reserve));
+        AgeRecord record = WorldLegacy.Record(world, "ferry-grain", CampaignSetup.BorderWarScenario.Value, id, AgeEnding.LaidDown, speakers);
+        Assert.Contains(record.Decisions, item => item.Beat == Id("saga", question) && item.EchoBeat == Id("saga", ending));
+        CampaignSetup next = setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy([memory, record]).ToBytes()));
+        Assert.Equal(meal, CampaignWorld.Create(next).AgeRoadMealAt(ferry));
+
+        world = Reload(world, inherited);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(meal, world.RoadMealAt(ferry));
+        WaitForWake(world, hero);
+        DailyRecord daily = Assert.IsType<DailyRecord>(world.DailyOf(id));
+        daily.Rations = 0;
+        hero.Silver = 20;
+        int destination = world.LinksOf(ferry).First(candidate => !world.IsSea(candidate) && world.QuoteRoadDeparture(hero, candidate).HasValue);
+        world.Regions[ferry].Food = meal.Reserve + meal.Grain;
+        Assert.Equal(kitchenAnswer == 0 ? 1 : 0, world.QuoteRoadDeparture(hero, destination)!.Value.GivenRations);
+        hero.Silver = 0;
+        world.Regions[ferry].Food--;
+        Assert.Equal(0, world.QuoteRoadDeparture(hero, destination)!.Value.GivenRations);
+        world.Regions[ferry].Food++;
+        Assert.Equal(1, world.QuoteRoadDeparture(hero, destination)!.Value.GivenRations);
+        world.ClearEvents();
+        world.Advance([new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(id), Sequence = 1, Region = destination }]);
+        Assert.Contains(world.Events, item => item.Kind == CampaignEventKind.RoadMealGiven && item.RoadMealSource == meal.Place);
+        Assert.Equal(meal.Reserve, world.Regions[ferry].Food);
+        Assert.Equal(1, daily.Rations);
+    }
+
+    [Theory]
     [InlineData(0, 0, 0, "public", "signed", 10, 12, 0, 0)]
     [InlineData(0, 1, 1, "public", "margin", -6, 10, 0, 1)]
     [InlineData(1, 1, 0, "sealed", "key", 12, 14, 1, 0)]

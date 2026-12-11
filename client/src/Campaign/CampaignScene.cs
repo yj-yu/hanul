@@ -2173,6 +2173,7 @@ public partial class CampaignScene : Node2D
         _regionLabels.Draw(canvas, pins: true);
         _life?.DrawSky(canvas, Screen, view, unit, night);
         _weather.Draw(canvas);
+        DrawPlannedRoadShelter(canvas);
     }
 
     private void BuildMapLayer()

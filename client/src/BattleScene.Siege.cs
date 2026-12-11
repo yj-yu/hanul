@@ -105,6 +105,7 @@ public partial class BattleScene
         _siegeCounter.Pressed += () => IssueSiegeOrder(counter: true);
         actions.AddChild(_siegeCounter);
         column.AddChild(actions);
+        BuildReliefExchangeControls(column);
         _siegeCounterRecall = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true, padding: 3);
         _siegeCounterRecall.Name = "RecallSiegeCounterattack";
         _siegeCounterRecall.Pressed += RecallSiegeCounterattack;
@@ -138,6 +139,7 @@ public partial class BattleScene
     private void SelectSiegeSector(SiegeSector sector)
     {
         _siegeSector = sector;
+        _reliefDisplayTick = int.MinValue / 2;
         _swallowLeft = true;
         SiegeEngine? threat = LocalSide == 1 ? SiegeOrders.ThreateningEngine(World, sector) : null;
         if (threat is not null && ReferenceEquals(_engineWorld, World))
@@ -230,12 +232,13 @@ public partial class BattleScene
                     _ => null,
                 };
                 bool breach = sector == SiegeSector.Gate && !World.GateStands;
+                bool shortOfSteadyDefenders = pressure.Attackers > 0 && _reliefCoverage[(int)sector].Shortfall > 0;
                 status = pressure.Intruders > 0 ? Loc.F("성 안에 적 {0}명", pressure.Intruders)
                     : breach ? Loc.T("돌파됨")
                     : engineStatus is not null ? engineStatus
-                    : pressure.Critical ? Loc.F("위험 (적 {0}명)", pressure.Attackers)
+                    : pressure.Critical || shortOfSteadyDefenders ? Loc.F("위험 (적 {0}명)", pressure.Attackers)
                     : pressure.Attackers > 0 ? Loc.F("적 {0}명 접근", pressure.Attackers) : Loc.T("안정");
-                tint = breach || pressure.Critical ? UiPalette.Vermilion
+                tint = breach || pressure.Critical || shortOfSteadyDefenders ? UiPalette.Vermilion
                     : pressure.Attackers > 0 || engineStatus is not null ? UiPalette.GoldHi : UiPalette.CreamLo;
                 row.TooltipText = Loc.F("인근 병력, 적 {0}명 / 아군 {1}명", pressure.Attackers, pressure.Defenders);
                 if (engineStatus is not null)
@@ -398,6 +401,7 @@ public partial class BattleScene
             UpdateBridgehead(canOrder && canOrderSelection, selected);
             UpdateWallEntryControl(canOrder);
             _reliefControls.Hide();
+            _reliefExchangeControls.Hide();
             foreach (Button button in _splitReliefButtons)
                 button.Hide();
             foreach (Button button in _singleReliefButtons)

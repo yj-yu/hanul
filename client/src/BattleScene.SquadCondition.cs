@@ -10,6 +10,7 @@ public partial class BattleScene
 {
     private HBoxContainer? _squadCondition;
     private Label? _squadConditionText;
+    private Label? _ownRegroupText;
     private Button? _locateRouted;
     private Button? _rallyRouted;
     private Button? _selectRouted;
@@ -17,8 +18,13 @@ public partial class BattleScene
     private const int RegroupPlacementTicks = 10 * SimClock.BattleTicksPerSecond;
     private Button? _redeployRegrouped;
     private readonly List<int> _regroupedForPlacement = new();
+    private readonly List<RegroupObservation> _regroupObservations = new();
+    private BattleWorld? _regroupWorld;
+    private int _regroupLastTick = -1;
 
-    private readonly record struct RoutingReview(Squad? First, Squad? Nearest, int Routed, int Eligible, int InReach, Fix64 Distance);
+    private readonly record struct RegroupObservation(int Rallies, int RedeployUntil);
+    private readonly record struct RoutingReview(Squad? First, Squad? Nearest, int Routed, int Eligible, int InReach, Fix64 Distance,
+        int Recovering, int FirstRecovery, int LastRecovery);
 
     private Control BuildSquadCondition()
     {
@@ -49,7 +55,15 @@ public partial class BattleScene
         _rallyRouted.Name = "RallyRoutedSquad";
         _rallyRouted.Pressed += RallyRoutedSquads;
         _squadCondition.AddChild(_rallyRouted);
-        return _squadCondition;
+
+        var details = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        details.AddChild(_squadCondition);
+        _ownRegroupText = Widgets.Text(string.Empty, TextStyle.Overlay, Vector2.Zero, color: UiPalette.CreamLo);
+        _ownRegroupText.Name = "OwnRegroupForecast";
+        _ownRegroupText.HorizontalAlignment = HorizontalAlignment.Right;
+        _ownRegroupText.Hide();
+        details.AddChild(_ownRegroupText);
+        return details;
     }
 
     private Control BuildRegroupedAction()
@@ -67,18 +81,33 @@ public partial class BattleScene
     private void FindRegroupedForPlacement()
     {
         _regroupedForPlacement.Clear();
-        if (MoveTargeting || _resultShown || _session is not { Ready: true, AcceptsInput: true } || World.IsOver
-            || PlayerCommander()?.AbilityImpactAt(0) is not { } impact || impact.Tick >= World.Tick
-            || World.Tick - impact.Tick > RegroupPlacementTicks)
+        if (_session is not { Ready: true, AcceptsInput: true })
             return;
 
-        foreach (BattleAbilityTarget target in impact.Targets)
+        BattleWorld world = World;
+        if (world != _regroupWorld || world.Tick < _regroupLastTick)
         {
-            if (target.Effect != BattleAbilityEffect.Recover)
-                continue;
+            _regroupWorld = world;
+            _regroupLastTick = -1;
+            _regroupObservations.Clear();
+        }
 
-            Squad squad = World.Squads[target.Subject];
-            if (squad.Side == LocalSide && squad.IsFighting && squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id))
+        bool advanced = world.Tick != _regroupLastTick;
+        _regroupLastTick = world.Tick;
+        for (int i = 0; i < world.Squads.Count; i++)
+        {
+            Squad squad = world.Squads[i];
+            if (i >= _regroupObservations.Count)
+                _regroupObservations.Add(new RegroupObservation(squad.Rallies, -1));
+
+            RegroupObservation previous = _regroupObservations[i];
+            if (advanced && squad.Rallies > previous.Rallies)
+            {
+                previous = new RegroupObservation(squad.Rallies, world.Tick + RegroupPlacementTicks);
+                _regroupObservations[i] = previous;
+            }
+            if (!MoveTargeting && !_resultShown && !world.IsOver && previous.RedeployUntil >= world.Tick
+                && squad.Side == LocalSide && squad.IsFighting && squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id))
                 _regroupedForPlacement.Add(squad.Id);
         }
     }
@@ -111,6 +140,7 @@ public partial class BattleScene
         Squad? nearest = null;
         Fix64 closest = Fix64.Zero;
         int routed = 0, eligible = 0, inReach = 0;
+        int recovering = 0, firstRecovery = int.MaxValue, lastRecovery = 0;
         foreach (Squad squad in SelectedFriendlySquads())
         {
             if (!BattleHud.IsRoutingOnField(squad))
@@ -122,6 +152,12 @@ public partial class BattleScene
                 continue;
 
             eligible++;
+            if (World.EstimateOwnRegroupTicks(squad) is int ticks)
+            {
+                recovering++;
+                firstRecovery = Math.Min(firstRecovery, ticks);
+                lastRecovery = Math.Max(lastRecovery, ticks);
+            }
             if (commander is null)
                 continue;
 
@@ -135,16 +171,17 @@ public partial class BattleScene
             if (BattleWorld.RallyShoutReaches(commander, anchor))
                 inReach++;
         }
-        return new RoutingReview(first, nearest, routed, eligible, inReach, closest);
+        return new RoutingReview(first, nearest, routed, eligible, inReach, closest, recovering, firstRecovery, lastRecovery);
     }
 
     private void UpdateSquadCondition()
     {
         if (_squadCondition is null || _squadConditionText is null || _locateRouted is null
-            || _rallyRouted is null || _selectRouted is null)
+            || _rallyRouted is null || _selectRouted is null || _ownRegroupText is null)
             return;
 
         _routedFocus = -1;
+        _ownRegroupText.Hide();
         if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver || _selectedSquads.Count == 0)
         {
             _squadCondition.Hide();
@@ -205,6 +242,27 @@ public partial class BattleScene
         _rallyRouted.Visible = review.Eligible > 0 && commander is not null;
         _rallyRouted.Text = canCast ? Loc.T("집결") : Loc.T("집결 범위 보기");
         _squadCondition.Show();
+        if (review.Eligible > 0)
+        {
+            _ownRegroupText.Text = OwnRegroupText(review);
+            _ownRegroupText.Show();
+        }
+    }
+
+    private static string OwnRegroupText(RoutingReview review)
+    {
+        int pursued = review.Eligible - review.Recovering;
+        if (review.Recovering == 0)
+            return pursued == 1 ? Loc.T("추격을 벗어나야 스스로 재집결") : Loc.F("추격 때문에 {0}개 부대의 재집결이 멈춤", pursued);
+
+        int first = (review.FirstRecovery + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
+        int last = (review.LastRecovery + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
+        if (review.Routed == 1)
+            return Loc.F("추격이 없으면 약 {0}초 뒤 스스로 재집결", first);
+
+        string time = first == last ? Loc.F("약 {0}초", first) : Loc.F("약 {0}~{1}초", first, last);
+        return pursued == 0 ? Loc.F("추격이 없으면 {1} 뒤 {0}개 부대 재집결", review.Recovering, time)
+            : Loc.F("재집결 예상 {0}개, {1} / 추격 중 {2}개", review.Recovering, time, pursued);
     }
 
     private string? SelectedSquadWarning()

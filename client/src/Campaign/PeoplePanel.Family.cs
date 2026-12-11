@@ -499,8 +499,8 @@ public partial class PeoplePanel
                 if (episode.Response != ChildhoodResponse.Unresolved)
                 {
                     string lessonText = episode.Teacher != child.Father && episode.Teacher != child.Mother
-                        ? Loc.F("{0}에게서 ‘{1}’ 가르침을 받았다.", run.PersonName(episode.Teacher), ChildhoodChoice(episode.Response))
-                        : Loc.F("고른 가르침은 ‘{0}’이다.", ChildhoodChoice(episode.Response));
+                        ? Loc.F("{0}에게서 ‘{1}’ 가르침을 받았다.", run.PersonName(episode.Teacher), ChildhoodChoice(episode.Response, episode.Example))
+                        : Loc.F("고른 가르침은 ‘{0}’이다.", ChildhoodChoice(episode.Response, episode.Example));
                     memory.AddChild(FamilyLabel(lessonText, TextStyle.Small, UiPalette.Jade));
                     if (child.IsAlive)
                     {
@@ -526,6 +526,9 @@ public partial class PeoplePanel
         memory.AddChild(FamilyLabel(ExampleName(episode.Example), TextStyle.Body, UiPalette.Cream));
         if (episode.Example == ChildhoodExample.HouseholdLedger)
             memory.AddChild(FamilyLabel(Loc.T("쌀값을 적고 나니 남는 은이 얼마 없었다. 아이가 장부를 들여다보며 어디서부터 아끼면 좋겠느냐고 물었다."),
+                TextStyle.Small, UiPalette.CreamLo));
+        if (episode.Example == ChildhoodExample.HousePeace)
+            memory.AddChild(FamilyLabel(Loc.T("부모가 혼인에 앞서 두 가문이 어떻게 화해했는지 서로 다르게 이야기했다. 아이가 두 사람에게 어느 이야기가 맞느냐고 물었다."),
                 TextStyle.Small, UiPalette.CreamLo));
         string when = run.Clock(episode.Day * CampaignWorld.TicksPerDay);
         memory.AddChild(FamilyLabel($"{run.RegionName(episode.Region)} / {when}", TextStyle.Muted, UiPalette.Muted));
@@ -655,7 +658,7 @@ public partial class PeoplePanel
         var action = new HBoxContainer();
         action.AddThemeConstantOverride("separation", 6);
         column.AddChild(action);
-        Button option = Widgets.Button(ChildhoodChoice(response), Vector2.Zero, new Vector2(104, 20), small: true);
+        Button option = Widgets.Button(ChildhoodChoice(response, episode.Example), Vector2.Zero, new Vector2(104, 20), small: true);
         option.CustomMinimumSize = new Vector2(104, 20);
         option.TooltipText = ChildhoodOutcome(episode.Example, response);
         option.Pressed += () => SubmitFamilyLesson(parent, episode, response);
@@ -690,7 +693,7 @@ public partial class PeoplePanel
 
         _familyLessonTick = run.World.Tick;
         _familyLessonChild = episode.Child;
-        run.TeachChildhood(episode.Child, episode.Stage, response, sibling);
+        run.TeachChildhood(episode, response, sibling);
         if (!run.Time.Running)
             run.StepOnce(wait: false);
         GameAudio.UiConfirm();
@@ -715,8 +718,13 @@ public partial class PeoplePanel
         return label;
     }
 
-    private static string ChildhoodChoice(ChildhoodResponse response) => response == ChildhoodResponse.HearThem
-        ? Loc.T("아이의 말을 듣는다") : Loc.T("역할을 맡긴다");
+    private static string ChildhoodChoice(ChildhoodResponse response, ChildhoodExample example) => (example, response) switch
+    {
+        (ChildhoodExample.HousePeace, ChildhoodResponse.HearThem) => Loc.T("아이의 생각을 듣는다"),
+        (ChildhoodExample.HousePeace, _) => Loc.T("두 이야기를 적게 한다"),
+        (_, ChildhoodResponse.HearThem) => Loc.T("아이의 말을 듣는다"),
+        _ => Loc.T("역할을 맡긴다"),
+    };
 
     private static string ChildhoodReason(string? obstacle) => obstacle switch
     {
@@ -734,6 +742,8 @@ public partial class PeoplePanel
         (ChildhoodExample.Relief, _) => Loc.T("구호 기록을 맡기면 성년기에 행정과 명예가 자라고 가문의 명망도 오른다."),
         (ChildhoodExample.HouseholdLedger, ChildhoodResponse.HearThem) => Loc.T("살림 걱정을 나누면 성년기에 지혜와 절제가 자란다."),
         (ChildhoodExample.HouseholdLedger, _) => Loc.T("장부와 심부름을 맡기면 성년기에 거래 기술과 명예가 자라고 가문의 명망도 오른다."),
+        (ChildhoodExample.HousePeace, ChildhoodResponse.HearThem) => Loc.T("아이와 양쪽 이야기를 되짚으면 성년기에 지혜와 연민이 자란다."),
+        (ChildhoodExample.HousePeace, _) => Loc.T("양쪽 이야기를 글로 남기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다."),
         _ => Loc.T("대장간 일을 맡기면 성년기에 대장 기술과 명예가 자라고 가문의 명망도 오른다."),
     };
 
@@ -742,6 +752,7 @@ public partial class PeoplePanel
         ChildhoodExample.Relief => Loc.T("구휼을 지켜봄"),
         ChildhoodExample.WaterJourney => Loc.T("물길을 건넌 이야기"),
         ChildhoodExample.HouseholdLedger => Loc.T("가계 장부를 펼친 날"),
+        ChildhoodExample.HousePeace => Loc.T("같은 화해, 두 가지 기억"),
         _ => Loc.T("대장간 일을 지켜봄"),
     };
 }

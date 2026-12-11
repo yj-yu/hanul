@@ -426,7 +426,8 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.SoulsMet or CampaignEventKind.SwornKinship or CampaignEventKind.Duelled or CampaignEventKind.PersonalSupport
                 or CampaignEventKind.PersonalFavorRepaid or CampaignEventKind.CourtReferral
                 or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.DiscipleTaken
-                or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.SharedHousePeaceMeal
+                or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.SharedHousePeaceMeal or CampaignEventKind.HousePeaceHonoredAtInheritance
+                or CampaignEventKind.HousePeaceHonoredInFaith or CampaignEventKind.HousePeaceHonoredAtMarriage
                 => [e.CharacterA, e.CharacterB],
             CampaignEventKind.ComingOfAge or CampaignEventKind.BloodTraitBorn or CampaignEventKind.CharacterDied
                 or CampaignEventKind.CharacterFell or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterLeft
@@ -614,6 +615,9 @@ public sealed partial class CampaignRun
             }
 
             _fresh.Add(e);
+            if (e.Kind == CampaignEventKind.RestedAtRoadStop && RoadPlan is { Shelter: { } shelter } road
+                && e.CharacterA == road.Hero && e.Region == shelter.Region && e.Value == (int)shelter.Kind)
+                RoadPlan = road with { Shelter = null };
             RecordRumourAftermath(e);
             if (e.Kind == CampaignEventKind.CityWorkDone)
             {
@@ -2174,6 +2178,9 @@ public sealed partial class CampaignRun
             parts.Add(Loc.T("구호 약속"));
         }
 
+        if ((flags & CampaignWorld.InheritedTravelNotes) != 0)
+            parts.Add(Loc.T("여행 지도와 기록"));
+
         return parts.Count == 0 ? Loc.T("이야기만을") : PeopleText.Object(string.Join(", ", parts));
     }
 
@@ -2352,6 +2359,12 @@ public sealed partial class CampaignRun
             CampaignEventKind.Marriage => Loc.F("{0} {1} {2} {3}에서 혼인했다", when, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
             CampaignEventKind.HouseTieEchoed => HouseEchoText(e, when),
+            CampaignEventKind.HousePeaceHonoredInFaith => Loc.F("{0} {1} {3}에서 맺은 화해 덕분에 {2}의 조정에서 {4} 신앙을 지켰다",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), RegionName(e.Amount), World.FaithList[e.Value].Names.Local()),
+            CampaignEventKind.HousePeaceHonoredAtInheritance => Loc.F("{0} {1} {3}에서 맺은 화해를 기억해 {2}의 상속에 힘을 보탰다",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), RegionName(e.Value)),
+            CampaignEventKind.HousePeaceHonoredAtMarriage => Loc.F("{0} {1} {2} 혼인했다. 두 가문은 {3}에서 맺었던 화해를 기억했다.",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.With(PersonName(e.CharacterB)), RegionName(e.Value)),
             CampaignEventKind.SharedHousePeaceMeal => Loc.F("{0} {1} {2} {3}에서 함께 밥을 먹으며 {4}의 화해를 떠올렸다.",
                 when, PeopleText.With(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)), RegionName(e.Region), RegionName(e.Value)),
             CampaignEventKind.PersonalSupport => e.Amount > 0
@@ -2470,6 +2483,10 @@ public sealed partial class CampaignRun
                 : Loc.F("{0} {1} 살아 넘긴 풋내기 {2}명이 노련병이 됐다", when, ArmyLabel(e.ArmyA), e.Amount),
             CampaignEventKind.Drilled => Loc.F("{0} {1} 하루 내내 무리를 조련했다 — 풋내기 {2}명이 노련병이 됐다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
             CampaignEventKind.HomeBought => Loc.F("{0} {1} {2}에 은 {3}을 주고 집을 샀다 — 이제 돌아갈 곳이 있다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),
+            CampaignEventKind.RoadRestWelcomeRenewed => Loc.F("{0} {1} {2}의 찻집에 {3}의 이름을 전하고 환대를 이어받았다.",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), where, PersonName(e.CharacterB)),
+            CampaignEventKind.RestedAtRoadStop => Loc.F("{0} {1} {2}의 {3}에서 {4}시간 쉬기로 했다",
+                when, PeopleText.Subject(PersonName(e.CharacterA)), where, LifeText.RoadRestStopName((RoadRestStopKind)e.Value), e.Amount),
             CampaignEventKind.RoadMealGiven => Loc.F("{0} {1} {2}에서 길양식 한 끼를 받았다", when,
                 PeopleText.Subject(PersonName(e.CharacterA)), e.RoadMealSource?.Local() ?? where),
             CampaignEventKind.Packed => e.Value < 0 ? Loc.F("{0} {1} 길양식 {2}끼를 사서 챙겼다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount) : Loc.F("{0} {1} 길양식 {2}끼를 챙겨 길을 나선다", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),

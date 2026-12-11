@@ -289,6 +289,7 @@ public sealed partial class CampaignWorld
             return false;
 
         AddJournal(explorer, JournalKind.RoadDirectionsDiscussed, reunion.Destination, reunion.Guide, reunion.NoteDay);
+        SoulOf(hero.Id)?.Remember(new Memory(Day, MemoryKind.RoadDirectionsReunionHeld, reunion.Guide, reunion.Town, reunion.Destination));
         return true;
     }
 

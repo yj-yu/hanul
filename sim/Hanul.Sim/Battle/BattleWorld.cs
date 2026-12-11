@@ -2546,11 +2546,7 @@ public sealed partial class BattleWorld : SimWorld
             return;
         }
 
-        squad.Morale += RallyRecovery;
-        if (HasOwnGeneralNear(squad))
-        {
-            squad.Morale += GeneralRallyBonus;
-        }
+        squad.Morale += RoutingMoraleRecovery(squad.Side, squad.Anchor);
 
         if (squad.Morale >= WaverMorale)
         {
@@ -2807,6 +2803,26 @@ public sealed partial class BattleWorld : SimWorld
         Fix64 stamina = slot > 0 && caster.Stats.Skills[slot - 1].Flourish == SkillFlourish.SecondWind
             ? StaminaWithSecondWind(caster) : caster.Stamina;
         return stamina - Fix64.FromInt(status.StaminaCost);
+    }
+
+    /// <summary>Waiting ticks if the proposed stamina expenditure delays this ability.
+    /// Assumes uninterrupted recovery and no further stamina costs.</summary>
+    public static int PreviewDelayedAbilityTicks(General caster, int slot, Fix64 afterStamina)
+    {
+        GeneralAbilityStatus status = slot == 0 ? caster.RallyStatus : caster.SkillStatus(slot - 1);
+        if (status.Blocker == GeneralAbilityBlocker.Unavailable || status.StaminaCost > caster.Stats.MaxStamina)
+            return 0;
+
+        int before = WaitAt(caster.Stamina);
+        int after = WaitAt(afterStamina);
+        return after > before ? after : 0;
+
+        int WaitAt(Fix64 stamina)
+        {
+            Fix64 missing = Fix64.Max(Fix64.Zero, Fix64.FromInt(status.StaminaCost) - stamina);
+            int recovery = Fix64.Ceiling(missing / StaminaRegenPerTick).FloorToInt();
+            return Math.Max(status.CooldownTicks, recovery);
+        }
     }
 
     private static Fix64 StaminaWithSecondWind(General caster) =>
@@ -3661,12 +3677,15 @@ public sealed partial class BattleWorld : SimWorld
         return false;
     }
 
-    private bool HasOwnGeneralNear(Squad squad)
+    private Fix64 RoutingMoraleRecovery(int side, FixVec2 anchor) =>
+        RallyRecovery + (HasOwnGeneralNear(side, anchor) ? GeneralRallyBonus : Fix64.Zero);
+
+    private bool HasOwnGeneralNear(int side, FixVec2 anchor)
     {
         for (int i = 0; i < _generals.Length; i++)
         {
             General g = _generals[i];
-            if (g.Side == squad.Side && g.IsAlive && FixVec2.DistanceSquared(squad.Anchor, g.Position) <= GeneralAuraRadiusSquared)
+            if (g.Side == side && g.IsAlive && FixVec2.DistanceSquared(anchor, g.Position) <= GeneralAuraRadiusSquared)
             {
                 return true;
             }

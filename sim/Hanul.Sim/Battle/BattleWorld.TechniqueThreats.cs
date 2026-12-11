@@ -4,6 +4,8 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
 
+public readonly record struct FogShotForecast(int TicksUntilShot, bool Immediate);
+
 public sealed partial class BattleWorld
 {
     private const int CounterRefreshTicks = SimClock.BattleTicksPerSecond;
@@ -13,15 +15,38 @@ public sealed partial class BattleWorld
     /// <summary>An eligible visible foe whose attack is an immediate reason to use this counter.</summary>
     public bool IsImmediateCounterTarget(General general, GeneralSkill skill, Squad foe)
     {
-        if (skill.Kind is not (GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge) || foe.Hidden || foe.Alive <= 0
-            || !PreviewFormationSkill(general, skill, foe).Primary)
-            return false;
+        if (skill.Kind == GeneralSkillKind.Fog)
+            return PreviewFogShot(general, skill, foe) is { Immediate: true };
 
-        return skill.Kind == GeneralSkillKind.Fog
-            ? foe.BlindTicks <= CounterRefreshTicks && HasAmmunition(foe)
-                && (IsWithinBowshot(foe, general.Position) || Squads.Any(friend => IsFightingAlly(friend, general)
-                    && IsWithinBowshot(foe, friend.Anchor)))
-            : foe.ChargeBreakTicks <= CounterRefreshTicks && ChargeThreatensFriend(general, foe);
+        return skill.Kind == GeneralSkillKind.BreakCharge && !foe.Hidden && foe.Alive > 0
+            && PreviewFormationSkill(general, skill, foe).Primary
+            && foe.ChargeBreakTicks <= CounterRefreshTicks && ChargeThreatensFriend(general, foe);
+    }
+
+    /// <summary>The earliest shot this formation might take if its current targets stay in range.</summary>
+    public FogShotForecast? PreviewFogShot(General general, GeneralSkill skill, Squad foe)
+    {
+        if (skill.Kind != GeneralSkillKind.Fog || foe.Hidden || foe.Alive <= 0 || foe.BlindTicks > CounterRefreshTicks
+            || !PreviewFormationSkill(general, skill, foe).Primary
+            || !(IsWithinBowshot(foe, general.Position) || Squads.Any(friend => IsFightingAlly(friend, general)
+                && IsWithinBowshot(foe, friend.Anchor))))
+            return null;
+
+        int earliest = int.MaxValue;
+        int end = foe.FirstSoldier + foe.SoldierCount;
+        for (int i = foe.FirstSoldier; i < end; i++)
+        {
+            ref readonly Soldier archer = ref _soldiers[i];
+            if (archer.State == SoldierState.Fighting && archer.Ammo > 0)
+                earliest = Math.Min(earliest, archer.Cooldown);
+        }
+        if (earliest == int.MaxValue)
+            return null;
+
+        // The squad's blindness and each archer's cooldown lose a tick before shots resolve.
+        int next = Math.Max(0, Math.Max(earliest, foe.BlindTicks) - 1);
+        int suppression = skill.Duration * SimClock.BattleTicksPerSecond;
+        return new FogShotForecast(next, next <= CounterRefreshTicks && next < suppression);
     }
 
     /// <summary>Whether a ward would cover an imminent volley aimed at the formation as it stands now.</summary>

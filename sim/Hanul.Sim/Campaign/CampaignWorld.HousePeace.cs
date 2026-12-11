@@ -12,6 +12,8 @@ public readonly record struct HousePeaceRecord(HousePeace Peace, int OtherHouse,
 
 public readonly record struct HousePeaceMeal(HousePeace Peace, int Guest, int Town);
 
+public readonly record struct HouseWeddingRecollection(Memory Wedding, int? FeudDay);
+
 public sealed record ShareHousePeaceMealCommand : SimCommand
 {
     public required HousePeaceMeal Meal { get; init; }
@@ -21,6 +23,7 @@ public sealed partial class CampaignWorld
 {
     private const uint HousePeaceTag = 0x43414550; // PEAC
     private const int RememberedHousePeaceTrust = 6;
+    private const int SharedMealMarriageBonus = 10;
     public const int HousePeaceMealSilver = 4;
     public const int HousePeaceMealHours = 2;
     public const int HousePeaceMealRegard = 5;
@@ -107,12 +110,129 @@ public sealed partial class CampaignWorld
         if (HousePeaceBetween(host, guest) is not { FeudDay: null, Peace: var peace }
             || Day <= peace.Day || HouseConnectionOf(host, guest) is { Regard: < 0 }
             || IsPeaceDelegate(peace, host.Id) && IsPeaceDelegate(peace, guest.Id)
-            || SoulOf(host.Id) is not { } hostSoul || SoulOf(guest.Id) is not { } guestSoul
-            || hostSoul.Memories.Any(m => m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == guest.Id && m.Value == peace.Day)
-            || guestSoul.Memories.Any(m => m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == host.Id && m.Value == peace.Day))
+            || SoulOf(host.Id) is null || SoulOf(guest.Id) is null || RemembersPeaceMeal(host, guest, peace))
             return null;
 
         return new HousePeaceMeal(peace, guest.Id, LocationOf(host));
+    }
+
+    private bool RemembersPeaceMeal(Character first, Character second, HousePeace peace)
+    {
+        return RemembersMeal(first, second.Id) || RemembersMeal(second, first.Id);
+
+        bool RemembersMeal(Character person, int guest) => SoulOf(person.Id)?.Memories.Any(memory =>
+            memory.Kind == MemoryKind.SharedHousePeaceMeal && memory.Other == guest && memory.Value == peace.Day
+            && memory.Day > peace.Day) == true;
+    }
+
+    /// <summary>An inherited peace that can support a match the two people would consider.</summary>
+    public (HousePeace Agreement, bool SharedMeal)? HouseMarriagePeace(Character first, Character second)
+    {
+        if (_housePeace.Count == 0 || first.RelationWith(second.Id) < 0 || second.RelationWith(first.Id) < 0
+            || HousePeaceBetween(first, second) is not { FeudDay: null, Peace: var peace }
+            || IsPeaceDelegate(peace, first.Id) && IsPeaceDelegate(peace, second.Id)
+            || HouseConnectionOf(first, second) is { Regard: < 0 })
+            return null;
+
+        return (peace, RemembersPeaceMeal(first, second, peace));
+    }
+
+    private int HouseMarriagePeaceBonus(Character first, Character second)
+    {
+        if (HouseMarriagePeace(first, second) is not { SharedMeal: var meal })
+            return 0;
+
+        return meal ? SharedMealMarriageBonus : 6;
+    }
+
+    private void RememberMarriageUnderHousePeace(Character first, Character second, int region)
+    {
+        if (HouseMarriagePeace(first, second) is { Agreement: var peace })
+        {
+            EnsureSouls();
+            SoulOf(first.Id)!.Remember(new Memory(Day, MemoryKind.MarriedUnderHousePeace, second.Id, peace.Region, peace.Day));
+            SoulOf(second.Id)!.Remember(new Memory(Day, MemoryKind.MarriedUnderHousePeace, first.Id, peace.Region, peace.Day));
+            int venue = region >= 0 ? region : Math.Max(0, LocationOf(second));
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredAtMarriage, venue, -1, -1,
+                first.Faction, first.Id, second.Id, Value: peace.Region));
+        }
+    }
+
+    /// <summary>A spouse's account of the accord behind the wedding, even if the houses later fall out.</summary>
+    public HouseWeddingRecollection? RememberedHouseWedding(Character speaker, Character spouse)
+    {
+        if (!speaker.IsAlive || !spouse.IsAlive || speaker.Spouse != spouse.Id || spouse.Spouse != speaker.Id
+            || SoulOf(speaker.Id)?.Memories.FindLast(memory =>
+                memory.Kind == MemoryKind.MarriedUnderHousePeace && memory.Other == spouse.Id)
+                is not { Kind: MemoryKind.MarriedUnderHousePeace } wedding)
+            return null;
+
+        int? feud = HouseConnectionOf(speaker, spouse) is { Regard: < 0 } current && current.Day >= wedding.Day
+            ? current.Day : null;
+        return new HouseWeddingRecollection(wedding, feud);
+    }
+
+    private HousePeace? HousePeaceInFaith(Character believer, Character ruler, int faith, int proposedFaith)
+    {
+        if (_housePeace.Count == 0 || faith < 0 || proposedFaith < 0 || faith == proposedFaith
+            || _faithDefs[faith].Secret || _faithDefs[proposedFaith].Secret || HostilityOf(faith, proposedFaith) < 2
+            || believer.RelationWith(ruler.Id) < 0 || ruler.RelationWith(believer.Id) < 0
+            || HousePeaceBetween(believer, ruler) is not { FeudDay: null, Peace: var peace }
+            || HouseConnectionOf(believer, ruler) is { Regard: < 0 or >= HouseConnectionThreshold }
+            || PietyFacet(ruler) >= ZealousFacet && !RemembersPeaceMeal(believer, ruler, peace))
+            return null;
+
+        return peace;
+    }
+
+    private bool KeepFaithUnderHousePeace(Character believer, Character ruler, int faith, int proposedFaith)
+    {
+        if (HousePeaceInFaith(believer, ruler, faith, proposedFaith) is not { } peace)
+            return false;
+
+        if (SoulOf(believer.Id) is { } soul && !soul.Memories.Any(memory => memory.Kind == MemoryKind.FaithKeptUnderHousePeace
+            && memory.Other == ruler.Id && memory.Value == faith && memory.Day >= peace.Day && Day - memory.Day <= DaysPerYear))
+        {
+            soul.Remember(new Memory(Day, MemoryKind.FaithKeptUnderHousePeace, ruler.Id, peace.Region, faith));
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredInFaith, LocationOf(believer), -1, -1,
+                believer.Faction, believer.Id, ruler.Id, Value: faith, Amount: peace.Region));
+        }
+
+        return true;
+    }
+
+    private void RememberPeaceAtInheritance(Character heir, IReadOnlyList<Character> witnesses, HashSet<int> represented, int region)
+    {
+        if (_housePeace.Count == 0)
+            return;
+
+        var supporters = new List<(Character Witness, HousePeace Peace, bool SharedMeal)>();
+        foreach (Character witness in witnesses)
+        {
+            if (represented.Contains(witness.House) || witness.RelationWith(heir.Id) < -10
+                || HousePeaceBetween(witness, heir) is not { FeudDay: null, Peace: var peace }
+                || HouseConnectionOf(witness, heir) is { Regard: < 0 })
+                continue;
+
+            supporters.Add((witness, peace, RemembersPeaceMeal(witness, heir, peace)));
+        }
+
+        var honored = new HashSet<(int, int)>();
+        foreach (var (witness, peace, sharedMeal) in supporters.OrderByDescending(item => item.SharedMeal))
+        {
+            if (represented.Contains(witness.House) || !honored.Add((peace.HouseA, peace.HouseB)))
+                continue;
+
+            represented.Add(witness.House);
+            int response = sharedMeal ? 5 : 3;
+            witness.ChangeRelation(heir.Id, response);
+            if (heir.Post == CharacterPost.Ruler)
+                witness.Loyalty = Math.Min(Character.MaxLoyalty, witness.Loyalty + response);
+
+            SoulOf(witness.Id)?.Remember(new Memory(Day, MemoryKind.BackedHeirUnderHousePeace, heir.Id, region, peace.Day));
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredAtInheritance, region, -1, -1,
+                witness.Faction, witness.Id, heir.Id, Value: peace.Region, Amount: response));
+        }
     }
 
     private static bool IsPeaceDelegate(HousePeace peace, int person) =>

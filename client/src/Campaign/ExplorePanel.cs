@@ -76,7 +76,7 @@ public partial class ExplorePanel : Control
         _scroll.AddChild(_rows);
         _notice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, PanelHeight - 30), new Vector2(PanelWidth - 120, 12), UiPalette.Gold);
         _book.AddChild(_notice);
-        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, () => PanelChrome.FilterRows(_rows!, _filter?.Text));
+        _filter = PanelChrome.FilterField(PanelWidth, PanelHeight, UpdateExploreFilter);
         _book.AddChild(_filter);
         _book.AddChild(PanelChrome.CloseButton(PanelWidth, "U / Esc", () =>
         {
@@ -437,6 +437,17 @@ public partial class ExplorePanel : Control
         }).CallDeferred();
     }
 
+    private void UpdateExploreFilter()
+    {
+        bool filtering = !string.IsNullOrWhiteSpace(_filter?.Text);
+        bool expandShelters = filtering != _filteringJournal && _page == 0;
+        _filteringJournal = filtering;
+        if (expandShelters)
+            Rebuild();
+        else
+            PanelChrome.FilterRows(_rows!, _filter?.Text);
+    }
+
     private void Rebuild()
     {
         BuildRows();
@@ -551,6 +562,7 @@ public partial class ExplorePanel : Control
         var complaints = new HashSet<int>();
         var markets = new HashSet<int>();
         BuildJournalGuideReunions(world, hero);
+        BuildJournalRoadRestStops(world, hero);
         var directions = BuildJournalDirections(world, explorer, hero);
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {

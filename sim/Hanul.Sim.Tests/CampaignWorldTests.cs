@@ -1205,9 +1205,11 @@ public sealed class CampaignWorldTests
     }
 
     [Theory]
-    [InlineData(73UL, false)]
-    [InlineData(89UL, true)]
-    public void RestingBeforePursuitTradesTimeForFatigueAndAccountsForRations(ulong seed, bool crossesMidnight)
+    [InlineData(73UL, false, false)]
+    [InlineData(89UL, true, false)]
+    [InlineData(103UL, false, true)]
+    [InlineData(119UL, true, true)]
+    public void RestingBeforePursuitTradesTimeForFatigueAndAccountsForRations(ulong seed, bool crossesMidnight, bool recoveringWounds)
     {
         ContentDatabase content = Content.Value;
         CampaignWorld world = CampaignWorld.Create(BorderSetup(content, seed,
@@ -1242,7 +1244,18 @@ public sealed class CampaignWorldTests
         var now = Assert.IsType<ArmyPursuitForecast>(world.ForecastPursuit(hunter, quarry, rally));
         var nowChase = Assert.IsType<ArmyMarchForecast>(now.Chase);
         int quotedAt = world.Tick;
-        var rested = Assert.IsType<ArmyPursuitRestForecast>(world.ForecastPursuitAfterRest(hunter, quarry, rally, 2));
+        var brief = Assert.IsType<ArmyPursuitRestForecast>(world.ForecastPursuitAfterRest(hunter, quarry, rally, 2));
+        var rested = brief;
+        if (recoveringWounds)
+        {
+            var recovery = Assert.IsType<BattleRecoveryRest>(
+                world.ForecastBattleRecovery(hunter, new BattleWoundImpact(30, 4, 25, 5)));
+            rested = Assert.IsType<ArmyPursuitRestForecast>(world.ForecastPursuitAfterRest(hunter, quarry, rally, recovery.Hours));
+            Assert.Equal(recovery.Camp, rested.Rest);
+            Assert.True(rested.Rest.UntilTick > brief.Rest.UntilTick);
+            Assert.True(rested.AfterRest?.EarliestClash > brief.AfterRest?.EarliestClash);
+            Assert.True(rested.AfterRest?.Chase?.ArrivalFatigue < brief.AfterRest?.Chase?.ArrivalFatigue);
+        }
         var after = Assert.IsType<ArmyPursuitForecast>(rested.AfterRest);
         var afterChase = Assert.IsType<ArmyMarchForecast>(after.Chase);
         Assert.Equal(next, after.ChaseRegion);

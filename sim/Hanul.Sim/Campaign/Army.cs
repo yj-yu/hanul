@@ -1443,6 +1443,21 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA paid Amount silver to recall a house peace with CharacterB. Value is where it was agreed.</summary>
     SharedHousePeaceMeal,
+
+    /// <summary>CharacterA backed heir CharacterB because the agreement made in Value still holds. Amount is the relation gain.</summary>
+    HousePeaceHonoredAtInheritance,
+
+    /// <summary>CharacterA kept the faith in Value under CharacterB thanks to the peace made in Amount.</summary>
+    HousePeaceHonoredInFaith,
+
+    /// <summary>CharacterA is resting at the roadside stop in Region. Value is its kind and Amount is the hours of rest.</summary>
+    RestedAtRoadStop,
+
+    /// <summary>CharacterA renewed the tea-house welcome once given to CharacterB in Region.</summary>
+    RoadRestWelcomeRenewed,
+
+    /// <summary>CharacterA and CharacterB married while the house peace made in Value still held.</summary>
+    HousePeaceHonoredAtMarriage,
 }
 
 /// <summary>Why a band's contract ended.</summary>

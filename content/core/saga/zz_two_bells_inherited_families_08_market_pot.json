@@ -1,0 +1,62 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_08_market_pot",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "여섯 그릇과 꺼진 불",
+    "en": "Six Bowls and an Unlit Fire"
+  },
+  "text": {
+    "ko": "하문이 첫날 장부를 보여 준다. 여섯 그릇, 이름은 하나도 없다. 그다음 날에는 그릇 대신 불을 내렸다고 적었다. 새로 들어올 쌀을 기다리며 남은 곡식을 고을에 돌렸다고 했다. 모라는 그 빈 줄 옆에 자기가 늦게까지 배를 대는 시간을 적었다. 장부를 보고 발길을 돌린 길손도 배는 탈 수 있게 하려는 것이다.",
+    "en": "Hamun shows you the first day's tally. Six bowls, without a single name. The next line says the fire was put out. While waiting for a new delivery, he returned the remaining rice to the town. Mora writes the hour of his last boat beside the empty line. Even someone who turns back from the pot, he says, should still have a way across."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_07_rice_accounts",
+        "days": 5
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_07_rice_accounts",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "opensRoadKitchen": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_families_07_rice_accounts",
+    "text": {
+      "ko": "백수관 장터에서 빈 양식 자루를 든 길손에게 밥을 내주었다. 고을 비축분이 모자란 날은 솥을 쉬게 하고 장부에 적었다.",
+      "en": "The Baeksu market fed travellers with empty provision bags. When the town's reserve ran short, the pot stayed cold and the tally said so."
+    },
+    "roadMeal": {
+      "grain": 4,
+      "reserve": 80,
+      "place": {
+        "ko": "백수관 장터의 공동 솥",
+        "en": "the Baeksu market pot"
+      },
+      "region": "core:region/baeksugwan"
+    },
+    "memorial": {
+      "region": "core:region/baeksugwan",
+      "names": {
+        "ko": "그릇 수만 남은 장부",
+        "en": "The Ledger of Bowls"
+      },
+      "text": {
+        "ko": "그릇 여섯 옆에는 이름 대신, 다음 배가 떠나는 시각이 쓰였다.",
+        "en": "Beside the six bowls, in place of names, someone wrote when the next boat would leave."
+      }
+    }
+  }
+}

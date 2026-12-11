@@ -53,6 +53,8 @@ public static class Replies
             ReplyWhen.NoAim => world.AimOf(speaker) is null,
             ReplyWhen.Serving => speaker.Faction >= 0 && speaker.Post != CharacterPost.Ruler,
             ReplyWhen.Masterless => speaker.Faction < 0,
+            ReplyWhen.HouseWeddingInPeace => world.RememberedHouseWedding(speaker, hero) is { FeudDay: null },
+            ReplyWhen.HouseWeddingInFeud => world.RememberedHouseWedding(speaker, hero) is { FeudDay: not null },
             _ => false,
         };
     }

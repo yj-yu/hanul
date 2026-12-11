@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/m_house_wedding_feud_strained",
+  "on": [
+    "house_wedding"
+  ],
+  "when": [
+    "house_wedding_in_feud"
+  ],
+  "maxRelation": -20,
+  "recalls": [
+    {
+      "kind": "married_under_house_peace",
+      "with": true
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "집안에서 또 그 이야기를 꺼냈어요. 당신은 누굴 믿어요?",
+      "en": "My family brought it up again. Whose story do you believe now?"
+    }
+  ]
+}

@@ -10,13 +10,18 @@ public readonly record struct RoadLead(RoadLeadKind Kind, int Id, int Region, in
 
 public enum RoadContinuationPreference { Fastest, LowestToll, FewerBanditReports }
 
-public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour, SeasonalWait, TravellerDirections }
+public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour, SeasonalWait, TravellerDirections, ShelterDetour }
 public readonly record struct ReportedBanditLeg(int Way, int From, int To, int Day);
 public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, int Departure);
 public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCampForecast? FirstCamp,
     RoadSeasonalWait? FirstSeasonalWait);
+public readonly record struct RoadShelterLayover(RoadRestStop Stop, RoadRestBenefits Benefits, int TravelTicks);
+public readonly record struct RoadShelterPlanReview(int? ContinueTicks, int? RestTicks, RoadItinerary? Shortcut);
 public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter, int Silver, int? TravelTicks,
-    RoadCampForecast? NextLegCamp, RoadSeasonalWait? FirstSeasonalWait);
+    RoadCampForecast? NextLegCamp, RoadSeasonalWait? FirstSeasonalWait)
+{
+    public RoadRestStop? RecordedStop { get; init; }
+}
 
 public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll, RoadItineraryKind Kind)
 {
@@ -25,6 +30,7 @@ public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int Trav
     public int? LatestReportDay { get; init; }
     public RoadCampForecast? FirstCamp { get; init; }
     public RoadSeasonalWait? FirstSeasonalWait { get; init; }
+    public RoadRestStop? Shelter { get; init; }
 }
 
 public sealed partial class CampaignWorld
@@ -55,19 +61,115 @@ public sealed partial class CampaignWorld
             return null;
 
         int price = HasPaidBed(daily, hero.Region, Day) ? 0 : InnPrice(hero.Region);
+        return hero.Silver < price ? null : ForecastRestBeforeRoad(hero, stops, firstLeg, daily, hours, price);
+    }
+
+    /// <summary>Estimates the remaining journey after resting at a well or tea house recorded in the travel journal.</summary>
+    public RoadInnStop? ForecastRoadRestStop(Character hero, RoadRestStop stop, IReadOnlyList<int> stops, int firstLeg,
+        int earliestDeparture = 0)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || hero.TravelTo >= 0 || !CanRestAtRoadStop(hero, stop)
+            || DailyOf(hero.Id) is not { } daily || !TravelLinksOf(stop.Region).Contains(stops[firstLeg]))
+            return null;
+
+        return ForecastRestBeforeRoad(hero, stops, firstLeg, daily, stop.Hours, price: 0, earliestDeparture) is { } forecast
+            ? forecast with { RecordedStop = stop } : null;
+    }
+
+    /// <summary>Finds a recorded shelter along the route and projects arrival if the traveller rests there.</summary>
+    public RoadShelterLayover? ForecastRoadShelterLayover(Character hero, IReadOnlyList<int> stops)
+    {
+        if (stops.Count < 2 || hero.TravelTo >= 0 || !MayTravel(hero) || DailyOf(hero.Id) is null)
+            return null;
+
+        RoadShelterLayover? best = null;
+        foreach (RoadRestStop stop in KnownRoadRestStops(hero))
+        {
+            if (QuoteRoadShelterLayover(hero, stops, 0, stop) is not { } candidate)
+                continue;
+
+            if (best is not { } current
+                || (candidate.TravelTicks, !candidate.Benefits.Supplies, -candidate.Benefits.Comfort)
+                    .CompareTo((current.TravelTicks, !current.Benefits.Supplies, -current.Benefits.Comfort)) < 0)
+                best = candidate;
+        }
+        return best;
+    }
+
+    public RoadShelterLayover? ForecastPlannedRoadShelter(Character hero, IReadOnlyList<int> stops, int firstLeg, RoadRestStop stop) =>
+        DailyOf(hero.Id) is not null && MayTravel(hero) && KnownRoadRestStops(hero).Contains(stop)
+            ? QuoteRoadShelterLayover(hero, stops, firstLeg, stop) : null;
+
+    /// <summary>Compare continuing, keeping the rest stop, and changing roads without the planned rest.</summary>
+    public RoadShelterPlanReview ReviewRoadShelterPlan(Character hero, IReadOnlyList<int> stops, int firstLeg,
+        RoadRestStop shelter, int? waitUntil = null)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || !MayTravel(hero) || IsAsleep(hero) || IsHalted(hero))
+            return default;
+
+        int departure = Math.Max(Tick, waitUntil ?? Tick);
+        int? continueTicks = ForecastPinnedRoad(hero, stops, firstLeg, departure, allowSeasonalWait: true)?.Ticks;
+        int? restTicks = LocationOf(hero) == shelter.Region
+            ? ForecastRoadRestStop(hero, shelter, stops, firstLeg, departure)?.TravelTicks
+            : KnownRoadRestStops(hero).Contains(shelter)
+                ? QuoteRoadShelterLayover(hero, stops, firstLeg, shelter, departure)?.TravelTicks : null;
+        return new RoadShelterPlanReview(continueTicks, restTicks, BetterRoadWithoutShelter());
+
+        RoadItinerary? BetterRoadWithoutShelter()
+        {
+            if (hero.TravelTo >= 0)
+                return null;
+
+            RoadItinerary? best = null;
+            foreach (RoadItinerary candidate in RoadItineraries(hero, stops[^1]))
+            {
+                if (candidate.Regions.SequenceEqual(stops.Skip(firstLeg)))
+                    continue;
+
+                int leaves = candidate.Regions[0] == stops[firstLeg] ? departure : Tick;
+                if (ForecastPinnedRoad(hero, candidate.Regions, 0, leaves, allowSeasonalWait: true) is not { } trip
+                    || continueTicks is int current && trip.Ticks >= current
+                    || best is { } faster && (trip.Ticks, trip.GateToll).CompareTo((faster.TravelTicks, faster.GateToll)) >= 0)
+                    continue;
+
+                best = candidate with
+                {
+                    TravelTicks = trip.Ticks, GateToll = trip.GateToll,
+                    FirstCamp = trip.FirstCamp, FirstSeasonalWait = trip.FirstSeasonalWait,
+                };
+            }
+            return best;
+        }
+    }
+
+    private RoadShelterLayover? QuoteRoadShelterLayover(Character hero, IReadOnlyList<int> stops, int firstLeg, RoadRestStop stop,
+        int? departure = null)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || stops[^1] == stop.Region || LocationOf(hero) == stop.Region
+            || !stops.Skip(firstLeg).Contains(stop.Region) || WarIn(stop.Region))
+            return null;
+
+        return ForecastPinnedRoad(hero, stops, firstLeg, departure ?? Tick, currentLegArrival: null, departureFatigue: null,
+            allowSeasonalWait: true, layover: stop) is { } trip
+            ? new RoadShelterLayover(stop, RoadRestBenefitsAt(hero, stop), trip.Ticks) : null;
+    }
+
+    private RoadInnStop? ForecastRestBeforeRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
+        DailyRecord daily, int hours, int price, int earliestDeparture = 0)
+    {
         long wake = (long)Tick + 1 + hours * TicksPerHour;
-        if (hero.Silver < price || wake > int.MaxValue)
+        if (wake > int.MaxValue)
             return null;
 
         int restHours = (int)(wake / TicksPerHour - Tick / TicksPerHour);
         int fatigue = Math.Max(0, daily.Fatigue - restHours * RestPerHour);
-        var trip = ForecastPinnedRoad(hero, stops, firstLeg, (int)wake, currentLegArrival: null,
+        var trip = ForecastPinnedRoad(hero, stops, firstLeg, Math.Max((int)wake, earliestDeparture), currentLegArrival: null,
             departureFatigue: fatigue, allowSeasonalWait: true);
         return new RoadInnStop(hours, (int)wake, fatigue, price, trip?.Ticks, trip?.FirstCamp, trip?.FirstSeasonalWait);
     }
 
     private PinnedRoadForecast? ForecastPinnedRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
-        int departure, int? currentLegArrival, int? departureFatigue, bool allowSeasonalWait = false)
+        int departure, int? currentLegArrival, int? departureFatigue, bool allowSeasonalWait = false, RoadRestStop? layover = null)
     {
         if ((uint)firstLeg >= (uint)stops.Count || departure < Tick
             || currentLegArrival.HasValue && (hero.TravelTo < 0 || currentLegArrival < Tick)
@@ -126,6 +228,15 @@ public sealed partial class CampaignWorld
                 arrives += legTicks;
                 if (leg == firstLeg && firstCamp is { } overnight)
                     arrives += overnight.RestTicks;
+            }
+
+            if (layover is { } shelter && to == shelter.Region)
+            {
+                if (RoadRestStopAvailableDay(hero, shelter) is int available && arrives / TicksPerDay < available)
+                    return null;
+
+                arrives += 1L + shelter.Hours * TicksPerHour;
+                layover = null;
             }
 
             if (arrives > int.MaxValue)
@@ -426,7 +537,8 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Known routes by speed, cost, or a different first departure when needed.</summary>
-    public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination, bool includeDirections = false)
+    public IReadOnlyList<RoadItinerary> RoadItineraries(Character hero, int destination, bool includeDirections = false,
+        bool includeShelterDetour = false)
     {
         ArgumentNullException.ThrowIfNull(hero);
         if (!IsHero(hero.Id) || ExplorerOf(hero.Id) is not { } explorer ||
@@ -453,7 +565,7 @@ public sealed partial class CampaignWorld
             : null;
         if (BuildRoadItinerary(hero, here, destination, explorer, reports, RoadItineraryKind.Fastest) is not { } fastest)
         {
-            return WithDirections(seasonal is { } onlyRoute ? [onlyRoute] : []);
+            return WithOptionalRoutes(seasonal is { } onlyRoute ? [onlyRoute] : []);
         }
 
         var routes = new List<RoadItinerary>(3) { fastest };
@@ -498,24 +610,80 @@ public sealed partial class CampaignWorld
         {
             routes.Add(alternate);
         }
-        return WithDirections(routes);
+        return WithOptionalRoutes(routes);
 
-        IReadOnlyList<RoadItinerary> WithDirections(List<RoadItinerary> choices)
+        IReadOnlyList<RoadItinerary> WithOptionalRoutes(List<RoadItinerary> choices)
         {
-            if (directions is not { } offered)
-                return choices;
+            if (directions is { } offered)
+            {
+                int same = choices.FindIndex(choice => choice.Regions.SequenceEqual(offered.Regions));
+                if (same >= 0)
+                    choices[same] = offered;
+                else
+                    choices.Insert(Math.Min(1, choices.Count), offered);
+            }
 
-            int same = choices.FindIndex(choice => choice.Regions.SequenceEqual(offered.Regions));
-            if (same >= 0)
-            {
-                choices[same] = offered;
-            }
-            else
-            {
-                choices.Insert(Math.Min(1, choices.Count), offered);
-            }
+            if (includeShelterDetour && BuildRoadShelterDetour(hero, here, destination, explorer, reports, choices) is { } detour)
+                choices.Add(detour);
             return choices;
         }
+    }
+
+    private RoadItinerary? BuildRoadShelterDetour(Character hero, int here, int destination, Explorer explorer,
+        IReadOnlyDictionary<int, int> reports, IReadOnlyList<RoadItinerary> choices)
+    {
+        if (hero.TravelTo >= 0 || DailyOf(hero.Id) is null || explorer.Regions[destination] == RegionKnowledge.Unknown)
+            return null;
+
+        RoadRestStop[] shelters = KnownRoadRestStops(hero)
+            .Where(stop => stop.Region != here && stop.Region != destination && !WarIn(stop.Region)
+                && explorer.Regions[stop.Region] != RegionKnowledge.Unknown)
+            .ToArray();
+        if (shelters.Length == 0)
+            return null;
+
+        var (outboundTicks, outboundFirst, outboundPrevious) = KnownRoads(hero, here, explorer, allowSeasonalWait: true,
+            excludedRegions: new HashSet<int> { destination });
+        RoadItinerary? best = null;
+        foreach (RoadRestStop shelter in shelters)
+        {
+            int stop = shelter.Region;
+            if (outboundFirst[stop] < 0)
+                continue;
+
+            int reaches = Tick + outboundTicks[stop];
+            long leaves = (long)reaches + 1 + shelter.Hours * TicksPerHour;
+            if (leaves > int.MaxValue || RoadRestStopAvailableDay(hero, shelter) is int available && reaches / TicksPerDay < available)
+                continue;
+
+            RoadItinerary outbound = DescribeRoadItinerary(hero, here, stop, outboundTicks, outboundPrevious, reports,
+                RoadItineraryKind.ShelterDetour, includeSeasonalWait: true);
+            var passed = outbound.Regions.ToHashSet();
+            passed.Add(here);
+            var (onwardTicks, onwardFirst, onwardPrevious) = KnownRoads(hero, stop, explorer, allowSeasonalWait: true,
+                departure: (int)leaves, excludedRegions: passed);
+            if (onwardFirst[destination] < 0)
+                continue;
+
+            RoadItinerary onward = DescribeRoadItinerary(hero, stop, destination, onwardTicks, onwardPrevious, reports,
+                RoadItineraryKind.ShelterDetour, (int)leaves, includeSeasonalWait: true);
+            int[] path = [.. outbound.Regions, .. onward.Regions];
+            if (choices.Any(choice => choice.Regions.SequenceEqual(path))
+                || ForecastPinnedRoad(hero, path, 0, Tick, currentLegArrival: null, departureFatigue: null,
+                    allowSeasonalWait: true, layover: shelter) is not { } trip
+                || best is { } current && (trip.Ticks, trip.GateToll).CompareTo((current.TravelTicks, current.GateToll)) >= 0)
+                continue;
+
+            best = new RoadItinerary(path, trip.Ticks, trip.GateToll, RoadItineraryKind.ShelterDetour)
+            {
+                Shelter = shelter,
+                FirstCamp = trip.FirstCamp,
+                FirstSeasonalWait = trip.FirstSeasonalWait,
+                ReportedLegs = outbound.ReportedLegs + onward.ReportedLegs,
+                LatestReportDay = Math.Max(outbound.LatestReportDay ?? -1, onward.LatestReportDay ?? -1) is >= 0 and var day ? day : null,
+            };
+        }
+        return best;
     }
 
     private RoadItinerary? BuildRoadDirectionsItinerary(Character hero, int here, JournalEntry note,
@@ -783,7 +951,7 @@ public sealed partial class CampaignWorld
 
     private (int[] Ticks, int[] First, int[] Previous) KnownRoads(Character hero, int here, Explorer explorer,
         int excludedFirst = -1, bool tollFirst = false, IReadOnlyDictionary<int, int>? reports = null, bool seaOnly = false,
-        int excludedWay = -1, bool allowSeasonalWait = false, int? departure = null)
+        int excludedWay = -1, bool allowSeasonalWait = false, int? departure = null, IReadOnlySet<int>? excludedRegions = null)
     {
         int start = departure ?? Tick;
         int[] ticks = new int[_regions.Length];
@@ -821,7 +989,7 @@ public sealed partial class CampaignWorld
             {
                 if (explorer.Regions[next] == RegionKnowledge.Unknown || from == here && next == excludedFirst
                     || seaOnly && from == here && !_sea[next]
-                    || excludedWay >= 0 && WayBetween(from, next) == excludedWay)
+                    || excludedWay >= 0 && WayBetween(from, next) == excludedWay || excludedRegions?.Contains(next) == true)
                 {
                     continue;
                 }

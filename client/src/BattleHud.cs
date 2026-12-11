@@ -523,7 +523,11 @@ public partial class BattleHud : Control
     }
 }
 
-public readonly record struct BattleAbilityWindows(int TechniqueSlots, int RallyPreventions, int RallyRecoveries);
+public readonly record struct BattleAbilityWindows(int TechniqueSlots, int RallyPreventions, int RallyRecoveries,
+    int? FirstFogShotTicks = null, int? SecondFogShotTicks = null)
+{
+    public int? FogShotTicks(int slot) => slot switch { 1 => FirstFogShotTicks, 2 => SecondFogShotTicks, _ => null };
+}
 
 /// <summary>
 /// The top strip of the battle HUD: the general's health, stamina and skill slots on a glass plate beside the
@@ -934,6 +938,7 @@ public partial class BattleTopHud : Control
         bool rallyPrevention = kind is null && windows.RallyPreventions > 0;
         bool rallyRecovery = kind is null && windows.RallyRecoveries > 0;
         bool opportunity = status.Ready && (rallyPrevention || rallyRecovery || (windows.TechniqueSlots & (1 << index)) != 0);
+        int fogReload = SecondsRemaining(windows.FogShotTicks(index) ?? 0);
         string timelyUse = opportunity ? kind switch
         {
             GeneralSkillKind.Fog => Loc.T("지금 사격 위협을 막을 수 있다."),
@@ -947,8 +952,8 @@ public partial class BattleTopHud : Control
             _ when rallyPrevention => Loc.F("아군 {0}개 부대의 패주를 막을 수 있다.", windows.RallyPreventions),
             _ => Loc.F("패주한 아군 {0}개 부대를 다시 모을 수 있다.", windows.RallyRecoveries),
         } : string.Empty;
-        slot.Panel.TooltipText = opportunity ? $"{tooltip}  [{key}]\n{timelyUse}\n{previewHelp}"
-            : $"{tooltip}  [{key}]\n{state}\n{previewHelp}";
+        string advice = opportunity ? timelyUse : fogReload > 0 ? GeneralSkillText.FogReload(fogReload) : state;
+        slot.Panel.TooltipText = $"{tooltip}  [{key}]\n{advice}\n{previewHelp}";
         slot.Icon.SetKind(kind);
         if (!string.Equals(slot.Name.Text, name, StringComparison.Ordinal))
         {
@@ -965,10 +970,12 @@ public partial class BattleTopHud : Control
             GeneralAbilityBlocker.Cooldown => $"{key}  {Loc.F("{0}초", seconds)}",
             GeneralAbilityBlocker.Stamina => $"{key} −{shortfall}",
             _ when opportunity && rallyRecovery && !rallyPrevention => $"↑  {key}",
+            _ when fogReload > 0 => $"{key}  ≈{Loc.F("{0}초", fogReload)}",
             _ => opportunity ? $"!  {key}" : key,
         };
         slot.Status.Modulate = opportunity ? UiPalette.GoldHi
-            : status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f) : UiPalette.Cream;
+            : status.Blocker == GeneralAbilityBlocker.Stamina ? UiPalette.Vermilion.Lightened(0.28f)
+            : fogReload > 0 ? UiPalette.Sky : UiPalette.Cream;
         float fraction = total <= 0 ? 0f : Mathf.Clamp((float)status.CooldownTicks / total, 0f, 1f);
         float shadeSize = slot.Icon.Size.X + 2;
         slot.Shade.Size = new Vector2(shadeSize, MathF.Round(shadeSize * fraction));

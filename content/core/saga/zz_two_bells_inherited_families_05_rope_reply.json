@@ -1,0 +1,52 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_05_rope_reply",
+  "names": {
+    "ko": "서린의 다음 배",
+    "en": "Seorin’s Next Boat"
+  },
+  "text": {
+    "ko": "첫 배를 놓친 서린은 사흘 뒤에야 바람재에 왔다. 아이는 그사이 두 번이나 써 본 답을 불에 넣었다고 했다. 이번에는 편지 대신 누룽지를 한 조각 싸서 건넸다. ‘잘 받았다고만 전해 줘요.’ 서린은 누가 보냈느냐고 묻는 뱃사공에게 자기 간식이라고 했다. 다만 서린이 다른 고을로 일을 나가는 날이 늘자, 아이는 다음에는 누구 편에 보낼 수 있느냐고 물었다. 둘은 그 이름을 아직 정하지 못했다.",
+    "en": "Seorin misses the first boat and reaches Baramjae three days later. In the meantime the child has written two replies and put both in the fire. This time she wraps a piece of scorched rice instead. ‘Just tell her I got it.’ When the ferryman asks who sent it, Seorin calls it her lunch. As she finds more work in other towns, the child asks who might carry something next time. They have yet to choose a name."
+  },
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_04_reply",
+        "days": 20
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_04_reply",
+        "option": 1
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_families_04_reply",
+    "text": {
+      "ko": "서린은 아이가 부탁한 말만 건너편에 전했다. 다음 편지를 맡길 사람의 이름은 아이가 정할 때까지 비워 두었다.",
+      "en": "Seorin carried only what the child asked her to say. The next carrier's name was left blank until the child chose one."
+    },
+    "memorial": {
+      "region": "core:region/baramjae",
+      "names": {
+        "ko": "아직 이름을 비워 둔 쪽지",
+        "en": "The Slip Still Waiting for a Name"
+      },
+      "text": {
+        "ko": "둘째 줄 근처에 작은 쪽지가 있다. 다음 편지를 가져갈 사람을 적는 자리만 비어 있다.",
+        "en": "A little slip hangs near the second rope. The only space left blank is for the person who will carry the next letter."
+      }
+    }
+  }
+}

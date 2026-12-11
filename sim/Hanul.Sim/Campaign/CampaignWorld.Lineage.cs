@@ -51,6 +51,7 @@ public sealed partial class CampaignWorld
     public const int InheritedTemper = 8;
     public const int InheritedFame = 16;
     public const int InheritedRelief = 32;
+    public const int InheritedTravelNotes = 64;
 
     private readonly List<LineageEntry> _lineage = new();
 
@@ -229,6 +230,8 @@ public sealed partial class CampaignWorld
     {
         PassLine(elder, heir, how);
         int flags = Inherit(elder, heir) | extraFlags;
+        if (PassTravelNotes(elder, heir))
+            flags |= InheritedTravelNotes;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.StoryInherited, LocationOf(heir), -1, -1, heir.Faction, heir.Id, elder.Id, Value: GenerationOf(heir.Id), Amount: flags));
     }
 

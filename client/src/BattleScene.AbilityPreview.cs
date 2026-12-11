@@ -38,7 +38,12 @@ public partial class BattleScene
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge;
     }
 
-    private readonly record struct AbilityStaminaPreview(int Remaining, int LostSlots);
+    private readonly record struct AbilityStaminaPreview(int Remaining, int RallySeconds, int FirstSeconds, int SecondSeconds,
+        int UrgentSlots, int? FirstMissedShotSeconds, int? SecondMissedShotSeconds)
+    {
+        public int WaitSeconds(int slot) => slot switch { 0 => RallySeconds, 1 => FirstSeconds, _ => SecondSeconds };
+        public int? MissedShotSeconds(int slot) => slot switch { 1 => FirstMissedShotSeconds, 2 => SecondMissedShotSeconds, _ => null };
+    }
 
     private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention, EnemyRout, SevereTreatment, WardVolley }
 
@@ -47,7 +52,8 @@ public partial class BattleScene
 
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
         int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0,
-        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0, int EnemyRouts = 0, int WardVolleyTargets = 0);
+        AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0,
+        int EnemyRouts = 0, int WardVolleyTargets = 0, int? FogShotSeconds = null);
 
     private readonly record struct AbilityMoraleCounts(int Steadied, int Wavering, int Rout)
     {
@@ -85,16 +91,34 @@ public partial class BattleScene
         }
 
         int techniqueSlots = 0;
+        int? firstFogShot = null, secondFogShot = null;
         for (int slot = 0; slot < Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
             GeneralSkill skill = caster.Stats.Skills[slot];
             if (!caster.SkillStatus(slot).Ready)
                 continue;
 
+            if (skill.Kind == GeneralSkillKind.Fog)
+            {
+                int? nextShot = null;
+                foreach (Squad squad in World.Squads)
+                {
+                    if (World.PreviewFogShot(caster, skill, squad) is not { } forecast)
+                        continue;
+                    nextShot = Math.Min(nextShot ?? int.MaxValue, forecast.TicksUntilShot);
+                    if (forecast.Immediate)
+                        techniqueSlots |= 1 << (slot + 1);
+                }
+                if (slot == 0)
+                    firstFogShot = nextShot;
+                else
+                    secondFogShot = nextShot;
+                continue;
+            }
+
             bool opportunity = skill.Kind switch
             {
-                GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge
-                    => World.Squads.Any(squad => World.IsImmediateCounterTarget(caster, skill, squad)),
+                GeneralSkillKind.BreakCharge => World.Squads.Any(squad => World.IsImmediateCounterTarget(caster, skill, squad)),
                 GeneralSkillKind.Bind or GeneralSkillKind.Fervour
                     => World.Squads.Any(squad => World.PreventsRoutAtNextCheck(caster, skill, squad)),
                 GeneralSkillKind.Terror => World.Squads.Any(squad => World.CanForceRoutAtNextCheck(caster, skill, squad)),
@@ -106,9 +130,12 @@ public partial class BattleScene
                 techniqueSlots |= 1 << (slot + 1);
         }
 
-        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries);
+        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries, firstFogShot, secondFogShot);
         return _abilityWindows;
     }
+
+    private static int FogSeconds(int ticks) =>
+        (ticks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
 
     private void CycleAbilityPreview()
     {
@@ -203,6 +230,7 @@ public partial class BattleScene
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
         int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0, immediateThreats = 0, routPreventions = 0;
         int enemyRouts = 0, wardVolleyTargets = 0;
+        int? fogShotSeconds = null;
         AbilityMoraleCounts morale = default;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
@@ -242,7 +270,18 @@ public partial class BattleScene
             if (bonus) supported++;
             if (primary || bonus)
             {
-                bool immediate = primary && enemy && World.IsImmediateCounterTarget(ability.Caster, skill, squad);
+                bool immediate = false;
+                if (primary && enemy)
+                {
+                    if (skill.Kind == GeneralSkillKind.Fog && World.PreviewFogShot(ability.Caster, skill, squad) is { } forecast)
+                    {
+                        immediate = forecast.Immediate;
+                        if (!immediate && forecast.TicksUntilShot > 0)
+                            fogShotSeconds = Math.Min(fogShotSeconds ?? int.MaxValue, FogSeconds(forecast.TicksUntilShot));
+                    }
+                    else if (skill.Kind == GeneralSkillKind.BreakCharge)
+                        immediate = World.IsImmediateCounterTarget(ability.Caster, skill, squad);
+                }
                 if (immediate) immediateThreats++;
                 AbilityMarkKind kind = immediate ? AbilityMarkKind.ImmediateThreat
                     : !primary ? AbilityMarkKind.Mastery : enemy ? AbilityMarkKind.Enemy : AbilityMarkKind.Ally;
@@ -312,7 +351,7 @@ public partial class BattleScene
         }
 
         _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions, enemyRouts, wardVolleyTargets);
+            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions, enemyRouts, wardVolleyTargets, fogShotSeconds);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
@@ -520,7 +559,7 @@ public partial class BattleScene
         var practice = AbilityPracticeQuote(ability.Caster, skillSlot);
         int earned = practice is { } active ? Math.Min(active.Points,
             CampaignBattles.TechniquePracticePoints(ability.Caster.TechniqueTallyAt(skillSlot))) : -1;
-        AbilityStaminaPreview? staminaPreview = PreviewAbilityFollowUps(ability.Caster, ability.Slot);
+        AbilityStaminaPreview? staminaPreview = PreviewAbilityFollowUps(ability.Caster, ability.Slot, TacticalAbilityWindows());
         var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, earned, staminaPreview, Loc.Language);
         if (_shownAbilityPreview == display)
             return;
@@ -541,6 +580,11 @@ public partial class BattleScene
         else
         {
             targets = AbilityTargetsText(count, selfRecovery);
+            if (count.FogShotSeconds is int reload)
+            {
+                string reloadHint = GeneralSkillText.FogReload(reload);
+                targets = targets.Length == 0 ? reloadHint : $"{reloadHint}\n{targets}";
+            }
         }
         if (ability.Skill?.Kind == GeneralSkillKind.FieldAid && count.Treated == 0)
         {
@@ -553,37 +597,59 @@ public partial class BattleScene
             practiceText, staminaPreview is { } forecast ? AbilityFollowUpText(ability.Caster, forecast) : string.Empty);
     }
 
-    private static AbilityStaminaPreview? PreviewAbilityFollowUps(General caster, int selected)
+    private static AbilityStaminaPreview? PreviewAbilityFollowUps(General caster, int selected, BattleAbilityWindows windows)
     {
         if (BattleWorld.PreviewAbilityStamina(caster, selected) is not { } remaining)
             return null;
 
-        int lost = 0;
-        for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
-        {
-            if (slot == selected)
-                continue;
+        int urgent = windows.TechniqueSlots;
+        // Fog has a known deadline. Its warning is shown only when the wait misses that deadline.
+        if (windows.FirstFogShotTicks.HasValue)
+            urgent &= ~(1 << 1);
+        if (windows.SecondFogShotTicks.HasValue)
+            urgent &= ~(1 << 2);
+        if (windows.RallyPreventions > 0 || windows.RallyRecoveries > 0)
+            urgent |= 1;
+        int firstWait = Wait(1), secondWait = Wait(2);
+        return new AbilityStaminaPreview(remaining.FloorToInt(), FogSeconds(Wait(0)), FogSeconds(firstWait), FogSeconds(secondWait),
+            urgent, MissedShot(1, firstWait), MissedShot(2, secondWait));
 
-            GeneralAbilityStatus status = slot == 0 ? caster.RallyStatus : caster.SkillStatus(slot - 1);
-            if (status.Ready && remaining < Fix64.FromInt(status.StaminaCost))
-                lost |= 1 << slot;
-        }
-        return new AbilityStaminaPreview(remaining.FloorToInt(), lost);
+        int Wait(int slot) => slot == selected ? 0
+            : BattleWorld.PreviewDelayedAbilityTicks(caster, slot, remaining);
+
+        // Generals act before archers on the same tick, so a tie still leaves time to cast.
+        int? MissedShot(int slot, int wait) =>
+            windows.FogShotTicks(slot) is int shot && wait > shot ? FogSeconds(shot) : null;
     }
 
     private static string AbilityFollowUpText(General caster, AbilityStaminaPreview forecast)
     {
         string text = Loc.F("발동 직후 기력 {0}", forecast.Remaining);
-        if (forecast.LostSlots == 0)
-            return text;
-
-        var names = new List<string>(General.MaxSkills);
+        var urgent = new List<string>(General.MaxSkills);
+        var later = new List<string>(General.MaxSkills);
         for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
-            if ((forecast.LostSlots & (1 << slot)) != 0)
-                names.Add(slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names));
+            int seconds = forecast.WaitSeconds(slot);
+            if (seconds == 0)
+                continue;
+
+            string name = slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names);
+            if (forecast.MissedShotSeconds(slot) is int shot)
+            {
+                text += "\n! " + (shot == 0
+                    ? Loc.F("적이 곧 사격합니다. {0} 준비까지 약 {1}초", name, seconds)
+                    : Loc.F("적이 먼저 사격합니다. 약 {0}초 뒤 사격, {1} 준비까지 약 {2}초", shot, name, seconds));
+                continue;
+            }
+
+            List<string> group = (forecast.UrgentSlots & (1 << slot)) != 0 ? urgent : later;
+            group.Add(Loc.F("{0} (약 {1}초)", name, seconds));
         }
-        return text + ", " + Loc.F("기력이 부족해지는 기술 {0}", string.Join(", ", names));
+        if (urgent.Count > 0)
+            text += "\n! " + Loc.F("지금 필요한 기술이 늦어짐, {0}", string.Join(", ", urgent));
+        if (later.Count > 0)
+            text += "\n" + Loc.F("발동 뒤 사용 대기, {0}", string.Join(", ", later));
+        return text;
     }
 
     private void PlaceAbilityPreview()

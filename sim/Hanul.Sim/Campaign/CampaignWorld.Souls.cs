@@ -1414,13 +1414,19 @@ public sealed partial class CampaignWorld
         int age = person.AgeAt(Day, DaysPerYear);
         Character? best = null;
         int bestScore = 9;
+        int maximumPeaceBonus = _housePeace.Count == 0 ? 0 : SharedMealMarriageBonus;
         for (int i = 0; i < person.Relations.Count; i++)
         {
             Relation relation = person.Relations[i];
-            if (relation.Value <= bestScore || CharacterById(relation.Other) is not { } other || !MayCourt(person, other, age))
+            if (relation.Value + maximumPeaceBonus <= bestScore
+                || CharacterById(relation.Other) is not { } other || !MayCourt(person, other, age))
             {
                 continue;
             }
+
+            int score = relation.Value + HouseMarriagePeaceBonus(person, other);
+            if (score <= bestScore)
+                continue;
 
             int at = LocationOf(other);
             if (at < 0 || Hops(here, at) > 8)
@@ -1428,7 +1434,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            bestScore = relation.Value;
+            bestScore = score;
             best = other;
         }
 
@@ -2072,6 +2078,7 @@ public sealed partial class CampaignWorld
             {
                 regard += tie.Regard;
             }
+            regard += HouseMarriagePeaceBonus(person, other);
 
             if (regard > bestRegard)
             {

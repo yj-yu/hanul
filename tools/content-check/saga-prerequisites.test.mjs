@@ -43,8 +43,8 @@ const ledgerReturn = {
 const allowed = (when, returnsToWorkshop) => Object.keys(when)
   .every(key => promisedStoryActivityKeys(when, returnsToWorkshop).has(key));
 
-test("childhood return accepts all four authored examples, not unknown values", () => {
-  for (const example of ["relief", "smithing", "waterJourney", "householdLedger"]) {
+test("childhood return accepts the authored examples, not unknown values", () => {
+  for (const example of ["relief", "smithing", "waterJourney", "householdLedger", "housePeace"]) {
     assert.equal(isInheritedChildhoodExample(example), true);
   }
   assert.equal(isInheritedChildhoodExample("unknown"), false);

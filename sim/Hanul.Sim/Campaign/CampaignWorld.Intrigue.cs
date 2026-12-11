@@ -2503,6 +2503,14 @@ public sealed partial class CampaignWorld
                     }
 
                     break;
+                case CourtEffectKind.ArrangeRoadRestFollowUp:
+                    ArrangeRoadRestFollowUp(subject, pending, (RoadRestArrangement)effect.Amount);
+                    break;
+                case CourtEffectKind.MarkPublicWell:
+                case CourtEffectKind.ArrangeTeaRest:
+                    RecordDirectionsRestStop(subject, pending, effect.Kind == CourtEffectKind.MarkPublicWell
+                        ? RoadRestStopKind.PublicWell : RoadRestStopKind.TeaHouse);
+                    break;
                 default:
                     ApplyArtifactEffect(effect, pending, subject, other);
                     break;

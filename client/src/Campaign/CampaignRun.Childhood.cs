@@ -73,10 +73,11 @@ public sealed partial class CampaignRun
     private int ChildhoodDeadline(Character child, int stage) =>
         World.ChildhoodStageEndDay(child, stage) - 1;
 
-    public void TeachChildhood(int child, int stage, ChildhoodResponse response, SiblingChildhoodLesson? sibling = null) =>
+    public void TeachChildhood(ChildhoodEpisode episode, ChildhoodResponse response, SiblingChildhoodLesson? sibling = null) =>
         _simulation.Submit(new ChildhoodLessonCommand
         {
-            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Child = child, Stage = stage, Response = response,
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++,
+            Child = episode.Child, Stage = episode.Stage, ExpectedExample = episode.Example, Response = response,
             SiblingLesson = sibling,
         });
 
@@ -119,6 +120,9 @@ public sealed partial class CampaignRun
                 when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region)),
         CampaignEventKind.ChildhoodWitnessed when e.Value == (int)ChildhoodExample.WaterJourney =>
             Loc.F("{0} {1} {2}에서 부모에게 물길을 건넌 이야기를 들었다.",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region)),
+        CampaignEventKind.ChildhoodWitnessed when e.Value == (int)ChildhoodExample.HousePeace =>
+            Loc.F("{0} {1} {2}에서 같은 화해를 두고 부모가 서로 다르게 기억하는 이야기를 들었다.",
                 when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region)),
         CampaignEventKind.ChildhoodWitnessed => Loc.F("{0} {1} {2}에서 부모가 하는 일을 지켜봤다. {3}.",
             when, PeopleText.Subject(PersonName(e.CharacterB)), RegionName(e.Region), PeoplePanel.ExampleName((ChildhoodExample)e.Value)),

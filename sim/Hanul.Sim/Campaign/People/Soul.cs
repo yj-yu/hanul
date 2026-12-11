@@ -217,6 +217,18 @@ public enum MemoryKind : byte
 
     /// <summary>Shared a meal with Other to remember a reconciliation agreed on the day in Value.</summary>
     SharedHousePeaceMeal,
+
+    /// <summary>Supported Other at their inheritance under a peace agreed on the day in Value.</summary>
+    BackedHeirUnderHousePeace,
+
+    /// <summary>Kept the faith in Value under ruler Other thanks to the house peace made in Region.</summary>
+    FaithKeptUnderHousePeace,
+
+    /// <summary>Met Other in Region to tell them about the road to Value.</summary>
+    RoadDirectionsReunionHeld,
+
+    /// <summary>Married Other under the house peace made in Region on the day in Value.</summary>
+    MarriedUnderHousePeace,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
@@ -232,7 +244,7 @@ public readonly record struct Memory(int Day, MemoryKind Kind, int Other, int Re
 /// </summary>
 public sealed class Soul
 {
-    /// <summary>Moments a person keeps; the oldest is forgotten when a new one comes past this.</summary>
+    /// <summary>How many moments a person can keep.</summary>
     public const int MaxMemories = 16;
 
     /// <summary>Axes of temperament everyone carries.</summary>
@@ -313,14 +325,25 @@ public sealed class Soul
     /// <summary>The value of one facet, -100 to 100.</summary>
     public int FacetOf(Facet facet) => Facets[(int)facet];
 
-    /// <summary>Adds a moment, forgetting the oldest when the memory is full.</summary>
+    /// <summary>Adds a moment, keeping the most recent wedding under a house peace when other memories fill up.</summary>
     public void Remember(Memory memory)
     {
+        if (memory.Kind == MemoryKind.MarriedUnderHousePeace)
+        {
+            int previous = Memories.FindIndex(item => item.Kind == MemoryKind.MarriedUnderHousePeace);
+            if (previous >= 0)
+            {
+                if (previous >= Memories.Count - Fresh)
+                    Fresh--;
+                Memories.RemoveAt(previous);
+            }
+        }
+
         Memories.Add(memory);
         Fresh = Math.Min(Fresh + 1, MaxMemories);
         if (Memories.Count > MaxMemories)
         {
-            Memories.RemoveAt(0);
+            Memories.RemoveAt(Memories[0].Kind == MemoryKind.MarriedUnderHousePeace ? 1 : 0);
         }
     }
 

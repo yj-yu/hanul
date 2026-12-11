@@ -151,9 +151,12 @@ public partial class CampaignRun
         string terms = World.Content.GetCourtEvent(pending.EventId).Other == "house_pact_review"
             ? Loc.T("합의하면 지금 약속이 끝나는 날부터 4년 더 서로 돕는다.")
             : Loc.T("성사되면 4년 동안 서로 돕는다");
-        return World.CharacterById(pending.Subject) is { } subject
-            && World.CharacterById(pending.Other) is { } recipient && World.RemembersHouseSupport(recipient, subject)
-            ? terms.TrimEnd('.') + ". " + Loc.T("상대 집안은 예전에 받은 도움을 기억하고 있다.") : terms;
+        if (World.CharacterById(pending.Subject) is not { } subject || World.CharacterById(pending.Other) is not { } recipient
+            || World.RememberedHouseSupport(recipient, subject) is not { } support)
+            return terms;
+
+        return terms.TrimEnd('.') + ". " + Loc.F("상대는 {0} {1}에게 은을 건넨 일을 기억한다.",
+            PeopleText.Subject(PersonName(support.Giver)), PersonName(support.Receiver));
     }
 
     internal static bool IsMediationOption(CourtEventOption option) =>
@@ -183,6 +186,11 @@ public partial class CampaignRun
             CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
             CourtEffectKind.Silver => Loc.F("은 {0}", n),
             CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
+            CourtEffectKind.MarkPublicWell => Loc.T("다녀온 곳의 우물가에서 두 시간씩 쉴 수 있다"),
+            CourtEffectKind.ArrangeTeaRest => Loc.T("이 장터의 찻집에서 한 시간 쉬며 근심을 덜 수 있다"),
+            CourtEffectKind.ArrangeRoadRestFollowUp when World.RoadRestStopForFollowUp(pending) is { } stop =>
+                Loc.F("{0}의 {1}. {2}", RegionName(stop.Region), LifeText.RoadRestStopName(stop.Kind),
+                    LifeText.RoadRestArrangementText((RoadRestArrangement)effect.Amount)),
             CourtEffectKind.ShareMarketShift when Content.TryGetActivity(CampaignWorld.MarketShiftActivity, out var work) && work is not null
                 => Loc.F("{0}시간 장터 일, 각자 은 {1}푼", work.Hours, CampaignWorld.MarketShiftWage),
             CourtEffectKind.HousePact => HousePactWords(pending),

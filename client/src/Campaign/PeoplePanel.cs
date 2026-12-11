@@ -143,7 +143,7 @@ public partial class PeoplePanel : Control
         _queuedDestination = -1;
         _roadArrival = -1;
         _unreachableRoadStop = -1;
-        _roadInnHours = 4;
+        _roadRestChoice = null;
         ClearMapRoadDestination();
         _builtPinnedFamilyVisit = null;
         _expandedRoad = null;
@@ -833,8 +833,8 @@ public partial class PeoplePanel : Control
             AddChoice(Loc.T("그날 이야기 나누기"), SiblingReunionChoice.Remember,
                 Loc.F("{0}시간, 서로의 관계 +{1}", CampaignWorld.SiblingReunionHours, 6));
         if (world.CanContinueSiblingWork(hero, person, lesson))
-            AddChoice(Loc.T("배운 일 함께 이어가기"), SiblingReunionChoice.WorkTogether,
-                Loc.F("{0}시간, 서로의 관계 +{1}, 가문 명성 +1", CampaignWorld.SiblingReunionHours, 2));
+            AddChoice(SoulText.SiblingWorkAction(lesson.Example), SiblingReunionChoice.WorkTogether,
+                SiblingWorkTooltip(world, lesson));
         if (world.CanSeekSiblingCounsel(hero, person, lesson))
             AddChoice(Loc.T("요즘 마음에 걸리는 일 말하기"), SiblingReunionChoice.SeekCounsel,
                 Loc.F("{0}시간, 서로의 관계 +{1}\n스트레스가 {2} 이상인 사람은 {3} 감소", CampaignWorld.SiblingReunionHours,
@@ -863,6 +863,19 @@ public partial class PeoplePanel : Control
             };
             row.AddChild(button);
         }
+    }
+
+    private string SiblingWorkTooltip(CampaignWorld world, ChildhoodEpisode lesson)
+    {
+        string cost = Loc.F("{0}시간, 서로의 관계 +{1}, 가문 명성 +1", CampaignWorld.SiblingReunionHours, 2);
+        string name = _run!.PersonName(lesson.Child);
+        int skill = world.ChildhoodPracticeSkill(lesson.Example);
+        if (skill >= 0)
+            return cost + "\n" + Loc.F("{0}: {1} 숙련 +{2}", name, world.SkillList[skill].Names.Local(), CampaignWorld.SiblingWorkPractice);
+        if (lesson.Example == ChildhoodExample.Relief && world.CharacterById(lesson.Child) is { } learner
+            && learner.Governance < Character.MaxAbility)
+            return cost + "\n" + Loc.F("{0}: 정무 +{1}", name, CampaignWorld.SiblingWorkGovernance);
+        return cost;
     }
 
     private void AddPilgrimSupport(CampaignWorld world, Character hero, Character person)

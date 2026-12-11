@@ -110,8 +110,8 @@ public sealed partial class TownView
         }
         else
         {
-            bool siblingGreeting = npc.Talked == 1 && AddSiblingLessonGreeting(npc, hero);
-            if (npc.Talked == 1 && !siblingGreeting)
+            bool personalGreeting = npc.Talked == 1 && (AddSiblingLessonGreeting(npc, hero) || AddHouseSupportGreeting(npc, hero));
+            if (npc.Talked == 1 && !personalGreeting)
             {
                 if (!AddLines(famous && _rng.Next(3) > 0 ? "famous" : hero is { Fame: < 5 } && _rng.Next(3) == 0 ? "stranger" : "greeting", trade, npc))
                 {
@@ -119,7 +119,7 @@ public sealed partial class TownView
                 }
             }
 
-            if (!siblingGreeting && (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
+            if (!personalGreeting && (npc.Talked != 1 || npc.Role == NpcRole.Watch ||
                 (!AddMarketReliefWitness(npc) && !AddCrisisWitness(trade) && !AddMemorialWitness(trade, npc)
                     && !AddMarketMovementWitness(npc) && !AddWaitingRefugeeWitness(npc) && !AddMarketWorkWitness(npc))))
             {
@@ -145,6 +145,17 @@ public sealed partial class TownView
         FaceHero(npc.Position - _hero);
         ClearWalk();
         GameAudio.Play("select_001", -14f, 150);
+    }
+
+    private bool AddHouseSupportGreeting(Npc npc, Character? hero)
+    {
+        CampaignRun run = _run!;
+        if (hero is null || run.World.CharacterById(npc.Id) is not { } resident
+            || SoulText.HouseSupportGreeting(run, resident, hero) is not { } greeting)
+            return false;
+
+        _chatLines.Add(greeting);
+        return true;
     }
 
     private bool AddSiblingLessonGreeting(Npc npc, Character? hero)

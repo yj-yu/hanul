@@ -11,14 +11,49 @@ namespace Hanul.Client.Campaign;
 /// <summary>Words for the town life: venues, reasons something cannot be done, effects and the lines of the log.</summary>
 public static class LifeText
 {
+    public static string RoadRestStopName(RoadRestStopKind kind) =>
+        kind == RoadRestStopKind.PublicWell ? Loc.T("우물가 정자") : Loc.T("찻집 처마 아래");
+
+    public static string RoadRestStopAction(RoadRestStop stop) =>
+        Loc.F("{0}에서 쉬기 ({1}시간)", RoadRestStopName(stop.Kind), stop.Hours);
+
+    public static string RoadRestPreview(RoadRestStop stop, RoadRestBenefits benefits)
+    {
+        var parts = new List<string>(3)
+        {
+            Loc.F("{0}시간 쉬면 피로 최대 {1} 회복", stop.Hours, stop.Hours * CampaignWorld.RestPerHour),
+        };
+        if (benefits.Comfort > 0)
+            parts.Add(Loc.F("스트레스 최대 {0} 감소", benefits.Comfort));
+        if (benefits.Supplies)
+            parts.Add(Loc.T("길양식 한 끼"));
+        return string.Join(", ", parts);
+    }
+
+    public static string RenewTeaWelcomeAction() =>
+        Loc.F("찻집에 선대의 이름 전하기 ({0}시간)", CampaignWorld.RenewTeaWelcomeHours);
+
+    public static string RoadRestArrangementText(RoadRestArrangement arrangement) => arrangement switch
+    {
+        RoadRestArrangement.WellCare or RoadRestArrangement.TeaNotice =>
+            Loc.F("{0}일마다 쉬어 갈 수 있다.", CampaignWorld.TendedRestStopReuseDays),
+        RoadRestArrangement.WellSupplies => Loc.T("쉬어 갈 때 길양식 한 끼를 받는다."),
+        RoadRestArrangement.TeaWelcome => Loc.F("쉬어 갈 때 스트레스가 최대 {0} 줄어든다.", CampaignWorld.TeaWelcomeComfort),
+        _ => string.Empty,
+    };
+
     public static string FirstLegExpenses(RoadDepartureQuote quote)
     {
-        string expenses = Loc.F("첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}", quote.Rations, quote.RationSilver, quote.GateSilver);
+        var parts = new List<string>(3);
+        if (quote.BoughtRations > 0)
+            parts.Add(Loc.F("길양식 {0}끼에 은 {1}", quote.BoughtRations, quote.RationSilver));
+        if (quote.GateSilver > 0)
+            parts.Add(Loc.F("길세 은 {0}", quote.GateSilver));
         if (quote.GivenRations > 0)
-        {
-            expenses += ", " + GivenRoadMeal(quote);
-        }
-        return quote.RouteMarking is { } marking ? expenses + ", " + MarkedRoad(marking) : expenses;
+            parts.Add(GivenRoadMeal(quote));
+        if (quote.RouteMarking is { } marking)
+            parts.Add(MarkedRoad(marking));
+        return parts.Count == 0 ? string.Empty : Loc.F("첫 구간, {0}", string.Join(", ", parts));
     }
 
     public static string GivenRoadMeal(RoadDepartureQuote quote) => quote.GivenRationSource is { } source

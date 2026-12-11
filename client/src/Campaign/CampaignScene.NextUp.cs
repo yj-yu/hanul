@@ -247,6 +247,28 @@ public partial class CampaignScene
                 () => OpenMemorialVisit(memorial), memorial.DueDay - World.Day <= UrgentDays,
                 Identity: $"memorial-visit:{hero.Id}:{memorial.Mourner}:{memorial.Fallen}"));
         }
+        if (!WalkingField && _townView is not { Active: true, InnOpen: true })
+        {
+            foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRenewTeaWelcome))
+            {
+                _nextUp.Add(new NextUpItem(group, "inn", LifeText.RenewTeaWelcomeAction(), () =>
+                {
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                        run.TryRenewTeaWelcome(stop);
+                }, Identity: $"road-welcome:{hero.Id}:{stop.Region}"));
+            }
+            foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRestAtRoadStop)
+                .OrderByDescending(stop => run.RoadPlan?.Shelter == stop))
+            {
+                bool planned = run.RoadPlan?.Shelter == stop;
+                string label = planned ? Loc.F("계획한 쉼터, {0}", LifeText.RoadRestStopAction(stop)) : LifeText.RoadRestStopAction(stop);
+                _nextUp.Add(new NextUpItem(group, "inn", label, () =>
+                {
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                        run.TryRestAtRoadStop(stop);
+                }, Identity: $"road-rest:{hero.Id}:{stop.Region}:{stop.Kind}"));
+            }
+        }
         DailyNeedsNextUp(run, hero, group);
     }
 

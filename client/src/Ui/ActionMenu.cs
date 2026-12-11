@@ -586,6 +586,9 @@ public partial class ActionMenu : Control
                         return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
                     }
 
+                    if (personalMemorial is null && HouseWeddingGreeting(run, actor, other) is { } marriedGreeting)
+                        return marriedGreeting;
+
                     if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseTruceEndOf(actor, other) > 0)
                     {
                         return run.World.HouseMeetingWith(actor, other) is { Kind: "house_truce_review" }
@@ -593,9 +596,9 @@ public partial class ActionMenu : Control
                             : Loc.T("“우리 집안이 한 약속은 기억하고 있습니다. 지난 일은 오늘 꺼내지 맙시다.”");
                     }
 
-                    if (_personContact == CampaignRun.PersonContact.Town && run.World.RemembersHouseSupport(other, actor))
+                    if (_personContact == CampaignRun.PersonContact.Town && SoulText.HouseSupportGreeting(run, other, actor) is { } gratitude)
                     {
-                        return Loc.T("“우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”");
+                        return $"“{gratitude}”";
                     }
 
                     if (_personContact == CampaignRun.PersonContact.Town && personalMemorial is null
@@ -631,6 +634,10 @@ public partial class ActionMenu : Control
                     _ => Loc.F("“{0}도 그 싸움터에서 죽었소. 우리 쪽 이름은 하나도 부르지 않더군요.”", fallen),
                 };
             }
+
+            if (_personContact is not CampaignRun.PersonContact.Town && _run is { } family
+                && HouseWeddingGreeting(family, actor, other) is { } weddingGreeting)
+                return weddingGreeting;
 
             if (_run is { } meetingRun && meetingRun.World.RememberedSpoils(other.Id, actor.Id) is { } spoils
                 && meetingRun.World.Day - spoils.Day <= SpoilsConversationDays
@@ -683,6 +690,11 @@ public partial class ActionMenu : Control
 
         string town = run.RegionName(account.Peace.Region);
         bool guarded = other.RelationWith(actor.Id) <= -20;
+        if (!account.FeudDay.HasValue && !guarded && run.World.SoulOf(other.Id)?.Memories.LastOrDefault(memory =>
+                memory.Kind == MemoryKind.BackedHeirUnderHousePeace && memory.Other == actor.Id && memory.Value == account.Peace.Day)
+                is { Kind: MemoryKind.BackedHeirUnderHousePeace } backing
+            && !run.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay >= backing.Day))
+            return Loc.T("“그날 댁의 상속에 힘을 보탠 건, 어른들이 어렵게 맺은 약속을 저도 지키고 싶어서였소.”");
         if (!account.FeudDay.HasValue && !guarded && run.World.SoulOf(other.Id)?.Memories.Any(m =>
             m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == actor.Id && m.Value == account.Peace.Day) == true)
             return Loc.T("“지난번에 같이 밥 먹었죠. 어른들도 처음엔 이렇게 마주 앉았겠지요.”");
@@ -698,6 +710,18 @@ public partial class ActionMenu : Control
         return other.Id == account.Peace.DelegateA || other.Id == account.Peace.DelegateB
             ? Loc.F("“{0}에서 화해한 뒤로 마음이 한결 놓였습니다. 댁에서도 그렇게 느끼십니까?”", town)
             : Loc.F("“어른들이 {0}에서 두 집안이 화해한 이야기를 해 주셨어요. 덕분에 이렇게 인사도 나누네요.”", town);
+    }
+
+    private static string? HouseWeddingGreeting(CampaignRun run, Character actor, Character spouse)
+    {
+        if (run.World.RememberedHouseWedding(spouse, actor) is not { } account
+            || run.ConversationsWith(actor.Id, spouse.Id).Any(turn =>
+                turn.Tick / CampaignWorld.TicksPerDay > (account.FeudDay ?? account.Wedding.Day)))
+            return null;
+
+        return FreeTalk.Answer(run.World, "house_wedding", spouse, actor) is { } reply
+            ? $"“{LifeText.Said(run, reply.Line, reply.Memory, spouse, actor, run.World.LocationOf(spouse))}”"
+            : null;
     }
 
     private void ReturnToRecommendations()
@@ -990,8 +1014,10 @@ public partial class ActionMenu : Control
 
     private List<TopicDef> SuggestedTopics(Character other)
     {
-        var topics = _run!.Talk.Suggest(_run.World, other, _context!.Actor, 4)
-            .Where(topic => topic.Name != _lastTopic).Take(3).ToList();
+        Character actor = _context!.Actor;
+        var topics = _run!.Talk.Suggest(_run.World, other, actor, 5)
+            .Where(topic => topic.Name != _lastTopic && (topic.Name != "spouse" || actor.Spouse != other.Id))
+            .Take(3).ToList();
         foreach (string name in new[] { "how_are_you", "aim", "drink" })
         {
             if (topics.Count < 3 && name != _lastTopic && _run.Talk.Find(name) is { } extra && !topics.Contains(extra))
@@ -1157,6 +1183,10 @@ public partial class ActionMenu : Control
                 => Loc.F("{0}에서 맺은 화해를 다시 이야기할 수 있다.", run.RegionName(peace.Region)),
             { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
                 CampaignWorld.HouseAidRequestLimit),
+            { Entry.Builtin.Verb: "propose", Open: true } when _run is { } run && _context?.Person is { } suitor
+                && run.World.HouseMarriagePeace(_context.Actor, suitor) is { SharedMeal: var sharedMeal } =>
+                sharedMeal ? Loc.T("화해를 기리며 나눈 식사가 혼담에 힘이 됩니다.")
+                    : Loc.T("두 가문의 화해가 혼담에 힘이 됩니다."),
             { Entry.Builtin.Verb: "propose" } when _context?.Person is { } partner =>
                 Loc.F("청혼을 받아들일 가능성 {0}%", _run!.World.ProposalChance(_context.Actor, partner, 0)),
             { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
@@ -1203,7 +1233,8 @@ public partial class ActionMenu : Control
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
-                || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PeaceMeal.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
+                || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PeaceMeal.HasValue || option.PilgrimAccount.HasValue
+                || option.Entry.Builtin?.Verb is "request_house_aid" or "propose" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }

@@ -175,6 +175,36 @@ public sealed partial class CampaignRun
         return true;
     }
 
+    internal bool CanRestAtRoadStop(RoadRestStop stop) =>
+        Hero is { } hero && InFields?.Invoke() != true && AwaitingBattle is null && AutoResolvingBattle is null
+        && World.CanRestAtRoadStop(hero, stop);
+
+    internal bool TryRestAtRoadStop(RoadRestStop stop)
+    {
+        if (!CanRestAtRoadStop(stop))
+            return false;
+
+        _simulation.Submit(new RestAtRoadStopCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Stop = stop });
+        if (!Time.Running)
+            StepOnce();
+        return true;
+    }
+
+    internal bool CanRenewTeaWelcome(RoadRestStop stop) =>
+        Hero is { } hero && InFields?.Invoke() != true && AwaitingBattle is null && AutoResolvingBattle is null
+        && World.CanRenewTeaWelcome(hero, stop);
+
+    internal bool TryRenewTeaWelcome(RoadRestStop stop)
+    {
+        if (!CanRenewTeaWelcome(stop))
+            return false;
+
+        _simulation.Submit(new RenewTeaWelcomeCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Stop = stop });
+        if (!Time.Running)
+            StepOnce();
+        return true;
+    }
+
     public void MeetPasser(int passer, PasserAct act)
     {
         if (HeroMode)

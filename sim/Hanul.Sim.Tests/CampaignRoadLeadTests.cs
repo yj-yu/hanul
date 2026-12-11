@@ -11,6 +11,156 @@ public sealed class CampaignRoadLeadTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(1879UL)]
+    public void RoadComparisonCanFollowAKnownDetourToAnOffRouteShelter(ulong seed)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start(seed);
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, CharacterId = hero.Id, Needs = true,
+        }]);
+        var (origin, junction, shelter, destination) = (
+            from start in world.LandRegions
+            from bend in world.LinksOf(start)
+            where !world.IsSea(bend) && world.WayBetween(start, bend) >= 0
+            from rest in world.LinksOf(bend)
+            where rest != start && world.HasTown(rest) && world.WayBetween(bend, rest) >= 0
+                && !world.LinksOf(start).Contains(rest)
+            from goal in world.LinksOf(bend)
+            where goal != start && goal != rest && !world.IsSea(goal) && !world.LinksOf(start).Contains(goal)
+                && world.WayBetween(bend, goal) >= 0 && world.WayBetween(rest, goal) >= 0
+            where world.TravelTicks(bend, goal) < world.TravelTicks(bend, rest) + world.TravelTicks(rest, goal)
+            select (start, bend, rest, goal)).First();
+        hero.Region = origin;
+        Array.Clear(explorer.Regions);
+        explorer.Regions[origin] = RegionKnowledge.Visited;
+        explorer.Regions[junction] = explorer.Regions[shelter] = explorer.Regions[destination] = RegionKnowledge.Known;
+        Assert.Equal(new[] { junction, destination }, Assert.Single(world.RoadItineraries(hero, destination)).Regions);
+
+        var restStop = new RoadRestStop(shelter, RoadRestStopKind.TeaHouse);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopRecorded, shelter, -1, (int)restStop.Kind));
+        var before = new StateHasher();
+        world.WriteHash(before);
+        IReadOnlyList<RoadItinerary> choices = world.RoadItineraries(hero, destination, includeShelterDetour: true);
+        var after = new StateHasher();
+        world.WriteHash(after);
+
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(2, choices.Count);
+        RoadItinerary detour = Assert.Single(choices, choice => choice.Kind == RoadItineraryKind.ShelterDetour);
+        Assert.Equal(new[] { junction, shelter, destination }, detour.Regions);
+        Assert.Equal(restStop, detour.Shelter);
+        Assert.Equal(world.ForecastPlannedRoadShelter(hero, detour.Regions, 0, restStop)?.TravelTicks, detour.TravelTicks);
+        Assert.True(detour.TravelTicks > choices[0].TravelTicks);
+
+        RoadShelterPlanReview travelling = world.ReviewRoadShelterPlan(hero, detour.Regions, 0, restStop);
+        Assert.Equal(detour.TravelTicks, travelling.RestTicks);
+        Assert.True(travelling.ContinueTicks < travelling.RestTicks);
+        RoadItinerary shortcut = Assert.IsType<RoadItinerary>(travelling.Shortcut);
+        Assert.Equal(new[] { junction, destination }, shortcut.Regions);
+        Assert.True(shortcut.TravelTicks < travelling.ContinueTicks);
+
+        int beforeJourney = world.Tick;
+        hero.Region = shelter;
+        DailyRecord daily = world.DailyOf(hero.Id)!;
+        daily.Fatigue = 40;
+        RoadShelterPlanReview atShelter = world.ReviewRoadShelterPlan(hero, detour.Regions, 2, restStop);
+        int directTicks = Assert.IsType<int>(atShelter.ContinueTicks);
+        Assert.True(atShelter.RestTicks > directTicks);
+        int leaveAfterWait = world.Tick + 3 * CampaignWorld.TicksPerHour;
+        var withWait = world.ReviewRoadShelterPlan(hero, detour.Regions, 2, restStop, waitUntil: leaveAfterWait);
+        Assert.Equal(withWait.ContinueTicks, withWait.RestTicks);
+        Assert.True(withWait.RestTicks > atShelter.RestTicks);
+
+        const int dueDay = 3;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world,
+            (dueDay + 1) * CampaignWorld.TicksPerDay - directTicks - CampaignWorld.TicksPerHour / 2);
+        var late = world.ReviewRoadShelterPlan(hero, detour.Regions, 2, restStop);
+        var errand = new RoadLead(RoadLeadKind.Mission, 1, destination, null, -1, dueDay);
+        Assert.True(world.RoadDeadlineMargin(errand, late.ContinueTicks!.Value) > 0);
+        Assert.True(world.RoadDeadlineMargin(errand, late.RestTicks!.Value) <= 0);
+
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, beforeJourney);
+        daily.Fatigue = 0;
+        hero.Region = origin;
+        explorer.Regions[shelter] = RegionKnowledge.Unknown;
+        Assert.Single(world.RoadItineraries(hero, destination, includeShelterDetour: true));
+        explorer.Regions[shelter] = RegionKnowledge.Known;
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopUsed, shelter, -1, (int)restStop.Kind));
+        Assert.Single(world.RoadItineraries(hero, destination, includeShelterDetour: true));
+    }
+
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(1879UL)]
+    public void RoadComparisonIncludesOnlyUsableIntermediateShelters(ulong seed)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start(seed);
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, CharacterId = hero.Id, Needs = true,
+        }]);
+
+        var (start, middle, destination) = (from a in world.LandRegions
+            from b in world.TravelLinksOf(a)
+            where world.HasTown(b) && world.IsRoad(a, b) && !world.IsIceRoad(a, b)
+            from c in world.TravelLinksOf(b)
+            where c != a && world.IsRoad(b, c) && !world.IsIceRoad(b, c)
+            select (a, b, c)).First();
+        hero.Region = start;
+        explorer.Regions[start] = RegionKnowledge.Visited;
+        explorer.Regions[middle] = explorer.Regions[destination] = RegionKnowledge.Known;
+        int[] route = [middle, destination];
+        var tea = new RoadRestStop(middle, RoadRestStopKind.TeaHouse);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged,
+            destination, -1, (int)RoadRestArrangement.WellSupplies));
+        Assert.Null(world.ForecastRoadShelterLayover(hero, route));
+
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged,
+            middle, -1, (int)RoadRestArrangement.TeaWelcome));
+        var forecast = Assert.IsType<RoadShelterLayover>(world.ForecastRoadShelterLayover(hero, route));
+        Assert.Equal(tea, forecast.Stop);
+        Assert.Equal(CampaignWorld.TeaWelcomeComfort, forecast.Benefits.Comfort);
+        int reachShelter = world.Tick + world.EstimateRoadLegTicks(hero, start, middle, world.Tick)!.Value;
+        int leaveShelter = reachShelter + tea.Hours * CampaignWorld.TicksPerHour + 1;
+        Assert.Equal(leaveShelter + world.EstimateRoadLegTicks(hero, middle, destination, leaveShelter)!.Value - world.Tick,
+            forecast.TravelTicks);
+        Assert.Null(world.ForecastRoadShelterLayover(hero, [middle]));
+
+        var plan = new CampaignRoadPlan(hero.Id, start, route, null);
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            seed, -1, hero.Id, Content.Value.Version, "Shelter plan", "", "", world.Tick);
+        var plain = Restore(plan);
+        Assert.True(plain.Header.Version < CampaignSaveFile.Version);
+        Assert.Null(Assert.IsType<CampaignRoadPlan>(plain.Extras.RoadPlan).Shelter);
+        var saved = Restore(plan with { Shelter = tea });
+        Assert.Equal(CampaignSaveFile.Version, saved.Header.Version);
+        Assert.Equal(tea, Assert.IsType<CampaignRoadPlan>(saved.Extras.RoadPlan).Shelter);
+        Assert.Null(Assert.IsType<CampaignRoadPlan>(
+            Restore(plan with { Shelter = new RoadRestStop(destination, RoadRestStopKind.PublicWell) }).Extras.RoadPlan).Shelter);
+
+        hero.TravelTo = middle;
+        hero.ArriveTick = reachShelter;
+        Assert.Equal(forecast, world.ForecastPlannedRoadShelter(hero, route, 0, tea));
+        Assert.Null(world.ForecastPlannedRoadShelter(hero, route, 1, tea));
+        hero.TravelTo = hero.ArriveTick = -1;
+
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopUsed, middle, -1, (int)tea.Kind));
+        int reuse = forecast.Benefits.ReuseDays;
+        Assert.Null(world.ForecastRoadShelterLayover(hero, route));
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, reuse * CampaignWorld.TicksPerDay - 1);
+        Assert.NotNull(world.RoadRestStopAvailableDay(hero, tea));
+        Assert.Equal(tea, world.ForecastRoadShelterLayover(hero, route)?.Stop);
+        Assert.Equal(start, hero.Region);
+        Assert.Equal(-1, hero.TravelTo);
+
+        (CampaignSaveHeader Header, CampaignSaveExtras Extras, CampaignWorld World, CampaignSetup Setup) Restore(CampaignRoadPlan storedPlan) =>
+            CampaignSaveFile.Restore(Content.Value,
+                CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: storedPlan), world));
+    }
+
     [Fact]
     public void TheGuideCanRankANewPlaceOrAnExistingCommitmentWithoutChangingTheWorld()
     {

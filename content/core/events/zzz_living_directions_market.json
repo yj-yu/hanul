@@ -23,11 +23,15 @@
         {
           "kind": "relation_other",
           "amount": 3
+        },
+        {
+          "kind": "arrange_road_rest_follow_up",
+          "amount": 1
         }
       ],
       "successText": {
-        "ko": "길손은 마른 계절에 우물 바닥을 쓸어 내는 법부터 알려 주었다.",
-        "en": "The traveller starts by explaining how the bottom of the well is swept in the dry months."
+        "ko": "길손은 마른 계절에 우물 바닥을 쓸어 내는 법을 알려 주었다. 마을에서 돌아가며 물통을 채워 두기로 했으니, 이제 나흘에 한 번씩 들러도 좋다고 했다.",
+        "en": "The traveller explains how the bottom of the well is swept in the dry months. With neighbours taking turns filling the pitcher, you can stop by every four days."
       }
     },
     {
@@ -43,11 +47,15 @@
         {
           "kind": "relation_other",
           "amount": 5
+        },
+        {
+          "kind": "arrange_road_rest_follow_up",
+          "amount": 2
         }
       ],
       "successText": {
-        "ko": "장터의 필경사는 당신 이름을 긁어 냈다. 다음 장날에는 ‘물은 누구나 뜨고, 우물은 마을이 돌본다’는 문장이 지도마다 남았다.",
-        "en": "The market scribe scrapes away your name. On the next market day, every copy says the water is for everyone and the village keeps the well."
+        "ko": "필경사가 긁어 낸 이름 자리에 ‘물은 누구나 뜨고, 우물은 마을이 돌본다’고 적었다. 그 아래 놓인 바구니에는 누군가 다음 길손 몫으로 주먹밥을 하나 싸 두었다.",
+        "en": "The scribe replaces your name with a line saying the water is for everyone and the village keeps the well. In the basket beneath it, someone has wrapped a rice ball for the next traveller."
       }
     }
   ]

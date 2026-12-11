@@ -1798,8 +1798,11 @@ E {0}에게 인사한다,E Greet {0}
 길벗으로 맞을 은이 모자란다 (필요 {0}),Not enough silver to take a companion (needs {0})
 길벗으로 삼을 사람을 고른다,Pick someone to take as a companion
 길벗이 됨,becomes a companion
+길세 은 {0},Toll {0} silver
 길세 은 {0}을 냈다. 산적들이 길을 비킨다,Paid a toll of {0} silver; the bandits step aside
 "길세를 낸다, 은 {0}","Pay the toll, {0} silver"
+길양식 {0}끼에 은 {1},Rations bought ({0}) for {1} silver
+길양식을 미리 사 두면 부엌에서 내주는 한 끼는 받지 않는다.,The kitchen serves travelers with empty saddlebags. Buying food here means giving up the free meal.
 "길양식, 들에서 먹을 수 있는 끼니","Rations, meals you can eat out in the field"
 길을 가는 중이다,on the road
 길을 나선다,Set out
@@ -4223,6 +4226,13 @@ Tab 지휘 모드,Tab to command
 "전투에서 빠진 부대 {0}개, 생존 {1}명","{0} squads out of battle, {1} survivors"
 전멸한 부대 {0}개,Squads wiped out ({0})
 집결 범위 보기,Show rally range
+추격을 벗어나야 스스로 재집결,Must lose the pursuers to regroup
+추격 때문에 {0}개 부대의 재집결이 멈춤,Pursuit is keeping {0} squads from regrouping
+추격이 없으면 약 {0}초 뒤 스스로 재집결,Regroups in about {0}s if clear of pursuit
+약 {0}초,about {0}s
+약 {0}~{1}초,about {0}–{1}s
+추격이 없으면 {1} 뒤 {0}개 부대 재집결,{0} squads regroup in {1} if clear of pursuit
+"재집결 예상 {0}개, {1} / 추격 중 {2}개","{0} regroup in {1} / {2} under pursuit"
 패주 중인 부대 {0}개,Routing units ({0})
 재집결할 수 있는 부대 없음,No units can regroup
 이미 재집결한 부대,This unit has already regrouped
@@ -4663,6 +4673,13 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 예비대 {0}개 배치,{0} reserve squads posted
 대기 예비대 없음,No reserves available
 단독 투입 약 {0}초,~{0}s if deployed
+수비 {0}명 / 필요 {1}명,{0} holding / {1} needed
+필요 병력 약 {0}초 뒤 도착,Enough defenders arrive in about {0}s
+도착해도 {0}명 부족,Still {0} short after arrival
+사기 저하 {0}개 부대,{0} wavering squads
+{0}에 예비대 추가 투입,Send more reserves to {0}
+필요 병력 약 {0}초 일찍 확보,Enough defenders about {0}s sooner
+전열을 지킬 수 있는 병력과 보이는 적을 비교한다. 사기와 이동 경로가 그대로일 때의 예상이다.,Compares steady defenders with visible enemies at current morale and routes.
 {0} (우선),{0} (priority)
 지금 방어가 가장 시급한 구역,Most urgent sector to defend
 첫 도착 약 {0}초 ({1}개 부대),First arrives in ~{0}s ({1} squads)
@@ -4867,7 +4884,6 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 이 경로를 지도에 표시,Pin this route on the map
 통행료가 가장 적은 길,Lowest tolls
 "약 {0}시간, 관문 통행세 은 {1}","About {0} hours, {1} silver in tolls"
-"첫 구간, 식량 {0}개에 은 {1}, 길세 은 {2}","First leg, provisions {1}s ({0} packed), gate {2}s"
 "남은 여정, 약 {0}시간, 통행세 은 {1}","About {0}h remaining, {1} silver in tolls"
 마감이 지났다.,The deadline has passed.
 "예상, 기한 초과",Estimated to miss deadline
@@ -5086,6 +5102,7 @@ Enter 찻집 수업 듣기  /  Tab 다음 쪽  /  T/Esc 닫기,Enter take tea-ho
 숙원으로 삼기,Take up this goal
 숙원 내려놓기,Set aside your goal
 선택한 숙원,Selected life's work
+"첫 구간, {0}",First leg: {0}
 첫 단계에 필요한 것,First stage requirements
 시간이 흐르면 숙원 변경이 반영된다.,The change will take effect when time moves again.
 {0}에 시작,Started in {0}
@@ -5393,6 +5410,21 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 “반갑소. 무슨 일로 오셨소?”,“Greetings. What’s on your mind?”
 말 걸기,Start a conversation
 청혼을 받아들일 가능성 {0}%,Chance of accepting your proposal: {0}%
+화해를 기리며 나눈 식사가 혼담에 힘이 됩니다.,Your shared meal helps your suit.
+두 가문의 화해가 혼담에 힘이 됩니다.,The peace between your houses helps your suit.
+"{0} {1} {2} 혼인했다. 두 가문은 {3}에서 맺었던 화해를 기억했다.","{0} {1} wed {2}. Their houses remembered the peace made in {3}."
+"{0} 혼인했다. 두 가문이 화해한 곳은 {1}이었다.","Married {0}. Our houses made peace in {1}."
+"부모가 혼인에 앞서 두 가문이 어떻게 화해했는지 서로 다르게 이야기했다. 아이가 두 사람에게 어느 이야기가 맞느냐고 물었다.","The parents tell different stories about how their houses made peace before the wedding. Their child asks which story is true."
+"아이의 생각을 듣는다","Listen to the child"
+"두 이야기를 적게 한다","Have them write both accounts"
+"아이와 양쪽 이야기를 되짚으면 성년기에 지혜와 연민이 자란다.","Hearing both sides nurtures wisdom and compassion by adulthood."
+"양쪽 이야기를 글로 남기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다.","Writing both accounts builds literacy and honor by adulthood, and raises house prestige."
+"같은 화해, 두 가지 기억","One peace, two memories"
+"{0} {1} {2}에서 같은 화해를 두고 부모가 서로 다르게 기억하는 이야기를 들었다.","{0} {1} heard two different accounts of the same peace from their parents in {2}."
+"어른들이 같은 화해를 두고도 다르게 기억하던 거 생각나? 듣는 쪽에 따라 먼저 손을 내민 사람이 달랐지.","Remember how the elders told the story of the peace? Each side remembered a different person reaching out first."
+"두 가문의 기록 함께 읽기","Read both houses' accounts"
+"{0}에서 {1} 같은 화해를 두고 왜 두 가문의 이야기가 다른지 함께 생각했다.","In {0}, I talked with {1} about why the two houses remembered the same peace differently."
+"{0}에서 {1} 두 가문의 화해 이야기를 양쪽 말 그대로 적어 보라고 했다.","In {0}, {1} asked me to write down how each house remembered the peace, in their own words."
 길벗 보내기,Part ways
 길벗 삼기,Invite to travel together
 뒤를 맡기기,Name as successor
@@ -6009,9 +6041,13 @@ X 수련 계획 취소,X cancel training plan
 복귀시키면 {0},Recalling: {0}
 {0} 수비가 {1}명 남는다. 적 {2}명.,{0} would have {1} defenders left against {2} attackers.
 {0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.,{0} would be left undefended with a siege engine threatening the wall.
-“우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”,“Your family sent silver when we were in need. We still remember.”
+그때 은을 보태 주신 덕에 한숨 돌렸어요. 고마웠습니다.,The silver you gave me got me through a difficult time. Thank you.
+집에서 들었어요. {0} 힘들 때 은을 보태 주셨다지요.,My family told me how you gave {0} silver when times were hard.
+제 형편이 어려웠을 때 {0} 은을 보태 주셨어요. 아직도 그날을 기억합니다.,{0} gave me silver when I was in trouble. I still remember that day.
+우리 집에 전해 오는 이야기예요. {0} 힘들 때 {1} 은을 보태 주셨대요.,"It’s a story we tell in my family. When {0} fell on hard times, {1} gave them silver."
+그때 보탠 은이 조금이나마 도움이 됐으면 했어요. 요즘은 좀 어떠세요?,I hoped the silver would tide you over. How are you getting on now?
 예전에 받은 도움이 마음을 돌렸다.,Remembering the silver once sent in aid changed their mind.
-상대 집안은 예전에 받은 도움을 기억하고 있다.,The other house remembers the help it received.
+상대는 {0} {1}에게 은을 건넨 일을 기억한다.,They remember that {0} gave {1} silver.
 엄호대 일부의 대열이 흔들린다. 지금 후퇴 신호를 보낼 수 있다.,Some of the rearguard is wavering. You can call it back now.
 화살을 피할 엄폐 지점 {0}/{1},Arrow cover at {0}/{1} rally positions
 도착 지점에 화살을 피할 엄폐물이 없다,No arrow cover at the rally positions
@@ -6195,13 +6231,33 @@ H 도장 수련 보기,H view the training hall
 "성벽을 다 건넌 부대만 전진해 후속대가 들어올 자리를 비운다.","Only formations fully across the wall advance and make room for followers."
 선봉 {0}개 부대가 성 안으로 전진한다,{0} vanguard formations advance inland
 야영할 때 길양식 {0}끼가 남을 전망이다.,Expect {0} meals left at camp.
-야영 전에 길양식이 떨어져 피로가 더디게 풀릴 전망이다.,"Food will run out before camp, so rest will be less effective."
 혼자 자면 돈을 도둑맞을 수 있다.,Sleeping alone leaves your purse at risk.
 야영할 길에서 산적 제보가 있었다 ({0}).,Bandits were reported on the camping leg ({0}).
+야영까지 길양식 {0}끼가 더 필요하다. 식량이 떨어지면 피로가 더디게 풀린다.,Extra rations needed for camp ({0}). Resting hungry takes longer.
 야영용 길양식 {0}끼 사기 (은 {1}),Buy {0} meals for camp ({1} silver)
+부엌의 한 끼 대신 {0}끼 사기 (은 {1}),Buy {0} rations instead of the kitchen meal ({1} silver)
 잠에서 깨야 떠날 수 있다.,You can leave once you wake.
 {0}에 일어나면 여정을 이어갈 수 있다.,You can continue your journey when you wake at {0}.
 "{0}에 기상, 피로 {1} 예상","Wake at {0}, expected fatigue {1}"
+{0} ({1}시간),{0} ({1}h)
+숙소 ({0}시간),Lodging ({0}h)
+"무료, 스트레스 {0} 감소","Free, reduces stress by {0}"
+무료로 쉴 수 있다.,No charge to rest here.
+{0}일마다 쉬어 갈 수 있다.,You can rest here every {0} days.
+쉬어 갈 때 길양식 한 끼를 받는다.,Receive one travel ration when you rest.
+쉬어 갈 때 스트레스가 최대 {0} 줄어든다.,Rest here to relieve up to {0} stress.
+{0}의 {1}. {2},{1} in {0}. {2}
+{0} 쉼터에 새 약속이 생겼다. {1},There is a new arrangement for the shelter in {0}. {1}
+선대,Your predecessor
+여행 지도와 기록,travel maps and notes
+여행 지도와 쉼터 기록도 넘긴다.,Pass on the travel map and shelter notes as well.
+찻집에 선대의 이름 전하기 ({0}시간),Introduce yourself at the tea house ({0}h)
+{0}에게서 {1}의 쉼터를 물려받았다.,Inherited the resting place in {1} from {0}.
+{0}의 찻집 주인은 {1}의 이름을 기억한다.,The tea-house keeper in {0} remembers {1}.
+{0} 쉼터에는 선대가 최근에 들렀다.,Your predecessor rested at the shelter in {0} recently.
+주인에게 {0}의 이름을 전하면 환대를 이어받을 수 있다.,Mention {0} to the keeper to renew the welcome.
+{0} {1} {2}의 찻집에 {3}의 이름을 전하고 환대를 이어받았다.,{0} {1} renewed the tea-house welcome in {2} by mentioning {3}.
+{0}에서 쉬며 길양식 한 끼를 챙겼다.,Rested in {0} and took one travel ration.
 쉬고 떠나도 다음 구간에서 야영할 전망이다.,Expect to camp on the next leg even after resting here.
 기존 계획보다 {0} 먼저 도착,Arrive {0} earlier than planned
 기존 계획보다 {0} 늦게 도착,Arrive {0} later than planned
@@ -6433,7 +6489,6 @@ R 경로 비교,R Compare routes
 증원과 공성 장비도 부관에게 맡긴다. 직접 명령한 부대나 장비는 즉시 되찾는다.,The lieutenant leads reinforcements and siege equipment too. Issue a direct order to take back a squad or engine.
 "진군, 주둔, 함대, 용병을 맡긴다. 군에 직접 명령하면 군 운영 위임을 해제한다.","Delegate marches, garrisons, fleets and mercenaries. Issuing a direct army order ends this delegation."
 발동 직후 기력 {0},Stamina after use {0}
-기력이 부족해지는 기술 {0},Too little stamina for {0}
 산적 제보가 적은 길로 예약,Reserve the road with fewer bandit reports
 산적 제보가 적은 길로 예약됨,Reserved with fewer bandit reports as the priority
 {0}에게 협력 약속을 다시 의논하기,Discuss renewing the pact with {0}
@@ -6447,7 +6502,7 @@ R 경로 비교,R Compare routes
 {0}에 보낼 예비대 없음,No reserve available for {0}
 {0}만 지원,Reinforce {0} only
 {0} 지원을 우선해 예비대를 보낸다.,Give {0} priority for reinforcements.
-지금은 한 구역만 지원할 수 있다.,Only one sector can be reinforced now.
+대기 중인 예비대로는 한 구역만 지원할 수 있다.,Unassigned reserves can reinforce only one sector.
 쌀값을 적고 나니 남는 은이 얼마 없었다. 아이가 장부를 들여다보며 어디서부터 아끼면 좋겠느냐고 물었다.,Little silver remained after the cost of rice. The child leaned over the ledger and asked what the family could do without.
 살림 걱정을 나누면 성년기에 지혜와 절제가 자란다.,Talking through the household’s worries builds wisdom and temperance in adulthood.
 장부와 심부름을 맡기면 성년기에 거래 기술과 명예가 자라고 가문의 명망도 오른다.,Entrusting the child with the accounts and errands builds trade skill and honor in adulthood and raises the house’s standing.
@@ -6502,6 +6557,12 @@ R 경로 비교,R Compare routes
 {0} {1} {2} {3}에서 다시 만났다. {4},{0} {1} and {2} met again in {3}. {4}
 그날 이야기 나누기,Talk about that day
 배운 일 함께 이어가기,Put the old lesson to work
+구휼 배분표 함께 짜기,Draw up a relief roster together
+함께 쇠 다루기,Work the iron together
+나루 기록 함께 읽기,Read the ferry records together
+함께 장부 맞추기,Balance the ledger together
+{0}: {1} 숙련 +{2},{0}: {1} practice +{2}
+{0}: 정무 +{1},{0}: Governance +{1}
 "{0}시간, 서로의 관계 +{1}","{0} hours, mutual relationship +{1}"
 "{0}시간, 서로의 관계 +{1}\n스트레스가 {2} 이상인 사람은 {3} 감소","{0} hours, mutual relationship +{1}\nAnyone with at least {2} stress loses {3}"
 "{0}시간, 서로의 관계 +{1}, 가문 명성 +1","{0} hours, mutual relationship +{1}, house prestige +1"
@@ -6565,7 +6626,6 @@ R 경로 비교,R Compare routes
 고을의 관원,Local official
 식견 있는 주민,Respected for judgement
 {0}에 더 빠른 예비대 투입,Send a faster reserve to {0}
-기존 지원보다 약 {0}초 빠름,about {0}s ahead of current relief
 {0}에 먼저 닿을 예비대 없음,No faster reserve for {0}
 먼저 닿을 부대를 추가로 보낸다. 이동 중인 부대도 계속 전진한다.,Send a squad that can arrive sooner. The first reserve keeps moving.
 "제보를 듣고 돌아가기 ({0})","Turn back after the warning ({0})"
@@ -6576,6 +6636,10 @@ R 경로 비교,R Compare routes
 "산적 소식을 듣고 돌아온 길, {0}","Turned back after hearing of bandits on {0}"
 "산적 제보를 듣고 돌아온 길, {0}까지 경로 비교","Turned back after a bandit warning. Compare routes to {0}"
 "휴식 후 출발하면 {0} 도착 예상 {1}, 피로 {2}","If you rest first, expect to reach {0} at {1}, with fatigue {2}"
+"부상 여파를 덜고 {0}에 다시 판단","Recover from battle fatigue and reassess at {0}"
+"부상병과 더 쉬고 {0}에 다시 판단","Rest longer with the wounded and reassess at {0}"
+"적이 머물면 교전 가능 시각은 {0} 그대로입니다.","If the enemy holds position, battle is still possible from {0}."
+"적이 머물면 교전 가능 시각이 {0}에서 {1}로 바뀝니다.","If the enemy holds position, the earliest clash moves from {0} to {1}."
 "휴식을 마치면 지금 경로로는 추격하기 어렵습니다.","After resting, the current route is unlikely to remain open for pursuit."
 "새 보급이 없으면 군량이 떨어질 수 있습니다.","Rations may run out without resupply."
 "{0}까지 쉬고 다시 판단","Rest until {0}, then reassess"
@@ -6647,14 +6711,13 @@ R 경로 비교,R Compare routes
 정식 회담은 {0}부터 다시 열 수 있다.,Formal talks can resume from {0}.
 합의하면 원한이 끝난다. 지난 중재를 맡은 {0}도 이 고을에 있다.,Agreement ends the feud. {0} mediated before and is still here in town.
 합의하면 원한이 끝난다. 두 사람은 지난 중재를 기억한다.,Agreement ends the feud. Both remember the earlier mediation.
-{0} 보완 수련 찾기,Find a drill for {0}
-지난 전투에서 효과 없이 끝난 사용 {0}회,Last battle uses with no effect {0}
+{0} 숙련 높이기,Improve {0}
+다른 고을 수련 찾기,Find training in other towns
 "지난 실전, {0}에서 {1}회 중 {2}회 효과","Last used in {0}, {2} effective out of {1}"
-{0}의 수련 보기,View training at {0}
+수련 방법으로,Back to practice options
 다른 고을의 수련처와 걸리는 시간을 비교합니다.,Compare training and travel time in other towns.
-이 기술을 보완할 수련과 마치기까지 걸리는 시간을 비교하세요.,Compare ways to practise this technique and how long each takes.
-{0} 보완 수련,Practice for {0}
-{0} 수련을 다른 고을에서 찾기,Find training out of town for {0}
+수련을 마치기까지 걸리는 시간과 예상 진척을 비교하세요.,Compare time to finish and expected progress.
+{0} 보완 수련,Refine {0}
 숙련 {0} → {1}단계,Mastery {0} → {1}
 "지난 전투와 비교, {0}","Compared with the last battle, {0}"
 "지난 기록, {0}에서 {1}","Past battle in {0}, {1}"
@@ -6688,3 +6751,52 @@ R 경로 비교,R Compare routes
 길 약 {0},About {0} by road
 "약 {0}, 관문 통행세 은 {1}","About {0}, {1} silver in tolls"
 길손 {0}에게 {1}까지 다녀온 일을 이야기했다.,I told {0} about reaching {1}.
+{0} {1} {3}에서 맺은 화해를 기억해 {2}의 상속에 힘을 보탰다,{0} {1} backed {2}'s inheritance in honour of the peace made in {3}
+"“그날 댁의 상속에 힘을 보탠 건, 어른들이 어렵게 맺은 약속을 저도 지키고 싶어서였소.”","“I stood by you that day because I wanted to keep the peace our elders worked so hard to make.”"
+가문의 화해로 {0}명이 기존 신앙을 지킨다,People keeping their faith under house accords ({0})
+{0} {1} {3}에서 맺은 화해 덕분에 {2}의 조정에서 {4} 신앙을 지켰다,{0} {1} kept the {4} faith at the court of {2} thanks to the peace made in {3}
+두 예비대의 목적지 맞바꾸기,Swap reserve destinations
+{0} 도착 {1}초 → {2}초,{0} arrival {1}s → {2}s
+"{0}, {1}번 부대 (약 {2}초 → {3}초)","{0}, unit {1} (about {2}s → {3}s)"
+{0}번과 {1}번 예비대의 목적지를 바꿨다.,Swapped the destinations of reserves {0} and {1}.
+다녀온 곳의 우물가에서 두 시간씩 쉴 수 있다,Rest for two hours at the well you visited
+이 장터의 찻집에서 한 시간 쉬며 근심을 덜 수 있다,Rest for an hour at this market’s tea house and ease some stress
+우물가 정자,Well shelter
+찻집 처마 아래,Tea house porch
+{0}에서 쉬기 ({1}시간),Rest at {0} ({1}h)
+{0} {1} {2}의 {3}에서 {4}시간 쉬기로 했다,{0} {1} stopped to rest for {4}h at {3} in {2}
+{0}에 쉴 곳을 적어 두었다. {1},Recorded a place to rest in {0}. {1}
+{0}의 {1}에서 쉬기 시작했다.,Started resting at {1} in {0}.
+길에서 쉴 곳,Places to rest on the road
+{0}부터 다시 쉴 수 있다.,You can rest here again from {0}.
+쉼터 목록 접기,Show fewer shelters
+쉼터 {0}곳 더 보기,Show {0} more shelters
+{0}시간 쉬면 피로 최대 {1} 회복,{0}h rest removes up to {1} fatigue
+스트레스 최대 {0} 감소,Up to {0} stress relief
+길양식 한 끼,One travel ration
+{0}의 {1}에서 쉬어 간다면,If you stop at the {1} in {0}
+"계획한 쉼터, {0}","Planned shelter, {0}"
+쉼터를 들르는 여정으로 잡기,Plan a stop at this shelter
+"쉬어 갈 곳, {0}의 {1}","Rest stop, {1} in {0}"
+쉼터를 계획에서 빼기,Remove shelter from plan
+쉬어 가면 {0} {1:00}:{2:00} 도착 예정,"With a rest stop, arrive {0} at {1:00}:{2:00}"
+"쉬어 가면 {0} {1:00}:{2:00} 도착 예정, 밤","With a rest stop, arrive {0} at {1:00}:{2:00}, after dark"
+쉼터에 들르는 길,Route via a shelter
+가장 빠른 길보다 {0} 더 걸림,Takes {0} longer than the fastest route
+이대로 쉬지 않고 가면 기한을 맞출 수 있다.,You can still make the deadline if you keep going on this road.
+지금 상황에서는 이 쉼터에 들렀을 때의 도착 시각을 예상하기 어렵다.,Arrival with this rest stop is uncertain.
+"쉼터를 빼고 빠른 길로 가면 약 {0}, 통행세 은 {1}","Faster route without the rest stop, about {0}, gate toll {1} silver"
+쉼터를 빼고 빠른 길로 바꾸기,Skip the shelter and take the faster route
+"초반 대응, {0}","Opening counters, {0}"
+이렇게 바꾸면 {0}에 쓸 기술이 빠진다.,This swap removes your technique for {0}.
+"별도 대비 필요, {0}",Prepare another response to {0}
+흔들리는 전열에는 기본 집결을 남겨 둘 수 있다.,You can save your Rally for wavering troops.
+적 사격,enemy fire
+적 돌격,enemy charges
+아군의 낮은 사기,low allied morale
+적 원거리 부대 재장전 중. 다음 사격까지 약 {0}초,Enemy shooters reloading. Next shot in about {0}s
+{0} (약 {1}초),{0} (~{1}s)
+"지금 필요한 기술이 늦어짐, {0}","Urgent abilities delayed, {0}"
+"발동 뒤 사용 대기, {0}","Wait after casting, {0}"
+"적이 곧 사격합니다. {0} 준비까지 약 {1}초","Enemy about to fire. {0} ready in about {1}s"
+"적이 먼저 사격합니다. 약 {0}초 뒤 사격, {1} 준비까지 약 {2}초","Enemy fires first in about {0}s. {1} ready in about {2}s"

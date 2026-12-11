@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_06_read_token",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "번호로 찾을 수 있는 것",
+    "en": "What a Number Can Find"
+  },
+  "text": {
+    "ko": "백수관 나루의 표에는 여전히 이름을 쓰지 않는다. 새 서리 정하문은 아침에 밥을 얻지 못한 길손이 오후에 다시 왔다며 표 두 장을 내보였다. 집을 묻지 않고 한 끼를 내주기는 쉬운데, 밥이 몇 그릇 나갔는지 모르니 다음 달 쌀을 달라고 할 수가 없다고 했다. 하문에게도 어머니가 간직한 표가 한 장 있다. 아무도 집을 묻지 않았기에 어머니는 그 번호를 버리지 않았다고 했다.",
+    "en": "The Baeksu ferry still issues tokens without names. Jeong Hamun, the new clerk, shows you two slips a traveller brought back after finding the rice pot empty that morning. Giving someone a meal without asking where they live is easy, he says. Asking for next month's rice is harder when he cannot say how many bowls went out. His mother kept one of the old tokens herself. She kept it, he says, because nobody asked for her address."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_two_bells_inherited_families_05_ferry_reply"
+    ]
+  }
+}

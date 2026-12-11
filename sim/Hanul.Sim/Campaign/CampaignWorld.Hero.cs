@@ -318,9 +318,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        record.RoughSleep = !lodged;
-        record.SleepUntil = Tick + 1 + hours * TicksPerHour;
-        LifeOrNew(hero).BusyUntil = Math.Max(LifeOrNew(hero).BusyUntil, record.SleepUntil);
+        BeginDailySleep(hero, record, hours, rough: !lodged);
         if (!lodged)
         {
             record.RoughNights++;
@@ -759,6 +757,14 @@ public sealed partial class CampaignWorld
         }
 
         return person.Silver >= MealPrice ? null : "silver";
+    }
+
+    private void BeginDailySleep(Character hero, DailyRecord record, int hours, bool rough)
+    {
+        record.RoughSleep = rough;
+        record.SleepUntil = Tick + 1 + hours * TicksPerHour;
+        LifeRecord life = LifeOrNew(hero);
+        life.BusyUntil = Math.Max(life.BusyUntil, record.SleepUntil);
     }
 
     private void Sleep(SleepCommand command)

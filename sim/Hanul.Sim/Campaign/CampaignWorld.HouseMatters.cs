@@ -34,7 +34,7 @@ public sealed partial class CampaignWorld
     private int HouseTruceReviewDays => Math.Max(1, DaysPerYear / 4);
     private int HouseReconciliationRetryDays => Math.Max(1, DaysPerYear / 4);
     private readonly record struct HouseSettlement(int ReviewDay, int PactUntil, int Pending, int NextAidDay = 0, int TruceUntil = 0,
-        HouseRepayment? FromA = null, HouseRepayment? FromB = null, int ReviewedPactUntil = 0);
+        HouseRepayment[]? FromA = null, HouseRepayment[]? FromB = null, int ReviewedPactUntil = 0);
     private readonly SortedDictionary<(int A, int B), HouseSettlement> _houseSettlements = new();
     private ILookup<string?, CourtEventDef>? _houseMatterDefs;
 
@@ -783,19 +783,12 @@ public sealed partial class CampaignWorld
     {
         foreach (var (key, state) in _houseSettlements.ToArray())
         {
-            bool keepA = RepaymentIsCurrent(state.FromA);
-            bool keepB = RepaymentIsCurrent(state.FromB);
-            if (state.ReviewDay <= Day && state.PactUntil <= Day && state.TruceUntil <= Day && !keepA && !keepB)
-            {
+            HouseRepayment[]? fromA = RetainCurrentRepayments(state.FromA);
+            HouseRepayment[]? fromB = RetainCurrentRepayments(state.FromB);
+            if (state.ReviewDay <= Day && state.PactUntil <= Day && state.TruceUntil <= Day && fromA is null && fromB is null)
                 _houseSettlements.Remove(key);
-            }
-            else if ((!keepA && state.FromA.HasValue) || (!keepB && state.FromB.HasValue))
-            {
-                _houseSettlements[key] = state with
-                {
-                    FromA = keepA ? state.FromA : null, FromB = keepB ? state.FromB : null,
-                };
-            }
+            else if (fromA != state.FromA || fromB != state.FromB)
+                _houseSettlements[key] = state with { FromA = fromA, FromB = fromB };
         }
     }
 

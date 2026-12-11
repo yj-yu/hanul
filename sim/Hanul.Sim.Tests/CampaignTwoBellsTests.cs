@@ -1519,6 +1519,8 @@ public sealed partial class CampaignTwoBellsTests
             int home = future.RegionIndexOf(ContentId.Parse("core:region/baramjae"));
             AgeSite inscription = Assert.Single(future.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription && future.Sites[mark.Site].Region == home);
             Assert.Contains(future.InscribedDecisions(inscription), record => record.Decision == witnessed);
+            if (answer == 1 && design == "central")
+                PlayInheritedFamilyLetters(setup, finished);
             PlayVigil(world, setup, heroId, answer, path, key, scenario, atVictory, names);
         }
         finally
@@ -1533,6 +1535,96 @@ public sealed partial class CampaignTwoBellsTests
 
         (WorldLegacy Archive, AgeArchiveChange Change) Write(CampaignWorld current) => WorldLegacyFile.RecordConclusion(
             path, current, key, scenario, heroId, WorldLegacy.EndingOf(current, lineEnded: false), names);
+    }
+
+    private static void PlayInheritedFamilyLetters(CampaignSetup setup, WorldLegacy legacy)
+    {
+        CampaignSetup inherited = setup.WithLegacy(WorldLegacy.FromBytes(legacy.ToBytes()));
+        var (first, visitor) = Start(inherited);
+        int home = visitor.Region, heroId = visitor.Id;
+        int ferry = first.RegionIndexOf(ContentId.Parse("core:region/baeksugwan"));
+        const string family = "inherited_families_";
+        const string letter = family + "04_reply";
+        AgeSite inscription = Assert.Single(first.AgeSites, mark => mark.Kind == AgeSiteKind.Inscription
+            && first.Sites[mark.Site].Region == home);
+        AdvanceUntil(first, () => first.Day >= 2, 3);
+        Assert.Equal(-1, Entry(first, family + "01", visitor));
+        ReadMemorial(first, visitor, inscription.Site);
+        AdvanceUntil(first, () => Entry(first, family + "01", visitor) >= 0, first.Day + 2);
+
+        SagaVisit festival = Assert.Single(first.PromisedSagaVisits(heroId), visit => visit.Festival >= 0
+            && first.FestivalDefs[visit.Festival].Id == ContentId.Parse("core:festival/zz_second_bell_families"));
+        Assert.Equal(home, festival.Region);
+        AdvanceUntil(first, () => Entry(first, family + "02", visitor) >= 0, festival.EarliestDay + 1);
+        int custom = Entry(first, family + "02", visitor);
+        foreach (int original in new[] { 0, 1 })
+        {
+            CampaignWorld world = Reload(first, inherited);
+            Character hero = world.CharacterById(heroId)!;
+            Answer(world, hero, custom, original);
+            int returnDay = world.SagaLog[custom].Day + 18;
+            Assert.Contains(new SagaVisit(custom, ferry, returnDay), world.PromisedSagaVisits(heroId));
+            AdvanceUntil(world, () => world.Day > returnDay, returnDay + 2);
+            Assert.Equal(-1, Entry(world, letter, hero));
+            RideTo(world, hero, ferry);
+            AdvanceUntil(world, () => Entry(world, letter, hero) >= 0, world.Day + 3);
+            Assert.True(Entry(world, family + $"03_{original}", hero) >= 0);
+            Assert.Equal(-1, Entry(world, family + $"03_{1 - original}", hero));
+
+            int question = Entry(world, letter, hero);
+            SagaEntry scene = world.SagaLog[question];
+            Assert.Equal(ferry, scene.Region);
+            LocalizedText text = world.SagaNarration(question);
+            Assert.Contains(original == 0 ? "횟수만 적어" : "편지를 대신 열어도", text.Ko);
+            Assert.Contains(original == 0 ? "records only how often" : "nothing about who could open", text.En);
+            Assert.Equal(world.Regions[ferry].Owner, scene.Court);
+
+            foreach (int reply in new[] { 0, 1 })
+            {
+                CampaignWorld path = Reload(world, inherited);
+                Character heir = path.CharacterById(heroId)!;
+                SagaOption clerk = path.SagaBeats[scene.Beat].Options[0];
+                path.Factions[scene.Court].Silver = 17;
+                Assert.Equal("silver", path.SagaChoiceObstacle(scene, clerk));
+                Assert.Null(path.SagaChoiceObstacle(scene, path.SagaBeats[scene.Beat].Options[1]));
+                path.Factions[scene.Court].Silver = 18;
+                path.RealmOf(ferry).Order = 50;
+                Answer(path, heir, question, reply);
+                Assert.Equal(reply == 0 ? 0 : 18, path.Factions[scene.Court].Silver);
+                Assert.Equal(reply == 0 ? 52 : 50, path.RealmOf(ferry).Order);
+
+                int destination = reply == 0 ? ferry : home;
+                int delay = reply == 0 ? 10 : 20;
+                string ending = family + (reply == 0 ? "05_ferry_reply" : "05_rope_reply");
+                string alternate = family + (reply == 0 ? "05_rope_reply" : "05_ferry_reply");
+                var appointment = new SagaVisit(question, destination, scene.Day + delay);
+                path = Reload(path, inherited);
+                heir = path.CharacterById(heroId)!;
+                Assert.Contains(appointment, path.PromisedSagaVisits(heroId));
+                AdvanceUntil(path, () => path.Day >= appointment.EarliestDay, appointment.EarliestDay + 1);
+                Assert.Equal(-1, Entry(path, ending, heir));
+                if (reply == 1)
+                {
+                    AdvanceUntil(path, () => path.Day > appointment.EarliestDay, appointment.EarliestDay + 2);
+                    Assert.Equal(-1, Entry(path, ending, heir));
+                    RideTo(path, heir, destination);
+                }
+                AdvanceUntil(path, () => Entry(path, ending, heir) >= 0, path.Day + 3);
+                Assert.DoesNotContain(appointment, path.PromisedSagaVisits(heroId));
+                Assert.Equal(-1, Entry(path, alternate, heir));
+
+                var age = WorldLegacy.Record(path, "two-bells-replies", "core:scenario/border_war", heroId,
+                    AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+                AgeDecision saved = Assert.Single(age.Decisions, decision => decision.Beat == Id("saga", letter));
+                Assert.Equal(Id("saga", ending), saved.EchoBeat);
+                var next = legacy.Ages.Append(age).ToArray();
+                CampaignWorld future = CampaignWorld.Create(setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy(next).ToBytes())));
+                AgeSite memorial = Assert.Single(future.AgeSites, mark => mark.Kind == AgeSiteKind.Memorial && mark.Outcome == saved.EchoBeat);
+                Assert.Equal(destination, future.Sites[memorial.Site].Region);
+                Assert.Equal(reply == 0 ? "답장을 기다리는 표" : "아직 이름을 비워 둔 쪽지", future.MemorialOf(memorial)!.Names.Ko);
+                Assert.DoesNotContain(future.AgeSites, mark => mark.Outcome == Id("saga", alternate));
+            }
+        }
     }
 
     private static void PlayVigil(CampaignWorld world, CampaignSetup setup, int heroId, int answer, string path,

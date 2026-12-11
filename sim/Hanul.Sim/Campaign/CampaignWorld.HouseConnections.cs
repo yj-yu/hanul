@@ -286,17 +286,16 @@ public sealed partial class CampaignWorld
 
     private void HouseInheritance(Character heir, int faction, int region)
     {
-        if (_houseConnections.Count == 0)
-        {
+        if (_houseConnections.Count == 0 && _housePeace.Count == 0)
             return;
-        }
 
+        var witnesses = _people.Where(witness => witness.IsAlive && witness.Id != heir.Id && witness.Faction == faction
+            && witness.House >= 0 && AdultPost(witness.Post) && !IsHero(witness.Id)).ToArray();
         var represented = new HashSet<int>();
-        foreach (Character witness in _people)
+        foreach (Character witness in witnesses)
         {
-            if (!witness.IsAlive || witness.Id == heir.Id || witness.Faction != faction || witness.House < 0
-                || !AdultPost(witness.Post) || IsHero(witness.Id) || represented.Contains(witness.House)
-                || HouseConnectionOf(witness, heir) is not { } tie || Math.Abs(tie.Regard) < HouseConnectionThreshold)
+            if (represented.Contains(witness.House) || HouseConnectionOf(witness, heir) is not { } tie
+                || Math.Abs(tie.Regard) < HouseConnectionThreshold)
             {
                 continue;
             }
@@ -311,6 +310,8 @@ public sealed partial class CampaignWorld
 
             NoteHouseEcho(witness, heir, tie, HouseEcho.Inheritance, region);
         }
+
+        RememberPeaceAtInheritance(heir, witnesses, represented, region);
     }
 
     /// <summary>Returns true when a remembered favor keeps a difference of belief from eroding allegiance.</summary>

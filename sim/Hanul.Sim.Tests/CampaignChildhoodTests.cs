@@ -100,6 +100,69 @@ public sealed class CampaignChildhoodTests
     }
 
     [Theory]
+    [InlineData(false, ChildhoodResponse.HearThem)]
+    [InlineData(true, ChildhoodResponse.GiveResponsibility)]
+    public void AChildCanLearnFromBothAccountsOfTheParentsPeace(bool continents, ChildhoodResponse response)
+    {
+        var (setup, world, parent, child) = Family(acrossContinents: continents);
+        Character spouse = world.CharacterById(child.Father == parent.Id ? child.Mother : child.Father)!;
+        int childId = child.Id, parentId = parent.Id;
+        int town = parent.Region;
+        parent.Spouse = spouse.Id;
+        spouse.Spouse = parentId;
+        spouse.Army = -1;
+        spouse.TravelTo = -1;
+        spouse.Region = world.LandRegions.First(region => region != town);
+        parent.Silver = 40;
+        world.SoulOf(parentId)!.Remember(new Memory(world.Day, MemoryKind.MarriedUnderHousePeace, spouse.Id, town, world.Day - 1));
+        world.SoulOf(spouse.Id)!.Remember(new Memory(world.Day, MemoryKind.MarriedUnderHousePeace, parentId, town, world.Day - 1));
+
+        int lessonDay = (Math.Max(7, child.BirthDay + 14 * world.DaysPerYear) + 6) / 7 * 7;
+        RunChildhoodDay(world, lessonDay);
+        ChildhoodEpisode ledger = Assert.Single(world.ChildhoodOf(childId));
+        Assert.Equal(ChildhoodExample.HouseholdLedger, ledger.Example);
+
+        spouse.Region = town;
+        RunChildhoodDay(world, lessonDay + 7);
+        ChildhoodEpisode lesson = Assert.Single(world.ChildhoodOf(childId));
+        Assert.Equal((1, ChildhoodExample.HousePeace), (lesson.Stage, lesson.Example));
+
+        world = Reload(world, setup);
+        child = world.CharacterById(childId)!;
+        parent = world.CharacterById(parentId)!;
+        world.Advance([new ChildhoodLessonCommand
+        {
+            Tick = world.Tick, PlayerId = parent.Faction, Sequence = 0, Child = childId, Stage = 1,
+            Response = response, ExpectedExample = ChildhoodExample.HouseholdLedger,
+        }]);
+        Assert.Equal(lesson, Assert.Single(world.ChildhoodOf(childId)));
+
+        world.Advance([new ChildhoodLessonCommand
+        {
+            Tick = world.Tick, PlayerId = parent.Faction, Sequence = 1, Child = childId, Stage = 1,
+            Response = response, ExpectedExample = ChildhoodExample.HousePeace,
+        }]);
+        Assert.Equal(response, Assert.Single(world.ChildhoodOf(childId)).Response);
+        bool entrusted = response == ChildhoodResponse.GiveResponsibility;
+        Assert.Equal(40 - (entrusted ? CampaignWorld.ResponsibilitySilver : 0), parent.Silver);
+
+        world = Reload(world, setup);
+        child = world.CharacterById(childId)!;
+        int adultDay = child.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(world, adultDay);
+        world.PeopleDaily(adultDay);
+        Assert.Contains(world.SoulOf(childId)!.Memories, memory => memory.Other == parentId
+            && memory.Kind == (entrusted ? MemoryKind.ChildhoodTrusted : MemoryKind.ChildhoodHeard)
+            && memory.Value == (int)ChildhoodExample.HousePeace);
+        if (entrusted)
+            Assert.Equal(6, world.LifeOf(childId)!.Practice[world.ChildhoodPracticeSkill(ChildhoodExample.HousePeace)]);
+        parent = world.CharacterById(parentId)!;
+        string reply = entrusted ? "m_childhood_house_peace_trusted" : "m_childhood_house_peace_heard";
+        Assert.Equal(reply, FreeTalk.Answer(world, "past", child, parent)?.Reply.Id.Name);
+        Assert.Single(world.Events, e => e.Kind == CampaignEventKind.ChildhoodApplied && e.CharacterB == childId);
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
     public void TheHouseholdLedgerOffersAChoiceAndStillMattersAtAdulthood(bool autonomous, bool responsibility)
@@ -260,6 +323,9 @@ public sealed class CampaignChildhoodTests
         Assert.True(world.CanRevisitSiblingLesson(younger, elder));
         SiblingReunionChoice expected = response == ChildhoodResponse.GiveResponsibility
             ? SiblingReunionChoice.WorkTogether : SiblingReunionChoice.Remember;
+        younger.Set(Ability.Governance, Character.MaxAbility - 5);
+        int governance = younger.Governance + (expected == SiblingReunionChoice.WorkTogether ? CampaignWorld.SiblingWorkGovernance : 0);
+        int elderGovernance = elder.Governance;
         if (npcReunion)
         {
             world.Meet(elder, younger, town, forced: false);
@@ -319,6 +385,8 @@ public sealed class CampaignChildhoodTests
             }]);
         }
 
+        Assert.Equal(governance, younger.Governance);
+        Assert.Equal(elderGovernance, elder.Governance);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SiblingLessonReunion
             && e.CharacterA == elderId && e.CharacterB == youngerId && e.Amount == (int)expected);
         world = Reload(world, setup);
@@ -326,7 +394,57 @@ public sealed class CampaignChildhoodTests
         elder = world.CharacterById(elderId)!;
         AtDay(world, world.Day + 30);
         Assert.Equal(expected, world.SharedSiblingLesson(younger, elder)?.Reunion);
+        Assert.Equal(governance, younger.Governance);
         Assert.False(world.CanRevisitSiblingLesson(younger, elder));
+    }
+
+    [Theory]
+    [InlineData(ChildhoodExample.Smithing, "smithing")]
+    [InlineData(ChildhoodExample.WaterJourney, "letters")]
+    [InlineData(ChildhoodExample.HouseholdLedger, "trade")]
+    public void SharedWorkAfterARoadsideReunionPractisesTheLearnersSkillOnce(ChildhoodExample example, string skillName)
+    {
+        var (setup, world, father, _, elder, younger) = FamilyWithGrownSibling(acrossContinents: true);
+        int learner = younger.Id;
+        int teacher = elder.Id;
+        AtDay(world, younger.BirthDay + Character.AdultAge * world.DaysPerYear);
+        world.PeopleDaily(world.Day);
+        AtDay(world, world.Day + 30);
+        younger.House = world.Houses[0].Id;
+        elder.Region = younger.Region;
+        elder.TravelTo = younger.TravelTo = -1;
+        elder.ChangeRelation(learner, 30 - elder.RelationWith(learner));
+        younger.ChangeRelation(teacher, 30 - younger.RelationWith(teacher));
+        var episodes = (List<ChildhoodEpisode>)typeof(CampaignWorld).GetField("_childhood",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(world)!;
+        episodes.Add(new ChildhoodEpisode(learner, father.Id, younger.Region, world.Day - 180, 1, example,
+            ChildhoodResponse.GiveResponsibility, Teacher: teacher, Reunion: SiblingReunionChoice.RememberOnRoad));
+
+        // The hero can be either sibling. Only the sibling who received the lesson gains practice.
+        int player = CampaignWorld.HeroPlayerId(teacher);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = teacher }]);
+        int skill = world.SkillIndex(ContentId.Parse("core:skill/" + skillName));
+        Assert.True(skill >= 0);
+        int practiceBefore = world.LifeOrNew(younger).Practice[skill];
+        int elderBefore = world.LifeOrNew(elder).Practice[skill];
+        var command = new RevisitSiblingLessonCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Sibling = learner, Choice = SiblingReunionChoice.WorkTogether,
+        };
+        Assert.True(world.IsHero(teacher));
+        Assert.True(world.HasTown(younger.Region));
+        Assert.NotEqual(CharacterPost.Child, younger.Post);
+        Assert.True(world.CanRevisitSiblingLesson(elder, younger));
+        world.Advance([command]);
+        Assert.Equal(SiblingReunionChoice.WorkTogether, world.SharedSiblingLesson(elder, younger)?.Reunion);
+        Assert.Equal(practiceBefore + CampaignWorld.SiblingWorkPractice, world.LifeOf(learner)!.Practice[skill]);
+        Assert.Equal(elderBefore, world.LifeOf(teacher)!.Practice[skill]);
+
+        world = Reload(world, setup);
+        AtDay(world, world.Day + 1);
+        world.Advance([command with { Tick = world.Tick, Sequence = 2 }]);
+        Assert.Equal(practiceBefore + CampaignWorld.SiblingWorkPractice, world.LifeOf(learner)!.Practice[skill]);
+        Assert.False(world.CanRevisitSiblingLesson(world.CharacterById(teacher)!, world.CharacterById(learner)!));
     }
 
     [Theory]
@@ -1429,6 +1547,98 @@ public sealed class CampaignChildhoodTests
         Assert.Equal(result, Assert.Single(age.Decisions, decision => decision.Beat == opening).EchoBeat);
 
         static ContentId Ledger(string suffix) => ContentId.Parse("core:saga/zzzz_heirs_ledger_" + suffix);
+        int Entry(ContentId beat) => Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index =>
+            world.SagaLog[index].Beat == world.BeatIndex(beat) && world.SagaLog[index].Hero == heir, -1);
+    }
+
+    [Theory]
+    [InlineData(ChildhoodResponse.HearThem, 0, false)]
+    [InlineData(ChildhoodResponse.HearThem, 1, true)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 0, true)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 1, false)]
+    public void AnHeirCanUseBothHouseAccountsWhenTheyReturnHome(ChildhoodResponse response, int choice, bool continents)
+    {
+        var (setup, world, parent, child) = Family(acrossContinents: continents);
+        Character spouse = world.CharacterById(child.Father == parent.Id ? child.Mother : child.Father)!;
+        int home = parent.Region, parentId = parent.Id, heir = child.Id;
+        int elderPlayer = CampaignWorld.HeroPlayerId(parentId), player = CampaignWorld.HeroPlayerId(heir);
+        int nearby = world.LinksOf(home).First(region => !world.IsSea(region));
+        bool listened = response == ChildhoodResponse.HearThem;
+        string branch = listened ? "heard" : "trusted";
+        ContentId opening = Beat("01_" + branch);
+        ContentId ending = Beat("02_" + branch + (choice == 0 ? "_public" : "_private"));
+        ContentId alternative = Beat("02_" + branch + (choice == 0 ? "_private" : "_public"));
+        int lore = world.LoreIndex(ContentId.Parse("core:lore/house_peace_two_copies"));
+
+        parent.Spouse = spouse.Id;
+        spouse.Spouse = parentId;
+        spouse.Army = -1;
+        spouse.TravelTo = -1;
+        spouse.Region = home;
+        parent.Silver = 80;
+        world.SoulOf(parentId)!.Remember(new Memory(world.Day, MemoryKind.MarriedUnderHousePeace, spouse.Id, home, world.Day - 1));
+        world.SoulOf(spouse.Id)!.Remember(new Memory(world.Day, MemoryKind.MarriedUnderHousePeace, parentId, home, world.Day - 1));
+        int lessonDay = (Math.Max(7, child.BirthDay + 14 * world.DaysPerYear) + 6) / 7 * 7;
+        RunChildhoodDay(world, lessonDay);
+        Assert.Equal(ChildhoodExample.HousePeace, Assert.Single(world.ChildhoodOf(heir)).Example);
+        Teach(world, parent.Faction, heir, 1, response);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 1, CharacterId = parentId }]);
+        int adulthood = child.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(world, adulthood);
+        world.PeopleDaily(adulthood);
+        world.Advance([new NameSuccessorCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 2, CharacterId = heir }]);
+        world.Advance([new RetireCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 3 }]);
+        Assert.True(world.IsHero(heir));
+        Assert.Equal(-1, Entry(opening));
+
+        child.Region = nearby;
+        AdvanceToDay(world, adulthood + 1);
+        Assert.Equal(-1, Entry(opening));
+        child.Region = home;
+        AdvanceToDay(world, adulthood + 3);
+        int question = Entry(opening);
+        Assert.True(question >= 0);
+        SagaEntry first = world.SagaLog[question];
+        Assert.Equal((parentId, home), (first.Subject, first.Region));
+        Assert.Equal(-1, Entry(Beat(listened ? "01_trusted" : "01_heard")));
+        Assert.False(world.KnowsLore(lore, -1, heir));
+
+        int cost = listened ? 12 : 8;
+        child.Silver = cost - 1;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(first, world.SagaBeats[first.Beat].Options[0]));
+        child.Silver = 50;
+        Choose(world, player, question, choice);
+        Assert.Equal(50 - (choice == 0 ? cost : 0), child.Silver);
+
+        world = Reload(world, setup);
+        child = world.CharacterById(heir)!;
+        var promise = Assert.Single(world.PromisedSagaVisits(heir), visit => visit.SourceEntry == question);
+        Assert.Equal((home, first.Day + (choice == 0 ? 3 : listened ? 4 : 2)), (promise.Region, promise.EarliestDay));
+        child.Region = nearby;
+        AdvanceToDay(world, promise.EarliestDay + 1);
+        Assert.Equal(-1, Entry(ending));
+        world.RealmOf(home).Order = 42;
+        CampaignWorld withoutVisit = Reload(world, setup);
+        child.Region = home;
+        int tick = world.Tick;
+        while (Entry(ending) < 0 && world.Tick < tick + CampaignWorld.TicksPerDay)
+        {
+            world.Advance([]);
+            withoutVisit.Advance([]);
+        }
+
+        int resolution = Entry(ending);
+        Assert.True(resolution >= 0);
+        Assert.Equal(-1, Entry(alternative));
+        Assert.Equal((parentId, home), (world.SagaLog[resolution].Subject, world.SagaLog[resolution].Region));
+        Assert.Equal(choice == 1, world.KnowsLore(lore, -1, heir));
+        Assert.Equal(choice == 0 ? 4 : 0, world.RealmOf(home).Order - withoutVisit.RealmOf(home).Order);
+        Assert.DoesNotContain(world.PromisedSagaVisits(heir), visit => visit.SourceEntry == question);
+        AgeRecord age = WorldLegacy.Record(world, "peace-heir", "core:scenario/border_war", heir,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ending, Assert.Single(age.Decisions, decision => decision.Beat == opening).EchoBeat);
+
+        static ContentId Beat(string suffix) => ContentId.Parse("core:saga/zzzz_heirs_house_peace_" + suffix);
         int Entry(ContentId beat) => Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index =>
             world.SagaLog[index].Beat == world.BeatIndex(beat) && world.SagaLog[index].Hero == heir, -1);
     }

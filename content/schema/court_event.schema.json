@@ -79,7 +79,7 @@
       "required": ["kind"],
       "additionalProperties": false,
       "properties": {
-        "kind": { "type": "string", "enum": ["stress", "silver", "treasury", "prestige", "fame", "loyalty", "relation_other", "relation_ruler", "ability", "cure", "court_loyalty", "approval", "authority", "order", "artifact_renown", "artifact_title", "commission", "artifact_give", "artifact_lose", "artifact_recover", "receive_other_silver", "house_pact", "house_repayment", "house_aid", "house_reconciliation", "house_retaliation", "house_truce", "house_memorial", "house_mediation", "share_market_shift"] },
+        "kind": { "type": "string", "enum": ["stress", "silver", "treasury", "prestige", "fame", "loyalty", "relation_other", "relation_ruler", "ability", "cure", "court_loyalty", "approval", "authority", "order", "artifact_renown", "artifact_title", "commission", "artifact_give", "artifact_lose", "artifact_recover", "receive_other_silver", "house_pact", "house_repayment", "house_aid", "house_reconciliation", "house_retaliation", "house_truce", "house_memorial", "house_mediation", "share_market_shift", "mark_public_well", "arrange_tea_rest", "arrange_road_rest_follow_up"] },
         "amount": { "type": "integer", "minimum": -400, "maximum": 200 },
         "ability": { "type": "string", "enum": ["valour", "wisdom", "command", "governance", "charm"] },
         "bloc": { "type": "string", "enum": ["nobles", "literati", "merchants", "commoners", "soldiers"], "description": "For an approval effect: the estate." }
