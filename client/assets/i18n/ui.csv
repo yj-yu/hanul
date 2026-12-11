@@ -6223,6 +6223,10 @@ H 도장 수련 보기,H view the training hall
 잠에서 깨야 떠날 수 있다.,You can leave once you wake.
 {0}에 일어나면 여정을 이어갈 수 있다.,You can continue your journey when you wake at {0}.
 "{0}에 기상, 피로 {1} 예상","Wake at {0}, expected fatigue {1}"
+{0} ({1}시간),{0} ({1}h)
+숙소 ({0}시간),Lodging ({0}h)
+"무료, 스트레스 {0} 감소","Free, reduces stress by {0}"
+무료로 쉴 수 있다.,No charge to rest here.
 쉬고 떠나도 다음 구간에서 야영할 전망이다.,Expect to camp on the next leg even after resting here.
 기존 계획보다 {0} 먼저 도착,Arrive {0} earlier than planned
 기존 계획보다 {0} 늦게 도착,Arrive {0} later than planned

@@ -42,7 +42,7 @@ public partial class PeoplePanel
     private int? _builtReadySeasonalDestination;
     private bool _builtRoadWaitPaused;
     private bool _builtRoadSleeping;
-    private int _roadInnHours = 4;
+    private (RoadRestStop? Place, int Hours)? _roadRestChoice;
     private Label? _roadWaitCountdown;
     private enum RoadChoice { Preview, Depart, WaitForEbb, WaitForSeasonalCrossing }
 
@@ -1296,21 +1296,32 @@ public partial class PeoplePanel
         }
 
         if (!sleepingHere && !waiting && !ready && !familyAway && plan.Leg >= 0 && run.InFields?.Invoke() != true
-            && run.AwaitingBattle is null && run.AutoResolvingBattle is null
-            && world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg) is { } stop)
+            && run.AwaitingBattle is null && run.AutoResolvingBattle is null)
         {
-            var stops = new List<RoadInnStop>(3);
-            if (world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours: 2) is { } shortRest)
-                stops.Add(shortRest);
-            stops.Add(stop);
-            if (world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours: 8) is { } longRest)
-                stops.Add(longRest);
+            var restOptions = new List<RoadInnStop>(5);
+            foreach (RoadRestStop place in world.KnownRoadRestStops(hero).Where(place => place.Region == here))
+            {
+                if (world.ForecastRoadRestStop(hero, place, plan.Stops, plan.Leg) is { } offer)
+                    restOptions.Add(offer);
+            }
+            foreach (int hours in new[] { 2, 4, 8 })
+            {
+                if (world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours) is { } offer)
+                    restOptions.Add(offer);
+            }
+            if (restOptions.Count > 0)
+                AddRoadRestOptions(entry, run, restOptions, lead, plannedTicks ?? waitedTicks, plannedCamp, RefreshRest);
+        }
 
-            AddInnStop(entry, run, stops, lead, plannedTicks ?? waitedTicks, plannedCamp, hours =>
-                SamePlannedLeg() && run.InFields?.Invoke() != true
-                && run.AwaitingBattle is null && run.AutoResolvingBattle is null
-                    ? world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours)
-                    : null);
+        RoadInnStop? RefreshRest(RoadInnStop shown)
+        {
+            if (!SamePlannedLeg() || run.InFields?.Invoke() == true || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null
+                || run.SeasonalRoadDestination is not null || run.RoadEbbDestination is not null
+                || PinnedRoad(run, hero, here) is not { } current || current.Leg != plan.Leg || !current.Stops.SequenceEqual(plan.Stops))
+                return null;
+
+            return shown.RecordedStop is { } place ? world.ForecastRoadRestStop(hero, place, current.Stops, current.Leg)
+                : world.ForecastRoadInnStop(hero, current.Stops, current.Leg, shown.Hours);
         }
 
         bool StillWaiting() => waitingSeasonal ? run.SeasonalRoadDestination == next : run.RoadEbbDestination == next;
@@ -1493,21 +1504,38 @@ public partial class PeoplePanel
             Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
     }
 
-    private void AddInnStop(VBoxContainer entry, CampaignRun run, IReadOnlyList<RoadInnStop> stops,
-        RoadLead? lead, int? plannedTicks, bool plannedCamp, Func<int, RoadInnStop?> refresh)
+    private void AddRoadRestOptions(VBoxContainer entry, CampaignRun run, IReadOnlyList<RoadInnStop> stops,
+        RoadLead? lead, int? plannedTicks, bool plannedCamp, Func<RoadInnStop, RoadInnStop?> refresh)
     {
         var row = new HBoxContainer();
         entry.AddChild(row);
-        var duration = new OptionButton { Name = "RoadInnDuration", SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
-        int selected = 0;
+        var duration = new OptionButton
+        {
+            Name = "RoadInnDuration",
+            SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+            Theme = new Theme { DefaultFont = PixelFont.Bold, DefaultFontSize = PixelFont.SmallSize },
+        };
+        duration.AddThemeStyleboxOverride("normal", UiKit.Box("button"));
+        duration.AddThemeStyleboxOverride("hover", UiKit.Box("button_hover"));
+        duration.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed"));
+        duration.AddThemeFontOverride("font", PixelFont.Bold);
+        duration.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+        var preferred = _roadRestChoice ?? (stops[0].RecordedStop, stops[0].RecordedStop?.Hours ?? 4);
+        int selected = -1, defaultOption = 0;
+        bool namedOptions = stops.Any(stop => stop.RecordedStop.HasValue);
         for (int i = 0; i < stops.Count; i++)
         {
             RoadInnStop offer = stops[i];
-            duration.AddItem(Loc.F("{0}시간", offer.Hours));
-            if (offer.Hours == _roadInnHours)
+            duration.AddItem(offer.RecordedStop is { } place
+                ? Loc.F("{0} ({1}시간)", LifeText.RoadRestStopName(place.Kind), offer.Hours)
+                : namedOptions ? Loc.F("숙소 ({0}시간)", offer.Hours) : Loc.F("{0}시간", offer.Hours));
+            if ((offer.RecordedStop, offer.Hours) == preferred)
                 selected = i;
+            if (!namedOptions && offer.Hours == 4)
+                defaultOption = i;
         }
-        duration.Select(selected);
+        duration.Select(selected < 0 ? defaultOption : selected);
+        duration.Visible = stops.Count > 1;
         row.AddChild(duration);
 
         Button rest = HotkeyButtons.Make(string.Empty);
@@ -1521,19 +1549,32 @@ public partial class PeoplePanel
         entry.AddChild(details);
         duration.ItemSelected += index =>
         {
-            _roadInnHours = stops[(int)index].Hours;
+            RoadInnStop chosen = stops[(int)index];
+            _roadRestChoice = (chosen.RecordedStop, chosen.Hours);
             UpdateForecast();
         };
         rest.Pressed += () =>
         {
             RoadInnStop shown = stops[duration.Selected];
-            if (refresh(shown.Hours) is { } current && current.Silver == shown.Silver
+            if (refresh(shown) is { } current && current.Silver == shown.Silver
                 && current.TravelTicks.HasValue == shown.TravelTicks.HasValue
+                && current.NextLegCamp.HasValue == shown.NextLegCamp.HasValue
                 && current.FirstSeasonalWait?.Departure == shown.FirstSeasonalWait?.Departure
                 && MeetsDeadline(current) == MeetsDeadline(shown))
             {
-                run.Sleep(current.Hours);
-                run.StepOnce();
+                bool step = run.Time.Running || current.RecordedStop is null;
+                if (current.RecordedStop is { } place)
+                {
+                    if (!run.TryRestAtRoadStop(place))
+                    {
+                        Rebuild();
+                        return;
+                    }
+                }
+                else
+                    run.Sleep(current.Hours);
+                if (step)
+                    run.StepOnce();
                 if (run.Sleeping)
                     run.Time.Resume();
             }
@@ -1549,8 +1590,13 @@ public partial class PeoplePanel
         void UpdateForecast()
         {
             RoadInnStop stop = stops[duration.Selected];
-            rest.Text = stop.Silver > 0 ? Loc.F("여관에서 쉬기 (은 {0})", stop.Silver) : Loc.T("숙소에서 쉬기");
+            rest.Text = stop.RecordedStop is { } place ? LifeText.RoadRestStopAction(place)
+                : stop.Silver > 0 ? Loc.F("여관에서 쉬기 (은 {0})", stop.Silver) : Loc.T("숙소에서 쉬기");
             var lines = new List<string> { Loc.F("{0}에 기상, 피로 {1} 예상", run.Clock(stop.Wake), stop.FatigueAfter) };
+            if (stop.RecordedStop is { Kind: RoadRestStopKind.TeaHouse } && run.Hero is { Stress: > 0 } traveller)
+                lines.Add(Loc.F("무료, 스트레스 {0} 감소", Math.Min(traveller.Stress, CampaignWorld.TeaHouseRestComfort)));
+            else if (stop.RecordedStop.HasValue)
+                lines.Add(Loc.T("무료로 쉴 수 있다."));
             Color tint = UiPalette.CreamLo;
             if (stop.TravelTicks is int ticks)
             {

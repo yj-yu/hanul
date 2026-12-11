@@ -16,7 +16,10 @@ public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, in
 public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCampForecast? FirstCamp,
     RoadSeasonalWait? FirstSeasonalWait);
 public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter, int Silver, int? TravelTicks,
-    RoadCampForecast? NextLegCamp, RoadSeasonalWait? FirstSeasonalWait);
+    RoadCampForecast? NextLegCamp, RoadSeasonalWait? FirstSeasonalWait)
+{
+    public RoadRestStop? RecordedStop { get; init; }
+}
 
 public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll, RoadItineraryKind Kind)
 {
@@ -55,8 +58,25 @@ public sealed partial class CampaignWorld
             return null;
 
         int price = HasPaidBed(daily, hero.Region, Day) ? 0 : InnPrice(hero.Region);
+        return hero.Silver < price ? null : ForecastRestBeforeRoad(hero, stops, firstLeg, daily, hours, price);
+    }
+
+    /// <summary>Estimates the remaining journey after resting at a well or tea house recorded in the travel journal.</summary>
+    public RoadInnStop? ForecastRoadRestStop(Character hero, RoadRestStop stop, IReadOnlyList<int> stops, int firstLeg)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || hero.TravelTo >= 0 || !CanRestAtRoadStop(hero, stop)
+            || DailyOf(hero.Id) is not { } daily || !TravelLinksOf(stop.Region).Contains(stops[firstLeg]))
+            return null;
+
+        return ForecastRestBeforeRoad(hero, stops, firstLeg, daily, stop.Hours, price: 0) is { } forecast
+            ? forecast with { RecordedStop = stop } : null;
+    }
+
+    private RoadInnStop? ForecastRestBeforeRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
+        DailyRecord daily, int hours, int price)
+    {
         long wake = (long)Tick + 1 + hours * TicksPerHour;
-        if (hero.Silver < price || wake > int.MaxValue)
+        if (wake > int.MaxValue)
             return null;
 
         int restHours = (int)(wake / TicksPerHour - Tick / TicksPerHour);

@@ -403,6 +403,61 @@ public sealed class CampaignDailyTests
     }
 
     [Theory]
+    [InlineData(RoadRestStopKind.PublicWell, false)]
+    [InlineData(RoadRestStopKind.TeaHouse, true)]
+    public void ARecordedRestStopChangesThePinnedJourneyWithoutPayingAnInn(RoadRestStopKind kind, bool campsAfterRest)
+    {
+        var simulation = Border(32, Setup());
+        CampaignWorld world = simulation.World;
+        Character hero = world.CharacterById(world.CreatedHero)!;
+        int sequence = 0;
+        Claim(simulation, hero, ref sequence);
+        while (world.HourOfDay < 16)
+            simulation.Advance();
+
+        var road = (from place in world.LandRegions.Where(world.HasTown)
+                    from next in world.LinksOf(place)
+                    let ticks = world.RideTicks(hero, place, next)
+                    where !world.IsSea(next) && ticks > 12 * CampaignWorld.TicksPerHour && ticks <= 19 * CampaignWorld.TicksPerHour
+                    select (From: place, To: next)).First();
+        hero.Region = road.From;
+        hero.Silver = 0;
+        world.Ways[world.WayBetween(road.From, road.To)].Camp = 0;
+        DailyRecord daily = world.DailyOf(hero.Id)!;
+        daily.Fatigue = CampaignWorld.SleepyFatigue + 9;
+        daily.Home = daily.LodgedRegion = -1;
+        var stop = new RoadRestStop(road.From, kind);
+        int[] route = [road.To];
+        Assert.Null(world.ForecastRoadRestStop(hero, stop, route, 0));
+        world.ExplorerOf(hero.Id)!.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopRecorded, road.From, -1, (int)kind));
+        Assert.Null(world.ForecastRoadInnStop(hero, route, 0));
+        ulong before = Hash(world);
+        PinnedRoadForecast direct = Assert.IsType<PinnedRoadForecast>(world.ForecastPinnedRoad(hero, route, 0, world.Tick));
+        RoadInnStop quoted = Assert.IsType<RoadInnStop>(world.ForecastRoadRestStop(hero, stop, route, 0));
+        Assert.Equal(before, Hash(world));
+        Assert.Equal(stop, quoted.RecordedStop);
+        Assert.Equal(0, quoted.Silver);
+        Assert.NotNull(direct.FirstCamp);
+        Assert.Equal(campsAfterRest, quoted.NextLegCamp.HasValue);
+        if (!campsAfterRest)
+            Assert.True(quoted.TravelTicks < direct.Ticks);
+        Assert.Null(world.ForecastRoadRestStop(hero, stop, route, 1));
+
+        Submit(simulation, hero, ref sequence, (tick, player, order) => new RestAtRoadStopCommand
+        {
+            Tick = tick, PlayerId = player, Sequence = order, Stop = stop,
+        });
+        Assert.Equal(quoted.Wake, daily.SleepUntil);
+        Assert.Equal("asleep", world.TravelObstacle(hero, road.To));
+        while (world.Tick < quoted.Wake)
+            simulation.Advance();
+        Assert.Equal(quoted.FatigueAfter, daily.Fatigue);
+        Assert.Equal(0, hero.Silver);
+        Assert.Null(world.ForecastRoadRestStop(hero, stop, route, 0));
+        Assert.Equal(campsAfterRest, world.ForecastRoadCamp(hero, road.To).HasValue);
+    }
+
+    [Theory]
     [InlineData(false, true)]
     [InlineData(true, true)]
     [InlineData(true, false)]
