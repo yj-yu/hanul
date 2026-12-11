@@ -39,9 +39,19 @@ public readonly record struct SiegeOpening(SiegeOpeningKind Kind, int Ticks)
 public readonly record struct SiegeReliefRisk(SiegeSector Sector, int DefendersLeft, int Attackers);
 public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? Opening, int CommittedSeconds = -1)
 {
-    internal bool Accepts(int seconds) => CommittedSeconds <= 0 || seconds <= CommittedSeconds - 2;
+    public bool RequireAdditionalDefenders { get; init; }
+
+    internal bool Accepts(BattleWorld world, SiegeReliefDispatch option) =>
+        (CommittedSeconds <= 0 || option.Seconds <= CommittedSeconds - 2)
+        && (!RequireAdditionalDefenders || !SiegeOrders.CanHoldReliefPost(world, Sector, option.Squad.Anchor));
 }
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
+public readonly record struct SiegeReliefCommitment(Squad Squad, FixVec2 Post, int Seconds, bool Marching, bool ReinforcesWall);
+public readonly record struct SiegeReliefCoverage(int Holding, int Needed, int Incoming, int CoveredSeconds)
+{
+    public int Shortfall => Math.Max(0, Needed - Holding);
+    public int RemainingShortfall => Math.Max(0, Shortfall - Incoming);
+}
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
 public readonly record struct SiegeReliefExchange(SiegeReliefDispatch ToSelectedWall, SiegeReliefDispatch ToOriginalWall,
     int SelectedWallBefore, int OriginalWallBefore);
@@ -412,6 +422,39 @@ public static class SiegeOrders
         return sectors;
     }
 
+    /// <summary>Estimates when enough steady defenders will hold the threatened part of this wall.</summary>
+    public static SiegeReliefCoverage ForecastReliefCoverage(BattleWorld world, SiegeSector sector, SiegePressure pressure,
+        IReadOnlyDictionary<int, SiegeReliefCommitment> commitments)
+    {
+        Fix64 row = ReinforcementPost(world, sector, depth: 0).Y;
+        int holding = 0;
+        var arrivals = new List<SiegeReliefCommitment>();
+        foreach (Squad squad in world.Squads)
+        {
+            if (squad.Side != 1 || squad.State != SquadState.Steady || squad.Alive <= 0)
+                continue;
+
+            bool committed = commitments.TryGetValue(squad.Id, out SiegeReliefCommitment order);
+            bool covers = SectorOf(world, squad.Anchor) == sector && CoversWall(world, squad.Anchor, row);
+            bool coversAfterMarch = committed && SectorOf(world, order.Post) == sector && CoversWall(world, order.Post, row);
+            if (covers && (!order.Marching || coversAfterMarch))
+                holding += squad.Alive;
+            else if (coversAfterMarch && order.ReinforcesWall && order.Seconds > 0)
+                arrivals.Add(order);
+        }
+
+        int needed = Math.Max(1, pressure.Attackers);
+        int coveredAt = holding >= needed ? 0 : -1;
+        int incoming = 0;
+        foreach (SiegeReliefCommitment arrival in arrivals.OrderBy(order => order.Seconds))
+        {
+            incoming += arrival.Squad.Alive;
+            if (coveredAt < 0 && holding + incoming >= needed)
+                coveredAt = arrival.Seconds;
+        }
+        return new(holding, needed, incoming, coveredAt);
+    }
+
     /// <summary>Reports the exposed sector if withdrawing this squad takes needed defenders off the wall.</summary>
     public static SiegeReliefRisk? ReserveDepartureRisk(BattleWorld world, Squad squad, FixVec2 destination,
         IReadOnlyList<SiegePressure> pressure, IEnumerable<(Squad Squad, FixVec2 Post)>? leaving = null)
@@ -670,7 +713,7 @@ public static class SiegeOrders
     {
         foreach (SiegeReliefDispatch option in WallReliefOptions(world, need.Sector, pressure, AvailableReserves(world).Where(available), leaving))
         {
-            if (need.Accepts(option.Seconds))
+            if (need.Accepts(world, option))
                 return option;
         }
         return null;
@@ -790,7 +833,7 @@ public static class SiegeOrders
 
         SiegeReliefDispatch[][] options = needs.Select(need =>
             WallReliefOptions(world, need.Sector, pressure, reserves, leaving)
-                .Where(option => need.Accepts(option.Seconds)).ToArray()).ToArray();
+                .Where(option => need.Accepts(world, option)).ToArray()).ToArray();
         if (needs.Count == 3 && reserves.Length >= 3 && Assign([0, 1, 2]) is { } full)
             return [full];
 
