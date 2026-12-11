@@ -1220,11 +1220,11 @@ public partial class TownPanel : Panel
             if (key.Keycode == Key.H && TrainingDojo(world, hero, training) is { } dojo)
             {
                 Close();
-                TrainingDojoRequested?.Invoke(dojo.Id);
+                TrainingDojoRequested?.Invoke(dojo.Id, training.Signature.Id);
             }
             else if ((training.Learned ? key.Keycode == Key.R : Enter(key)) && local is { } practice)
             {
-                ShowTechniquePractice(practice);
+                ShowTechniquePractice(practice, training.Signature.Id);
             }
             else if (key.Keycode == Key.G)
             {
@@ -1277,7 +1277,7 @@ public partial class TownPanel : Panel
 
         Open(run);
         _presentedReadyPractice = null;
-        ShowTechniquePractice(practice);
+        ShowTechniquePractice(practice, run.PlannedTechniqueFor(ready.Lesson));
         return true;
     }
 
@@ -1288,7 +1288,7 @@ public partial class TownPanel : Panel
 
         Open(run);
         _presentedReadyPractice = run.ReadyPractice;
-        ShowTechniquePractice(practice);
+        ShowTechniquePractice(practice, run.PlannedTechniqueFor(lesson));
         int row = _rows.IndexOf(lesson);
         if (row < 0)
             return false;

@@ -275,7 +275,8 @@ public partial class CampaignScene
 
         string purpose = Loc.F("{0} 수련", Loc.Of(option.Use.Names));
         string reason = Loc.F("{0}, {1}", purpose, shown.Activity.Names.Local());
-        if (_peoplePanel?.OpenRoadDestination(run, shown.Town, reason: reason, trainingActivity: shown.Activity.Id) == true)
+        if (_peoplePanel?.OpenRoadDestination(run, shown.Town, reason: reason, trainingActivity: shown.Activity.Id,
+                trainingTechnique: option.Training.Signature.Id) == true)
             card.Close();
     }
 
@@ -289,7 +290,8 @@ public partial class CampaignScene
         var hall = run.World.DojoDefs[shown.Dojo];
         string purpose = Loc.F("{0} 수련", Loc.Of(option.Use.Names));
         string reason = Loc.F("{0}, {1}", purpose, hall.Names.Local());
-        if (_peoplePanel?.OpenRoadDestination(run, shown.Region, reason: reason, school: hall.Id) == true)
+        if (_peoplePanel?.OpenRoadDestination(run, shown.Region, reason: reason, school: hall.Id,
+                trainingTechnique: option.Training.Signature.Id) == true)
             card.Close();
     }
 
