@@ -1,0 +1,41 @@
+{
+  "id": "core:saga/zzzz_heirs_house_peace_02_trusted_public",
+  "scope": "hero",
+  "act": 3,
+  "chain": "core:chain/zzzz_heirs_house_peace",
+  "scene": "lantern_market",
+  "names": {
+    "ko": "마지막 문장을 읽은 날",
+    "en": "The Last Line Read Aloud"
+  },
+  "text": {
+    "ko": "수레꾼은 사람들 뒤에 서 있었다. 읽는 이는 누구의 말인지 밝히지 않고 길을 함께 쓴다는 마지막 문장만 두 번 읽었다. 누가 먼저 손을 내밀었느냐는 물음이 나왔지만, 먼저 뒤로 물러난 것은 말뚝을 박았던 두 집의 일꾼들이었다. 수레꾼은 그 틈으로 수레를 몰았다. 종이 두 장에서 가린 이름은 그대로 두었다.",
+    "en": "The carter stood at the back. The reader left the names out and read the last line about sharing the lane twice. Someone asked who had offered passage first. The workers who had driven in the stakes were the first to step back. The carter drove through the gap. The names on the two pages stayed covered."
+  },
+  "when": {
+    "atRest": true,
+    "subjectFrom": "core:saga/zzzz_heirs_house_peace_01_trusted",
+    "afterDays": [
+      {
+        "beat": "core:saga/zzzz_heirs_house_peace_01_trusted",
+        "days": 3,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zzzz_heirs_house_peace_01_trusted",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "localOrder": 4,
+  "annalsEcho": {
+    "beat": "core:saga/zzzz_heirs_house_peace_01_trusted",
+    "text": {
+      "ko": "이름을 가린 채 함께 길을 쓴다는 약속을 읽었다. 말뚝은 내려갔지만 누가 먼저 양보했는지는 어느 쪽도 고치지 않았다.",
+      "en": "The open lane was promised aloud and the stakes came down. The names and the question of who yielded first stayed off the page."
+    }
+  }
+}

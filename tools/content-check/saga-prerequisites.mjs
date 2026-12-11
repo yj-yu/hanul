@@ -14,7 +14,7 @@ export function sagaPrerequisiteErrors(id, file, entry, saga) {
 
 // The runtime accepts all defined ChildhoodExample values, including HouseholdLedger.
 export function isInheritedChildhoodExample(example) {
-  return ["relief", "smithing", "waterJourney", "householdLedger"].includes(example);
+  return ["relief", "smithing", "waterJourney", "householdLedger", "housePeace"].includes(example);
 }
 
 // A delayed return to the same region may carry the subject of the chosen invitation.

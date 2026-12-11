@@ -1551,6 +1551,98 @@ public sealed class CampaignChildhoodTests
             world.SagaLog[index].Beat == world.BeatIndex(beat) && world.SagaLog[index].Hero == heir, -1);
     }
 
+    [Theory]
+    [InlineData(ChildhoodResponse.HearThem, 0, false)]
+    [InlineData(ChildhoodResponse.HearThem, 1, true)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 0, true)]
+    [InlineData(ChildhoodResponse.GiveResponsibility, 1, false)]
+    public void AnHeirCanUseBothHouseAccountsWhenTheyReturnHome(ChildhoodResponse response, int choice, bool continents)
+    {
+        var (setup, world, parent, child) = Family(acrossContinents: continents);
+        Character spouse = world.CharacterById(child.Father == parent.Id ? child.Mother : child.Father)!;
+        int home = parent.Region, parentId = parent.Id, heir = child.Id;
+        int elderPlayer = CampaignWorld.HeroPlayerId(parentId), player = CampaignWorld.HeroPlayerId(heir);
+        int nearby = world.LinksOf(home).First(region => !world.IsSea(region));
+        bool listened = response == ChildhoodResponse.HearThem;
+        string branch = listened ? "heard" : "trusted";
+        ContentId opening = Beat("01_" + branch);
+        ContentId ending = Beat("02_" + branch + (choice == 0 ? "_public" : "_private"));
+        ContentId alternative = Beat("02_" + branch + (choice == 0 ? "_private" : "_public"));
+        int lore = world.LoreIndex(ContentId.Parse("core:lore/house_peace_two_copies"));
+
+        parent.Spouse = spouse.Id;
+        spouse.Spouse = parentId;
+        spouse.Army = -1;
+        spouse.TravelTo = -1;
+        spouse.Region = home;
+        parent.Silver = 80;
+        world.SoulOf(parentId)!.Remember(new Memory(world.Day, MemoryKind.MarriedUnderHousePeace, spouse.Id, home, world.Day - 1));
+        world.SoulOf(spouse.Id)!.Remember(new Memory(world.Day, MemoryKind.MarriedUnderHousePeace, parentId, home, world.Day - 1));
+        int lessonDay = (Math.Max(7, child.BirthDay + 14 * world.DaysPerYear) + 6) / 7 * 7;
+        RunChildhoodDay(world, lessonDay);
+        Assert.Equal(ChildhoodExample.HousePeace, Assert.Single(world.ChildhoodOf(heir)).Example);
+        Teach(world, parent.Faction, heir, 1, response);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 1, CharacterId = parentId }]);
+        int adulthood = child.BirthDay + Character.AdultAge * world.DaysPerYear;
+        AtDay(world, adulthood);
+        world.PeopleDaily(adulthood);
+        world.Advance([new NameSuccessorCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 2, CharacterId = heir }]);
+        world.Advance([new RetireCommand { Tick = world.Tick, PlayerId = elderPlayer, Sequence = 3 }]);
+        Assert.True(world.IsHero(heir));
+        Assert.Equal(-1, Entry(opening));
+
+        child.Region = nearby;
+        AdvanceToDay(world, adulthood + 1);
+        Assert.Equal(-1, Entry(opening));
+        child.Region = home;
+        AdvanceToDay(world, adulthood + 3);
+        int question = Entry(opening);
+        Assert.True(question >= 0);
+        SagaEntry first = world.SagaLog[question];
+        Assert.Equal((parentId, home), (first.Subject, first.Region));
+        Assert.Equal(-1, Entry(Beat(listened ? "01_trusted" : "01_heard")));
+        Assert.False(world.KnowsLore(lore, -1, heir));
+
+        int cost = listened ? 12 : 8;
+        child.Silver = cost - 1;
+        Assert.Equal("personalSilver", world.SagaChoiceObstacle(first, world.SagaBeats[first.Beat].Options[0]));
+        child.Silver = 50;
+        Choose(world, player, question, choice);
+        Assert.Equal(50 - (choice == 0 ? cost : 0), child.Silver);
+
+        world = Reload(world, setup);
+        child = world.CharacterById(heir)!;
+        var promise = Assert.Single(world.PromisedSagaVisits(heir), visit => visit.SourceEntry == question);
+        Assert.Equal((home, first.Day + (choice == 0 ? 3 : listened ? 4 : 2)), (promise.Region, promise.EarliestDay));
+        child.Region = nearby;
+        AdvanceToDay(world, promise.EarliestDay + 1);
+        Assert.Equal(-1, Entry(ending));
+        world.RealmOf(home).Order = 42;
+        CampaignWorld withoutVisit = Reload(world, setup);
+        child.Region = home;
+        int tick = world.Tick;
+        while (Entry(ending) < 0 && world.Tick < tick + CampaignWorld.TicksPerDay)
+        {
+            world.Advance([]);
+            withoutVisit.Advance([]);
+        }
+
+        int resolution = Entry(ending);
+        Assert.True(resolution >= 0);
+        Assert.Equal(-1, Entry(alternative));
+        Assert.Equal((parentId, home), (world.SagaLog[resolution].Subject, world.SagaLog[resolution].Region));
+        Assert.Equal(choice == 1, world.KnowsLore(lore, -1, heir));
+        Assert.Equal(choice == 0 ? 4 : 0, world.RealmOf(home).Order - withoutVisit.RealmOf(home).Order);
+        Assert.DoesNotContain(world.PromisedSagaVisits(heir), visit => visit.SourceEntry == question);
+        AgeRecord age = WorldLegacy.Record(world, "peace-heir", "core:scenario/border_war", heir,
+            AgeEnding.LaidDown, new PlainLegacyNames(Content.Value));
+        Assert.Equal(ending, Assert.Single(age.Decisions, decision => decision.Beat == opening).EchoBeat);
+
+        static ContentId Beat(string suffix) => ContentId.Parse("core:saga/zzzz_heirs_house_peace_" + suffix);
+        int Entry(ContentId beat) => Enumerable.Range(0, world.SagaLog.Count).FirstOrDefault(index =>
+            world.SagaLog[index].Beat == world.BeatIndex(beat) && world.SagaLog[index].Hero == heir, -1);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Parent, Character Child) Family(bool acrossContinents = false)
     {
         for (ulong seed = 1; seed <= 25; seed++)
