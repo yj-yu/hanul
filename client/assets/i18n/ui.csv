@@ -6698,3 +6698,12 @@ R 경로 비교,R Compare routes
 {0} 도착 {1}초 → {2}초,{0} arrival {1}s → {2}s
 "{0}, {1}번 부대 (약 {2}초 → {3}초)","{0}, unit {1} (about {2}s → {3}s)"
 {0}번과 {1}번 예비대의 목적지를 바꿨다.,Swapped the destinations of reserves {0} and {1}.
+다녀온 곳의 우물가에서 두 시간씩 쉴 수 있다,Rest for two hours at the well you visited
+이 장터의 찻집에서 한 시간 쉬며 근심을 덜 수 있다,Rest for an hour at this market’s tea house and ease some stress
+우물가 정자,Well shelter
+찻집 처마 아래,Tea house porch
+{0}에서 쉬기 ({1}시간),Rest at {0} ({1}h)
+{0} {1} {2}의 {3}에서 {4}시간 쉬기로 했다,{0} {1} stopped to rest for {4}h at {3} in {2}
+{0}에 쉴 곳을 적어 두었다. {1},Recorded a place to rest in {0}. {1}
+{0}의 {1}에서 쉬기 시작했다.,Started resting at {1} in {0}.
+길에서 쉴 곳,Places to rest on the road

@@ -1707,6 +1707,12 @@ public sealed partial class ContentDatabase
                     throw new ContentException(def.Id.Value, "a shared market shift needs the same traveler, a single unconditional effect, and another choice.");
                 }
 
+                if (effect.Kind is CourtEffectKind.MarkPublicWell or CourtEffectKind.ArrangeTeaRest
+                    && (def.Subject != CourtEventSubject.Road || def.Other != "road_directions" || effect.Amount != 0))
+                {
+                    throw new ContentException(def.Id.Value, "a roadside rest stop needs a reunion with a road guide.");
+                }
+
                 if (effect.Kind == CourtEffectKind.ReceiveOtherSilver && (def.Other is null || effect.Amount <= 0))
                 {
                     throw new ContentException(def.Id.Value, "taking silver needs a named payer and a positive amount.");

@@ -143,6 +143,8 @@ public static class ExploreText
                 Loc.F("길에서 {0}와 인사를 나눴다. 당시 {1}로 가는 중이었다.", traveller.Shown(), where),
             JournalKind.RoadFoodDirections when world.CharacterById(entry.Site) is { } guide =>
                 Loc.F("전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.", guide.Shown(), regionName(entry.Value), where),
+            JournalKind.RoadRestStopRecorded => Loc.F("{0}에 쉴 곳을 적어 두었다. {1}", where, LifeText.RoadRestStopName((RoadRestStopKind)entry.Value)),
+            JournalKind.RoadRestStopUsed => Loc.F("{0}의 {1}에서 쉬기 시작했다.", where, LifeText.RoadRestStopName((RoadRestStopKind)entry.Value)),
             JournalKind.RoadDirectionsDiscussed when world.CharacterById(entry.Site) is { } guide =>
                 Loc.F("길손 {0}에게 {1}까지 다녀온 일을 이야기했다.", guide.Shown(), where),
             JournalKind.MarketShortageReport =>

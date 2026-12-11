@@ -143,6 +143,42 @@ public partial class ExplorePanel
         }
     }
 
+    private void BuildJournalRoadRestStops(CampaignWorld world, Character hero)
+    {
+        CampaignRun run = _run!;
+        RoadRestStop[] stops = world.KnownRoadRestStops(hero).OrderByDescending(stop => stop.Region == world.LocationOf(hero))
+            .Take(4).ToArray();
+        if (stops.Length == 0)
+            return;
+
+        _rows!.AddChild(Row(Loc.T("길에서 쉴 곳"), UiPalette.GoldHi));
+        foreach (RoadRestStop stop in stops)
+        {
+            var row = new VBoxContainer { Name = $"JournalRoadRest{stop.Region}_{stop.Kind}" };
+            _rows.AddChild(row);
+            row.AddChild(Row(Loc.F("{0}, {1}", run.RegionName(stop.Region), LifeText.RoadRestStopName(stop.Kind)), UiPalette.Sky, wrap: true));
+            if (run.CanRestAtRoadStop(stop))
+            {
+                Button rest = HotkeyButtons.Make(LifeText.RoadRestStopAction(stop), "inn");
+                rest.Name = "RestAtRecordedRoadStop";
+                rest.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                rest.Pressed += () =>
+                {
+                    if (_run == run && BookOpen && run.TryRestAtRoadStop(stop))
+                        Close();
+                    else
+                        Rebuild();
+                };
+                row.AddChild(rest);
+            }
+            else if (world.LocationOf(hero) != stop.Region && hero.TravelTo < 0
+                && (world.RoadItineraries(hero, stop.Region).Count > 0 || PeoplePanel.HasSeasonalDeparture(run, hero, stop.Region)))
+            {
+                row.AddChild(DestinationActions(run, stop.Region));
+            }
+        }
+    }
+
     private bool BuildJournalPilgrimLetters(CampaignWorld world, Character hero)
     {
         CampaignRun run = _run!;
