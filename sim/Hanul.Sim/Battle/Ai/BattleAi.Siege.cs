@@ -66,10 +66,16 @@ public sealed partial class BattleAi
 
             int row = engine.Dock.Y.FloorToInt();
             Fix64 dockSeconds = Fix64.Zero;
-            if (_side == 0 && engine.Kind == SiegeEngineKind.Tower && engine.State == SiegeEngineState.Moving
-                && !world.PreviewEngineTravel(engine, row, _engineRoute, out dockSeconds))
+            if (engine.Kind == SiegeEngineKind.Tower && engine.State == SiegeEngineState.Moving)
             {
-                continue;
+                if (_side == 1 && !world.TowerThreatensWall(engine))
+                    dockSeconds = Fix64.MaxValue;
+                else if (!world.PreviewEngineTravel(engine, row, _engineRoute, out dockSeconds))
+                {
+                    if (_side == 0)
+                        continue;
+                    dockSeconds = Fix64.MaxValue;
+                }
             }
 
             _siegeLanes.Add(new SiegeLane(row, world.WallFaceX(row), engine, dockSeconds));
@@ -118,8 +124,9 @@ public sealed partial class BattleAi
             }
 
             SiegeEngine? ram = world.GateRamThreat();
-            SelectThreatenedSector(world, ram);
-            PlanSecondReserve(world);
+            int? breachTicks = ram is null ? null : EstimateRamBreach(world, ram);
+            SelectThreatenedSector(world, ram, breachTicks);
+            PlanSecondReserve(world, breachTicks);
             SiegeEngine? ramForArchers = ram is not null && world.IncomingArrowsCanDestroy(ram) ? null : ram;
             PlanRamArchers(world, ramForArchers);
             PlanTowerVolleys(world, ramForArchers);
@@ -580,12 +587,12 @@ public sealed partial class BattleAi
         unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, (unit.Traits & UnitTraits.Mounted) != 0)
         * Flanking.SpeedFactor(squad.Formation);
 
-    private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram)
+    private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram, int? gateBreachTicks)
     {
         int bestRow = -1;
         int bestThreat = 0;
         int gateThreat = 0;
-        if (ram is not null && EstimateRamBreach(world, ram) is int breachTicks)
+        if (ram is not null && gateBreachTicks is int breachTicks)
         {
             int gateRow = world.GateCentre.Y.FloorToInt();
             int seconds = _garrisonReserve >= 0

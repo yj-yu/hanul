@@ -7,6 +7,8 @@ public sealed partial class BattleAi
 {
     private const int SeparateBreachRows = 23;
     private const int CallsForSupport = 10;
+    private const int ApproachingBreachSeconds = 12;
+    private const int ApproachingBreachPenalty = 5;
     private const int MinimumReadyGarrison = 4;
     private const int ImmediateDefenseRange = 9;
     private static readonly Fix64 ImmediateDefenseSquared = Fix64.FromInt(ImmediateDefenseRange * ImmediateDefenseRange);
@@ -17,14 +19,15 @@ public sealed partial class BattleAi
 
     private readonly record struct Reinforcement(int SquadId, FixVec2 Home, FixVec2? Post, int ClearSince = -1);
 
-    private void PlanSecondReserve(BattleWorld world)
+    private void PlanSecondReserve(BattleWorld world, int? gateBreachTicks)
     {
         if (_secondReserve is { } old && (!world.Squads[old.SquadId].IsFighting || old.SquadId == _garrisonReserve))
         {
             _secondReserve = null;
         }
 
-        if (_garrisonReserve >= 0 && _defenseRow >= 0 && PrimaryBreachIsActive(world) && SecondaryBreach(world) is { } post)
+        if (_garrisonReserve >= 0 && _defenseRow >= 0 && PrimaryBreachNeedsSupport(world, gateBreachTicks)
+            && SecondaryBreach(world, gateBreachTicks) is { } post)
         {
             if (_secondReserve is { } moving)
             {
@@ -104,7 +107,10 @@ public sealed partial class BattleAi
             ? world.SiegeReinforcementTravelSeconds(squad, post, plannedRoute: _reserveMarch) : Fix64.MaxValue;
     }
 
-    private bool PrimaryBreachIsActive(BattleWorld world) => BreachIsActive(world, _defenseRow);
+    private bool PrimaryBreachNeedsSupport(BattleWorld world, int? gateBreachTicks) => BreachIsActive(world, _defenseRow)
+        || _siegeLanes.Any(lane => Math.Abs(lane.Row - _defenseRow) <= 7
+            && ApproachingBreach(lane, gateBreachTicks)
+            && SectorStrength(world, 0, lane.Row, 13) >= CallsForSupport);
 
     private bool BreachIsActive(BattleWorld world, int row) =>
         _siegeLanes.Any(lane => Math.Abs(lane.Row - row) <= 7 && OpenBreach(world, lane)
@@ -121,14 +127,20 @@ public sealed partial class BattleAi
     private static bool OpenBreach(BattleWorld world, SiegeLane lane) =>
         lane.Gate ? !world.GateStands : lane.Engine is { State: SiegeEngineState.Docked };
 
-    private FixVec2? SecondaryBreach(BattleWorld world)
+    private static bool ApproachingBreach(SiegeLane lane, int? gateBreachTicks) =>
+        lane.Gate ? gateBreachTicks is int ticks && ticks <= SimClock.BattleTicks(ApproachingBreachSeconds)
+            : lane.Engine is { Kind: SiegeEngineKind.Tower, State: SiegeEngineState.Moving }
+                && lane.DockSeconds <= Fix64.FromInt(ApproachingBreachSeconds);
+
+    private FixVec2? SecondaryBreach(BattleWorld world, int? gateBreachTicks)
     {
         FixVec2? target = null;
         int highest = CallsForSupport - 1;
         foreach (SiegeLane lane in _siegeLanes)
         {
+            bool open = OpenBreach(world, lane);
             if (Math.Abs(lane.Row - _defenseRow) < SeparateBreachRows
-                || !OpenBreach(world, lane))
+                || (!open && !ApproachingBreach(lane, gateBreachTicks)))
             {
                 continue;
             }
@@ -146,7 +158,8 @@ public sealed partial class BattleAi
                 guards -= assigned.Alive;
             }
 
-            int need = threatened - guards;
+            // An approaching engine can still be stopped. Give an existing crossing the edge at equal strength.
+            int need = threatened - guards - (open ? 0 : ApproachingBreachPenalty);
             int insideX = world.WallInsideX(lane.Row);
             if (need > highest && insideX >= 0)
             {
