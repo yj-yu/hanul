@@ -136,7 +136,7 @@ public sealed class CampaignRoadLeadTests
         Assert.True(plain.Header.Version < CampaignSaveFile.Version);
         Assert.Null(Assert.IsType<CampaignRoadPlan>(plain.Extras.RoadPlan).Shelter);
         var saved = Restore(plan with { Shelter = tea });
-        Assert.Equal(CampaignSaveFile.Version, saved.Header.Version);
+        Assert.Equal(32, saved.Header.Version);
         Assert.Equal(tea, Assert.IsType<CampaignRoadPlan>(saved.Extras.RoadPlan).Shelter);
         Assert.Null(Assert.IsType<CampaignRoadPlan>(
             Restore(plan with { Shelter = new RoadRestStop(destination, RoadRestStopKind.PublicWell) }).Extras.RoadPlan).Shelter);

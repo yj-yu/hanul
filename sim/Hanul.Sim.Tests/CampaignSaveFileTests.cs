@@ -296,6 +296,24 @@ public sealed class CampaignSaveFileTests
             BattleReviews = [prior with { TechniqueUses = [profiled with { Profile = profile with { Rank = 255 } }] }],
         }, world));
 
+        var detailed = profiled with { Effects = new BattleTechniqueEffects(2, 0, 0, 3, 2, 0, 0, 0) };
+        var withDetails = queuedWithTechniques with
+        {
+            BattleResults = [completed with { TechniqueUses = [detailed] }],
+            BattleReviews = [prior with { TechniqueUses = [technique, detailed with { Skill = "test-medic" }] }],
+        };
+        byte[] detailsFile = CampaignSaveFile.Write(header, withDetails, world);
+        var restoredDetails = CampaignSaveFile.Restore(Content.Value, detailsFile);
+        Assert.Equal(CampaignSaveFile.Version, restoredDetails.Header.Version);
+        Assert.Equal(withDetails.BattleReviews![0].TechniqueUses, Assert.Single(restoredDetails.Extras.BattleReviews!).TechniqueUses);
+        var detailedResult = Assert.Single(restoredDetails.Extras.BattleResults!);
+        Assert.Equal(detailed, Assert.Single(detailedResult.Command(world.Tick, -1, 0).TechniqueUses));
+        Assert.Equal(detailsFile, CampaignSaveFile.Write(restoredDetails.Header, restoredDetails.Extras, restoredDetails.World));
+        Assert.Throws<ArgumentException>(() => CampaignSaveFile.Write(header, withDetails with
+        {
+            BattleResults = [completed with { TechniqueUses = [detailed with { Effects = detailed.Effects with { SevereWoundsCleared = 4 } }] }],
+        }, world));
+
         var campaignWithTechniques = new Simulation<CampaignWorld>(restoredRecords.World);
         campaignWithTechniques.Submit(restoredResult.Command(world.Tick, -1, 0));
         campaignWithTechniques.Submit(later.Command(world.Tick, -1, 1));

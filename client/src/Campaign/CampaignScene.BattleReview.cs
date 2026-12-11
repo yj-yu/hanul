@@ -299,7 +299,28 @@ public partial class CampaignScene
             return Loc.T("사용하지 않음");
 
         string result = Loc.F("유효 {0}/{1}회", use.EffectiveCasts, use.Casts);
-        return use.DecisiveCasts > 0 ? Loc.F("{0}, 결정적 효과 {1}회", result, use.DecisiveCasts) : result;
+        if (use.DecisiveCasts > 0)
+            result = Loc.F("{0}, 결정적 효과 {1}회", result, use.DecisiveCasts);
+
+        BattleTechniqueEffects effects = use.Effects;
+        var details = new List<string>(4);
+        if (effects.Treated > 0)
+            details.Add(Loc.F("치료 {0}건", effects.Treated));
+        if (effects.SevereWoundsCleared > 0)
+            details.Add(Loc.F("중상 회복 {0}건", effects.SevereWoundsCleared));
+        if (effects.SoldiersHit > 0)
+            details.Add(Loc.F("병사 타격 {0}건", effects.SoldiersHit));
+        if (effects.CommandersHit > 0)
+            details.Add(Loc.F("장수 타격 {0}건", effects.CommandersHit));
+        if (effects.Steadied > 0)
+            details.Add(Loc.F("동요한 부대를 안정시킨 횟수 {0}회", effects.Steadied));
+        if (effects.WaveringCrossings > 0)
+            details.Add(Loc.F("적을 동요시킨 횟수 {0}회", effects.WaveringCrossings));
+        if (effects.RoutCrossings > 0)
+            details.Add(Loc.F("적 사기를 패주 기준 아래로 낮춘 횟수 {0}회", effects.RoutCrossings));
+        if (details.Count == 0 && effects.Formations > 0)
+            details.Add(Loc.F("부대에 효과를 준 횟수 {0}회", effects.Formations));
+        return details.Count == 0 ? result : result + "\n" + string.Join(", ", details);
     }
 
     private void OpenPostbattleOrders()
