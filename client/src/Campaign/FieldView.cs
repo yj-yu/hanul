@@ -671,7 +671,7 @@ public partial class FieldView : Control
             ResetFieldTrail();
             _walkTo = null;
             _card!.Visible = false;
-            GameAudio.PlayOneOf("footstep0", 4, -8f, 120, 0.1f, first: 0);
+            // A region change repositions the hero; only measured ground movement emits foot contacts.
         }
 
         bool travelling = hero.TravelTo >= 0;
