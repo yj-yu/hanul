@@ -6180,11 +6180,12 @@ H 도장 수련 보기,H view the training hall
 대체 통로로 재집결,Regroup at open crossings
 우회가 끊긴 부대 {0}개,Crossing lost for {0} formations
 성벽에서 물러나는 중 {0}개,{0} still withdrawing from the wall
-"재집결 경로, {0}","Alternate crossings, {0}"
-열린 대체 통로를 기다리는 부대가 있다.,Some formations are waiting for an open crossing.
+"{0} {1}개 부대, 첫 집결 약 {2}초","{0}: first at the staging point in about {2}s, group size {1}"
+"{0} {1}개 부대, 첫 진입 약 {2}초","{0}: first inside in about {2}s, group size {1}"
+대체 통로로 이동,Take alternate crossings
+당장 쓸 대체 통로가 없는 부대가 있다.,Some formations have no usable alternate crossing yet.
 대체 통로 상황이 바뀌었다. 다시 확인하세요.,The crossings have changed. Review the new routes.
 {0}개 부대에 대체 통로로 재집결을 명령했다.,{0} formations ordered to regroup at alternate crossings.
-{0} {1}개,"{0}, {1} formations"
 만료가 다가오는 가문 휴전,House truces nearing their end
 {0}에 휴전 종료,Truce ends on {0}
 휴전 이야기를 꺼내기,Discuss the truce

@@ -1102,6 +1102,62 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(BattleWeather.Clear)]
+    [InlineData(BattleWeather.Rain)]
+    [InlineData(BattleWeather.Snow)]
+    public void ACloserLadderCanStageSoonerButTheOpenGateLetsTheFormationEnterFirst(BattleWeather weather)
+    {
+        BattleWorld world = Arena(0, FixVec2.FromInts(130, 88), thickness: 7, weather: weather);
+        Squad squad = world.Squads[0];
+        SiegeEngine ladder = Assert.Single(world.Engines);
+        squad.Anchor = SiegeOrders.Staging(world, ladder) + FixVec2.FromInts(-3, 3);
+
+        var held = Assert.IsType<SiegeAssaultFallback>(SiegeOrders.FindAssaultFallback(world, squad, [], entryHeld: true));
+        var walking = Assert.IsType<SiegeAssaultFallback>(SiegeOrders.FindAssaultFallback(world, squad, []));
+        Assert.Same(ladder, held.Engine);
+        Assert.True(held.ApproachSeconds < walking.ApproachSeconds);
+        Assert.Equal(SiegeSector.Gate, walking.Sector);
+        Assert.True(walking.EntrySeconds < held.EntrySeconds);
+
+        var queue = new OrderQueue();
+        queue.Set(squad.Id, SiegeOrders.GateEntry(world, squad, [], depth: 7).Steps);
+        while (!world.InsideWalls(squad.Anchor) && world.Tick < 500 && !world.IsOver)
+            world.Advance(queue.Pump(world).Select(command => command with { Tick = world.Tick }).ToArray());
+        Assert.True(world.InsideWalls(squad.Anchor));
+        int actual = world.Tick;
+        int forecast = Fix64.Ceiling(walking.EntrySeconds * SimClock.BattleTicksPerSecond).FloorToInt();
+        Assert.InRange(actual, forecast - SimClock.BattleTicksPerSecond * 2, forecast + SimClock.BattleTicksPerSecond * 2);
+    }
+
+    [Fact]
+    public void AnOccupiedBridgeCanLoseToAFreeRouteButStillServesAsAStagingPoint()
+    {
+        BattleWorld world = Arena(1000, FixVec2.FromInts(130, 88), tower: true);
+        Squad squad = world.Squads[0];
+        SiegeEngine tower = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Tower);
+        SiegeEngine ladder = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Ladder);
+        tower.State = SiegeEngineState.Docked;
+        tower.Position = tower.Dock;
+        squad.Anchor = SiegeOrders.Staging(world, ladder);
+        int lane = ladder.Dock.Y.FloorToInt();
+        var occupied = new Dictionary<int, Fix64> { [lane] = Fix64.FromInt(60) };
+
+        var assault = Assert.IsType<SiegeAssaultFallback>(SiegeOrders.FindAssaultFallback(world, squad, [], laneAvailability: occupied));
+        Assert.Same(tower, assault.Engine);
+        Assert.True(assault.LaneFreeSeconds > assault.EntrySeconds);
+        var held = Assert.IsType<SiegeAssaultFallback>(SiegeOrders.FindAssaultFallback(world, squad, [], entryHeld: true, laneAvailability: occupied));
+        Assert.Same(ladder, held.Engine);
+        Assert.Equal(Fix64.Zero, held.ApproachSeconds);
+
+        tower.State = SiegeEngineState.Holding;
+        var delayed = Assert.IsType<SiegeAssaultFallback>(SiegeOrders.FindAssaultFallback(world, squad, [], laneAvailability: occupied));
+        Assert.Same(ladder, delayed.Engine);
+        Assert.True(delayed.EntrySeconds > occupied[lane]);
+        occupied[lane] = Fix64.MaxValue;
+        Assert.Null(SiegeOrders.FindAssaultFallback(world, squad, [], laneAvailability: occupied));
+    }
+
+    [Theory]
     [InlineData(2, 0, BattleWeather.Clear)]
     [InlineData(4, 4, BattleWeather.Rain)]
     [InlineData(5, 0, BattleWeather.Fog)]

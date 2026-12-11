@@ -63,6 +63,40 @@ public sealed partial class BattleWorld
         return travel + MarchLegSeconds(from, post, unit, mounted, speed);
     }
 
+    /// <summary>Estimates a straight siege crossing once the gate or bridge has opened.</summary>
+    public Fix64 SiegeCrossingSeconds(Squad squad, FixVec2 from, Fix64 landingX, SiegeEngine? bridge)
+    {
+        UnitType unit = UnitTypeOf(squad);
+        bool mounted = (unit.Traits & UnitTraits.Mounted) != 0;
+        Fix64 speed = unit.Stats.Speed * WeatherRules.SpeedFactor(Weather, mounted) * Flanking.SpeedFactor(squad.Formation);
+        if (speed <= Fix64.Zero)
+            return Fix64.MaxValue;
+
+        Fix64 seconds = Fix64.Zero;
+        for (Fix64 x = from.X; x < landingX;)
+        {
+            Fix64 next = Fix64.Min(landingX, Fix64.FromInt(x.FloorToInt() + 1));
+            FixVec2 sample = new((x + next) / 2, from.Y);
+            Ground ground = GroundAt(sample);
+            if (bridge is null && ground == Ground.Gate)
+                ground = Ground.Road;
+
+            Fix64 pace = speed * Battlefield.SpeedFactor(ground, unit.Traits, mounted);
+            if (ground == Ground.Wall && bridge is not null)
+            {
+                int climb = bridge.Kind == SiegeEngineKind.Ladder ? SiegeRules.LadderClimb
+                    : bridge.BridgeDamaged ? SiegeRules.DamagedTowerClimb : SiegeRules.TowerClimb;
+                pace *= Fix64.Max(Fix64.FromInt(climb), ClimbFactor(squad.Side, sample, ground));
+            }
+            if (pace <= Fix64.Zero)
+                return Fix64.MaxValue;
+
+            seconds += (next - x) / pace;
+            x = next;
+        }
+        return seconds;
+    }
+
     /// <summary>Whether a visible defender can cover any part of an interior advance.</summary>
     public bool BridgeheadThreatensRoute(Squad guard, FixVec2 from, IReadOnlyList<FixVec2> route, out bool shooting)
     {
