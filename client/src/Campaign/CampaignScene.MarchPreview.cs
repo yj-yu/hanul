@@ -96,7 +96,7 @@ public partial class CampaignScene
         }
 
         _run!.March(armyId, World.RegionData(target).Id, via >= 0 ? World.RegionData(via).Id : null);
-        GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+        GameAudio.UiConfirm();
         return true;
     }
 
