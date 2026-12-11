@@ -5419,6 +5419,7 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 {0} {1}의 집안에 입은 은혜를 기억해 혼인을 맺었다,"Remembering a favor owed to the house of {1}, {0} married into it."
 {0} {1} 혼인하며 두 집안의 오랜 앙금을 누그러뜨렸다,"{0} married {1}, easing the old feud between their houses."
 두 집안의 원한 때문에 {0} {1}의 혼담이 멎었다,An old feud put an end to talk of a marriage between {0} and {1}.
+{0}의 상속을 지지했다. 그날 우리 집안의 이야기도 잊지 않고 들려주었다.,I backed {0} at the inheritance. They made sure my family's side was heard that day.
 {0} 집안에 입은 은혜를 기억해 {1}의 상속에 힘을 보탰다,"Remembering a favor owed by their house, {0} backed {1}'s inheritance."
 {0} 옛 원한을 들어 {1}의 상속에 반발했다,{0} invoked an old feud and opposed {1}'s inheritance.
 {0} {1} 다른 신앙을 따르지만 집안 사이의 은혜를 기억해 서로의 예법을 받아들였다,"Though {0} and {1} follow different faiths, an old favor made room for both rites."
@@ -5453,7 +5454,7 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 "부모가 혼인에 앞서 두 가문이 어떻게 화해했는지 서로 다르게 이야기했다. 아이가 두 사람에게 어느 이야기가 맞느냐고 물었다.","The parents tell different stories about how their houses made peace before the wedding. Their child asks which story is true."
 "아이의 생각을 듣는다","Listen to the child"
 "두 이야기를 적게 한다","Have them write both accounts"
-지혜와 연민이 자란다. 훗날 두 집안이 다시 다투면 이 이야기를 들려주며 화해를 도울 수 있다.,"Builds wisdom and compassion. If the two houses feud again, the child can tell this story to help them reconcile."
+"지혜와 연민이 자란다. 훗날 두 집안의 화해를 돕거나, 상속 때 다른 집안의 지지를 얻는 데 힘이 된다.","Builds wisdom and compassion. The child can later help the houses reconcile or earn another house’s support at an inheritance."
 "글공부와 명예가 자라고 가문 명망도 오른다. 적어 둔 약속은 훗날 휴전을 청하거나 신앙을 지킬 때 도움이 된다.","Builds literacy and honor and raises house renown. The written accord can later support a truce or help the child keep their faith."
 "같은 화해, 두 가지 기억","One peace, two memories"
 "{0} {1} {2}에서 같은 화해를 두고 부모가 서로 다르게 기억하는 이야기를 들었다.","{0} {1} heard two different accounts of the same peace from their parents in {2}."
@@ -6827,6 +6828,8 @@ R 경로 비교,R Compare routes
 "약 {0}, 관문 통행세 은 {1}","About {0}, {1} silver in tolls"
 길손 {0}에게 {1}까지 다녀온 일을 이야기했다.,I told {0} about reaching {1}.
 {0} {1} {3}에서 맺은 화해를 기억해 {2}의 상속에 힘을 보탰다,{0} {1} backed {2}'s inheritance in honour of the peace made in {3}
+{0} {1} {2} 어릴 적 {3} 듣고 자란 두 집안의 이야기를 꺼내자 상속을 지지했다.,{0} {1} backed {2}'s inheritance after hearing both families' accounts that {2} learned as a child with {3}.
+"“상속받던 날 우리 집 이야기도 해 주셨지요. 그 말을 듣고 댁 편에 서기로 했습니다.”","“You told my family's side of the story that day. That's when I decided to stand with you.”"
 "“그날 댁의 상속에 힘을 보탠 건, 어른들이 어렵게 맺은 약속을 저도 지키고 싶어서였소.”","“I stood by you that day because I wanted to keep the peace our elders worked so hard to make.”"
 가문의 화해로 {0}명이 기존 신앙을 지킨다,People keeping their faith under house accords ({0})
 화해 덕에 {0}명이 신앙을 지킨다. 이 중 {1}명은 집안 기록을 내민다.,{0} keep their faith under house accords. {1} cite their family records.

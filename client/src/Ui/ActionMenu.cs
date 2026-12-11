@@ -692,10 +692,13 @@ public partial class ActionMenu : Control
         string town = run.RegionName(account.Peace.Region);
         bool guarded = other.RelationWith(actor.Id) <= -20;
         if (!account.FeudDay.HasValue && !guarded && run.World.SoulOf(other.Id)?.Memories.LastOrDefault(memory =>
-                memory.Kind == MemoryKind.BackedHeirUnderHousePeace && memory.Other == actor.Id && memory.Value == account.Peace.Day)
-                is { Kind: MemoryKind.BackedHeirUnderHousePeace } backing
+                (memory.Kind is MemoryKind.BackedHeirUnderHousePeace or MemoryKind.BackedHeirWhoHeardBothHouses)
+                && memory.Other == actor.Id && memory.Value == account.Peace.Day)
+                is { Kind: MemoryKind.BackedHeirUnderHousePeace or MemoryKind.BackedHeirWhoHeardBothHouses } backing
             && !run.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick / CampaignWorld.TicksPerDay >= backing.Day))
-            return Loc.T("“그날 댁의 상속에 힘을 보탠 건, 어른들이 어렵게 맺은 약속을 저도 지키고 싶어서였소.”");
+            return Loc.T(backing.Kind == MemoryKind.BackedHeirWhoHeardBothHouses
+                ? "“상속받던 날 우리 집 이야기도 해 주셨지요. 그 말을 듣고 댁 편에 서기로 했습니다.”"
+                : "“그날 댁의 상속에 힘을 보탠 건, 어른들이 어렵게 맺은 약속을 저도 지키고 싶어서였소.”");
         if (!account.FeudDay.HasValue && !guarded && run.World.SoulOf(other.Id)?.Memories.Any(m =>
             m.Kind == MemoryKind.SharedHousePeaceMeal && m.Other == actor.Id && m.Value == account.Peace.Day) == true)
             return Loc.T("“지난번에 같이 밥 먹었죠. 어른들도 처음엔 이렇게 마주 앉았겠지요.”");

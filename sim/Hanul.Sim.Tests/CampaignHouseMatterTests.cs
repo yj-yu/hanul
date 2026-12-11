@@ -1904,6 +1904,54 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Equal("m_faith_written_accord_uneasy", FreeTalk.Answer(world, "past", heir, ruler)?.Reply.Id.Name);
     }
 
+    [Theory]
+    [InlineData(107UL, ChildhoodResponse.HearThem, true, false, 6)]
+    [InlineData(149UL, ChildhoodResponse.GiveResponsibility, true, false, 3)]
+    [InlineData(193UL, ChildhoodResponse.HearThem, false, false, 3)]
+    [InlineData(107UL, ChildhoodResponse.HearThem, true, true, 0)]
+    public void ATrustedHeirCanBringBothFamiliesStoriesToAnInheritance(
+        ulong seed, ChildhoodResponse upbringing, bool trusted, bool renewedFeud, int expectedSupport)
+    {
+        var (setup, world, heir, witness, elder, teacher, peace) = GrowHeirOfHousePeace(seed, upbringing);
+        witness.ChangeRelation(heir.Id, (trusted ? 24 : 5) - witness.RelationWith(heir.Id));
+        heir.ChangeRelation(witness.Id, 20 - heir.RelationWith(witness.Id));
+        if (renewedFeud)
+            Call(world, "RememberHouseDeed", elder, witness, -24);
+
+        Character late = world.CharacterById(heir.Father)!;
+        int court = witness.Faction;
+        late.Faction = heir.Faction = court;
+        late.Post = heir.Post = CharacterPost.Courtier;
+        int fief = world.LandRegions.First(region => region != world.CapitalOf(court) && world.Regions[region].Owner == court);
+        late.Fief = fief;
+        Call(world, "EnsureSouls");
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        late = world.CharacterById(late.Id)!;
+        witness = world.CharacterById(witness.Id)!;
+        int before = witness.RelationWith(heir.Id);
+
+        world.Die(late, world.Day, CampaignEventKind.CharacterDied, court);
+
+        Assert.Equal(fief, heir.Fief);
+        var support = world.Events.Where(e => e.Kind == CampaignEventKind.HousePeaceHonoredAtInheritance && e.CharacterB == heir.Id).ToArray();
+        if (expectedSupport == 0)
+        {
+            Assert.Empty(support);
+            Assert.True(witness.RelationWith(heir.Id) < before);
+            return;
+        }
+
+        CampaignEvent receipt = Assert.Single(support);
+        Assert.Equal((witness.Id, expectedSupport == 6 ? teacher : -1, fief, peace.Region, expectedSupport),
+            (receipt.CharacterA, receipt.People, receipt.Region, receipt.Value, receipt.Amount));
+        Assert.Equal(before + expectedSupport, witness.RelationWith(heir.Id));
+        var memoryKind = expectedSupport == 6 ? MemoryKind.BackedHeirWhoHeardBothHouses : MemoryKind.BackedHeirUnderHousePeace;
+        CampaignWorld restored = Reload(world, setup);
+        Assert.Contains(restored.SoulOf(witness.Id)!.Memories, memory => memory.Kind == memoryKind
+            && memory.Other == heir.Id && memory.Region == fief && memory.Value == peace.Day);
+    }
+
     private static (CampaignSetup Setup, CampaignWorld World, Character Heir, Character Ruler,
         Character Elder, int Teacher, HousePeace Peace) GrowHeirOfHousePeace(ulong seed, ChildhoodResponse upbringing)
     {

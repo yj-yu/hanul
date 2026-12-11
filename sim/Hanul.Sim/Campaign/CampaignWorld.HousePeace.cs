@@ -350,7 +350,7 @@ public sealed partial class CampaignWorld
         if (_housePeace.Count == 0)
             return;
 
-        var supporters = new List<(Character Witness, HousePeace Peace, bool SharedMeal)>();
+        var supporters = new List<(Character Witness, HousePeace Peace, int Support, int Teacher)>();
         foreach (Character witness in witnesses)
         {
             if (represented.Contains(witness.House) || witness.RelationWith(heir.Id) < -10
@@ -358,24 +358,27 @@ public sealed partial class CampaignWorld
                 || HouseConnectionOf(witness, heir) is { Regard: < 0 })
                 continue;
 
-            supporters.Add((witness, peace, RemembersPeaceMeal(witness, heir, peace)));
+            ChildhoodEpisode? lesson = witness.RelationWith(heir.Id) >= MinimumPeaceWitnessTrust && heir.RelationWith(witness.Id) >= 0
+                ? ChildhoodPeaceAccount(heir, peace, ChildhoodResponse.HearThem) : null;
+            int support = lesson.HasValue ? 6 : RemembersPeaceMeal(witness, heir, peace) ? 5 : 3;
+            supporters.Add((witness, peace, support, lesson?.Teacher ?? -1));
         }
 
         var honored = new HashSet<(int, int)>();
-        foreach (var (witness, peace, sharedMeal) in supporters.OrderByDescending(item => item.SharedMeal))
+        foreach (var (witness, peace, response, teacher) in supporters.OrderByDescending(item => item.Support))
         {
             if (represented.Contains(witness.House) || !honored.Add((peace.HouseA, peace.HouseB)))
                 continue;
 
             represented.Add(witness.House);
-            int response = sharedMeal ? 5 : 3;
             witness.ChangeRelation(heir.Id, response);
             if (heir.Post == CharacterPost.Ruler)
                 witness.Loyalty = Math.Min(Character.MaxLoyalty, witness.Loyalty + response);
 
-            SoulOf(witness.Id)?.Remember(new Memory(Day, MemoryKind.BackedHeirUnderHousePeace, heir.Id, region, peace.Day));
+            MemoryKind memory = teacher >= 0 ? MemoryKind.BackedHeirWhoHeardBothHouses : MemoryKind.BackedHeirUnderHousePeace;
+            SoulOf(witness.Id)?.Remember(new Memory(Day, memory, heir.Id, region, peace.Day));
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredAtInheritance, region, -1, -1,
-                witness.Faction, witness.Id, heir.Id, Value: peace.Region, Amount: response));
+                witness.Faction, witness.Id, heir.Id, People: teacher, Value: peace.Region, Amount: response));
         }
     }
 

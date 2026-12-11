@@ -742,7 +742,7 @@ public partial class PeoplePanel
         (ChildhoodExample.Relief, _) => Loc.T("구호 기록을 맡기면 성년기에 행정과 명예가 자라고 가문의 명망도 오른다."),
         (ChildhoodExample.HouseholdLedger, ChildhoodResponse.HearThem) => Loc.T("살림 걱정을 나누면 성년기에 지혜와 절제가 자란다."),
         (ChildhoodExample.HouseholdLedger, _) => Loc.T("장부와 심부름을 맡기면 성년기에 거래 기술과 명예가 자라고 가문의 명망도 오른다."),
-        (ChildhoodExample.HousePeace, ChildhoodResponse.HearThem) => Loc.T("지혜와 연민이 자란다. 훗날 두 집안이 다시 다투면 이 이야기를 들려주며 화해를 도울 수 있다."),
+        (ChildhoodExample.HousePeace, ChildhoodResponse.HearThem) => Loc.T("지혜와 연민이 자란다. 훗날 두 집안의 화해를 돕거나, 상속 때 다른 집안의 지지를 얻는 데 힘이 된다."),
         (ChildhoodExample.HousePeace, _) => Loc.T("글공부와 명예가 자라고 가문 명망도 오른다. 적어 둔 약속은 훗날 휴전을 청하거나 신앙을 지킬 때 도움이 된다."),
         _ => Loc.T("대장간 일을 맡기면 성년기에 대장 기술과 명예가 자라고 가문의 명망도 오른다."),
     };
