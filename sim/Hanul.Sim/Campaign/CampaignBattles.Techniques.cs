@@ -13,6 +13,14 @@ public enum TechniqueFit
 
 public enum TechniquePairFit { Independent, CoverShotsAndCharges, ProtectAndTreat, OverlappingRallies, BreakAndPress, WardAndObscure }
 
+[Flags]
+public enum OpeningPressure { None = 0, EnemyFire = 1, CavalryCharge = 2, ShakenAllies = 4 }
+
+public readonly record struct TechniqueOpeningCoverage(OpeningPressure Pressures, OpeningPressure Covered)
+{
+    public OpeningPressure Uncovered => Pressures & ~Covered;
+}
+
 public readonly record struct SignaturePlacement(int Slot, TechniqueFit ReplacedFit);
 
 public readonly record struct SignatureDeployment(ContentId Path, GeneralTraining Training, TechniqueFit Fit,
@@ -53,6 +61,9 @@ public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills
 
     public TechniquePairFit PairFitOf(GeneralSkill? first, GeneralSkill? second) =>
         CampaignBattles.AssessTechniquePair(first, second, Context).Fit;
+
+    public TechniqueOpeningCoverage OpeningCoverageOf(GeneralSkill? first, GeneralSkill? second, bool withRally = false) =>
+        CampaignBattles.AssessOpeningCoverage(CampaignBattles.OpeningPressures(Context), first, second, MaxStamina, withRally);
 }
 
 public static partial class CampaignBattles
@@ -111,7 +122,7 @@ public static partial class CampaignBattles
             return null;
 
         bool expectsRally = briefing.MaxStamina >= General.RallyStaminaCost
-            && briefing.Context.Ally.BelowMoralePercent(BattleWorld.WaveringMorale) >= 20;
+            && OpeningPressures(briefing.Context).HasFlag(OpeningPressure.ShakenAllies);
         return expectsRally ? briefing.RallyRecommended : briefing.Recommended;
     }
 
@@ -132,6 +143,7 @@ public static partial class CampaignBattles
             DeploymentForceOf(world, army, assault, SpiritIn(world, battle, army).Total),
             DeploymentForceOf(world, enemy, assault, SpiritIn(world, battle, enemy).Total));
         GeneralStats baseline = world.GeneralStatsFor(army, equipSignature: false);
+        OpeningPressure pressures = OpeningPressures(context);
         var culture = baseline.Skills;
         var standard = culture.Select(skill => AssessTechnique(skill, context)).ToArray();
         TechniqueFit[] cultureFits = standard.Select(item => item.Fit).ToArray();
@@ -206,7 +218,11 @@ public static partial class CampaignBattles
         {
             var budget = new TechniqueOpeningBudget(first?.Stamina ?? 0, second?.Stamina ?? 0, baseline.MaxStamina);
             var pair = AssessTechniquePair(first, second, context);
-            return ((budget.CanCastEach, -budget.Shortfall(withRally), baseScore + pair.Score), pair.Fit);
+            var coverage = AssessOpeningCoverage(pressures, first, second, baseline.MaxStamina, withRally);
+            // Morale already affects the skill scores and decides when the commander plans to Rally first.
+            int coverageScore = 4 * System.Numerics.BitOperations.PopCount(
+                (uint)(coverage.Covered & (OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge)));
+            return ((budget.CanCastEach, -budget.Shortfall(withRally), baseScore + pair.Score + coverageScore), pair.Fit);
         }
 
         GeneralSkill? CultureSkillAt(int slot) => slot < culture.Count ? culture[slot] : null;
@@ -242,6 +258,37 @@ public static partial class CampaignBattles
 
     private static bool ChargeRestricted(TechniqueContext context) => context.Siege
         || context.Terrain is Terrain.Forest or Terrain.Jungle or Terrain.Mountain or Terrain.River or Terrain.Coast;
+
+    internal static OpeningPressure OpeningPressures(TechniqueContext context)
+    {
+        OpeningPressure pressures = OpeningPressure.None;
+        int missileThreshold = context.Weather is BattleWeather.Fog or BattleWeather.Rain ? 35 : 20;
+        if (context.Enemy.RangedPercent >= missileThreshold)
+            pressures |= OpeningPressure.EnemyFire;
+        if (context.Enemy.ChargingPercent >= 20 && !ChargeRestricted(context) && WeatherRules.ChargeDivisor(context.Weather) == 1)
+            pressures |= OpeningPressure.CavalryCharge;
+        if (context.Ally.BelowMoralePercent(BattleWorld.WaveringMorale) >= 20)
+            pressures |= OpeningPressure.ShakenAllies;
+        return pressures;
+    }
+
+    internal static TechniqueOpeningCoverage AssessOpeningCoverage(OpeningPressure pressures, GeneralSkill? first, GeneralSkill? second,
+        int maxStamina, bool withRally)
+    {
+        OpeningPressure covered = CoverageOf(first) | CoverageOf(second);
+        if (withRally && maxStamina >= General.RallyStaminaCost)
+            covered |= OpeningPressure.ShakenAllies;
+        return new TechniqueOpeningCoverage(pressures, covered & pressures);
+
+        OpeningPressure CoverageOf(GeneralSkill? skill) => skill is null || skill.Stamina > maxStamina ? OpeningPressure.None
+            : skill.Kind switch
+            {
+                GeneralSkillKind.Bulwark or GeneralSkillKind.Fog => OpeningPressure.EnemyFire,
+                GeneralSkillKind.BreakCharge => OpeningPressure.CavalryCharge,
+                GeneralSkillKind.Bind or GeneralSkillKind.Fervour => OpeningPressure.ShakenAllies,
+                _ => OpeningPressure.None,
+            };
+    }
 
     internal static (int Score, TechniquePairFit Fit) AssessTechniquePair(GeneralSkill? first, GeneralSkill? second,
         TechniqueContext context)
