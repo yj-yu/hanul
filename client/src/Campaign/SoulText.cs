@@ -163,6 +163,28 @@ public static class SoulText
         return lines;
     }
 
+    public static string? HouseSupportGreeting(CampaignRun run, Character speaker, Character listener)
+    {
+        if (run.World.RememberedHouseSupport(speaker, listener) is { } received)
+        {
+            string giver = PeopleText.Subject(run.PersonName(received.Giver));
+            string receiver = PeopleText.Subject(run.PersonName(received.Receiver));
+            return (received.Receiver == speaker.Id, received.Giver == listener.Id) switch
+            {
+                (true, true) => Loc.T("그때 은을 보태 주신 덕에 한숨 돌렸어요. 고마웠습니다."),
+                (false, true) => Loc.F("집에서 들었어요. {0} 힘들 때 은을 보태 주셨다지요.", receiver),
+                (true, false) => Loc.F("제 형편이 어려웠을 때 {0} 은을 보태 주셨어요. 아직도 그날을 기억합니다.", giver),
+                _ => Loc.F("우리 집에 전해 오는 이야기예요. {0} 힘들 때 {1} 은을 보태 주셨대요.", receiver, giver),
+            };
+        }
+
+        if (run.World.RememberedHouseSupport(listener, speaker) is { } given
+            && given.Giver == speaker.Id && given.Receiver == listener.Id)
+            return Loc.T("그때 보탠 은이 조금이나마 도움이 됐으면 했어요. 요즘은 좀 어떠세요?");
+
+        return null;
+    }
+
     public static string SiblingLessonGreeting(CampaignWorld world, Character speaker, Character listener, ChildhoodEpisode lesson)
     {
         if (speaker.RelationWith(listener.Id) < 0)

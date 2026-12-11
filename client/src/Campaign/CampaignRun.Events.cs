@@ -151,9 +151,12 @@ public partial class CampaignRun
         string terms = World.Content.GetCourtEvent(pending.EventId).Other == "house_pact_review"
             ? Loc.T("합의하면 지금 약속이 끝나는 날부터 4년 더 서로 돕는다.")
             : Loc.T("성사되면 4년 동안 서로 돕는다");
-        return World.CharacterById(pending.Subject) is { } subject
-            && World.CharacterById(pending.Other) is { } recipient && World.RemembersHouseSupport(recipient, subject)
-            ? terms.TrimEnd('.') + ". " + Loc.T("상대 집안은 예전에 받은 도움을 기억하고 있다.") : terms;
+        if (World.CharacterById(pending.Subject) is not { } subject || World.CharacterById(pending.Other) is not { } recipient
+            || World.RememberedHouseSupport(recipient, subject) is not { } support)
+            return terms;
+
+        return terms.TrimEnd('.') + ". " + Loc.F("상대는 {0} {1}에게 은을 건넨 일을 기억한다.",
+            PeopleText.Subject(PersonName(support.Giver)), PersonName(support.Receiver));
     }
 
     internal static bool IsMediationOption(CourtEventOption option) =>

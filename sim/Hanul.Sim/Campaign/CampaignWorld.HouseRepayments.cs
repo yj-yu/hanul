@@ -3,6 +3,8 @@ using Hanul.Sim.Serialization;
 
 namespace Hanul.Sim.Campaign;
 
+public readonly record struct HouseSupportMemory(int Giver, int Receiver, int Day, int Silver);
+
 public sealed partial class CampaignWorld
 {
     private const uint HouseRepaymentsTag = 0x59415052; // RPAY
@@ -11,6 +13,7 @@ public sealed partial class CampaignWorld
     // A pact can normally be called in once every half year.
     private const int HouseSupportHistoryLimit = 2 * HouseSupportYears;
     private readonly record struct HouseRepayment(int Payer, int Recipient, int Day, int Silver);
+    private readonly record struct HouseSupportMatch(HouseRepayment Deed, int Credit);
 
     private bool InHouseLine(Character person, int house)
     {
@@ -49,21 +52,35 @@ public sealed partial class CampaignWorld
 
     // The family that received the silver remembers. The story can pass independently down either side.
     public bool RemembersHouseSupport(Character recipient, Character payer) =>
-        HouseConnectionOf(payer, recipient) is { Regard: > 0 } tie
-        && HouseSupportCredit(payer, recipient, _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB))) > 0;
+        RememberedHouseSupport(recipient, payer) is not null;
+
+    public HouseSupportMemory? RememberedHouseSupport(Character recipient, Character payer)
+    {
+        if (HouseConnectionOf(payer, recipient) is not { Regard: > 0 } tie)
+            return null;
+
+        HouseSettlement state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
+        HouseSupportMatch match = BestHouseSupport(payer, recipient, state);
+        return match.Credit > 0
+            ? new HouseSupportMemory(match.Deed.Payer, match.Deed.Recipient, match.Deed.Day, match.Deed.Silver)
+            : null;
+    }
 
     private int HouseSupportCredit(Character payer, Character recipient, HouseSettlement state) =>
-        Math.Max(CreditForHistory(state.FromA, payer, recipient), CreditForHistory(state.FromB, payer, recipient));
+        BestHouseSupport(payer, recipient, state).Credit;
 
-    private int CreditForHistory(HouseRepayment[]? history, Character payer, Character recipient)
+    private HouseSupportMatch BestHouseSupport(Character payer, Character recipient, HouseSettlement state) =>
+        FindHouseSupport(state.FromB, payer, recipient, FindHouseSupport(state.FromA, payer, recipient, default));
+
+    private HouseSupportMatch FindHouseSupport(HouseRepayment[]? history, Character payer, Character recipient,
+        HouseSupportMatch best)
     {
         static bool PartOfStory(Character person, int witness) =>
             person.Id == witness || person.Mother == witness || person.Father == witness;
 
         if (history is null)
-            return 0;
+            return best;
 
-        int best = 0;
         foreach (HouseRepayment deed in history)
         {
             if (!RepaymentIsCurrent(deed) || !PartOfStory(payer, deed.Payer) || !PartOfStory(recipient, deed.Recipient))
@@ -72,7 +89,8 @@ public sealed partial class CampaignWorld
             int credit = Math.Min(10, deed.Silver);
             if (payer.Id != deed.Payer || recipient.Id != deed.Recipient)
                 credit = credit * 2 / 3;
-            best = Math.Max(best, credit);
+            if (credit > best.Credit || credit > 0 && credit == best.Credit && deed.Day > best.Deed.Day)
+                best = new HouseSupportMatch(deed, credit);
         }
         return best;
     }

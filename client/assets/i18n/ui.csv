@@ -6011,9 +6011,13 @@ X 수련 계획 취소,X cancel training plan
 복귀시키면 {0},Recalling: {0}
 {0} 수비가 {1}명 남는다. 적 {2}명.,{0} would have {1} defenders left against {2} attackers.
 {0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.,{0} would be left undefended with a siege engine threatening the wall.
-“우리 집이 궁했을 때 댁에서 은을 보태 주셨지요. 그 일은 잊지 않았습니다.”,“Your family sent silver when we were in need. We still remember.”
+그때 은을 보태 주신 덕에 한숨 돌렸어요. 고마웠습니다.,The silver you gave me got me through a difficult time. Thank you.
+집에서 들었어요. {0} 힘들 때 은을 보태 주셨다지요.,My family told me how you gave {0} silver when times were hard.
+제 형편이 어려웠을 때 {0} 은을 보태 주셨어요. 아직도 그날을 기억합니다.,{0} gave me silver when I was in trouble. I still remember that day.
+우리 집에 전해 오는 이야기예요. {0} 힘들 때 {1} 은을 보태 주셨대요.,"It’s a story we tell in my family. When {0} fell on hard times, {1} gave them silver."
+그때 보탠 은이 조금이나마 도움이 됐으면 했어요. 요즘은 좀 어떠세요?,I hoped the silver would tide you over. How are you getting on now?
 예전에 받은 도움이 마음을 돌렸다.,Remembering the silver once sent in aid changed their mind.
-상대 집안은 예전에 받은 도움을 기억하고 있다.,The other house remembers the help it received.
+상대는 {0} {1}에게 은을 건넨 일을 기억한다.,They remember that {0} gave {1} silver.
 엄호대 일부의 대열이 흔들린다. 지금 후퇴 신호를 보낼 수 있다.,Some of the rearguard is wavering. You can call it back now.
 화살을 피할 엄폐 지점 {0}/{1},Arrow cover at {0}/{1} rally positions
 도착 지점에 화살을 피할 엄폐물이 없다,No arrow cover at the rally positions
