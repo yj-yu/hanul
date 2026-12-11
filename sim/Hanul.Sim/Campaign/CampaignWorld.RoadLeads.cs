@@ -868,6 +868,23 @@ public sealed partial class CampaignWorld
             : null;
     }
 
+    /// <summary>Known detour from the original stop after a retreat, avoiding that reported stretch entirely.</summary>
+    public RoadItinerary? ForecastReportedRoadDetour(Character hero, int destination, ReportedRoadRetreat retreat)
+    {
+        if ((uint)destination >= (uint)RegionCount || destination == hero.Region
+            || QuoteReportedRoadRetreat(hero) != retreat || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        int departure = Tick + retreat.ReturnTicks;
+        Dictionary<int, int> reports = KnownBanditReports(explorer);
+        var (ticks, first, previous) = KnownRoads(hero, hero.Region, explorer, reports: reports,
+            excludedWay: retreat.Way, allowSeasonalWait: true, departure: departure);
+        return first[destination] >= 0
+            ? DescribeRoadItinerary(hero, hero.Region, destination, ticks, previous, reports, RoadItineraryKind.BanditDetour,
+                departure: departure, includeSeasonalWait: true)
+            : null;
+    }
+
     private Dictionary<int, int> KnownBanditReports(Explorer explorer)
     {
         var latest = new Dictionary<int, JournalEntry>();

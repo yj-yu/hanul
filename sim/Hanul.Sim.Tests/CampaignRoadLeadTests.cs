@@ -381,6 +381,46 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(0, Assert.Single(world.RoadItineraries(hero, road)).ReportedLegs);
     }
 
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(821UL)]
+    public void ATravelerCanCompareARealDetourBeforeTurningBack(ulong seed)
+    {
+        var (world, hero, explorer) = Start(seed);
+        int home = hero.Region;
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int destination = world.LinksOf(home).First(next => !world.IsSea(next) && world.WayBetween(home, next) >= 0
+            && world.RoadItineraries(hero, next) is [var direct, ..] and { Count: > 1 } && direct.Regions.Count == 1);
+        int way = world.WayBetween(home, destination);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, Region = destination }]);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditReport, home, -1, way));
+        var offer = Assert.IsType<ReportedRoadRetreat>(world.QuoteReportedRoadRetreat(hero));
+        int tick = world.Tick, arrival = hero.ArriveTick;
+        var detour = Assert.IsType<RoadItinerary>(world.ForecastReportedRoadDetour(hero, destination, offer));
+        Assert.Equal(destination, detour.Regions[^1]);
+        Assert.DoesNotContain(way, detour.Regions.Prepend(home).Zip(detour.Regions, world.WayBetween));
+        Assert.Equal((tick, home, destination, arrival), (world.Tick, hero.Region, hero.TravelTo, hero.ArriveTick));
+        Assert.Null(world.ForecastReportedRoadDetour(hero, destination, offer with { ReportDay = offer.ReportDay - 1 }));
+
+        Array.Clear(explorer.Regions);
+        explorer.Regions[home] = RegionKnowledge.Visited;
+        explorer.Regions[destination] = RegionKnowledge.Known;
+        Assert.Null(world.ForecastReportedRoadDetour(hero, destination, offer));
+        Assert.Equal(offer, world.QuoteReportedRoadRetreat(hero));
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+
+        world.Advance([new TurnBackOnRoadReportCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Way = way, Departure = offer.Departure, ReportDay = offer.ReportDay,
+        }]);
+        Assert.Equal((home, tick + offer.ReturnTicks), (hero.TravelTo, hero.ArriveTick));
+        while (hero.TravelTo >= 0)
+            world.Advance([]);
+        Assert.Equal(home, hero.Region);
+        Assert.Equal(detour.Regions, world.RoadDetourAround(hero, destination, way)?.Regions);
+    }
+
     [Fact]
     public void AReportOnALaterLegCanBeAvoidedWithoutCancellingTheTrip()
     {
