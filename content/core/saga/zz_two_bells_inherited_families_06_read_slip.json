@@ -1,0 +1,24 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_06_read_slip",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "다음 걸상의 주인",
+    "en": "Who Gets the Next Stool"
+  },
+  "text": {
+    "ko": "바람재 둘째 줄 곁에 걸린 쪽지는 아직 비어 있다. 뱃사공 윤모라는 어머니에게 처음 배를 몰아 보이던 날, 어머니가 편지의 주인을 한 번도 말하지 않았다고 했다. 모라는 이제 나루에서 한 끼쯤 건넬 수 있는 집을 몇 군데 안다. 다만 사람을 보낼 때 집 이름부터 적으면, 배를 기다리는 동안에 누가 굶었는지 온 동네가 알게 된다. 백수관의 서리 하문에게 같이 가자고 했다. 이번에는 모라도 그 집 이름을 들고 가지 않을 생각이다.",
+    "en": "The slip beside the second rope in Baramjae is still blank. Yun Mora, a ferryman, remembers his mother teaching him to handle a boat without ever telling him whose letter they were carrying. He now knows a few homes that could spare a meal. But if he starts by writing down their names, everyone waiting for the ferry will know who went hungry. He asks you to come with him to see Hamun, the Baeksu clerk. He means to go without bringing the names of the houses."
+  },
+  "when": {
+    "reach": [
+      "core:region/baramjae"
+    ],
+    "atRest": true,
+    "visitMemorial": [
+      "core:saga/zz_two_bells_inherited_families_05_rope_reply"
+    ]
+  }
+}
