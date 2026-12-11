@@ -101,6 +101,12 @@ public partial class PeoplePanel
         {
             AddOption(cheaper, RoadContinuationPreference.LowestToll, Loc.T("도착 후 통행세가 적은 길"));
         }
+        if (fastest.ReportedLegs > 0
+            && world.RoadAfterCurrentLeg(hero, location.Town, RoadContinuationPreference.FewerBanditReports) is { } quieter
+            && quieter.ReportedLegs < fastest.ReportedLegs)
+        {
+            AddOption(quieter, RoadContinuationPreference.FewerBanditReports, Loc.T("도착 후 산적 제보가 적은 길"));
+        }
 
         void AddOption(RoadItinerary route, RoadContinuationPreference preference, string title)
         {
@@ -110,6 +116,10 @@ public partial class PeoplePanel
                 Add(urgency.Text, urgency.Tint, wrap: true, entry: entry);
             if (route.FirstSeasonalWait is { } wait)
                 Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
+            if (BanditWarningLine(world, route) is { } warning)
+                Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+            else if (fastest.ReportedLegs > 0)
+                Add(Loc.T("이 경로의 남은 구간에는 최근 산적 제보가 없다."), UiPalette.Muted, wrap: true, entry: entry);
 
             string label = meetOnArrival ? Loc.T("다음 고을에서 만나기")
                 : Loc.F("{0} 예약 (통행세 은 {1}푼)", title, route.GateToll);
@@ -119,7 +129,8 @@ public partial class PeoplePanel
             {
                 if (_run != run || !BookOpen || _page != RoadPage || PinnedFamilyVisit(run, hero, Here(run)) != location
                     || world.RoadAfterCurrentLeg(hero, location.Town, preference) is not { } current
-                    || current.GateToll != route.GateToll || !current.Regions.SequenceEqual(route.Regions))
+                    || current.GateToll != route.GateToll || current.ReportedLegs != route.ReportedLegs
+                    || current.LatestReportDay != route.LatestReportDay || !current.Regions.SequenceEqual(route.Regions))
                 {
                     Rebuild();
                     return;

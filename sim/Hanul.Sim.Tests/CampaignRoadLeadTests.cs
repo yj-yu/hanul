@@ -643,6 +643,78 @@ public sealed class CampaignRoadLeadTests
         }
     }
 
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(912UL)]
+    [InlineData(1618UL)]
+    public void TheGuideCanReserveADetourPastTheCurrentRideWhenATravelerRelaysAWarning(ulong seed)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start(seed);
+        Array.Fill(explorer.Regions, RegionKnowledge.Known);
+        int origin = hero.Region;
+        int junction = Nearby(world, hero);
+        int currentWay = world.WayBetween(origin, junction);
+        world.Advance([new TravelCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Region = junction,
+        }]);
+        Assert.Equal(junction, hero.TravelTo);
+
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditReport, origin, -1, currentWay));
+        int destination = -1;
+        int warnedWay = -1;
+        foreach (int neighbor in world.LinksOf(junction))
+        {
+            if (neighbor == origin || world.WayBetween(junction, neighbor) is not (>= 0 and var way))
+                continue;
+
+            int[] probe = [junction, neighbor];
+            Assert.Null(world.RoadDetourAfterCurrentLeg(hero, probe, 0));
+            explorer.Journal.Add(new JournalEntry(world.Day, JournalKind.BanditRoadWarningRelayed, junction, world.Day, way));
+            if (world.RoadDetourAfterCurrentLeg(hero, probe, 0) is not null)
+            {
+                destination = neighbor;
+                warnedWay = way;
+                break;
+            }
+
+            explorer.Journal.RemoveAt(explorer.Journal.Count - 1);
+        }
+        Assert.True(destination >= 0);
+        int[] stops = [junction, destination];
+
+        var before = new StateHasher();
+        world.WriteHash(before);
+        var detour = Assert.IsType<RoadLandingDetour>(world.RoadDetourAfterCurrentLeg(hero, stops, 0));
+        var after = new StateHasher();
+        world.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(new ReportedBanditLeg(warnedWay, junction, destination, world.Day), detour.Warning);
+        Assert.Equal(junction, detour.Route.Regions[0]);
+        Assert.Equal(destination, detour.Route.Regions[^1]);
+        Assert.True(detour.Route.Regions.Count >= 3);
+        Assert.Equal(0, detour.Route.ReportedLegs);
+        Assert.DoesNotContain(detour.Route.Regions.Zip(detour.Route.Regions.Skip(1)), pair =>
+            world.WayBetween(pair.First, pair.Second) == warnedWay);
+        var forecast = Assert.IsType<PinnedRoadForecast>(
+            world.ForecastPinnedRoad(hero, detour.Route.Regions, 0, world.Tick, allowSeasonalWait: true));
+        Assert.Equal(forecast.Ticks, detour.Route.TravelTicks);
+        Assert.Equal(forecast.GateToll, detour.Route.GateToll);
+        Assert.Equal(junction, hero.TravelTo);
+        Assert.Null(world.RoadDetourAfterCurrentLeg(hero, stops, 1));
+
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            world.Seed, -1, hero.Id, Content.Value.Version, "Test", "", "", world.Tick);
+        var road = new CampaignRoadPlan(hero.Id, origin, detour.Route.Regions, null);
+        byte[] bytes = CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: road), world);
+        var restored = CampaignSaveFile.Restore(Content.Value, bytes);
+        Assert.Equal(road.Stops, Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan).Stops);
+        Assert.Equal(junction, restored.World.CharacterById(hero.Id)!.TravelTo);
+
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditCampCleared, junction, -1, warnedWay));
+        Assert.Null(world.RoadDetourAfterCurrentLeg(hero, stops, 0));
+    }
+
     [Fact]
     public void TheGuideCanCompareADetourUsingOnlyRecentReportsTheHeroHeard()
     {
