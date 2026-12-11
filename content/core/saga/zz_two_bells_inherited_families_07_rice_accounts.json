@@ -1,0 +1,69 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_07_rice_accounts",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "쌀독 옆의 장부",
+    "en": "The Book Beside the Rice Jar"
+  },
+  "text": {
+    "ko": "백수관에 돌아와 보니 모라와 하문이 묵은 쌀 한 되를 앞에 놓고 있었다. 하문은 장터에서 넉넉히 곡식을 내되, 날마다 내준 그릇 수만 적자고 했다. 빈 자루를 든 누구라도 먹을 수 있다. 다만 고을 몫의 쌀이 정한 양 아래로 떨어지면 솥을 먼저 내린다.\n\n모라는 아는 집에서 작은 몫씩 모아 두겠다고 했다. 그 정도라면 흉년에도 쌀을 내줄 수 있다. 대신 돈까지 떨어진 길손만 받는다. 지난 장날에는 은 한 닢을 쥔 노인이 그게 집에 갈 뱃삯이라고 말하지 못하고 돌아갔다. 모라가 그날 일을 먼저 꺼냈다.",
+    "en": "At Baeksu, Hamun measures out a cup of old rice. He asks the market to fund a pot and keeps a tally of bowls without names. Any traveller with no rations can eat. If the town's reserve runs low, the pot comes off the fire.\n\nMora can collect smaller shares even in a lean year, but they will stretch only to people who cannot pay. At the last market, an old man left with a single coin in his fist. Mora saw him spend it on the ferry home."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterAny": [
+      "core:saga/zz_two_bells_inherited_families_06_read_token",
+      "core:saga/zz_two_bells_inherited_families_06_read_slip"
+    ]
+  },
+  "localSponsor": true,
+  "keepInAnnals": true,
+  "promisedVisit": true,
+  "wait": 10,
+  "ai": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "장터 곡식을 써서 그릇 수만 적는다",
+        "en": "Fund the market pot and count only the bowls"
+      },
+      "text": {
+        "ko": "하문이 장터에 곡식을 청한다. 닷새 뒤 백수관에서 첫 장부를 본다.",
+        "en": "Hamun will ask the market for grain. See the first tally at Baeksu in five days."
+      },
+      "regionalJudgment": {
+        "cost": 24,
+        "order": 1
+      },
+      "leans": [
+        {
+          "facet": "honor",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "names": {
+        "ko": "모라와 곡식을 모아 끼닛값이 없는 길손에게 내준다",
+        "en": "Gather grain with Mora for travellers who cannot afford a meal"
+      },
+      "text": {
+        "ko": "당신과 모라가 집집마다 작은 몫을 받으러 간다. 내준 집의 이름은 적지 않는다. 열흘 뒤 백수관에서 남은 양을 함께 헤아린다.",
+        "en": "You and Mora go from door to door for small shares. You leave the households unnamed. In ten days, count what remains together at Baeksu."
+      },
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 7
+        }
+      ],
+      "stress": 4
+    }
+  ]
+}
