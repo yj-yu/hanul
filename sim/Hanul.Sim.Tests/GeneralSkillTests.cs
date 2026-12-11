@@ -373,6 +373,31 @@ public class GeneralSkillTests
         Assert.Null(BattleWorld.PreviewAbilityStamina(caster, slot));
     }
 
+    [Fact]
+    public void SpendingStaminaOnlyDelaysTheFollowUpWhenRecoveryOutlastsItsCooldown()
+    {
+        var sim = Arena("core:culture/cheonwon", "core:unit/cheonwon_infantry", "core:unit/hanmoe_infantry", enemyX: 60);
+        General caster = sim.World.Generals[0];
+        caster.Stamina = Fix64.FromInt(45);
+        Fix64 afterRally = Assert.IsType<Fix64>(BattleWorld.PreviewAbilityStamina(caster, 0));
+        Assert.Equal(30, BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterRally));
+        caster.SkillCooldowns[0] = 20;
+        Assert.Equal(30, BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterRally));
+        caster.SkillCooldowns[0] = 30;
+        Assert.Equal(0, BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterRally));
+        Assert.Equal(0, BattleWorld.PreviewDelayedAbilityTicks(caster, General.MaxSkills + 1, afterRally));
+        Assert.Equal(Fix64.FromInt(45), caster.Stamina);
+        Assert.Equal(30, caster.SkillCooldowns[0]);
+
+        caster.SkillCooldowns[0] = 20;
+        int wait = BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterRally);
+        Cast(sim, GeneralButtons.Rally);
+        sim.Run(wait - 1);
+        Assert.Equal(GeneralAbilityBlocker.Stamina, caster.SkillStatus(0).Blocker);
+        sim.Step();
+        Assert.True(caster.SkillStatus(0).Ready);
+    }
+
     private static Simulation<BattleWorld> AiSkirmish() =>
         new(BattleWorld.Create(BattleSetup.Skirmish(Content.Value, Seed, ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"))));
 

@@ -6473,7 +6473,6 @@ R 경로 비교,R Compare routes
 증원과 공성 장비도 부관에게 맡긴다. 직접 명령한 부대나 장비는 즉시 되찾는다.,The lieutenant leads reinforcements and siege equipment too. Issue a direct order to take back a squad or engine.
 "진군, 주둔, 함대, 용병을 맡긴다. 군에 직접 명령하면 군 운영 위임을 해제한다.","Delegate marches, garrisons, fleets and mercenaries. Issuing a direct army order ends this delegation."
 발동 직후 기력 {0},Stamina after use {0}
-기력이 부족해지는 기술 {0},Too little stamina for {0}
 산적 제보가 적은 길로 예약,Reserve the road with fewer bandit reports
 산적 제보가 적은 길로 예약됨,Reserved with fewer bandit reports as the priority
 {0}에게 협력 약속을 다시 의논하기,Discuss renewing the pact with {0}
@@ -6776,3 +6775,6 @@ R 경로 비교,R Compare routes
 적 돌격,enemy charges
 아군의 낮은 사기,low allied morale
 적 원거리 부대 재장전 중. 다음 사격까지 약 {0}초,Enemy shooters reloading. Next shot in about {0}s
+{0} (약 {1}초),{0} (~{1}s)
+"지금 필요한 기술이 늦어짐, {0}","Urgent abilities delayed, {0}"
+"발동 뒤 사용 대기, {0}","Wait after casting, {0}"

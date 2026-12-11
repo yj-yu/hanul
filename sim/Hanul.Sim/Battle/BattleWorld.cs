@@ -2805,6 +2805,26 @@ public sealed partial class BattleWorld : SimWorld
         return stamina - Fix64.FromInt(status.StaminaCost);
     }
 
+    /// <summary>Waiting ticks if the proposed stamina expenditure delays this ability.
+    /// Assumes uninterrupted recovery and no further stamina costs.</summary>
+    public static int PreviewDelayedAbilityTicks(General caster, int slot, Fix64 afterStamina)
+    {
+        GeneralAbilityStatus status = slot == 0 ? caster.RallyStatus : caster.SkillStatus(slot - 1);
+        if (status.Blocker == GeneralAbilityBlocker.Unavailable || status.StaminaCost > caster.Stats.MaxStamina)
+            return 0;
+
+        int before = WaitAt(caster.Stamina);
+        int after = WaitAt(afterStamina);
+        return after > before ? after : 0;
+
+        int WaitAt(Fix64 stamina)
+        {
+            Fix64 missing = Fix64.Max(Fix64.Zero, Fix64.FromInt(status.StaminaCost) - stamina);
+            int recovery = Fix64.Ceiling(missing / StaminaRegenPerTick).FloorToInt();
+            return Math.Max(status.CooldownTicks, recovery);
+        }
+    }
+
     private static Fix64 StaminaWithSecondWind(General caster) =>
         Fix64.Min(Fix64.FromInt(caster.Stats.MaxStamina), caster.Stamina + FlourishSecondWind);
 
