@@ -759,7 +759,7 @@ public partial class PeoplePanel
             actions.AddChild(show);
             if (layover is not null)
             {
-                Button planShelter = HotkeyButtons.Make(Loc.T("쉼터를 들르는 여정으로 잡기"), "inn");
+                Button planShelter = HotkeyButtons.Make(Loc.T("쉼터를 들르는 여정으로 잡기"), "fatigue");
                 planShelter.Name = "PlanRoadShelter";
                 planShelter.Pressed += () => SelectRoute(RoadChoice.PlanShelter);
                 actions.AddChild(planShelter);
@@ -1624,7 +1624,7 @@ public partial class PeoplePanel
 
         bool atPlannedShelter = plannedShelter.HasValue && stops.Any(stop => stop.RecordedStop == plannedShelter);
         Button rest = atPlannedShelter
-            ? Widgets.Button(string.Empty, Vector2.Zero, new Vector2(0f, 17f), primary: true, icon: "inn", small: true)
+            ? Widgets.Button(string.Empty, Vector2.Zero, new Vector2(0f, 17f), primary: true, icon: "fatigue", small: true)
             : HotkeyButtons.Make(string.Empty);
         rest.Name = "RestBeforeRoad";
         row.AddChild(rest);
