@@ -34,6 +34,7 @@ ko,en
 "부대에 적용 {0}회","Formation effects {0}"
 사절,Envoy
 새 인물,Create character
+선봉 {0}초 / 적 예비대 {1}명 {2}초,Vanguard {0}s / {1} enemy reserves {2}s
 선봉,Vanguard
 "성 공격","Siege assault"
 성씨,Family name
@@ -175,8 +176,10 @@ F 은 {0} 보내기,F Send {0} silver
 아군 사기가 낮아 전열을 붙들어 줄 기술이 필요하다.,Low morale makes it harder for your troops to hold the line.
 돌파구가 열렸을 때 아군의 후속 공격을 앞당긴다.,Lets your troops follow up faster once a breach opens.
 좁은 곳에서 적이 뭉치면 한 번에 여럿을 벨 수 있다.,Cuts through enemies when they bunch up in tight quarters.
+적 예비대가 먼저 도착할 전망,Enemy reserves are expected first
 적 원거리 부대가 사격할 때 효과가 크다.,Most useful when enemy ranged troops are firing.
 "통솔 {0}, 충성 {1}. {2}, {3}. 후퇴 기준 사기 {4}.","Command {0}, loyalty {1}. {2}, {3}. Withdraw at morale {4}."
+현재 경로를 따라 교전 없이 이동할 때의 예상,Travel estimate along current routes without combat
 현재 내정을 맡길 수 없다.,Currently unavailable for stewardship.
 확인된 적 원거리 부대가 없어 쓸 기회가 적다.,No confirmed enemy ranged troops to disrupt.
 날씨 때문에 사격이 이미 어려워 이 기술의 이점이 줄어든다.,Poor visibility already hampers enemy fire.
@@ -2048,6 +2051,8 @@ E {0}에게 인사한다,E Greet {0}
 대할 일,Dealing
 대화,Talk
 대화 기록,History
+아군 선봉이 먼저 들어갈 전망,Our vanguard is expected first
+아군과 적 예비대가 비슷하게 도착할 전망,Both sides are expected around the same time
 아직 주고받은 말이 없다.,No conversation yet.
 최근 대화,Recent conversation
 교류,People

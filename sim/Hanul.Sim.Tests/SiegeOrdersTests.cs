@@ -39,6 +39,78 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(0, false, false, true)]
+    [InlineData(0, false, true, true)]
+    [InlineData(0, true, false, false)]
+    [InlineData(30000, false, false, false)]
+    public void AssaultEntryRaceUsesOnlyVisibleMarchesAndKnownOpenings(int gateHp, bool hidden, bool detour, bool forecast)
+    {
+        BattleWorld world = Arena(gateHp, FixVec2.FromInts(116, 100), defender: FixVec2.FromInts(154, 108), tower: true);
+        Squad attacker = world.Squads[0];
+        Squad defender = world.Squads[1];
+        defender.Order = SquadOrderKind.MoveTo;
+        defender.TargetPosition = FixVec2.FromInts(141, 100);
+        defender.Hidden = hidden;
+        if (detour)
+        {
+            defender.PathGoal = defender.TargetPosition;
+            defender.Path.Add(FixVec2.FromInts(184, 145));
+            defender.Path.Add(defender.TargetPosition);
+        }
+
+        List<SiegeGuardMarch> marches = [];
+        List<FixVec2> route = [];
+        world.ObserveSiegeGuardMarches(marches);
+        var race = SiegeOrders.ForecastAssaultRace(world, SiegeSector.Gate, attacker, marches, route);
+        Assert.Equal(forecast, race.HasValue);
+        if (race is { } shown)
+        {
+            Assert.Equal(defender.Alive, shown.GuardSoldiers);
+            Assert.Equal(detour, shown.AttackFirst);
+            Assert.Equal(!detour, shown.GuardFirst);
+        }
+
+        Assert.Null(SiegeOrders.ForecastAssaultRace(world, SiegeSector.North, attacker, marches, route));
+    }
+
+    [Fact]
+    public void TheAssaultRaceAccountsForATowerThatIsStillApproachingOrDamaged()
+    {
+        BattleWorld world = Arena(30000, FixVec2.FromInts(130, 76), tower: true, thickness: 4);
+        SiegeEngine tower = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Tower);
+        int row = tower.Dock.Y.FloorToInt();
+        Squad attacker = world.Squads[0];
+        Squad defender = world.Squads[1];
+        defender.Anchor = FixVec2.FromInts(154, row);
+        defender.Order = SquadOrderKind.MoveTo;
+        defender.TargetPosition = FixVec2.FromInts(world.WallInsideX(row) + 2, row);
+        List<SiegeGuardMarch> marches = [];
+        List<FixVec2> route = [];
+        world.ObserveSiegeGuardMarches(marches);
+
+        tower.State = SiegeEngineState.Docked;
+        tower.Position = tower.Dock;
+        SiegeAssaultRace ready = Assert.IsType<SiegeAssaultRace>(Race());
+        tower.Hp = SiegeRules.TowerBridgeDamageThreshold;
+        SiegeAssaultRace damaged = Assert.IsType<SiegeAssaultRace>(Race());
+        Assert.True(damaged.AttackSeconds > ready.AttackSeconds);
+        tower.State = SiegeEngineState.Moving;
+        tower.Position = tower.Dock - FixVec2.FromInts(12, 0);
+        Assert.Null(Race());
+        SiegeEngine ladder = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Ladder);
+        ladder.Hp = 0;
+        ladder.State = SiegeEngineState.Destroyed;
+        Assert.Same(tower, SiegeOrders.WallEngineFor(world, SiegeSector.North, attacker));
+        SiegeAssaultRace approaching = Assert.IsType<SiegeAssaultRace>(Race());
+        Assert.True(approaching.AttackSeconds > damaged.AttackSeconds);
+        Assert.Equal(ready.GuardSeconds, approaching.GuardSeconds);
+        tower.State = SiegeEngineState.Holding;
+        Assert.Null(Race());
+
+        SiegeAssaultRace? Race() => SiegeOrders.ForecastAssaultRace(world, SiegeSector.North, attacker, marches, route);
+    }
+
+    [Theory]
     [InlineData(2, 4)]
     [InlineData(5, 2)]
     public void ObliqueGateAssaultsCrossTheirAssignedLanes(int gateHalfWidth, int thickness)
