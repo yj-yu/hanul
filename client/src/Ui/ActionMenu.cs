@@ -1286,9 +1286,11 @@ public partial class ActionMenu : Control
         RefreshList();
     }
 
-    private void RefreshList()
+    private void RefreshList(bool afterSuccess = false)
     {
-        if (_recommendedView || _category is { } active && !_options.Any(o => o.Entry.Category == active))
+        bool categoryHasOffers = _category is { } active && _options.Any(o => o.Entry.Category == active);
+        if (ActionListPage.ShouldReturnToRecommendations(_recommendedView, _category.HasValue,
+            categoryHasOffers, _directSearchView, afterSuccess))
         {
             ShowRecommended(selectFirst: false);
             return;
@@ -1356,18 +1358,6 @@ public partial class ActionMenu : Control
         Reload();
         // Refresh the list, but never arm a different action just because the previous one succeeded.
         // A second confirmation must follow an explicit selection, just as after a blocked action.
-        if (_category is { } category)
-        {
-            Show(category, selectFirst: false, requestedPage: _page.Index);
-        }
-        else if (_directSearchView)
-        {
-            // A typed non-person wish is still the player's focus after a nonclosing success.
-            RefreshList();
-        }
-        else
-        {
-            ShowRecommended(selectFirst: false);
-        }
+        RefreshList(afterSuccess: true);
     }
 }

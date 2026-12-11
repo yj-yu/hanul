@@ -22,6 +22,24 @@ public sealed class ActionListPageTests
     }
 
     [Theory]
+    [InlineData(true, false, false, false, false, true)]
+    [InlineData(true, false, false, false, true, true)]
+    [InlineData(false, true, true, false, false, false)]
+    [InlineData(false, true, true, false, true, false)]
+    [InlineData(false, true, false, false, false, true)]
+    [InlineData(false, true, false, false, true, true)]
+    [InlineData(false, false, false, true, false, false)]
+    [InlineData(false, false, false, true, true, false)]
+    [InlineData(false, false, false, false, false, false)]
+    [InlineData(false, false, false, false, true, true)]
+    public void RefreshLeavesAnEmptyCategoryButPreservesDirectSearch(
+        bool recommended, bool categorySelected, bool categoryHasOffers, bool directSearch, bool afterSuccess, bool expected)
+    {
+        Assert.Equal(expected, ActionListPage.ShouldReturnToRecommendations(recommended, categorySelected,
+            categoryHasOffers, directSearch, afterSuccess));
+    }
+
+    [Theory]
     [InlineData(0, true, -1)]
     [InlineData(3, true, 0)]
     [InlineData(3, false, -1)]
