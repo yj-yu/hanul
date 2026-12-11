@@ -1075,12 +1075,18 @@ public sealed class CampaignRoadsTests
         int expiry = Assert.IsType<int>(copy.BanditRoadNoticeUntil(way, town));
         typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(copy, expiry);
         Assert.Null(copy.BanditRoadNoticeUntil(way, town));
+        Assert.True(copy.PasserHeardBanditWarning(traveler));
+        Assert.False(copy.PasserHeardBanditWarning(fromOtherTown));
+        traveler.Start = expiry;
         Assert.Equal(48, copy.PasserRobberyOdds(traveler, 0, false));
+        Assert.False(copy.PasserHeardBanditWarning(traveler));
         Assert.Null(copy.QuoteBanditRoadNotice(copy.CharacterById(hero.Id)!, way));
     }
 
-    [Fact]
-    public void CargoSavedByAWarningEarnsReputeOnlyWhenTheAuthorHearsInTown()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CargoSavedByAnExpiredWarningEarnsReputeOnlyWhenTheAuthorHearsInTown(bool renewWarning)
     {
         const ulong seed = 22;
         var (simulation, hero, sequence) = Hero(seed);
@@ -1100,16 +1106,47 @@ public sealed class CampaignRoadsTests
             Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Notice = notice,
         });
 
-        hero.Region = Enumerable.Range(0, world.RegionCount).First(region => region != town && region != destination
-            && world.CityAt(region) is not null);
         int caravan = Enumerable.Range(0, world.PasserList.Count).First(i => world.PasserList[i].Role == "caravan");
         int goods = Enumerable.Range(0, world.CommodityList.Count).First(i => world.CommodityList[i].Kind == CommodityKind.Food);
-        const int arrival = CampaignWorld.TicksPerDay - 1;
+        int expires = world.BanditRoadNoticeUntil(wayIndex, town)!.Value;
+        int arrival = (expires / CampaignWorld.TicksPerDay + 1) * CampaignWorld.TicksPerDay - 1;
         var passer = new Passer(90000, caravan, wayIndex, town, destination)
         {
             Start = world.Tick + 1, Arrive = arrival, Goods = goods, Units = 3, Silver = 10,
         };
         Assert.IsAssignableFrom<IList<Passer>>(world.Passers).Add(passer);
+        var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        tick.SetValue(world, expires);
+        typeof(CampaignWorld).GetMethod("ExpireBanditRoadNotices",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(world, null);
+        Assert.Null(world.BanditRoadNoticeUntil(wayIndex, town));
+        Assert.True(world.PasserHeardBanditWarning(passer));
+        if (renewWarning)
+        {
+            tick.SetValue(world, expires + 2);
+            explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditEncountered, town, way.Gang, wayIndex));
+            var updated = Assert.IsType<BanditRoadNotice>(world.QuoteBanditRoadNotice(hero, wayIndex));
+            Submit(simulation, new PostBanditRoadNoticeCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence + 1, Notice = updated,
+            });
+            var betweenNotices = new Passer(90001, caravan, wayIndex, town, destination) { Start = expires };
+            var heardNewNotice = new Passer(90002, caravan, wayIndex, town, destination) { Start = world.Tick };
+            Assert.False(world.PasserHeardBanditWarning(betweenNotices));
+            Assert.True(world.PasserHeardBanditWarning(heardNewNotice));
+        }
+
+        hero.Region = Enumerable.Range(0, world.RegionCount).First(region => region != town && region != destination
+            && world.CityAt(region) is not null);
+        var onTheRoad = new SimWriter();
+        world.Save(onTheRoad);
+        var reloadedTrip = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        reloadedTrip.Load(new SimReader(onTheRoad.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(reloadedTrip));
+        world = reloadedTrip;
+        passer = world.PasserById(passer.Id)!;
+        explorer = world.ExplorerOf(hero.Id)!;
+        Assert.True(world.PasserHeardBanditWarning(passer));
         int guards = world.PasserList[caravan].Guards;
         int before = world.PasserRobberyOdds(passer, guards, false, ignoreNotice: true);
         int after = world.PasserRobberyOdds(passer, guards, false);
@@ -1117,9 +1154,8 @@ public sealed class CampaignRoadsTests
             .First(i => new DeterministicRandom(i).NextInt(100) is int roll && roll >= after && roll < before);
         typeof(CampaignWorld).GetField("_roadRandom", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
             .SetValue(world, new DeterministicRandom(roadSeed));
-        var tick = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
         tick.SetValue(world, arrival);
-        simulation.Step();
+        world.Advance([]);
         Assert.Contains(world.Events, entry => entry.Kind == CampaignEventKind.MarketCargoPosted && entry.Value == passer.Id && entry.Amount == 3);
         Assert.Single(explorer.Journal, entry => entry.Kind == JournalKind.BanditRoadCargoNewsPending);
         Assert.DoesNotContain(explorer.Journal, entry => entry.Kind == JournalKind.BanditRoadCargoNewsHeard);
