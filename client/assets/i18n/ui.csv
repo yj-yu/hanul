@@ -3,6 +3,10 @@ ko,en
 {0} {1}에서 함께 나눈 식사를 떠올리며 협상을 지지한다.,Remembering the meal in {1} makes {0} speak in favor of the talks.
 {0} {1} 예전 화해 덕에 혼인할 수 있었다며 이 제안을 지지한다.,"{0} and {1} support the proposal, remembering that the old peace made their marriage possible."
 {0} {1} 협상을 지지한다.,{0} and {1} back the talks.
+{0} 어릴 적 들은 화해 이야기를 꺼낸다.,{0} recalls the peace story from childhood.
+{0} 어릴 적 적어 둔 약속을 꺼낸다.,{0} presents the pledges kept from childhood.
+{0} 어릴 적 {1}에게서 들은 두 집안의 이야기를 꺼내 서로의 말을 듣자고 한다.,{0} recalls what {1} said about both houses and asks each side to hear the other out.
+{0} 어릴 적 {1} 함께 적어 둔 약속을 꺼내 휴전 조건을 짚는다.,{0} uses the pledges recorded with {1} in childhood to clarify the truce terms.
 {0}에서 들은 소식. 길손들이 내 경고를 듣고 {1}에서 짐 {2}개를 무사히 운반했다.,Word from {0}. Travelers heeded your warning and brought {2} cargo units safely along {1}.
 {0}에서 떠나는 길손에게 알렸다. {1}에 산적이 있다.,You warned travelers leaving {0} about bandits on {1}.
 {0}에서 이 길로 떠나는 사람들에게 알렸다.,You warned those leaving {0} along this road.
@@ -5443,8 +5447,8 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 "부모가 혼인에 앞서 두 가문이 어떻게 화해했는지 서로 다르게 이야기했다. 아이가 두 사람에게 어느 이야기가 맞느냐고 물었다.","The parents tell different stories about how their houses made peace before the wedding. Their child asks which story is true."
 "아이의 생각을 듣는다","Listen to the child"
 "두 이야기를 적게 한다","Have them write both accounts"
-"아이와 양쪽 이야기를 되짚으면 성년기에 지혜와 연민이 자란다.","Hearing both sides nurtures wisdom and compassion by adulthood."
-"양쪽 이야기를 글로 남기면 성년기에 글공부와 명예가 자라고 가문의 명망도 오른다.","Writing both accounts builds literacy and honor by adulthood, and raises house prestige."
+지혜와 연민이 자란다. 훗날 두 집안이 다시 다투면 이 이야기를 들려주며 화해를 도울 수 있다.,"Builds wisdom and compassion. If the two houses feud again, the child can tell this story to help them reconcile."
+글공부와 명예가 자라고 가문 명망도 오른다. 훗날 두 집안이 다시 다투면 적어 둔 약속이 휴전에 도움이 된다.,"Builds literacy, honor and house prestige. The written pledges can help negotiate a truce if the feud returns."
 "같은 화해, 두 가지 기억","One peace, two memories"
 "{0} {1} {2}에서 같은 화해를 두고 부모가 서로 다르게 기억하는 이야기를 들었다.","{0} {1} heard two different accounts of the same peace from their parents in {2}."
 "어른들이 같은 화해를 두고도 다르게 기억하던 거 생각나? 듣는 쪽에 따라 먼저 손을 내민 사람이 달랐지.","Remember how the elders told the story of the peace? Each side remembered a different person reaching out first."

@@ -245,10 +245,21 @@ public partial class CampaignRun
 
     internal string HouseDiscussionWait(int reopen) => Loc.F("회담을 다시 열려면 {0}일을 기다려야 한다.", reopen - World.Day);
 
-    internal string? HouseWeddingOptionHint(PendingCourtEvent pending) =>
-        World.HouseMealPrecedent(pending) is null && World.HouseWeddingPrecedent(pending) is { } marriage
+    internal string? HousePersonalOptionHint(PendingCourtEvent pending, CourtEffectKind kind)
+    {
+        if (kind is not (CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce)
+            || World.HouseMealPrecedent(pending).HasValue)
+            return null;
+
+        if (World.HouseLessonPrecedent(pending, kind) is { } lesson)
+            return lesson.Response == ChildhoodResponse.HearThem
+                ? Loc.F("{0} 어릴 적 들은 화해 이야기를 꺼낸다.", PeopleText.Subject(PersonName(lesson.Child)))
+                : Loc.F("{0} 어릴 적 적어 둔 약속을 꺼낸다.", PeopleText.Subject(PersonName(lesson.Child)));
+
+        return World.HouseWeddingPrecedent(pending) is { } marriage
             ? Loc.F("{0} {1} 협상을 지지한다.", PeopleText.With(PersonName(marriage.First)), PeopleText.Subject(PersonName(marriage.Second)))
             : null;
+    }
 
     /// <summary>The effects of a list in one line ("금고 −60, 가문 위세 +6").</summary>
     public string EffectsLine(IReadOnlyList<CourtEffect> effects, PendingCourtEvent pending)
@@ -280,6 +291,12 @@ public partial class CampaignRun
                         ? Loc.F("{0} {1}에서 함께 나눈 식사를 떠올리며 협상을 지지한다.",
                             PeopleText.Subject(PersonName(support.Kin)), RegionName(support.Meal.Region))
                         : Loc.F("두 사람은 {0}에서 함께 밥을 먹던 일도 기억한다.", RegionName(support.Meal.Region)));
+                else if (World.HouseLessonPrecedent(pending, effect.Kind) is { } lesson)
+                    words += " " + (lesson.Response == ChildhoodResponse.HearThem
+                        ? Loc.F("{0} 어릴 적 {1}에게서 들은 두 집안의 이야기를 꺼내 서로의 말을 듣자고 한다.",
+                            PeopleText.Subject(PersonName(lesson.Child)), PersonName(lesson.Teacher))
+                        : Loc.F("{0} 어릴 적 {1} 함께 적어 둔 약속을 꺼내 휴전 조건을 짚는다.",
+                            PeopleText.Subject(PersonName(lesson.Child)), PeopleText.With(PersonName(lesson.Teacher))));
                 else if (World.HouseWeddingPrecedent(pending) is { } marriage)
                     words += " " + Loc.F("{0} {1} 예전 화해 덕에 혼인할 수 있었다며 이 제안을 지지한다.",
                         PeopleText.With(PersonName(marriage.First)), PeopleText.Subject(PersonName(marriage.Second)));
