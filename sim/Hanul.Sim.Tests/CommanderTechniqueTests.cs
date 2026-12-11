@@ -279,9 +279,9 @@ public sealed class CommanderTechniqueTests
         shots.Add(first with { Side = target.Side });
         shots.Add(first with { TargetEngineId = 0 });
         shots.Add(first with { TicksLeft = SimClock.BattleTicksPerSecond + 1 });
-        Assert.False(world.WouldWardIncomingVolley(caster, ward, target));
+        Assert.Null(world.WardVolleyTicks(caster, ward, target));
         shots.Add(AtSoldier(world, target.FirstSoldier + 1));
-        Assert.True(world.WouldWardIncomingVolley(caster, ward, target));
+        Assert.Equal(0, world.WardVolleyTicks(caster, ward, target));
         Assert.False(world.WouldWardIncomingVolley(caster, ward, world.Squads[1]));
         target.WardTicks = 2;
         Assert.False(world.WouldWardIncomingVolley(caster, ward, target));
@@ -314,6 +314,44 @@ public sealed class CommanderTechniqueTests
             return health;
         }
 
+    }
+
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
+    public void WardDeadlineFollowsTheFirstExposedImpactRegardlessOfProjectileOrder(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill ward = Skill(GeneralSkillKind.Bulwark);
+        GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
+            .First(skill => skill.Kind == GeneralSkillKind.Fog);
+        BattleWorld world = BattleWorld.Create(Setup(ward, seed, weather, secondSkill: fog, archers: true));
+        General caster = world.Generals[0];
+        Squad target = world.Squads[0];
+        Projectile first = AtSoldier(world, target.FirstSoldier);
+        Projectile second = AtSoldier(world, target.FirstSoldier + 1);
+        List<Projectile> shots = InFlight(world);
+        shots.Add(first with { TicksLeft = 8 });
+        shots.Add(second with { TicksLeft = 5 });
+        shots.Add(first with { TicksLeft = 3 });
+        Assert.Equal(2, world.WardVolleyTicks(caster, ward, target));
+        shots.Reverse();
+        Assert.Equal(2, world.WardVolleyTicks(caster, ward, target));
+
+        target.WardTicks = 4;
+        Assert.Equal(4, world.WardVolleyTicks(caster, ward, target));
+        target.WardTicks = 6;
+        Assert.Null(world.WardVolleyTicks(caster, ward, target));
+
+        // With spare stamina Fog does not postpone the ward. With exactly enough to cast both
+        // one after the other, spending an extra point would cost the first impact.
+        target.WardTicks = 0;
+        caster.Stamina = Fix64.FromInt(fog.Stamina + ward.Stamina - 1);
+        Fix64 afterFog = Assert.IsType<Fix64>(BattleWorld.PreviewAbilityStamina(caster, 2));
+        Assert.Equal(world.WardVolleyTicks(caster, ward, target), BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterFog));
+        caster.Stamina -= Fix64.One;
+        afterFog = Assert.IsType<Fix64>(BattleWorld.PreviewAbilityStamina(caster, 2));
+        Assert.True(BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterFog) > world.WardVolleyTicks(caster, ward, target));
     }
 
     private static Projectile AtSoldier(BattleWorld world, int target) => new()

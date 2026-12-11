@@ -524,9 +524,9 @@ public partial class BattleHud : Control
 }
 
 public readonly record struct BattleAbilityWindows(int TechniqueSlots, int RallyPreventions, int RallyRecoveries,
-    int? FirstFogShotTicks = null, int? SecondFogShotTicks = null)
+    int? FirstCounterDeadline = null, int? SecondCounterDeadline = null)
 {
-    public int? FogShotTicks(int slot) => slot switch { 1 => FirstFogShotTicks, 2 => SecondFogShotTicks, _ => null };
+    public int? CounterDeadline(int slot) => slot switch { 1 => FirstCounterDeadline, 2 => SecondCounterDeadline, _ => null };
 }
 
 /// <summary>
@@ -938,7 +938,7 @@ public partial class BattleTopHud : Control
         bool rallyPrevention = kind is null && windows.RallyPreventions > 0;
         bool rallyRecovery = kind is null && windows.RallyRecoveries > 0;
         bool opportunity = status.Ready && (rallyPrevention || rallyRecovery || (windows.TechniqueSlots & (1 << index)) != 0);
-        int fogReload = SecondsRemaining(windows.FogShotTicks(index) ?? 0);
+        int fogReload = kind == GeneralSkillKind.Fog ? SecondsRemaining(windows.CounterDeadline(index) ?? 0) : 0;
         string timelyUse = opportunity ? kind switch
         {
             GeneralSkillKind.Fog => Loc.T("지금 사격 위협을 막을 수 있다."),
