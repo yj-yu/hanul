@@ -367,6 +367,38 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(Terrain.Plain, 2, 0)]
+    [InlineData(Terrain.Hills, 4, 4)]
+    [InlineData(Terrain.River, 2, 4)]
+    public void APostedGuardCanLeaveWhenOtherSteadyFormationsHoldTheWall(Terrain terrain, int thickness, int bastions)
+    {
+        Battlefield field = Battlefield.WithWorks(Battlefield.Generate(181, terrain), BattleSetup.SiegeWallX, 4, thickness, bastions);
+        BattleWorld world = Arena(1000, FixVec2.FromInts(146, 76), secondReserve: FixVec2.FromInts(173, 83), field: field);
+        Squad[] defenders = world.Squads.Where(squad => squad.Side == 1).ToArray();
+        Squad guard = defenders[0], helping = defenders[1], replacement = defenders[2];
+        const SiegeSector sector = SiegeSector.North;
+        FixVec2 post = SiegeOrders.ReinforcementPost(world, sector, 5);
+        guard.Anchor = helping.Anchor = replacement.Anchor = post;
+        helping.Alive = 12;
+        replacement.Alive = 6;
+        var pressure = SiegeOrders.Inspect(world)[(int)sector];
+        Assert.Equal(18, pressure.Attackers);
+
+        SiegeReliefRisk? Check(int leaving = -1) =>
+            SiegeOrders.HandoffDepartureRisk(world, guard, sector, pressure, squad => squad.Id != leaving);
+
+        Assert.Null(Check());
+        Assert.Equal(6, Check(helping.Id)?.DefendersLeft);
+        helping.Anchor = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        Assert.Equal(6, Check()?.DefendersLeft);
+        helping.Anchor = post;
+        replacement.State = SquadState.Wavering;
+        Assert.Equal(12, Check()?.DefendersLeft);
+        helping.Alive = 18;
+        Assert.Null(Check());
+    }
+
+    [Theory]
     [InlineData(2, 0, BattleWeather.Clear)]
     [InlineData(3, 2, BattleWeather.Rain)]
     [InlineData(5, 4, BattleWeather.Snow)]
