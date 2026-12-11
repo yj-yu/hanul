@@ -2214,6 +2214,55 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
+    [InlineData(false, 100, false, true)]
+    [InlineData(true, 100, false, false)]
+    [InlineData(false, 119, false, false)]
+    [InlineData(false, 100, true, false)]
+    public void UncommittedAttackersUseTheTowerWhenVisibleReliefWillReachTheGate(
+        bool hidden, int guardPostRow, bool longDetour, bool usesTower)
+    {
+        var attackers = new ArmySetup(0, Hanmoe,
+            [new SquadSetup(Infantry, 32, FixVec2.FromInts(118, 86), Fix64.Zero)]);
+        var defenders = new ArmySetup(1, Cheonwon,
+            [new SquadSetup(Guard, 126, FixVec2.FromInts(154, 108), Fix64.Pi)]);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, 23, attackers, defenders,
+            field: Battlefield.WithWorks(Battlefield.Flat(200), BattleSetup.SiegeWallX, 2, 2, 0))
+        {
+            GateHp = 0,
+            Kit = new SiegeKit(0, 1, 0),
+        });
+        SiegeEngine tower = Assert.Single(world.Engines);
+        tower.State = SiegeEngineState.Docked;
+        tower.Position = tower.Dock;
+        BattleAi ai = Ready(world, 0);
+        Squad guard = world.Squads[1];
+        guard.Order = SquadOrderKind.MoveTo;
+        guard.TargetPosition = FixVec2.FromInts(141, guardPostRow);
+        guard.Hidden = hidden;
+        if (longDetour)
+        {
+            guard.PathGoal = guard.TargetPosition;
+            guard.Path.Add(FixVec2.FromInts(184, 145));
+            guard.Path.Add(guard.TargetPosition);
+        }
+
+        SquadOrderCommand choice = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(),
+            order => order.SquadId == 0 && order.Order == SquadOrderKind.MoveTo);
+        Assert.Equal(usesTower, choice.TargetPosition.Y.FloorToInt() == tower.Dock.Y.FloorToInt());
+
+        if (usesTower)
+        {
+            Squad vanguard = world.Squads[0];
+            world.Advance([choice]);
+            int limit = world.Tick + SimClock.BattleTicks(35);
+            while (world.Tick < limit && !world.InsideWalls(vanguard.Anchor))
+                world.Advance(ai.Think(world));
+            Assert.True(world.InsideWalls(vanguard.Anchor));
+            Assert.InRange(vanguard.Anchor.Y.FloorToInt(), tower.Dock.Y.FloorToInt() - 3, tower.Dock.Y.FloorToInt() + 3);
+        }
+    }
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(30, true)]
     public void AnInfantrySquadKeepsTheGateUnderPressureForItsMountedWing(int mounted, bool gate)

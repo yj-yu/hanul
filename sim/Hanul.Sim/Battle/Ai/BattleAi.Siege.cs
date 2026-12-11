@@ -15,6 +15,7 @@ public sealed partial class BattleAi
     private readonly HashSet<int> _endangeredAssaultBridges = new();
     private readonly Dictionary<int, AssaultAssignment> _assaultLanes = new();
     private readonly List<int> _occupiedGateRows = new();
+    private readonly List<(Squad Guard, Fix64 Seconds)> _marchingSiegeGuards = new();
     private int _defenseRow = -1;
     private int _garrisonReserve = -1;
     private int? _gateBraceThreatSince;
@@ -106,6 +107,7 @@ public sealed partial class BattleAi
             }
 
             PlanGateBreachLead(world);
+            PlanVisibleSiegeGuardMarches(world);
         }
         else
         {
@@ -361,6 +363,54 @@ public sealed partial class BattleAi
         _gateBreachLead = lead?.Id ?? -1;
     }
 
+    private void PlanVisibleSiegeGuardMarches(BattleWorld world)
+    {
+        _marchingSiegeGuards.Clear();
+        if (_siegeLanes.Count < 2)
+            return;
+
+        foreach (Squad guard in world.Squads)
+        {
+            if (guard.Side != 1 || guard.Hidden || !guard.IsFighting || guard.Order != SquadOrderKind.MoveTo
+                || !world.InsideWalls(guard.Anchor) || !world.InsideWalls(guard.TargetPosition)
+                || !guard.Path.Skip(guard.PathIndex).All(world.InsideWalls))
+                continue;
+
+            Fix64 seconds = world.SiegeReinforcementTravelSeconds(guard, guard.TargetPosition, followCurrentPath: true);
+            _marchingSiegeGuards.Add((guard, seconds));
+        }
+    }
+
+    private int IncomingSiegeGuardStrength(BattleWorld world, SiegeLane lane, Fix64 approachDistance, Fix64 pace)
+    {
+        if (_marchingSiegeGuards.Count == 0 || pace <= Fix64.Zero)
+            return 0;
+
+        Fix64 ready = lane.DockSeconds;
+        if (lane.Gate && world.GateStands)
+        {
+            if (_ramBreachTicks is not int gateTicks || gateTicks > SimClock.BattleTicks(MaximumRamWaitSeconds))
+                return 0;
+            ready = Fix64.FromFraction(gateTicks, SimClock.BattleTicksPerSecond);
+        }
+
+        FixVec2 wall = InnerPosition(world, lane.Row, 0);
+        int inner = world.WallInsideX(lane.Row);
+        Fix64 crossing = Fix64.FromInt(Math.Max(6, inner + 3 - lane.Approach.X.FloorToInt())) / pace;
+        Fix64 arrival = Fix64.Max(ready, approachDistance / pace) + crossing;
+        Fix64 postRange = Fix64.FromInt(12 * 12);
+        Fix64 visibleMarchRange = Fix64.FromInt(26 * 26);
+        int incoming = 0;
+        foreach (var (guard, seconds) in _marchingSiegeGuards)
+        {
+            Fix64 from = FixVec2.DistanceSquared(guard.Anchor, wall);
+            if (seconds <= arrival && from > postRange && from <= visibleMarchRange
+                && FixVec2.DistanceSquared(guard.TargetPosition, wall) <= postRange)
+                incoming += guard.Alive;
+        }
+        return incoming;
+    }
+
     private SiegeLane SelectAssaultLane(BattleWorld world, Squad squad, UnitType unit)
     {
         SiegeLane best = _siegeLanes[0];
@@ -402,6 +452,8 @@ public sealed partial class BattleAi
                 && (entry.Value.EngineId == lane.EngineId || entry.Value.Row == lane.Row));
             FixVec2 toward = lane.Approach - squad.Anchor;
             Fix64 approachDistance = toward.Length;
+            // Uncommitted troops see reinforcements heading for the landing, while a crossing in progress stays locked.
+            defenders += IncomingSiegeGuardStrength(world, lane, approachDistance, pace);
             // A bridge that will still be rolling when the troops reach the wall leaves them waiting under fire.
             Fix64 waitDistance = Fix64.Max(Fix64.Zero, lane.DockSeconds * pace - approachDistance);
             int stay = hasPrevious && previous.EngineId == lane.EngineId ? damaged ? 5 : 12 : 0;
