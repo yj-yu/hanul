@@ -8,6 +8,9 @@ namespace Hanul.Client.Ui;
 /// <summary>The combat values shared by the battle tooltip and the campaign loadout.</summary>
 internal static class GeneralSkillText
 {
+    internal static string FogReload(int seconds) =>
+        Loc.F("적 원거리 부대 재장전 중. 다음 사격까지 약 {0}초", seconds);
+
     public static string Effect(GeneralSkill skill) =>
         skill.Kind switch
         {
