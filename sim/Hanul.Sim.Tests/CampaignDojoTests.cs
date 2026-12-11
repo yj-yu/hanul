@@ -390,6 +390,9 @@ public sealed class CampaignDojoTests
         Assert.Equal(0, HeroLife(restored, hero).Practice.Where((_, i) => i != skill).Sum());
 
         GeneralTraining learned = restored.GeneralTrainingForPractice(hero, curriculum.Skill)!;
+        Assert.Equal(learned.Signature, receipt.TechniqueLearned);
+        Assert.Null(receipt.TechniqueAdvance);
+        restored.ClearEvents();
         HeroLife(restored, hero).Practice[skill] = learned.NextPractice - 1;
         simulation.Submit(new TrainAtDojoCommand { Tick = restored.Tick, PlayerId = player, Sequence = 2, Dojo = index });
         simulation.Step();
@@ -398,6 +401,9 @@ public sealed class CampaignDojoTests
             simulation.Step();
         GeneralTraining advanced = restored.GeneralTrainingForPractice(hero, curriculum.Skill)!;
         Assert.True(advanced.Signature.Rank > learned.Signature.Rank);
+        CampaignEvent advancedReceipt = Assert.Single(restored.Events, entry => entry.Kind == CampaignEventKind.TrainingCompleted);
+        Assert.Null(advancedReceipt.TechniqueLearned);
+        Assert.Equal(new TechniqueAdvance(learned.Signature, advanced.Signature), advancedReceipt.TechniqueAdvance);
         Assert.Contains(restored.Events, entry => entry.Kind == CampaignEventKind.GeneralTechniqueAdvanced
             && entry.TechniqueAdvance?.Current.Rank == advanced.Signature.Rank);
         WorldInvariants.Check(restored, restored.Day);
