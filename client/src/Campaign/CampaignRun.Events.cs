@@ -269,8 +269,11 @@ public partial class CampaignRun
                 words = words.TrimEnd('.') + ". " + Loc.F("두 집안은 {0}에서 맺은 예전 화해를 기억한다.", RegionName(peace.Region));
             }
             if (effect.Kind is CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseTruce
-                && World.HouseMealPrecedent(pending) is { } meal)
-                words += " " + Loc.F("두 사람은 {0}에서 함께 밥을 먹던 일도 기억한다.", RegionName(meal.Region));
+                && World.HouseMealPrecedent(pending) is { } support)
+                words += " " + (support.Kin >= 0
+                    ? Loc.F("{0} {1}에서 함께 나눈 식사를 떠올리며 협상을 지지한다.",
+                        PeopleText.Subject(PersonName(support.Kin)), RegionName(support.Meal.Region))
+                    : Loc.F("두 사람은 {0}에서 함께 밥을 먹던 일도 기억한다.", RegionName(support.Meal.Region)));
             if (words.Length == 0)
             {
                 continue;

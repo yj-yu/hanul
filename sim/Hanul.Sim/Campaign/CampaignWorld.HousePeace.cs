@@ -12,6 +12,8 @@ public readonly record struct HousePeaceRecord(HousePeace Peace, int OtherHouse,
 
 public readonly record struct HousePeaceMeal(HousePeace Peace, int Guest, int Town);
 
+public readonly record struct HouseMealSupport(Memory Meal, int Kin = -1);
+
 public readonly record struct HouseWeddingRecollection(Memory Wedding, int? FeudDay);
 
 public sealed record ShareHousePeaceMealCommand : SimCommand
@@ -24,6 +26,7 @@ public sealed partial class CampaignWorld
     private const uint HousePeaceTag = 0x43414550; // PEAC
     private const int RememberedHousePeaceTrust = 6;
     private const int SharedMealReconciliationTrust = 6;
+    private const int MinimumTrustInPeaceMealWitness = 12;
     private const int SharedMealMarriageBonus = 10;
     public const int HousePeaceMealSilver = 4;
     public const int HousePeaceMealHours = 2;
@@ -99,10 +102,41 @@ public sealed partial class CampaignWorld
         && ActiveHouseMatter(pending, def, subject, other) is { } matter
         && _housePeace.TryGetValue((matter.Tie.HouseA, matter.Tie.HouseB), out HousePeace peace) ? peace : null;
 
-    /// <summary>A meal both delegates remember from an earlier peace between these houses.</summary>
-    public Memory? HouseMealPrecedent(PendingCourtEvent pending) =>
+    /// <summary>A meal that gives the listener a reason to trust the proposal.</summary>
+    public HouseMealSupport? HouseMealPrecedent(PendingCourtEvent pending) =>
         HousePeacePrecedent(pending) is { } peace && CharacterById(pending.Subject) is { } subject
-        && CharacterById(pending.Other) is { } other ? SharedPeaceMeal(subject, other, peace) : null;
+        && CharacterById(pending.Other) is { } other ? PeaceMealSupport(subject, other, peace) : null;
+
+    private HouseMealSupport? PeaceMealSupport(Character subject, Character other, HousePeace peace)
+    {
+        if (SharedPeaceMeal(subject, other, peace) is { } shared)
+            return new HouseMealSupport(shared);
+
+        int where = LocationOf(other);
+        if (LocationOf(subject) != where || !HasTown(where) || SoulOf(subject.Id) is not { } soul)
+            return null;
+
+        HouseMealSupport? best = null;
+        int bestTrust = MinimumTrustInPeaceMealWitness;
+        foreach (Memory meal in soul.Memories)
+        {
+            if (meal.Kind != MemoryKind.SharedHousePeaceMeal || meal.Value != peace.Day || meal.Day <= peace.Day
+                || meal.Other == other.Id || CharacterById(meal.Other) is not { } kin || !AreKin(kin, other)
+                || IsHero(kin.Id) || LocationOf(kin) != where || !CanDiscussHouseMatter(kin) || IsAsleep(kin)
+                || kin.RelationWith(subject.Id) < 0)
+                continue;
+
+            int trust = other.RelationWith(kin.Id);
+            if (trust < bestTrust || trust == bestTrust && best is { } prior && kin.Id >= prior.Kin
+                || HousePeaceBetween(subject, kin)?.Peace != peace
+                || SharedPeaceMeal(subject, kin, peace) is not { } sharedWithKin)
+                continue;
+
+            best = new HouseMealSupport(sharedWithKin, kin.Id);
+            bestTrust = trust;
+        }
+        return best;
+    }
 
     private Memory? SharedPeaceMeal(Character first, Character second, HousePeace peace)
     {
