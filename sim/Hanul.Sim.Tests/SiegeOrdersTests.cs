@@ -801,6 +801,51 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 2, BattleWeather.Rain)]
+    [InlineData(6, 4, BattleWeather.Snow)]
+    public void ARedirectChangesBothWallForecastsWhileTheReserveIsStillInTransit(
+        int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 1200, attacker: FixVec2.FromInts(146, 73),
+            secondAttacker: FixVec2.FromInts(146, 122), secondReserve: FixVec2.FromInts(184, 78),
+            thirdReserve: FixVec2.FromInts(190, 92), thickness: thickness, bastions: bastions, weather: weather);
+        FixVec2 north = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        FixVec2 south = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        Squad northGuard = world.Squads[2], southGuard = world.Squads[3], inbound = world.Squads[4], backup = world.Squads[5];
+        northGuard.Anchor = north;
+        southGuard.Anchor = south;
+        northGuard.Alive = southGuard.Alive = 9;
+        inbound.Alive = 20;
+        backup.Alive = 6;
+        var pressure = new SiegePressure(25, 9, 12, true, null);
+        var orders = new Dictionary<int, SiegeReliefCommitment>
+        {
+            [inbound.Id] = new(inbound, north, 5, Marching: true, ReinforcesWall: true),
+            [backup.Id] = new(backup, north, 12, Marching: true, ReinforcesWall: true),
+        };
+
+        Assert.False(SiegeOrders.CanHoldReliefPost(world, SiegeSector.North, inbound.Anchor));
+        Assert.Equal(new SiegeReliefCoverage(9, 25, 26, 5), Coverage(SiegeSector.North));
+        Assert.Equal(16, Coverage(SiegeSector.South).RemainingShortfall);
+
+        Fix64 travel = world.SiegeReinforcementTravelSeconds(inbound, south);
+        Assert.True(travel > Fix64.Zero);
+        int eta = Fix64.Ceiling(travel).FloorToInt();
+        SiegeReliefCommitment redirect = orders[inbound.Id] with { Post = south, Seconds = eta };
+        Assert.Equal(10, Coverage(SiegeSector.North, redirect).RemainingShortfall);
+        Assert.Equal(eta, Coverage(SiegeSector.South, redirect).CoveredSeconds);
+
+        SiegeReliefCommitment recall = redirect with { Post = inbound.Anchor, ReinforcesWall = false };
+        Assert.Equal(10, Coverage(SiegeSector.North, recall).RemainingShortfall);
+        Assert.Equal(16, Coverage(SiegeSector.South, recall).RemainingShortfall);
+        Assert.Equal(5, Coverage(SiegeSector.North).CoveredSeconds);
+
+        SiegeReliefCoverage Coverage(SiegeSector sector, SiegeReliefCommitment? change = null) =>
+            SiegeOrders.ForecastReliefCoverage(world, sector, pressure, orders, change);
+    }
+
+    [Theory]
     [InlineData(2, 0)]
     [InlineData(4, 4)]
     public void AReserveCanFollowANewBreachOnTheSameWallWithoutChasingSmallMoves(int thickness, int bastions)

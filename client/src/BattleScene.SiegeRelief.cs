@@ -574,17 +574,24 @@ public partial class BattleScene
             : samePost ? Loc.T("이미 이 구역에 배치 명령을 내렸다.")
             : eta < 0 ? Loc.T("이동 경로 없음")
             : Loc.F("{0}으로 이동, 약 {1}초", SiegeSectorName(_siegeSector), eta);
-        string directTiming = ReliefTimingText(_reliefOpenings[(int)_siegeSector], eta);
-        if (directTiming.Length > 0)
-            _reliefRedirect.TooltipText += "\n" + directTiming;
-        string timing = directTiming.Length == 0 ? string.Empty
-            : Loc.F("바로 전환하면 약 {0}초 뒤 도착", eta) + "\n" + directTiming;
+        string timing = string.Empty;
         _reliefRecall.TooltipText = !ready ? Loc.T("지휘할 수 있는 부대가 없습니다.")
             : order.Returning ? ReliefStatus(id, order)
             : homeEta < 0 ? Loc.T("이동 경로 없음")
             : Loc.T("지금 고른 부대를 처음 출발한 자리로 돌려보낸다");
         SiegeReliefRisk? redirectRisk = eta > 0 ? ReliefDepartureRisk(squad, post, _siegePressure) : null;
         SiegeReliefRisk? recallRisk = homeEta > 0 ? ReliefDepartureRisk(squad, order.Home, _siegePressure) : null;
+        var (redirectCoverage, redirectWeakens) = eta >= 0
+            ? ReliefReassignmentText(new(squad, post, eta, Marching: true, ReinforcesWall: true)) : (string.Empty, false);
+        var (recallCoverage, recallWeakens) = homeEta >= 0
+            ? ReliefReassignmentText(new(squad, order.Home, homeEta, Marching: true, ReinforcesWall: false)) : (string.Empty, false);
+        if (redirectCoverage.Length > 0)
+        {
+            _reliefRedirect.TooltipText += "\n" + redirectCoverage;
+            timing = Loc.F("배치를 바꾸면 {0}", redirectCoverage);
+        }
+        if (recallCoverage.Length > 0)
+            _reliefRecall.TooltipText += "\n" + recallCoverage;
         if (redirectRisk is { } exposed)
             _reliefRedirect.TooltipText += "\n" + ReliefDepartureText(exposed);
         if (recallRisk is { } abandoned)
@@ -601,7 +608,7 @@ public partial class BattleScene
             ReliefHandoffForecast forecast = ForecastHandoff(squad, order, handoff, _siegePressure);
             string pending = Loc.F("{0} 전환 대기", SiegeSectorName(handoff.Destination)) + "\n"
                 + PendingHandoffStatus(handoff, forecast.State, forecast.Wait);
-            timing = _siegeSector == handoff.Destination && timing.Length > 0 ? timing + "\n" + pending : pending;
+            timing = timing.Length > 0 ? timing + "\n" + pending : pending;
             if (_reliefHandoffEtas.TryGetValue(id, out int arrival))
                 timing += "\n" + HandoffArrivalText(arrival, _reliefOpenings[(int)handoff.Destination]);
             if (ready && StalledHandoff(forecast.State) && forecast.Gap is { } gap
@@ -640,8 +647,42 @@ public partial class BattleScene
                 + "\n" + ExchangeTime(exchange.ToOriginalWall, exchange.OriginalWallBefore);
         }
 
-        UpdateReliefChangeForecast(timing, redirectRisk, recallRisk);
+        if (recallCoverage.Length > 0)
+            timing = string.Join('\n', new[] { timing, Loc.F("복귀시키면 {0}", recallCoverage) }.Where(line => line.Length > 0));
+        UpdateReliefChangeForecast(timing, redirectRisk, recallRisk, redirectWeakens || recallWeakens);
         _reliefPicker.TooltipText = Loc.Of(World.UnitTypeOf(squad).Names) + "\n" + ReliefStatus(id, order);
+    }
+
+    private (string Text, bool Weakens) ReliefReassignmentText(SiegeReliefCommitment order)
+    {
+        var changes = new List<string>(2);
+        bool weakens = false;
+        for (int i = 0; i < _siegePressure.Length; i++)
+        {
+            SiegePressure pressure = _siegePressure[i];
+            if (pressure.Attackers == 0 && pressure.ThreateningEngine is null)
+                continue;
+
+            SiegeSector sector = (SiegeSector)i;
+            SiegeReliefCoverage before = _reliefCoverage[i];
+            SiegeReliefCoverage after = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments, order);
+            weakens |= after.RemainingShortfall > before.RemainingShortfall
+                || before.CoveredSeconds >= 0 && after.CoveredSeconds > before.CoveredSeconds;
+            if (before.RemainingShortfall != after.RemainingShortfall)
+            {
+                changes.Add(Loc.F("{0} 병력 부족 {1}명 → {2}명", SiegeSectorName(sector),
+                    before.RemainingShortfall, after.RemainingShortfall));
+                if (after.RemainingShortfall > 0)
+                    continue;
+            }
+            if (after.CoveredSeconds > 0 && before.CoveredSeconds != after.CoveredSeconds)
+            {
+                string line = Loc.F("{0} 병력 확보까지 약 {1}초", SiegeSectorName(sector), after.CoveredSeconds);
+                string timing = ReliefTimingText(_reliefOpenings[i], after.CoveredSeconds);
+                changes.Add(timing.Length > 0 ? line + ", " + timing : line);
+            }
+        }
+        return (string.Join('\n', changes), weakens);
     }
 
     private SiegeReliefExchange? PlanMarchingReliefExchange(int id, IReadOnlyList<SiegePressure> pressure,
@@ -725,7 +766,7 @@ public partial class BattleScene
         return timing.Length == 0 ? time : $"{time}, {timing}";
     }
 
-    private void UpdateReliefChangeForecast(string timing, SiegeReliefRisk? redirect, SiegeReliefRisk? recall)
+    private void UpdateReliefChangeForecast(string timing, SiegeReliefRisk? redirect, SiegeReliefRisk? recall, bool weakens)
     {
         var lines = new List<string>(3);
         if (timing.Length > 0)
@@ -744,7 +785,7 @@ public partial class BattleScene
 
         _reliefChangeForecast.Text = string.Join('\n', lines);
         _reliefChangeForecast.Visible = lines.Count > 0;
-        _reliefChangeForecast.AddThemeColorOverride("font_color", redirect.HasValue || recall.HasValue ? UiPalette.GoldHi : UiPalette.CreamLo);
+        _reliefChangeForecast.AddThemeColorOverride("font_color", weakens || redirect.HasValue || recall.HasValue ? UiPalette.GoldHi : UiPalette.CreamLo);
     }
 
     private string ReliefDepartureText(SiegeReliefRisk risk) =>

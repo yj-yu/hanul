@@ -6082,7 +6082,8 @@ X 수련 계획 취소,X cancel training plan
 교대대를 보내고 전환,Send relief then transfer
 "{0}에 {1}번 교대대 파견, 약 {2}초","Send squad {1} to relieve {0}, about {2}s"
 교대 경유 약 {0}초,Handoff arrival in about {0}s
-바로 전환하면 약 {0}초 뒤 도착,Redirect now to arrive in about {0}s
+{0} 병력 부족 {1}명 → {2}명,{0} shortfall: {1} → {2} soldiers
+{0} 병력 확보까지 약 {1}초,{0} has enough defenders in about {1}s
 "교대가 순조로우면 약 {0}초 뒤 도착","Arrival in about {0}s if the handoff goes ahead"
 개방 약 {0}초 전,about {0}s before the opening
 "통로가 열릴 무렵","around the opening"
