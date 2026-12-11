@@ -30,7 +30,7 @@ public sealed partial class BattleAi
                 : safeRallyRecovery ? RallyRecoveryPriority : 0;
         }
         GeneralButtons buttons = priority > 0 ? GeneralButtons.Rally : GeneralButtons.None;
-        (int Slot, int Deadline)? fog = null, ward = null;
+        (int Slot, int Deadline)? fog = null, ward = null, charge = null;
         for (int k = 0; k < general.Stats.Skills.Count && k < General.MaxSkills; k++)
         {
             GeneralSkill skill = general.Stats.Skills[k];
@@ -43,8 +43,10 @@ public sealed partial class BattleAi
             {
                 if (skill.Kind == GeneralSkillKind.Fog)
                     fog = (k, attackTick);
-                else
+                else if (skill.Kind == GeneralSkillKind.Bulwark)
                     ward = (k, attackTick);
+                else if (skill.Kind == GeneralSkillKind.BreakCharge)
+                    charge = (k, attackTick);
             }
 
             if (urgency < EmergencySkillPriority && urgency != WardVolleyPriority
@@ -56,6 +58,17 @@ public sealed partial class BattleAi
                 priority = urgency;
                 buttons = TechniqueButton(k);
             }
+        }
+        if (priority == EmergencySkillPriority && charge is { } incomingCharge && (ward ?? fog) is { } arrowThreat)
+        {
+            int bothCosts = general.SkillStatus(incomingCharge.Slot).StaminaCost + general.SkillStatus(arrowThreat.Slot).StaminaCost;
+            if (incomingCharge.Deadline == 0 && arrowThreat.Deadline == 0 && general.Stamina >= Fix64.FromInt(bothCosts))
+                return TechniqueButton(incomingCharge.Slot) | TechniqueButton(arrowThreat.Slot);
+
+            if (arrowThreat.Deadline < incomingCharge.Deadline
+                && BattleWorld.PreviewAbilityStamina(general, arrowThreat.Slot + 1) is { } afterArrowCounter
+                && Math.Max(1, BattleWorld.PreviewDelayedAbilityTicks(general, incomingCharge.Slot + 1, afterArrowCounter)) <= incomingCharge.Deadline)
+                return TechniqueButton(arrowThreat.Slot);
         }
 
         if (priority == WardVolleyPriority && fog is { } nextShot && ward is { } incoming)
@@ -78,9 +91,9 @@ public sealed partial class BattleAi
 
     private static GeneralButtons TechniqueButton(int slot) => slot == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
 
-    private int SkillUrgency(BattleWorld world, General general, GeneralSkill skill, out int? arrowDeadline)
+    private int SkillUrgency(BattleWorld world, General general, GeneralSkill skill, out int? deadline)
     {
-        arrowDeadline = null;
+        deadline = null;
         if (skill.Kind == GeneralSkillKind.Sweep)
         {
             Fix64 strike = BattleWorld.GeneralSkillStrikeRadius(skill);
@@ -134,13 +147,13 @@ public sealed partial class BattleAi
                         moralePriority = Math.Max(moralePriority, 40);
                     break;
                 case GeneralSkillKind.Fog when world.PreviewFogShot(general, skill, squad) is { Immediate: true } shot:
-                    arrowDeadline = Math.Min(arrowDeadline ?? int.MaxValue, shot.TicksUntilShot);
-                    if (arrowDeadline == 0)
+                    deadline = Math.Min(deadline ?? int.MaxValue, shot.TicksUntilShot);
+                    if (deadline == 0)
                         return FogShotPriority;
                     break;
                 case GeneralSkillKind.Bulwark when world.WardVolleyTicks(general, skill, squad) is int impact:
-                    arrowDeadline = Math.Min(arrowDeadline ?? int.MaxValue, impact);
-                    if (arrowDeadline == 0)
+                    deadline = Math.Min(deadline ?? int.MaxValue, impact);
+                    if (deadline == 0)
                         return WardVolleyPriority;
                     break;
                 case GeneralSkillKind.Bulwark when squad.WardTicks <= ProtectionRefreshTicks && FormationUnderFire(world, squad):
@@ -153,13 +166,21 @@ public sealed partial class BattleAi
                     if (severeWoundsCleared >= BattleWorld.FieldAidWoundsForDecisiveCast)
                         return 72;
                     break;
-                case GeneralSkillKind.BreakCharge when world.IsImmediateCounterTarget(general, skill, squad):
-                    return EmergencySkillPriority;
+                case GeneralSkillKind.BreakCharge when world.PreviewChargeImpact(general, skill, squad) is { Immediate: true } charge:
+                    deadline = Math.Min(deadline ?? int.MaxValue, charge.TicksUntilImpact);
+                    if (deadline == 0)
+                        return EmergencySkillPriority;
+                    break;
             }
         }
 
-        if (arrowDeadline.HasValue)
-            return skill.Kind == GeneralSkillKind.Fog ? FogShotPriority : WardVolleyPriority;
+        if (deadline.HasValue)
+            return skill.Kind switch
+            {
+                GeneralSkillKind.Fog => FogShotPriority,
+                GeneralSkillKind.Bulwark => WardVolleyPriority,
+                _ => EmergencySkillPriority,
+            };
         if (severeWoundsCleared > 0)
             return 63;
         if (skill.Kind == GeneralSkillKind.FieldAid && healing >= skill.Power * 2 && healing > 0)
