@@ -180,12 +180,17 @@ public enum JournalKind : byte
 
     /// <summary>Learned in Region that a warning saved Site units of cargo on way Value.</summary>
     BanditRoadCargoNewsHeard,
+
+    /// <summary>Heard a traveller repeat the warning given in Region on day Site for way Value.</summary>
+    BanditRoadWarningRelayed,
 }
 
 /// <summary>One line of the travel journal.</summary>
 public readonly record struct JournalEntry(int Day, JournalKind Kind, int Region, int Site, int Value)
 {
-    public bool IsBanditReport => Kind is JournalKind.BanditReport or JournalKind.BanditRetreat or JournalKind.BanditEncountered;
+    public bool IsBanditReport => Kind is JournalKind.BanditReport or JournalKind.BanditRetreat
+        or JournalKind.BanditEncountered or JournalKind.BanditRoadWarningRelayed;
+    public int BanditNewsDay => Kind == JournalKind.BanditRoadWarningRelayed ? Site : Day;
 
     public bool IsBanditClearance => Kind is JournalKind.BanditCampCleared or JournalKind.BanditClearanceHeard;
 

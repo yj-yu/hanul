@@ -979,6 +979,76 @@ public sealed class CampaignRoadsTests
     }
 
     [Theory]
+    [InlineData(7UL, false)]
+    [InlineData(29UL, true)]
+    [InlineData(74UL, true)]
+    public void APassingTravelerCanRelayADatedWarningInTimeToTurnBack(ulong seed, bool oppositeDirection)
+    {
+        var (simulation, witness, sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int town = witness.Region;
+        int way = world.WaysOf(town).First(index => index >= 0);
+        int next = world.Ways[way].Other(town);
+        world.Ways[way].Camp = 6;
+        int reportedOn = world.Day;
+        world.ExplorerOf(witness.Id)!.AppendJournal(new JournalEntry(reportedOn, JournalKind.BanditEncountered, town, world.Ways[way].Gang, way));
+        var notice = Assert.IsType<BanditRoadNotice>(world.QuoteBanditRoadNotice(witness, way));
+        Submit(simulation, new PostBanditRoadNoticeCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(witness.Id), Sequence = sequence, Notice = notice,
+        });
+
+        int departure = oppositeDirection ? next : town;
+        int destination = oppositeDirection ? town : next;
+        Character rider = world.People.First(p => p.Id != witness.Id && p.Post == CharacterPost.Drifter && p.IsAlive
+            && p.IsAdultAt(world.Day, world.DaysPerYear));
+        rider.Region = departure;
+        int player = CampaignWorld.HeroPlayerId(rider.Id);
+        Submit(simulation, new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, CharacterId = rider.Id });
+
+        int expiry = world.BanditRoadNoticeUntil(way, town)!.Value;
+        int kind = Enumerable.Range(0, world.PasserList.Count).First(i => world.PasserList[i].Role == "courier");
+        var warned = new Passer(91000, kind, way, town, next) { Start = world.Tick, Arrive = expiry + CampaignWorld.TicksPerDay };
+        var unwarned = new Passer(91001, kind, way, town, next) { Start = expiry, Arrive = warned.Arrive };
+        var passers = Assert.IsAssignableFrom<IList<Passer>>(world.Passers);
+        passers.Add(warned);
+        passers.Add(unwarned);
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, expiry + 1);
+        Submit(simulation, new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence++, Region = destination });
+        Assert.Null(world.QuoteReportedRoadRetreat(rider));
+        Assert.Null(world.PasserObstacle(rider, warned.Id, PasserAct.HearBanditWarning));
+        Assert.NotNull(world.PasserObstacle(rider, unwarned.Id, PasserAct.HearBanditWarning));
+        Submit(simulation, new MeetPasserCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = sequence++, Passer = warned.Id, Act = PasserAct.HearBanditWarning,
+        });
+
+        JournalEntry heard = Assert.Single(world.ExplorerOf(rider.Id)!.Journal, entry => entry.Kind == JournalKind.BanditRoadWarningRelayed);
+        Assert.Equal((world.Day, town, reportedOn, way), (heard.Day, heard.Region, heard.BanditNewsDay, heard.Value));
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.PasserNews && e.Amount == (int)PasserNewsKind.CarriedBanditWarning
+            && e.People == town && e.Value == way && e.CharacterB == warned.Id);
+        Assert.NotNull(world.PasserObstacle(rider, warned.Id, PasserAct.HearBanditWarning));
+        Assert.Null(world.PasserObstacle(rider, warned.Id, PasserAct.News));
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(copy));
+        Character restored = copy.CharacterById(rider.Id)!;
+        var retreat = Assert.IsType<ReportedRoadRetreat>(copy.QuoteReportedRoadRetreat(restored));
+        Assert.Equal(reportedOn, retreat.ReportDay);
+        copy.Advance([new TurnBackOnRoadReportCommand
+        {
+            Tick = copy.Tick, PlayerId = player, Sequence = sequence, Way = retreat.Way,
+            Departure = retreat.Departure, ReportDay = retreat.ReportDay,
+        }]);
+        Assert.Equal(departure, restored.TravelTo);
+        Assert.Contains(copy.Events, e => e.Kind == CampaignEventKind.TurnedBackOnBanditReport && e.CharacterA == restored.Id);
+        Assert.DoesNotContain(copy.ExplorerOf(restored.Id)!.Journal, item => item.Kind == JournalKind.BanditEncountered);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void APostedHuntQuotesTheDirectRoadAndRejectsAChangedReward(bool fromFarEnd)

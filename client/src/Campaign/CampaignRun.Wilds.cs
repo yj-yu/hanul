@@ -393,7 +393,7 @@ public sealed partial class CampaignRun
                 (int)PasserAct.Alms => Loc.F("{0} 길에서 만난 이들에게 먹을 것을 나눴다", when),
                 _ => null,
             },
-            CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value)),
+            CampaignEventKind.PasserNews => Loc.F("{0} 길손에게 소식을 들었다: {1}", when, RoadText.News(this, e.Amount, e.Value, e.People)),
             CampaignEventKind.MarketWelcomeAccepted => $"{when} {MarketWelcomeLine(e)}",
             CampaignEventKind.MarketHomewardDelayed => e.Amount > 0
                 ? Loc.F("{0} {1} {2}행 길이 막혀 {3}에서 기다린다.", when,

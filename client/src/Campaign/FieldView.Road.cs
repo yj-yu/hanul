@@ -368,6 +368,8 @@ public partial class FieldView
                 extraBodyHeight = Math.Max(0, _roadBody.GetMinimumSize().Y - 28);
             }
             int id = passer.Id;
+            if (world.PasserObstacle(hero, id, PasserAct.HearBanditWarning) is null)
+                Add(Loc.T("이 길의 산적 소식"), null, () => AskPasser(id, PasserAct.HearBanditWarning));
             if (def.Offers.Contains("trade"))
             {
                 if (passer.Goods >= 0)
@@ -386,15 +388,7 @@ public partial class FieldView
 
             if (def.Offers.Contains("news"))
             {
-                Add(Loc.T("소식을 묻는다"), world.PasserObstacle(hero, id, PasserAct.News), () =>
-                {
-                    CloseRoadCard();
-                    _run.MeetPasser(id, PasserAct.News);
-                    if (!_run.Time.Running)
-                    {
-                        _run.StepOnce();
-                    }
-                });
+                Add(Loc.T("소식을 묻는다"), world.PasserObstacle(hero, id, PasserAct.News), () => AskPasser(id, PasserAct.News));
             }
 
             if (def.Offers.Contains("escort"))
@@ -452,6 +446,14 @@ public partial class FieldView
         {
             labels.Add((text, why));
             _roadActions.Add(act);
+        }
+
+        void AskPasser(int id, PasserAct act)
+        {
+            CloseRoadCard();
+            _run.MeetPasser(id, act);
+            if (!_run.Time.Running)
+                _run.StepOnce();
         }
     }
 
@@ -596,8 +598,11 @@ public partial class FieldView
                 _fieldReceipt = Loc.F("{0}행 구호 수레가 호위 없이 길을 간다.", _run.RegionName(e.Region));
                 break;
             case CampaignEventKind.PasserNews:
-                string news = RoadText.News(_run, e.Amount, e.Value);
-                if (e.Amount == (int)PasserNewsKind.Bandits && _run.Hero is { TravelTo: >= 0 } rider
+                string news = RoadText.News(_run, e.Amount, e.Value, e.People);
+                if (e.Amount == (int)PasserNewsKind.CarriedBanditWarning && _run.Hero is { } traveler
+                    && world.QuoteReportedRoadRetreat(traveler) is not null)
+                    news += "\n" + Loc.T("아직 돌아갈 수 있다. ‘산적 제보와 우회로’에서 길을 비교할 수 있다.");
+                else if (e.Amount == (int)PasserNewsKind.Bandits && _run.Hero is { TravelTo: >= 0 } rider
                     && _run.PinnedRoadBandits(rider) is { } report && report.Way == e.Value && report.From != rider.Region)
                     news += "\n" + Loc.F("예정 경로에 있다. {0}에 닿으면 우회로를 비교할 수 있다.", _run.RegionName(rider.TravelTo));
                 _fieldReceipt = _fieldReceipt is { } earlier ? $"{earlier}\n{news}" : news;
@@ -1143,9 +1148,10 @@ public static class RoadText
         _ => WildText.Obstacle(why),
     };
 
-    public static string News(CampaignRun run, int kind, int about) => (PasserNewsKind)kind switch
+    public static string News(CampaignRun run, int kind, int about, int sourceTown) => (PasserNewsKind)kind switch
     {
         PasserNewsKind.Bandits => Loc.F("“{0}에 산적이 진을 쳤다오. 조심하시오.”", run.WayName(about)),
+        PasserNewsKind.CarriedBanditWarning => Loc.F("“{0}에서 떠나기 전에 이 길에 산적이 있다는 말을 들었어요.”", run.RegionName(sourceTown)),
         PasserNewsKind.Spirit => Loc.F("“{0}에서 영물을 봤다는 사람이 있소.”", run.WayName(about)),
         PasserNewsKind.Game => Loc.F("“짐승들이 {0}(으)로 몰려갔소.”", run.WayName(about)),
         PasserNewsKind.Highway => Loc.F("“{0}: 이제 큰길이 나서 다니기 편하오.”", run.WayName(about)),

@@ -586,6 +586,9 @@ public sealed partial class CampaignWorld
             return "busy";
         }
 
+        if (act == PasserAct.HearBanditWarning)
+            return MayTravel(hero) && !IsAsleep(hero) && UnheardPasserWarning(hero, passer).HasValue ? null : "offer";
+
         PasserDef def = _passerDefs[passer.Kind];
         string offer = act switch
         {
@@ -709,6 +712,12 @@ public sealed partial class CampaignWorld
         }
 
         Passer passer = PasserById(command.Passer)!;
+        if (command.Act == PasserAct.HearBanditWarning)
+        {
+            HearPasserBanditWarning(hero, passer);
+            return;
+        }
+
         Way way = _ways[passer.Way];
         Wayfarer wayfarer = WayfarerFor(hero);
         int silver = 0;
