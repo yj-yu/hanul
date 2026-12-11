@@ -38,7 +38,11 @@ public partial class BattleScene
         public bool Hostile => Skill?.Kind is GeneralSkillKind.Sweep or GeneralSkillKind.Terror or GeneralSkillKind.Fog or GeneralSkillKind.BreakCharge;
     }
 
-    private readonly record struct AbilityStaminaPreview(int Remaining, int LostSlots);
+    private readonly record struct AbilityStaminaPreview(int Remaining, int RallySeconds, int FirstSeconds, int SecondSeconds,
+        int UrgentSlots)
+    {
+        public int WaitSeconds(int slot) => slot switch { 0 => RallySeconds, 1 => FirstSeconds, _ => SecondSeconds };
+    }
 
     private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention, EnemyRout, SevereTreatment, WardVolley }
 
@@ -559,7 +563,7 @@ public partial class BattleScene
         var practice = AbilityPracticeQuote(ability.Caster, skillSlot);
         int earned = practice is { } active ? Math.Min(active.Points,
             CampaignBattles.TechniquePracticePoints(ability.Caster.TechniqueTallyAt(skillSlot))) : -1;
-        AbilityStaminaPreview? staminaPreview = PreviewAbilityFollowUps(ability.Caster, ability.Slot);
+        AbilityStaminaPreview? staminaPreview = PreviewAbilityFollowUps(ability.Caster, ability.Slot, TacticalAbilityWindows());
         var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, earned, staminaPreview, Loc.Language);
         if (_shownAbilityPreview == display)
             return;
@@ -597,37 +601,41 @@ public partial class BattleScene
             practiceText, staminaPreview is { } forecast ? AbilityFollowUpText(ability.Caster, forecast) : string.Empty);
     }
 
-    private static AbilityStaminaPreview? PreviewAbilityFollowUps(General caster, int selected)
+    private static AbilityStaminaPreview? PreviewAbilityFollowUps(General caster, int selected, BattleAbilityWindows windows)
     {
         if (BattleWorld.PreviewAbilityStamina(caster, selected) is not { } remaining)
             return null;
 
-        int lost = 0;
-        for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
-        {
-            if (slot == selected)
-                continue;
+        int urgent = windows.TechniqueSlots;
+        if (windows.RallyPreventions > 0 || windows.RallyRecoveries > 0)
+            urgent |= 1;
+        return new AbilityStaminaPreview(remaining.FloorToInt(), Wait(0), Wait(1), Wait(2), urgent);
 
-            GeneralAbilityStatus status = slot == 0 ? caster.RallyStatus : caster.SkillStatus(slot - 1);
-            if (status.Ready && remaining < Fix64.FromInt(status.StaminaCost))
-                lost |= 1 << slot;
-        }
-        return new AbilityStaminaPreview(remaining.FloorToInt(), lost);
+        int Wait(int slot) => slot == selected ? 0
+            : (BattleWorld.PreviewDelayedAbilityTicks(caster, slot, remaining) + SimClock.BattleTicksPerSecond - 1)
+                / SimClock.BattleTicksPerSecond;
     }
 
     private static string AbilityFollowUpText(General caster, AbilityStaminaPreview forecast)
     {
         string text = Loc.F("발동 직후 기력 {0}", forecast.Remaining);
-        if (forecast.LostSlots == 0)
-            return text;
-
-        var names = new List<string>(General.MaxSkills);
+        var urgent = new List<string>(General.MaxSkills);
+        var later = new List<string>(General.MaxSkills);
         for (int slot = 0; slot <= Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
-            if ((forecast.LostSlots & (1 << slot)) != 0)
-                names.Add(slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names));
+            int seconds = forecast.WaitSeconds(slot);
+            if (seconds == 0)
+                continue;
+
+            string name = slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names);
+            List<string> group = (forecast.UrgentSlots & (1 << slot)) != 0 ? urgent : later;
+            group.Add(Loc.F("{0} (약 {1}초)", name, seconds));
         }
-        return text + ", " + Loc.F("기력이 부족해지는 기술 {0}", string.Join(", ", names));
+        if (urgent.Count > 0)
+            text += "\n! " + Loc.F("지금 필요한 기술이 늦어짐, {0}", string.Join(", ", urgent));
+        if (later.Count > 0)
+            text += "\n" + Loc.F("발동 뒤 사용 대기, {0}", string.Join(", ", later));
+        return text;
     }
 
     private void PlaceAbilityPreview()
