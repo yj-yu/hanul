@@ -65,7 +65,11 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(1, CampaignBattles.TechniquePracticePoints(restored.Generals[0].TechniqueTallyAt(0)));
         Assert.Equal(new BattleTechniquePractice(0, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)));
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, 1), Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, true)));
-        var used = new BattleTechniqueUse(0, skill.Id, skill.Names, 2, 1, 0) { Profile = BattleTechniqueProfile.Of(skill) };
+        var used = new BattleTechniqueUse(0, skill.Id, skill.Names, 2, 1, 0)
+        {
+            Profile = BattleTechniqueProfile.Of(skill),
+            Effects = new BattleTechniqueEffects(1, 0, 0, 2, 0, 0, 0, 0),
+        };
         Assert.Contains(used, CampaignBattles.Outcome(sim.World, 2).TechniqueUses);
         Assert.Contains(used with { Army = 1 }, CampaignBattles.Outcome(sim.World, 2, armyBOnLeft: true).TechniqueUses);
         for (int treatment = 0; treatment < 3; treatment++)
@@ -110,6 +114,7 @@ public sealed class CommanderTechniqueTests
         Assert.Empty(outcome.SevereWoundsA);
         Assert.Equal(new[] { 3 - cleared, 1 }, outcome.SevereWoundsB);
         Assert.Equal(new BattleTechniquePractice(1, skill.Id, cleared), Assert.Single(outcome.TechniquePractice));
+        Assert.Equal(new BattleTechniqueEffects(1, 0, 0, 3, cleared, 0, 0, 0), Assert.Single(outcome.TechniqueUses).Effects);
 
         var writer = new SimWriter();
         sim.World.Save(writer);
@@ -279,9 +284,9 @@ public sealed class CommanderTechniqueTests
         shots.Add(first with { Side = target.Side });
         shots.Add(first with { TargetEngineId = 0 });
         shots.Add(first with { TicksLeft = SimClock.BattleTicksPerSecond + 1 });
-        Assert.False(world.WouldWardIncomingVolley(caster, ward, target));
+        Assert.Null(world.WardVolleyTicks(caster, ward, target));
         shots.Add(AtSoldier(world, target.FirstSoldier + 1));
-        Assert.True(world.WouldWardIncomingVolley(caster, ward, target));
+        Assert.Equal(0, world.WardVolleyTicks(caster, ward, target));
         Assert.False(world.WouldWardIncomingVolley(caster, ward, world.Squads[1]));
         target.WardTicks = 2;
         Assert.False(world.WouldWardIncomingVolley(caster, ward, target));
@@ -314,6 +319,112 @@ public sealed class CommanderTechniqueTests
             return health;
         }
 
+    }
+
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
+    public void WardDeadlineFollowsTheFirstExposedImpactRegardlessOfProjectileOrder(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill ward = Skill(GeneralSkillKind.Bulwark);
+        GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
+            .First(skill => skill.Kind == GeneralSkillKind.Fog);
+        BattleWorld world = BattleWorld.Create(Setup(ward, seed, weather, secondSkill: fog, archers: true));
+        General caster = world.Generals[0];
+        Squad target = world.Squads[0];
+        Projectile first = AtSoldier(world, target.FirstSoldier);
+        Projectile second = AtSoldier(world, target.FirstSoldier + 1);
+        List<Projectile> shots = InFlight(world);
+        shots.Add(first with { TicksLeft = 8 });
+        shots.Add(second with { TicksLeft = 5 });
+        shots.Add(first with { TicksLeft = 3 });
+        Assert.Equal(2, world.WardVolleyTicks(caster, ward, target));
+        shots.Reverse();
+        Assert.Equal(2, world.WardVolleyTicks(caster, ward, target));
+
+        target.WardTicks = 4;
+        Assert.Equal(4, world.WardVolleyTicks(caster, ward, target));
+        target.WardTicks = 6;
+        Assert.Null(world.WardVolleyTicks(caster, ward, target));
+
+        // With spare stamina Fog does not postpone the ward. With exactly enough to cast both
+        // one after the other, spending an extra point would cost the first impact.
+        target.WardTicks = 0;
+        caster.Stamina = Fix64.FromInt(fog.Stamina + ward.Stamina - 1);
+        Fix64 afterFog = Assert.IsType<Fix64>(BattleWorld.PreviewAbilityStamina(caster, 2));
+        Assert.Equal(world.WardVolleyTicks(caster, ward, target), BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterFog));
+        caster.Stamina -= Fix64.One;
+        afterFog = Assert.IsType<Fix64>(BattleWorld.PreviewAbilityStamina(caster, 2));
+        Assert.True(BattleWorld.PreviewDelayedAbilityTicks(caster, 1, afterFog) > world.WardVolleyTicks(caster, ward, target));
+    }
+
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
+    public void AnAiCommanderSequencesFogAndWardByImpactAndRecovery(ulong seed, BattleWeather weather)
+    {
+        const GeneralButtons skills = GeneralButtons.Skill1 | GeneralButtons.Skill2;
+        foreach (bool wardFirst in new[] { true, false })
+        {
+            GeneralButtons wardButton = wardFirst ? GeneralButtons.Skill1 : GeneralButtons.Skill2;
+            GeneralButtons fogButton = wardFirst ? GeneralButtons.Skill2 : GeneralButtons.Skill1;
+            var (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 8, shortfall: 0);
+            Assert.Equal(fogButton, AdvanceWithAi(sim, ai));
+            Assert.True(sim.World.Squads[3].BlindTicks > 0);
+            Assert.Equal(0, sim.World.Squads[0].WardTicks);
+            Assert.Equal(wardButton, AdvanceWithAi(sim, ai));
+            Assert.True(sim.World.Squads[0].WardTicks > 0);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 1, shortfall: 1);
+            Assert.Equal(wardButton, AdvanceWithAi(sim, ai));
+            Assert.Equal(0, sim.World.Squads[3].BlindTicks);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 6, impact: 1, shortfall: 0);
+            Assert.Equal(wardButton, AdvanceWithAi(sim, ai));
+            Assert.Equal(0, sim.World.Squads[3].BlindTicks);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 0, shortfall: 0);
+            Assert.Equal(skills, AdvanceWithAi(sim, ai));
+            Assert.True(sim.World.Squads[0].WardTicks > 0);
+            Assert.True(sim.World.Squads[3].BlindTicks > 0);
+
+            (sim, ai) = CounterTest(wardFirst, shot: 0, impact: 2, shortfall: 1);
+            Assert.Equal(fogButton, PlannedTechnique(ai, sim.World));
+        }
+
+        (Simulation<BattleWorld> Sim, BattleAi Ai) CounterTest(bool wardFirst, int shot, int impact, int shortfall)
+        {
+            GeneralSkill ward = Skill(GeneralSkillKind.Bulwark);
+            GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
+                .First(skill => skill.Kind == GeneralSkillKind.Fog) with { Radius = Fix64.FromInt(36) };
+            BattleSetup setup = Setup(wardFirst ? ward : fog, seed, weather, secondSkill: wardFirst ? fog : ward, archers: true);
+            var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+            BattleWorld world = sim.World;
+            Squad archer = world.Squads[3], ally = world.Squads[0];
+            General caster = world.Generals[0];
+            caster.Stamina = Fix64.FromInt(ward.Stamina + fog.Stamina - shortfall);
+            var soldiers = (Soldier[])typeof(BattleWorld).GetField("_soldiers",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+            for (int i = archer.FirstSoldier; i < archer.FirstSoldier + archer.SoldierCount; i++)
+                soldiers[i].Cooldown = shot + 1;
+
+            List<Projectile> shots = InFlight(world);
+            shots.Add(AtSoldier(world, ally.FirstSoldier) with { TotalTicks = impact + 1, TicksLeft = impact + 1 });
+            shots.Add(AtSoldier(world, ally.FirstSoldier + 1) with { TotalTicks = impact + 1, TicksLeft = impact + 1 });
+            Assert.Equal(impact, world.WardVolleyTicks(caster, ward, ally));
+            Assert.Equal(new FogShotForecast(shot, true), world.PreviewFogShot(caster, fog, archer));
+            return (sim, new BattleAi(0, 0, seed));
+        }
+
+        static GeneralButtons AdvanceWithAi(Simulation<BattleWorld> run, BattleAi opponent)
+        {
+            GeneralInputCommand input = opponent.Think(run.World).OfType<GeneralInputCommand>().Single();
+            run.Submit(input);
+            run.Step();
+            return input.Buttons & skills;
+        }
     }
 
     private static Projectile AtSoldier(BattleWorld world, int target) => new()
@@ -635,6 +746,7 @@ public sealed class CommanderTechniqueTests
 
         Assert.Equal(SquadState.Steady, ally.State);
         Assert.Equal(1, sim.World.Generals[0].TechniqueTallyAt(0).SteadiedFormations);
+        Assert.Equal(1, Assert.Single(CampaignBattles.Outcome(sim.World, 2).TechniqueUses).Effects.Steadied);
         Assert.Equal(BattleTechniquePractice.MaxPoints, Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)).Points);
     }
 

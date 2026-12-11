@@ -94,7 +94,7 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        Resolve(pending, NaturalChoice(def, subject));
+        Resolve(pending, NaturalChoice(def, subject, pending));
     }
 
     // ---------------------------------------------------------------- hash, save, load

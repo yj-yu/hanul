@@ -424,11 +424,11 @@ public sealed class ActionAdvisor
         }
 
         return options.Where(o => o.Open && (IsPersonalSupport(context.World, o.Entry) || o.RoadDirections.HasValue
-                || o.PilgrimAccount.HasValue || o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue
+                || o.FoodReunion.HasValue || o.PilgrimAccount.HasValue || o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue
                 || o.RoadFood.HasValue || o.Entry.Key is "core:interaction/chat" or "core:interaction/ask_rumors"
                 or "core:interaction/ask_advice" or "core:action/discuss_house_tie" or "core:action/request_house_aid"))
             .OrderByDescending(o => IsPersonalSupport(context.World, o.Entry))
-            .ThenByDescending(o => o.RoadDirections.HasValue || o.PilgrimAccount.HasValue)
+            .ThenByDescending(o => o.FoodReunion.HasValue || o.RoadDirections.HasValue || o.PilgrimAccount.HasValue)
             .ThenByDescending(o => o.RumourAftermath.HasValue || o.Welcome.HasValue || o.HomeRoad.HasValue || o.RoadFood.HasValue)
             .ThenByDescending(o => o.Entry.Key == "core:interaction/chat")
             .ThenByDescending(o => o.Entry.Key is "core:action/discuss_house_tie" or "core:action/request_house_aid")

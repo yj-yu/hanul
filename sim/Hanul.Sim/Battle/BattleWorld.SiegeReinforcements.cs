@@ -3,11 +3,39 @@ using Hanul.Sim.Numerics;
 
 namespace Hanul.Sim.Battle;
 
+/// <summary>A visible defender already marching toward a spot from which it can hold a siege entry.</summary>
+public readonly record struct SiegeGuardMarch(Squad Guard, Fix64 Seconds)
+{
+    public bool Reinforces(FixVec2 wall)
+    {
+        Fix64 postRange = Fix64.FromInt(12 * 12);
+        Fix64 from = FixVec2.DistanceSquared(Guard.Anchor, wall);
+        return from > postRange && from <= Fix64.FromInt(26 * 26)
+            && FixVec2.DistanceSquared(Guard.TargetPosition, wall) <= postRange;
+    }
+}
+
 public sealed partial class BattleWorld
 {
+    public void ObserveSiegeGuardMarches(List<SiegeGuardMarch> marches)
+    {
+        marches.Clear();
+        foreach (Squad guard in Squads)
+        {
+            if (guard.Side != 1 || guard.Hidden || !guard.IsFighting || guard.Order != SquadOrderKind.MoveTo
+                || !InsideWalls(guard.Anchor) || !InsideWalls(guard.TargetPosition)
+                || !guard.Path.Skip(guard.PathIndex).All(InsideWalls))
+                continue;
+
+            Fix64 seconds = SiegeReinforcementTravelSeconds(guard, guard.TargetPosition, followCurrentPath: true);
+            if (seconds < Fix64.MaxValue)
+                marches.Add(new SiegeGuardMarch(guard, seconds));
+        }
+    }
+
     /// <summary>The time estimate for an unengaged garrison squad to reach an interior post over the intervening ground.</summary>
     public Fix64 SiegeReinforcementTravelSeconds(Squad squad, FixVec2 post, bool followCurrentPath = false,
-        IReadOnlyList<FixVec2>? plannedRoute = null)
+        IReadOnlyList<FixVec2>? plannedRoute = null, FixVec2? origin = null)
     {
         ArgumentNullException.ThrowIfNull(squad);
         UnitType unit = UnitTypeOf(squad);
@@ -18,9 +46,9 @@ public sealed partial class BattleWorld
             return Fix64.MaxValue;
         }
 
-        FixVec2 from = squad.Anchor;
+        FixVec2 from = origin ?? squad.Anchor;
         Fix64 travel = Fix64.Zero;
-        bool following = followCurrentPath && squad.Order == SquadOrderKind.MoveTo && squad.PathGoal == post && squad.Path.Count > 0;
+        bool following = origin is null && followCurrentPath && squad.Order == SquadOrderKind.MoveTo && squad.PathGoal == post && squad.Path.Count > 0;
         IReadOnlyList<FixVec2>? route = following ? squad.Path : plannedRoute;
         if (route is not null)
         {

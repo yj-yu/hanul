@@ -18,8 +18,11 @@ internal sealed partial class DojoScreen : Panel
     private int _commandAt = -1;
     private Ability? _requestedAbility;
     private ContentId? _requestedSchool;
+    private string? _requestedTechnique;
     private DisplayState? _display;
     private string? _courseResult;
+    private CampaignEvent? _completedCourse;
+    internal event Action<string>? TechniqueReviewRequested;
     private VBoxContainer _rows = null!;
     private VBoxContainer _detail = null!;
     private Label _context = null!;
@@ -77,7 +80,7 @@ internal sealed partial class DojoScreen : Panel
         return column;
     }
 
-    internal void Open(CampaignRun run, Ability? preferred = null, ContentId? school = null)
+    internal void Open(CampaignRun run, Ability? preferred = null, ContentId? school = null, string? technique = null)
     {
         DetachRun();
         _run = run;
@@ -87,9 +90,11 @@ internal sealed partial class DojoScreen : Panel
         _commandAt = -1;
         _requestedAbility = preferred;
         _requestedSchool = school;
+        _requestedTechnique = technique;
         _findingSchools = false;
         _display = null;
         _courseResult = null;
+        _completedCourse = null;
         Show();
         Refresh();
     }
@@ -185,10 +190,12 @@ internal sealed partial class DojoScreen : Panel
         if (entry.Kind == CampaignEventKind.TrainingBegun)
         {
             _courseResult = null;
+            _completedCourse = null;
         }
         else if (entry.Kind == CampaignEventKind.TrainingCompleted && (uint)entry.Value < (uint)run.World.DojoDefs.Count)
         {
             string gains = run.DojoCourseGains(entry);
+            _completedCourse = entry;
             _courseResult = gains.Length > 0 ? Loc.F("수련 완료, {0}", gains) : Loc.T("수련을 마쳤다");
         }
         else if (entry.Kind == CampaignEventKind.TrainingAbandoned)
@@ -270,6 +277,20 @@ internal sealed partial class DojoScreen : Panel
 
         AddLine(_detail, hall.Names.Local(), TextStyle.Heading, UiPalette.GoldHi);
         AddLine(_detail, Loc.F("사범, {0}", hall.Master.Local()), TextStyle.Body, UiPalette.Sky);
+        if (_completedCourse is { } completed && completed.Value == dojo
+            && (completed.TechniqueAdvance?.Current ?? completed.TechniqueLearned) is { } skill)
+        {
+            string title = GeneralSkillText.GrowthHeadline(completed, skill);
+            string change = GeneralSkillText.GrowthDetails(completed, skill);
+            AddLine(_detail, change.Length > 0 ? $"{title}\n{change}" : title,
+                TextStyle.Body, UiPalette.Jade);
+            Button view = HotkeyButtons.Make(Loc.T("전투 기술 보기"));
+            view.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            view.Visible = _run.AwaitingBattle is null && _run.AutoResolvingBattle is null
+                && _run.StationaryTownOf(hero) == _region;
+            view.Pressed += () => TechniqueReviewRequested?.Invoke(skill.Id);
+            _detail.AddChild(view);
+        }
         var measures = new HBoxContainer();
         measures.AddThemeConstantOverride("separation", 5);
         _detail.AddChild(measures);
@@ -314,14 +335,14 @@ internal sealed partial class DojoScreen : Panel
         }
     }
 
-    private static string? CurriculumText(CampaignWorld world, Character hero, DojoDef hall)
+    private string? CurriculumText(CampaignWorld world, Character hero, DojoDef hall)
     {
         if (world.DojoPracticeOf(hero, hall) is not { } practice)
             return null;
 
         SkillDef skill = world.SkillList[practice.Skill];
         string line = Loc.F("{0} 수련 +{1}", skill.Names.Local(), practice.Points);
-        if (world.GeneralTrainingForPractice(hero, skill.Id) is { NextPracticeLevel: > 0 } training)
+        if (world.GeneralTrainingForPractice(hero, skill.Id, _requestedTechnique) is { NextPracticeLevel: > 0 } training)
         {
             var preview = new TechniquePracticePreview(training.Practice, training.NextPractice, practice.Points, practice.Points);
             line += $"\n{training.Signature.Names.Local()} {GeneralSkillText.PracticeResult(training, preview)}";

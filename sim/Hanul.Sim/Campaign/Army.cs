@@ -1,3 +1,4 @@
+using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 using Hanul.Sim.Numerics;
 
@@ -263,6 +264,22 @@ public readonly record struct BattleTechniqueUse(int Army, string Skill, Localiz
     int Casts, int EffectiveCasts, int DecisiveCasts)
 {
     public BattleTechniqueProfile? Profile { get; init; }
+    public BattleTechniqueEffects Effects { get; init; }
+}
+
+/// <summary>Recorded effects summed over casts. A formation or person can be counted again on a later cast.</summary>
+public readonly record struct BattleTechniqueEffects(int Formations, int SoldiersHit, int CommandersHit, int Treated,
+    int SevereWoundsCleared, int Steadied, int WaveringCrossings, int RoutCrossings)
+{
+    internal static BattleTechniqueEffects Of(BattleTechniqueTally tally) =>
+        new(tally.FormationsAffected, tally.SoldiersHit, tally.CommandersHit, tally.SoldiersTreated, tally.SevereWoundsCleared,
+            tally.SteadiedFormations, tally.WaveringThresholdCrossings, tally.RoutThresholdCrossings);
+
+    internal bool Fits(int effectiveCasts) => this == default || effectiveCasts > 0
+        && Formations >= 0 && SoldiersHit >= 0 && CommandersHit >= 0 && Treated >= 0
+        && SevereWoundsCleared >= 0 && SevereWoundsCleared <= Treated
+        && Steadied >= 0 && WaveringCrossings >= 0 && RoutCrossings >= 0
+        && (long)Steadied + WaveringCrossings + RoutCrossings <= Formations;
 }
 
 /// <summary>The technique values the commander actually carried into this battle.</summary>
@@ -1500,7 +1517,7 @@ public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region,
     int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
     FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null,
     LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null, LandBattleResolution? LandBattle = null,
-    FrontierReliefImpact? ReliefImpact = null, DojoPractice? DojoPractice = null, RumourAftermath? RumourAftermath = null);
+    FrontierReliefImpact? ReliefImpact = null, DojoPractice? DojoPractice = null, RumourAftermath? RumourAftermath = null, GeneralSkill? TechniqueLearned = null);
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

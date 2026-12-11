@@ -174,8 +174,13 @@ public sealed partial class CampaignWorld
     }
 
 
-    public GeneralTraining? GeneralTrainingForPractice(Character person, ContentId practice) =>
-        GeneralTrainingOptionsOf(person).FirstOrDefault(training => training.PracticeSkill.Id == practice);
+    public GeneralTraining? GeneralTrainingForPractice(Character person, ContentId practice, string? preferredTechnique = null)
+    {
+        var choices = GeneralTrainingOptionsOf(person).Where(training => training.PracticeSkill.Id == practice);
+        if (preferredTechnique is null)
+            return choices.FirstOrDefault();
+        return choices.OrderByDescending(training => training.Signature.Id == preferredTechnique).FirstOrDefault();
+    }
 
     public GeneralTraining? GeneralTrainingForLesson(Character person, ActivityDef lesson) =>
         GeneralTrainingOptionsOf(person).Where(training => training.NextPracticeLevel > 0
@@ -390,7 +395,8 @@ public sealed partial class CampaignWorld
             {
                 int rank = TechniqueRank(technique, SkillPaths.RankFor(person.Victories), practice);
                 _events.Add(new CampaignEvent(Tick, CampaignEventKind.GeneralTechniqueLearned, LocationOf(person),
-                    -1, -1, person.Faction, person.Id, Amount: rank, TechniqueName: technique.Skill.Names));
+                    -1, -1, person.Faction, person.Id, Amount: rank, TechniqueName: technique.Skill.Names,
+                    TechniqueLearned: GrowSkill(technique.Skill, path, rank)));
             }
             return;
         }
@@ -436,6 +442,32 @@ public sealed partial class CampaignWorld
             : other is { } kept ? new(army.Id, true, kept, 1 - slot)
             : new(army.Id, false);
         return FitsTechniqueChoice(army, choice) ? choice : null;
+    }
+
+    /// <summary>Rebuilds the recorded loadout in its original order if the commander can still field it.</summary>
+    public BattleTechniqueChoice? RecallTechniqueChoice(Army army, SavedBattleReview review)
+    {
+        if (review.TechniqueUses.Count is 0 or > GeneralArchetype.MaxSkills || army.General != review.Commander
+            || CharacterById(army.General) is not { IsAlive: true } commander)
+            return null;
+
+        var learned = LearnedTechniquesOf(commander).ToArray();
+        ContentId? PathAt(int slot) => slot < review.TechniqueUses.Count
+            ? learned.Where(option => option.Training.Signature.Id == review.TechniqueUses[slot].Skill)
+                .Select(option => (ContentId?)option.Path).FirstOrDefault()
+            : null;
+
+        ContentId? first = PathAt(0);
+        ContentId? second = PathAt(1);
+        BattleTechniqueChoice choice = first is { } primary ? new(army.Id, true, primary, 0, second)
+            : second is { } secondary ? new(army.Id, true, secondary, 1)
+            : new(army.Id, false);
+        if (!FitsTechniqueChoice(army, choice))
+            return null;
+
+        var skills = GeneralStatsFor(army, choice.EquipSignature, choice.SignaturePath, choice.SignatureSlot, choice.SecondSignaturePath).Skills;
+        return skills.Select(skill => skill.Id).SequenceEqual(review.TechniqueUses.Select(use => use.Skill), StringComparer.Ordinal)
+            ? choice : null;
     }
 
     public bool FitsTechniqueChoice(Army army, BattleTechniqueChoice choice)

@@ -2344,8 +2344,12 @@ public sealed partial class CampaignWorld
     }
 
     public bool CanChooseCourtOption(PendingCourtEvent? pending, CourtEventOption option) =>
-        !option.Effects.Any(effect => effect.Kind == CourtEffectKind.ShareMarketShift)
-        || pending is not null && CourtMarketShiftOffer(pending) is not null;
+        option.Effects.All(effect => effect.Kind switch
+        {
+            CourtEffectKind.ShareMarketShift => pending is not null && CourtMarketShiftOffer(pending) is not null,
+            CourtEffectKind.PayRoadMealForward => pending is not null && RoadMealToPayForward(pending) is not null,
+            _ => true,
+        });
 
     private void ChooseCourtEvent(ChooseCourtEventCommand command)
     {
@@ -2424,6 +2428,9 @@ public sealed partial class CampaignWorld
                         ShareMarketShift(subject, work!, shift);
                     }
 
+                    break;
+                case CourtEffectKind.PayRoadMealForward:
+                    PayRoadMealForward(pending, subject);
                     break;
                 case CourtEffectKind.ReceiveOtherSilver:
                     if (other is { IsAlive: true } && other.Id != subject.Id)

@@ -63,6 +63,42 @@ public sealed class CommanderDeploymentTests
     }
 
     [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void ARecordedLoadoutCanBeRecalledAfterTraining(int slot, bool both)
+    {
+        var (world, mine, enemy, commander) = Fixture(19);
+        LearnThree(world, commander);
+        var battle = new PendingBattle(90, mine.Id, enemy.Id, world.LocationOf(commander), world.Tick);
+        var prior = new BattleTechniqueChoice(mine.Id, true, Medic, slot, both ? ChargeBreak : null);
+        var priorSkills = CampaignBattles.Setup(world, battle, 19, false, prior).Generals
+            .Single(general => general.Side == 0 && general.FieldCorps == 0).Stats!.Skills;
+        var review = new SavedBattleReview(90, world.Tick, battle.Region, mine.Id, commander.Id, mine.Strength, mine.Strength,
+            enemy.Id, -1, BattleReviewCommanderStatus.None, -1)
+        {
+            TechniqueUses = priorSkills.Select(skill => new BattleTechniqueUse(0, skill.Id, skill.Names, 0, 0, 0)
+                { Profile = BattleTechniqueProfile.Of(skill) }).ToArray(),
+        };
+
+        ContentId medicine = ContentId.Parse("core:skill/medicine");
+        var training = world.GeneralTrainingForPractice(commander, medicine)!;
+        world.LifeOrNew(commander).Practice[world.SkillIndex(medicine)] = training.NextPractice - 1;
+        world.PerformActivity(commander, world.ActivityList.Single(activity => activity.Id.Name == "herb_lore"));
+        BattleTechniqueChoice recalled = Assert.IsType<BattleTechniqueChoice>(world.RecallTechniqueChoice(mine, review));
+        var newSkills = CampaignBattles.Setup(world, battle, 19, false, recalled).Generals
+            .Single(general => general.Side == 0 && general.FieldCorps == 0).Stats!.Skills;
+        Assert.Equal(priorSkills.Select(skill => skill.Id), newSkills.Select(skill => skill.Id));
+        Assert.True(newSkills[slot].Rank > priorSkills[slot].Rank);
+        Assert.Null(world.RecallTechniqueChoice(mine, review with { Commander = enemy.General }));
+        Assert.Null(world.RecallTechniqueChoice(mine, review with
+        {
+            TechniqueUses = [review.TechniqueUses[0] with { Skill = "removed-technique" }, review.TechniqueUses[1]],
+        }));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
@@ -271,6 +307,66 @@ public sealed class CommanderDeploymentTests
         Assert.Equal(0, archers.Enemy.Charging);
         Assert.Equal(TechniqueFit.NoCavalry, archers.Signatures.Single(option => option.Path == ChargeBreak).Fit);
         Assert.Equal(TechniquePairFit.Independent, archers.RecommendedPairFit);
+    }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
+    public void AFlankingWingRetainsItsCounterEvenWhenMostOfTheEnemyIsInfantry(int seed)
+    {
+        var (world, army, foe, commander) = Fixture(seed);
+        LearnThree(world, commander);
+        Soul soul = world.SoulOf(commander.Id)!;
+        soul.Facets[(int)Facet.Temperance] = 75;
+        int smithing = world.SkillIndex(ContentId.Parse("core:skill/smithing"));
+        world.LifeOrNew(commander).Practice[smithing] = LifeRecord.LevelPractice[2] - 1;
+        world.PerformActivity(commander, world.ActivityList.Single(activity => activity.Id.Name == "forge_coat"));
+
+        army.Squads.Clear();
+        army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_infantry"), 60));
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 20));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 20));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_infantry"), 60));
+        army.Node = foe.Node = -1;
+        int open = world.LandRegions.First(region => world.RegionData(region).Terrain == Terrain.Plain);
+        PendingBattle battle = BattleWithChargeDivisor(world, army, foe, open, divisor: 1);
+        battle = Enumerable.Range(1, 256).Select(id => battle with { Id = id })
+            .First(entry => WeatherRules.Draw(CampaignBattles.SeedFor(world.Seed, entry), world.CurrentSeason?.Weather) == BattleWeather.Clear);
+        TechniqueBriefing briefing = CampaignBattles.BriefTechniques(world, battle, army)!;
+        OpeningPressure threats = OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge;
+        var skills = CampaignBattles.DeploymentStats(world, battle, army, briefing.RallyRecommended).Skills;
+        Assert.Equal(new TechniqueOpeningReadiness(threats, OpeningPressure.None, 2),
+            briefing.OpeningReadinessOf(skills[0], skills[1], withRally: true));
+        Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.BreakCharge);
+
+        foe.Squads.RemoveAt(0);
+        TechniqueBriefing afterScouts = CampaignBattles.BriefTechniques(world, battle, army)!;
+        Assert.DoesNotContain(CampaignBattles.DeploymentStats(world, battle, army, afterScouts.RallyRecommended).Skills,
+            skill => skill.Kind == GeneralSkillKind.BreakCharge);
+    }
+
+    [Theory]
+    [InlineData(60, 1, OpeningPressure.CavalryCharge, OpeningPressure.EnemyFire)]
+    [InlineData(69, 1, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None)]
+    [InlineData(90, 2, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None)]
+    public void ACommanderCanTellWhichThreatMustWaitAfterRally(int capacity, int immediate,
+        OpeningPressure enemyAvailable, OpeningPressure delayed)
+    {
+        var (world, army, _, commander) = Fixture(19);
+        LearnThree(world, commander);
+        GeneralSkill counter = world.LearnedTechniquesOf(commander).Single(entry => entry.Path == ChargeBreak).Training.Signature
+            with { Stamina = 24 };
+        GeneralSkill fog = world.GeneralStatsFor(army, equipSignature: false).Skills.Single(skill => skill.Kind == GeneralSkillKind.Fog)
+            with { Stamina = 36 };
+        const OpeningPressure all = OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire | OpeningPressure.ShakenAllies;
+        var budget = new TechniqueOpeningBudget(counter.Stamina, fog.Stamina, capacity);
+
+        Assert.Equal(new TechniqueOpeningReadiness(OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None, 2),
+            CampaignBattles.AssessOpeningReadiness(all, counter, fog, budget, withRally: false));
+        Assert.Equal(new TechniqueOpeningReadiness(enemyAvailable | OpeningPressure.ShakenAllies, delayed, immediate),
+            CampaignBattles.AssessOpeningReadiness(all, counter, fog, budget, withRally: true));
     }
 
     [Theory]
@@ -606,6 +702,63 @@ public sealed class CommanderDeploymentTests
         for (int visit = 0; visit < 20; visit++)
             world.PractiseNpcCommander(commander);
         Assert.True(world.LearnedTechniquesOf(commander).Count() >= 2);
+    }
+
+    [Theory]
+    [InlineData(19UL)]
+    [InlineData(73UL)]
+    public void AReturningCommanderCanCompareAnActivityWithTheLocalSchool(ulong seed)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, CampaignSetup.DefaultScenario, seed));
+        Army army = world.Armies.First(item => item.Faction == 0 && item.General >= 0);
+        Character hero = world.CharacterById(army.General)!;
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id,
+        }]);
+        Soul soul = world.SoulOf(hero.Id)!;
+        Array.Clear(soul.Facets);
+        soul.Facets[(int)Facet.Compassion] = 95;
+        var medicine = ContentId.Parse("core:skill/medicine");
+        int skill = world.SkillIndex(medicine);
+        ActivityDef herbs = world.ActivityList.Single(activity => activity.Id.Name == "herb_lore");
+        world.LifeOrNew(hero).Practice[skill] = LifeRecord.LevelPractice[2] - 1;
+        world.PerformActivity(hero, herbs);
+        world.LifeOrNew(hero).BusyUntil = world.Tick;
+        GeneralTraining training = world.LearnedTechniquesOf(hero).Single(entry => entry.Path == Medic).Training;
+        hero.Silver = 500;
+        int hallIndex = world.DojoIndexOf(ContentId.Parse("core:dojo/solbaram_grove_school"));
+        int town = world.LandRegions.First(region => world.DojosAt(region).Contains(hallIndex)
+            && world.ActivityOfferedAt(hero, herbs, region));
+        hero.Region = town;
+        army.Node = town;
+
+        var choices = world.LocalPracticeOptions(hero, training);
+        LocalTechniquePractice lesson = Assert.Single(choices, offer => offer.Lesson == herbs);
+        LocalTechniquePractice school = Assert.Single(choices, offer => offer.Hall is not null);
+        DojoDef hall = world.DojoDefs[hallIndex];
+        Assert.Equal((herbs.Hours, herbs.Cost, training.PreviewPractice(herbs)), (lesson.Duration, lesson.Cost, lesson.Progress));
+        Assert.Equal((hall, CampaignWorld.DojoDays(hero, hall), CampaignWorld.DojoFee(hero, hall), CampaignWorld.DojoGain(hero, hall)),
+            (school.Hall, school.Duration, school.Cost, school.AbilityGain));
+        Assert.Equal(world.DojoPracticeOf(hero, hall)!.Value.Points, school.Progress.MinimumGain);
+        Assert.True(school.Progress.MinimumGain > lesson.Progress.MaximumGain);
+        Assert.All(choices.Where(offer => offer.Lesson is not null), offer =>
+        {
+            Assert.Null(world.ActivityObstacle(hero, offer.Lesson!));
+            if (offer.Lesson!.Check is { } check)
+                Assert.Equal(world.CheckChance(hero, check), offer.CheckChance);
+        });
+
+        hero.Silver = school.Cost - 1;
+        Assert.DoesNotContain(world.LocalPracticeOptions(hero, training), offer => offer.Hall is not null);
+        hero.Silver = 500;
+        world.Advance([new TrainAtDojoCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, Dojo = hallIndex,
+        }]);
+        DojoCourse course = Assert.IsType<DojoCourse>(world.CourseOf(hero.Id));
+        Assert.Equal((hall.Id, town, school.Duration), (course.Dojo, course.Region, course.DueDay - course.StartDay));
+        Assert.DoesNotContain(world.LocalPracticeOptions(hero, training), offer => offer.Hall is not null);
     }
 
     private static (CampaignWorld World, Army Mine, Army Enemy, Character Commander) Fixture(int seed)

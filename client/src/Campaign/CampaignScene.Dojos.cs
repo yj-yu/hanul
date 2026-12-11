@@ -15,14 +15,23 @@ public partial class CampaignScene
     private void CreateDojos(CanvasLayer layer)
     {
         _dojos = new DojoScreen();
-        _dojos.RoadRequested += (region, hall) => _run is { } run && _peoplePanel?.OpenRoadDestination(run,
-            region, reason: Loc.F("{0} 수련 살펴보기", hall.Names.Local()), school: hall.Id) == true;
+        _dojos.RoadRequested += (region, hall, technique) => _run is { } run && _peoplePanel?.OpenRoadDestination(run,
+            region, reason: Loc.F("{0} 수련 살펴보기", hall.Names.Local()), school: hall.Id, trainingTechnique: technique) == true;
+        _dojos.TechniqueReviewRequested += skill =>
+        {
+            if (_run is not { Hero: { IsAlive: true } hero, AwaitingBattle: null, AutoResolvingBattle: null } run
+                || _town is null || run.StationaryTownOf(hero) < 0)
+                return;
+            _dojos.Close();
+            _town.OpenGeneralTechnique(run, skill: skill);
+            GameAudio.Play("bookOpen", -8f, 100);
+        };
         layer.AddChild(_dojos);
     }
 
     private void OpenDojos() => OpenDojos(preferred: null);
 
-    private void OpenDojos(Ability? preferred, ContentId? school = null)
+    private void OpenDojos(Ability? preferred, ContentId? school = null, string? technique = null)
     {
         if (_dojos is null || _run?.Hero is not { IsAlive: true })
         {
@@ -40,7 +49,7 @@ public partial class CampaignScene
         _realm?.Close();
         _city?.Close();
         _explorePanel?.DismissArrival();
-        _dojos.Open(_run, preferred, school);
+        _dojos.Open(_run, preferred, school, technique);
         GameAudio.Play("bookOpen", -8f, 100);
     }
 

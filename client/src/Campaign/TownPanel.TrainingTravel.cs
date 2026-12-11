@@ -20,8 +20,8 @@ public partial class TownPanel
     private (CampaignRun Run, int Hero, int Origin, int Tick, int Silver, ContentId Skill, int Practice, int Target)? _journeySearch;
     private TrainingJourney[] _trainingJourneys = [];
 
-    internal event Func<int, ContentId, string, bool>? TrainingRoadRequested;
-    internal event Action<ContentId>? TrainingDojoRequested;
+    internal event Func<int, ContentId, string, string, bool>? TrainingRoadRequested;
+    internal event Action<ContentId, string>? TrainingDojoRequested;
 
     private GeneralTraining? BlockedPlannedTraining(CampaignRun run, Character hero, int activity)
     {
@@ -97,18 +97,18 @@ public partial class TownPanel
         _trainingJourneyCard.Open(() =>
         {
             string title = Loc.T("다른 고을 수련");
-            string purpose = Loc.F("{0} 수련", training.PracticeSkill.Names.Local());
+            string purpose = Loc.F("{0} 수련", training.Signature.Names.Local());
             var choices = new List<DoorChoice>();
-            if (run.Hero == hero && run.World.GeneralTrainingForPractice(hero, training.PracticeSkill.Id) is { NextPracticeLevel: > 0 } current)
+            if (run.Hero == hero && run.World.GeneralTrainingForPractice(hero, training.PracticeSkill.Id, training.Signature.Id) is { NextPracticeLevel: > 0 } current)
             {
                 foreach (TrainingJourney journey in TrainingJourneys(run, hero, current))
                 {
                     choices.Add(TrainingJourneyChoice(run, hero, current, journey, () =>
                     {
                         if (_run == run && run.Hero == hero
-                            && run.World.GeneralTrainingForPractice(hero, current.PracticeSkill.Id) is { NextPracticeLevel: > 0 } live
+                            && run.World.GeneralTrainingForPractice(hero, current.PracticeSkill.Id, current.Signature.Id) is { NextPracticeLevel: > 0 } live
                             && TrainingJourneys(run, hero, live).Any(candidate => candidate.Town == journey.Town && candidate.Activity.Id == journey.Activity.Id)
-                            && TrainingRoadRequested?.Invoke(journey.Town, journey.Activity.Id, $"{purpose}, {journey.Activity.Names.Local()}") == true)
+                            && TrainingRoadRequested?.Invoke(journey.Town, journey.Activity.Id, $"{purpose}, {journey.Activity.Names.Local()}", live.Signature.Id) == true)
                             Close();
                     }));
                 }

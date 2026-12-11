@@ -935,31 +935,18 @@ public partial class CampaignScene : Node2D
         }
     }
 
-    private void AnnounceTechniqueGrowth(int hero, IReadOnlyList<CampaignEvent> fresh)
+    private void AnnounceTechniqueGrowth(CampaignRun run, IReadOnlyList<CampaignEvent> fresh)
     {
-        CampaignEvent? latest = fresh.LastOrDefault(e => e.CharacterA == hero
-            && e.Kind is CampaignEventKind.GeneralTechniqueLearned or CampaignEventKind.GeneralTechniqueAdvanced);
-        string message;
-        string details = string.Empty;
-        if (latest?.TechniqueAdvance is { } advance)
-        {
-            message = Loc.F("‘{0}’ 숙련 {1}단계", advance.Current.Names.Local(), advance.Current.Rank);
-            details = GeneralSkillText.AdvanceDetails(advance);
-        }
-        else if (latest?.TechniqueName is { } learned)
-        {
-            message = latest.Amount > 0
-                ? Loc.F("새로 배운 무예 ‘{0}’, 숙련 {1}단계", learned.Local(), latest.Amount)
-                : Loc.F("새로 배운 무예 ‘{0}’", learned.Local());
-        }
-        else
-        {
+        CampaignEvent? latest = fresh.LastOrDefault(entry => entry.CharacterA == run.HeroId
+            && entry.Kind is CampaignEventKind.GeneralTechniqueLearned or CampaignEventKind.GeneralTechniqueAdvanced);
+        if (latest is null || (latest.TechniqueAdvance?.Current ?? latest.TechniqueLearned) is not { } current)
             return;
-        }
 
-        string notice = details.Length > 0 ? $"{message}, {details}" : message;
+        string title = GeneralSkillText.GrowthHeadline(latest, current);
+        string details = GeneralSkillText.GrowthDetails(latest, current);
+        string notice = details.Length > 0 ? $"{title}, {details}" : title;
         if (_town is { Visible: true } town && _heroScreen is not { Visible: true })
-            town.ShowTechniqueProgress(notice);
+            town.ShowTechniqueProgress(notice, current.Id);
         else
             _menu?.Toast(notice);
 
@@ -995,7 +982,7 @@ public partial class CampaignScene : Node2D
         FollowHandoverOnMap(_run, fresh);
         WatchFinishedAnnals(fresh, delta);
         PlayCampaignSounds(fresh);
-        AnnounceTechniqueGrowth(_run.HeroId, fresh);
+        AnnounceTechniqueGrowth(_run, fresh);
         PresentPlayerBattleReview(_run);
         AnnounceLore(fresh);
         NoteAchievements(fresh);
@@ -2271,6 +2258,11 @@ public partial class CampaignScene : Node2D
         _fieldView.Left += () => _run?.Note(Loc.T("들판을 떠나 지도로 돌아왔다"));
         _fieldView.JournalWanted += OpenJournal;
         _fieldView.OpenFieldRoadPlan = region => _run is { } run && _peoplePanel?.OpenSeasonalFieldRoad(run, region) == true;
+        _fieldView.RoadDetourPinned = () =>
+        {
+            if (_run is { } run)
+                _peoplePanel?.AttachRoadPlan(run);
+        };
         _explorePanel = new ExplorePanel();
         var layer = new CanvasLayer { Layer = 6 };
         AddChild(layer);
@@ -3977,9 +3969,9 @@ public partial class CampaignScene : Node2D
         _manorView.ConsignmentCityRequested += OpenConsignmentCity;
         layer.AddChild(_manorView);
         _town = new TownPanel();
-        _town.TrainingRoadRequested += (region, activity, purpose) => _run is { } run
-            && _peoplePanel?.OpenRoadDestination(run, region, reason: purpose, trainingActivity: activity) == true;
-        _town.TrainingDojoRequested += school => OpenDojos(preferred: null, school: school);
+        _town.TrainingRoadRequested += (region, activity, purpose, technique) => _run is { } run
+            && _peoplePanel?.OpenRoadDestination(run, region, reason: purpose, trainingActivity: activity, trainingTechnique: technique) == true;
+        _town.TrainingDojoRequested += (school, technique) => OpenDojos(preferred: null, school: school, technique: technique);
         layer.AddChild(_town);
         if (_run.HeroMode)
         {

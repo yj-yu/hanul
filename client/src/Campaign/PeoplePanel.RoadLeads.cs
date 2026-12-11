@@ -25,6 +25,7 @@ public partial class PeoplePanel
     private string? _mapRoadReason;
     private ContentId? _mapRoadSchool;
     private ContentId? _mapRoadTraining;
+    private string? _mapRoadTechnique;
     private RoadLead? _mapRoadRumour;
     private JournalEntry? _mapRoadDirections;
     private Mission? _mapRoadMission;
@@ -103,7 +104,7 @@ public partial class PeoplePanel
         run.World.TravelObstacle(hero, destination) == "seasonal_crossing"
         && run.World.ForecastSeasonalDeparture(hero, destination) is not null;
 
-    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false, ContentId? trainingActivity = null, RoadLead? rumour = null, JournalEntry? directions = null, Mission? mission = null)
+    public bool OpenRoadDestination(CampaignRun run, int region, bool continuationOnly = false, string? reason = null, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1, bool changingFamilyRoute = false, ContentId? trainingActivity = null, RoadLead? rumour = null, JournalEntry? directions = null, Mission? mission = null, string? trainingTechnique = null)
     {
         if (!CanOpenRoadDestination(run, region, continuationOnly, sailingOnly))
         {
@@ -122,6 +123,7 @@ public partial class PeoplePanel
             _mapRoadReason = reason;
             _mapRoadSchool = school;
             _mapRoadTraining = trainingActivity;
+            _mapRoadTechnique = trainingTechnique;
             _mapRoadRumour = rumour;
             _mapRoadDirections = directions;
             _mapRoadMission = mission;
@@ -217,7 +219,9 @@ public partial class PeoplePanel
             int destination = _mapRoadDestination;
             int visitPerson = _mapRoadVisitPerson;
             bool changingFamilyRoute = _changingFamilyRoute;
+            ContentId? school = _mapRoadSchool;
             ContentId? training = _mapRoadTraining;
+            string? technique = _mapRoadTechnique;
             RoadLead? rumour = _mapRoadRumour;
             JournalEntry? directions = _mapRoadDirections;
             Mission? mission = _mapRoadMission;
@@ -245,7 +249,7 @@ public partial class PeoplePanel
                 && _mapRoadMission == mission && (mission is null || world.MissionRoadLead(hero, mission)?.Region == destination)
                 && _mapRoadRumour == rumour && (rumour is not { } source
                     || world.Rumours.Any(item => item.Id == source.Id && world.CanFollowRumourLead(hero, item, destination, run.RumourNoteOf(item.Id))))
-                && _mapRoadTraining == training && (training is not { } lesson
+                && _mapRoadSchool == school && _mapRoadTraining == training && _mapRoadTechnique == technique && (training is not { } lesson
                     || run.Content.TryGetActivity(lesson, out ActivityDef? activity) && activity is not null
                     && world.ActivityOfferedAt(hero, activity, destination));
             if (_mapRoadReason is { } reason)
@@ -278,9 +282,9 @@ public partial class PeoplePanel
                     Add(Loc.F("현재 머무는 곳은 {0}입니다.", run.RegionName(destination)), UiPalette.Sky, wrap: true, entry: entry);
                 }
                 AddRouteChoices(entry, run, hero, destination, visitLead, CurrentDestination, _showSailingOnly,
-                    _mapRoadSchool, visitPerson, trainingActivity: training,
+                    school, visitPerson, trainingActivity: training,
                     showDirectSeasonalRoute: !_showSailingOnly && directions is null && mission is not { State: MissionState.Open },
-                    previewOnly: mission is { State: MissionState.Open });
+                    previewOnly: mission is { State: MissionState.Open }, trainingTechnique: technique);
             }
             Button close = HotkeyButtons.Make(Loc.T(changingFamilyRoute ? "저장한 경로로 돌아가기"
                 : visitPerson >= 0 ? "가족으로 돌아가기" : "경로 접기"));
@@ -429,7 +433,8 @@ public partial class PeoplePanel
 
             int origin = world.LocationOf(hero);
             int[] stops = { destination };
-            PinRoad(run, hero, origin, stops, lead, _mapRoadSchool, _mapRoadVisitPerson, trainingActivity: _mapRoadTraining);
+            PinRoad(run, hero, origin, stops, lead, _mapRoadSchool, _mapRoadVisitPerson,
+                trainingActivity: _mapRoadTraining, trainingTechnique: _mapRoadTechnique);
             Close();
             RoadPreviewRequested?.Invoke(origin, stops);
         };
@@ -443,7 +448,8 @@ public partial class PeoplePanel
         {
             if (available() && run.WaitForSeasonalRoad(destination))
             {
-                PinRoad(run, hero, world.LocationOf(hero), [destination], lead, _mapRoadSchool, _mapRoadVisitPerson, trainingActivity: _mapRoadTraining);
+                PinRoad(run, hero, world.LocationOf(hero), [destination], lead, _mapRoadSchool, _mapRoadVisitPerson,
+                    trainingActivity: _mapRoadTraining, trainingTechnique: _mapRoadTechnique);
                 SeasonalRoadWaitStarted?.Invoke();
             }
             Rebuild();
@@ -496,6 +502,7 @@ public partial class PeoplePanel
         _comparingPinnedStops = null;
         _mapRoadSchool = null;
         _mapRoadTraining = null;
+        _mapRoadTechnique = null;
         _mapRoadRumour = null;
         _mapRoadDirections = null;
         _mapRoadMission = null;
@@ -504,7 +511,7 @@ public partial class PeoplePanel
 
     private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead,
         ContentId? school = null, int visitPerson = -1, bool replacingPath = false, ContentId? trainingActivity = null,
-        RoadRestStop? plannedShelter = null)
+        RoadRestStop? plannedShelter = null, string? trainingTechnique = null)
     {
         if ((_changingFamilyRoute || replacingPath) && (run.RoadEbbDestination ?? run.ReadyRoadEbbDestination) is int awaited
             && stops[0] != awaited)
@@ -524,7 +531,7 @@ public partial class PeoplePanel
 
         _pinnedRoad = (run, hero.Id, origin, stops, lead);
         if (school is { } selected)
-            run.DojoVisit = new SavedDojoVisit(hero.Id, stops[^1], selected);
+            run.DojoVisit = new SavedDojoVisit(hero.Id, stops[^1], selected, trainingTechnique);
         else if (run.DojoVisit is { } visit && origin != visit.Region && stops[^1] != visit.Region)
             run.DojoVisit = null;
         if (visitPerson >= 0)
@@ -533,7 +540,7 @@ public partial class PeoplePanel
             run.FamilyVisit = null;
         if (trainingActivity is { } lessonId)
         {
-            var next = new SavedTrainingVisit(hero.Id, stops[^1], lessonId);
+            var next = new SavedTrainingVisit(hero.Id, stops[^1], lessonId, trainingTechnique);
             if (run.TrainingVisit is { } previous && previous != next && run.TrainingVisitHere() is >= 0 and var lessonHere)
                 run.CancelTrainingVisitHere(lessonHere);
             run.TrainingVisit = next;
@@ -591,7 +598,7 @@ public partial class PeoplePanel
         RoadLead? lead, Func<bool> available, bool sailingOnly = false, ContentId? school = null, int visitPerson = -1,
         IReadOnlyList<RoadItinerary>? replacementRoutes = null, int? comparedWaitTicks = null, ContentId? trainingActivity = null,
         int reportedWay = -1, int? comparedPinnedTicks = null, bool showDirectSeasonalRoute = false, bool previewOnly = false,
-        int? comparedWaitToll = null)
+        int? comparedWaitToll = null, string? trainingTechnique = null)
     {
         bool replacingPath = replacementRoutes is not null;
         IReadOnlyList<RoadItinerary> routes = replacementRoutes ?? RoadRoutes(run.World, hero, destination, sailingOnly, includeShelterDetour: true);
@@ -858,7 +865,7 @@ public partial class PeoplePanel
                             : null;
                 }
                 PinRoad(run, hero, origin, route.Regions.ToArray(), selectedLead, school, visitPerson, replacingPath, trainingActivity,
-                    plannedShelter);
+                    plannedShelter, trainingTechnique);
                 if (waiting)
                 {
                     Rebuild();
@@ -982,7 +989,8 @@ public partial class PeoplePanel
         }
 
         int stop = Array.IndexOf(pin.Stops, here);
-        return (pin.Stops, here == pin.Origin ? 0 : stop < 0 ? -1 : stop + 1);
+        int leg = here == pin.Origin ? 0 : stop >= 0 && stop + 1 < pin.Stops.Length ? stop + 1 : -1;
+        return (pin.Stops, leg);
     }
 
     private void UpdatePinnedRoad()

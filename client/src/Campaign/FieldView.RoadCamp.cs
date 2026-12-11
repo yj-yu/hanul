@@ -23,23 +23,89 @@ public partial class FieldView
         {
             _reportedRoadRetreatButton = Widgets.Button("", Vector2.Zero, new Vector2(0, 16), small: true);
             _reportedRoadRetreatButton.Name = "TurnBackOnRoadReport";
-            _reportedRoadRetreatButton.Pressed += TurnBackOnRoadReport;
+            _reportedRoadRetreatButton.Pressed += OpenReportedRoadReview;
             RoadActionRow().AddChild(_reportedRoadRetreatButton);
         }
-        _reportedRoadRetreatButton.Text = Loc.F("제보를 듣고 돌아가기 ({0})", TimeText.JourneyDuration(offer.ReturnTicks));
-        _reportedRoadRetreatButton.TooltipText = Loc.F("산적 제보를 참고해 출발지인 {0}까지 돌아갑니다.", _run.RegionName(hero.Region));
+        _reportedRoadRetreatButton.Text = Loc.T("산적 제보와 우회로");
+        _reportedRoadRetreatButton.TooltipText = Loc.F("{0}까지 돌아가는 데 약 {1}이 걸립니다.",
+            _run.RegionName(hero.Region), TimeText.JourneyDuration(offer.ReturnTicks));
         _reportedRoadRetreatButton.Show();
     }
 
-    private void TurnBackOnRoadReport()
+    internal Action? RoadDetourPinned { get; set; }
+
+    private void OpenReportedRoadReview()
     {
         if (!CanUseRoadControls || _resuming || _run?.Hero is not { } hero
             || _run.World.QuoteReportedRoadRetreat(hero) is not { } offer)
             return;
 
-        CancelFieldWalk();
-        _moving = false;
-        _run.TurnBackOnRoadReport(offer);
+        CampaignRun.ReportedRoadReview review = _run.ReviewReportedRoad(hero, offer);
+        OpenRoadDecision(() => ReportedRoadCard(offer, review));
+    }
+
+    private (string, string, IReadOnlyList<DoorChoice>) ReportedRoadCard(ReportedRoadRetreat offered,
+        CampaignRun.ReportedRoadReview review)
+    {
+        CampaignRun run = _run!;
+        string title = Loc.T("산적 제보와 우회로");
+        if (run.Hero is not { } hero || run.World.QuoteReportedRoadRetreat(hero) != offered)
+            return (title, Loc.T("지금은 제보를 따라 되돌아갈 수 없다."),
+                [new DoorChoice(Loc.T("닫기"), null, () => { })]);
+
+        string home = run.RegionName(hero.Region);
+        string town = run.RegionName(review.Destination);
+        string body = Loc.F("이 길에 산적 제보가 있다. 되돌아가면 {0}에 {1}쯤 도착한다.",
+            home, ArrivalClock(run, run.World.Tick + offered.ReturnTicks));
+        var choices = new List<DoorChoice>(3)
+        {
+            new(WithDeadline(Loc.T("현재 경로 유지"), review.Onward), null, () => { }, ArrivalText(review.Onward)),
+        };
+        if (review.Detour is { } detour)
+        {
+            string hint = ArrivalText(review.AfterRetreat) + "\n" + Loc.F("{0} 경유, 통행세 은 {1}",
+                run.RegionName(detour.Regions[0]), detour.GateToll);
+            if (detour.ReportedLegs > 0)
+                hint += "\n" + Loc.F("우회로에도 산적 제보가 {0}구간 있다.", detour.ReportedLegs);
+            string label = WithDeadline(Loc.T("되돌아가 우회로를 저장한다"), review.AfterRetreat);
+            if (review.Onward is { } onward && review.AfterRetreat is { DeadlineMargin: null } after && after.Tick != onward.Tick)
+            {
+                int difference = after.Tick - onward.Tick;
+                string change = difference < 0 ? Loc.F("약 {0} 빠름", TimeText.JourneyDuration(-difference))
+                    : Loc.F("약 {0} 늦음", TimeText.JourneyDuration(difference));
+                label = Loc.F("{0} ({1})", label, change);
+            }
+            choices.Add(new DoorChoice(label, null, () => TurnBack(detour), hint));
+        }
+        else
+        {
+            body += "\n" + Loc.T("알려진 길에는 이 구간을 피하는 우회로가 없다.");
+        }
+        choices.Add(new DoorChoice(Loc.F("{0}까지만 돌아간다", home), null, () => TurnBack(null)));
+        return (title, body, choices);
+
+        void TurnBack(RoadItinerary? route)
+        {
+            if (run.TurnBackOnRoadReport(offered, route) && route.HasValue)
+                RoadDetourPinned?.Invoke();
+        }
+
+        static string WithDeadline(string choice, RoadCampArrival? estimate) =>
+            estimate?.DeadlineMargin is long margin
+                ? Loc.F("{0} ({1})", choice, margin > 0 ? Loc.T("기한에 맞음") : Loc.T("기한을 넘김"))
+                : choice;
+
+        string ArrivalText(RoadCampArrival? estimate)
+        {
+            if (estimate is not { } arrival)
+                return Loc.F("{0}까지의 도착 시각을 계산할 수 없다.", town);
+            string result = Loc.F("{0} 예상 도착 {1}", town, ArrivalClock(run, arrival.Tick));
+            if (arrival.DeadlineMargin is long margin)
+                result += "   " + (margin > 0 ? Loc.T("기한에 맞음") : Loc.T("기한을 넘김"));
+            if (arrival.SeasonalWait is { } wait)
+                result += "\n" + Loc.F("{0}에서 {1}까지 길이 열리기를 기다린다.", run.RegionName(wait.From), ArrivalClock(run, wait.Departure));
+            return result;
+        }
     }
 
     private DoorCard? _roadCampCard;
@@ -71,6 +137,11 @@ public partial class FieldView
         if (!CanUseRoadControls || _run?.Hero is not { } hero || _run.World.QuoteRoadCampChoices(hero) is not { } offer)
             return;
 
+        OpenRoadDecision(() => RoadCampCard(offer));
+    }
+
+    private void OpenRoadDecision(Func<(string, string, IReadOnlyList<DoorChoice>)> card)
+    {
         if (_roadCampCard is null)
         {
             const float width = 340f;
@@ -83,9 +154,11 @@ public partial class FieldView
         }
         CancelFieldWalk();
         _moving = false;
-        _run.Time.Hold(ClockHold.Encounter);
-        _roadCampCard.Open(() => RoadCampCard(offer));
+        _run!.Time.Hold(ClockHold.Encounter);
+        _roadCampCard.Open(card);
     }
+
+    private static string ArrivalClock(CampaignRun run, int tick) => run.CalendarDateWithYear(tick, run.Clock(tick));
 
     private (string, string, IReadOnlyList<DoorChoice>) RoadCampCard(RoadCampChoices openedFor)
     {
@@ -117,10 +190,10 @@ public partial class FieldView
 
             var lines = new List<string>(3)
             {
-                Loc.F("{0} 예상 도착 {1}", town, ArrivalClock(found.Tick)),
+                Loc.F("{0} 예상 도착 {1}", town, ArrivalClock(run, found.Tick)),
             };
             if (found.SeasonalWait is { } wait)
-                lines.Add(Loc.F("{0}에서 {1}까지 길이 열리기를 기다린다.", run.RegionName(wait.From), ArrivalClock(wait.Departure)));
+                lines.Add(Loc.F("{0}에서 {1}까지 길이 열리기를 기다린다.", run.RegionName(wait.From), ArrivalClock(run, wait.Departure)));
             if (found.DeadlineMargin is long margin && margin > 0)
                 lines.Add(margin switch
                 {
@@ -130,8 +203,6 @@ public partial class FieldView
                 });
             return string.Join('\n', lines);
         }
-
-        string ArrivalClock(int tick) => run.CalendarDateWithYear(tick, run.Clock(tick));
 
         string ChoiceLabel(string choice, RoadCampArrival? outcome)
         {
@@ -160,7 +231,7 @@ public partial class FieldView
         if (quote.ShortCamp is { } camp)
         {
             RoadCampArrival? campArrival = Estimate(camp.Arrive);
-            string rest = Loc.F("{0}에 일어나면 피로 {1}.", ArrivalClock(camp.Wake), camp.FatigueAfter)
+            string rest = Loc.F("{0}에 일어나면 피로 {1}.", ArrivalClock(run, camp.Wake), camp.FatigueAfter)
                 + "\n" + ArrivalText(campArrival);
             if (camp.Rough)
                 rest += "\n" + Loc.T("길양식이 없으면 피로가 더디게 풀리고, 혼자 잘 때는 도둑을 조심해야 한다.");

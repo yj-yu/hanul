@@ -15,6 +15,7 @@ public sealed partial class BattleAi
     private readonly HashSet<int> _endangeredAssaultBridges = new();
     private readonly Dictionary<int, AssaultAssignment> _assaultLanes = new();
     private readonly List<int> _occupiedGateRows = new();
+    private readonly List<SiegeGuardMarch> _marchingSiegeGuards = new();
     private int _defenseRow = -1;
     private int _garrisonReserve = -1;
     private int? _gateBraceThreatSince;
@@ -66,10 +67,16 @@ public sealed partial class BattleAi
 
             int row = engine.Dock.Y.FloorToInt();
             Fix64 dockSeconds = Fix64.Zero;
-            if (_side == 0 && engine.Kind == SiegeEngineKind.Tower && engine.State == SiegeEngineState.Moving
-                && !world.PreviewEngineTravel(engine, row, _engineRoute, out dockSeconds))
+            if (engine.Kind == SiegeEngineKind.Tower && engine.State == SiegeEngineState.Moving)
             {
-                continue;
+                if (_side == 1 && !world.TowerThreatensWall(engine))
+                    dockSeconds = Fix64.MaxValue;
+                else if (!world.PreviewEngineTravel(engine, row, _engineRoute, out dockSeconds))
+                {
+                    if (_side == 0)
+                        continue;
+                    dockSeconds = Fix64.MaxValue;
+                }
             }
 
             _siegeLanes.Add(new SiegeLane(row, world.WallFaceX(row), engine, dockSeconds));
@@ -100,6 +107,10 @@ public sealed partial class BattleAi
             }
 
             PlanGateBreachLead(world);
+            if (_siegeLanes.Count > 1)
+                world.ObserveSiegeGuardMarches(_marchingSiegeGuards);
+            else
+                _marchingSiegeGuards.Clear();
         }
         else
         {
@@ -118,8 +129,9 @@ public sealed partial class BattleAi
             }
 
             SiegeEngine? ram = world.GateRamThreat();
-            SelectThreatenedSector(world, ram);
-            PlanSecondReserve(world);
+            int? breachTicks = ram is null ? null : EstimateRamBreach(world, ram);
+            SelectThreatenedSector(world, ram, breachTicks);
+            PlanSecondReserve(world, breachTicks);
             SiegeEngine? ramForArchers = ram is not null && world.IncomingArrowsCanDestroy(ram) ? null : ram;
             PlanRamArchers(world, ramForArchers);
             PlanTowerVolleys(world, ramForArchers);
@@ -354,6 +366,30 @@ public sealed partial class BattleAi
         _gateBreachLead = lead?.Id ?? -1;
     }
 
+    private int IncomingSiegeGuardStrength(BattleWorld world, SiegeLane lane, Fix64 approachDistance, Fix64 pace)
+    {
+        if (_marchingSiegeGuards.Count == 0 || pace <= Fix64.Zero)
+            return 0;
+
+        Fix64 ready = lane.DockSeconds;
+        if (lane.Gate && world.GateStands)
+        {
+            if (_ramBreachTicks is not int gateTicks || gateTicks > SimClock.BattleTicks(MaximumRamWaitSeconds))
+                return 0;
+            ready = Fix64.FromFraction(gateTicks, SimClock.BattleTicksPerSecond);
+        }
+
+        FixVec2 wall = InnerPosition(world, lane.Row, 0);
+        int inner = world.WallInsideX(lane.Row);
+        Fix64 crossing = Fix64.FromInt(Math.Max(6, inner + 3 - lane.Approach.X.FloorToInt())) / pace;
+        Fix64 arrival = Fix64.Max(ready, approachDistance / pace) + crossing;
+        int incoming = 0;
+        foreach (SiegeGuardMarch march in _marchingSiegeGuards)
+            if (march.Seconds <= arrival && march.Reinforces(wall))
+                incoming += march.Guard.Alive;
+        return incoming;
+    }
+
     private SiegeLane SelectAssaultLane(BattleWorld world, Squad squad, UnitType unit)
     {
         SiegeLane best = _siegeLanes[0];
@@ -395,6 +431,8 @@ public sealed partial class BattleAi
                 && (entry.Value.EngineId == lane.EngineId || entry.Value.Row == lane.Row));
             FixVec2 toward = lane.Approach - squad.Anchor;
             Fix64 approachDistance = toward.Length;
+            // Uncommitted troops see reinforcements heading for the landing, while a crossing in progress stays locked.
+            defenders += IncomingSiegeGuardStrength(world, lane, approachDistance, pace);
             // A bridge that will still be rolling when the troops reach the wall leaves them waiting under fire.
             Fix64 waitDistance = Fix64.Max(Fix64.Zero, lane.DockSeconds * pace - approachDistance);
             int stay = hasPrevious && previous.EngineId == lane.EngineId ? damaged ? 5 : 12 : 0;
@@ -580,12 +618,12 @@ public sealed partial class BattleAi
         unit.Stats.Speed * WeatherRules.SpeedFactor(world.Weather, (unit.Traits & UnitTraits.Mounted) != 0)
         * Flanking.SpeedFactor(squad.Formation);
 
-    private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram)
+    private void SelectThreatenedSector(BattleWorld world, SiegeEngine? ram, int? gateBreachTicks)
     {
         int bestRow = -1;
         int bestThreat = 0;
         int gateThreat = 0;
-        if (ram is not null && EstimateRamBreach(world, ram) is int breachTicks)
+        if (ram is not null && gateBreachTicks is int breachTicks)
         {
             int gateRow = world.GateCentre.Y.FloorToInt();
             int seconds = _garrisonReserve >= 0

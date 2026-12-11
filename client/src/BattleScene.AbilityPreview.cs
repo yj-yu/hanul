@@ -39,10 +39,10 @@ public partial class BattleScene
     }
 
     private readonly record struct AbilityStaminaPreview(int Remaining, int RallySeconds, int FirstSeconds, int SecondSeconds,
-        int UrgentSlots, int? FirstMissedShotSeconds, int? SecondMissedShotSeconds)
+        int UrgentSlots, int? FirstMissedDeadlineSeconds, int? SecondMissedDeadlineSeconds)
     {
         public int WaitSeconds(int slot) => slot switch { 0 => RallySeconds, 1 => FirstSeconds, _ => SecondSeconds };
-        public int? MissedShotSeconds(int slot) => slot switch { 1 => FirstMissedShotSeconds, 2 => SecondMissedShotSeconds, _ => null };
+        public int? MissedDeadlineSeconds(int slot) => slot switch { 1 => FirstMissedDeadlineSeconds, 2 => SecondMissedDeadlineSeconds, _ => null };
     }
 
     private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention, EnemyRout, SevereTreatment, WardVolley }
@@ -91,28 +91,39 @@ public partial class BattleScene
         }
 
         int techniqueSlots = 0;
-        int? firstFogShot = null, secondFogShot = null;
+        int? firstDeadline = null, secondDeadline = null;
         for (int slot = 0; slot < Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
             GeneralSkill skill = caster.Stats.Skills[slot];
             if (!caster.SkillStatus(slot).Ready)
                 continue;
 
-            if (skill.Kind == GeneralSkillKind.Fog)
+            if (skill.Kind is GeneralSkillKind.Fog or GeneralSkillKind.Bulwark)
             {
-                int? nextShot = null;
+                int? deadline = null;
                 foreach (Squad squad in World.Squads)
                 {
-                    if (World.PreviewFogShot(caster, skill, squad) is not { } forecast)
-                        continue;
-                    nextShot = Math.Min(nextShot ?? int.MaxValue, forecast.TicksUntilShot);
-                    if (forecast.Immediate)
+                    if (skill.Kind == GeneralSkillKind.Fog)
+                    {
+                        if (World.PreviewFogShot(caster, skill, squad) is not { } shot)
+                            continue;
+                        deadline = Math.Min(deadline ?? int.MaxValue, shot.TicksUntilShot);
+                        if (shot.Immediate)
+                            techniqueSlots |= 1 << (slot + 1);
+                    }
+                    else if (World.WardVolleyTicks(caster, skill, squad) is int impact)
+                    {
+                        deadline = Math.Min(deadline ?? int.MaxValue, impact);
                         techniqueSlots |= 1 << (slot + 1);
+                    }
+
+                    if (deadline == 0 && (techniqueSlots & (1 << (slot + 1))) != 0)
+                        break;
                 }
                 if (slot == 0)
-                    firstFogShot = nextShot;
+                    firstDeadline = deadline;
                 else
-                    secondFogShot = nextShot;
+                    secondDeadline = deadline;
                 continue;
             }
 
@@ -123,14 +134,13 @@ public partial class BattleScene
                     => World.Squads.Any(squad => World.PreventsRoutAtNextCheck(caster, skill, squad)),
                 GeneralSkillKind.Terror => World.Squads.Any(squad => World.CanForceRoutAtNextCheck(caster, skill, squad)),
                 GeneralSkillKind.FieldAid => World.CanTriageSevereWounds(caster, skill),
-                GeneralSkillKind.Bulwark => World.Squads.Any(squad => World.WouldWardIncomingVolley(caster, skill, squad)),
                 _ => false,
             };
             if (opportunity)
                 techniqueSlots |= 1 << (slot + 1);
         }
 
-        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries, firstFogShot, secondFogShot);
+        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries, firstDeadline, secondDeadline);
         return _abilityWindows;
     }
 
@@ -603,23 +613,23 @@ public partial class BattleScene
             return null;
 
         int urgent = windows.TechniqueSlots;
-        // Fog has a known deadline. Its warning is shown only when the wait misses that deadline.
-        if (windows.FirstFogShotTicks.HasValue)
+        // A timed counter only warns if spending stamina would miss the attack.
+        if (windows.FirstCounterDeadline.HasValue)
             urgent &= ~(1 << 1);
-        if (windows.SecondFogShotTicks.HasValue)
+        if (windows.SecondCounterDeadline.HasValue)
             urgent &= ~(1 << 2);
         if (windows.RallyPreventions > 0 || windows.RallyRecoveries > 0)
             urgent |= 1;
         int firstWait = Wait(1), secondWait = Wait(2);
         return new AbilityStaminaPreview(remaining.FloorToInt(), FogSeconds(Wait(0)), FogSeconds(firstWait), FogSeconds(secondWait),
-            urgent, MissedShot(1, firstWait), MissedShot(2, secondWait));
+            urgent, MissedDeadline(1, firstWait), MissedDeadline(2, secondWait));
 
         int Wait(int slot) => slot == selected ? 0
             : BattleWorld.PreviewDelayedAbilityTicks(caster, slot, remaining);
 
-        // Generals act before archers on the same tick, so a tie still leaves time to cast.
-        int? MissedShot(int slot, int wait) =>
-            windows.FogShotTicks(slot) is int shot && wait > shot ? FogSeconds(shot) : null;
+        // Generals act before soldiers and projectiles, so a tie still leaves time to cast.
+        int? MissedDeadline(int slot, int wait) =>
+            windows.CounterDeadline(slot) is int attack && wait > attack ? FogSeconds(attack) : null;
     }
 
     private static string AbilityFollowUpText(General caster, AbilityStaminaPreview forecast)
@@ -634,8 +644,14 @@ public partial class BattleScene
                 continue;
 
             string name = slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names);
-            if (forecast.MissedShotSeconds(slot) is int shot)
+            if (forecast.MissedDeadlineSeconds(slot) is int shot)
             {
+                if (caster.Stats.Skills[slot - 1].Kind == GeneralSkillKind.Bulwark)
+                {
+                    text += "\n! " + Loc.F("화살이 먼저 닿습니다. {0} 준비까지 약 {1}초", name, seconds);
+                    continue;
+                }
+
                 text += "\n! " + (shot == 0
                     ? Loc.F("적이 곧 사격합니다. {0} 준비까지 약 {1}초", name, seconds)
                     : Loc.F("적이 먼저 사격합니다. 약 {0}초 뒤 사격, {1} 준비까지 약 {2}초", shot, name, seconds));

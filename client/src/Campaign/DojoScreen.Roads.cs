@@ -15,7 +15,7 @@ internal sealed partial class DojoScreen
     private DojoRoadSelection? _firstJourney;
     private Button _roadSchools = null!;
 
-    internal event Func<int, DojoDef, bool>? RoadRequested;
+    internal event Func<int, DojoDef, string?, bool>? RoadRequested;
 
     private void AddRoadSchoolControls()
     {
@@ -83,11 +83,10 @@ internal sealed partial class DojoScreen
             rows.AddThemeConstantOverride("separation", 2);
             card.AddChild(rows);
             AddLine(rows, Loc.F("{0}, {1}", run.RegionName(school.Region), hall.Names.Local()), TextStyle.Body, UiPalette.GoldHi);
-            string terms = Loc.F("이동 약 {0}시간, 수련 {1}일, 은 {2}", school.TravelHours,
-                CampaignWorld.DojoDays(hero, hall), CampaignWorld.DojoFee(hero, hall));
+            string terms = SchoolJourneyTerms(hero, school);
             int abilityGain = CampaignWorld.DojoGain(hero, hall);
             if (abilityGain > 0)
-                terms += ", " + Loc.F("{0} +{1}", PeopleText.Ability(CampaignWorld.DojoAbility(hall)), abilityGain);
+                terms += "\n" + Loc.F("{0} +{1}", PeopleText.Ability(CampaignWorld.DojoAbility(hall)), abilityGain);
             AddLine(rows, terms, TextStyle.Small, UiPalette.Cream);
             if (CurriculumText(world, hero, hall) is { } curriculum)
                 AddLine(rows, curriculum, TextStyle.Small, UiPalette.Jade);
@@ -98,6 +97,21 @@ internal sealed partial class DojoScreen
             route.Pressed += () => OpenSchoolRoad(selection);
             rows.AddChild(route);
         }
+    }
+
+    internal static string SchoolJourneyTerms(Character hero, DojoJourney school)
+    {
+        string span = Loc.F("이동 {0}, 수련 {1}일", TimeText.JourneyDuration(school.TravelTicks), school.CourseDays);
+        string completion = Loc.F("지금부터 수련 완료까지 약 {0} (도착 즉시 시작)", TimeText.JourneyDuration(school.CompletionTicks));
+        string cost = school.GateToll > 0
+            ? Loc.F("수련비 은 {0}, 빠른 길 통행료 은 {1}, 합계 은 {2}", school.Fee, school.GateToll, school.TotalSilver)
+            : Loc.F("수련비 은 {0}", school.Fee);
+        long shortfall = school.SilverShortfall(hero.Silver);
+        if (shortfall > 0)
+            cost += ", " + (hero.Silver < school.Fee ? Loc.F("수련에 은 {0} 부족", school.Fee - hero.Silver)
+                : Loc.F("빠른 길로 가면 은 {0} 부족", shortfall));
+
+        return $"{span}\n{completion}\n{cost}";
     }
 
     private void PickRoadAbility(Ability ability)
@@ -120,8 +134,12 @@ internal sealed partial class DojoScreen
 
         CampaignWorld world = run.World;
         DojoJourney school = selection.Journey;
+        DojoDef hall = world.DojoDefs[school.Dojo];
+        string? technique = _requestedTechnique is { } requested && hall.Curriculum is { } curriculum
+            && world.GeneralTrainingForPractice(hero, curriculum.Skill, requested) is { NextPracticeLevel: > 0 } training
+            && training.Signature.Id == requested ? requested : null;
         if (selection.IsOffered(world.DojosByRoad(hero, _roadAbility))
-            && RoadRequested?.Invoke(school.Region, world.DojoDefs[school.Dojo]) == true)
+            && RoadRequested?.Invoke(school.Region, hall, technique) == true)
         {
             Close();
         }

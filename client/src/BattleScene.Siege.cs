@@ -407,10 +407,7 @@ public partial class BattleScene
             foreach (Button button in _singleReliefButtons)
                 button.Hide();
             _splitReliefForecast.Hide();
-            foreach (Label note in _reliefNotes)
-            {
-                note.Hide();
-            }
+            UpdateAssaultEntryForecasts(canOrder && canOrderSelection, selected, newBattle);
             foreach (SiegeSector sector in Sectors)
                 UpdateAssaultProgress(sector);
         }
@@ -891,6 +888,8 @@ public partial class BattleScene
         else
         {
             _lastOrder = receipt;
+            if (LocalSide == 0)
+                _assaultRaceTick = int.MinValue / 2;
         }
         if (LocalSide == 1 && counter)
         {
@@ -952,8 +951,7 @@ public partial class BattleScene
     private int IssueSiegeAssault(Squad[] selected, SiegeSector sector, bool breachOpened = false)
     {
         bool gate = sector == SiegeSector.Gate;
-        SiegeEngine[] engines = SiegeOrders.WallEngines(World, sector).ToArray();
-        if (!gate && engines.Length == 0)
+        if (!gate && !SiegeOrders.WallEngines(World, sector).Any())
         {
             _lastOrder = Loc.T("이 성벽에 쓸 등반 장비가 없다");
             return 0;
@@ -1035,10 +1033,11 @@ public partial class BattleScene
             }
             else if (!gate && CanClimbSelectedWall(squad))
             {
-                SiegeEngine engine = engines.OrderBy(e => e.State != SiegeEngineState.Docked)
-                    .ThenBy(e => FixVec2.DistanceSquared(squad.Anchor, e.Dock)).First();
-                QueueBridgeAssault(squad, engine, sector, followsEngine: false);
-                issued++;
+                if (SiegeOrders.WallEngineFor(World, sector, squad) is { } engine)
+                {
+                    QueueBridgeAssault(squad, engine, sector, followsEngine: false);
+                    issued++;
+                }
             }
         }
 
