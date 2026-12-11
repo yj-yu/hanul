@@ -1,5 +1,6 @@
 using System.Reflection;
 using Hanul.Shared.Actions;
+using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -1626,6 +1627,31 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Equal(partner.Id, heir.Spouse);
         Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HousePeaceHonoredAtMarriage
             && e.CharacterA == heir.Id && e.CharacterB == partner.Id && e.Value == peace.Region);
+        var wedding = Assert.IsType<HouseWeddingRecollection>(world.RememberedHouseWedding(partner, heir));
+        Assert.Equal((peace.Region, peace.Day), (wedding.Wedding.Region, wedding.Wedding.Value));
+        Assert.Null(wedding.FeudDay);
+        Assert.Equal(heir.Id, wedding.Wedding.Other);
+        Assert.Equal(partner.Id, world.RememberedHouseWedding(heir, partner)?.Wedding.Other);
+
+        SetDay(world, world.Day + world.DaysPerYear);
+        Soul partnerSoul = world.SoulOf(partner.Id)!;
+        for (int i = 0; i < Soul.MaxMemories + 2; i++)
+            partnerSoul.Remember(new Memory(world.Day, MemoryKind.Met, parent.Id, peace.Region, i));
+        Assert.Equal(Soul.MaxMemories, partnerSoul.Memories.Count);
+        Assert.Equal(wedding, world.RememberedHouseWedding(partner, heir));
+
+        reopened = Reload(world, setup);
+        savedHeir = reopened.CharacterById(heir.Id)!;
+        savedPartner = reopened.CharacterById(partner.Id)!;
+        Assert.Equal(wedding, reopened.RememberedHouseWedding(savedPartner, savedHeir));
+        Assert.Null(reopened.RememberedHouseWedding(savedPartner, reopened.CharacterById(parent.Id)!));
+        Assert.Equal("m_house_wedding_peace", FreeTalk.Answer(reopened, "house_wedding", savedPartner, savedHeir)?.Reply.Id.Name);
+        Call(reopened, "RememberHouseDeed", reopened.CharacterById(ancestor.Id)!, reopened.CharacterById(lord.Id)!, -18);
+        Assert.Equal(wedding with { FeudDay = reopened.Day }, reopened.RememberedHouseWedding(savedPartner, savedHeir));
+        Assert.Equal("m_house_wedding_feud", FreeTalk.Answer(reopened, "house_wedding", savedPartner, savedHeir)?.Reply.Id.Name);
+        savedPartner.ChangeRelation(savedHeir.Id, -200);
+        Assert.True(reopened.OpinionOf(savedPartner, savedHeir) <= -20);
+        Assert.Equal("m_house_wedding_feud_strained", FreeTalk.Answer(reopened, "house_wedding", savedPartner, savedHeir)?.Reply.Id.Name);
 
         Character UnrelatedMate(Character person, int exclude = -1) => world.People.First(candidate => candidate.IsAlive
             && candidate.IsAdultAt(world.Day, world.DaysPerYear) && candidate.Sex != person.Sex && candidate.House != parent.House

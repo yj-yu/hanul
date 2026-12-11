@@ -431,7 +431,7 @@ public sealed record MemoryCue
     /// <summary>When true, the memory must be about the one spoken to (the hero for a reply, the other speaker for a talk).</summary>
     public bool With { get; init; }
 
-    /// <summary>How many days back the memory may lie.</summary>
+    /// <summary>How many days back an ordinary memory may lie. A remembered wedding has no age limit.</summary>
     public int Days { get; init; } = 48;
 
     /// <summary>An optional detail recorded on the memory, such as which childhood lesson it came from.</summary>
@@ -441,5 +441,6 @@ public sealed record MemoryCue
     public bool Matches(Memory memory, int day, int other) =>
         (memory.Kind == Kind || (Kind == MemoryKind.Mourned && memory.Kind == MemoryKind.MournedBattleDead))
         && (Value is null || memory.Value == Value)
-        && day - memory.Day <= Days && day >= memory.Day && (!With || memory.Other == other);
+        && day >= memory.Day && (Kind == MemoryKind.MarriedUnderHousePeace || day - memory.Day <= Days)
+        && (!With || memory.Other == other);
 }

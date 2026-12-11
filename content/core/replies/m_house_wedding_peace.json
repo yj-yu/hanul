@@ -1,0 +1,24 @@
+{
+  "id": "core:reply/m_house_wedding_peace",
+  "on": [
+    "house_wedding"
+  ],
+  "when": [
+    "house_wedding_in_peace"
+  ],
+  "minRelation": -19,
+  "recalls": [
+    {
+      "kind": "married_under_house_peace",
+      "with": true
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "{where}에서 어른들이 화해할 때는, 우리가 혼인할 줄 아무도 몰랐겠지요.",
+      "en": "When our elders made peace in {where}, I don't think anyone expected us to marry."
+    }
+  ]
+}

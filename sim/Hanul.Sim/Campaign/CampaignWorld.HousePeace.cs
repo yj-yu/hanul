@@ -12,6 +12,8 @@ public readonly record struct HousePeaceRecord(HousePeace Peace, int OtherHouse,
 
 public readonly record struct HousePeaceMeal(HousePeace Peace, int Guest, int Town);
 
+public readonly record struct HouseWeddingRecollection(Memory Wedding, int? FeudDay);
+
 public sealed record ShareHousePeaceMealCommand : SimCommand
 {
     public required HousePeaceMeal Meal { get; init; }
@@ -147,10 +149,27 @@ public sealed partial class CampaignWorld
     {
         if (HouseMarriagePeace(first, second) is { Agreement: var peace })
         {
+            EnsureSouls();
+            SoulOf(first.Id)!.Remember(new Memory(Day, MemoryKind.MarriedUnderHousePeace, second.Id, peace.Region, peace.Day));
+            SoulOf(second.Id)!.Remember(new Memory(Day, MemoryKind.MarriedUnderHousePeace, first.Id, peace.Region, peace.Day));
             int venue = region >= 0 ? region : Math.Max(0, LocationOf(second));
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredAtMarriage, venue, -1, -1,
                 first.Faction, first.Id, second.Id, Value: peace.Region));
         }
+    }
+
+    /// <summary>A spouse's account of the accord behind the wedding, even if the houses later fall out.</summary>
+    public HouseWeddingRecollection? RememberedHouseWedding(Character speaker, Character spouse)
+    {
+        if (!speaker.IsAlive || !spouse.IsAlive || speaker.Spouse != spouse.Id || spouse.Spouse != speaker.Id
+            || SoulOf(speaker.Id)?.Memories.FindLast(memory =>
+                memory.Kind == MemoryKind.MarriedUnderHousePeace && memory.Other == spouse.Id)
+                is not { Kind: MemoryKind.MarriedUnderHousePeace } wedding)
+            return null;
+
+        int? feud = HouseConnectionOf(speaker, spouse) is { Regard: < 0 } current && current.Day >= wedding.Day
+            ? current.Day : null;
+        return new HouseWeddingRecollection(wedding, feud);
     }
 
     private HousePeace? HousePeaceInFaith(Character believer, Character ruler, int faith, int proposedFaith)

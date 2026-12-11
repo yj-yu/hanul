@@ -1,0 +1,12 @@
+{
+  "id": "core:reply/m_house_wedding_unclear",
+  "on": [
+    "house_wedding"
+  ],
+  "lines": [
+    {
+      "ko": "어느 혼인을 말씀하시는지 모르겠어요.",
+      "en": "I'm not sure which wedding you mean."
+    }
+  ]
+}

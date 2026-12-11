@@ -39,7 +39,8 @@ MEMORY_KINDS = ["met", "befriended", "quarrelled", "won_duel", "lost_duel", "swo
                 "pilgrim_letter_received", "pilgrim_thanked", "pilgrim_thanks_received", "childhood_heard", "childhood_trusted",
                 "released_by", "captive_advice_given", "displaced_by_hardship", "returned_after_relief",
                 "displaced_by_market_hunger", "returned_after_market_recovery", "received_road_food",
-                "shared_market_shift", "shown_market_home_road", "independent_lesson_given", "learned_at_independent_school"]
+                "shared_market_shift", "shown_market_home_road", "independent_lesson_given", "learned_at_independent_school",
+                "married_under_house_peace"]
 RECALLS = {"type": "array", "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
     "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"},
     "value": {"type": "integer", "description": "Match the optional detail of this memory exactly."},
@@ -155,7 +156,8 @@ def write_replies(content, pack):
             "when": {"type": "array", "items": {"enum": [
                 "at_war", "at_peace", "spring", "summer", "autumn", "winter", "stressed", "calm", "hero_rich", "hero_poor",
                 "hero_famous", "hero_unknown", "same_culture", "foreign", "elder", "young", "spouse", "kin", "ruler", "general", "wounded", "same_faith", "other_faith", "hostile_faith",
-                "married", "unmarried", "parent", "childless", "has_aim", "no_aim", "serving", "masterless"]}},
+                "married", "unmarried", "parent", "childless", "has_aim", "no_aim", "serving", "masterless",
+                "house_wedding_in_peace", "house_wedding_in_feud"]}},
             "cultures": {"type": "array", "items": {"type": "string"}},
             "recalls": RECALLS,
             "preferRecentMemory": {"type": "boolean"},

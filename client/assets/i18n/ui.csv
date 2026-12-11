@@ -5412,6 +5412,7 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 화해를 기리며 나눈 식사가 혼담에 힘이 됩니다.,Your shared meal helps your suit.
 두 가문의 화해가 혼담에 힘이 됩니다.,The peace between your houses helps your suit.
 "{0} {1} {2} 혼인했다. 두 가문은 {3}에서 맺었던 화해를 기억했다.","{0} {1} wed {2}. Their houses remembered the peace made in {3}."
+"{0} 혼인했다. 두 가문이 화해한 곳은 {1}이었다.","Married {0}. Our houses made peace in {1}."
 길벗 보내기,Part ways
 길벗 삼기,Invite to travel together
 뒤를 맡기기,Name as successor
