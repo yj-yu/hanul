@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/m_faith_written_accord_heard",
+  "on": [
+    "past"
+  ],
+  "minRelation": 12,
+  "recalls": [
+    {
+      "kind": "faith_kept_by_written_accord",
+      "with": true,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "제가 읽어 드린 대목을 기억하십니까? 서로 다른 말을 그대로 남겨 둔 덕분에, 저도 제 기도를 그대로 지킬 수 있었습니다.",
+      "en": "Do you remember the passage I read to you? We left both accounts as they were, and you let me keep my prayers as they were."
+    }
+  ]
+}

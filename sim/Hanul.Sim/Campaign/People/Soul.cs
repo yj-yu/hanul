@@ -229,6 +229,9 @@ public enum MemoryKind : byte
 
     /// <summary>Married Other under the house peace made in Region on the day in Value.</summary>
     MarriedUnderHousePeace,
+
+    /// <summary>Kept the faith in Value under ruler Other by reading the accord made in Region.</summary>
+    FaithKeptByWrittenAccord,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

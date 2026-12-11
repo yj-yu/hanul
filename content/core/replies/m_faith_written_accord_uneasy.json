@@ -1,0 +1,22 @@
+{
+  "id": "core:reply/m_faith_written_accord_uneasy",
+  "on": [
+    "past"
+  ],
+  "maxRelation": 11,
+  "recalls": [
+    {
+      "kind": "faith_kept_by_written_accord",
+      "with": true,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "그날은 제 기도를 그대로 두셨지요. 다음번에도 그 약속이 통할지는 아직 모르겠습니다.",
+      "en": "You let me keep my prayers that day. I still don't know if the promise will hold next time."
+    }
+  ]
+}

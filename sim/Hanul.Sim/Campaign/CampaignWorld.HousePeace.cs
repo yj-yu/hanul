@@ -306,30 +306,40 @@ public sealed partial class CampaignWorld
         SoulOf(person.Id)?.Memories.FindLast(memory => memory.Kind == MemoryKind.MarriedUnderHousePeace && memory.Other == spouse)
             is { Kind: MemoryKind.MarriedUnderHousePeace } wedding ? wedding : null;
 
-    private HousePeace? HousePeaceInFaith(Character believer, Character ruler, int faith, int proposedFaith)
+    private (HousePeace Peace, ChildhoodEpisode? WrittenAccount)? HousePeaceInFaith(
+        Character believer, Character ruler, int faith, int proposedFaith)
     {
         if (_housePeace.Count == 0 || faith < 0 || proposedFaith < 0 || faith == proposedFaith
             || _faithDefs[faith].Secret || _faithDefs[proposedFaith].Secret || HostilityOf(faith, proposedFaith) < 2
             || believer.RelationWith(ruler.Id) < 0 || ruler.RelationWith(believer.Id) < 0
             || HousePeaceBetween(believer, ruler) is not { FeudDay: null, Peace: var peace }
-            || HouseConnectionOf(believer, ruler) is { Regard: < 0 or >= HouseConnectionThreshold }
-            || PietyFacet(ruler) >= ZealousFacet && !RemembersPeaceMeal(believer, ruler, peace))
+            || HouseConnectionOf(believer, ruler) is { Regard: < 0 or >= HouseConnectionThreshold })
             return null;
 
-        return peace;
+        if (PietyFacet(ruler) < ZealousFacet || RemembersPeaceMeal(believer, ruler, peace))
+            return (peace, null);
+
+        // A ruler who would not make a personal concession can still hear a trusted member of court
+        // read both households' accounts of the accord.
+        return ruler.RelationWith(believer.Id) >= MinimumPeaceWitnessTrust
+            && ChildhoodPeaceAccount(believer, peace, ChildhoodResponse.GiveResponsibility) is { } account
+            ? (peace, account) : null;
     }
 
     private bool KeepFaithUnderHousePeace(Character believer, Character ruler, int faith, int proposedFaith)
     {
-        if (HousePeaceInFaith(believer, ruler, faith, proposedFaith) is not { } peace)
+        if (HousePeaceInFaith(believer, ruler, faith, proposedFaith) is not { } protection)
             return false;
 
-        if (SoulOf(believer.Id) is { } soul && !soul.Memories.Any(memory => memory.Kind == MemoryKind.FaithKeptUnderHousePeace
+        var (peace, account) = protection;
+        if (SoulOf(believer.Id) is { } soul && !soul.Memories.Any(memory =>
+            memory.Kind is MemoryKind.FaithKeptUnderHousePeace or MemoryKind.FaithKeptByWrittenAccord
             && memory.Other == ruler.Id && memory.Value == faith && memory.Day >= peace.Day && Day - memory.Day <= DaysPerYear))
         {
-            soul.Remember(new Memory(Day, MemoryKind.FaithKeptUnderHousePeace, ruler.Id, peace.Region, faith));
+            MemoryKind kind = account.HasValue ? MemoryKind.FaithKeptByWrittenAccord : MemoryKind.FaithKeptUnderHousePeace;
+            soul.Remember(new Memory(Day, kind, ruler.Id, peace.Region, faith));
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredInFaith, LocationOf(believer), -1, -1,
-                believer.Faction, believer.Id, ruler.Id, Value: faith, Amount: peace.Region));
+                believer.Faction, believer.Id, ruler.Id, People: account?.Teacher ?? -1, Value: faith, Amount: peace.Region));
         }
 
         return true;

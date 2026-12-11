@@ -1061,7 +1061,8 @@ public partial class FaithScreen : Panel
             _faith = mine;
         }
 
-        int protectedCount = _faith != mine && Rules(world) ? world.CountHousePeaceProtectionsAtConversion(me, _faith) : 0;
+        var (protectedCount, writtenAccounts) = _faith != mine && Rules(world)
+            ? world.PreviewHousePeaceProtectionsAtConversion(me, _faith) : default;
         int half = (_faithRows.Count + 1) / 2;
         int rowH = protectedCount > 0 && half >= 12 ? 16 : 17;
         float colW = (W - 24) / 2f;
@@ -1096,8 +1097,10 @@ public partial class FaithScreen : Panel
                 : Loc.F("Enter 귀의: 신앙심 {0}", world.ConversionCostOf(me, _faith));
             if (protectedCount > 0)
             {
-                Text(Loc.F("가문의 화해로 {0}명이 기존 신앙을 지킨다", protectedCount), TextStyle.Small,
-                    new Vector2(12, Bottom - 15), new Vector2(W - 24, 12), UiPalette.Jade);
+                string protection = writtenAccounts == 0
+                    ? Loc.F("가문의 화해로 {0}명이 기존 신앙을 지킨다", protectedCount)
+                    : Loc.F("화해 덕에 {0}명이 신앙을 지킨다. 이 중 {1}명은 집안 기록을 내민다.", protectedCount, writtenAccounts);
+                Text(protection, TextStyle.Small, new Vector2(12, Bottom - 15), new Vector2(W - 24, 12), UiPalette.Jade);
             }
 
             _detail!.Text = Loc.F("{0} ({1}) — {2}", def.Names.Local(), FamilyName(world, def), def.Description?.Local() ?? string.Empty)

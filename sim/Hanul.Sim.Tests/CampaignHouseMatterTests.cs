@@ -1810,13 +1810,110 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     public void AnAdultHeirCanUseTheLessonTheirParentsTaughtWhenTheFeudReturns(
         ulong seed, ChildhoodResponse upbringing, CourtEffectKind proposal, bool supported)
     {
+        var (setup, world, heir, other, elder, teacher, _) = GrowHeirOfHousePeace(seed, upbringing);
+        Call(world, "RememberHouseDeed", elder, other, -24);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        other = world.CharacterById(other.Id)!;
+
+        HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(heir, other));
+        Assert.True(feud.Regard < 0);
+        Soul listener = world.SoulOf(other.Id)!;
+        int disposition = (listener.FacetOf(Facet.Compassion) + listener.FacetOf(Facet.Temperance)) / 4;
+        int offer = proposal == CourtEffectKind.HouseTruce ? 45 : 27;
+        other.ChangeRelation(heir.Id, -9 - disposition - feud.Regard - offer - other.RelationWith(heir.Id));
+        PendingCourtEvent meeting = DiscussPeace(world, heir, other);
+        Assert.Null(world.HouseMealPrecedent(meeting));
+        Assert.Null(world.HouseWeddingPrecedent(meeting));
+        ChildhoodEpisode? precedent = world.HouseLessonPrecedent(meeting, proposal);
+        Assert.Equal(supported, precedent.HasValue);
+        if (supported)
+            Assert.Equal((heir.Id, teacher), (precedent!.Value.Child, precedent.Value.Teacher));
+        Answer(world, meeting, CircuitPlayer(heir), proposal);
+        Assert.Equal(supported, proposal == CourtEffectKind.HouseTruce ? world.HouseTruceEndOf(heir, other) > world.Day
+            : world.HouseConnectionOf(heir, other) is null);
+    }
+
+    [Theory]
+    [InlineData(107UL, ChildhoodResponse.GiveResponsibility, true, false, true)]
+    [InlineData(149UL, ChildhoodResponse.GiveResponsibility, true, false, true)]
+    [InlineData(193UL, ChildhoodResponse.HearThem, true, false, false)]
+    [InlineData(107UL, ChildhoodResponse.Unresolved, true, false, false)]
+    [InlineData(149UL, ChildhoodResponse.GiveResponsibility, false, false, false)]
+    [InlineData(193UL, ChildhoodResponse.GiveResponsibility, true, true, false)]
+    public void AnHeirCanReadTheAgreementFromChildhoodWhenTheCrownChangesFaith(
+        ulong seed, ChildhoodResponse upbringing, bool trusted, bool renewFeud, bool expected)
+    {
+        var (setup, world, heir, ruler, elder, teacher, peace) = GrowHeirOfHousePeace(seed, upbringing);
+        if (renewFeud)
+            Call(world, "RememberHouseDeed", elder, ruler, -24);
+
+        heir.Post = CharacterPost.Courtier;
+        heir.Faction = ruler.Faction;
+        heir.Loyalty = 70;
+        heir.ChangeRelation(ruler.Id, 20 - heir.RelationWith(ruler.Id));
+        ruler.ChangeRelation(heir.Id, (trusted ? 20 : 5) - ruler.RelationWith(heir.Id));
+        Call(world, "EnsureSouls");
+        foreach (Character person in new[] { heir, ruler })
+        {
+            Soul soul = world.SoulOf(person.Id)!;
+            soul.Tempered = true;
+            soul.Facets[(int)Facet.Piety] = 80;
+        }
+
+        var adoption = ContentId.Parse("core:faith/first_light");
+        int oldFaith = world.FaithIndexOf(ContentId.Parse("core:faith/mandate"));
+        int newFaith = world.FaithIndexOf(adoption);
+        world.ForceFaith(ruler, oldFaith);
+        world.ForceFaith(heir, oldFaith);
+        world.AddPiety(ruler, 1000);
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        ruler = world.CharacterById(ruler.Id)!;
+        Assert.Equal(expected ? (1, 1) : (0, 0), world.PreviewHousePeaceProtectionsAtConversion(ruler, newFaith));
+        world.Advance([new AdoptFaithCommand { Tick = world.Tick, PlayerId = ruler.Faction, Sequence = 0, Faith = adoption }]);
+
+        bool Honored(CampaignEvent e) => e.Kind == CampaignEventKind.HousePeaceHonoredInFaith && e.CharacterA == heir.Id;
+        Assert.Equal(newFaith, world.FaithOf(ruler));
+        Assert.Equal(oldFaith, world.FaithOf(heir));
+        Assert.Equal(expected ? 70 : renewFeud ? 50 : 55, heir.Loyalty);
+        if (!expected)
+        {
+            Assert.DoesNotContain(world.Events, Honored);
+            return;
+        }
+
+        CampaignEvent testimony = Assert.Single(world.Events, Honored);
+        Assert.Equal((ruler.Id, teacher, oldFaith, peace.Region),
+            (testimony.CharacterB, testimony.People, testimony.Value, testimony.Amount));
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        ruler = world.CharacterById(ruler.Id)!;
+        Assert.Contains(world.SoulOf(heir.Id)!.Memories, memory => memory.Kind == MemoryKind.FaithKeptByWrittenAccord
+            && memory.Other == ruler.Id && memory.Value == oldFaith && memory.Region == peace.Region);
+        Call(world, "FaithTickStep");
+        Assert.Equal(70, heir.Loyalty);
+        Assert.DoesNotContain(world.Events, Honored);
+        Assert.Equal("m_faith_written_accord_heard", FreeTalk.Answer(world, "past", heir, ruler)?.Reply.Id.Name);
+        ruler.ChangeRelation(heir.Id, 5 - ruler.RelationWith(heir.Id));
+        heir.ChangeRelation(ruler.Id, -35 - heir.RelationWith(ruler.Id));
+        Assert.True(world.OpinionOf(heir, ruler) < 12);
+        Call(world, "FaithTickStep");
+        Assert.Equal(69, heir.Loyalty);
+        Assert.Equal("m_faith_written_accord_uneasy", FreeTalk.Answer(world, "past", heir, ruler)?.Reply.Id.Name);
+    }
+
+    private static (CampaignSetup Setup, CampaignWorld World, Character Heir, Character Ruler,
+        Character Elder, int Teacher, HousePeace Peace) GrowHeirOfHousePeace(ulong seed, ChildhoodResponse upbringing)
+    {
         var (setup, world, hero, other) = LocalStory(seed, favor: false);
         Character elder = world.CharacterById(hero.Mother)!;
         hero.House = elder.House;
         int town = hero.Region;
         SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
         other.ChangeRelation(hero.Id, 100);
-        Answer(world, Discuss(hero), CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        Answer(world, DiscussPeace(world, hero, other), CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
         HousePeace peace = Assert.Single(world.HousePeaceOf(hero)).Peace;
 
         Character first = DescendantOf(hero);
@@ -1853,42 +1950,12 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         heir.Region = other.Region = town;
         first.Region = second.Region = world.LinksOf(town).First();
         Claim(heir);
-        Call(world, "RememberHouseDeed", elder, other, -24);
-        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
-        world = Reload(world, setup);
-        heir = world.CharacterById(heir.Id)!;
-        other = world.CharacterById(other.Id)!;
-
-        HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(heir, other));
-        Assert.True(feud.Regard < 0);
-        Soul listener = world.SoulOf(other.Id)!;
-        int disposition = (listener.FacetOf(Facet.Compassion) + listener.FacetOf(Facet.Temperance)) / 4;
-        int offer = proposal == CourtEffectKind.HouseTruce ? 45 : 27;
-        other.ChangeRelation(heir.Id, -9 - disposition - feud.Regard - offer - other.RelationWith(heir.Id));
-        PendingCourtEvent meeting = Discuss(heir);
-        Assert.Null(world.HouseMealPrecedent(meeting));
-        Assert.Null(world.HouseWeddingPrecedent(meeting));
-        ChildhoodEpisode? precedent = world.HouseLessonPrecedent(meeting, proposal);
-        Assert.Equal(supported, precedent.HasValue);
-        if (supported)
-            Assert.Equal((heir.Id, first.Id), (precedent!.Value.Child, precedent.Value.Teacher));
-        Answer(world, meeting, CircuitPlayer(heir), proposal);
-        Assert.Equal(supported, proposal == CourtEffectKind.HouseTruce ? world.HouseTruceEndOf(heir, other) > world.Day
-            : world.HouseConnectionOf(heir, other) is null);
+        return (setup, world, heir, other, elder, first.Id, peace);
 
         void Claim(Character actor) => world.Advance([new ClaimHeroCommand
         {
             Tick = world.Tick, PlayerId = CircuitPlayer(actor), Sequence = world.Tick, CharacterId = actor.Id,
         }]);
-
-        PendingCourtEvent Discuss(Character actor)
-        {
-            world.Advance([new DiscussHouseTieCommand
-            {
-                Tick = world.Tick, PlayerId = CircuitPlayer(actor), Sequence = world.Tick, Other = other.Id,
-            }]);
-            return Assert.Single(world.PendingCourtEvents, pending => pending.Subject == actor.Id && pending.Other == other.Id);
-        }
 
         Character DescendantOf(Character parent, Character? otherChild = null)
         {
@@ -1901,6 +1968,15 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
             child.Region = town;
             return child;
         }
+    }
+
+    private static PendingCourtEvent DiscussPeace(CampaignWorld world, Character actor, Character other)
+    {
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(actor), Sequence = world.Tick, Other = other.Id,
+        }]);
+        return Assert.Single(world.PendingCourtEvents, pending => pending.Subject == actor.Id && pending.Other == other.Id);
     }
 
     private static (CampaignSetup, CampaignWorld, Character, Character) LocalStory(ulong seed, bool favor)
