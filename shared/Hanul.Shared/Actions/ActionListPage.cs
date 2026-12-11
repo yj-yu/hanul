@@ -24,6 +24,11 @@ public readonly record struct ActionListPage(int Index, int Count, int Start, in
         bool categoryHasOffers, bool directSearch, bool afterSuccess) =>
         recommended || (categorySelected ? !categoryHasOffers : afterSuccess && !directSearch);
 
+    /// <summary>Only an explicit single-offer shortcut returns to recommendations when its offer disappears.
+    /// A typed search or a conversation's temporary list must keep its own refresh behavior.</summary>
+    public static bool ShouldLeaveExpiredOffer(bool offeredVerbView, bool hasRemainingOffers) =>
+        offeredVerbView && !hasRemainingOffers;
+
     /// <summary>Conversation-only replies leave the cards visible without arming an action for Enter.</summary>
     public int DefaultSelection(bool selectFirst) => selectFirst && Length > 0 ? 0 : -1;
 

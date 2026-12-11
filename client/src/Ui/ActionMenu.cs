@@ -63,6 +63,7 @@ public partial class ActionMenu : Control
     private int _optionsTick;
     private bool _recommendedView;
     private bool _directSearchView;
+    private bool _offeredVerbView;
 
     /// <summary>Raised with a hotkey id when a chosen option is a key to press; the scene presses it after closing.</summary>
     public event Action<string>? HotkeyChosen;
@@ -1063,15 +1064,16 @@ public partial class ActionMenu : Control
 
         _category = null;
         _picks.Clear();
-        Fill(ActionText.Category(option.Entry.Category), new List<ActionOption> { option });
+        Fill(ActionText.Category(option.Entry.Category), new List<ActionOption> { option }, offeredVerb: true);
     }
 
     private void Fill(string title, List<ActionOption> options, bool selectFirst = true, bool recommended = false,
-        int requestedPage = 0, bool directSearch = false)
+        int requestedPage = 0, bool directSearch = false, bool offeredVerb = false)
     {
         ClearReplyAction();
         _recommendedView = recommended;
         _directSearchView = directSearch;
+        _offeredVerbView = offeredVerb;
         _recommendedButton!.AddThemeStyleboxOverride("normal", UiKit.Box(recommended ? "button_selected" : "button"));
         foreach ((ActionCategory category, Button button, Label _) in _categoryButtons)
         {
@@ -1305,6 +1307,11 @@ public partial class ActionMenu : Control
         else
         {
             _pageOptions = ActionSearch.RefreshResults(_pageOptions, _options);
+            if (ActionListPage.ShouldLeaveExpiredOffer(_offeredVerbView, _pageOptions.Count > 0))
+            {
+                ShowRecommended(selectFirst: false);
+                return;
+            }
         }
         _picks = _run!.Advisor.CategoryHighlights(_context!, _options, _category).ToHashSet();
         RenderPage(page, selectFirst: false);

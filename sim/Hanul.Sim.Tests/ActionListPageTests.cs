@@ -40,6 +40,34 @@ public sealed class ActionListPageTests
     }
 
     [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void OnlyAnExpiredSingleOfferShortcutReturnsToRecommendations(
+        bool offeredVerbView, bool hasRemainingOffers, bool expected)
+    {
+        Assert.Equal(expected, ActionListPage.ShouldLeaveExpiredOffer(offeredVerbView, hasRemainingOffers));
+    }
+
+    [Theory]
+    [InlineData(false, 0, ActionListEmptyState.NoActions)]
+    [InlineData(true, 0, ActionListEmptyState.FindOtherActions)]
+    [InlineData(true, 3, ActionListEmptyState.FindOtherActions)]
+    public void ExpiredShortcutNeverArmsAnotherAction(bool hasOffers, int recommendations, ActionListEmptyState empty)
+    {
+        Assert.True(ActionListPage.ShouldLeaveExpiredOffer(offeredVerbView: true, hasRemainingOffers: false));
+        Assert.True(ActionListPage.ShouldReturnToRecommendations(recommended: true, categorySelected: false,
+            categoryHasOffers: false, directSearch: false, afterSuccess: false));
+        ActionListPage page = ActionListPage.Create(recommendations, 7, 0);
+        Assert.Equal(-1, page.DefaultSelection(selectFirst: false));
+        if (recommendations == 0)
+        {
+            Assert.Equal(empty, ActionListPage.EmptyState(directSearch: false, recommended: true, hasOffers: hasOffers));
+        }
+    }
+
+    [Theory]
     [InlineData(0, true, -1)]
     [InlineData(3, true, 0)]
     [InlineData(3, false, -1)]
