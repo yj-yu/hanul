@@ -6764,3 +6764,7 @@ R 경로 비교,R Compare routes
 "쉬어 가면 {0} {1:00}:{2:00} 도착 예정, 밤","With a rest stop, arrive {0} at {1:00}:{2:00}, after dark"
 쉼터에 들르는 길,Route via a shelter
 가장 빠른 길보다 {0} 더 걸림,Takes {0} longer than the fastest route
+이대로 쉬지 않고 가면 기한을 맞출 수 있다.,You can still make the deadline if you keep going on this road.
+지금 상황에서는 이 쉼터에 들렀을 때의 도착 시각을 예상하기 어렵다.,Arrival with this rest stop is uncertain.
+"쉼터를 빼고 빠른 길로 가면 약 {0}, 통행세 은 {1}","Faster route without the rest stop, about {0}, gate toll {1} silver"
+쉼터를 빼고 빠른 길로 바꾸기,Skip the shelter and take the faster route
