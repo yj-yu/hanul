@@ -67,6 +67,52 @@ public class BattleAiTests
         Assert.Contains(orders, command => command.SquadId == pressed.Id && command.Order == SquadOrderKind.Retreat);
     }
 
+    [Fact]
+    public void AReserveDoesNotCommitToAFrontItCannotReach()
+    {
+        const int size = 200;
+        byte[] ground = Battlefield.Flat(size).Cells.ToArray();
+        for (int y = 0; y < size; y++)
+            ground[y * size + 95] = (byte)Ground.Cliff;
+
+        ContentId own = ContentId.Parse("core:unit/hanmoe_infantry");
+        var defenders = new ArmySetup(0, Hanmoe, [
+            new(own, 36, FixVec2.FromInts(75, 100), Fix64.Zero),
+            new(own, 22, FixVec2.FromInts(110, 100), Fix64.Zero),
+            new(own, 22, FixVec2.FromInts(105, 108), Fix64.Zero),
+            new(own, 22, FixVec2.FromInts(105, 88), Fix64.Zero),
+        ]);
+        var attackers = new ArmySetup(1, Cheonwon, [
+            new(ContentId.Parse("core:unit/cheonwon_infantry"), 30, FixVec2.FromInts(150, 100), Fix64.Pi),
+        ]);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, Seed, defenders, attackers,
+            field: Battlefield.FromCells(size, Terrain.Hills, ground)));
+        var ai = new BattleAi(0, 0, Seed);
+        ai.Think(world);
+        while (world.Tick < BattleAi.StaggerTicks)
+            world.Advance([]);
+        Squad reserve = world.Squads[0], pressed = world.Squads[1], enemy = world.Squads[^1];
+        pressed.Morale = Fix64.FromInt(27);
+        enemy.Anchor = pressed.Anchor + FixVec2.FromInts(6, 0);
+
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == reserve.Id);
+        Assert.Equal(SquadOrderKind.Hold, reserve.Order);
+
+        enemy.Anchor = FixVec2.FromInts(150, 100);
+        while (world.Tick < SimClock.BattleTicks(22))
+            world.Advance([]);
+        enemy.Anchor = pressed.Anchor + FixVec2.FromInts(6, 0);
+        pressed.Morale = Fix64.FromInt(27);
+        Assert.DoesNotContain(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == reserve.Id);
+
+        reserve.Anchor = FixVec2.FromInts(100, 102);
+        world.Advance([]);
+        AdvanceToDecision(world);
+        pressed.Morale = Fix64.FromInt(27);
+        Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == reserve.Id
+            && order.Order == SquadOrderKind.Attack && order.TargetSquadId == enemy.Id);
+    }
+
     [Theory]
     [InlineData("flank")]
     [InlineData("hidden")]
@@ -207,6 +253,63 @@ public class BattleAiTests
         world.Advance(Array.Empty<SimCommand>());
         AdvanceToDecision(world);
         Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), c => c.SquadId == tired.Id && c.Order == SquadOrderKind.Attack);
+    }
+
+    [Theory]
+    [InlineData(BattleWeather.Clear, false)]
+    [InlineData(BattleWeather.Rain, false)]
+    [InlineData(BattleWeather.Clear, true)]
+    public void APressedWithdrawalHeadsBehindAReachableSteadyLine(BattleWeather weather, bool blocked)
+    {
+        const int size = 200;
+        byte[] ground = Battlefield.Flat(size).Cells.ToArray();
+        if (blocked)
+            for (int y = 0; y < size; y++)
+                ground[y * size + 84] = (byte)Ground.Cliff;
+
+        ContentId own = ContentId.Parse("core:unit/hanmoe_infantry");
+        var defenders = new ArmySetup(0, Hanmoe, [
+            new(own, 28, FixVec2.FromInts(90, 100), Fix64.Zero),
+            new(own, 32, FixVec2.FromInts(86, 102), Fix64.Zero),
+        ]);
+        var pursuers = new ArmySetup(1, Cheonwon, [
+            new(ContentId.Parse("core:unit/cheonwon_infantry"), 28, FixVec2.FromInts(150, 100), Fix64.Pi),
+        ]);
+        BattleWorld world = BattleWorld.Create(new BattleSetup(Content.Value, Seed, defenders, pursuers,
+            field: Battlefield.FromCells(size, Terrain.Plain, ground), weather: weather));
+        var ai = new BattleAi(0, 0, Seed, keepReserve: false);
+        ai.Think(world);
+        while (world.Tick < BattleAi.StaggerTicks)
+            world.Advance([]);
+        Squad tired = world.Squads[0], cover = world.Squads[1], enemy = world.Squads[2];
+        tired.Morale = Fix64.FromInt(27);
+        enemy.Anchor = tired.Anchor + FixVec2.FromInts(6, 0);
+        SquadOrderCommand retreat = Assert.Single(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == tired.Id);
+        Assert.Equal(SquadOrderKind.Retreat, retreat.Order);
+        world.Advance([retreat]);
+        AdvanceToDecision(world);
+        enemy.Anchor = tired.Anchor + FixVec2.FromInts(6, 0);
+        tired.Morale = Fix64.FromInt(27);
+        var orders = ai.Think(world).OfType<SquadOrderCommand>().Where(order => order.SquadId == tired.Id).ToArray();
+
+        if (blocked)
+        {
+            Assert.DoesNotContain(orders, order => order.Order is SquadOrderKind.MoveTo or SquadOrderKind.Attack);
+            Assert.Equal(SquadOrderKind.Retreat, tired.Order);
+            return;
+        }
+
+        SquadOrderCommand shelter = Assert.Single(orders);
+        Assert.Equal(SquadOrderKind.MoveTo, shelter.Order);
+        Assert.True(shelter.TargetPosition.X < cover.Anchor.X);
+        Assert.True(FixVec2.DistanceSquared(shelter.TargetPosition, enemy.Anchor) > Fix64.FromInt(13 * 13));
+        world.Advance([shelter]);
+        Assert.Equal(shelter.TargetPosition, tired.PathGoal);
+
+        enemy.Anchor = FixVec2.FromInts(150, 100);
+        tired.Morale = Fix64.FromInt(60);
+        AdvanceToDecision(world);
+        Assert.Contains(ai.Think(world).OfType<SquadOrderCommand>(), order => order.SquadId == tired.Id && order.Order == SquadOrderKind.Attack);
     }
 
     [Fact]

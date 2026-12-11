@@ -14,12 +14,15 @@ public sealed partial class BattleAi
     private const int ReserveLimit = SimClock.BattleTicksPerSecond * 22;
     private const int WithdrawalLimit = SimClock.BattleTicksPerSecond * 6;
     private const int RegroupLimit = SimClock.BattleTicksPerSecond * 13;
+    private const int CoveredRegroupLimit = RegroupLimit + WithdrawalLimit;
 
     private int _reserveId;
     private bool _reserveReleased;
     private readonly Dictionary<int, int> _regrouping = new();
     private readonly HashSet<int> _hasWithdrawn = new();
     private readonly List<(int EnemyId, FixVec2 Wing)> _fieldFlanks = new();
+    private readonly List<FixVec2> _regroupRoute = new();
+    private readonly List<FixVec2> _reinforcementRoute = new();
 
     private bool TryFieldOrder(BattleWorld world, Squad squad, int tick, out SimCommand? order)
     {
@@ -46,10 +49,25 @@ public sealed partial class BattleAi
                 return true;
             }
 
-            _reserveReleased = true;
             // Cover the point where the line is giving, unless an enemy is already on the reserve.
             Squad? target = enemy is not null && FixVec2.DistanceSquared(squad.Anchor, enemy.Anchor) <= ContactSquared
                 ? enemy : relief ?? enemy;
+            if (target is not null && !ReserveCanReach(world, squad, target))
+            {
+                int unreachable = target.Id;
+                target = world.Squads.Where(foe => foe.Side != _side && foe.IsFighting && !foe.Hidden && foe.Id != unreachable)
+                    .OrderBy(foe => FixVec2.DistanceSquared(squad.Anchor, foe.Anchor))
+                    .FirstOrDefault(foe => ReserveCanReach(world, squad, foe));
+
+                if (target is null)
+                {
+                    if (squad.Order != SquadOrderKind.Hold)
+                        order = FieldCommand(squad, SquadOrderKind.Hold, tick);
+                    return true;
+                }
+            }
+
+            _reserveReleased = true;
             order = FieldAttack(squad, target, tick);
             return true;
         }
@@ -60,6 +78,13 @@ public sealed partial class BattleAi
             int elapsed = tick - started;
             Fix64 ready = Fix64.Min(Advisor is { } advisor ? Fix64.FromInt(advisor.ReturnMorale) : ReadyMorale,
                 Fix64.FromInt(world.UnitTypeOf(squad).Stats.Morale));
+            if (pressed && enemy is not null && elapsed >= SimClock.BattleTicksPerSecond && elapsed < CoveredRegroupLimit
+                && RegroupPost(world, squad, enemy) is { } shelter)
+            {
+                order = ScreenPostOrder(squad, shelter, tick);
+                return true;
+            }
+
             if (enemy is null || elapsed >= RegroupLimit || (pressed && elapsed >= WithdrawalLimit)
                 || (!pressed && squad.Morale >= ready))
             {
@@ -130,6 +155,55 @@ public sealed partial class BattleAi
         return false;
     }
 
+    private FixVec2? RegroupPost(BattleWorld world, Squad squad, Squad pursuer)
+    {
+        if (squad.Encirclement == Encirclement.Trapped)
+            return null;
+
+        FixVec2? best = null;
+        Fix64 bestTime = Fix64.FromInt(8);
+        foreach (Squad line in world.Squads)
+        {
+            if (line.Side != squad.Side || line.Id == squad.Id || line.State != SquadState.Steady
+                || line.Morale <= LowMorale || line.Order == SquadOrderKind.Retreat || _regrouping.ContainsKey(line.Id)
+                || !IsFootMelee(world, line) || FixVec2.DistanceSquared(line.Anchor, squad.Anchor) > SupportSquared)
+                continue;
+
+            FixVec2 away = (line.Anchor - pursuer.Anchor).Normalized();
+            FixVec2 post = line.Anchor + away * Fix64.FromInt(6);
+            if (world.Squads.Any(enemy => enemy.Side != squad.Side && enemy.IsFighting && !enemy.Hidden
+                    && FixVec2.DistanceSquared(enemy.Anchor, post) <= RegroupClearSquared)
+                || !world.TryPlotFieldMarch(squad, squad.Anchor, post, _regroupRoute, out Fix64 march)
+                || march >= bestTime || ExposesRegroupMarch(world, squad, _regroupRoute))
+                continue;
+
+            best = post;
+            bestTime = march;
+        }
+
+        return best;
+    }
+
+    private static bool ExposesRegroupMarch(BattleWorld world, Squad squad, IReadOnlyList<FixVec2> route)
+    {
+        foreach (Squad enemy in world.Squads)
+        {
+            if (enemy.Side == squad.Side || !enemy.IsFighting || enemy.Hidden)
+                continue;
+
+            FixVec2 from = squad.Anchor;
+            foreach (FixVec2 point in route)
+            {
+                Fix64 closestAllowed = Fix64.Min(MeleeLockRadiusSquared, FixVec2.DistanceSquared(from, enemy.Anchor));
+                if (FixVec2.DistanceToSegmentSquared(enemy.Anchor, from, point) < closestAllowed)
+                    return true;
+                from = point;
+            }
+        }
+
+        return false;
+    }
+
     private int PickReserve(BattleWorld world)
     {
         if (world.Squads.Count(s => s.Side == _side && s.IsFighting) < 4)
@@ -166,11 +240,12 @@ public sealed partial class BattleAi
                 continue;
             }
 
-            int pressure = (friend.Morale <= LowMorale ? 2 : 0)
+            int pressure = (_regrouping.ContainsKey(friend.Id) ? 3 : 0)
+                + (friend.Morale <= LowMorale ? 2 : 0)
                 + (friend.Alive * 4 < friend.SoldierCount * 3 ? 2 : 0)
                 + (threat.Alive * 4 > friend.Alive * 5 ? 1 : 0)
                 + (friend.Encirclement != Encirclement.None ? 2 : 0);
-            if (pressure > worst)
+            if (pressure > worst && ReserveCanReach(world, reserve, threat))
             {
                 target = threat;
                 worst = pressure;
@@ -179,6 +254,9 @@ public sealed partial class BattleAi
 
         return target;
     }
+
+    private bool ReserveCanReach(BattleWorld world, Squad reserve, Squad target) =>
+        world.TryPlotFieldMarch(reserve, reserve.Anchor, target.Anchor, _reinforcementRoute, out _);
 
     private Squad? MatchTarget(BattleWorld world, Squad squad, UnitType unit, Squad nearest)
     {
