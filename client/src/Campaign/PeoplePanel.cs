@@ -143,7 +143,7 @@ public partial class PeoplePanel : Control
         _queuedDestination = -1;
         _roadArrival = -1;
         _unreachableRoadStop = -1;
-        _roadInnHours = 4;
+        _roadRestChoice = null;
         ClearMapRoadDestination();
         _builtPinnedFamilyVisit = null;
         _expandedRoad = null;
