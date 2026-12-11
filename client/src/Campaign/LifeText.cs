@@ -11,6 +11,12 @@ namespace Hanul.Client.Campaign;
 /// <summary>Words for the town life: venues, reasons something cannot be done, effects and the lines of the log.</summary>
 public static class LifeText
 {
+    public static string RoadRestStopName(RoadRestStopKind kind) =>
+        kind == RoadRestStopKind.PublicWell ? Loc.T("우물가 정자") : Loc.T("찻집 처마 아래");
+
+    public static string RoadRestStopAction(RoadRestStop stop) =>
+        Loc.F("{0}에서 쉬기 ({1}시간)", RoadRestStopName(stop.Kind), stop.Hours);
+
     public static string FirstLegExpenses(RoadDepartureQuote quote)
     {
         var parts = new List<string>(3);

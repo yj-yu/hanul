@@ -153,6 +153,12 @@ public enum JournalKind : byte
 
     /// <summary>Discussed visiting Region with the guide in Site. Value is the day the directions were given.</summary>
     RoadDirectionsDiscussed,
+
+    /// <summary>A rest stop at Region recorded with guide Site. Value is its kind.</summary>
+    RoadRestStopRecorded,
+
+    /// <summary>Stopped at Region to rest. Value is the kind of stop.</summary>
+    RoadRestStopUsed,
 }
 
 /// <summary>One line of the travel journal.</summary>

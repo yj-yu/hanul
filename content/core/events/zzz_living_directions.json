@@ -28,6 +28,9 @@
           "amount": 2
         },
         {
+          "kind": "mark_public_well"
+        },
+        {
           "kind": "relation_other",
           "amount": 3
         }
@@ -39,8 +42,8 @@
         }
       ],
       "successText": {
-        "ko": "지도에는 물을 얻는 곳과 쉬어 가도 되는 곳을 따로 적었다. 초가가 있는 샛길에는 아무 표시도 달지 않았다.",
-        "en": "You mark where travellers can draw water and where they may rest. The lane to the cottage has no mark at all."
+        "ko": "지도에는 우물과 그 곁의 작은 정자를 적었다. 초가가 있는 샛길에는 아무 표시도 달지 않았다.",
+        "en": "You mark the well and the small shelter beside it. The lane to the cottage has no mark at all."
       },
       "next": {
         "event": "core:event/zzz_living_directions_market",
@@ -60,6 +63,9 @@
         {
           "kind": "stress",
           "amount": -1
+        },
+        {
+          "kind": "arrange_tea_rest"
         }
       ],
       "leans": [
@@ -69,8 +75,8 @@
         }
       ],
       "successText": {
-        "ko": "길손은 지도를 접어 돌려주었다. 그날 당신에게도 길을 하나씩 말해 주었지, 집을 그려 준 적은 없었다고 했다.",
-        "en": "The traveller folds your map and hands it back. They recall telling you the way one turn at a time, without ever drawing the cottage."
+        "ko": "길손은 지도를 접어 돌려주었다. 먼저 말을 걸어 준 게 고마웠다며, 다음에 이 장터를 지날 땐 찻집 처마 밑에서 쉬어 가라고 했다.",
+        "en": "The traveller folds the map and hands it back. Glad that you stopped to talk, they invite you to rest under the tea shop eaves the next time you pass through this market."
       },
       "next": {
         "event": "core:event/zzz_living_directions_word",

@@ -1449,6 +1449,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA kept the faith in Value under CharacterB thanks to the peace made in Amount.</summary>
     HousePeaceHonoredInFaith,
+
+    /// <summary>CharacterA is resting at the roadside stop in Region. Value is its kind and Amount is the hours of rest.</summary>
+    RestedAtRoadStop,
 }
 
 /// <summary>Why a band's contract ended.</summary>

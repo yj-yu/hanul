@@ -551,6 +551,7 @@ public partial class ExplorePanel : Control
         var complaints = new HashSet<int>();
         var markets = new HashSet<int>();
         BuildJournalGuideReunions(world, hero);
+        BuildJournalRoadRestStops(world, hero);
         var directions = BuildJournalDirections(world, explorer, hero);
         for (int i = explorer.Journal.Count - 1; i >= 0 && shown < 160; i--, shown++)
         {

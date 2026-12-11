@@ -247,6 +247,17 @@ public partial class CampaignScene
                 () => OpenMemorialVisit(memorial), memorial.DueDay - World.Day <= UrgentDays,
                 Identity: $"memorial-visit:{hero.Id}:{memorial.Mourner}:{memorial.Fallen}"));
         }
+        if (!WalkingField && _townView is not { Active: true, InnOpen: true })
+        {
+            foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRestAtRoadStop))
+            {
+                _nextUp.Add(new NextUpItem(group, "inn", LifeText.RoadRestStopAction(stop), () =>
+                {
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                        run.TryRestAtRoadStop(stop);
+                }, Identity: $"road-rest:{hero.Id}:{stop.Region}:{stop.Kind}"));
+            }
+        }
         DailyNeedsNextUp(run, hero, group);
     }
 

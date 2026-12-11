@@ -223,6 +223,9 @@ public enum MemoryKind : byte
 
     /// <summary>Kept the faith in Value under ruler Other thanks to the house peace made in Region.</summary>
     FaithKeptUnderHousePeace,
+
+    /// <summary>Met Other in Region to tell them about the road to Value.</summary>
+    RoadDirectionsReunionHeld,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
