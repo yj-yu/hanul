@@ -674,6 +674,61 @@ public sealed class SiegeOrdersTests
     }
 
     [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 2, BattleWeather.Rain)]
+    [InlineData(6, 4, BattleWeather.Snow)]
+    public void ReliefCoverageNeedsEnoughLivingSteadySoldiersAndCanFallShortAgain(int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(gateHp: 1200, attacker: FixVec2.FromInts(146, 73),
+            secondAttacker: FixVec2.FromInts(146, 78), secondReserve: FixVec2.FromInts(184, 78),
+            thirdReserve: FixVec2.FromInts(190, 92), thickness: thickness, bastions: bastions, weather: weather);
+        const SiegeSector sector = SiegeSector.North;
+        FixVec2 north = SiegeOrders.ReinforcementPost(world, sector, 5);
+        FixVec2 south = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        Squad guard = world.Squads[2], archer = world.Squads[3], early = world.Squads[4], late = world.Squads[5];
+        guard.Anchor = north;
+        guard.Alive = 9;
+        archer.Anchor = south;
+        early.Alive = 12;
+        var pressure = new SiegePressure(36, guard.Alive, 18, true, null);
+        var orders = new Dictionary<int, SiegeReliefCommitment>
+        {
+            [early.Id] = new(early, north, 3, Marching: true, ReinforcesWall: true),
+            [late.Id] = new(late, north, 11, Marching: true, ReinforcesWall: true),
+        };
+
+        SiegeReliefCoverage Initially() => SiegeOrders.ForecastReliefCoverage(world, sector, pressure, orders);
+        var coverage = Initially();
+        Assert.Equal(new SiegeReliefCoverage(9, 36, 38, 11), coverage);
+        Assert.NotNull(SiegeOrders.UrgentReliefNeed(sector, pressure, null, coverage.CoveredSeconds, posted: false));
+        var need = new SiegeReliefNeed(sector, null) { RequireAdditionalDefenders = true };
+        SiegePressure[] snapshot = SiegeOrders.Inspect(world);
+        guard.Anchor = north + FixVec2.FromInts(8, 0);
+        Assert.True(SiegeOrders.CanHoldReliefPost(world, sector, guard.Anchor));
+        Assert.Null(SiegeOrders.PlanWallRelief(world, need, snapshot, squad => squad.Id == guard.Id, []));
+        Assert.Equal(early.Id, SiegeOrders.PlanWallRelief(world, need, snapshot, squad => squad.Id == early.Id, [])?.Squad.Id);
+        guard.Anchor = north;
+
+        late.State = SquadState.Wavering;
+        Assert.Equal(new SiegeReliefCoverage(9, 36, 12, -1), Initially());
+        Assert.Equal(15, Initially().RemainingShortfall);
+        late.State = SquadState.Steady;
+        late.Alive = 16;
+        Assert.Equal(11, Initially().CoveredSeconds);
+        late.Alive = 14;
+        Assert.Equal(1, Initially().RemainingShortfall);
+        orders[late.Id] = orders[late.Id] with { Seconds = -1 };
+        Assert.Equal(15, Initially().RemainingShortfall);
+
+        orders[guard.Id] = new(guard, south, 7, Marching: false, ReinforcesWall: true);
+        Assert.Equal(9, Initially().Holding); // Waiting for a handoff, still at the wall.
+        orders[guard.Id] = orders[guard.Id] with { Marching = true };
+        Assert.Equal(0, Initially().Holding);
+        early.Anchor = north;
+        Assert.Equal(new SiegeReliefCoverage(12, 36, 0, -1), Initially()); // Count the arriving men only once.
+    }
+
+    [Theory]
     [InlineData(2, 0)]
     [InlineData(4, 4)]
     public void AReserveCanFollowANewBreachOnTheSameWallWithoutChasingSmallMoves(int thickness, int bastions)

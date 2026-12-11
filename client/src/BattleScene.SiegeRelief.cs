@@ -35,6 +35,8 @@ public partial class BattleScene
     private readonly SiegeOpening?[] _reliefOpenings = new SiegeOpening?[3];
     private readonly SiegeReliefNeed?[] _reliefNeeds = new SiegeReliefNeed?[3];
     private readonly int[] _reliefWallArrival = new int[3];
+    private readonly SiegeReliefCoverage[] _reliefCoverage = new SiegeReliefCoverage[3];
+    private readonly Dictionary<int, SiegeReliefCommitment> _reliefCommitments = new();
     private VBoxContainer _reliefControls = null!;
     private OptionButton _reliefPicker = null!;
     private Button _reliefRedirect = null!;
@@ -144,11 +146,17 @@ public partial class BattleScene
         _reliefDisplayTick = World.Tick;
         _reliefEtas.Clear();
         _reliefHandoffEtas.Clear();
+        _reliefCommitments.Clear();
         foreach ((int id, ReliefOrder order) in _siegeReserves)
         {
             Squad squad = World.Squads[id];
             if (squad.IsFighting && _queue.Has(id) && !AtReliefPost(squad, order))
-                _reliefEtas[id] = ReliefEta(squad, order.Post, followCurrentPath: true);
+            {
+                int eta = ReliefEta(squad, order.Post, followCurrentPath: true);
+                _reliefEtas[id] = eta;
+                _reliefCommitments[id] = new(squad, order.Post, eta, Marching: true,
+                    ReinforcesWall: !order.Returning && !order.Interior);
+            }
         }
 
         Span<int> handoffArrivals = stackalloc int[3] { int.MaxValue, int.MaxValue, int.MaxValue };
@@ -164,6 +172,8 @@ public partial class BattleScene
             _reliefHandoffEtas[id] = eta;
             int sector = (int)handoff.Destination;
             handoffArrivals[sector] = Math.Min(handoffArrivals[sector], eta);
+            _reliefCommitments[id] = new(World.Squads[id], SiegeOrders.ReinforcementPost(World, handoff.Destination, 5),
+                eta, Marching: false, ReinforcesWall: true);
         }
         foreach (SiegeSector sector in Sectors)
         {
@@ -171,7 +181,7 @@ public partial class BattleScene
             SiegePressure pressure = _siegePressure[index];
             int arriving = int.MaxValue, homebound = int.MaxValue, redirecting = int.MaxValue, interiorEta = int.MaxValue;
             int posted = 0, returning = 0, blocked = 0, movingIn = 0, displaced = 0, handoffs = 0, interior = 0;
-            int shiftedInterior = 0, lostInterior = 0, fallback = 0, fallbackEta = int.MaxValue;
+            int shiftedInterior = 0, lostInterior = 0, fallback = 0, fallbackEta = int.MaxValue, wavering = 0;
             FixVec2 currentPost = SiegeOrders.ReinforcementPost(World, sector, 5);
             var assigned = new List<int>();
             foreach ((int id, ReliefOrder order) in _siegeReserves)
@@ -185,6 +195,8 @@ public partial class BattleScene
                 if (order.Handoff.HasValue)
                     handoffs++;
                 Squad squad = World.Squads[id];
+                if (!order.Returning && !order.Interior && squad.State == SquadState.Wavering)
+                    wavering++;
                 bool moving = _queue.Has(id) && !AtReliefPost(squad, order);
                 int eta = _reliefEtas.GetValueOrDefault(id, -1);
                 bool oldPost = !order.Returning && !order.Interior && SiegeOrders.CanShiftReliefPost(World, sector, order.Post, currentPost);
@@ -242,6 +254,8 @@ public partial class BattleScene
                 statuses.Add(Loc.F("역습대 {0}개 교전 중", fighting));
             if (sorties > fighting)
                 statuses.Add(Loc.F("역습대 {0}개 접근 중", sorties - fighting));
+            if (wavering > 0)
+                statuses.Add(Loc.F("사기 저하 {0}개 부대", wavering));
             if (movingIn > 0)
             {
                 statuses.Add(movingIn == 1 ? Loc.F("도착 약 {0}초", arriving)
@@ -274,11 +288,14 @@ public partial class BattleScene
             Label note = _reliefNotes[index];
             SiegeOpening? opening = SiegeOrders.EstimateOpening(World, pressure, _reliefRoute);
             _reliefOpenings[index] = opening;
-            int firstCommitted = Math.Min(arriving, handoffArrivals[index]);
-            int committed = firstCommitted == int.MaxValue ? -1 : firstCommitted;
-            _reliefWallArrival[index] = posted > 0 ? 0 : committed;
-            _reliefNeeds[index] = SiegeOrders.UrgentReliefNeed(sector, pressure, opening, committed, posted > 0);
-            _reliefPriority[index] = SiegeOrders.DefencePriority(pressure, opening, committed, posted > 0);
+            SiegeReliefCoverage coverage = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments);
+            SiegePressure effectivePressure = pressure with { Defenders = coverage.Holding };
+            bool covered = coverage.CoveredSeconds == 0;
+            _reliefCoverage[index] = coverage;
+            _reliefWallArrival[index] = coverage.CoveredSeconds;
+            SiegeReliefNeed? need = SiegeOrders.UrgentReliefNeed(sector, effectivePressure, opening, coverage.CoveredSeconds, covered);
+            _reliefNeeds[index] = need is { } urgent ? urgent with { RequireAdditionalDefenders = true } : null;
+            _reliefPriority[index] = SiegeOrders.DefencePriority(effectivePressure, opening, coverage.CoveredSeconds, covered);
             progress.Visible = statuses.Count > 0;
             if (progress.Visible)
             {
@@ -305,40 +322,45 @@ public partial class BattleScene
                     : Loc.F("공성탑 연결 약 {0}초", forecast.Seconds));
             }
 
-            int firstEta = committed;
-            if (posted == 0 && committed < 0 && (opening.HasValue || pressure.Urgency > 0 || pressure.Critical))
+            int coverageEta = coverage.CoveredSeconds;
+            int comparisonEta = coverageEta;
+            string strength = string.Empty;
+            if (!covered && (opening.HasValue || effectivePressure.Urgency > 0 || effectivePressure.Critical))
             {
-                firstEta = PlanAutomaticRelief(sector)?.Eta ?? -1;
-                if (redirecting < int.MaxValue && (firstEta < 0 || redirecting < firstEta))
+                strength = Loc.F("수비 {0}명 / 필요 {1}명", coverage.Holding, coverage.Needed);
+                if (coverageEta > 0)
+                    strength += ", " + Loc.F("필요 병력 약 {0}초 뒤 도착", coverageEta);
+                else if (coverage.Incoming > 0)
+                    strength += ", " + Loc.F("도착해도 {0}명 부족", coverage.RemainingShortfall);
+                else if (redirecting < int.MaxValue)
+                    outlook.Add(Loc.F("재배치 시 약 {0}초", redirecting));
+                else if (PlanAutomaticRelief(sector) is { } plan)
                 {
-                    firstEta = redirecting;
-                    outlook.Add(Loc.F("재배치 시 약 {0}초", firstEta));
+                    outlook.Add(Loc.F("단독 투입 약 {0}초", plan.Eta));
+                    comparisonEta = CoverageWithNewOrders(sector, [plan]).CoveredSeconds;
                 }
                 else
-                {
-                    outlook.Add(firstEta < 0 ? Loc.T("대기 예비대 없음") : Loc.F("단독 투입 약 {0}초", firstEta));
-                }
+                    outlook.Add(Loc.T("대기 예비대 없음"));
             }
 
-            SiegeReliefTiming timing = posted == 0 ? opening?.Compare(firstEta) ?? SiegeReliefTiming.Unknown : SiegeReliefTiming.Unknown;
-            string comparison = posted == 0 ? ReliefTimingText(opening, firstEta) : string.Empty;
-            note.Text = string.Join(" / ", outlook);
-            if (comparison.Length > 0)
-                note.Text += "\n" + comparison;
+            SiegeReliefTiming timing = covered ? SiegeReliefTiming.Unknown
+                : opening?.Compare(comparisonEta) ?? SiegeReliefTiming.Unknown;
+            string comparison = comparisonEta > 0 ? ReliefTimingText(opening, comparisonEta) : string.Empty;
+            note.Text = string.Join('\n', new[] { string.Join(" / ", outlook), strength, comparison }.Where(line => line.Length > 0));
             if (handoffArrivals[index] < int.MaxValue)
             {
                 string handoffLine = Loc.F("교대 경유 약 {0}초", handoffArrivals[index]);
                 note.Text = note.Text.Length > 0 ? $"{note.Text}\n{handoffLine}" : handoffLine;
             }
             note.Visible = note.Text.Length > 0;
-            note.TooltipText = opening.HasValue
-                ? Loc.T("공성 장비가 방해받지 않을 때의 예상이다. 예비대 도착은 이동 경로를 기준으로 한다.")
-                : note.Text;
+            note.TooltipText = strength.Length > 0
+                ? Loc.T("전열을 지킬 수 있는 병력과 보이는 적을 비교한다. 사기와 이동 경로가 그대로일 때의 예상이다.")
+                : opening.HasValue ? Loc.T("공성 장비가 방해받지 않을 때의 예상이다. 예비대 도착은 이동 경로를 기준으로 한다.") : note.Text;
             note.AddThemeColorOverride("font_color", timing switch
             {
                 SiegeReliefTiming.BeforeOpening => UiPalette.Jade,
                 SiegeReliefTiming.AfterOpening => UiPalette.Vermilion,
-                _ => opening.HasValue ? UiPalette.GoldHi : UiPalette.CreamLo,
+                _ => !covered && strength.Length > 0 ? UiPalette.GoldHi : UiPalette.CreamLo,
             });
         }
 
@@ -819,12 +841,26 @@ public partial class BattleScene
         UpdateSiegePanel();
     }
 
+    private SiegeReliefCoverage CoverageWithNewOrders(SiegeSector sector, IReadOnlyList<ReliefDeployment> newOrders)
+    {
+        var commitments = new Dictionary<int, SiegeReliefCommitment>(_reliefCommitments);
+        foreach (ReliefDeployment order in newOrders)
+            commitments[order.Squad.Id] = new(order.Squad, order.Post, order.Eta, Marching: true, ReinforcesWall: true);
+        return SiegeOrders.ForecastReliefCoverage(World, sector, _siegePressure[(int)sector], commitments);
+    }
+
     private ReliefDeployment? PlanAutomaticRelief(SiegeSector sector, IReadOnlyList<SiegePressure>? pressure = null)
     {
         pressure ??= _siegePressure.Length > 0 ? _siegePressure : SiegeOrders.Inspect(World);
-        return SiegeOrders.PlanWallRelief(World, sector, pressure, squad => !HasSiegeAssignment(squad),
-            DepartingSiegeReserves().ToArray()) is { } plan
-            ? new ReliefDeployment(plan.Squad, plan.Post, plan.Seconds) : null;
+        var leaving = DepartingSiegeReserves().ToArray();
+        int missing = _reliefCoverage[(int)sector].RemainingShortfall;
+        bool Available(Squad squad) => squad.State == SquadState.Steady && !HasSiegeAssignment(squad)
+            && (missing == 0 || !SiegeOrders.CanHoldReliefPost(World, sector, squad.Anchor));
+        SiegeReliefDispatch? plan = missing > 0
+            ? SiegeOrders.PlanWallRelief(World, sector, pressure, squad => Available(squad) && squad.Alive >= missing, leaving)
+            : null;
+        plan ??= SiegeOrders.PlanWallRelief(World, sector, pressure, Available, leaving);
+        return plan is { } dispatch ? new ReliefDeployment(dispatch.Squad, dispatch.Post, dispatch.Seconds) : null;
     }
 
     private void PrepareReliefDeployments(IReadOnlyList<Squad> selected, bool force = false)
@@ -885,8 +921,8 @@ public partial class BattleScene
             pair.Value.Fallback && !pair.Value.Returning && pair.Value.Sector == _siegeSector && World.Squads[pair.Key].IsFighting))
             return;
 
-        int planned = _reliefDeployments.Select(plan => plan.Eta).DefaultIfEmpty(-1).Min();
-        int wallArrival = committed < 0 ? planned : planned < 0 ? committed : Math.Min(committed, planned);
+        int wallArrival = _reliefDeployments.Count > 0
+            ? CoverageWithNewOrders(_siegeSector, _reliefDeployments).CoveredSeconds : committed;
         IEnumerable<Squad> candidates = selected.Count == 0 ? SiegeOrders.Reserves(World).Where(squad => !HasSiegeAssignment(squad)) : selected;
         _fallbackRelief = SiegeOrders.PlanFallbackRelief(World, _siegeSector, _reliefOpenings[index], wallArrival,
             _siegePressure, candidates, DepartingSiegeReserves().ToArray());

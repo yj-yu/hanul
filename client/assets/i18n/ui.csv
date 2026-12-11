@@ -4672,6 +4672,13 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 예비대 {0}개 배치,{0} reserve squads posted
 대기 예비대 없음,No reserves available
 단독 투입 약 {0}초,~{0}s if deployed
+수비 {0}명 / 필요 {1}명,{0} holding / {1} needed
+필요 병력 약 {0}초 뒤 도착,Enough defenders arrive in about {0}s
+도착해도 {0}명 부족,Still {0} short after arrival
+사기 저하 {0}개 부대,{0} wavering squads
+{0}에 예비대 추가 투입,Send more reserves to {0}
+필요 병력 약 {0}초 일찍 확보,Enough defenders about {0}s sooner
+전열을 지킬 수 있는 병력과 보이는 적을 비교한다. 사기와 이동 경로가 그대로일 때의 예상이다.,Compares steady defenders with visible enemies at current morale and routes.
 {0} (우선),{0} (priority)
 지금 방어가 가장 시급한 구역,Most urgent sector to defend
 첫 도착 약 {0}초 ({1}개 부대),First arrives in ~{0}s ({1} squads)
@@ -6585,7 +6592,6 @@ R 경로 비교,R Compare routes
 고을의 관원,Local official
 식견 있는 주민,Respected for judgement
 {0}에 더 빠른 예비대 투입,Send a faster reserve to {0}
-기존 지원보다 약 {0}초 빠름,about {0}s ahead of current relief
 {0}에 먼저 닿을 예비대 없음,No faster reserve for {0}
 먼저 닿을 부대를 추가로 보낸다. 이동 중인 부대도 계속 전진한다.,Send a squad that can arrive sooner. The first reserve keeps moving.
 "제보를 듣고 돌아가기 ({0})","Turn back after the warning ({0})"
