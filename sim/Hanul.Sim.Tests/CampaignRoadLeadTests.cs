@@ -29,6 +29,8 @@ public sealed class CampaignRoadLeadTests
             where c != a && world.IsRoad(b, c) && !world.IsIceRoad(b, c)
             select (a, b, c)).First();
         hero.Region = start;
+        explorer.Regions[start] = RegionKnowledge.Visited;
+        explorer.Regions[middle] = explorer.Regions[destination] = RegionKnowledge.Known;
         int[] route = [middle, destination];
         var tea = new RoadRestStop(middle, RoadRestStopKind.TeaHouse);
         explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged,
@@ -46,6 +48,24 @@ public sealed class CampaignRoadLeadTests
             forecast.TravelTicks);
         Assert.Null(world.ForecastRoadShelterLayover(hero, [middle]));
 
+        var plan = new CampaignRoadPlan(hero.Id, start, route, null);
+        var header = new CampaignSaveHeader(CampaignSetup.BorderWarScenario.ToString(), "core:culture/hanmoe", "core:culture/cheonwon",
+            seed, -1, hero.Id, Content.Value.Version, "Shelter plan", "", "", world.Tick);
+        var plain = Restore(plan);
+        Assert.True(plain.Header.Version < CampaignSaveFile.Version);
+        Assert.Null(Assert.IsType<CampaignRoadPlan>(plain.Extras.RoadPlan).Shelter);
+        var saved = Restore(plan with { Shelter = tea });
+        Assert.Equal(CampaignSaveFile.Version, saved.Header.Version);
+        Assert.Equal(tea, Assert.IsType<CampaignRoadPlan>(saved.Extras.RoadPlan).Shelter);
+        Assert.Null(Assert.IsType<CampaignRoadPlan>(
+            Restore(plan with { Shelter = new RoadRestStop(destination, RoadRestStopKind.PublicWell) }).Extras.RoadPlan).Shelter);
+
+        hero.TravelTo = middle;
+        hero.ArriveTick = reachShelter;
+        Assert.Equal(forecast, world.ForecastPlannedRoadShelter(hero, route, 0, tea));
+        Assert.Null(world.ForecastPlannedRoadShelter(hero, route, 1, tea));
+        hero.TravelTo = hero.ArriveTick = -1;
+
         explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopUsed, middle, -1, (int)tea.Kind));
         int reuse = forecast.Benefits.ReuseDays;
         Assert.Null(world.ForecastRoadShelterLayover(hero, route));
@@ -54,6 +74,10 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(tea, world.ForecastRoadShelterLayover(hero, route)?.Stop);
         Assert.Equal(start, hero.Region);
         Assert.Equal(-1, hero.TravelTo);
+
+        (CampaignSaveHeader Header, CampaignSaveExtras Extras, CampaignWorld World, CampaignSetup Setup) Restore(CampaignRoadPlan storedPlan) =>
+            CampaignSaveFile.Restore(Content.Value,
+                CampaignSaveFile.Write(header, new CampaignSaveExtras([], [], RoadPlan: storedPlan), world));
     }
 
     [Fact]

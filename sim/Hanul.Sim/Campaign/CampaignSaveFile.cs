@@ -173,7 +173,10 @@ public readonly record struct SavedFrontierRelief(int Tick, int Wagon, int From,
 
 /// <summary>A hero's pinned route and optional later destination. These are player plans, not simulation orders.</summary>
 public sealed record CampaignRoadPlan(int Hero, int Origin, IReadOnlyList<int> Stops, RoadLead? Lead, int NextDestination = -1,
-    RoadContinuationPreference NextPreference = RoadContinuationPreference.Fastest);
+    RoadContinuationPreference NextPreference = RoadContinuationPreference.Fastest)
+{
+    public RoadRestStop? Shelter { get; init; }
+}
 
 /// <summary>A paused or active wait at the next crossing of a pinned journey.</summary>
 public readonly record struct SavedSeasonalRoadWait(int Hero, int Region, int Destination, int Opening)
@@ -231,7 +234,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = BattleReviewWoundsVersion;
+    public const int Version = RoadShelterPlanVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -263,6 +266,7 @@ public static class CampaignSaveFile
     private const int BattleTechniqueProfileVersion = 29;
     private const int SeasonalRoadWaitVersion = 30;
     private const int BattleReviewWoundsVersion = 31;
+    private const int RoadShelterPlanVersion = 32;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -285,7 +289,8 @@ public static class CampaignSaveFile
         bool hasTechniqueProfiles = extras.BattleReviews?.Any(report => report.TechniqueUses.Any(use => use.Profile.HasValue)) == true
             || extras.BattleResults?.Any(result => result.TechniqueUses.Any(use => use.Profile.HasValue)) == true;
         SavedSeasonalRoadWait? seasonalWait = extras.SeasonalRoadWait?.Resolve(world, header.HeroId, extras.RoadPlan);
-        int version = extras.BattleReviews?.Any(report => report.Wounds.HasValue) == true ? BattleReviewWoundsVersion
+        int version = extras.RoadPlan?.Shelter is not null ? RoadShelterPlanVersion
+            : extras.BattleReviews?.Any(report => report.Wounds.HasValue) == true ? BattleReviewWoundsVersion
             : seasonalWait.HasValue ? SeasonalRoadWaitVersion
             : hasTechniqueProfiles ? BattleTechniqueProfileVersion
             : extras.BattleReviews?.Any(report => report.TechniqueUses.Count > 0) == true
@@ -1362,6 +1367,12 @@ public static class CampaignSaveFile
             writer.WriteInt32(saved.NextRegion);
             writer.WriteInt32(saved.DueDay ?? -1);
         }
+        if (version >= RoadShelterPlanVersion)
+        {
+            writer.WriteInt32(plan.Shelter?.Region ?? -1);
+            if (plan.Shelter is { } shelter)
+                writer.WriteInt32((int)shelter.Kind);
+        }
     }
 
     private static CampaignRoadPlan? ReadRoadPlan(SimReader reader, CampaignSaveHeader header, CampaignWorld world)
@@ -1401,6 +1412,9 @@ public static class CampaignSaveFile
                 lead = new RoadLead((RoadLeadKind)kind, id, region, hours < 0 ? null : hours, next, due < 0 ? null : due);
             }
         }
+        RoadRestStop? shelter = null;
+        if (header.Version >= RoadShelterPlanVersion && reader.ReadInt32() is >= 0 and var shelterRegion)
+            shelter = new RoadRestStop(shelterRegion, (RoadRestStopKind)reader.ReadInt32());
 
         if (hero < 0 || hero != header.HeroId || !ValidRegion(origin) || stops.Any(stop => !ValidRegion(stop)))
         {
@@ -1409,7 +1423,7 @@ public static class CampaignSaveFile
 
         bool hasNext = ValidRegion(nextDestination) && nextDestination != stops[^1];
         return new CampaignRoadPlan(hero, origin, stops, lead, hasNext ? nextDestination : -1,
-            hasNext ? preference : RoadContinuationPreference.Fastest);
+            hasNext ? preference : RoadContinuationPreference.Fastest) { Shelter = shelter };
 
         bool ValidRegion(int region) => (uint)region < (uint)world.RegionCount;
     }
@@ -1439,6 +1453,10 @@ public static class CampaignSaveFile
             previous = stop;
         }
 
+        if (plan.Shelter is { } shelter && (shelter.Region == plan.Stops[^1]
+            || (shelter.Region != plan.Origin || hero.Region != plan.Origin || hero.TravelTo >= 0) && !plan.Stops.Contains(shelter.Region)
+            || !world.KnownRoadRestStops(hero).Contains(shelter)))
+            plan = plan with { Shelter = null };
         return plan.NextDestination >= 0 && explorer.Regions[plan.NextDestination] == RegionKnowledge.Unknown
             ? plan with { NextDestination = -1, NextPreference = RoadContinuationPreference.Fastest }
             : plan;

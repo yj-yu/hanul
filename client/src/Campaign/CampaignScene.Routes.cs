@@ -263,6 +263,7 @@ public partial class CampaignScene
 
     private void OpenRoadPreview(int origin, IReadOnlyList<int> stops)
     {
+        _heroScreen?.Close();
         OpenRoadMap(origin);
         RoadItinerary[] alternatives = _run?.Hero is { } hero
             ? World.RoadItineraries(hero, stops[^1]).Where(route => !route.Regions.SequenceEqual(stops)).ToArray()
@@ -360,6 +361,17 @@ public partial class CampaignScene
                 DrawMapRouteLeg(canvas, from, to, new Color(ink, 0.70f), 1.5f, 0f, preview: true);
             }
             from = to;
+        }
+
+        if (!previousVisit && _run.RoadPlan?.Shelter is { } shelter && MapKnowsRegion(shelter.Region)
+            && UiKit.Icon("inn") is { } icon)
+        {
+            Vector2 point = Screen(_regionPixels[shelter.Region]);
+            Vector2 sign = point + new Vector2(0, -13);
+            canvas.DrawLine(sign, point, UiPalette.GoldHi);
+            canvas.DrawCircle(sign, 8, UiPalette.Ink);
+            canvas.DrawCircle(sign, 8, UiPalette.GoldHi, filled: false);
+            canvas.DrawTextureRect(icon, new Rect2(sign - new Vector2(5, 5), new Vector2(10, 10)), tile: false);
         }
     }
 }

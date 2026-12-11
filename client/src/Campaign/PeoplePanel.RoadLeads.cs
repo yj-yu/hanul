@@ -44,7 +44,7 @@ public partial class PeoplePanel
     private bool _builtRoadSleeping;
     private (RoadRestStop? Place, int Hours)? _roadRestChoice;
     private Label? _roadWaitCountdown;
-    private enum RoadChoice { Preview, Depart, WaitForEbb, WaitForSeasonalCrossing }
+    private enum RoadChoice { Preview, Depart, WaitForEbb, WaitForSeasonalCrossing, PlanShelter }
 
     internal void AttachRoadPlan(CampaignRun run)
     {
@@ -62,12 +62,20 @@ public partial class PeoplePanel
         UpdatePinnedRoad();
     }
 
-    private void StoreRoadPlan(CampaignRun run)
+    private void StoreRoadPlan(CampaignRun run, bool keepShelter = true, RoadRestStop? shelter = null)
     {
-        run.RoadPlan = _pinnedRoad is { } pin && pin.Run == run
-            ? new CampaignRoadPlan(pin.Hero, pin.Origin, pin.Stops, pin.Lead, _queuedDestination,
-                _queuedDestination >= 0 ? _queuedPreference : RoadContinuationPreference.Fastest)
-            : null;
+        if (_pinnedRoad is not { } pin || pin.Run != run)
+        {
+            run.RoadPlan = null;
+            return;
+        }
+
+        if (keepShelter && run.RoadPlan is { Shelter: { } previous } stored && stored.Hero == pin.Hero
+            && previous.Region != pin.Stops[^1] && (previous.Region == pin.Origin || pin.Stops.Contains(previous.Region)))
+            shelter ??= previous;
+
+        run.RoadPlan = new CampaignRoadPlan(pin.Hero, pin.Origin, pin.Stops, pin.Lead, _queuedDestination,
+            _queuedDestination >= 0 ? _queuedPreference : RoadContinuationPreference.Fastest) { Shelter = shelter };
     }
 
     private void PauseRoadWaitOnLeave()
@@ -495,7 +503,8 @@ public partial class PeoplePanel
     }
 
     private void PinRoad(CampaignRun run, Character hero, int origin, int[] stops, RoadLead? lead,
-        ContentId? school = null, int visitPerson = -1, bool replacingPath = false, ContentId? trainingActivity = null)
+        ContentId? school = null, int visitPerson = -1, bool replacingPath = false, ContentId? trainingActivity = null,
+        RoadRestStop? plannedShelter = null)
     {
         if ((_changingFamilyRoute || replacingPath) && (run.RoadEbbDestination ?? run.ReadyRoadEbbDestination) is int awaited
             && stops[0] != awaited)
@@ -540,7 +549,9 @@ public partial class PeoplePanel
         {
             _queuedRoad = QuoteRoadContinuation(run, hero, _queuedDestination, _queuedPreference);
         }
-        StoreRoadPlan(run);
+        StoreRoadPlan(run, keepShelter: false, shelter: plannedShelter);
+        if (plannedShelter.HasValue)
+            _roadRestChoice = null;
         ClearMapRoadDestination();
         _roadArrival = -1;
         _unreachableRoadStop = -1;
@@ -710,7 +721,8 @@ public partial class PeoplePanel
             {
                 RouteLine(deadline.Text, deadline.Tint);
             }
-            if (run.World.ForecastRoadShelterLayover(hero, route.Regions) is { } shelter)
+            RoadShelterLayover? layover = run.World.ForecastRoadShelterLayover(hero, route.Regions);
+            if (layover is { } shelter)
             {
                 RouteLine(Loc.F("{0}의 {1}에서 쉬어 간다면", run.RegionName(shelter.Stop.Region),
                     LifeText.RoadRestStopName(shelter.Stop.Kind)), UiPalette.Jade);
@@ -745,6 +757,13 @@ public partial class PeoplePanel
             Button show = HotkeyButtons.Make(replacingPath ? Loc.T("이 경로로 바꾸기") : Loc.T("이 경로를 지도에 표시"));
             show.Pressed += () => SelectRoute(RoadChoice.Preview);
             actions.AddChild(show);
+            if (layover is not null)
+            {
+                Button planShelter = HotkeyButtons.Make(Loc.T("쉼터를 들르는 여정으로 잡기"), "inn");
+                planShelter.Name = "PlanRoadShelter";
+                planShelter.Pressed += () => SelectRoute(RoadChoice.PlanShelter);
+                actions.AddChild(planShelter);
+            }
             if (!previewOnly)
             {
                 Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
@@ -807,6 +826,17 @@ public partial class PeoplePanel
                 }
 
                 int origin = run.World.LocationOf(hero);
+                RoadRestStop? plannedShelter = null;
+                if (choice == RoadChoice.PlanShelter)
+                {
+                    if (layover is not { } shown
+                        || run.World.ForecastPlannedRoadShelter(hero, route.Regions, 0, shown.Stop) is null)
+                    {
+                        Rebuild();
+                        return;
+                    }
+                    plannedShelter = shown.Stop;
+                }
                 RoadLead? selectedLead = lead;
                 if (lead is null or { Kind: RoadLeadKind.TravellerDirections })
                 {
@@ -815,7 +845,8 @@ public partial class PeoplePanel
                             ? new RoadLead(RoadLeadKind.TravellerDirections, note.Site, destination, route.TravelHours, next, null)
                             : null;
                 }
-                PinRoad(run, hero, origin, route.Regions.ToArray(), selectedLead, school, visitPerson, replacingPath, trainingActivity);
+                PinRoad(run, hero, origin, route.Regions.ToArray(), selectedLead, school, visitPerson, replacingPath, trainingActivity,
+                    plannedShelter);
                 if (waiting)
                 {
                     Rebuild();
@@ -960,6 +991,12 @@ public partial class PeoplePanel
         }
 
         int where = pin.Run.World.LocationOf(hero);
+        if (pin.Run.RoadPlan is { Shelter: { } shelter } road)
+        {
+            int current = where == pin.Origin ? -1 : Array.IndexOf(pin.Stops, where);
+            if (current > Array.IndexOf(pin.Stops, shelter.Region) || where == shelter.Region && hero.TravelTo >= 0)
+                pin.Run.RoadPlan = road with { Shelter = null };
+        }
         if (hero.TravelTo < 0 && where == pin.Stops[0] && Array.IndexOf(pin.Stops, pin.Origin) > 0)
         {
             // A reroute from the next stop can pass back through the original starting point.
@@ -987,7 +1024,7 @@ public partial class PeoplePanel
                 _queuedRoad = null;
                 _queuedDestination = -1;
             }
-            StoreRoadPlan(pin.Run);
+            StoreRoadPlan(pin.Run, keepShelter: false);
             if (BookOpen && _page == RoadPage)
             {
                 Rebuild();
@@ -1108,6 +1145,9 @@ public partial class PeoplePanel
         bool plannedCamp = false;
         bool canWaitForSeasonalRoad = false;
         CampaignWorld world = run.World;
+        RoadRestStop? plannedShelter = run.RoadPlan?.Shelter;
+        if (plannedShelter is { } shelter)
+            AddPlannedShelter(entry, run, hero, plan.Stops, plan.Leg, shelter, lead);
         bool sleepingHere = hero.TravelTo < 0 && world.IsAsleep(hero);
         if (sleepingHere && world.DailyOf(hero.Id) is { } needs)
         {
@@ -1208,6 +1248,8 @@ public partial class PeoplePanel
         }
 
         bool familyAway = shownFamilyVisit is { } shown && shown.Town != shown.Visit.Region;
+        bool plannedRestHere = !sleepingHere && !waiting && !ready && !familyAway && plan.Leg >= 0
+            && plannedShelter is { } preferredRest && run.CanRestAtRoadStop(preferredRest);
         ReportedBanditLeg? report = world.FirstReportedBanditLeg(hero, plan.Stops, plan.Leg);
         if (report is { } warning)
         {
@@ -1320,7 +1362,7 @@ public partial class PeoplePanel
                     restOptions.Add(offer);
             }
             if (restOptions.Count > 0)
-                AddRoadRestOptions(entry, run, restOptions, lead, plannedTicks ?? waitedTicks, plannedCamp, RefreshRest);
+                AddRoadRestOptions(entry, run, restOptions, lead, plannedTicks ?? waitedTicks, plannedCamp, RefreshRest, plannedShelter);
         }
 
         RoadInnStop? RefreshRest(RoadInnStop shown)
@@ -1344,7 +1386,7 @@ public partial class PeoplePanel
         void AddDeparture(string text, bool cliffPath, bool primary = true, RoadDepartureQuote? quote = null)
         {
             Button depart = Widgets.Button(text, Vector2.Zero, new Vector2(0f, 17f),
-                primary: primary && !familyAway, icon: "map", small: true);
+                primary: primary && !familyAway && !plannedRestHere, icon: "map", small: true);
             if (quote is { } estimate)
             {
                 depart.TooltipText = LifeText.FirstLegExpenses(estimate);
@@ -1514,8 +1556,39 @@ public partial class PeoplePanel
             Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
     }
 
+    private void AddPlannedShelter(VBoxContainer entry, CampaignRun run, Character hero, IReadOnlyList<int> stops, int leg,
+        RoadRestStop shelter, RoadLead? lead)
+    {
+        Add(Loc.F("쉬어 갈 곳, {0}의 {1}", run.RegionName(shelter.Region), LifeText.RoadRestStopName(shelter.Kind)),
+            UiPalette.Jade, wrap: true, entry: entry);
+        if (run.World.ForecastPlannedRoadShelter(hero, stops, leg, shelter) is { } quote)
+        {
+            var arrival = RoadArrival(run, quote.TravelTicks, afterShelter: true);
+            Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
+            if (JourneyDeadline(run.World, lead, quote.TravelTicks) is { } deadline)
+                Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
+        }
+        else if (run.World.LocationOf(hero) == shelter.Region && run.World.RoadRestStopAvailableDay(hero, shelter) is int day)
+        {
+            int tick = day * CampaignWorld.TicksPerDay;
+            Add(Loc.F("{0}부터 다시 쉴 수 있다.", run.CalendarDateWithYear(tick, run.DayOf(tick))),
+                UiPalette.CreamLo, wrap: true, entry: entry);
+        }
+
+        Button remove = HotkeyButtons.Make(Loc.T("쉼터를 계획에서 빼기"));
+        remove.Name = "RemovePlannedRoadShelter";
+        remove.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        remove.Pressed += () =>
+        {
+            if (_run == run && run.RoadPlan is { } road && road.Shelter == shelter)
+                run.RoadPlan = road with { Shelter = null };
+            Rebuild();
+        };
+        entry.AddChild(remove);
+    }
+
     private void AddRoadRestOptions(VBoxContainer entry, CampaignRun run, IReadOnlyList<RoadInnStop> stops,
-        RoadLead? lead, int? plannedTicks, bool plannedCamp, Func<RoadInnStop, RoadInnStop?> refresh)
+        RoadLead? lead, int? plannedTicks, bool plannedCamp, Func<RoadInnStop, RoadInnStop?> refresh, RoadRestStop? plannedShelter)
     {
         var row = new HBoxContainer();
         entry.AddChild(row);
@@ -1530,7 +1603,8 @@ public partial class PeoplePanel
         duration.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed"));
         duration.AddThemeFontOverride("font", PixelFont.Bold);
         duration.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
-        var preferred = _roadRestChoice ?? (stops[0].RecordedStop, stops[0].RecordedStop?.Hours ?? 4);
+        RoadRestStop? defaultShelter = plannedShelter ?? stops[0].RecordedStop;
+        var preferred = _roadRestChoice ?? (defaultShelter, defaultShelter?.Hours ?? 4);
         int selected = -1, defaultOption = 0;
         bool namedOptions = stops.Any(stop => stop.RecordedStop.HasValue);
         for (int i = 0; i < stops.Count; i++)
@@ -1548,7 +1622,10 @@ public partial class PeoplePanel
         duration.Visible = stops.Count > 1;
         row.AddChild(duration);
 
-        Button rest = HotkeyButtons.Make(string.Empty);
+        bool atPlannedShelter = plannedShelter.HasValue && stops.Any(stop => stop.RecordedStop == plannedShelter);
+        Button rest = atPlannedShelter
+            ? Widgets.Button(string.Empty, Vector2.Zero, new Vector2(0f, 17f), primary: true, icon: "inn", small: true)
+            : HotkeyButtons.Make(string.Empty);
         rest.Name = "RestBeforeRoad";
         row.AddChild(rest);
 
@@ -1783,14 +1860,19 @@ public partial class PeoplePanel
 
     }
 
-    private static (string Text, Color Tint) RoadArrival(CampaignRun run, int travelTicks)
+    private static (string Text, Color Tint) RoadArrival(CampaignRun run, int travelTicks, bool afterShelter = false)
     {
         int arrival = (int)Math.Min(int.MaxValue, (long)run.World.Tick + travelTicks);
         int time = arrival % CampaignWorld.TicksPerDay;
         int hour = time / CampaignWorld.TicksPerHour;
         int minute = (time % CampaignWorld.TicksPerHour) * 60 / CampaignWorld.TicksPerHour;
         string date = run.CalendarDateWithYear(arrival, run.DayOf(arrival));
-        return CampaignWorld.IsNightAt(arrival)
+        bool night = CampaignWorld.IsNightAt(arrival);
+        if (afterShelter)
+            return night
+                ? (Loc.F("쉬어 가면 {0} {1:00}:{2:00} 도착 예정, 밤", date, hour, minute), UiPalette.GoldHi)
+                : (Loc.F("쉬어 가면 {0} {1:00}:{2:00} 도착 예정", date, hour, minute), UiPalette.Sky);
+        return night
             ? (Loc.F("예상 도착, {0} {1:00}:{2:00}, 밤", date, hour, minute), UiPalette.GoldHi)
             : (Loc.F("예상 도착, {0} {1:00}:{2:00}", date, hour, minute), UiPalette.Sky);
     }
