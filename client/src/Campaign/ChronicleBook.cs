@@ -204,7 +204,7 @@ public static class ChronicleRules
                 return ChronicleTopic.People;
             case CampaignEventKind.CourtReferral or CampaignEventKind.MarriageRefused or CampaignEventKind.Marriage or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterRefused
                 or CampaignEventKind.CharacterLeft or CampaignEventKind.CharacterAppointed or CampaignEventKind.HeirNamed or CampaignEventKind.RulerSucceeded or CampaignEventKind.RegencyStarted or CampaignEventKind.HouseTieEchoed
-                or CampaignEventKind.HousePeaceHonoredAtInheritance or CampaignEventKind.HousePeaceHonoredInFaith
+                or CampaignEventKind.HousePeaceHonoredAtInheritance or CampaignEventKind.HousePeaceHonoredInFaith or CampaignEventKind.HousePeaceHonoredAtMarriage
                 or CampaignEventKind.TruceSigned or CampaignEventKind.WarDeclared or CampaignEventKind.PeaceOffered or CampaignEventKind.PeaceMade
                 or CampaignEventKind.AllianceOffered or CampaignEventKind.AllianceFormed or CampaignEventKind.AllianceBroken or CampaignEventKind.GiftSent
                 or CampaignEventKind.RansomOffered or CampaignEventKind.RansomPaid or CampaignEventKind.OfferRefused or CampaignEventKind.OfferLapsed

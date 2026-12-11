@@ -1561,6 +1561,86 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(107UL)]
+    [InlineData(149UL)]
+    [InlineData(193UL)]
+    public void DescendantsCanBuildACourtshipOnAPeaceTheyKeep(ulong seed)
+    {
+        var (setup, world, parent, lord) = LocalStory(seed, favor: false);
+        Character ancestor = world.CharacterById(parent.Mother)!;
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        lord.ChangeRelation(parent.Id, 100);
+        world.Advance([new DiscussHouseTieCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(parent), Sequence = 0, Other = lord.Id,
+        }]);
+        Answer(world, Assert.Single(world.PendingCourtEvents, e => e.Subject == parent.Id),
+            CircuitPlayer(parent), CourtEffectKind.HouseReconciliation);
+        HousePeace peace = Assert.Single(world.HousePeaceOf(parent)).Peace;
+        Assert.Null(world.HouseMarriagePeace(parent, lord));
+
+        Character spouse = UnrelatedMate(parent);
+        Character heir = ChildOf(parent, spouse);
+        Character lordMate = UnrelatedMate(lord, spouse.House);
+        Character partner = Enumerable.Range(0, 16).Select(_ => ChildOf(lord, lordMate)).First(child => child.Sex != heir.Sex);
+        heir.Silver = 12;
+        SetDay(world, peace.Day + 3 * world.DaysPerYear);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = CircuitPlayer(heir), Sequence = 0, CharacterId = heir.Id }]);
+        heir.ChangeRelation(partner.Id, 5 - heir.RelationWith(partner.Id));
+        partner.ChangeRelation(heir.Id, 5 - partner.RelationWith(heir.Id));
+        Assert.Null(world.ProposeObstacle(heir, partner, 0));
+        Assert.Equal((peace, false), world.HouseMarriagePeace(heir, partner));
+        Assert.Equal(partner.Id, Call(world, "SweetheartHere", heir, peace.Region));
+        int beforeMeal = world.ProposalChance(heir, partner, 0);
+
+        Call(world, "EnsureSouls");
+        var meal = Assert.IsType<HousePeaceMeal>(world.QuoteHousePeaceMeal(heir, partner));
+        world.Advance([new ShareHousePeaceMealCommand
+        {
+            Tick = world.Tick, PlayerId = CircuitPlayer(heir), Sequence = world.Tick, Meal = meal,
+        }]);
+        // Isolate the shared memory from the meal's ordinary increase in mutual regard.
+        heir.ChangeRelation(partner.Id, 5 - heir.RelationWith(partner.Id));
+        partner.ChangeRelation(heir.Id, 5 - partner.RelationWith(heir.Id));
+        Assert.Equal((peace, true), world.HouseMarriagePeace(heir, partner));
+        Assert.Equal(beforeMeal + 4, world.ProposalChance(heir, partner, 0));
+
+        CampaignWorld reopened = Reload(world, setup);
+        Character savedHeir = reopened.CharacterById(heir.Id)!;
+        Character savedPartner = reopened.CharacterById(partner.Id)!;
+        Assert.Equal((peace, true), reopened.HouseMarriagePeace(savedHeir, savedPartner));
+        Call(reopened, "RememberHouseDeed", reopened.CharacterById(ancestor.Id)!, reopened.CharacterById(lord.Id)!, -18);
+        Assert.Null(reopened.HouseMarriagePeace(savedHeir, savedPartner));
+        Assert.Equal(beforeMeal - 6, reopened.ProposalChance(savedHeir, savedPartner, 0));
+        Assert.Equal(-1, Call(reopened, "SweetheartHere", savedHeir, peace.Region));
+
+        for (int attempt = 0; attempt < 12 && heir.Spouse < 0; attempt++)
+        {
+            SetDay(world, world.Day + CampaignWorld.RefusalDays + 1);
+            world.Advance([new HeroProposeCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(heir), Sequence = world.Tick, SpouseId = partner.Id, Gift = 0,
+            }]);
+        }
+        Assert.Equal(partner.Id, heir.Spouse);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.HousePeaceHonoredAtMarriage
+            && e.CharacterA == heir.Id && e.CharacterB == partner.Id && e.Value == peace.Region);
+
+        Character UnrelatedMate(Character person, int exclude = -1) => world.People.First(candidate => candidate.IsAlive
+            && candidate.IsAdultAt(world.Day, world.DaysPerYear) && candidate.Sex != person.Sex && candidate.House != parent.House
+            && candidate.House != ancestor.House && candidate.House != lord.House && candidate.House != exclude);
+
+        Character ChildOf(Character person, Character mate)
+        {
+            Character child = person.Sex == Sex.Male ? Child(world, person, mate) : Child(world, mate, person);
+            child.Post = CharacterPost.Drifter;
+            child.Faction = -1;
+            child.Region = peace.Region;
+            return child;
+        }
+    }
+
     private static (CampaignSetup, CampaignWorld, Character, Character) LocalStory(ulong seed, bool favor)
     {
         CampaignSetup setup = Border(seed);

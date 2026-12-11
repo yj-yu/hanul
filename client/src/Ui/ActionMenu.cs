@@ -1158,6 +1158,10 @@ public partial class ActionMenu : Control
                 => Loc.F("{0}에서 맺은 화해를 다시 이야기할 수 있다.", run.RegionName(peace.Region)),
             { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
                 CampaignWorld.HouseAidRequestLimit),
+            { Entry.Builtin.Verb: "propose", Open: true } when _run is { } run && _context?.Person is { } suitor
+                && run.World.HouseMarriagePeace(_context.Actor, suitor) is { SharedMeal: var sharedMeal } =>
+                sharedMeal ? Loc.T("화해를 기리며 나눈 식사가 혼담에 힘이 됩니다.")
+                    : Loc.T("두 가문의 화해가 혼담에 힘이 됩니다."),
             { Entry.Builtin.Verb: "propose" } when _context?.Person is { } partner =>
                 Loc.F("청혼을 받아들일 가능성 {0}%", _run!.World.ProposalChance(_context.Actor, partner, 0)),
             { ReliefHandoff: { } handoff } when _run is { } run && run.World.MissionById(handoff.MissionId) is { } delivery =>
@@ -1204,7 +1208,8 @@ public partial class ActionMenu : Control
         {
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
-                || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PeaceMeal.HasValue || option.PilgrimAccount.HasValue || option.Entry.Builtin?.Verb == "request_house_aid" || IsPersonalSupport(option.Entry))
+                || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PeaceMeal.HasValue || option.PilgrimAccount.HasValue
+                || option.Entry.Builtin?.Verb is "request_house_aid" or "propose" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }

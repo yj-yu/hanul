@@ -5409,6 +5409,9 @@ F7:예약 명령|Shift+F7:다음 경유지,F7:Queued orders|Shift+F7:Next waypoi
 “반갑소. 무슨 일로 오셨소?”,“Greetings. What’s on your mind?”
 말 걸기,Start a conversation
 청혼을 받아들일 가능성 {0}%,Chance of accepting your proposal: {0}%
+화해를 기리며 나눈 식사가 혼담에 힘이 됩니다.,Your shared meal helps your suit.
+두 가문의 화해가 혼담에 힘이 됩니다.,The peace between your houses helps your suit.
+"{0} {1} {2} 혼인했다. 두 가문은 {3}에서 맺었던 화해를 기억했다.","{0} {1} wed {2}. Their houses remembered the peace made in {3}."
 길벗 보내기,Part ways
 길벗 삼기,Invite to travel together
 뒤를 맡기기,Name as successor
