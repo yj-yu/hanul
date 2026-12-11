@@ -39,9 +39,10 @@ public partial class BattleScene
     }
 
     private readonly record struct AbilityStaminaPreview(int Remaining, int RallySeconds, int FirstSeconds, int SecondSeconds,
-        int UrgentSlots)
+        int UrgentSlots, int? FirstMissedShotSeconds, int? SecondMissedShotSeconds)
     {
         public int WaitSeconds(int slot) => slot switch { 0 => RallySeconds, 1 => FirstSeconds, _ => SecondSeconds };
+        public int? MissedShotSeconds(int slot) => slot switch { 1 => FirstMissedShotSeconds, 2 => SecondMissedShotSeconds, _ => null };
     }
 
     private enum AbilityMarkKind { Ally, Enemy, Recovering, Mastery, Strike, General, Unchanged, Treatment, ImmediateThreat, RoutPrevention, EnemyRout, SevereTreatment, WardVolley }
@@ -89,7 +90,8 @@ public partial class BattleScene
             }
         }
 
-        int techniqueSlots = 0, firstFogReload = 0, secondFogReload = 0;
+        int techniqueSlots = 0;
+        int? firstFogShot = null, secondFogShot = null;
         for (int slot = 0; slot < Math.Min(caster.Stats.Skills.Count, General.MaxSkills); slot++)
         {
             GeneralSkill skill = caster.Stats.Skills[slot];
@@ -103,20 +105,14 @@ public partial class BattleScene
                 {
                     if (World.PreviewFogShot(caster, skill, squad) is not { } forecast)
                         continue;
-                    if (forecast.Immediate)
-                    {
-                        techniqueSlots |= 1 << (slot + 1);
-                        break;
-                    }
                     nextShot = Math.Min(nextShot ?? int.MaxValue, forecast.TicksUntilShot);
+                    if (forecast.Immediate)
+                        techniqueSlots |= 1 << (slot + 1);
                 }
-                if ((techniqueSlots & (1 << (slot + 1))) == 0 && nextShot is > 0 and var ticks)
-                {
-                    if (slot == 0)
-                        firstFogReload = FogSeconds(ticks);
-                    else
-                        secondFogReload = FogSeconds(ticks);
-                }
+                if (slot == 0)
+                    firstFogShot = nextShot;
+                else
+                    secondFogShot = nextShot;
                 continue;
             }
 
@@ -134,7 +130,7 @@ public partial class BattleScene
                 techniqueSlots |= 1 << (slot + 1);
         }
 
-        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries, firstFogReload, secondFogReload);
+        _abilityWindows = new BattleAbilityWindows(techniqueSlots, rallyPreventions, rallyRecoveries, firstFogShot, secondFogShot);
         return _abilityWindows;
     }
 
@@ -607,13 +603,23 @@ public partial class BattleScene
             return null;
 
         int urgent = windows.TechniqueSlots;
+        // Fog has a known deadline. Its warning is shown only when the wait misses that deadline.
+        if (windows.FirstFogShotTicks.HasValue)
+            urgent &= ~(1 << 1);
+        if (windows.SecondFogShotTicks.HasValue)
+            urgent &= ~(1 << 2);
         if (windows.RallyPreventions > 0 || windows.RallyRecoveries > 0)
             urgent |= 1;
-        return new AbilityStaminaPreview(remaining.FloorToInt(), Wait(0), Wait(1), Wait(2), urgent);
+        int firstWait = Wait(1), secondWait = Wait(2);
+        return new AbilityStaminaPreview(remaining.FloorToInt(), FogSeconds(Wait(0)), FogSeconds(firstWait), FogSeconds(secondWait),
+            urgent, MissedShot(1, firstWait), MissedShot(2, secondWait));
 
         int Wait(int slot) => slot == selected ? 0
-            : (BattleWorld.PreviewDelayedAbilityTicks(caster, slot, remaining) + SimClock.BattleTicksPerSecond - 1)
-                / SimClock.BattleTicksPerSecond;
+            : BattleWorld.PreviewDelayedAbilityTicks(caster, slot, remaining);
+
+        // Generals act before archers on the same tick, so a tie still leaves time to cast.
+        int? MissedShot(int slot, int wait) =>
+            windows.FogShotTicks(slot) is int shot && wait > shot ? FogSeconds(shot) : null;
     }
 
     private static string AbilityFollowUpText(General caster, AbilityStaminaPreview forecast)
@@ -628,6 +634,14 @@ public partial class BattleScene
                 continue;
 
             string name = slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names);
+            if (forecast.MissedShotSeconds(slot) is int shot)
+            {
+                text += "\n! " + (shot == 0
+                    ? Loc.F("적이 곧 사격합니다. {0} 준비까지 약 {1}초", name, seconds)
+                    : Loc.F("적이 먼저 사격합니다. 약 {0}초 뒤 사격, {1} 준비까지 약 {2}초", shot, name, seconds));
+                continue;
+            }
+
             List<string> group = (forecast.UrgentSlots & (1 << slot)) != 0 ? urgent : later;
             group.Add(Loc.F("{0} (약 {1}초)", name, seconds));
         }
