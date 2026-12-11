@@ -577,7 +577,7 @@ public partial class ActionMenu : Control
                     }
 
                     if (_options.Any(option => option.FoodReunion.HasValue))
-                        return Loc.T("“그날 길에서 밥을 나눠 주셨죠. 덕분에 장터까지 무사히 왔어요.”");
+                        return Loc.T("“잠깐만요. 그날 길에서 밥을 나눠 주셨죠? 장터에 닿으면 꼭 다시 뵙고 싶었어요.”");
 
                     if (_options.FirstOrDefault(option => option.RoadDirections.HasValue)?.RoadDirections is { } reunion)
                         return Loc.F("“{0}에는 무사히 다녀오셨어요? 그 길이 영 마음에 걸렸거든요.”", run.RegionName(reunion.Destination));
