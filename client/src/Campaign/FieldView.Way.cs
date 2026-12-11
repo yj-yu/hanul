@@ -1358,7 +1358,6 @@ public partial class FieldView
             else
             {
                 Toast(Loc.T("허리를 굽혀 거둔다…"));
-                GameAudio.PlayOneOf("footstep0", 4, -6f, 100, 0.1f, first: 0);
             }
         }
 
