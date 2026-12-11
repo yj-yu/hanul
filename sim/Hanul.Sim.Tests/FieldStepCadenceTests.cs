@@ -77,7 +77,7 @@ public sealed class FieldStepCadenceTests
     [Fact]
     public void RoadArrivalAlsoRepositionsWithoutAFootContact()
     {
-        string way = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "FieldView.Way.cs"));
+        string way = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "FieldView.Way.cs"));
         string arrival = way.Split("else if (travelWay < 0 && _way >= 0)", StringSplitOptions.None)[1]
             .Split("if (_way < 0)", StringSplitOptions.None)[0];
 
