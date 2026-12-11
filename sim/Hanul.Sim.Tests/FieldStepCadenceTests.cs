@@ -59,6 +59,36 @@ public sealed class FieldStepCadenceTests
     }
 
     [Fact]
+    public void RegionalArrivalDoesNotManufactureAFootContact()
+    {
+        string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
+        string field = File.ReadAllText(Path.Combine(root, "FieldView.cs"));
+        string arrival = field.Split("if (!onWay && at >= 0 && at != _region)", StringSplitOptions.None)[1]
+            .Split("bool travelling = hero.TravelTo >= 0;", StringSplitOptions.None)[0];
+
+        // A location change snaps to the new area's arrival point, including after sailing.
+        Assert.Contains("_hero = RegionalArrival(back);", arrival);
+        Assert.Contains("ResetFieldTrail();", arrival);
+        Assert.DoesNotContain("GameAudio.", arrival);
+        Assert.DoesNotContain("AdvanceFieldStride(", arrival);
+        Assert.DoesNotContain("_walked", arrival);
+    }
+
+    [Fact]
+    public void RoadArrivalAlsoRepositionsWithoutAFootContact()
+    {
+        string way = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "FieldView.Way.cs"));
+        string arrival = way.Split("else if (travelWay < 0 && _way >= 0)", StringSplitOptions.None)[1]
+            .Split("if (_way < 0)", StringSplitOptions.None)[0];
+
+        Assert.Contains("_hero = RegionalArrival(exit);", arrival);
+        Assert.Contains("ResetFieldTrail();", arrival);
+        Assert.DoesNotContain("GameAudio.", arrival);
+        Assert.DoesNotContain("AdvanceFieldStride(", arrival);
+        Assert.DoesNotContain("_walked", arrival);
+    }
+
+    [Fact]
     public void LocalFieldMovementStopsUnderCardsAndCampaignOverlays()
     {
         string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
