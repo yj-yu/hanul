@@ -105,7 +105,9 @@
           "has_aim",
           "no_aim",
           "serving",
-          "masterless"
+          "masterless",
+          "house_wedding_in_peace",
+          "house_wedding_in_feud"
         ]
       }
     },
@@ -174,7 +176,8 @@
               "personal_support_turned_down",
               "shown_market_home_road",
               "independent_lesson_given",
-              "learned_at_independent_school"
+              "learned_at_independent_school",
+              "married_under_house_peace"
             ]
           },
           "with": {

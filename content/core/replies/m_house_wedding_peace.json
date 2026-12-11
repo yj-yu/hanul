@@ -10,12 +10,11 @@
   "recalls": [
     {
       "kind": "married_under_house_peace",
-      "days": 2147483647,
       "with": true
     }
   ],
   "preferRecentMemory": true,
-  "weight": 30,
+  "weight": 20,
   "lines": [
     {
       "ko": "{where}에서 어른들이 화해할 때는, 우리가 혼인할 줄 아무도 몰랐겠지요.",
