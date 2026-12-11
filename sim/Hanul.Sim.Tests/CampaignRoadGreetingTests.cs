@@ -324,6 +324,86 @@ public sealed class CampaignRoadGreetingTests
     }
 
     [Theory]
+    [InlineData(17UL)]
+    [InlineData(630UL)]
+    public void PayingAMealForwardFeedsANamedGuestAndContinuesTheFavor(ulong seed)
+    {
+        var (setup, world, hero, payer) = Prepare(opposite: false, seed: seed);
+        int town = hero.Region;
+        hero.TravelTo = payer.TravelTo = -1;
+        payer.Region = town;
+        payer.Silver = 80;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world,
+            7 * CampaignWorld.TicksPerDay + 9 * CampaignWorld.TicksPerHour);
+
+        Character guest = world.People.First(person => person.Id != hero.Id && person.Id != payer.Id
+            && person.Post == CharacterPost.Drifter && world.MayTravel(person));
+        guest.Region = town;
+        guest.TravelTo = -1;
+        guest.Silver = 1;
+        foreach (Character person in world.People.Where(person => person.Id != guest.Id && person.Post == CharacterPost.Drifter))
+            person.Silver = Math.Max(person.Silver, 5);
+
+        City market = world.CityAt(town)!;
+        market.Peril = 0;
+        for (int i = 0; i < market.Stock.Length; i++)
+            market.Stock[i] = market.Desired[i] + 2000;
+
+        var storyId = ContentId.Parse("core:event/zzz_living_food_bowl");
+        CourtEventDef story = world.Content.GetCourtEvent(storyId);
+        int fund = story.Options.ToList().FindIndex(option => option.Effects.Any(effect => effect.Kind == CourtEffectKind.PayRoadMealForward));
+        world.FireChainStep(story, hero, new ScheduledCourtEvent(storyId, hero.Id, payer.Id, -1, world.Day));
+        PendingCourtEvent pending = Assert.Single(world.PendingCourtEvents, item => item.EventId == storyId);
+        RoadMealOffer quote = Assert.IsType<RoadMealOffer>(world.RoadMealToPayForward(pending));
+        Assert.Equal((town, payer.Id, guest.Id), (quote.Region, quote.Payer, quote.Guest));
+
+        CampaignWorld restored = Reload(setup, Save(world));
+        Assert.Equal(quote, restored.RoadMealToPayForward(pending));
+
+        Character local = restored.People.First(person => person.Id != guest.Id && person.Id != payer.Id
+            && person.Id != hero.Id && person.Post == CharacterPost.Drifter && restored.MayTravel(person));
+        local.Region = town;
+        local.TravelTo = -1;
+        local.Stress = 0;
+        Array.Clear(restored.SoulOf(local.Id)!.Facets);
+        restored.SoulOf(local.Id)!.Facets[(int)Facet.Compassion] = 80;
+        restored.FireChainStep(story, local, new ScheduledCourtEvent(storyId, local.Id, payer.Id, -1, restored.Day));
+        Assert.Contains(restored.SoulOf(guest.Id)!.Memories, item => item.Kind == MemoryKind.ReceivedRoadFood && item.Other == local.Id);
+        restored = Reload(setup, Save(world));
+
+        // Another decision may have consumed the surplus while the event was pending.
+        foreach (int i in Enumerable.Range(0, market.Stock.Length))
+            market.Stock[i] = market.Desired[i];
+        Assert.False(world.CanChooseCourtOption(pending, story.Options[fund]));
+        world.Advance([Choose(world, 0)]);
+        Assert.Contains(world.PendingCourtEvents, item => item.Id == pending.Id);
+        Assert.Equal(80, payer.Silver);
+
+        City restoredMarket = restored.CityAt(town)!;
+        long stock = restoredMarket.Stock[quote.Commodity], coffer = restoredMarket.Coffer;
+        Character restoredGuest = restored.CharacterById(guest.Id)!;
+        int relation = restoredGuest.RelationWith(hero.Id);
+        restored.Advance([Choose(restored, 0), Choose(restored, 1)]);
+        Assert.Equal(stock - 1000, restoredMarket.Stock[quote.Commodity]);
+        Assert.Equal(coffer + quote.Silver * 100L, restoredMarket.Coffer);
+        Assert.Equal(80 - quote.Silver, restored.CharacterById(payer.Id)!.Silver);
+        Assert.Equal(relation + 4, restoredGuest.RelationWith(hero.Id));
+        Memory memory = Assert.Single(restored.SoulOf(guest.Id)!.Memories,
+            item => item.Kind == MemoryKind.ReceivedRoadFood && item.Other == hero.Id);
+        Assert.Equal((town, quote.Commodity), (memory.Region, memory.Value));
+
+        CampaignWorld later = Reload(setup, Save(restored));
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(later, later.Tick + CampaignWorld.TicksPerDay);
+        Assert.NotNull(later.RoadFoodReunionWith(later.CharacterById(hero.Id)!, later.CharacterById(guest.Id)!));
+
+        ChooseCourtEventCommand Choose(CampaignWorld run, int sequence) => new()
+        {
+            Tick = run.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence,
+            EventId = pending.Id, Option = fund,
+        };
+    }
+
+    [Theory]
     [InlineData(0, "_names")]
     [InlineData(1, "_stones")]
     public void ARealRoadGreetingTurnsIntoAChoiceAboutTheMemorial(int option, string ending)

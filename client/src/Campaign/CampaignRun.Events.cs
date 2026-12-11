@@ -185,6 +185,8 @@ public partial class CampaignRun
         {
             CourtEffectKind.Stress => effect.Amount < 0 ? Loc.F("근심 {0}", n) : Loc.F("근심 {0}", n),
             CourtEffectKind.Silver => Loc.F("은 {0}", n),
+            CourtEffectKind.PayRoadMealForward when World.RoadMealToPayForward(pending) is { } meal =>
+                Loc.F("{0}의 밥값으로 {1}의 은 {2}푼을 쓴다", PersonName(meal.Guest), PersonName(meal.Payer), meal.Silver),
             CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
             CourtEffectKind.MarkPublicWell => Loc.T("다녀온 곳의 우물가에서 두 시간씩 쉴 수 있다"),
             CourtEffectKind.ArrangeTeaRest => Loc.T("이 장터의 찻집에서 한 시간 쉬며 근심을 덜 수 있다"),

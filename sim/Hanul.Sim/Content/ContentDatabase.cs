@@ -1725,6 +1725,14 @@ public sealed partial class ContentDatabase
                     throw new ContentException(def.Id.Value, "a roadside arrangement needs a follow-up with the same traveller and kind of shelter.");
                 }
 
+                if (effect.Kind == CourtEffectKind.PayRoadMealForward
+                    && (def.Subject != CourtEventSubject.Road || def.Other != "same_traveller" || !def.ChainOnly
+                        || effect.Amount != 0 || option.Check is not null || option.Effects.Count != 1 || option.Failure.Count != 0
+                        || def.Options.All(choice => choice.Effects.Any(item => item.Kind == CourtEffectKind.PayRoadMealForward))))
+                {
+                    throw new ContentException(def.Id.Value, "a paid-forward meal needs the same traveller, a single unconditional effect, and another choice.");
+                }
+
                 if (effect.Kind == CourtEffectKind.ReceiveOtherSilver && (def.Other is null || effect.Amount <= 0))
                 {
                     throw new ContentException(def.Id.Value, "taking silver needs a named payer and a positive amount.");
