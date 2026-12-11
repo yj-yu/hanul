@@ -213,6 +213,7 @@ public sealed class CampaignRoadGreetingTests
         var secondOffer = new RoadFoodReunion(second.Id, town, 1, origin);
         Assert.Equal(firstOffer, Assert.Single(Actions(first)).FoodReunion);
         Assert.Equal(secondOffer, Assert.Single(Actions(second)).FoodReunion);
+        Assert.Equal(secondOffer, Assert.Single(Starters(second)).FoodReunion);
         Assert.Empty(Actions(null));
 
         CampaignWorld restored = Reload(setup, Save(world));
@@ -221,6 +222,7 @@ public sealed class CampaignRoadGreetingTests
 
         second.Region = origin;
         Assert.Empty(Actions(second));
+        Assert.DoesNotContain(Starters(second), option => option.FoodReunion.HasValue);
         Tell(world, hero, secondOffer);
         Assert.DoesNotContain(world.PendingCourtEvents, item => item.Subject == hero.Id && item.EventId == story);
         second.Region = town;
@@ -233,7 +235,8 @@ public sealed class CampaignRoadGreetingTests
         Assert.Empty(Actions(first));
         Choose(world, hero, chosen.Id, 1);
         Assert.Empty(Actions(second));
-        Assert.Equal(firstOffer, Assert.Single(Actions(first)).FoodReunion);
+        Assert.DoesNotContain(Starters(second), option => option.FoodReunion.HasValue);
+        Assert.Equal(firstOffer, Assert.Single(Starters(first)).FoodReunion);
 
         CampaignWorld completed = Reload(setup, Save(world));
         Character player = completed.CharacterById(hero.Id)!;
@@ -245,6 +248,12 @@ public sealed class CampaignRoadGreetingTests
         IEnumerable<ActionOption> Actions(Character? recipient) =>
             advisor.Options(new ActionContext { World = world, Actor = hero, Person = recipient })
                 .Where(option => option.Entry.Builtin?.Verb == "recall_road_meal");
+
+        IEnumerable<ActionOption> Starters(Character recipient)
+        {
+            var context = new ActionContext { World = world, Actor = hero, Person = recipient };
+            return ActionAdvisor.ConversationStarters(context, advisor.Options(context), count: 1);
+        }
 
         static void Tell(CampaignWorld campaign, Character actor, RoadFoodReunion reunion) =>
             campaign.Advance([new TellRoadFoodReunionCommand

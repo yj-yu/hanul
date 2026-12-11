@@ -46,25 +46,46 @@ public partial class TownView
 
     private int AddRoadAcquaintances(CampaignRun run)
     {
-        if (run.World.SoulOf(run.HeroId)?.Memories is not { } memories)
-        {
+        if (run.Hero is not { } hero)
             return 0;
-        }
 
         int count = 0;
+        foreach (int id in run.World.RoadDirectionsReunions(hero).Select(reunion => reunion.Guide).Distinct())
+        {
+            if (count == VisitorSlots)
+                return count;
+            if (run.World.CharacterById(id) is { } guide && CanShowResident(guide) && TryAdd(guide))
+                count++;
+        }
+
+        foreach (Character recipient in run.World.People)
+        {
+            if (count == VisitorSlots)
+                return count;
+            if (CanShowResident(recipient) && run.World.RoadFoodReunionWith(hero, recipient).HasValue && TryAdd(recipient))
+                count++;
+        }
+
+        if (run.World.SoulOf(hero.Id)?.Memories is not { } memories)
+            return count;
+
         for (int i = memories.Count - 1; i >= 0 && count < VisitorSlots; i--)
         {
             Memory memory = memories[i];
             if (memory.Kind == MemoryKind.MetOnRoad && run.World.CharacterById(memory.Other) is { } person
-                && CanShowResident(person) && run.World.RemembersRoadGreeting(person.Id, run.HeroId)
-                && !_npcs.Exists(npc => npc.Id == person.Id))
-            {
-                AddNamedResident(person);
+                && CanShowResident(person) && run.World.RemembersRoadGreeting(person.Id, hero.Id) && TryAdd(person))
                 count++;
-            }
         }
 
         return count;
+
+        bool TryAdd(Character person)
+        {
+            if (_npcs.Exists(npc => npc.Id == person.Id))
+                return false;
+            AddNamedResident(person);
+            return true;
+        }
     }
 
     private void AddNamedResident(Character person, int from = -1)
@@ -214,6 +235,18 @@ public partial class TownView
             _npcs.RemoveAt(i);
         }
 
+        // Give a returning traveller a chance to reach the street before filling it with routine arrivals.
+        if (_arrivingResidents.Count > 0 && named < ResidentSlots + VisitorSlots && run.Hero is { } hero)
+        {
+            var guides = run.World.RoadDirectionsReunions(hero).Select(reunion => reunion.Guide).ToHashSet();
+            foreach ((int id, int from) in _arrivingResidents)
+            {
+                if (run.World.CharacterById(id) is { } person && CanShowResident(person)
+                    && (guides.Contains(id) || run.World.RoadFoodReunionWith(hero, person).HasValue))
+                    BringArrival(id, from);
+            }
+        }
+
         named += AddSagaResidents(ResidentSlots + VisitorSlots - named);
         if (_marketDoor.HasValue && named < ResidentSlots + VisitorSlots)
         {
@@ -232,19 +265,18 @@ public partial class TownView
         }
 
         foreach ((int id, int from) in _arrivingResidents)
-        {
-            if (named >= ResidentSlots + VisitorSlots)
-            {
-                break;
-            }
+            BringArrival(id, from);
+        _arrivingResidents.Clear();
 
-            if (run.World.CharacterById(id) is { } person && CanShowResident(person) && !_npcs.Exists(npc => npc.Id == id))
+        void BringArrival(int id, int from)
+        {
+            if (named < ResidentSlots + VisitorSlots && run.World.CharacterById(id) is { } person
+                && CanShowResident(person) && !_npcs.Exists(npc => npc.Id == id))
             {
                 AddNamedResident(person, from);
                 named++;
             }
         }
-        _arrivingResidents.Clear();
 
         void BringWorker(int id)
         {
