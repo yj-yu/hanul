@@ -289,7 +289,8 @@ public partial class FieldView
             RoadFoodGift? gift = world.QuoteRoadFoodGift(hero, rider);
             RoadFoodRepayment? repayment = world.QuoteRoadFoodRepayment(hero, rider);
             RoadGreeting? reunion = world.QuoteSiblingReunionOnRoad(hero, rider);
-            if (greeting is null && gift is null && repayment is null && reunion is null)
+            RoadGuideReunion? roadGuide = world.QuoteRoadGuideReunion(hero, rider);
+            if (greeting is null && gift is null && repayment is null && reunion is null && roadGuide is null)
             {
                 CloseRoadCard();
                 return;
@@ -302,6 +303,15 @@ public partial class FieldView
                 Add(Loc.T("그날 이야기 나누기"), null,
                     () => CommitRiderChoice(() => _run.RememberSiblingOnRoad(meeting)));
             }
+            if (roadGuide is { } guide)
+            {
+                Add(Loc.T("다녀온 이야기"), null,
+                    () => CommitRiderChoice(() => _run.TellRoadGuideOnTheWay(guide)));
+                if (guide.CanAskAboutWell)
+                    Add(Loc.T("우물 위치 묻기"), null,
+                        () => CommitRiderChoice(() => _run.TellRoadGuideOnTheWay(guide, askAboutWell: true)));
+            }
+
             int home = world.RefugeeReturnDestination(rider);
             if (repayment is { } thanks)
             {
@@ -327,7 +337,8 @@ public partial class FieldView
                     Add(Loc.T("지도에 길 표시하기"), null,
                         () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks, RoadFoodReply.Directions)));
                 }
-                Add(Loc.T("다음에 이야기한다"), null, CloseRoadCard);
+                if (roadGuide is null)
+                    Add(Loc.T("다음에 이야기한다"), null, CloseRoadCard);
             }
             else
             {
@@ -335,6 +346,14 @@ public partial class FieldView
                     : gift is null ? string.Empty : Loc.T("먹을 것을 나누면 이 길손이 기억한다.");
                 if (reunion is not null && world.SharedSiblingLesson(hero, rider) is { } lesson)
                     _roadBody.Text = SoulText.SiblingLessonGreeting(world, rider, hero, lesson);
+                if (roadGuide is { } guideMeeting && reunion is null)
+                {
+                    string destination = _run.RegionName(guideMeeting.Destination);
+                    _roadBody.Text = guideMeeting.CanAskAboutWell
+                        ? Loc.F("“{0}까지 다녀오셨어요? 길은 어땠어요? 그쪽 우물 자리도 알려 드릴 수 있어요.”", destination)
+                        : Loc.F("“{0}까지 가 보셨군요. 제가 알려 드린 길은 어땠습니까?”", destination);
+                    extraBodyHeight = 12;
+                }
                 if (greeting is { } hello)
                 {
                     Add(Loc.T("인사를 나눈다"), null, () => CommitRiderChoice(() => _run.GreetRoadRider(hello)));
@@ -409,6 +428,7 @@ public partial class FieldView
             return;
         }
 
+        _roadBody!.Size = new Vector2(276, 28 + extraBodyHeight);
         string? firstWhy = null;
         for (int i = 0; i < _roadButtons.Count; i++)
         {
@@ -428,7 +448,7 @@ public partial class FieldView
         if (_cardRider >= 0)
         {
             int rows = (Math.Min(labels.Count, _roadButtons.Count) + 1) / 2;
-            float footerTop = 72 + rows * 22;
+            float footerTop = 72 + rows * 22 + extraBodyHeight;
             _roadClose!.Position = new Vector2(230, footerTop);
             _roadCard!.Size = new Vector2(300, footerTop + 32);
         }
@@ -582,6 +602,9 @@ public partial class FieldView
                 break;
             case CampaignEventKind.RoadFoodDirectionsShared when e.Value == _way:
                 _fieldReceipt = _run.RoadFoodDirectionsLine(e.CharacterB, e.Amount, e.Region);
+                break;
+            case CampaignEventKind.RoadDirectionsStoryShared when e.Value == _way:
+                _fieldReceipt = _run.RoadDirectionsStoryLine(e.CharacterB, e.Region, e.Amount > 0);
                 break;
             case CampaignEventKind.PasserMet when e.Amount != (int)PasserAct.News:
                 Toast(e.Amount switch

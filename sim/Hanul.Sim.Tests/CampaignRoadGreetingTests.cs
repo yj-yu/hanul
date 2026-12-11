@@ -1,4 +1,5 @@
 using Hanul.Shared.Actions;
+using Hanul.Shared.Talk;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -908,6 +909,74 @@ public sealed class CampaignRoadGreetingTests
                 Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(player.Id), Sequence = campaign.Tick,
                 Offer = offer, Reply = RoadFoodReply.Directions,
             }]);
+    }
+
+    [Theory]
+    [InlineData(630UL, true, true, true)]
+    [InlineData(851UL, false, true, false)]
+    [InlineData(982UL, true, false, false)]
+    public void AGuideOnTheRoadCanHearTheStoryOrPointOutAWellAfterTheHeroHasVisited(
+        ulong seed, bool opposite, bool trusted, bool askAboutWell)
+    {
+        var (setup, world, hero, guide) = Prepare(opposite, seed: seed);
+        int dayOffset = 3 * CampaignWorld.TicksPerDay;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, world.Tick + dayOffset);
+        hero.ArriveTick += dayOffset;
+        guide.ArriveTick += dayOffset;
+        int destination = world.LandRegions.First(region => region != hero.TravelTo && region != hero.Region);
+        Explorer map = world.ExplorerOf(hero.Id)!;
+        map.AppendJournal(new JournalEntry(world.Day - 2, JournalKind.RoadFoodDirections, destination, guide.Id, guide.Region));
+        map.Regions[destination] = RegionKnowledge.Known;
+        Assert.Null(world.QuoteRoadGuideReunion(hero, guide));
+        map.Regions[destination] = RegionKnowledge.Visited;
+        guide.ChangeRelation(hero.Id, (trusted ? 20 : 0) - guide.RelationWith(hero.Id));
+        int regard = guide.RelationWith(hero.Id);
+        int arrival = hero.ArriveTick;
+        var offer = Assert.IsType<RoadGuideReunion>(world.QuoteRoadGuideReunion(hero, guide));
+        Assert.Equal((guide.Id, destination, world.Day - 2, trusted),
+            (offer.Contact.Person, offer.Destination, offer.NoteDay, offer.CanAskAboutWell));
+
+        CampaignWorld displaced = Reload(setup, Save(world));
+        Character movingGuide = displaced.CharacterById(guide.Id)!;
+        movingGuide.ArriveTick++;
+        Answer(displaced, askAboutWell);
+        Assert.DoesNotContain(displaced.Events, e => e.Kind == CampaignEventKind.RoadDirectionsStoryShared);
+
+        if (!trusted)
+        {
+            Answer(world, well: true);
+            Assert.DoesNotContain(world.Events, e => e.Kind == CampaignEventKind.RoadDirectionsStoryShared);
+        }
+
+        // A saved meeting still has the same named guide and destination.
+        CampaignWorld copy = Reload(setup, Save(world));
+        Character savedHero = copy.CharacterById(hero.Id)!;
+        Character savedGuide = copy.CharacterById(guide.Id)!;
+        if (!trusted)
+            offer = Assert.IsType<RoadGuideReunion>(copy.QuoteRoadGuideReunion(savedHero, savedGuide));
+        else
+            Assert.Equal(offer, copy.QuoteRoadGuideReunion(savedHero, savedGuide));
+
+        Answer(copy, askAboutWell);
+        var receipt = Assert.Single(copy.Events, e => e.Kind == CampaignEventKind.RoadDirectionsStoryShared);
+        Assert.Equal((hero.Id, guide.Id, destination, askAboutWell ? 1 : 0),
+            (receipt.CharacterA, receipt.CharacterB, receipt.Region, receipt.Amount));
+        Assert.Equal(arrival, savedHero.ArriveTick);
+        Assert.Equal(regard + (askAboutWell ? 0 : 3), savedGuide.RelationWith(hero.Id));
+        var wellStop = new RoadRestStop(destination, RoadRestStopKind.PublicWell);
+        Assert.Equal(askAboutWell, copy.KnownRoadRestStops(savedHero).Contains(wellStop));
+        Assert.Null(copy.QuoteRoadGuideReunion(savedHero, savedGuide));
+        Assert.DoesNotContain(copy.UnfinishedRoadDirections(savedHero), note => note.Region == destination && note.Site == guide.Id);
+
+        CampaignWorld later = Reload(setup, Save(copy));
+        string reply = askAboutWell ? "m_road_guide_well" : "m_road_guide_journey";
+        Assert.Equal(reply, FreeTalk.Answer(later, "past", later.CharacterById(guide.Id)!, later.CharacterById(hero.Id)!)?.Reply.Id.Name);
+
+        void Answer(CampaignWorld campaign, bool well) => campaign.Advance([new TellRoadGuideOnTheWayCommand
+        {
+            Tick = campaign.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = campaign.Tick,
+            Reunion = offer, AskAboutWell = well,
+        }]);
     }
 
     [Fact]

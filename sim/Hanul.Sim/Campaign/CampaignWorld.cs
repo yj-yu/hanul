@@ -1768,6 +1768,9 @@ public sealed partial class CampaignWorld : SimWorld
             case TellRoadDirectionsReunionCommand directionsReunion:
                 TellRoadDirectionsReunion(directionsReunion);
                 break;
+            case TellRoadGuideOnTheWayCommand guideReunion:
+                TellRoadGuideOnTheWay(guideReunion);
+                break;
             case TurnBackOnRoadReportCommand retreat:
                 TurnBackOnRoadReport(retreat);
                 break;

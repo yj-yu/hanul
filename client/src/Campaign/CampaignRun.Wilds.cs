@@ -175,6 +175,14 @@ public sealed partial class CampaignRun
         });
     }
 
+    internal void TellRoadGuideOnTheWay(RoadGuideReunion reunion, bool askAboutWell = false)
+    {
+        _simulation.Submit(new TellRoadGuideOnTheWayCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Reunion = reunion, AskAboutWell = askAboutWell,
+        });
+    }
+
     internal bool TryTellRoadFoodReunion(RoadFoodReunion reunion)
     {
         if (InFields?.Invoke() == true || AwaitingBattle is not null || AutoResolvingBattle is not null
@@ -331,6 +339,10 @@ public sealed partial class CampaignRun
     internal string RoadFoodDirectionsLine(int person, int via, int destination) =>
         Loc.F("전에 끼니를 나눴던 길손 {0}의 안내로, {1} 너머 {2}까지 이어지는 길을 지도에 적었다.", PersonName(person), RegionName(via), RegionName(destination));
 
+    internal string RoadDirectionsStoryLine(int guide, int destination, bool well) =>
+        well ? Loc.F("{0}에게 들은 {1}의 우물 자리를 수첩에 적었다.", PersonName(guide), RegionName(destination))
+            : Loc.F("{0}에게 {1}까지 다녀온 이야기를 들려주었다.", PersonName(guide), RegionName(destination));
+
     private ActionExecution RunRoadFoodGift(RoadFoodGift? chosen)
     {
         if (chosen is not { } gift || Hero is not { } hero || World.CharacterById(gift.Contact.Person) is not { } traveller ||
@@ -411,6 +423,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.RoadFoodRepaid => $"{when} {RoadFoodRepaymentLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.RoadFoodWarningShared => $"{when} {RoadFoodWarningLine(e.CharacterB, e.Amount)}",
             CampaignEventKind.RoadFoodDirectionsShared => $"{when} {RoadFoodDirectionsLine(e.CharacterB, e.Amount, e.Region)}",
+            CampaignEventKind.RoadDirectionsStoryShared => $"{when} {RoadDirectionsStoryLine(e.CharacterB, e.Region, e.Amount > 0)}",
             CampaignEventKind.EscortPaid when e.ReliefCargo.HasValue =>
                 Loc.F("{0} 구호 수레를 {1}까지 호위했다. 품삯 은 {2}, 마을 은혜 {3}", when,
                     RegionName(e.Region), e.Amount, World.GratitudeOf(e.CharacterA, e.Region)),

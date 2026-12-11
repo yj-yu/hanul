@@ -1483,6 +1483,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA heard in Region that their warning saved Amount cargo units on road Value.</summary>
     BanditRoadCargoNewsHeard,
+
+    /// <summary>CharacterA told guide CharacterB about Region while on road Value. Amount is one if they learned of a well.</summary>
+    RoadDirectionsStoryShared,
 }
 
 /// <summary>Why a band's contract ended.</summary>

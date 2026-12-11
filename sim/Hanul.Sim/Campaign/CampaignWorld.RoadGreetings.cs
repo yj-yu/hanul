@@ -14,12 +14,16 @@ public readonly record struct RoadFoodRepayment(RoadGreeting Contact, int GiftDa
 
 public enum RoadFoodReply { Provisions, Warning, Directions }
 
+/// <summary>A guide can hear about a place they recommended, and may know a public well there.</summary>
+public readonly record struct RoadGuideReunion(RoadGreeting Contact, int Destination, int NoteDay, bool CanAskAboutWell);
+
 public sealed partial class CampaignWorld
 {
     private const int RoadGreetingRange = 55;
     private const int RoadGreetingRestDays = 3;
     private const int RoadRecognitionDays = 24;
     public const int RoadFoodRepaymentRations = 2;
+    public const int RoadGuideTrustForWell = 12;
 
     /// <summary>The traveler still remembers meeting this hero on the road.</summary>
     public bool RemembersRoadGreeting(int person, int hero) =>
@@ -172,6 +176,52 @@ public sealed partial class CampaignWorld
         int duration = IsHero(person.Id) ? RideTicks(person, from, to) : TravelTicks(from, to);
         long remaining = (long)person.ArriveTick - Tick;
         return (int)Math.Clamp(1000L - remaining * 1000L / Math.Max(1, duration), 0L, 1000L);
+    }
+
+    /// <summary>A new meeting with the same guide after visiting the recorded destination.</summary>
+    public RoadGuideReunion? QuoteRoadGuideReunion(Character hero, Character guide)
+    {
+        if (IsHero(guide.Id) || IsAsleep(hero) || IsAsleep(guide) || Awaiting(hero.Id)
+            || QuoteRoadContact(hero, guide) is not { } contact)
+            return null;
+
+        foreach (JournalEntry note in UnfinishedRoadDirections(hero, guide.Id))
+        {
+            var well = new RoadRestStop(note.Region, RoadRestStopKind.PublicWell);
+            bool canAsk = guide.RelationWith(hero.Id) >= RoadGuideTrustForWell && ValidRoadRestStop(well.Region, well.Kind)
+                && !KnownRoadRestStops(hero).Contains(well);
+            return new RoadGuideReunion(contact, note.Region, note.Day, canAsk);
+        }
+
+        return null;
+    }
+
+    private void TellRoadGuideOnTheWay(TellRoadGuideOnTheWayCommand command)
+    {
+        RoadGuideReunion reunion = command.Reunion;
+        if (CharacterById(HeroOf(command.PlayerId)) is not { } hero
+            || CharacterById(reunion.Contact.Person) is not { } guide
+            || QuoteRoadGuideReunion(hero, guide) != reunion
+            || command.AskAboutWell && !reunion.CanAskAboutWell)
+            return;
+
+        Explorer map = ExplorerFor(hero);
+        EnsureSouls();
+        RememberDirectionsReunion(hero, map, guide.Id, reunion.Destination, reunion.NoteDay, hero.Region);
+        if (command.AskAboutWell)
+        {
+            AddJournal(map, JournalKind.RoadRestStopRecorded, reunion.Destination, guide.Id, (int)RoadRestStopKind.PublicWell);
+        }
+        else
+        {
+            guide.ChangeRelation(hero.Id, 3);
+            AddStress(hero, -2);
+        }
+
+        int learnedWell = command.AskAboutWell ? 1 : 0;
+        SoulOf(guide.Id)?.Remember(new Memory(Day, MemoryKind.RoadDirectionsStoryHeard, hero.Id, reunion.Destination, learnedWell));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.RoadDirectionsStoryShared, reunion.Destination, -1, -1, -1,
+            hero.Id, guide.Id, Value: reunion.Contact.Way, Amount: learnedWell));
     }
 
     private void GreetRoadRider(GreetRoadRiderCommand command)

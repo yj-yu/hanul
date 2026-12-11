@@ -78,6 +78,13 @@ public sealed record TellRoadDirectionsReunionCommand : SimCommand
     public required RoadDirectionsReunion Reunion { get; init; }
 }
 
+/// <summary>Give a guide a firsthand account while both travellers are still within speaking distance.</summary>
+public sealed record TellRoadGuideOnTheWayCommand : SimCommand
+{
+    public required RoadGuideReunion Reunion { get; init; }
+    public bool AskAboutWell { get; init; }
+}
+
 /// <summary>Talk with the named traveller about a meal given on the road.</summary>
 public sealed record TellRoadFoodReunionCommand : SimCommand
 {

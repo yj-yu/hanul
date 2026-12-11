@@ -247,7 +247,8 @@ public partial class FieldView
 
     private static bool HasRoadRiderConversation(CampaignWorld world, Character hero, Character rider) =>
         world.QuoteSiblingReunionOnRoad(hero, rider).HasValue
-        || world.QuoteRoadFoodRepayment(hero, rider).HasValue || world.QuoteRoadFoodGift(hero, rider).HasValue;
+        || world.QuoteRoadFoodRepayment(hero, rider).HasValue || world.QuoteRoadFoodGift(hero, rider).HasValue
+        || world.QuoteRoadGuideReunion(hero, rider).HasValue;
 
     private void StageNearbyRiderCaption(Vector2 offset, CampaignWorld world)
     {

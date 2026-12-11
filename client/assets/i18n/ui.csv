@@ -6608,6 +6608,14 @@ R 경로 비교,R Compare routes
 일부 부대는 엄호선보다 앞에 있어 물러나기 시작할 때 노출된다.,Units ahead of the rearguard are exposed as they pull back.
 {0} {1} {2} {3}에서 다시 만났다. {4},{0} {1} and {2} met again in {3}. {4}
 그날 이야기 나누기,Talk about that day
+다녀온 이야기,Tell your story
+우물 위치 묻기,Ask about a well
+“{0}까지 다녀오셨어요? 길은 어땠어요? 그쪽 우물 자리도 알려 드릴 수 있어요.”,“You made it to {0}? How was the road? I can show you where to find a well there.”
+“{0}까지 가 보셨군요. 제가 알려 드린 길은 어땠습니까?”,“So you reached {0}. How was the road I told you about?”
+{0}에게 들은 {1}의 우물 자리를 수첩에 적었다.,You noted where to find a well in {1} after speaking to {0}.
+{0}에게 {1}까지 다녀온 이야기를 들려주었다.,You told {0} about your journey to {1}.
+{0}에게 {1}의 우물 자리를 알려 주었다.,I told {0} where to find the well in {1}.
+{0}에게 {1}까지 다녀온 이야기를 들었다.,I heard about the journey to {1} from {0}.
 배운 일 함께 이어가기,Put the old lesson to work
 구휼 배분표 함께 짜기,Draw up a relief roster together
 함께 쇠 다루기,Work the iron together
