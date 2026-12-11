@@ -308,6 +308,8 @@ public sealed class CampaignHeroLineTests
         DailyRecord daily = world.DailyOf(heirId)!;
         daily.Fatigue = 60;
         PlaceAt(well);
+        JournalEntry visit = map.Journal.Single(note => note.Kind == JournalKind.RoadRestStopUsed && note.Region == wellRegion);
+        Assert.Equal(visit.Day + world.RoadRestBenefitsAt(heir, well).ReuseDays, world.RoadRestStopAvailableDay(heir, well));
         Assert.False(world.CanRestAtRoadStop(heir, well));
         RenewWelcome();
         Assert.Equal(RoadRestArrangement.None, world.RoadRestArrangementAt(heir, tea));
@@ -332,11 +334,12 @@ public sealed class CampaignHeroLineTests
         Assert.Equal(16, heir.Stress);
         WorldInvariants.Check(world, world.Day);
 
-        int nextWellDay = world.Day + world.RoadRestBenefitsAt(heir, well).ReuseDays;
+        int nextWellDay = visit.Day + world.RoadRestBenefitsAt(heir, well).ReuseDays;
         typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, nextWellDay * CampaignWorld.TicksPerDay);
         PlaceAt(well);
         daily.Fatigue = 60;
         daily.Rations = 0;
+        Assert.Null(world.RoadRestStopAvailableDay(heir, well));
         Assert.True(world.CanRestAtRoadStop(heir, well));
         world.Advance([new RestAtRoadStopCommand
         {

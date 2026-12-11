@@ -151,8 +151,17 @@ public sealed partial class CampaignWorld
         if (obstacle is not null && !(obstacle == "place" && stop.Kind == RoadRestStopKind.PublicWell))
             return false;
 
+        return RoadRestStopAvailableDay(hero, stop) is null;
+    }
+
+    public int? RoadRestStopAvailableDay(Character hero, RoadRestStop stop)
+    {
+        if (ExplorerOf(hero.Id) is not { } map)
+            return null;
+
+        int lastUsed = LastRoadRestDay(map, stop);
         int reuse = RoadRestBenefitsAt(hero, stop).ReuseDays;
-        return ExplorerOf(hero.Id) is { } map && LastRoadRestDay(map, stop) < Day - reuse + 1;
+        return lastUsed > Day - reuse ? lastUsed + reuse : null;
     }
 
     private int LastRoadRestDay(Explorer map, RoadRestStop stop) => map.Journal

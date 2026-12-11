@@ -17,6 +17,19 @@ public static class LifeText
     public static string RoadRestStopAction(RoadRestStop stop) =>
         Loc.F("{0}에서 쉬기 ({1}시간)", RoadRestStopName(stop.Kind), stop.Hours);
 
+    public static string RoadRestPreview(RoadRestStop stop, RoadRestBenefits benefits)
+    {
+        var parts = new List<string>(3)
+        {
+            Loc.F("{0}시간 쉬면 피로 최대 {1} 회복", stop.Hours, stop.Hours * CampaignWorld.RestPerHour),
+        };
+        if (benefits.Comfort > 0)
+            parts.Add(Loc.F("스트레스 최대 {0} 감소", benefits.Comfort));
+        if (benefits.Supplies)
+            parts.Add(Loc.T("길양식 한 끼"));
+        return string.Join(", ", parts);
+    }
+
     public static string RenewTeaWelcomeAction() =>
         Loc.F("찻집에 선대의 이름 전하기 ({0}시간)", CampaignWorld.RenewTeaWelcomeHours);
 
