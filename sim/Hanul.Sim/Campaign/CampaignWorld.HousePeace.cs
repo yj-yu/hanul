@@ -23,6 +23,7 @@ public sealed partial class CampaignWorld
 {
     private const uint HousePeaceTag = 0x43414550; // PEAC
     private const int RememberedHousePeaceTrust = 6;
+    private const int SharedMealReconciliationTrust = 6;
     private const int SharedMealMarriageBonus = 10;
     public const int HousePeaceMealSilver = 4;
     public const int HousePeaceMealHours = 2;
@@ -98,6 +99,21 @@ public sealed partial class CampaignWorld
         && ActiveHouseMatter(pending, def, subject, other) is { } matter
         && _housePeace.TryGetValue((matter.Tie.HouseA, matter.Tie.HouseB), out HousePeace peace) ? peace : null;
 
+    /// <summary>A meal both delegates remember from an earlier peace between these houses.</summary>
+    public Memory? HouseMealPrecedent(PendingCourtEvent pending) =>
+        HousePeacePrecedent(pending) is { } peace && CharacterById(pending.Subject) is { } subject
+        && CharacterById(pending.Other) is { } other ? SharedPeaceMeal(subject, other, peace) : null;
+
+    private Memory? SharedPeaceMeal(Character first, Character second, HousePeace peace)
+    {
+        if (PeaceMealMemory(first, second.Id, peace) is not { } meal
+            || PeaceMealMemory(second, first.Id, peace) is not { } response
+            || meal.Day != response.Day || meal.Region != response.Region)
+            return null;
+
+        return meal;
+    }
+
     /// <summary>A town invitation under a peace both households still recognise.</summary>
     public HousePeaceMeal? QuoteHousePeaceMeal(Character host, Character guest)
     {
@@ -116,13 +132,19 @@ public sealed partial class CampaignWorld
         return new HousePeaceMeal(peace, guest.Id, LocationOf(host));
     }
 
-    private bool RemembersPeaceMeal(Character first, Character second, HousePeace peace)
-    {
-        return RemembersMeal(first, second.Id) || RemembersMeal(second, first.Id);
+    private bool RemembersPeaceMeal(Character first, Character second, HousePeace peace) =>
+        PeaceMealMemory(first, second.Id, peace).HasValue || PeaceMealMemory(second, first.Id, peace).HasValue;
 
-        bool RemembersMeal(Character person, int guest) => SoulOf(person.Id)?.Memories.Any(memory =>
-            memory.Kind == MemoryKind.SharedHousePeaceMeal && memory.Other == guest && memory.Value == peace.Day
-            && memory.Day > peace.Day) == true;
+    private Memory? PeaceMealMemory(Character person, int guest, HousePeace peace)
+    {
+        if (SoulOf(person.Id) is not { } soul)
+            return null;
+
+        foreach (Memory memory in soul.Memories)
+            if (memory.Kind == MemoryKind.SharedHousePeaceMeal && memory.Other == guest && memory.Value == peace.Day
+                && memory.Day > peace.Day)
+                return memory;
+        return null;
     }
 
     /// <summary>An inherited peace that can support a match the two people would consider.</summary>

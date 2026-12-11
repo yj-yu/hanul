@@ -589,8 +589,12 @@ public sealed partial class CampaignWorld
         int patience = soul?.FacetOf(Facet.Temperance) ?? 0;
         int baseMargin = regard + (mercy + patience) / 4 + tie.Regard;
         if (kind is CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation
-            && _housePeace.ContainsKey((tie.HouseA, tie.HouseB)))
+            && _housePeace.TryGetValue((tie.HouseA, tie.HouseB), out HousePeace peace))
+        {
             baseMargin += RememberedHousePeaceTrust;
+            if (SharedPeaceMeal(subject, other, peace).HasValue)
+                baseMargin += SharedMealReconciliationTrust;
+        }
         return kind switch
         {
             CourtEffectKind.HouseMemorial => (baseMargin + 55, 0),
