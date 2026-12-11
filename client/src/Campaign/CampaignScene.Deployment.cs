@@ -82,8 +82,12 @@ public partial class CampaignScene
                 }
                 TechniqueOpeningBudget usual = BudgetOf(suggested);
                 TechniqueOpeningBudget afterRally = BudgetOf(rallySuggested);
-                if (afterRally.CanRally && afterRally.Shortfall(withRally: true) < usual.Shortfall(withRally: true)
-                    && !SameSkills(equipped, rallySuggested))
+                TechniqueOpeningReadiness regularReadiness = RallyReadiness(suggested);
+                TechniqueOpeningReadiness rallyReadiness = RallyReadiness(rallySuggested);
+                if (afterRally.CanRally && !SameSkills(equipped, rallySuggested)
+                    && (afterRally.Shortfall(withRally: true) < usual.Shortfall(withRally: true)
+                        || rallyReadiness.ImmediateEnemyCounters > regularReadiness.ImmediateEnemyCounters
+                        || (rallyReadiness.Available & ~regularReadiness.Available) != OpeningPressure.None))
                 {
                     slots.Add(new DoorChoice(Loc.T("집결부터 쓰는 편성"), null, () => Apply(assessment.RallyRecommended),
                         JoinHint(LoadoutNames(rallySuggested), PairHint(rallySuggested, withRally: true)), KeepOpen: true));
@@ -173,6 +177,9 @@ public partial class CampaignScene
         TechniqueOpeningBudget BudgetOf(ContentId?[] paths) =>
             assessment.OpeningBudgetOf(SkillFor(paths[0], 0), SkillFor(paths[1], 1));
 
+        TechniqueOpeningReadiness RallyReadiness(ContentId?[] paths) =>
+            assessment.OpeningReadinessOf(SkillFor(paths[0], 0), SkillFor(paths[1], 1), withRally: true);
+
         string LoadoutNames(ContentId?[] paths) =>
             string.Join(" / ", paths.Select((path, slot) => SkillName(SkillFor(path, slot))));
 
@@ -208,8 +215,14 @@ public partial class CampaignScene
                 return string.Empty;
 
             OpeningPressure lost = compare ? LostOpeningPressure(coverage) : OpeningPressure.None;
-            string covered = coverage.Covered == OpeningPressure.None ? string.Empty
-                : Loc.F("초반 대응, {0}", OpeningPressureNames(coverage.Covered));
+            TechniqueOpeningReadiness readiness = assessment.OpeningReadinessOf(first, second, withRally);
+            const OpeningPressure enemy = OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge;
+            string covered = (readiness.Available & enemy) == enemy && readiness.ImmediateEnemyCounters == 1
+                ? Loc.T("적 사격과 돌격 중 하나는 바로 막을 수 있다. 두 번째 대응에는 기력 회복이 필요하다.")
+                : readiness.Available == OpeningPressure.None ? string.Empty
+                : Loc.F("초반 대응, {0}", OpeningPressureNames(readiness.Available));
+            string delayed = readiness.Delayed == OpeningPressure.None ? string.Empty
+                : Loc.F("기력을 회복한 뒤 대응, {0}", OpeningPressureNames(readiness.Delayed));
             string uncovered = lost != OpeningPressure.None
                 ? Loc.F("이렇게 바꾸면 {0}에 쓸 기술이 빠진다.", OpeningPressureNames(lost))
                 : coverage.Uncovered != OpeningPressure.None
@@ -217,8 +230,8 @@ public partial class CampaignScene
             string rally = coverage.Uncovered.HasFlag(OpeningPressure.ShakenAllies) && assessment.MaxStamina >= General.RallyStaminaCost
                 ? Loc.T("흔들리는 전열에는 기본 집결을 남겨 둘 수 있다.") : string.Empty;
             if (compact)
-                return string.Join("  /  ", new[] { covered, uncovered }.Where(line => line.Length > 0));
-            return JoinHint(uncovered, covered, rally);
+                return string.Join("  /  ", new[] { covered, delayed, uncovered }.Where(line => line.Length > 0));
+            return JoinHint(uncovered, covered, delayed, rally);
         }
 
         string StaminaHint(GeneralSkill? first, GeneralSkill? second, bool compact = false)

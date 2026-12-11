@@ -44,9 +44,13 @@ public readonly record struct TechniqueOpeningBudget(int FirstCost, int SecondCo
     public int Cost => FirstCost + SecondCost;
     public bool CanCastEach => Math.Max(FirstCost, SecondCost) <= Capacity;
     public bool CanRally => General.RallyStaminaCost <= Capacity;
+    public int StartingStamina(bool withRally) => Math.Max(0, Capacity - (withRally ? General.RallyStaminaCost : 0));
     public int Shortfall(bool withRally) => Math.Max(0, Cost + (withRally ? General.RallyStaminaCost : 0) - Capacity);
     public int RecoverySeconds(bool withRally) => BattleWorld.StaminaRecoverySeconds(Shortfall(withRally));
 }
+
+/// <summary>Counters the commander can cast first, and how many enemy threats they can answer before recovering.</summary>
+public readonly record struct TechniqueOpeningReadiness(OpeningPressure Available, OpeningPressure Delayed, int ImmediateEnemyCounters);
 
 public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, IReadOnlyList<TechniqueFit> CultureFits,
     IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy)
@@ -64,6 +68,9 @@ public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills
 
     public TechniqueOpeningCoverage OpeningCoverageOf(GeneralSkill? first, GeneralSkill? second, bool withRally = false) =>
         CampaignBattles.AssessOpeningCoverage(CampaignBattles.OpeningPressures(Context), first, second, MaxStamina, withRally);
+
+    public TechniqueOpeningReadiness OpeningReadinessOf(GeneralSkill? first, GeneralSkill? second, bool withRally = false) =>
+        CampaignBattles.AssessOpeningReadiness(CampaignBattles.OpeningPressures(Context), first, second, OpeningBudgetOf(first, second), withRally);
 }
 
 public static partial class CampaignBattles
@@ -213,16 +220,16 @@ public static partial class CampaignBattles
             return (choice, best.Fit);
         }
 
-        ((bool CanCast, int NegativeShortfall, int Score) Priority, TechniquePairFit Fit) Rank(
+        ((bool CanCast, int ImmediateCounters, int CounterOptions, int NegativeShortfall, int Score) Priority, TechniquePairFit Fit) Rank(
             GeneralSkill? first, GeneralSkill? second, int baseScore, bool withRally)
         {
             var budget = new TechniqueOpeningBudget(first?.Stamina ?? 0, second?.Stamina ?? 0, baseline.MaxStamina);
             var pair = AssessTechniquePair(first, second, context);
-            var coverage = AssessOpeningCoverage(pressures, first, second, baseline.MaxStamina, withRally);
-            // Morale already affects the skill scores and decides when the commander plans to Rally first.
-            int coverageScore = 4 * System.Numerics.BitOperations.PopCount(
-                (uint)(coverage.Covered & (OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge)));
-            return ((budget.CanCastEach, -budget.Shortfall(withRally), baseScore + pair.Score + coverageScore), pair.Fit);
+            var readiness = AssessOpeningReadiness(pressures, first, second, budget, withRally);
+            // Give priority to counters that can be used when the threat arrives. A second option can still
+            // be worth carrying when only one of the two counters fits before stamina recovers.
+            return ((budget.CanCastEach, readiness.ImmediateEnemyCounters, CountEnemyCounters(readiness.Available),
+                -budget.Shortfall(withRally), baseScore + pair.Score), pair.Fit);
         }
 
         GeneralSkill? CultureSkillAt(int slot) => slot < culture.Count ? culture[slot] : null;
@@ -288,6 +295,25 @@ public static partial class CampaignBattles
                 GeneralSkillKind.Bind or GeneralSkillKind.Fervour => OpeningPressure.ShakenAllies,
                 _ => OpeningPressure.None,
             };
+    }
+
+    private static int CountEnemyCounters(OpeningPressure coverage) => System.Numerics.BitOperations.PopCount(
+        (uint)(coverage & (OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge)));
+
+    internal static TechniqueOpeningReadiness AssessOpeningReadiness(OpeningPressure pressures, GeneralSkill? first,
+        GeneralSkill? second, TechniqueOpeningBudget budget, bool withRally)
+    {
+        bool rallyFirst = withRally && budget.CanRally;
+        OpeningPressure covered = AssessOpeningCoverage(pressures, first, second, budget.Capacity, rallyFirst).Covered;
+        OpeningPressure available = AssessOpeningCoverage(pressures, first, second, budget.StartingStamina(rallyFirst), false).Covered;
+        if (rallyFirst)
+            available |= covered & OpeningPressure.ShakenAllies;
+
+        int enemyCounters = CountEnemyCounters(available);
+        if (budget.Shortfall(rallyFirst) > 0)
+            enemyCounters = Math.Min(enemyCounters, 1);
+
+        return new TechniqueOpeningReadiness(available, covered & ~available, enemyCounters);
     }
 
     internal static (int Score, TechniquePairFit Fit) AssessTechniquePair(GeneralSkill? first, GeneralSkill? second,
