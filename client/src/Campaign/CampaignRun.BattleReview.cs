@@ -136,20 +136,20 @@ public sealed partial class CampaignRun
             ? forecast : null;
     }
 
-    private const int PursuitRestHours = 2;
+    internal const int ShortPursuitRestHours = 2;
 
-    internal ArmyPursuitRestForecast? QuoteBattlePursuitRest(SavedBattleReview review)
+    internal ArmyPursuitRestForecast? QuoteBattlePursuitRest(SavedBattleReview review, int hours)
     {
         if (QuoteBattlePursuit(review) is not { Chase: not null }
-            || World.ArmyById(review.Army) is not { } army || QuoteArmyRest(army, PursuitRestHours) is null
+            || World.ArmyById(review.Army) is not { } army || QuoteArmyRest(army, hours) is null
             || World.ArmyById(review.PursuitArmy) is not { } quarry)
             return null;
 
-        return World.ForecastPursuitAfterRest(army, quarry, review.RetreatTo, PursuitRestHours);
+        return World.ForecastPursuitAfterRest(army, quarry, review.RetreatTo, hours);
     }
 
-    internal bool RestBeforePursuit(SavedBattleReview review, ArmyPursuitRestForecast shown) =>
-        QuoteBattlePursuitRest(review) == shown && WaitForArmyRest(review.Army, PursuitRestHours);
+    internal bool RestBeforePursuit(SavedBattleReview review, int hours, ArmyPursuitRestForecast shown) =>
+        QuoteBattlePursuitRest(review, hours) == shown && WaitForArmyRest(review.Army, hours);
 
     internal bool PursueBattleRetreat(SavedBattleReview review)
     {
