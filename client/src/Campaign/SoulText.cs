@@ -286,6 +286,7 @@ public static class SoulText
             MemoryKind.MetOnRoad => Loc.F("이동 중 {1} 인사를 나눴다, {0}", run.WayName(memory.Value, memory.Region), PeopleText.With(other)),
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
+            MemoryKind.MarriedUnderHousePeace => Loc.F("{0} 혼인했다. 두 가문이 화해한 곳은 {1}이었다.", PeopleText.With(other), where),
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
             MemoryKind.ChildhoodHeard when memory.Value == (int)ChildhoodExample.HouseholdLedger =>
                 Loc.F("{0}에서 {1} 우리 집 살림에 대한 내 걱정을 끝까지 들어 줬다.", where, PeopleText.Subject(other)),

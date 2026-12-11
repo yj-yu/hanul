@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/m_house_wedding_feud",
+  "on": [
+    "house_wedding"
+  ],
+  "when": [
+    "house_wedding_in_feud"
+  ],
+  "minRelation": -19,
+  "recalls": [
+    {
+      "kind": "married_under_house_peace",
+      "days": 2147483647,
+      "with": true
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 35,
+  "lines": [
+    {
+      "ko": "집안에서 옛일을 다시 꺼냈어요. 우리까지 서로 탓하진 않았으면 해요.",
+      "en": "My family brought up the old quarrel. I hope we won't turn it against each other."
+    }
+  ]
+}

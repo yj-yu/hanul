@@ -94,6 +94,12 @@ public enum ReplyWhen : byte
 
     /// <summary>The speaker belongs to no court.</summary>
     Masterless,
+
+    /// <summary>The spouses remember the accord behind their wedding and their houses are at peace.</summary>
+    HouseWeddingInPeace,
+
+    /// <summary>The spouses remember the accord behind their wedding, but their houses have fallen out since.</summary>
+    HouseWeddingInFeud,
 }
 
 /// <summary>

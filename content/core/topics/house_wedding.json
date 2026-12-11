@@ -1,0 +1,31 @@
+{
+  "id": "core:topic/house_wedding",
+  "names": {
+    "ko": "우리 혼인 이야기",
+    "en": "Our wedding"
+  },
+  "examples": {
+    "ko": [
+      "우리 혼인날 기억해요?",
+      "우리 혼인 이야기 좀 해요.",
+      "우리 혼인 때 가문 이야기가 나왔지요?"
+    ],
+    "en": [
+      "Do you remember our wedding?",
+      "Can we talk about our wedding?",
+      "What did our families say when we wed?"
+    ]
+  },
+  "keys": {
+    "ko": [
+      "우리 혼인",
+      "혼인날",
+      "우리 결혼"
+    ],
+    "en": [
+      "our wedding",
+      "when we wed",
+      "our marriage"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "core:reply/m_house_wedding_strained",
+  "on": [
+    "house_wedding"
+  ],
+  "when": [
+    "house_wedding_in_peace"
+  ],
+  "maxRelation": -20,
+  "recalls": [
+    {
+      "kind": "married_under_house_peace",
+      "days": 2147483647,
+      "with": true
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 30,
+  "lines": [
+    {
+      "ko": "{where}에서 어른들이 먼저 손을 내밀었다고 했지요. 요즘 우리도 그때 이야기를 좀 해야겠어요.",
+      "en": "They say our elders reached out first in {where}. I think we ought to talk about that again."
+    }
+  ]
+}

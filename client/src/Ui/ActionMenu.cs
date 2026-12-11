@@ -586,6 +586,9 @@ public partial class ActionMenu : Control
                         return Loc.F("{0}: 길에서 뵌 분이군요. 여기서 또 만나네요.", other.Shown());
                     }
 
+                    if (personalMemorial is null && HouseWeddingGreeting(run, actor, other) is { } marriedGreeting)
+                        return marriedGreeting;
+
                     if (_personContact == CampaignRun.PersonContact.Town && run.World.HouseTruceEndOf(actor, other) > 0)
                     {
                         return run.World.HouseMeetingWith(actor, other) is { Kind: "house_truce_review" }
@@ -631,6 +634,10 @@ public partial class ActionMenu : Control
                     _ => Loc.F("“{0}도 그 싸움터에서 죽었소. 우리 쪽 이름은 하나도 부르지 않더군요.”", fallen),
                 };
             }
+
+            if (_personContact is not CampaignRun.PersonContact.Town && _run is { } family
+                && HouseWeddingGreeting(family, actor, other) is { } weddingGreeting)
+                return weddingGreeting;
 
             if (_run is { } meetingRun && meetingRun.World.RememberedSpoils(other.Id, actor.Id) is { } spoils
                 && meetingRun.World.Day - spoils.Day <= SpoilsConversationDays
@@ -703,6 +710,18 @@ public partial class ActionMenu : Control
         return other.Id == account.Peace.DelegateA || other.Id == account.Peace.DelegateB
             ? Loc.F("“{0}에서 화해한 뒤로 마음이 한결 놓였습니다. 댁에서도 그렇게 느끼십니까?”", town)
             : Loc.F("“어른들이 {0}에서 두 집안이 화해한 이야기를 해 주셨어요. 덕분에 이렇게 인사도 나누네요.”", town);
+    }
+
+    private static string? HouseWeddingGreeting(CampaignRun run, Character actor, Character spouse)
+    {
+        if (run.World.RememberedHouseWedding(spouse, actor) is not { } account
+            || run.ConversationsWith(actor.Id, spouse.Id).Any(turn =>
+                turn.Tick / CampaignWorld.TicksPerDay > (account.FeudDay ?? account.Wedding.Day)))
+            return null;
+
+        return FreeTalk.Answer(run.World, "house_wedding", spouse, actor) is { } reply
+            ? $"“{LifeText.Said(run, reply.Line, reply.Memory, spouse, actor, run.World.LocationOf(spouse))}”"
+            : null;
     }
 
     private void ReturnToRecommendations()
@@ -995,8 +1014,10 @@ public partial class ActionMenu : Control
 
     private List<TopicDef> SuggestedTopics(Character other)
     {
-        var topics = _run!.Talk.Suggest(_run.World, other, _context!.Actor, 4)
-            .Where(topic => topic.Name != _lastTopic).Take(3).ToList();
+        Character actor = _context!.Actor;
+        var topics = _run!.Talk.Suggest(_run.World, other, actor, 5)
+            .Where(topic => topic.Name != _lastTopic && (topic.Name != "spouse" || actor.Spouse != other.Id))
+            .Take(3).ToList();
         foreach (string name in new[] { "how_are_you", "aim", "drink" })
         {
             if (topics.Count < 3 && name != _lastTopic && _run.Talk.Find(name) is { } extra && !topics.Contains(extra))
