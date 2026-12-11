@@ -116,6 +116,7 @@ public partial class BattleScene
         _reliefExchangeControls.AddChild(_reliefExchange);
         _reliefExchangeForecast = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.CreamLo);
         _reliefExchangeForecast.Name = "ReserveExchangeForecast";
+        _reliefExchangeForecast.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _reliefExchangeControls.AddChild(_reliefExchangeForecast);
         panel.AddChild(_reliefExchangeControls);
     }
@@ -640,11 +641,11 @@ public partial class BattleScene
         {
             _reliefExchangeQuote = exchange;
             _reliefExchangeControls.Show();
-            string selected = ReliefExchangeEta(exchange.ToSelectedWall, exchange.SelectedWallBefore);
-            string original = ReliefExchangeEta(exchange.ToOriginalWall, exchange.OriginalWallBefore);
-            _reliefExchange.TooltipText = selected + "\n" + original;
-            _reliefExchangeForecast.Text = ExchangeTime(exchange.ToSelectedWall, exchange.SelectedWallBefore)
-                + "\n" + ExchangeTime(exchange.ToOriginalWall, exchange.OriginalWallBefore);
+            _reliefExchangeForecast.Text = ExchangeCoverageLine(exchange.ToSelectedWall.Sector, exchange.SelectedCoverage)
+                + "\n" + ExchangeCoverageLine(exchange.ToOriginalWall.Sector, exchange.OriginalCoverage);
+            _reliefExchange.TooltipText = _reliefExchangeForecast.Text
+                + "\n" + ReliefExchangeEta(exchange.ToSelectedWall, exchange.SelectedWallBefore)
+                + "\n" + ReliefExchangeEta(exchange.ToOriginalWall, exchange.OriginalWallBefore);
         }
 
         if (recallCoverage.Length > 0)
@@ -694,7 +695,7 @@ public partial class BattleScene
         IEnumerable<SiegeReliefDispatch> others = _siegeReserves.Where(pair => pair.Value.Sector == _siegeSector)
             .Select(pair => MarchingRelief(pair.Key)).OfType<SiegeReliefDispatch>();
         return SiegeOrders.PlanReliefExchange(World, selected, _siegeSector, others, pressure, openings,
-            DepartingSiegeReserves().ToArray());
+            DepartingSiegeReserves().ToArray(), _reliefCommitments);
     }
 
     private SiegeReliefDispatch? MarchingRelief(int id)
@@ -712,15 +713,29 @@ public partial class BattleScene
         return eta > 0 ? new SiegeReliefDispatch(squad, order.Sector, order.Post, eta) : null;
     }
 
-    private static string ExchangeTime(SiegeReliefDispatch dispatch, int before) =>
-        Loc.F("{0} 도착 {1}초 → {2}초", SiegeSectorName(dispatch.Sector), before, dispatch.Seconds);
+    private string ExchangeCoverageLine(SiegeSector sector, SiegeReliefCoverageChange change)
+    {
+        string wall = SiegeSectorName(sector);
+        int before = change.Before.CoveredSeconds;
+        int after = change.After.CoveredSeconds;
+        if (after == 0)
+            return Loc.F("{0} 방어 병력 확보", wall);
+        if (after < 0)
+            return change.Before.RemainingShortfall != change.After.RemainingShortfall
+                ? Loc.F("{0} 병력 부족 {1}명 → {2}명", wall, change.Before.RemainingShortfall, change.After.RemainingShortfall)
+                : Loc.F("{0} 병력 {1}명 부족", wall, change.After.RemainingShortfall);
+
+        string line = before >= 0 && before != after
+            ? Loc.F("{0} 병력 확보 {1}초 → {2}초", wall, before, after)
+            : Loc.F("{0} 병력 확보까지 약 {1}초", wall, after);
+        string timing = ReliefTimingText(_reliefOpenings[(int)sector], after);
+        return timing.Length > 0 ? line + ", " + timing : line;
+    }
 
     private string ReliefExchangeEta(SiegeReliefDispatch dispatch, int before)
     {
-        string line = Loc.F("{0}, {1}번 부대 (약 {2}초 → {3}초)", SiegeSectorName(dispatch.Sector),
+        return Loc.F("{0}, {1}번 부대 (약 {2}초 → {3}초)", SiegeSectorName(dispatch.Sector),
             ReliefSquadNumber(dispatch.Squad.Id), before, dispatch.Seconds);
-        string forecast = ReliefTimingText(_reliefOpenings[(int)dispatch.Sector], dispatch.Seconds);
-        return forecast.Length > 0 ? line + ", " + forecast : line;
     }
 
     private void ExchangeMarchingRelief()
@@ -730,15 +745,14 @@ public partial class BattleScene
             || shown.ToSelectedWall.Squad.Id != _reliefPicker.GetSelectedId())
             return;
 
-        SiegePressure[] pressure = SiegeOrders.Inspect(World);
-        SiegeOpening?[] openings = pressure.Select(sector => SiegeOrders.EstimateOpening(World, sector, _reliefRoute)).ToArray();
-        if (PlanMarchingReliefExchange(shown.ToSelectedWall.Squad.Id, pressure, openings) is not { } plan
+        _siegeObservedTick = _reliefDisplayTick = int.MinValue / 2;
+        UpdateSiegePanel();
+        if (_reliefExchangeQuote is not { } plan
+            || plan.ToSelectedWall.Squad.Id != shown.ToSelectedWall.Squad.Id
             || plan.ToOriginalWall.Squad.Id != shown.ToOriginalWall.Squad.Id
             || plan.ToOriginalWall.Post != shown.ToOriginalWall.Post || plan.ToSelectedWall.Post != shown.ToSelectedWall.Post)
         {
             _lastOrder = Loc.T("예비대 배치 예상이 바뀌었다. 다시 확인하세요.");
-            _siegeObservedTick = _reliefDisplayTick = int.MinValue / 2;
-            UpdateSiegePanel();
             return;
         }
 

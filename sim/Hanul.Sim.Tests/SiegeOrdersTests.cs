@@ -430,8 +430,16 @@ public sealed class SiegeOrdersTests
         var openings = new SiegeOpening?[3];
         openings[(int)SiegeSector.South] = new(SiegeOpeningKind.TowerDocking, SimClock.BattleTicks(10));
 
-        SiegeReliefExchange? Exchange(SiegeReliefDispatch fromNorth) => SiegeOrders.PlanReliefExchange(world, fromNorth,
-            SiegeSector.South, [originalSouth], pressure, openings, [(northbound, north), (southbound, south)]);
+        var commitments = new Dictionary<int, SiegeReliefCommitment>
+        {
+            [southbound.Id] = new(southbound, south, originalSouth.Seconds, Marching: true, ReinforcesWall: true)
+        };
+        SiegeReliefExchange? Exchange(SiegeReliefDispatch fromNorth)
+        {
+            commitments[northbound.Id] = new(northbound, north, fromNorth.Seconds, Marching: true, ReinforcesWall: true);
+            return SiegeOrders.PlanReliefExchange(world, fromNorth, SiegeSector.South, [originalSouth], pressure, openings,
+                [(northbound, north), (southbound, south)], commitments);
+        }
 
         SiegeReliefExchange plan = Assert.IsType<SiegeReliefExchange>(Exchange(originalNorth));
         Assert.Equal((northbound, south, originalSouth.Seconds),
@@ -453,6 +461,16 @@ public sealed class SiegeOrdersTests
         int troops = northbound.Alive;
         northbound.Alive = 5;
         Assert.Null(Exchange(originalNorth));
+        Squad third = defenders[1];
+        third.Alive = 15;
+        commitments[third.Id] = new(third, south, 2, Marching: true, ReinforcesWall: true);
+        SiegeReliefExchange supported = Assert.IsType<SiegeReliefExchange>(Exchange(originalNorth));
+        Assert.Equal(0, supported.SelectedCoverage.After.RemainingShortfall);
+        Assert.Equal(Math.Max(2, supported.ToSelectedWall.Seconds), supported.SelectedCoverage.After.CoveredSeconds);
+        Assert.True(supported.SelectedCoverage.After.CoveredSeconds < supported.SelectedCoverage.Before.CoveredSeconds);
+        third.Alive = 20;
+        Assert.Null(Exchange(originalNorth)); // The third squad covers the breach alone sooner than either swapped squad.
+        commitments.Remove(third.Id);
         northbound.Alive = troops;
         pressure[(int)SiegeSector.South] = southPressure;
 

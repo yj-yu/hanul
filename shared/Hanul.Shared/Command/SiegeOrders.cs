@@ -53,8 +53,10 @@ public readonly record struct SiegeReliefCoverage(int Holding, int Needed, int I
     public int RemainingShortfall => Math.Max(0, Shortfall - Incoming);
 }
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
+public readonly record struct SiegeReliefCoverageChange(SiegeReliefCoverage Before, SiegeReliefCoverage After);
 public readonly record struct SiegeReliefExchange(SiegeReliefDispatch ToSelectedWall, SiegeReliefDispatch ToOriginalWall,
-    int SelectedWallBefore, int OriginalWallBefore);
+    int SelectedWallBefore, int OriginalWallBefore, SiegeReliefCoverageChange SelectedCoverage,
+    SiegeReliefCoverageChange OriginalCoverage);
 
 public readonly record struct SiegeInteriorBlock(SiegeReliefDispatch Dispatch, SiegeInteriorThreat Threat,
     Fix64? EnemyTravel, bool DeeperPost)
@@ -429,7 +431,8 @@ public static class SiegeOrders
 
     /// <summary>Estimates when enough steady defenders will hold the threatened part of this wall.</summary>
     public static SiegeReliefCoverage ForecastReliefCoverage(BattleWorld world, SiegeSector sector, SiegePressure pressure,
-        IReadOnlyDictionary<int, SiegeReliefCommitment> commitments, SiegeReliefCommitment? reassignment = null)
+        IReadOnlyDictionary<int, SiegeReliefCommitment> commitments, SiegeReliefCommitment? reassignment = null,
+        SiegeReliefCommitment? secondReassignment = null)
     {
         Fix64 row = ReinforcementPost(world, sector, depth: 0).Y;
         int holding = 0;
@@ -443,6 +446,11 @@ public static class SiegeOrders
             if (reassignment is { } changed && changed.Squad.Id == squad.Id)
             {
                 order = changed;
+                committed = true;
+            }
+            else if (secondReassignment is { } second && second.Squad.Id == squad.Id)
+            {
+                order = second;
                 committed = true;
             }
             bool covers = SectorOf(world, squad.Anchor) == sector && CoversWall(world, squad.Anchor, row);
@@ -809,13 +817,20 @@ public static class SiegeOrders
     /// <summary>Exchange two marching reserves when it improves the selected wall's arrival while preserving support at the other wall.</summary>
     public static SiegeReliefExchange? PlanReliefExchange(BattleWorld world, SiegeReliefDispatch current,
         SiegeSector target, IEnumerable<SiegeReliefDispatch> marching, IReadOnlyList<SiegePressure> pressure,
-        IReadOnlyList<SiegeOpening?> openings, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
+        IReadOnlyList<SiegeOpening?> openings, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving,
+        IReadOnlyDictionary<int, SiegeReliefCommitment> commitments)
     {
         if (current.Sector == target || !Eligible(current)
             || !(pressure[(int)target].Critical || openings[(int)target] is { Seconds: <= 12 }))
             return null;
 
         SiegePressure original = pressure[(int)current.Sector];
+        SiegePressure selected = pressure[(int)target];
+        SiegeReliefCoverage sourceBefore = ForecastReliefCoverage(world, current.Sector, original, commitments);
+        SiegeReliefCoverage targetBefore = ForecastReliefCoverage(world, target, selected, commitments);
+        if (targetBefore.CoveredSeconds == 0)
+            return null;
+
         SiegeReliefExchange? best = null;
         var route = new List<FixVec2>();
         foreach (SiegeReliefDispatch other in marching)
@@ -823,19 +838,31 @@ public static class SiegeOrders
             if (other.Sector != target || other.Squad.Id == current.Squad.Id || !Eligible(other))
                 continue;
 
-            if (!KeepsEnoughDefenders(current.Squad, other.Squad, original)
-                || !KeepsEnoughDefenders(other.Squad, current.Squad, pressure[(int)target]))
-                continue;
-
             int targetEta = MarchSeconds(current.Squad, other.Post);
             int originalEta = MarchSeconds(other.Squad, current.Post);
-            if (targetEta <= 0 || originalEta <= 0 || targetEta > other.Seconds - 2)
+            if (targetEta <= 0 || originalEta <= 0)
                 continue;
 
-            int delay = originalEta - current.Seconds;
-            if (delay > 0 && (delay >= other.Seconds - targetEta
-                || (original.Critical || openings[(int)current.Sector].HasValue)
-                    && openings[(int)current.Sector]?.Compare(originalEta) != SiegeReliefTiming.BeforeOpening))
+            var toTarget = new SiegeReliefCommitment(current.Squad, other.Post, targetEta, Marching: true, ReinforcesWall: true);
+            var toSource = new SiegeReliefCommitment(other.Squad, current.Post, originalEta, Marching: true, ReinforcesWall: true);
+            SiegeReliefCoverage targetAfter = ForecastReliefCoverage(world, target, selected, commitments, toTarget, toSource);
+            SiegeReliefCoverage sourceAfter = ForecastReliefCoverage(world, current.Sector, original, commitments, toTarget, toSource);
+            int gain = targetBefore.CoveredSeconds > 0 && targetAfter.CoveredSeconds >= 0
+                ? targetBefore.CoveredSeconds - targetAfter.CoveredSeconds : other.Seconds - targetEta;
+            bool reducesShortfall = targetAfter.RemainingShortfall < targetBefore.RemainingShortfall && gain >= 0;
+            if (targetAfter.RemainingShortfall > targetBefore.RemainingShortfall || gain < 2 && !reducesShortfall)
+                continue;
+
+            SiegeOpening? sourceOpening = openings[(int)current.Sector];
+            bool sourceThreatened = original.Attackers > 0 || original.ThreateningEngine is not null || sourceOpening.HasValue;
+            if (sourceThreatened && sourceAfter.RemainingShortfall > sourceBefore.RemainingShortfall)
+                continue;
+
+            int delay = sourceBefore.CoveredSeconds >= 0 && sourceAfter.CoveredSeconds >= 0
+                ? sourceAfter.CoveredSeconds - sourceBefore.CoveredSeconds : originalEta - current.Seconds;
+            if (sourceThreatened && delay > 0 && (delay >= gain
+                || (original.Critical || sourceOpening.HasValue)
+                    && sourceOpening?.Compare(sourceAfter.CoveredSeconds) != SiegeReliefTiming.BeforeOpening))
                 continue;
 
             var updated = leaving.Where(move => move.Squad.Id != current.Squad.Id && move.Squad.Id != other.Squad.Id)
@@ -844,22 +871,22 @@ public static class SiegeOrders
                 || ReserveDepartureRisk(world, other.Squad, current.Post, pressure, updated).HasValue)
                 continue;
 
-            if (best is { } previous && (targetEta, originalEta, other.Squad.Id).CompareTo(
-                    (previous.ToSelectedWall.Seconds, previous.ToOriginalWall.Seconds, previous.ToOriginalWall.Squad.Id)) >= 0)
+            var option = new SiegeReliefExchange(new(current.Squad, target, other.Post, targetEta),
+                new(other.Squad, current.Sector, current.Post, originalEta),
+                other.Seconds, current.Seconds, new(targetBefore, targetAfter), new(sourceBefore, sourceAfter));
+            if (best is { } previous && Priority(option).CompareTo(Priority(previous)) >= 0)
                 continue;
 
-            best = new SiegeReliefExchange(new(current.Squad, target, other.Post, targetEta),
-                new(other.Squad, current.Sector, current.Post, originalEta), other.Seconds, current.Seconds);
+            best = option;
         }
 
         return best;
 
-        static bool KeepsEnoughDefenders(Squad assigned, Squad replacement, SiegePressure wall)
-        {
-            int shortfall = Math.Max(1, wall.Attackers) - wall.Defenders;
-            return !(wall.Critical || wall.ThreateningEngine is not null)
-                || replacement.Alive >= Math.Min(assigned.Alive, shortfall);
-        }
+        static (int Shortfall, int SelectedEta, int OriginalEta, int Id) Priority(SiegeReliefExchange plan) =>
+            (plan.SelectedCoverage.After.RemainingShortfall,
+                plan.SelectedCoverage.After.CoveredSeconds >= 0 ? plan.SelectedCoverage.After.CoveredSeconds : plan.ToSelectedWall.Seconds,
+                plan.OriginalCoverage.After.CoveredSeconds >= 0 ? plan.OriginalCoverage.After.CoveredSeconds : plan.ToOriginalWall.Seconds,
+                plan.ToOriginalWall.Squad.Id);
 
         bool Eligible(SiegeReliefDispatch order) => order.Seconds > 0 && order.Squad.State == SquadState.Steady
             && InGarrison(world, order.Squad) && CanHoldReliefPost(world, order.Sector, order.Post)
