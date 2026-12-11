@@ -8,6 +8,23 @@ public sealed partial class BattleWorld
 {
     private int TicksUntilMoraleCheck => MoraleCheckInterval - Tick % MoraleCheckInterval;
 
+    /// <summary>Ticks to rally without a shout if nobody closes in and the current commander support holds.
+    /// Returns no estimate if the squad cannot rally or is already under visible pursuit.</summary>
+    public int? EstimateOwnRegroupTicks(Squad squad)
+    {
+        if (!CanRally(squad))
+            return null;
+
+        FixVec2 anchor = RallyShoutAnchor(squad);
+        if (NearestEnemySoldier(anchor, squad.Side, FleeSearchRadius, current: true, visibleOnly: true) >= 0)
+            return null;
+
+        Fix64 needed = Fix64.Max(Fix64.Zero, WaverMorale - squad.Morale);
+        Fix64 recovery = RoutingMoraleRecovery(squad.Side, anchor);
+        int checks = (int)((needed.Raw + recovery.Raw - 1) / recovery.Raw);
+        return TicksUntilMoraleCheck + (Math.Max(1, checks) - 1) * MoraleCheckInterval;
+    }
+
     internal bool CanBreakAtNextCheck(Squad squad) =>
         squad.Encirclement != Encirclement.Trapped && squad.BoundTicks <= TicksUntilMoraleCheck;
 
@@ -80,7 +97,7 @@ public sealed partial class BattleWorld
         }
 
         morale += lost == 0 ? Fix64.FromInt(2) : Fix64.One;
-        if (HasOwnGeneralNear(squad))
+        if (HasOwnGeneralNear(squad.Side, squad.Anchor))
         {
             morale += Fix64.One;
             if (lost == 0 && squad.Order == SquadOrderKind.Hold && squad.Encirclement == Encirclement.None
