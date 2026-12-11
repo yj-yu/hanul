@@ -97,6 +97,24 @@ public partial class ExplorePanel
             actions.AddChild(complaint);
         }
 
+        if (entry.Kind is JournalKind.BanditEncountered or JournalKind.BanditRetreat
+            && run.Hero is { } witness && run.World.QuoteBanditRoadNotice(witness, entry.Value) is { } notice
+            && notice.Evidence == entry)
+        {
+            Button warn = HotkeyButtons.Make(Loc.T("길손에게 산적 소식 알리기"), "book");
+            warn.TooltipText = Loc.F("한 시간 들여 알리면 {0}일 동안 이 고을에서 출발하는 길손의 약탈 위험이 줄어든다.",
+                CampaignWorld.BanditRoadNoticeDays);
+            warn.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            warn.Pressed += () =>
+            {
+                if (!BookOpen || !ReferenceEquals(_run, run) || run.HeroId != offeredHero)
+                    return;
+                Notice(run.PostBanditRoadNotice(notice));
+                Rebuild();
+            };
+            row.AddChild(warn);
+        }
+
         void AddAction(string label, bool compare, int offeredDestination = -1)
         {
             Button button = HotkeyButtons.Make(label, "map");

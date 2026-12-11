@@ -1030,6 +1030,55 @@ public sealed class CampaignRoadsTests
         Assert.Equal(15, way.Reward);
     }
 
+    [Theory]
+    [InlineData(7UL)]
+    [InlineData(29UL)]
+    [InlineData(74UL)]
+    public void ATravelWarningProtectsOnlyTravelersLeavingAfterItWasPostedFromThatTown(ulong seed)
+    {
+        var (simulation, hero, sequence) = Hero(seed);
+        CampaignWorld world = simulation.World;
+        int town = hero.Region;
+        int way = world.WaysOf(town).First(index => index >= 0);
+        int next = world.Ways[way].Other(town);
+        world.Ways[way].Camp = 6;
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditReport, town, -1, way));
+        Assert.Null(world.QuoteBanditRoadNotice(hero, way));
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditEncountered, town, world.Ways[way].Gang, way));
+
+        int posted = world.Tick;
+        var notice = Assert.IsType<BanditRoadNotice>(world.QuoteBanditRoadNotice(hero, way));
+        var traveler = new Passer(1, 0, way, town, next) { Start = posted + 1 };
+        var alreadyLeft = new Passer(2, 0, way, town, next) { Start = posted - 1 };
+        var fromOtherTown = new Passer(3, 0, way, next, town) { Start = posted + 1 };
+        Assert.Equal(48, world.PasserRobberyOdds(traveler, 0, false));
+        Submit(simulation, new PostBanditRoadNoticeCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence, Notice = notice,
+        });
+
+        Assert.Equal(24, world.PasserRobberyOdds(traveler, 0, false));
+        Assert.Equal(48, world.PasserRobberyOdds(alreadyLeft, 0, false));
+        Assert.Equal(48, world.PasserRobberyOdds(fromOtherTown, 0, false));
+        Assert.Equal(0, world.PasserRobberyOdds(traveler, 0, true));
+        Assert.Equal("busy", world.DailyObstacle(hero));
+        Assert.Null(world.QuoteBanditRoadNotice(hero, way));
+        Assert.Single(explorer.Journal, entry => entry.Kind == JournalKind.BanditRoadNoticePosted);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld copy = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, seed, Hanmoe, Cheonwon));
+        copy.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(copy));
+        Assert.Equal(24, copy.PasserRobberyOdds(traveler, 0, false));
+        int expiry = Assert.IsType<int>(copy.BanditRoadNoticeUntil(way, town));
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(copy, expiry);
+        Assert.Null(copy.BanditRoadNoticeUntil(way, town));
+        Assert.Equal(48, copy.PasserRobberyOdds(traveler, 0, false));
+        Assert.Null(copy.QuoteBanditRoadNotice(copy.CharacterById(hero.Id)!, way));
+    }
+
     [Fact]
     public void AClosedBountyUpdatesKnownRoadsOnlyAfterHearingTheNewsInTown()
     {

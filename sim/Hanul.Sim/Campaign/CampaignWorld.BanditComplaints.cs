@@ -33,6 +33,13 @@ public sealed partial class CampaignWorld
         if (_factions[court].Silver < silver * 3)
             return null;
 
+        return BanditTestimony(explorer, wayIndex, JournalKind.BanditComplaint) is { } evidence
+            ? new BanditComplaint(wayIndex, town, court, evidence.Day, silver) : null;
+    }
+
+    private JournalEntry? BanditTestimony(Explorer explorer, int wayIndex, JournalKind receipt)
+    {
+        Way way = _ways[wayIndex];
         JournalEntry? oldRetreat = null;
         for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
@@ -44,19 +51,16 @@ public sealed partial class CampaignWorld
 
             switch (entry.Kind)
             {
-                case JournalKind.BanditComplaint:
-                case JournalKind.BanditCampCleared:
-                case JournalKind.BanditClearanceHeard:
-                    return oldRetreat is { } retreat
-                        ? new BanditComplaint(wayIndex, town, court, retreat.Day, silver) : null;
+                case var kind when kind == receipt || entry.IsBanditClearance:
+                    return oldRetreat;
                 case JournalKind.BanditEncountered:
-                    return entry.Site == way.Gang ? new BanditComplaint(wayIndex, town, court, entry.Day, silver) : null;
+                    return entry.Site == way.Gang ? entry : null;
                 case JournalKind.BanditRetreat:
                     oldRetreat ??= entry;
                     break;
             }
         }
-        return oldRetreat is { } older ? new BanditComplaint(wayIndex, town, court, older.Day, silver) : null;
+        return oldRetreat;
     }
 
     private void RecordBanditEncounter(Character hero, int wayIndex)

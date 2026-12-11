@@ -165,6 +165,7 @@ public sealed partial class CampaignWorld
         }
 
         ExpireBanditClearances();
+        ExpireBanditRoadNotices();
         SetOutPassers();
     }
 
@@ -216,7 +217,7 @@ public sealed partial class CampaignWorld
             {
                 Character? escort = passer.Escort >= 0 ? CharacterById(passer.Escort) : null;
                 bool guarded = escort is { IsAlive: true } && (TravelsWith(escort, passer) || FinishedGuardingRoad(escort, passer));
-                int odds = Math.Clamp((way.Camp * 8) - (def.Guards * 12) - (guarded ? 60 : 0), 0, 85);
+                int odds = PasserRobberyOdds(passer, def.Guards, guarded);
                 robbed = _roadRandom.NextInt(100) < odds;
             }
 
@@ -526,6 +527,8 @@ public sealed partial class CampaignWorld
         }
 
         _banditClearances.Remove(index);
+        _banditRoadNotices.Remove((index, way.A));
+        _banditRoadNotices.Remove((index, way.B));
         way.Camp = 3 + _roadRandom.NextInt(3);
         way.Gang = _roadRandom.NextInt(Math.Max(1, _passerDefs[_banditKind].Gangs.Count));
         way.Loot = 0;

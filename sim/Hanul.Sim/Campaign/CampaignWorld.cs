@@ -1002,6 +1002,11 @@ public sealed partial class CampaignWorld : SimWorld
             hasher.Add(RoadRestStoryLinksTag);
             hasher.Add(restLinks.WrittenMemory.Span);
         }
+        if (BanditRoadNoticeBlock() is { } notices)
+        {
+            hasher.Add(BanditRoadNoticeTag);
+            hasher.Add(notices.WrittenMemory.Span);
+        }
     }
 
     public override void Save(SimWriter writer)
@@ -1157,6 +1162,11 @@ public sealed partial class CampaignWorld : SimWorld
         {
             writer.WriteUInt32(RoadRestStoryLinksTag);
             writer.WriteBytes(restLinks.WrittenMemory.Span);
+        }
+        if (BanditRoadNoticeBlock() is { } notices)
+        {
+            writer.WriteUInt32(BanditRoadNoticeTag);
+            writer.WriteBytes(notices.WrittenMemory.Span);
         }
     }
 
@@ -1317,6 +1327,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadArmyWithdrawals(reader);
         LoadBanditClearances(reader);
         LoadRoadRestStoryLinks(reader);
+        LoadBanditRoadNotices(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1772,6 +1783,9 @@ public sealed partial class CampaignWorld : SimWorld
 
             case SubmitBanditComplaintCommand complaint:
                 SubmitBanditComplaint(complaint);
+                break;
+            case PostBanditRoadNoticeCommand notice:
+                PostBanditRoadNotice(notice);
                 break;
             case ExploreSiteCommand explore:
                 ExploreSite(explore);

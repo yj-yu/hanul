@@ -171,6 +171,9 @@ public enum JournalKind : byte
 
     /// <summary>Site records the day of the predecessor's last rest, for the shared interval before a return.</summary>
     RoadRestStopUseInherited,
+
+    /// <summary>Posted a warning for travelers leaving Region on way Value, using firsthand evidence from day Site.</summary>
+    BanditRoadNoticePosted,
 }
 
 /// <summary>One line of the travel journal.</summary>

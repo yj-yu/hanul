@@ -589,6 +589,18 @@ public partial class ExplorePanel : Control
                 _run.WayName(entry.Value)), UiPalette.Jade, wrap: true));
             return;
         }
+        if (entry.Kind == JournalKind.BanditRoadNoticePosted)
+        {
+            CampaignRun run = _run!;
+            string text = Loc.F("{0}에서 떠나는 길손에게 알렸다. {1}에 산적이 있다.", run.RegionName(entry.Region), run.WayName(entry.Value));
+            bool active = world.BanditRoadNoticeUntil(entry.Value, entry.Region) is int until
+                && (until - CampaignWorld.BanditRoadNoticeDays * CampaignWorld.TicksPerDay) / CampaignWorld.TicksPerDay == entry.Day;
+            if (active)
+                text += " " + Loc.T("아직 고을에 경고가 붙어 있다.");
+            _rows!.AddChild(Row($"{run.DayOf(entry.Day * CampaignWorld.TicksPerDay)}  {text}",
+                active ? UiPalette.Jade : UiPalette.Muted, wrap: true));
+            return;
+        }
         if (entry.Kind == JournalKind.BanditComplaint)
         {
             _rows!.AddChild(Row(Loc.F("{0}  {1}에 알렸다. {2} 산적 현상금 은 {3}",

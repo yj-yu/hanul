@@ -1,4 +1,6 @@
 ko,en
+{0}에서 떠나는 길손에게 알렸다. {1}에 산적이 있다.,You warned travelers leaving {0} about bandits on {1}.
+{0}에서 이 길로 떠나는 사람들에게 알렸다.,You warned those leaving {0} along this road.
 {0}  정무 {1} / 충성 {2},{0}  Governance {1} / Loyalty {2}
 "{0} (장착 중)","{0} (equipped)"
 "{0} (추천)","{0} (recommended)"
@@ -1047,6 +1049,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 한 곳을 지나간다,Through one region
 행군 경유지,March waypoint
 고을에 있는 지휘 부대를 먼저 고른다.,Select an army you command in a region.
+지금은 길손에게 산적 소식을 알릴 수 없다.,You cannot warn travelers about bandits here right now.
 지도에서 경유할 고을을 고른다.,Choose a region on the map to march through.
 지금 부대가 닿을 수 있는 다른 고을을 고른다.,Choose another region this army can reach.
 "{0} 경유, 행군할 목적지를 고른다.","Via {0}, choose where to march."
@@ -1784,6 +1787,8 @@ E {0}에게 인사한다,E Greet {0}
 망태에서 {0} 한 몫,One portion of {0} from the satchel
 식량을 나눌 조건이 바뀌었다.,That food gift is no longer available.
 식량 나누기를 요청했다.,Food gift requested.
+길손에게 산적 소식 알리기,Warn travelers about bandits
+길손에게 산적 소식을 전한다.,Passing the bandit warning to travelers.
 길에서 {0}에게 {1} 한 몫을 받았다.,Received one portion of {1} from {0} on the road.
 먹을 것을 나누면 이 길손이 기억한다.,This traveller will remember a gift of food.
 {0}에 구호가 닿았다는 소식을 듣고 고향으로 돌아간다.,Returning to {0} after hearing that relief reached home.
@@ -2053,6 +2058,7 @@ E {0}에게 인사한다,E Greet {0}
 대화 기록,History
 아군 선봉이 먼저 들어갈 전망,Our vanguard is expected first
 아군과 적 예비대가 비슷하게 도착할 전망,Both sides are expected around the same time
+아직 고을에 경고가 붙어 있다.,The warning is still posted in town.
 아직 주고받은 말이 없다.,No conversation yet.
 최근 대화,Recent conversation
 교류,People
@@ -4529,6 +4535,7 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 학익,Crane wing
 "학익진 (날개로 감싸 포위, 중앙이 얇음)","Crane's wings (wings wrap the foe, thin centre)"
 "학익진: 날개를 앞으로 굽힌다, 날개 끝이 적의 옆을 치지만 가운데가 얇고 조금 느리다","Crane's wings: wings bent forward, the tips strike the enemy's flanks, but the centre is thin and it moves a little slower"
+한 시간 들여 알리면 {0}일 동안 이 고을에서 출발하는 길손의 약탈 위험이 줄어든다.,Spend an hour spreading the word. Travelers leaving this town are less likely to be robbed for {0} days.
 한,Mid
 한 고을에서는 {0}일에 한 번만 베풀 수 있다,You can do a good turn in a town only once every {0} days
 "한 단에 {0} {1}명, 들어가는 것: {2}, 나오는 것: {3}, 유지 {4}","Per level: {1} {0}, in: {2}, out: {3}, upkeep {4}"
