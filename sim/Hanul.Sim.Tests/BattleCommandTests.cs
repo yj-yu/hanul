@@ -769,6 +769,67 @@ public sealed class BattleCommandTests
         Assert.Equal(0, queue.WithdrawalTicksLeft(sim.World));
     }
 
+    [Theory]
+    [InlineData(17UL, BattleWeather.Clear, false)]
+    [InlineData(64UL, BattleWeather.Rain, true)]
+    [InlineData(103UL, BattleWeather.Snow, false)]
+    public void StragglersCanShortenTheirRetreatWithoutReleasingTheGuard(
+        ulong seed, BattleWeather weather, bool blocked)
+    {
+        const int size = 200;
+        byte[] cells = Battlefield.Flat(size).Cells.ToArray();
+        if (blocked)
+            cells[100 * size + 55] = (byte)Ground.Water;
+        var setup = new BattleSetup(Content.Value, seed,
+            new ArmySetup(0, Hanmoe, [
+                new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(83, 100), Fix64.Zero),
+                new SquadSetup(ContentId.Parse("core:unit/hanmoe_archer"), 16, FixVec2.FromInts(77, 100), Fix64.Zero),
+                new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(72, 111), Fix64.Zero)]),
+            new ArmySetup(1, Cheonwon, [
+                new SquadSetup(ContentId.Parse("core:unit/cheonwon_infantry"), 16, FixVec2.FromInts(105, 100), Fix64.Pi)]),
+            [], field: Battlefield.FromCells(size, Terrain.Plain, cells), weather: weather);
+        BattleWorld world = BattleWorld.Create(setup);
+        Squad guard = world.Squads[0], lagging = world.Squads[1], nearby = world.Squads[2];
+        FixVec2 enemy = world.Squads[3].Anchor;
+        var guardMove = new PlannedMove(guard.Id, FixVec2.FromInts(74, 100), Fix64.Zero);
+        var laggingMove = new PlannedMove(lagging.Id, FixVec2.FromInts(55, 100), Fix64.Zero);
+        var nearbyMove = new PlannedMove(nearby.Id, FixVec2.FromInts(70, 111), Fix64.Zero);
+        var queue = new OrderQueue();
+        int deadline = SimClock.BattleTicks(3);
+        queue.CoverWithdrawal([guardMove], [laggingMove, nearbyMove], deadline);
+
+        var review = queue.ReviewWithdrawal(world, enemy);
+        Assert.Equal(blocked ? (0, 1) : (1, 0), (review.Late, review.Blocked));
+        PlannedMove shortcut = Assert.Single(review.Shorter);
+        Assert.Equal(lagging.Id, shortcut.Id);
+        Assert.True(shortcut.Target.X > laggingMove.Target.X);
+        Assert.True(shortcut.Target.X <= guard.Anchor.X - Fix64.FromInt(4));
+        Assert.True(queue.IsWithdrawalGuard(guard.Id));
+        Assert.Equal(deadline, queue.WithdrawalTicksLeft(world));
+
+        guard.State = SquadState.Wavering;
+        Assert.Empty(queue.ReviewWithdrawal(world, enemy).Shorter);
+        Assert.False(queue.ShortenWithdrawal(world, enemy, [lagging.Id]));
+        guard.State = SquadState.Steady;
+        Assert.False(queue.ShortenWithdrawal(world, enemy, [nearby.Id]));
+        Assert.True(queue.ShortenWithdrawal(world, enemy, [lagging.Id]));
+        Assert.Equal((2, 1), queue.WithdrawalProgress);
+        Assert.Equal(deadline, queue.WithdrawalTicksLeft(world));
+
+        var starts = queue.Pump(world).OfType<SquadOrderCommand>().Where(c => c.Order == SquadOrderKind.MoveTo).ToArray();
+        Assert.Equal(shortcut.Target, Assert.Single(starts, order => order.SquadId == lagging.Id).TargetPosition);
+        Assert.Equal(nearbyMove.Target, Assert.Single(starts, order => order.SquadId == nearby.Id).TargetPosition);
+        Assert.DoesNotContain(starts, order => order.SquadId == guard.Id);
+        Assert.Equal(0, queue.ReviewWithdrawal(world, enemy).Late);
+        Assert.Equal(0, queue.ReviewWithdrawal(world, enemy).Blocked);
+
+        nearby.Anchor = nearbyMove.Target;
+        lagging.Anchor = shortcut.Target;
+        var recall = Assert.Single(queue.Pump(world).OfType<SquadOrderCommand>(), order => order.SquadId == guard.Id);
+        Assert.Equal(guardMove.Target, recall.TargetPosition);
+        Assert.Equal((0, 0), queue.WithdrawalProgress);
+    }
+
     [Fact]
     public void SelectedGuardsWithdrawWhileTheRestCoverTheFirstWave()
     {

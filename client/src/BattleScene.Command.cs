@@ -72,6 +72,9 @@ public partial class BattleScene
     private Button? _earlyJointAttack;
     private Button? _coveredWithdrawal;
     private Label? _withdrawalActiveStatus;
+    private Button? _shortenWithdrawal;
+    private OrderQueue.WithdrawalReview _activeWithdrawalReview = new(0, 0, 0, []);
+    private int _lastWithdrawalReviewTick = -1;
     private Button? _extendWithdrawal;
     private Button? _recallSelectedGuards;
     private Button? _deepWithdrawal;
@@ -232,6 +235,13 @@ public partial class BattleScene
         _withdrawalActiveStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _withdrawalActiveStatus.Hide();
         plans.AddChild(_withdrawalActiveStatus);
+        _shortenWithdrawal = Widgets.Button(string.Empty, Vector2.Zero, Vector2.Zero, small: true);
+        _shortenWithdrawal.Name = "ShortenWithdrawal";
+        _shortenWithdrawal.Alignment = HorizontalAlignment.Left;
+        _shortenWithdrawal.TooltipText = Loc.T("엄호 뒤 도달할 수 있는 가까운 자리로 뒤처진 부대만 보낸다. 엄호 시간은 그대로다.");
+        _shortenWithdrawal.Pressed += ShortenActiveWithdrawal;
+        _shortenWithdrawal.Hide();
+        plans.AddChild(_shortenWithdrawal);
         _coveredWithdrawal = Widgets.Button(Loc.T("가까운 선으로 엄호 후퇴"), Vector2.Zero, Vector2.Zero, small: true);
         _coveredWithdrawal.Name = "NearCoveredWithdrawal";
         _coveredWithdrawal.Alignment = HorizontalAlignment.Left;
@@ -264,7 +274,10 @@ public partial class BattleScene
         _extendWithdrawal.Pressed += () =>
         {
             if (_session is { Ready: true, AcceptsInput: true } && _queue.ExtendWithdrawal(World))
+            {
+                _lastWithdrawalReviewTick = -1;
                 _lastOrder = Loc.F("엄호 시간을 {0}초 늘렸다", OrderQueue.WithdrawalExtensionSeconds);
+            }
         };
         _extendWithdrawal.Hide();
         plans.AddChild(_extendWithdrawal);
@@ -441,6 +454,11 @@ public partial class BattleScene
             bool active = cover.IsVisibleInTree() && guards > 0;
             bool canOrder = _session is { Ready: true, AcceptsInput: true } && !World.IsOver;
             withdrawalStatus.Visible = active;
+            if (!active)
+            {
+                _lastWithdrawalReviewTick = -1;
+                _shortenWithdrawal?.Hide();
+            }
             extend.Visible = active && canOrder && _queue.CanExtendWithdrawal(World);
             int selected = active && guards > 1 && canOrder
                 ? OwnSelected().Count(squad => _queue.IsWithdrawalGuard(squad.Id)) : 0;
@@ -456,14 +474,33 @@ public partial class BattleScene
                 int wavering = _queue.WaveringWithdrawalGuards(World);
                 if (active)
                 {
-                    int seconds = (_queue.WithdrawalTicksLeft(World) + SimClock.BattleTicksPerSecond - 1)
-                        / SimClock.BattleTicksPerSecond;
+                    if (_lastWithdrawalReviewTick < 0 || World.Tick < _lastWithdrawalReviewTick || World.Tick - _lastWithdrawalReviewTick >= 5)
+                    {
+                        _activeWithdrawalReview = _queue.ReviewWithdrawal(World, EnemyCentre());
+                        _lastWithdrawalReviewTick = World.Tick;
+                    }
+
+                    OrderQueue.WithdrawalReview review = _activeWithdrawalReview;
+                    if (_shortenWithdrawal is { } shorten)
+                    {
+                        shorten.Visible = canOrder && review.Shorter.Count > 0;
+                        if (shorten.Visible)
+                            shorten.Text = Loc.F("뒤처진 {0}개 부대 후퇴선 당기기", review.Shorter.Count);
+                    }
+
+                    int seconds = WithdrawalSeconds(_queue.WithdrawalTicksLeft(World));
                     string progress = Loc.F("이동 중 {0}개 부대, 엄호 종료까지 {1}초", moving, seconds);
+                    if (review.LastArrivalTicks > 0 && review.Blocked == 0)
+                        progress += "\n" + Loc.F("가장 늦는 부대 도착까지 약 {0}초", WithdrawalSeconds(review.LastArrivalTicks));
+                    if (review.Late > 0)
+                        progress += "\n" + Loc.F("엄호 종료 전 도착이 어려운 부대 {0}개", review.Late);
+                    if (review.Blocked > 0)
+                        progress += "\n" + Loc.F("현재 후퇴 경로가 막힌 부대 {0}개", review.Blocked);
                     if (wavering > 0)
                         progress += "\n" + Loc.F("엄호대 {0}개 부대의 대열이 흔들린다", wavering);
                     if (withdrawalStatus.Text != progress)
                         withdrawalStatus.Text = progress;
-                    withdrawalStatus.Modulate = wavering > 0 ? UiPalette.GoldHi : Colors.White;
+                    withdrawalStatus.Modulate = wavering > 0 || review.Late > 0 || review.Blocked > 0 ? UiPalette.GoldHi : Colors.White;
                 }
                 string status = active ? Loc.T("엄호대 복귀") : Loc.T("가까운 선으로 엄호 후퇴");
                 if (cover.Text != status)
@@ -1287,6 +1324,18 @@ public partial class BattleScene
         SetPlansOpen(false);
     }
 
+    private void ShortenActiveWithdrawal()
+    {
+        if (_session is not { Ready: true, AcceptsInput: true } || World.IsOver)
+            return;
+
+        int[] affected = _activeWithdrawalReview.Shorter.Select(move => move.Id).ToArray();
+        _lastOrder = EnemyCentre() is { } enemy && _queue.ShortenWithdrawal(World, enemy, affected)
+            ? Loc.F("뒤처진 {0}개 부대를 가까운 후퇴선으로 보낸다.", affected.Length)
+            : Loc.T("전열이 바뀌었다. 남은 후퇴 경로를 다시 확인하자.");
+        _lastWithdrawalReviewTick = -1;
+    }
+
     private void ConfirmCoveredWithdrawal()
     {
         if (_withdrawalPreview is not { } plan || _session is not { Ready: true, AcceptsInput: true } || World.IsOver)
@@ -1304,12 +1353,15 @@ public partial class BattleScene
         TakeOver(ids);
         int hold = WithdrawalHoldSeconds(seconds);
         _queue.CoverWithdrawal(plan.Guards, plan.FirstWave, World.Tick + SimClock.BattleTicks(hold));
+        _lastWithdrawalReviewTick = -1;
         _lastOrder = WithdrawalSummary(plan, seconds);
         FixVec2 rally = plan.FirstWave.Select(move => move.Target).Aggregate(FixVec2.Zero, (sum, point) => sum + point) / plan.FirstWave.Count;
         _fx.Call(ToPixels(rally) + new Vector2(0, -30), Loc.T("엄호 후퇴"), PlanColor, 2.2f);
         GameAudio.PlayOneOf("drawKnife", 3, -4f, 150, 0.1f);
         SetPlansOpen(false);
     }
+
+    private static int WithdrawalSeconds(int ticks) => (ticks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
 
     private static int WithdrawalHoldSeconds(int travelSeconds) => Math.Clamp(travelSeconds + 4, 6, WithdrawalWaitSeconds);
 

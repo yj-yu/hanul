@@ -1,5 +1,6 @@
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Numerics;
 
 namespace Hanul.Shared.Command;
@@ -72,8 +73,7 @@ public static partial class BattlePlanner
                 foreach (int offset in WithdrawalOffsets)
                 {
                     FixVec2 target = squad.Anchor - forward * distance + across * offset;
-                    if (world.GroundAt(target) is Ground.Water or Ground.Cliff or Ground.Gate or Ground.Wall
-                        || world.Fires.IsBurning(target) || reserved.Contains((target.X.FloorToInt(), target.Y.FloorToInt())))
+                    if (!SafeWithdrawalGround(world, target) || reserved.Contains((target.X.FloorToInt(), target.Y.FloorToInt())))
                         continue;
 
                     Fix64 shelter = WithdrawalShelter(world, formation, target, opposingGround);
@@ -101,6 +101,66 @@ public static partial class BattlePlanner
 
             return false;
         }
+    }
+
+    private static bool SafeWithdrawalGround(BattleWorld world, FixVec2 post) =>
+        world.GroundAt(post) is not (Ground.Water or Ground.Cliff or Ground.Gate or Ground.Wall)
+        && !world.Fires.IsBurning(post);
+
+    internal static int? PendingWithdrawalArrival(BattleWorld world, Squad squad, FixVec2 post, List<FixVec2> route)
+    {
+        if (!SafeWithdrawalGround(world, post))
+            return null;
+
+        if (squad.Order == SquadOrderKind.MoveTo && squad.TargetPosition == post
+            && squad.PathIndex < squad.Path.Count && squad.Path[^1] == post)
+        {
+            route.Clear();
+            for (int i = squad.PathIndex; i < squad.Path.Count; i++)
+                route.Add(squad.Path[i]);
+            return world.EstimateFieldMarchSeconds(squad, squad.Anchor, route) is { } travel
+                ? Fix64.Ceiling(travel * Fix64.FromInt(SimClock.BattleTicksPerSecond)).FloorToInt() : null;
+        }
+
+        return world.TryPlotFieldMarch(squad, squad.Anchor, post, route, out Fix64 seconds)
+            ? Fix64.Ceiling(seconds * Fix64.FromInt(SimClock.BattleTicksPerSecond)).FloorToInt() : null;
+    }
+
+    internal static PlannedMove? CloserWithdrawalPost(BattleWorld world, Squad squad, FixVec2 original, FixVec2 guard,
+        FixVec2 enemy, int ticksLeft, HashSet<(int X, int Y)> occupied, List<FixVec2> route)
+    {
+        FixVec2 axis = enemy - guard;
+        if (axis.IsZero)
+            return null;
+
+        FixVec2 forward = axis.Normalized();
+        var across = new FixVec2(-forward.Y, forward.X);
+        Ground opposing = world.GroundAt(enemy);
+        Fix64 bestShelter = Fix64.Zero;
+        int bestTime = int.MaxValue;
+        PlannedMove? best = null;
+        for (int depth = 6; depth >= 2; depth -= 2)
+        {
+            foreach (int offset in WithdrawalOffsets)
+            {
+                FixVec2 target = squad.Anchor - forward * depth + across * offset;
+                if (FixVec2.Dot(target - guard, forward) > Fix64.FromInt(-4)
+                    || FixVec2.Dot(target - original, forward) <= Fix64.Zero
+                    || occupied.Contains((target.X.FloorToInt(), target.Y.FloorToInt()))
+                    || PendingWithdrawalArrival(world, squad, target, route) is not int arrival || arrival > ticksLeft
+                    || route.Any(point => FixVec2.Dot(point - squad.Anchor, forward) > Fix64.One))
+                    continue;
+
+                Fix64 shelter = WithdrawalShelter(world, squad, target, opposing);
+                if (best.HasValue && (shelter < bestShelter || shelter == bestShelter && arrival >= bestTime))
+                    continue;
+
+                best = new PlannedMove(squad.Id, target, (enemy - target).Angle());
+                bestShelter = shelter;
+                bestTime = arrival;
+            }
+        }
+        return best;
     }
 
     /// <summary>How many plotted posts offer better protection from arrows than open ground.</summary>
