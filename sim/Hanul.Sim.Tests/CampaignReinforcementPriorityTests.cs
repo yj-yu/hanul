@@ -124,25 +124,25 @@ public sealed class CampaignReinforcementPriorityTests
             new FactionSetup(Hanmoe, content.GetCulture(Hanmoe).Names),
             new FactionSetup(Cheonwon, content.GetCulture(Cheonwon).Names),
         };
-        // Test a retreat with losses in every group. Give Cheonwon a numerical advantage so the
-        // reinforcement test doesn't depend on current AI tactics breaking a close match the same way.
-        ArmySquad[] cheonwonHost = CampaignSetup.StandardArmy(content, Cheonwon, 1)
-            .Select(group => group with { Count = group.Count * 6 / 5, Full = group.Full * 6 / 5 })
-            .ToArray();
         var start = new CampaignSetup(content, 2, factions, new[]
         {
             new ArmyPlacement(0, Solbeol, CampaignSetup.StandardArmy(content, Hanmoe, 1), FoodDays: 4),
-            new ArmyPlacement(1, Solbeol, cheonwonHost, FoodDays: 5),
+            new ArmyPlacement(1, Solbeol, CampaignSetup.StandardArmy(content, Cheonwon, 1), FoodDays: 5),
         }, content.GetScenario(CampaignSetup.BorderWarScenario).Regions!.Select(content.GetRegion).ToArray());
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(start));
         CampaignWorld world = simulation.World;
         simulation.Advance();
         var pending = Assert.Single(world.PendingBattles);
-        var result = CampaignBattles.FightHeadless(world, pending, maxTicks: 9000, playerId: 0, sequence: 0);
-        Assert.Equal(1, result.Winner);
-        Assert.Equal(4, result.SurvivorsA.Count);
-        Assert.All(result.SurvivorsA, survivors => Assert.True(survivors > 0));
-        simulation.Submit(result);
+        Assert.Equal(0, pending.ArmyA);
+        Assert.Equal(1, pending.ArmyB);
+        // Give the campaign a decisive loss with room for recruits in every squad.
+        // The retreat and reinforcement then use the same rules as a battle played by the host.
+        simulation.Submit(new BattleResultCommand
+        {
+            Tick = world.Tick, PlayerId = 0, Sequence = 0, BattleId = pending.Id, Winner = 1,
+            SurvivorsA = world.Armies[0].Squads.Select(group => group.Count * 3 / 4).ToArray(),
+            SurvivorsB = world.Armies[1].Squads.Select(group => group.Count * 9 / 10).ToArray(),
+        });
         simulation.Advance();
 
         int home = world.RegionIndexOf(Baramjae);
