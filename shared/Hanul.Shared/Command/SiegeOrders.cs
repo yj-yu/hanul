@@ -498,6 +498,17 @@ public static class SiegeOrders
         return left < current.Attackers || left == 0 ? new SiegeReliefRisk(sector, left, current.Attackers) : null;
     }
 
+    /// <summary>Only steady troops assigned to stay and already at the wall can take over a posted guard's duty.</summary>
+    public static SiegeReliefRisk? HandoffDepartureRisk(BattleWorld world, Squad guard, SiegeSector sector,
+        SiegePressure pressure, Func<Squad, bool> staying)
+    {
+        Fix64 row = ReinforcementPost(world, sector, depth: 0).Y;
+        int ready = world.Squads.Where(squad => squad.Id != guard.Id && squad.Side == 1 && squad.State == SquadState.Steady
+            && squad.Alive > 0 && SectorOf(world, squad.Anchor) == sector && CoversWall(world, squad.Anchor, row) && staying(squad))
+            .Sum(squad => squad.Alive);
+        return ready < Math.Max(1, pressure.Attackers) ? new SiegeReliefRisk(sector, ready, pressure.Attackers) : null;
+    }
+
     /// <summary>An incoming squad must be marching to the threatened part of the wall and close the current shortfall.</summary>
     public static bool CanCoverReserveTransfer(BattleWorld world, SiegeReliefRisk risk, Squad replacement, FixVec2 post)
     {
@@ -510,13 +521,14 @@ public static class SiegeOrders
     }
 
     /// <summary>Checks a committed replacement without counting soldiers already covering the wall twice.</summary>
-    public static bool CanFinishReserveTransfer(BattleWorld world, SiegeReliefRisk risk, Squad replacement, FixVec2 post)
+    public static bool CanFinishReserveTransfer(BattleWorld world, SiegeReliefRisk risk, Squad replacement, FixVec2 post,
+        bool? alreadyCounted = null)
     {
         if (!InGarrison(world, replacement) || replacement.State != SquadState.Steady || !CanHoldReliefPost(world, risk.Sector, post))
             return false;
 
         Fix64 row = ReinforcementPost(world, risk.Sector, depth: 0).Y;
-        int incoming = CoversWall(world, replacement.Anchor, row) ? 0 : replacement.Alive;
+        int incoming = (alreadyCounted ?? CoversWall(world, replacement.Anchor, row)) ? 0 : replacement.Alive;
         return risk.DefendersLeft + incoming >= Math.Max(1, risk.Attackers);
     }
 

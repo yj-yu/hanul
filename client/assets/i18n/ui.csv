@@ -6085,6 +6085,7 @@ X 수련 계획 취소,X cancel training plan
 {0} 병력 부족 {1}명 → {2}명,{0} shortfall: {1} → {2} soldiers
 {0} 병력 확보까지 약 {1}초,{0} has enough defenders in about {1}s
 "교대가 순조로우면 약 {0}초 뒤 도착","Arrival in about {0}s if the handoff goes ahead"
+{0}번으로 교대하면 기존 수비대는 약 {1}초 뒤 목적지 도착,With squad {0} taking over, the guard reaches its destination in about {1}s
 개방 약 {0}초 전,about {0}s before the opening
 "통로가 열릴 무렵","around the opening"
 개방 약 {0}초 뒤,about {0}s after the opening
@@ -6102,7 +6103,8 @@ X 수련 계획 취소,X cancel training plan
 {0}번 교대대가 이탈해 수비대가 자리를 지킨다.,Relief {0} is gone. The guard holds.
 {0}번 교대대가 흔들려 수비대가 자리를 지킨다.,Relief {0} is wavering. The guard holds.
 {0}번 교대대가 방어 지점에 닿지 못하고 있다.,Relief unit {0} is held up on the way.
-교대대만으로는 수비가 부족하다. 기존 수비대가 버틴다.,Relief alone cannot hold the sector. The guard is holding.
+지금 성벽에 {0}명이 더 있어야 교대할 수 있다.,The wall needs {0} more defenders before the guard can leave.
+다른 부대가 성벽을 지킨다. 기존 수비대가 출발할 수 있다.,Other troops now hold the wall. The guard can leave.
 다음 배치 지점까지 갈 수 없어 기존 위치를 지킨다.,The guard is holding until a path to the next post opens.
 {0}번 교대 투입 ({1}초),Send relief {0} ({1}s)
 지금 위치를 지키면서 {0}번 부대가 들어오기를 기다린다.,The guard holds here while unit {0} moves in.
