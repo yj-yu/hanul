@@ -146,6 +146,24 @@ public sealed partial class CampaignRun
             : Loc.T("지금은 이 길의 산적을 제보할 수 없습니다.");
     }
 
+    internal string PostBanditRoadNotice(BanditRoadNotice notice)
+    {
+        if (AwaitingBattle is not null || AutoResolvingBattle is not null || Hero is not { } hero
+            || World.QuoteBanditRoadNotice(hero, notice.Way) != notice)
+            return Loc.T("지금은 길손에게 산적 소식을 알릴 수 없다.");
+
+        _simulation.Submit(new PostBanditRoadNoticeCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Notice = notice,
+        });
+        if (Time.Running || !StepOnce(wait: false))
+            return Loc.T("길손에게 산적 소식을 전한다.");
+
+        return World.BanditRoadNoticeUntil(notice.Way, notice.Town).HasValue
+            ? Loc.F("{0}에서 이 길로 떠나는 사람들에게 알렸다.", RegionName(notice.Town))
+            : Loc.T("지금은 길손에게 산적 소식을 알릴 수 없다.");
+    }
+
     internal void AcceptRoadFoodRepayment(RoadFoodRepayment offer, RoadFoodReply reply = RoadFoodReply.Provisions)
     {
         _simulation.Submit(new AcceptRoadFoodRepaymentCommand
