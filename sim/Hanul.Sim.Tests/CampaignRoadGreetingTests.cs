@@ -501,14 +501,58 @@ public sealed class CampaignRoadGreetingTests
         ContentId continuation = ContentId.Parse(story.Value + ending);
         ScheduledCourtEvent follow = Assert.Single(resumed.ScheduledCourtEvents, item => item.Subject == actor.Id && item.EventId == continuation);
         Assert.Equal(contact.Id, follow.Other);
+        Assert.Equal(stop, follow.RestStop);
+        int actorId = actor.Id;
+        int contactId = contact.Id;
+        int otherRegion = option == 0 ? town : destination;
+
+        if (!initiated && option == 0)
+        {
+            byte[] snapshot = Save(resumed);
+            int linkSection = snapshot.AsSpan().LastIndexOf("RLNK"u8);
+            Assert.True(linkSection > 0);
+            CampaignWorld legacy = Reload(setup, snapshot[..linkSection]);
+            AdvanceDay(legacy, follow.Day + 1);
+            PendingCourtEvent olderFollowUp = Assert.Single(legacy.PendingCourtEvents, item => item.EventId == continuation);
+            Assert.Null(olderFollowUp.RestStop);
+            Assert.Equal(stop, legacy.RoadRestStopForFollowUp(olderFollowUp));
+        }
+
+        // A second place credited to the same guide must not redirect the queued follow-up.
+        resumed.ExplorerOf(actorId)!.AppendJournal(new JournalEntry(resumed.Day, JournalKind.RoadRestStopRecorded,
+            otherRegion, contactId, (int)stop.Kind));
+        ulong beforeReload = Hash(resumed);
+        resumed = Reload(setup, Save(resumed));
+        Assert.Equal(beforeReload, Hash(resumed));
+        Assert.Equal(stop, Assert.Single(resumed.ScheduledCourtEvents, item => item.EventId == continuation).RestStop);
         AdvanceDay(resumed, follow.Day + 1);
+        byte[] open = Save(resumed);
+        beforeReload = Hash(resumed);
+        resumed = Reload(setup, open);
+        Assert.Equal(beforeReload, Hash(resumed));
+        actor = resumed.CharacterById(actorId)!;
+        contact = resumed.CharacterById(contactId)!;
         PendingCourtEvent endingEvent = Assert.Single(resumed.PendingCourtEvents,
             item => item.EventId == continuation && item.Subject == actor.Id && item.Other == contact.Id);
+        Assert.Equal(stop, resumed.RoadRestStopForFollowUp(endingEvent));
         int endingRegard = contact.RelationWith(actor.Id);
         int endingFame = actor.Fame;
-        Choose(resumed, actor, endingEvent.Id, 1);
-        Assert.Equal(endingRegard + (option == 0 ? 5 : 4), contact.RelationWith(actor.Id));
-        Assert.Equal(endingFame - (option == 0 ? 1 : 0), actor.Fame);
+        int endingChoice = initiated ? 1 : 0;
+        Choose(resumed, actor, endingEvent.Id, endingChoice);
+        int followUpRegard = option == 0 ? (initiated ? 5 : 3) : (initiated ? 4 : 2);
+        Assert.Equal(endingRegard + followUpRegard, contact.RelationWith(actor.Id));
+        Assert.Equal(endingFame - (option == 0 && initiated ? 1 : 0), actor.Fame);
+
+        RoadRestArrangement arrangement = (option, endingChoice) switch
+        {
+            (0, 0) => RoadRestArrangement.WellCare,
+            (0, 1) => RoadRestArrangement.WellSupplies,
+            (1, 0) => RoadRestArrangement.TeaNotice,
+            _ => RoadRestArrangement.TeaWelcome,
+        };
+        Assert.Equal(arrangement, resumed.RoadRestArrangementAt(actor, stop));
+        Assert.Equal(RoadRestArrangement.None, resumed.RoadRestArrangementAt(actor, stop with { Region = otherRegion }));
+        VerifyArrangedRoadRest(setup, resumed, actorId, stop, arrangement);
         Assert.DoesNotContain(resumed.PendingCourtEvents, item => item.EventId == story);
         Assert.Single(resumed.ExplorerOf(actor.Id)!.Journal, entry => entry.Kind == JournalKind.RoadDirectionsDiscussed);
 
@@ -944,6 +988,36 @@ public sealed class CampaignRoadGreetingTests
         var writer = new SimWriter();
         world.Save(writer);
         return writer.ToArray();
+    }
+
+    private static void VerifyArrangedRoadRest(CampaignSetup setup, CampaignWorld afterChoice, int actorId, RoadRestStop stop,
+        RoadRestArrangement arrangement)
+    {
+        CampaignWorld world = Reload(setup, Save(afterChoice));
+        Character hero = world.CharacterById(actorId)!;
+        hero.Region = stop.Region;
+        hero.TravelTo = -1;
+        DailyRecord daily = world.DailyOf(actorId)!;
+        daily.Fatigue = 60;
+        daily.Rations = 0;
+        hero.Stress = 20;
+        Assert.Equal(arrangement, world.RoadRestArrangementAt(hero, stop));
+        Assert.True(world.CanRestAtRoadStop(hero, stop));
+
+        world.Advance([new RestAtRoadStopCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(actorId), Sequence = world.Tick, Stop = stop,
+        }]);
+        Assert.True(world.IsAsleep(hero));
+        Assert.Equal(arrangement == RoadRestArrangement.WellSupplies ? 1 : 0, daily.Rations);
+        Assert.Equal(arrangement == RoadRestArrangement.TeaWelcome ? 16 : stop.Kind == RoadRestStopKind.TeaHouse ? 18 : 20, hero.Stress);
+        int expectedGap = arrangement is RoadRestArrangement.WellCare or RoadRestArrangement.TeaNotice ? 4 : 7;
+        int dayUsed = world.Day;
+        var clock = typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!;
+        clock.SetValue(world, (dayUsed + expectedGap - 1) * CampaignWorld.TicksPerDay);
+        Assert.False(world.CanRestAtRoadStop(hero, stop));
+        clock.SetValue(world, (dayUsed + expectedGap) * CampaignWorld.TicksPerDay);
+        Assert.True(world.CanRestAtRoadStop(hero, stop));
     }
 
     private static void VerifyRoadRestStop(CampaignSetup setup, CampaignWorld afterChoice, int actorId, RoadRestStop stop, int otherRegion)

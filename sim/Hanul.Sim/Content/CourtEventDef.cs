@@ -96,6 +96,7 @@ public enum CourtEffectKind : byte
 
     MarkPublicWell,
     ArrangeTeaRest,
+    ArrangeRoadRestFollowUp,
 }
 
 /// <summary>

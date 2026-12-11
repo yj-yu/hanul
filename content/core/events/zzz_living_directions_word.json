@@ -27,11 +27,15 @@
         {
           "kind": "stress",
           "amount": -2
+        },
+        {
+          "kind": "arrange_road_rest_follow_up",
+          "amount": 3
         }
       ],
       "successText": {
-        "ko": "쪽지에는 집 이름도, 길을 가르쳐 준 사람의 이름도 없었다. 주인은 물 한 주전자를 쪽지 곁에 놓았다.",
-        "en": "The note names neither the cottage nor the guide. The tea shop keeper sets a jug of water beside it."
+        "ko": "쪽지에는 집 이름도 길을 가르쳐 준 사람의 이름도 없었다. 손님들이 빈 물주전자를 번갈아 채워 주는 덕에, 이제 나흘에 한 번씩 들러도 괜찮다고 주인이 말했다.",
+        "en": "The note names neither the cottage nor the guide. Guests take turns filling the jug now, and the keeper says you are welcome back every four days."
       }
     },
     {
@@ -43,11 +47,15 @@
         {
           "kind": "relation_other",
           "amount": 4
+        },
+        {
+          "kind": "arrange_road_rest_follow_up",
+          "amount": 4
         }
       ],
       "successText": {
-        "ko": "주인은 일손이 모자라는 날에는 어렵다고 했다. 대신 처마 밑 자리는 누구든 앉아도 좋다며, 빈 걸상 하나를 꺼내 놓았다.",
-        "en": "The keeper says there’s little time to help when the shop is busy. Still, anyone can sit under the eaves, and they bring out an empty stool."
+        "ko": "주인은 바쁜 날엔 손님 곁에 앉을 틈이 없다고 했다. 오늘은 마침 손님이 뜸했다. 빈 걸상을 내어 주더니, 주전자가 식을 때까지 당신의 이야기를 들어 주었다.",
+        "en": "The keeper says there is rarely time to sit with guests on busy days. Today is quiet. They bring out a stool and hear you out until the kettle cools."
       }
     }
   ]

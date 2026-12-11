@@ -17,6 +17,15 @@ public static class LifeText
     public static string RoadRestStopAction(RoadRestStop stop) =>
         Loc.F("{0}에서 쉬기 ({1}시간)", RoadRestStopName(stop.Kind), stop.Hours);
 
+    public static string RoadRestArrangementText(RoadRestArrangement arrangement) => arrangement switch
+    {
+        RoadRestArrangement.WellCare or RoadRestArrangement.TeaNotice =>
+            Loc.F("{0}일마다 쉬어 갈 수 있다.", CampaignWorld.TendedRestStopReuseDays),
+        RoadRestArrangement.WellSupplies => Loc.T("쉬어 갈 때 길양식 한 끼를 받는다."),
+        RoadRestArrangement.TeaWelcome => Loc.F("쉬어 갈 때 스트레스가 최대 {0} 줄어든다.", CampaignWorld.TeaWelcomeComfort),
+        _ => string.Empty,
+    };
+
     public static string FirstLegExpenses(RoadDepartureQuote quote)
     {
         var parts = new List<string>(3);

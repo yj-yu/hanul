@@ -159,6 +159,9 @@ public enum JournalKind : byte
 
     /// <summary>Stopped at Region to rest. Value is the kind of stop.</summary>
     RoadRestStopUsed,
+
+    /// <summary>The guide in Site arranged a different way to use this stop. Value is its arrangement.</summary>
+    RoadRestStopArranged,
 }
 
 /// <summary>One line of the travel journal.</summary>

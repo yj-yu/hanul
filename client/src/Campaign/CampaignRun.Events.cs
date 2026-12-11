@@ -188,6 +188,9 @@ public partial class CampaignRun
             CourtEffectKind.ReceiveOtherSilver => Loc.F("{0}에게서 은을 받는다", other),
             CourtEffectKind.MarkPublicWell => Loc.T("다녀온 곳의 우물가에서 두 시간씩 쉴 수 있다"),
             CourtEffectKind.ArrangeTeaRest => Loc.T("이 장터의 찻집에서 한 시간 쉬며 근심을 덜 수 있다"),
+            CourtEffectKind.ArrangeRoadRestFollowUp when World.RoadRestStopForFollowUp(pending) is { } stop =>
+                Loc.F("{0}의 {1}. {2}", RegionName(stop.Region), LifeText.RoadRestStopName(stop.Kind),
+                    LifeText.RoadRestArrangementText((RoadRestArrangement)effect.Amount)),
             CourtEffectKind.ShareMarketShift when Content.TryGetActivity(CampaignWorld.MarketShiftActivity, out var work) && work is not null
                 => Loc.F("{0}시간 장터 일, 각자 은 {1}푼", work.Hours, CampaignWorld.MarketShiftWage),
             CourtEffectKind.HousePact => HousePactWords(pending),

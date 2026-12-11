@@ -1593,10 +1593,14 @@ public partial class PeoplePanel
             rest.Text = stop.RecordedStop is { } place ? LifeText.RoadRestStopAction(place)
                 : stop.Silver > 0 ? Loc.F("여관에서 쉬기 (은 {0})", stop.Silver) : Loc.T("숙소에서 쉬기");
             var lines = new List<string> { Loc.F("{0}에 기상, 피로 {1} 예상", run.Clock(stop.Wake), stop.FatigueAfter) };
-            if (stop.RecordedStop is { Kind: RoadRestStopKind.TeaHouse } && run.Hero is { Stress: > 0 } traveller)
-                lines.Add(Loc.F("무료, 스트레스 {0} 감소", Math.Min(traveller.Stress, CampaignWorld.TeaHouseRestComfort)));
-            else if (stop.RecordedStop.HasValue)
-                lines.Add(Loc.T("무료로 쉴 수 있다."));
+            if (stop.RecordedStop is { } recorded && run.Hero is { } traveller)
+            {
+                RoadRestBenefits benefits = run.World.RoadRestBenefitsAt(traveller, recorded);
+                int comfort = Math.Min(traveller.Stress, benefits.Comfort);
+                lines.Add(comfort > 0 ? Loc.F("무료, 스트레스 {0} 감소", comfort) : Loc.T("무료로 쉴 수 있다."));
+                if (benefits.Supplies && run.World.DailyOf(traveller.Id) is { Rations: < CampaignWorld.MaxRations })
+                    lines.Add(Loc.T("쉬어 갈 때 길양식 한 끼를 받는다."));
+            }
             Color tint = UiPalette.CreamLo;
             if (stop.TravelTicks is int ticks)
             {

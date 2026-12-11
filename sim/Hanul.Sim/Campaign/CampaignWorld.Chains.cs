@@ -6,7 +6,10 @@ using Hanul.Sim.Serialization;
 namespace Hanul.Sim.Campaign;
 
 /// <summary>A step of an event chain waiting for its day: the event, the person it comes back to, and the court.</summary>
-public sealed record ScheduledCourtEvent(ContentId EventId, int Subject, int Other, int Court, int Day);
+public sealed record ScheduledCourtEvent(ContentId EventId, int Subject, int Other, int Court, int Day)
+{
+    public RoadRestStop? RestStop { get; init; }
+}
 
 /// <summary>
 /// 연쇄 사건: an answer to a court or road event may lead on to another event some days later for the same person,
@@ -32,7 +35,9 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        _chains.Add(new ScheduledCourtEvent(next.Event, subject.Id, pending.Other, pending.Court, Day + next.Days));
+        RoadRestStop? stop = RestKindForFollowUp(next.Event) is { } kind
+            ? RoadRestStopFromDirections(subject, pending, kind) : null;
+        _chains.Add(new ScheduledCourtEvent(next.Event, subject.Id, pending.Other, pending.Court, Day + next.Days) { RestStop = stop });
     }
 
     private void ChainsDaily()
@@ -78,7 +83,10 @@ public sealed partial class CampaignWorld
         Character? other = CharacterById(step.Other);
         int otherId = other is not null && other.IsAlive ? other.Id : -1;
         int court = def.Subject == CourtEventSubject.Road ? -1 : ValidFaction(subject.Faction) ? subject.Faction : step.Court;
-        var pending = new PendingCourtEvent(_nextCourtEventId++, def.Id, subject.Id, otherId, court, Day, Day + CourtEventDays);
+        var pending = new PendingCourtEvent(_nextCourtEventId++, def.Id, subject.Id, otherId, court, Day, Day + CourtEventDays)
+        {
+            RestStop = step.RestStop,
+        };
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CourtEventFired, LocationOf(subject), -1, -1, court, subject.Id, otherId, Value: IndexOfEvent(def.Id), Amount: pending.Id));
         if (IsHero(subject.Id) || subject.Post == CharacterPost.Ruler)
         {

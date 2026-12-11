@@ -157,6 +157,9 @@ public partial class ExplorePanel
             var row = new VBoxContainer { Name = $"JournalRoadRest{stop.Region}_{stop.Kind}" };
             _rows.AddChild(row);
             row.AddChild(Row(Loc.F("{0}, {1}", run.RegionName(stop.Region), LifeText.RoadRestStopName(stop.Kind)), UiPalette.Sky, wrap: true));
+            string arrangement = LifeText.RoadRestArrangementText(world.RoadRestArrangementAt(hero, stop));
+            if (arrangement.Length > 0)
+                row.AddChild(Row(arrangement, UiPalette.CreamLo, wrap: true));
             if (run.CanRestAtRoadStop(stop))
             {
                 Button rest = HotkeyButtons.Make(LifeText.RoadRestStopAction(stop), "inn");
