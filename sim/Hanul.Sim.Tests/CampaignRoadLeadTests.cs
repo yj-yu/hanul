@@ -11,6 +11,51 @@ public sealed class CampaignRoadLeadTests
 {
     private static readonly Lazy<ContentDatabase> Content = new(() => ContentDatabase.LoadDirectory(RepoPaths.ContentRoot));
 
+    [Theory]
+    [InlineData(711UL)]
+    [InlineData(1879UL)]
+    public void RoadComparisonIncludesOnlyUsableIntermediateShelters(ulong seed)
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start(seed);
+        world.Advance([new ClaimHeroCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 1, CharacterId = hero.Id, Needs = true,
+        }]);
+
+        var (start, middle, destination) = (from a in world.LandRegions
+            from b in world.TravelLinksOf(a)
+            where world.HasTown(b) && world.IsRoad(a, b) && !world.IsIceRoad(a, b)
+            from c in world.TravelLinksOf(b)
+            where c != a && world.IsRoad(b, c) && !world.IsIceRoad(b, c)
+            select (a, b, c)).First();
+        hero.Region = start;
+        int[] route = [middle, destination];
+        var tea = new RoadRestStop(middle, RoadRestStopKind.TeaHouse);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged,
+            destination, -1, (int)RoadRestArrangement.WellSupplies));
+        Assert.Null(world.ForecastRoadShelterLayover(hero, route));
+
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged,
+            middle, -1, (int)RoadRestArrangement.TeaWelcome));
+        var forecast = Assert.IsType<RoadShelterLayover>(world.ForecastRoadShelterLayover(hero, route));
+        Assert.Equal(tea, forecast.Stop);
+        Assert.Equal(CampaignWorld.TeaWelcomeComfort, forecast.Benefits.Comfort);
+        int reachShelter = world.Tick + world.EstimateRoadLegTicks(hero, start, middle, world.Tick)!.Value;
+        int leaveShelter = reachShelter + tea.Hours * CampaignWorld.TicksPerHour + 1;
+        Assert.Equal(leaveShelter + world.EstimateRoadLegTicks(hero, middle, destination, leaveShelter)!.Value - world.Tick,
+            forecast.TravelTicks);
+        Assert.Null(world.ForecastRoadShelterLayover(hero, [middle]));
+
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopUsed, middle, -1, (int)tea.Kind));
+        int reuse = forecast.Benefits.ReuseDays;
+        Assert.Null(world.ForecastRoadShelterLayover(hero, route));
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, reuse * CampaignWorld.TicksPerDay - 1);
+        Assert.NotNull(world.RoadRestStopAvailableDay(hero, tea));
+        Assert.Equal(tea, world.ForecastRoadShelterLayover(hero, route)?.Stop);
+        Assert.Equal(start, hero.Region);
+        Assert.Equal(-1, hero.TravelTo);
+    }
+
     [Fact]
     public void TheGuideCanRankANewPlaceOrAnExistingCommitmentWithoutChangingTheWorld()
     {
