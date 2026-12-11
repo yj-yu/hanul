@@ -429,7 +429,7 @@ public static class SiegeOrders
 
     /// <summary>Estimates when enough steady defenders will hold the threatened part of this wall.</summary>
     public static SiegeReliefCoverage ForecastReliefCoverage(BattleWorld world, SiegeSector sector, SiegePressure pressure,
-        IReadOnlyDictionary<int, SiegeReliefCommitment> commitments)
+        IReadOnlyDictionary<int, SiegeReliefCommitment> commitments, SiegeReliefCommitment? reassignment = null)
     {
         Fix64 row = ReinforcementPost(world, sector, depth: 0).Y;
         int holding = 0;
@@ -440,6 +440,11 @@ public static class SiegeOrders
                 continue;
 
             bool committed = commitments.TryGetValue(squad.Id, out SiegeReliefCommitment order);
+            if (reassignment is { } changed && changed.Squad.Id == squad.Id)
+            {
+                order = changed;
+                committed = true;
+            }
             bool covers = SectorOf(world, squad.Anchor) == sector && CoversWall(world, squad.Anchor, row);
             bool coversAfterMarch = committed && SectorOf(world, order.Post) == sector && CoversWall(world, order.Post, row);
             if (covers && (!order.Marching || coversAfterMarch))
