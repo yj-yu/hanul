@@ -277,6 +277,66 @@ public sealed class CommanderDeploymentTests
     [InlineData(19)]
     [InlineData(31)]
     [InlineData(73)]
+    public void AFlankingWingRetainsItsCounterEvenWhenMostOfTheEnemyIsInfantry(int seed)
+    {
+        var (world, army, foe, commander) = Fixture(seed);
+        LearnThree(world, commander);
+        Soul soul = world.SoulOf(commander.Id)!;
+        soul.Facets[(int)Facet.Temperance] = 75;
+        int smithing = world.SkillIndex(ContentId.Parse("core:skill/smithing"));
+        world.LifeOrNew(commander).Practice[smithing] = LifeRecord.LevelPractice[2] - 1;
+        world.PerformActivity(commander, world.ActivityList.Single(activity => activity.Id.Name == "forge_coat"));
+
+        army.Squads.Clear();
+        army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_infantry"), 60));
+        foe.Squads.Clear();
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_cavalry"), 20));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_archer"), 20));
+        foe.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/cheonwon_infantry"), 60));
+        army.Node = foe.Node = -1;
+        int open = world.LandRegions.First(region => world.RegionData(region).Terrain == Terrain.Plain);
+        PendingBattle battle = BattleWithChargeDivisor(world, army, foe, open, divisor: 1);
+        battle = Enumerable.Range(1, 256).Select(id => battle with { Id = id })
+            .First(entry => WeatherRules.Draw(CampaignBattles.SeedFor(world.Seed, entry), world.CurrentSeason?.Weather) == BattleWeather.Clear);
+        TechniqueBriefing briefing = CampaignBattles.BriefTechniques(world, battle, army)!;
+        OpeningPressure threats = OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge;
+        var skills = CampaignBattles.DeploymentStats(world, battle, army, briefing.RallyRecommended).Skills;
+        Assert.Equal(new TechniqueOpeningReadiness(threats, OpeningPressure.None, 2),
+            briefing.OpeningReadinessOf(skills[0], skills[1], withRally: true));
+        Assert.Contains(skills, skill => skill.Kind == GeneralSkillKind.BreakCharge);
+
+        foe.Squads.RemoveAt(0);
+        TechniqueBriefing afterScouts = CampaignBattles.BriefTechniques(world, battle, army)!;
+        Assert.DoesNotContain(CampaignBattles.DeploymentStats(world, battle, army, afterScouts.RallyRecommended).Skills,
+            skill => skill.Kind == GeneralSkillKind.BreakCharge);
+    }
+
+    [Theory]
+    [InlineData(60, 1, OpeningPressure.CavalryCharge, OpeningPressure.EnemyFire)]
+    [InlineData(69, 1, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None)]
+    [InlineData(90, 2, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None)]
+    public void ACommanderCanTellWhichThreatMustWaitAfterRally(int capacity, int immediate,
+        OpeningPressure enemyAvailable, OpeningPressure delayed)
+    {
+        var (world, army, _, commander) = Fixture(19);
+        LearnThree(world, commander);
+        GeneralSkill counter = world.LearnedTechniquesOf(commander).Single(entry => entry.Path == ChargeBreak).Training.Signature
+            with { Stamina = 24 };
+        GeneralSkill fog = world.GeneralStatsFor(army, equipSignature: false).Skills.Single(skill => skill.Kind == GeneralSkillKind.Fog)
+            with { Stamina = 36 };
+        const OpeningPressure all = OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire | OpeningPressure.ShakenAllies;
+        var budget = new TechniqueOpeningBudget(counter.Stamina, fog.Stamina, capacity);
+
+        Assert.Equal(new TechniqueOpeningReadiness(OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None, 2),
+            CampaignBattles.AssessOpeningReadiness(all, counter, fog, budget, withRally: false));
+        Assert.Equal(new TechniqueOpeningReadiness(enemyAvailable | OpeningPressure.ShakenAllies, delayed, immediate),
+            CampaignBattles.AssessOpeningReadiness(all, counter, fog, budget, withRally: true));
+    }
+
+    [Theory]
+    [InlineData(19)]
+    [InlineData(31)]
+    [InlineData(73)]
     public void ProtectingAndTreatingTheLineIsRecommendedUnderSustainedEnemyFire(int seed)
     {
         var (world, army, foe, commander) = Fixture(seed);
