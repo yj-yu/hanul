@@ -1637,6 +1637,7 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 위협받는 고을은 수레를 내보낼 수 없다,The town is under threat
 이 고을에 쌓은 은혜가 모자라다,This town needs more gratitude
 이 조건으로 주문,Request this delivery
+이때의 기술 편성 적용,Reuse this technique loadout
 이미 준비 중인 보급이 있다,A delivery is already being prepared
 인접한 공급 시장이 없다,No market in an adjacent region
 장수 개인의 은이 모자라다,Not enough personal silver
@@ -2055,8 +2056,10 @@ E {0}에게 인사한다,E Greet {0}
 더 깊이 (1),Deeper (1)
 더 들 수 없다,The bag is full
 더 서두를 수 없다,It cannot be rushed any further
+더 오래된 기록,Older battle record
 더 오를 데가 없다,Nothing higher
 더 올릴 수 없다,Cannot go higher
+더 최근 기록,Newer battle record
 더해 고르기,Add to selection
 덫에 걸렸다,sprang a trap
 덫을 비켜 갔다,avoided a trap

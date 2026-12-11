@@ -28,8 +28,9 @@ public sealed partial class CampaignRun
     private SavedBattleReview[] BattleReviewsForSave() => _recentBattleReviews.Where(review =>
         World.Tick - review.Tick <= SavedBattleReview.Lifetime || review.HasRecentTechniqueUse(World.Tick)).ToArray();
 
-    internal SavedBattleReview? PreviousTechniqueReview(int commander) =>
-        _recentBattleReviews.LastOrDefault(review => review.Commander == commander && review.HasRecentTechniqueUse(World.Tick));
+    internal IEnumerable<SavedBattleReview> PreviousTechniqueReviews(int commander) =>
+        Enumerable.Reverse(_recentBattleReviews)
+            .Where(review => review.Commander == commander && review.HasRecentTechniqueUse(World.Tick));
 
     internal (SavedBattleReview Review, BattleTechniqueUse Use)? RecentBattlePractice(Character hero, GeneralTraining training) =>
         PreviousTechniqueUse(hero.Id, training.Signature.Id, castOnly: true);
