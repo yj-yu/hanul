@@ -1727,6 +1727,80 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         }
     }
 
+    public enum WeddingWitness { Present, Away, Strained, Distrusted }
+
+    [Theory]
+    [InlineData(107UL, WeddingWitness.Present)]
+    [InlineData(149UL, WeddingWitness.Present)]
+    [InlineData(193UL, WeddingWitness.Away)]
+    [InlineData(107UL, WeddingWitness.Strained)]
+    [InlineData(149UL, WeddingWitness.Distrusted)]
+    public void ATrustedMarriedCoupleCanVouchForItsHousesAfterTheFeudReturns(ulong seed, WeddingWitness witness)
+    {
+        var (setup, world, hero, other) = LocalStory(seed, favor: false);
+        Character elder = world.CharacterById(hero.Mother)!;
+        int town = hero.Region;
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        other.ChangeRelation(hero.Id, 100);
+        Answer(world, Discuss(), CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        HousePeace earlier = Assert.Single(world.HousePeaceOf(hero)).Peace;
+
+        Character first = ChildOf(hero);
+        Character second = Enumerable.Range(0, 16).Select(_ => ChildOf(other, first)).First(child => child.Sex != first.Sex);
+        SetDay(world, world.Day + world.DaysPerYear);
+        Call(world, "EnsureSouls");
+        Call(world, "Marry", first, second, int.MinValue);
+        Assert.Equal(earlier.Day, world.RememberedHouseWedding(first, second)?.Wedding.Value);
+        Assert.Equal(earlier.Day, world.RememberedHouseWedding(second, first)?.Wedding.Value);
+        hero.ChangeRelation(first.Id, 30 - hero.RelationWith(first.Id));
+        int relativeTrust = witness == WeddingWitness.Distrusted ? 0 : 30;
+        other.ChangeRelation(second.Id, relativeTrust - other.RelationWith(second.Id));
+        if (witness == WeddingWitness.Away)
+            second.Region = world.LinksOf(town).First();
+        if (witness == WeddingWitness.Strained)
+            second.ChangeRelation(first.Id, -20 - second.RelationWith(first.Id));
+
+        Call(world, "RememberHouseDeed", elder, other, -24);
+        SetDay(world, earlier.Day + 3 * world.DaysPerYear);
+        world = Reload(world, setup);
+        hero = world.CharacterById(hero.Id)!;
+        other = world.CharacterById(other.Id)!;
+        HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(hero, other));
+        Assert.True(feud.Regard < 0);
+        Soul listener = world.SoulOf(other.Id)!;
+        int disposition = (listener.FacetOf(Facet.Compassion) + listener.FacetOf(Facet.Temperance)) / 4;
+        other.ChangeRelation(hero.Id, -9 - disposition - feud.Regard - 27 - other.RelationWith(hero.Id));
+        PendingCourtEvent meeting = Discuss();
+        Assert.Null(world.HouseMealPrecedent(meeting));
+        bool supported = witness == WeddingWitness.Present;
+        Assert.Equal(supported ? new HouseWeddingSupport(first.Id, second.Id) : (HouseWeddingSupport?)null,
+            world.HouseWeddingPrecedent(meeting));
+        Answer(world, meeting, CircuitPlayer(hero), CourtEffectKind.HouseReconciliation);
+        Assert.Equal(supported, world.HouseConnectionOf(hero, other) is null);
+        Assert.Equal(!supported, Assert.Single(world.HousePeaceOf(hero)).FeudReturned);
+
+        PendingCourtEvent Discuss()
+        {
+            world.Advance([new DiscussHouseTieCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(hero), Sequence = world.Tick, Other = other.Id,
+            }]);
+            return Assert.Single(world.PendingCourtEvents, pending => pending.Subject == hero.Id && pending.Other == other.Id);
+        }
+
+        Character ChildOf(Character parent, Character? otherChild = null)
+        {
+            Character mate = world.People.First(person => person.IsAlive && person.IsAdultAt(world.Day, world.DaysPerYear)
+                && person.Sex != parent.Sex && person.House != elder.House && person.House != hero.House
+                && person.House != other.House && person.Id != otherChild?.Father && person.Id != otherChild?.Mother);
+            Character child = parent.Sex == Sex.Male ? Child(world, parent, mate) : Child(world, mate, parent);
+            child.Post = CharacterPost.Drifter;
+            child.Faction = -1;
+            child.Region = town;
+            return child;
+        }
+    }
+
     private static (CampaignSetup, CampaignWorld, Character, Character) LocalStory(ulong seed, bool favor)
     {
         CampaignSetup setup = Border(seed);

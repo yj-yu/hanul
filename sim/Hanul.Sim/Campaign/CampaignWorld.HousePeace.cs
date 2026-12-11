@@ -16,6 +16,8 @@ public readonly record struct HouseMealSupport(Memory Meal, int Kin = -1);
 
 public readonly record struct HouseWeddingRecollection(Memory Wedding, int? FeudDay);
 
+public readonly record struct HouseWeddingSupport(int First, int Second);
+
 public sealed record ShareHousePeaceMealCommand : SimCommand
 {
     public required HousePeaceMeal Meal { get; init; }
@@ -25,8 +27,8 @@ public sealed partial class CampaignWorld
 {
     private const uint HousePeaceTag = 0x43414550; // PEAC
     private const int RememberedHousePeaceTrust = 6;
-    private const int SharedMealReconciliationTrust = 6;
-    private const int MinimumTrustInPeaceMealWitness = 12;
+    private const int PersonalPeaceReconciliationTrust = 6;
+    private const int MinimumPeaceWitnessTrust = 12;
     private const int SharedMealMarriageBonus = 10;
     public const int HousePeaceMealSilver = 4;
     public const int HousePeaceMealHours = 2;
@@ -107,6 +109,50 @@ public sealed partial class CampaignWorld
         HousePeacePrecedent(pending) is { } peace && CharacterById(pending.Subject) is { } subject
         && CharacterById(pending.Other) is { } other ? PeaceMealSupport(subject, other, peace) : null;
 
+    public HouseWeddingSupport? HouseWeddingPrecedent(PendingCourtEvent pending) =>
+        HousePeacePrecedent(pending) is { } peace && CharacterById(pending.Subject) is { } subject
+        && CharacterById(pending.Other) is { } other ? PeaceWeddingSupport(subject, other, peace) : null;
+
+    private HouseWeddingSupport? PeaceWeddingSupport(Character subject, Character other, HousePeace peace)
+    {
+        int where = LocationOf(subject);
+        if (LocationOf(other) != where || !HasTown(where))
+            return null;
+
+        foreach (Character first in _people)
+        {
+            if (first.Spouse < 0 || !TrustedRepresentative(subject, first) || CharacterById(first.Spouse) is not { } second
+                || second.Spouse != first.Id || !TrustedRepresentative(other, second)
+                || first.RelationWith(second.Id) < MinimumPeaceWitnessTrust
+                || second.RelationWith(first.Id) < MinimumPeaceWitnessTrust
+                || WeddingMemory(first, second.Id) is not { } wedding || WeddingMemory(second, first.Id) is not { } counterpart
+                || wedding.Day != counterpart.Day || wedding.Value != peace.Day || counterpart.Value != peace.Day
+                || wedding.Region != peace.Region || counterpart.Region != peace.Region || !WeddingJoinsHouses(first, second, peace))
+                continue;
+
+            return new HouseWeddingSupport(first.Id, second.Id);
+        }
+        return null;
+
+        bool TrustedRepresentative(Character delegatePerson, Character relative) => relative.Id == delegatePerson.Id
+            || AreKin(delegatePerson, relative) && !IsHero(relative.Id)
+                && delegatePerson.RelationWith(relative.Id) >= MinimumPeaceWitnessTrust
+                && LocationOf(relative) == where && CanDiscussHouseMatter(relative) && !IsAsleep(relative);
+    }
+
+    private bool WeddingJoinsHouses(Character first, Character second, HousePeace peace)
+    {
+        Span<HouseLineEntry> firstLine = stackalloc HouseLineEntry[HouseLineSize];
+        Span<HouseLineEntry> secondLine = stackalloc HouseLineEntry[HouseLineSize];
+        firstLine = firstLine[..DescribeHouseLine(first, firstLine)];
+        secondLine = secondLine[..DescribeHouseLine(second, secondLine)];
+        bool firstA = FindHouseBranch(firstLine, peace.HouseA) >= 0;
+        bool firstB = FindHouseBranch(firstLine, peace.HouseB) >= 0;
+        bool secondA = FindHouseBranch(secondLine, peace.HouseA) >= 0;
+        bool secondB = FindHouseBranch(secondLine, peace.HouseB) >= 0;
+        return (firstA && secondB || firstB && secondA) && !(firstA && firstB && secondA && secondB);
+    }
+
     private HouseMealSupport? PeaceMealSupport(Character subject, Character other, HousePeace peace)
     {
         if (SharedPeaceMeal(subject, other, peace) is { } shared)
@@ -117,7 +163,7 @@ public sealed partial class CampaignWorld
             return null;
 
         HouseMealSupport? best = null;
-        int bestTrust = MinimumTrustInPeaceMealWitness;
+        int bestTrust = MinimumPeaceWitnessTrust;
         foreach (Memory meal in soul.Memories)
         {
             if (meal.Kind != MemoryKind.SharedHousePeaceMeal || meal.Value != peace.Day || meal.Day <= peace.Day
@@ -218,15 +264,17 @@ public sealed partial class CampaignWorld
     public HouseWeddingRecollection? RememberedHouseWedding(Character speaker, Character spouse)
     {
         if (!speaker.IsAlive || !spouse.IsAlive || speaker.Spouse != spouse.Id || spouse.Spouse != speaker.Id
-            || SoulOf(speaker.Id)?.Memories.FindLast(memory =>
-                memory.Kind == MemoryKind.MarriedUnderHousePeace && memory.Other == spouse.Id)
-                is not { Kind: MemoryKind.MarriedUnderHousePeace } wedding)
+            || WeddingMemory(speaker, spouse.Id) is not { } wedding)
             return null;
 
         int? feud = HouseConnectionOf(speaker, spouse) is { Regard: < 0 } current && current.Day >= wedding.Day
             ? current.Day : null;
         return new HouseWeddingRecollection(wedding, feud);
     }
+
+    private Memory? WeddingMemory(Character person, int spouse) =>
+        SoulOf(person.Id)?.Memories.FindLast(memory => memory.Kind == MemoryKind.MarriedUnderHousePeace && memory.Other == spouse)
+            is { Kind: MemoryKind.MarriedUnderHousePeace } wedding ? wedding : null;
 
     private HousePeace? HousePeaceInFaith(Character believer, Character ruler, int faith, int proposedFaith)
     {
