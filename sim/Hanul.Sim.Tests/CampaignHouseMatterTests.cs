@@ -146,10 +146,13 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(51UL)]
-    [InlineData(79UL)]
-    [InlineData(173UL)]
-    public void DescendantsRememberAPeaceAfterReloadAndCanInvokeItWhenAnotherFeudBegins(ulong seed)
+    [InlineData(51UL, false, false)]
+    [InlineData(79UL, false, false)]
+    [InlineData(173UL, false, false)]
+    [InlineData(51UL, true, true)]
+    [InlineData(79UL, true, true)]
+    [InlineData(173UL, false, true)]
+    public void DescendantsRememberAPeaceAfterReloadAndCanInvokeItWhenAnotherFeudBegins(ulong seed, bool shareMeal, bool resistant)
     {
         var (setup, world, hero, other) = LocalStory(seed, favor: false);
         Character founder = world.CharacterById(hero.Mother)!;
@@ -195,18 +198,41 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         {
             Tick = world.Tick, PlayerId = CircuitPlayer(descendant), Sequence = 0, CharacterId = descendant.Id,
         }]);
+        if (shareMeal)
+        {
+            descendant.Silver = 20;
+            other.ChangeRelation(descendant.Id, 20 - other.RelationWith(descendant.Id));
+            Call(world, "EnsureSouls");
+            var meal = Assert.IsType<HousePeaceMeal>(world.QuoteHousePeaceMeal(descendant, other));
+            world.Advance([new ShareHousePeaceMealCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(descendant), Sequence = world.Tick, Meal = meal,
+            }]);
+            Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SharedHousePeaceMeal && e.CharacterA == descendant.Id);
+        }
         Call(world, "RememberHouseDeed", founder, other, -18);
         SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        world = Reload(world, setup);
+        descendant = world.CharacterById(descendant.Id)!;
+        other = world.CharacterById(other.Id)!;
         Assert.True(Assert.Single(world.HousePeaceOf(descendant)).FeudReturned);
         Assert.Equal((first, (int?)world.HouseConnectionOf(descendant, other)!.Value.Day), world.HousePeaceBetween(descendant, other));
         HouseConnection feud = Assert.IsType<HouseConnection>(world.HouseConnectionOf(descendant, other));
         Assert.Equal(-9, feud.Regard);
         Soul listener = world.SoulOf(other.Id)!;
         int disposition = (listener.FacetOf(Facet.Compassion) + listener.FacetOf(Facet.Temperance)) / 4;
-        other.ChangeRelation(descendant.Id, -3 - disposition - feud.Regard - 27 - other.RelationWith(descendant.Id));
+        int marginWithoutPrecedent = resistant ? -9 : -3;
+        other.ChangeRelation(descendant.Id, marginWithoutPrecedent - disposition - feud.Regard - 27 - other.RelationWith(descendant.Id));
         PendingCourtEvent renewed = Ask(world, descendant, other);
         Assert.Equal(first, world.HousePeacePrecedent(renewed));
+        Assert.Equal(shareMeal, world.HouseMealPrecedent(renewed).HasValue);
         Answer(world, renewed, CircuitPlayer(descendant), CourtEffectKind.HouseReconciliation);
+        if (resistant && !shareMeal)
+        {
+            Assert.True(Assert.Single(world.HousePeaceOf(descendant)).FeudReturned);
+            Assert.Equal(feud, world.HouseConnectionOf(descendant, other));
+            return;
+        }
         Assert.Null(world.HouseConnectionOf(descendant, other));
         HousePeaceRecord latest = Assert.Single(world.HousePeaceOf(descendant));
         Assert.False(latest.FeudReturned);
