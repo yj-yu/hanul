@@ -73,6 +73,16 @@ internal static class GeneralSkillText
             return Loc.F("숙련 {0}단계", training.Signature.Rank);
 
         int remaining = training.NextPractice - training.Practice;
+        if (training.Signature.Kind == GeneralSkillKind.BreakCharge)
+        {
+            return remaining switch
+            {
+                1 => Loc.T("다음 숙련까지 1점. 돌격 피해를 한 번 줄이면 도달한다."),
+                BattleTechniquePractice.MaxPoints => Loc.F("다음 숙련까지 {0}점. 이번 전투에서 돌격 피해를 {1}회 줄이면 도달한다.",
+                    remaining, BattleTechniquePractice.ChargeHitsForMaxPoints),
+                _ => Loc.F("다음 숙련까지 {0}점. 돌격 피해를 줄이면 수련 점수를 얻는다.", remaining),
+            };
+        }
         if (remaining <= BattleTechniquePractice.MaxPoints)
         {
             if (remaining <= 1)

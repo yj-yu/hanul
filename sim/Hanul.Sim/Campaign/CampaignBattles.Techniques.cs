@@ -76,8 +76,15 @@ public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills
 public static partial class CampaignBattles
 {
     /// <summary>Provisional practice earned from one technique before campaign eligibility is checked.</summary>
-    public static int TechniquePracticePoints(BattleTechniqueTally tally)
+    public static int TechniquePracticePoints(GeneralSkillKind kind, BattleTechniqueTally tally)
     {
+        if (kind == GeneralSkillKind.BreakCharge)
+        {
+            if (tally.ChargeHitsWeakened == 0)
+                return 0;
+            return tally.ChargeHitsWeakened >= BattleTechniquePractice.ChargeHitsForMaxPoints ? BattleTechniquePractice.MaxPoints : 1;
+        }
+
         if (tally.EffectiveCasts <= 0)
             return 0;
         return tally.DecisiveCasts > 0 || tally.EffectiveCasts >= BattleTechniquePractice.EffectiveCastsForMaxPoints
@@ -94,7 +101,7 @@ public static partial class CampaignBattles
             int army = armyBOnLeft ? 1 - commander.Side : commander.Side;
             for (int slot = 0; slot < commander.Stats.Skills.Count; slot++)
             {
-                int points = TechniquePracticePoints(commander.TechniqueTallyAt(slot));
+                int points = TechniquePracticePoints(commander.Stats.Skills[slot].Kind, commander.TechniqueTallyAt(slot));
                 if (points > 0)
                     practice.Add(new BattleTechniquePractice(army, commander.Stats.Skills[slot].Id, points));
             }

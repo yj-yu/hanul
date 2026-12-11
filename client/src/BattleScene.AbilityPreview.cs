@@ -28,7 +28,7 @@ public partial class BattleScene
     private readonly List<AbilityTargetMark> _abilityImpactMarks = new();
     private BattleAbilityImpact? _preparedAbilityImpact;
     private AbilityTargetCounts _preparedImpactCounts;
-    private (BattleAbilityImpact Impact, string Language)? _shownAbilityImpact;
+    private (BattleAbilityImpact Impact, int PracticeEarned, string Language)? _shownAbilityImpact;
     private (AbilityTargetCounts Counts, int Slot, int Caster, GeneralAbilityBlocker Blocker, int Seconds, int Shortfall,
         bool SelfRecovery, int PracticePoints, AbilityStaminaPreview? Stamina, string Language)? _shownAbilityPreview;
     private (BattleWorld World, int Caster, int Slot, (GeneralTraining Training, int Points)? Quote)? _abilityPracticeQuote;
@@ -520,20 +520,20 @@ public partial class BattleScene
         return quote;
     }
 
-    private string AbilityImpactPractice(BattleAbilityImpact impact)
+    private (GeneralTraining Training, int Earned, int Maximum)? AbilityImpactPractice(BattleAbilityImpact impact)
     {
-        if (impact.Skill is null || LivingPlayerCommander() is not { } caster)
-            return string.Empty;
+        if (impact.Skill is not { } skill || LivingPlayerCommander() is not { } caster)
+            return null;
 
         for (int slot = 0; slot < caster.Stats.Skills.Count; slot++)
         {
             if (caster.AbilityImpactAt(slot + 1) == impact && AbilityPracticeQuote(caster, slot) is { } quote)
             {
-                int earned = Math.Min(quote.Points, CampaignBattles.TechniquePracticePoints(caster.TechniqueTallyAt(slot)));
-                return GeneralSkillText.FieldPracticeProgress(quote.Training, earned, quote.Points);
+                int earned = Math.Min(quote.Points, CampaignBattles.TechniquePracticePoints(skill.Kind, caster.TechniqueTallyAt(slot)));
+                return (quote.Training, earned, quote.Points);
             }
         }
-        return string.Empty;
+        return null;
     }
 
     private void PresentAbilityPreview(double elapsed)
@@ -545,7 +545,8 @@ public partial class BattleScene
         UpdateAbilityFeedback(preview, elapsed);
         if (VisibleAbilityImpact() is { } impact)
         {
-            var displayImpact = (impact, Loc.Language);
+            var impactPractice = AbilityImpactPractice(impact);
+            var displayImpact = (impact, impactPractice?.Earned ?? -1, Loc.Language);
             if (_shownAbilityImpact != displayImpact)
             {
                 _shownAbilityImpact = displayImpact;
@@ -554,7 +555,9 @@ public partial class BattleScene
                 string technique = impact.Skill is { } fired ? Loc.Of(fired.Names) : Loc.T("집결");
                 string details = AbilityTargetsText(_preparedImpactCounts, impact.RecoveredStamina, resolved: true);
                 _topHud.PresentAbilityPreview(Loc.F("{0} 발동 결과", technique),
-                    details.Length > 0 ? details : Loc.T("확인된 효과 없음"), practice: AbilityImpactPractice(impact));
+                    details.Length > 0 ? details : Loc.T("확인된 효과 없음"),
+                    practice: impactPractice is { } progress
+                        ? GeneralSkillText.FieldPracticeProgress(progress.Training, progress.Earned, progress.Maximum) : string.Empty);
             }
             return;
         }
@@ -577,7 +580,8 @@ public partial class BattleScene
         int skillSlot = ability.Slot - 1;
         var practice = AbilityPracticeQuote(ability.Caster, skillSlot);
         int earned = practice is { } active ? Math.Min(active.Points,
-            CampaignBattles.TechniquePracticePoints(ability.Caster.TechniqueTallyAt(skillSlot))) : -1;
+            CampaignBattles.TechniquePracticePoints(ability.Caster.Stats.Skills[skillSlot].Kind,
+                ability.Caster.TechniqueTallyAt(skillSlot))) : -1;
         AbilityStaminaPreview? staminaPreview = PreviewAbilityFollowUps(ability.Caster, ability.Slot, TacticalAbilityWindows());
         var display = (count, ability.Slot, ability.Caster.Id, ability.Status.Blocker, seconds, shortfall, selfRecovery, earned, staminaPreview, Loc.Language);
         if (_shownAbilityPreview == display)

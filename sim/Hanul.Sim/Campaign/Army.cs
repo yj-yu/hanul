@@ -305,6 +305,7 @@ public readonly record struct BattleTechniquePractice(int Army, string Skill, in
 {
     public const int MaxPoints = 2;
     public const int EffectiveCastsForMaxPoints = 3;
+    public const int ChargeHitsForMaxPoints = 3;
 }
 
 public enum CampaignEventKind

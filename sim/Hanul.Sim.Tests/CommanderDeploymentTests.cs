@@ -611,18 +611,25 @@ public sealed class CommanderDeploymentTests
         var setup = new BattleSetup(Content.Value, (ulong)seed,
             new ArmySetup(0, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_cavalry"), 16, FixVec2.FromInts(106, 101), Fix64.Pi)]),
             new ArmySetup(1, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(100, 101), Fix64.Zero)]),
-            [new GeneralSetup(1, 1, FixVec2.FromInts(100, 100), Fix64.Zero, stats)]);
+            [new GeneralSetup(1, 1, FixVec2.FromInts(100, 100), Fix64.Zero, stats)],
+            field: Battlefield.Flat(200), weather: BattleWeather.Clear);
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         var ai = new BattleAi(1, 1, (ulong)seed);
-        sim.World.Squads[0].Order = SquadOrderKind.Hold;
+        Squad cavalry = sim.World.Squads[0];
+        General commander = sim.World.Generals.Single();
+        CommanderTechniqueTests.StageCharge(sim.World, cavalry, commander, Fix64.Half);
+        cavalry.Order = SquadOrderKind.Hold;
         Assert.False(ai.Think(sim.World).OfType<GeneralInputCommand>().Single().Buttons.HasFlag(charge));
-        sim.World.Squads[0].Order = SquadOrderKind.Attack;
+        cavalry.Order = SquadOrderKind.MoveTo;
+        Assert.Equal(new ChargeImpactForecast(0, true), sim.World.PreviewChargeImpact(commander, skill, cavalry));
         var cast = ai.Think(sim.World).OfType<GeneralInputCommand>().Single();
         Assert.True(cast.Buttons.HasFlag(charge));
         sim.Submit(cast);
         sim.Step();
-        Assert.True(sim.World.Squads[0].ChargeBreakTicks > 0);
+        Assert.True(cavalry.ChargeBreakTicks > 0);
         Assert.Equal(0, sim.World.Squads[1].ChargeBreakTicks);
+        Assert.Equal(1, commander.TechniqueTallyAt(slot).ChargeHitsWeakened);
+        Assert.Equal(1, Assert.Single(CampaignBattles.TechniquePracticeOf(sim.World, false)).Points);
     }
 
     [Theory]
@@ -667,11 +674,12 @@ public sealed class CommanderDeploymentTests
         var setup = new BattleSetup(Content.Value, (ulong)seed,
             new ArmySetup(0, Cheonwon, [new SquadSetup(ContentId.Parse("core:unit/cheonwon_cavalry"), 16, FixVec2.FromInts(106, 101), Fix64.Pi)]),
             new ArmySetup(1, Hanmoe, [new SquadSetup(ContentId.Parse("core:unit/hanmoe_infantry"), 16, FixVec2.FromInts(100, 101), Fix64.Zero)]),
-            [new GeneralSetup(1, 1, FixVec2.FromInts(100, 100), Fix64.Zero, stats)]);
+            [new GeneralSetup(1, 1, FixVec2.FromInts(100, 100), Fix64.Zero, stats)],
+            field: Battlefield.Flat(200), weather: BattleWeather.Clear);
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(setup));
         var ai = new BattleAi(1, 1, (ulong)seed);
         Squad cavalry = sim.World.Squads[0], infantry = sim.World.Squads[1];
-        cavalry.Order = SquadOrderKind.Attack;
+        CommanderTechniqueTests.StageCharge(sim.World, cavalry, sim.World.Generals.Single(), Fix64.Half);
         var cast = ai.Think(sim.World).OfType<GeneralInputCommand>().Single();
         Assert.True(cast.Buttons.HasFlag(chargeSlot == 0 ? GeneralButtons.Skill1 : GeneralButtons.Skill2));
         sim.Submit(cast);

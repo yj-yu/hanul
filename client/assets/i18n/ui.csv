@@ -211,6 +211,9 @@ F 은 {0} 보내기,F Send {0} silver
 "전투 뒤 숙련 {0}단계 예상","Mastery rank {0} expected after battle"
 "다음 숙련까지 {0}점","{0} points to next mastery"
 다음 숙련까지 1점. 이번 전투에서 한 번 효과를 내면 도달한다.,1 point to the next rank. One effective use this battle will reach it.
+다음 숙련까지 1점. 돌격 피해를 한 번 줄이면 도달한다.,1 point to the next rank. Weaken one charge hit to reach it.
+다음 숙련까지 {0}점. 이번 전투에서 돌격 피해를 {1}회 줄이면 도달한다.,{0} points to the next rank. Weaken {1} charge hits this battle to reach it.
+다음 숙련까지 {0}점. 돌격 피해를 줄이면 수련 점수를 얻는다.,{0} points to the next rank. Weakening charge hits earns practice.
 "다음 숙련까지 {0}점. 이번 전투에서 {1}회 효과를 내면 도달한다.","{0} points to the next rank. Use this technique effectively {1} times this battle to reach it."
 "다음 숙련까지 {0}점. 전투에서 효과를 내면 수련 점수를 얻는다.","{0} points to the next rank. Effective use in battle earns practice."
 "실전 수련 +{0}, 숙련 {1}단계 도달","Field practice +{0}, mastery rank {1} reached"
