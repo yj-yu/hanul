@@ -183,7 +183,8 @@ public sealed class CommanderTechniqueTests
         GeneralSkill fog = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills
             .First(skill => skill.Kind == GeneralSkillKind.Fog) with { Radius = Fix64.FromInt(36) };
         GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
-        var sim = new Simulation<BattleWorld>(BattleWorld.Create(Setup(fog, seed, weather, secondSkill: counter, archers: true)));
+        var sim = new Simulation<BattleWorld>(BattleWorld.Create(
+            Setup(fog, seed, weather, secondSkill: counter, archers: true, field: Battlefield.Flat(200))));
         BattleWorld world = sim.World;
         var ai = new BattleAi(0, 0, seed);
         Squad horse = world.Squads[2];
@@ -211,6 +212,8 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
         archer.BlindTicks = 0;
         horse.TargetPosition = general.Position;
+        StageCharge(world, horse, general, Fix64.Half);
+        general.Stamina = Fix64.FromInt(Math.Max(fog.Stamina, counter.Stamina));
         Assert.True(world.IsImmediateCounterTarget(general, counter, horse));
         Assert.Equal(GeneralButtons.Skill2, PlannedTechnique(ai, world));
 
@@ -445,7 +448,7 @@ public sealed class CommanderTechniqueTests
         GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
         GeneralSkill bind = BattleSetup.GeneralStatsOf(Content.Value, Cheonwon).Skills.First(skill => skill.Kind == GeneralSkillKind.Bind);
         var sim = new Simulation<BattleWorld>(BattleWorld.Create(
-            Setup(counter, seed, weather, secondSkill: bind, reservePosition: FixVec2.FromInts(94, 100))));
+            Setup(counter, seed, weather, secondSkill: bind, reservePosition: FixVec2.FromInts(94, 100), field: Battlefield.Flat(200))));
         BattleWorld world = sim.World;
         var ai = new BattleAi(0, 0, seed);
         General general = world.Generals[0];
@@ -461,10 +464,12 @@ public sealed class CommanderTechniqueTests
         Assert.Equal(GeneralButtons.Rally, Pick());
 
         horse.TargetPosition = general.Position;
+        StageCharge(world, horse, general, Fix64.Half);
         Assert.True(world.IsImmediateCounterTarget(general, counter, horse));
         general.Stamina = Fix64.FromInt(Math.Max(counter.Stamina, General.RallyStaminaCost));
         Assert.Equal(GeneralButtons.Skill1, Pick());
 
+        StageCharge(world, horse, general, Fix64.FromInt(6));
         general.Stamina = Fix64.FromInt(general.Stats.MaxStamina);
         line.Morale = Fix64.FromInt(11);
         Assert.True(world.PreventsRoutAtNextCheck(general, null, line));
@@ -753,6 +758,96 @@ public sealed class CommanderTechniqueTests
     private static GeneralButtons PlannedTechnique(BattleAi ai, BattleWorld world) =>
         ai.Think(world).OfType<GeneralInputCommand>().Single().Buttons & (GeneralButtons.Skill1 | GeneralButtons.Skill2);
 
+    [Theory]
+    [InlineData(31UL, BattleWeather.Clear)]
+    [InlineData(47UL, BattleWeather.Rain)]
+    [InlineData(73UL, BattleWeather.Snow)]
+    public void CounterForecastUsesTheRidersRunUpAndTheLaneTheyAreActuallyTaking(ulong seed, BattleWeather weather)
+    {
+        GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
+        BattleWorld world = BattleWorld.Create(Setup(counter, seed, weather, field: Battlefield.Flat(200)));
+        General caster = world.Generals[0];
+        Squad horse = world.Squads[2];
+        var ai = new BattleAi(0, 0, seed);
+
+        StageCharge(world, horse, caster, Fix64.Half, runUp: 0);
+        Assert.Null(world.PreviewChargeImpact(caster, counter, horse));
+        Assert.Equal(GeneralButtons.None, PlannedTechnique(ai, world));
+        StageCharge(world, horse, caster, Fix64.Half);
+        Assert.Equal(new ChargeImpactForecast(0, true), world.PreviewChargeImpact(caster, counter, horse));
+
+        horse.ChargeBreakTicks = 2;
+        Assert.Null(world.PreviewChargeImpact(caster, counter, horse));
+        horse.ChargeBreakTicks = 1;
+        Assert.Equal(new ChargeImpactForecast(0, true), world.PreviewChargeImpact(caster, counter, horse));
+        horse.ChargeBreakTicks = 0;
+        horse.Path.Add(horse.Anchor + FixVec2.FromInts(0, 8));
+        Assert.Null(world.PreviewChargeImpact(caster, counter, horse));
+        horse.Path.Clear();
+
+        StageCharge(world, horse, caster, Fix64.FromInt(3));
+        var approaching = Assert.IsType<ChargeImpactForecast>(world.PreviewChargeImpact(caster, counter, horse));
+        Assert.True(approaching.Immediate);
+        Assert.InRange(approaching.TicksUntilImpact, 1, SimClock.BattleTicksPerSecond);
+        horse.Hidden = true;
+        Assert.Null(world.PreviewChargeImpact(caster, counter, horse));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAiCanWardArrowsFirstWhenThereIsStillTimeToCheckTheCharge(bool canAffordBoth)
+    {
+        GeneralSkill ward = Skill(GeneralSkillKind.Bulwark);
+        GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
+        BattleWorld world = BattleWorld.Create(
+            Setup(counter, 31, BattleWeather.Clear, secondSkill: ward, archers: true, field: Battlefield.Flat(200)));
+        General general = world.Generals[0];
+        var ai = new BattleAi(0, 0, 31);
+        Squad horse = world.Squads[2];
+        StageCharge(world, horse, general, Fix64.FromInt(3));
+        var threat = Assert.IsType<ChargeImpactForecast>(world.PreviewChargeImpact(general, counter, horse));
+        Assert.True(threat.Immediate && threat.TicksUntilImpact > 0);
+        InFlight(world).Add(AtSoldier(world, world.Squads[0].FirstSoldier));
+        InFlight(world).Add(AtSoldier(world, world.Squads[0].FirstSoldier + 1));
+        general.Stamina = Fix64.FromInt(canAffordBoth ? ward.Stamina + counter.Stamina : Math.Max(ward.Stamina, counter.Stamina));
+        Assert.Equal(canAffordBoth ? GeneralButtons.Skill2 : GeneralButtons.Skill1, PlannedTechnique(ai, world));
+    }
+
+    [Fact]
+    public void TheCounterCanStillRemoveTheChargeBonusOnTheImpactTick()
+    {
+        GeneralSkill counter = Skill(GeneralSkillKind.BreakCharge);
+        BattleSetup setup = Setup(counter, 31, BattleWeather.Clear, field: Battlefield.Flat(200));
+        var unprotected = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        var protectedRun = new Simulation<BattleWorld>(BattleWorld.Create(setup));
+        foreach (BattleWorld world in new[] { unprotected.World, protectedRun.World })
+        {
+            StageCharge(world, world.Squads[2], world.Generals[0], Fix64.Half);
+            Assert.Equal(new ChargeImpactForecast(0, true), world.PreviewChargeImpact(world.Generals[0], counter, world.Squads[2]));
+        }
+        unprotected.Step();
+        Cast(protectedRun);
+        Assert.True(unprotected.World.Generals[0].Hp < protectedRun.World.Generals[0].Hp);
+    }
+
+    private static void StageCharge(BattleWorld world, Squad horse, General target, Fix64 leadDistance, int runUp = BattleWorld.ChargeTicks)
+    {
+        horse.Anchor = target.Position + FixVec2.FromInts(7, 1);
+        horse.Order = SquadOrderKind.MoveTo;
+        horse.TargetPosition = target.Position;
+        var soldiers = (Soldier[])typeof(BattleWorld).GetField("_soldiers",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(world)!;
+        for (int i = horse.FirstSoldier; i < horse.FirstSoldier + horse.SoldierCount; i++)
+        {
+            soldiers[i].MovingTicks = 0;
+            soldiers[i].Position = horse.Anchor + FixVec2.FromInts(0, 4);
+        }
+        soldiers[horse.FirstSoldier].Position = target.Position + new FixVec2(leadDistance, Fix64.Zero);
+        soldiers[horse.FirstSoldier].MovingTicks = runUp;
+        soldiers[horse.FirstSoldier].Cooldown = 0;
+    }
+
     [Fact]
     public void AnExistingBattleSnapshotLoadsWithTheNewCampaignLessons()
     {
@@ -784,7 +879,7 @@ public sealed class CommanderTechniqueTests
         Content.Value.SkillPathList.Single(path => path.Technique?.Skill.Kind == kind).Technique!.Skill;
 
     private static BattleSetup Setup(GeneralSkill skill, ulong seed, BattleWeather weather, ContentDatabase? content = null,
-        GeneralSkill? secondSkill = null, bool archers = false, FixVec2? reservePosition = null)
+        GeneralSkill? secondSkill = null, bool archers = false, FixVec2? reservePosition = null, Battlefield? field = null)
     {
         content ??= Content.Value;
         GeneralStats stats = BattleSetup.GeneralStatsOf(content, Hanmoe) with
@@ -796,7 +891,7 @@ public sealed class CommanderTechniqueTests
                 new SquadSetup(Infantry, 8, reservePosition ?? FixVec2.FromInts(50, 50), Fix64.Zero)]),
             new ArmySetup(1, Cheonwon, [new SquadSetup(Cavalry, 8, FixVec2.FromInts(108, 101), Fix64.Pi),
                 new SquadSetup(archers ? Archer : Infantry, 8, FixVec2.FromInts(104, 97), Fix64.Pi)]),
-            [new GeneralSetup(0, 0, FixVec2.FromInts(100, 100), Fix64.Zero, stats)], weather: weather);
+            [new GeneralSetup(0, 0, FixVec2.FromInts(100, 100), Fix64.Zero, stats)], field: field, weather: weather);
     }
 
     private static void Cast(Simulation<BattleWorld> sim)

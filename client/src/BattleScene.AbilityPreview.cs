@@ -53,7 +53,7 @@ public partial class BattleScene
     private readonly record struct AbilityTargetCounts(int Allies, int Recovering, int EnemySquads, int Soldiers,
         int StruckSquads, int Generals, int Supported, int Unchanged = 0, int Treated = 0, int HealthRestored = 0,
         AbilityMoraleCounts Morale = default, int SevereWoundsCleared = 0, int ImmediateThreats = 0, int RoutPreventions = 0,
-        int EnemyRouts = 0, int WardVolleyTargets = 0, int? FogShotSeconds = null);
+        int EnemyRouts = 0, int WardVolleyTargets = 0, int? FogShotSeconds = null, int? ChargeSeconds = null);
 
     private readonly record struct AbilityMoraleCounts(int Steadied, int Wavering, int Rout)
     {
@@ -98,7 +98,7 @@ public partial class BattleScene
             if (!caster.SkillStatus(slot).Ready)
                 continue;
 
-            if (skill.Kind is GeneralSkillKind.Fog or GeneralSkillKind.Bulwark)
+            if (skill.Kind is GeneralSkillKind.Fog or GeneralSkillKind.Bulwark or GeneralSkillKind.BreakCharge)
             {
                 int? deadline = null;
                 foreach (Squad squad in World.Squads)
@@ -116,6 +116,12 @@ public partial class BattleScene
                         deadline = Math.Min(deadline ?? int.MaxValue, impact);
                         techniqueSlots |= 1 << (slot + 1);
                     }
+                    else if (skill.Kind == GeneralSkillKind.BreakCharge && World.PreviewChargeImpact(caster, skill, squad) is { } charge)
+                    {
+                        deadline = Math.Min(deadline ?? int.MaxValue, charge.TicksUntilImpact);
+                        if (charge.Immediate)
+                            techniqueSlots |= 1 << (slot + 1);
+                    }
 
                     if (deadline == 0 && (techniqueSlots & (1 << (slot + 1))) != 0)
                         break;
@@ -129,7 +135,6 @@ public partial class BattleScene
 
             bool opportunity = skill.Kind switch
             {
-                GeneralSkillKind.BreakCharge => World.Squads.Any(squad => World.IsImmediateCounterTarget(caster, skill, squad)),
                 GeneralSkillKind.Bind or GeneralSkillKind.Fervour
                     => World.Squads.Any(squad => World.PreventsRoutAtNextCheck(caster, skill, squad)),
                 GeneralSkillKind.Terror => World.Squads.Any(squad => World.CanForceRoutAtNextCheck(caster, skill, squad)),
@@ -144,7 +149,7 @@ public partial class BattleScene
         return _abilityWindows;
     }
 
-    private static int FogSeconds(int ticks) =>
+    private static int BattleSeconds(int ticks) =>
         (ticks + SimClock.BattleTicksPerSecond - 1) / SimClock.BattleTicksPerSecond;
 
     private void CycleAbilityPreview()
@@ -240,7 +245,7 @@ public partial class BattleScene
         int allies = 0, recovering = 0, enemySquads = 0, soldiers = 0, struckSquads = 0, generals = 0, supported = 0;
         int unchanged = 0, treated = 0, health = 0, severeWoundsCleared = 0, immediateThreats = 0, routPreventions = 0;
         int enemyRouts = 0, wardVolleyTargets = 0;
-        int? fogShotSeconds = null;
+        int? fogShotSeconds = null, chargeSeconds = null;
         AbilityMoraleCounts morale = default;
         Fix64 strike = ability.Skill is { } damaging ? BattleWorld.GeneralSkillStrikeRadius(damaging) : Fix64.Zero;
         Fix64 strikeSquared = strike * strike;
@@ -287,10 +292,13 @@ public partial class BattleScene
                     {
                         immediate = forecast.Immediate;
                         if (!immediate && forecast.TicksUntilShot > 0)
-                            fogShotSeconds = Math.Min(fogShotSeconds ?? int.MaxValue, FogSeconds(forecast.TicksUntilShot));
+                            fogShotSeconds = Math.Min(fogShotSeconds ?? int.MaxValue, BattleSeconds(forecast.TicksUntilShot));
                     }
-                    else if (skill.Kind == GeneralSkillKind.BreakCharge)
-                        immediate = World.IsImmediateCounterTarget(ability.Caster, skill, squad);
+                    else if (skill.Kind == GeneralSkillKind.BreakCharge && World.PreviewChargeImpact(ability.Caster, skill, squad) is { } charge)
+                    {
+                        immediate = charge.Immediate;
+                        chargeSeconds = Math.Min(chargeSeconds ?? int.MaxValue, BattleSeconds(charge.TicksUntilImpact));
+                    }
                 }
                 if (immediate) immediateThreats++;
                 AbilityMarkKind kind = immediate ? AbilityMarkKind.ImmediateThreat
@@ -361,7 +369,8 @@ public partial class BattleScene
         }
 
         _abilityTargetCounts = new AbilityTargetCounts(allies, recovering, enemySquads, soldiers, struckSquads, generals, supported,
-            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions, enemyRouts, wardVolleyTargets, fogShotSeconds);
+            unchanged, treated, health, morale, severeWoundsCleared, immediateThreats, routPreventions, enemyRouts, wardVolleyTargets,
+            fogShotSeconds, chargeSeconds);
 
         void MarkSquad(Squad squad, AbilityMarkKind kind, FixVec2 fallback, bool mastered = false, string count = "")
         {
@@ -601,6 +610,8 @@ public partial class BattleScene
             string noWounds = Loc.T("범위 안에 치료할 부상병 없음");
             targets = targets.Length > 0 && (count.Supported > 0 || selfRecovery) ? $"{noWounds}, {targets}" : noWounds;
         }
+        if (count.ChargeSeconds is int charge)
+            targets += "\n" + (charge == 0 ? Loc.T("적의 돌격이 곧 닿을 전망") : Loc.F("첫 돌격까지 약 {0}초", charge));
         string practiceText = practice is { } quote ? GeneralSkillText.FieldPracticeProgress(quote.Training, earned, quote.Points) : string.Empty;
         _topHud.PresentAbilityPreview(status.Length > 0 ? $"{name}  |  {status}" : name,
             targets.Length > 0 ? targets : Loc.T("범위 안에 보이는 대상 없음"), ability.Status, stamina, ability.Caster.Stats.MaxStamina,
@@ -621,7 +632,7 @@ public partial class BattleScene
         if (windows.RallyPreventions > 0 || windows.RallyRecoveries > 0)
             urgent |= 1;
         int firstWait = Wait(1), secondWait = Wait(2);
-        return new AbilityStaminaPreview(remaining.FloorToInt(), FogSeconds(Wait(0)), FogSeconds(firstWait), FogSeconds(secondWait),
+        return new AbilityStaminaPreview(remaining.FloorToInt(), BattleSeconds(Wait(0)), BattleSeconds(firstWait), BattleSeconds(secondWait),
             urgent, MissedDeadline(1, firstWait), MissedDeadline(2, secondWait));
 
         int Wait(int slot) => slot == selected ? 0
@@ -629,7 +640,7 @@ public partial class BattleScene
 
         // Generals act before soldiers and projectiles, so a tie still leaves time to cast.
         int? MissedDeadline(int slot, int wait) =>
-            windows.CounterDeadline(slot) is int attack && wait > attack ? FogSeconds(attack) : null;
+            windows.CounterDeadline(slot) is int attack && wait > attack ? BattleSeconds(attack) : null;
     }
 
     private static string AbilityFollowUpText(General caster, AbilityStaminaPreview forecast)
@@ -646,7 +657,13 @@ public partial class BattleScene
             string name = slot == 0 ? Loc.T("집결") : Loc.Of(caster.Stats.Skills[slot - 1].Names);
             if (forecast.MissedDeadlineSeconds(slot) is int shot)
             {
-                if (caster.Stats.Skills[slot - 1].Kind == GeneralSkillKind.Bulwark)
+                GeneralSkillKind kind = caster.Stats.Skills[slot - 1].Kind;
+                if (kind == GeneralSkillKind.BreakCharge)
+                {
+                    text += "\n! " + Loc.F("적의 돌격이 먼저 닿습니다. {0} 준비까지 약 {1}초", name, seconds);
+                    continue;
+                }
+                if (kind == GeneralSkillKind.Bulwark)
                 {
                     text += "\n! " + Loc.F("화살이 먼저 닿습니다. {0} 준비까지 약 {1}초", name, seconds);
                     continue;
