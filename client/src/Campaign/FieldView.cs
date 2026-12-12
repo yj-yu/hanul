@@ -1425,6 +1425,12 @@ public partial class FieldView : Control
         }
         else if (_walkTo.HasValue)
         {
+            if (!travelling && _way < 0)
+            {
+                WalkLocalFieldRoute(delta);
+                return;
+            }
+
             // Already reached corners must not insert an idle frame before the next segment.
             if (FieldWaypointSelection.SkipReached(_hero, ref _walkTo, _exitSteps,
                 static (position, point) => (point - position).LengthSquared()))
@@ -1484,6 +1490,59 @@ public partial class FieldView : Control
         if (_trail[0].DistanceTo(_hero) > 6)
         {
             _trail.Insert(0, _hero);
+            if (_trail.Count > 40)
+            {
+                _trail.RemoveAt(_trail.Count - 1);
+            }
+        }
+    }
+
+    private void WalkLocalFieldRoute(float delta)
+    {
+        var result = FieldWaypointSelection.Advance(ref _hero, ref _walkTo, _exitSteps, delta, this,
+            static (a, b) => (b - a).LengthSquared(),
+            static (a, b, distance) => a.MoveToward(b, distance),
+            static (view, at) => HeroSpeed * view._run!.Time.LocalWalkMultiplier
+                * (view.NearRoad(at, 8) ? 1.25f : 1f) * view.Footing(at),
+            static (view, a, b) => view.CanWalkStraight(a, b),
+            static (view, a, b, corner) => view.RecordLocalFieldLeg(a, b, corner),
+            out float travelled);
+
+        _moving = travelled > 0.001f;
+        if (_moving)
+        {
+            // Sum the actual legs, not the diagonal chord across a corner; emit at most one contact per frame.
+            AdvanceFieldStride(travelled);
+        }
+
+        if (result == FieldWaypointSelection.RouteResult.Blocked)
+        {
+            CancelFieldWalk();
+        }
+        else if (result == FieldWaypointSelection.RouteResult.Arrived)
+        {
+            // An arrival callback may open an interaction or start another route. Do not walk it this frame.
+            Arrived();
+        }
+    }
+
+    private void RecordLocalFieldLeg(Vector2 from, Vector2 to, bool corner)
+    {
+        Vector2 movement = to - from;
+        if (movement.LengthSquared() > 0.000001f)
+        {
+            FaceTravel(movement);
+        }
+
+        if (_trail.Count == 0)
+        {
+            _trail.Add(from);
+        }
+        // Keep reached corners even when closer than the normal six-pixel sample spacing.
+        float spacing = _trail[0].DistanceSquaredTo(to);
+        if (spacing > 36f || (corner && spacing > 0.000001f))
+        {
+            _trail.Insert(0, to);
             if (_trail.Count > 40)
             {
                 _trail.RemoveAt(_trail.Count - 1);
