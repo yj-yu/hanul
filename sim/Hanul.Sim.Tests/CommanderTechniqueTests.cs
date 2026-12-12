@@ -830,10 +830,15 @@ public sealed class CommanderTechniqueTests
         Cast(protectedRun);
         int prevented = protectedRun.World.Generals[0].Hp - unprotected.World.Generals[0].Hp;
         Assert.True(prevented > 0);
-        var effects = Assert.Single(CampaignBattles.Outcome(protectedRun.World, 2).TechniqueUses).Effects;
+        var use = Assert.Single(CampaignBattles.Outcome(protectedRun.World, 2).TechniqueUses);
+        var effects = use.Effects;
         Assert.Equal(1, Assert.Single(CampaignBattles.TechniquePracticeOf(protectedRun.World, false)).Points);
         Assert.Equal(1, effects.ChargeHitsWeakened);
         Assert.Equal(prevented, effects.ChargeDamagePrevented);
+        Assert.True(use.HasRecordedImpact(GeneralSkillKind.BreakCharge));
+        var formationsOnly = use with { Effects = effects with { ChargeHitsWeakened = 0, ChargeDamagePrevented = 0 } };
+        Assert.False(formationsOnly.HasRecordedImpact(GeneralSkillKind.BreakCharge));
+        Assert.True(formationsOnly.HasRecordedImpact(GeneralSkillKind.Fog));
 
         var snapshot = new SimWriter();
         protectedRun.World.Save(snapshot);

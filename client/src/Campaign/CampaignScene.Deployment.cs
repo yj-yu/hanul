@@ -121,11 +121,11 @@ public partial class CampaignScene
                 ContentId?[] candidatePaths = PathsOf(candidate);
                 OpeningPressure lost = LostOpeningPressure(assessment.OpeningCoverageOf(
                     SkillFor(candidatePaths[0], 0), SkillFor(candidatePaths[1], 1)));
-                string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit),
+                string hint = JoinHint(GeneralSkillText.Effect(skill), TechniqueFitText(option.Fit), LastUse(skill),
                     PairHint(candidatePaths, compare: true),
                     movesFromOtherSlot && equipped[target].HasValue
                         ? Loc.F("{0} 기술과 자리를 바꾼다.", SkillName(SkillAt(target))) : ReplacementHint(target, option, lost),
-                    GeneralSkillText.Terms(skill), LastUse(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
+                    GeneralSkillText.Terms(skill), GeneralSkillText.BattlePracticeGoal(option.Training));
                 choices.Add(new DoorChoice(label, null, () => Apply(candidate), hint, KeepOpen: true));
             }
 
@@ -299,7 +299,21 @@ public partial class CampaignScene
                 return string.Empty;
 
             string changes = last.Use.Profile is { } profile ? GeneralSkillText.BattleProfileChanges(profile, skill) : string.Empty;
-            return JoinHint(changes, Loc.F("지난 기록, {0}에서 {1}", run.RegionName(last.Review.Region), TechniqueUseText(last.Use)));
+            string latest = TechniqueUseText(last.Use);
+            bool recordedImpact = last.Use.HasRecordedImpact(skill.Kind);
+            if (!recordedImpact && skill.Kind == GeneralSkillKind.BreakCharge && last.Use.Casts > 0)
+                latest += "\n" + Loc.T("돌격 피해를 줄였다는 기록 없음");
+
+            string earlier = string.Empty;
+            if (!recordedImpact && run.PreviousTechniqueUse(commander.Id, skill.Id, withImpact: skill.Kind) is { } proven)
+            {
+                string impact = skill.Kind == GeneralSkillKind.BreakCharge
+                    ? Loc.F("돌격 {0}회 약화, 피해 {1} 감소", proven.Use.Effects.ChargeHitsWeakened, proven.Use.Effects.ChargeDamagePrevented)
+                    : Loc.F("유효 {0}/{1}회", proven.Use.EffectiveCasts, proven.Use.Casts);
+                earlier = Loc.F("그보다 앞선 성과, {0}에서 {1}", run.RegionName(proven.Review.Region), impact);
+            }
+
+            return JoinHint(changes, Loc.F("지난 기록, {0}에서 {1}", run.RegionName(last.Review.Region), latest), earlier);
         }
 
         string ReplacementHint(int slot, SignatureDeployment option, OpeningPressure lost)
