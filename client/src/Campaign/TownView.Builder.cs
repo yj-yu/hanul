@@ -475,7 +475,14 @@ public partial class TownView
             }
 
             _run.PaveInTown(_region, _cursor.X, _cursor.Y, lay);
-            GameAudio.Play(lay ? "footstep01" : "cloth1", -12f, 60);
+            if (lay)
+            {
+                GameAudio.UiConfirm();
+            }
+            else
+            {
+                GameAudio.Play("cloth1", -12f, 60);
+            }
             _recheck = 0.05;
             return;
         }
