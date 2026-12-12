@@ -1423,24 +1423,17 @@ public partial class FieldView : Control
             }
             CancelFieldWalk();
         }
-        else if (_walkTo is { } target)
+        else if (_walkTo.HasValue)
         {
-            Vector2 to = target - _hero;
-            if (to.LengthSquared() < 0.0001f)
+            // Already reached corners must not insert an idle frame before the next segment.
+            if (FieldWaypointSelection.SkipReached(_hero, ref _walkTo, _exitSteps,
+                static (position, point) => (point - position).LengthSquared()))
             {
-                if (_exitSteps.TryDequeue(out Vector2 nextStep))
-                {
-                    _walkTo = nextStep;
-                }
-                else
-                {
-                    _walkTo = null;
-                    Arrived();
-                }
+                Arrived();
             }
-            else
+            else if (_walkTo is { } target)
             {
-                move = to.Normalized();
+                move = (target - _hero).Normalized();
             }
         }
 
