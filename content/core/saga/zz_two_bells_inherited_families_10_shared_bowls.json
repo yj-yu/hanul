@@ -13,9 +13,6 @@
     "en": "The boy returns with both bowls washed. His brother didn't eat until they were all the way across. On the boat he'd been afraid he'd finish both, so he gave them to his brother to hold. Mora takes one of the bowls, hesitates, and puts it under the stool outside. Whoever comes on the first ferry tomorrow will be able to reach it."
   },
   "when": {
-    "reach": [
-      "core:region/baeksugwan"
-    ],
     "atRest": true,
     "afterDays": [
       {

@@ -13,9 +13,6 @@
     "en": "Hamun opens the baker's book. The brothers got their cakes close to sunset. The next day she could spare only one plate, and the day after that she had none to spare. A floury print still marks the line with the price. When Hamun asked for the boys' names, the baker said the name of the person who handed them the cakes would do. She wrote her own and tapped the line they were to pay first."
   },
   "when": {
-    "reach": [
-      "core:region/baeksugwan"
-    ],
     "atRest": true,
     "afterDays": [
       {
