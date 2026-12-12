@@ -77,24 +77,24 @@ public sealed partial class CampaignWorld
             ? forecast with { RecordedStop = stop } : null;
     }
 
-    /// <summary>Finds a recorded shelter along the route and projects arrival if the traveller rests there.</summary>
-    public RoadShelterLayover? ForecastRoadShelterLayover(Character hero, IReadOnlyList<int> stops)
+    /// <summary>The recorded shelters this journey can use, ordered by arrival time and benefits.</summary>
+    public IReadOnlyList<RoadShelterLayover> ForecastRoadShelterLayovers(Character hero, IReadOnlyList<int> stops)
     {
         if (stops.Count < 2 || hero.TravelTo >= 0 || !MayTravel(hero) || DailyOf(hero.Id) is null)
-            return null;
+            return [];
 
-        RoadShelterLayover? best = null;
+        var available = new List<RoadShelterLayover>();
         foreach (RoadRestStop stop in KnownRoadRestStops(hero))
-        {
-            if (QuoteRoadShelterLayover(hero, stops, 0, stop) is not { } candidate)
-                continue;
+            if (QuoteRoadShelterLayover(hero, stops, 0, stop) is { } candidate)
+                available.Add(candidate);
 
-            if (best is not { } current
-                || (candidate.TravelTicks, !candidate.Benefits.Supplies, -candidate.Benefits.Comfort)
-                    .CompareTo((current.TravelTicks, !current.Benefits.Supplies, -current.Benefits.Comfort)) < 0)
-                best = candidate;
-        }
-        return best;
+        return available.OrderBy(candidate => (candidate.TravelTicks, !candidate.Benefits.Supplies, -candidate.Benefits.Comfort)).ToArray();
+    }
+
+    public RoadShelterLayover? ForecastRoadShelterLayover(Character hero, IReadOnlyList<int> stops)
+    {
+        var available = ForecastRoadShelterLayovers(hero, stops);
+        return available.Count > 0 ? available[0] : null;
     }
 
     public RoadShelterLayover? ForecastPlannedRoadShelter(Character hero, IReadOnlyList<int> stops, int firstLeg, RoadRestStop stop) =>

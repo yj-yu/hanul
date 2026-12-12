@@ -153,6 +153,17 @@ public sealed class CampaignRoadLeadTests
         typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, reuse * CampaignWorld.TicksPerDay - 1);
         Assert.NotNull(world.RoadRestStopAvailableDay(hero, tea));
         Assert.Equal(tea, world.ForecastRoadShelterLayover(hero, route)?.Stop);
+        var well = new RoadRestStop(middle, RoadRestStopKind.PublicWell);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopArranged,
+            middle, -1, (int)RoadRestArrangement.WellSupplies));
+        var choices = world.ForecastRoadShelterLayovers(hero, route);
+        Assert.Equal(new[] { tea, well }, choices.Select(item => item.Stop));
+        Assert.False(choices[0].Benefits.Supplies);
+        Assert.True(choices[1].Benefits.Supplies);
+        Assert.True(choices[1].TravelTicks > choices[0].TravelTicks);
+        Assert.Equal(well, Assert.IsType<CampaignRoadPlan>(Restore(plan with { Shelter = well }).Extras.RoadPlan).Shelter);
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopUsed, middle, -1, (int)tea.Kind));
+        Assert.Equal(well, Assert.Single(world.ForecastRoadShelterLayovers(hero, route)).Stop);
         Assert.Equal(start, hero.Region);
         Assert.Equal(-1, hero.TravelTo);
 
