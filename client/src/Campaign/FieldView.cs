@@ -1416,6 +1416,7 @@ public partial class FieldView : Control
     private void MoveHero(float delta, bool travelling)
     {
         Vector2 move = travelling ? Vector2.Zero : ManualDirection();
+        bool manualLocal = !travelling && _way < 0 && !_sea && move != Vector2.Zero;
 
         if (move != Vector2.Zero)
         {
@@ -1485,6 +1486,12 @@ public partial class FieldView : Control
 
         FaceTravel(travelled);
         AdvanceFieldStride(travelled.Length());
+        if (manualLocal)
+        {
+            FieldFollowerMotion.RecordManualStep(_trail, from, _hero, static (a, b) => a.DistanceTo(b),
+                this, static (view, a, b) => view.CanWalkStraight(a, b));
+            return;
+        }
         if (_trail.Count == 0)
         {
             _trail.Add(from);

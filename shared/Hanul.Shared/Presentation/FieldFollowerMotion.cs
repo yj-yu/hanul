@@ -47,6 +47,60 @@ public static class FieldFollowerMotion
         return available / followers;
     }
 
+    /// <summary>Record accepted manual ground movement without cutting meaningful turns or blocked shortcuts.</summary>
+    public static void RecordManualStep<T, TContext>(List<T> trail, T from, T to,
+        Func<T, T, float> distance, TContext context, Func<TContext, T, T, bool> canWalkStraight)
+    {
+        const float epsilon = 0.001f;
+        float outgoing = distance(from, to);
+        if (outgoing <= epsilon)
+        {
+            return;
+        }
+
+        if (trail.Count == 0)
+        {
+            trail.Add(from);
+        }
+        else
+        {
+            T latest = trail[0];
+            float incoming = distance(latest, from);
+            if (incoming > epsilon)
+            {
+                float chord = distance(latest, to);
+                // Law of cosines: at least a 45-degree turn after one pixel of travel.
+                // Do not fill the trail with tiny steering corrections at high frame rates.
+                bool turn = incoming >= 1f && chord * chord <= incoming * incoming
+                    + outgoing * outgoing + 1.41421356f * incoming * outgoing;
+                // Even a smaller turn matters if its shortcut is blocked. Straight steps
+                // need no extra collision query; the caller already accepted the actual leg.
+                if (turn || (incoming + outgoing - chord > epsilon && !canWalkStraight(context, latest, to)))
+                {
+                    Push(from);
+                }
+            }
+        }
+
+        if (distance(trail[0], to) > 6f)
+        {
+            Push(to);
+        }
+
+        void Push(T point)
+        {
+            if (distance(trail[0], point) <= epsilon)
+            {
+                return;
+            }
+            trail.Insert(0, point);
+            if (trail.Count > 40)
+            {
+                trail.RemoveAt(trail.Count - 1);
+            }
+        }
+    }
+
     /// <summary>Preserve road corners crossed between visual frames in a bounded, newest-first trail.</summary>
     public static void RecordRoadStep<T>(List<T> trail, IReadOnlyList<T> road, float fromIndex, float toIndex,
         T from, T to, Func<T, T, float> distance)

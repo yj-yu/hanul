@@ -121,6 +121,116 @@ public sealed class FieldFollowerMotionTests
         Assert.Equal(0f, gait.Phase);
     }
 
+    private static void RecordManualStep(List<Vector2> trail, Vector2 from, Vector2 to,
+        Func<Vector2, Vector2, bool>? canWalk = null)
+    {
+        Func<Vector2, Vector2, bool> walk = canWalk ?? (static (_, _) => true);
+        FieldFollowerMotion.RecordManualStep(trail, from, to, Vector2.Distance, walk,
+            static (check, a, b) => check(a, b));
+    }
+
+    [Fact]
+    public void ManualTurnBelowBreadcrumbSpacingKeepsTheActualCorner()
+    {
+        var trail = new List<Vector2>();
+        Vector2 corner = new(4, 0), leader = new(4, 4);
+        RecordManualStep(trail, Vector2.Zero, corner);
+        RecordManualStep(trail, corner, leader);
+        Assert.Equal(new[] { corner, Vector2.Zero }, trail.ToArray());
+        Assert.Equal(corner, Sample(leader, trail, 4f).Feet);
+        Assert.Equal(8f, FieldFollowerMotion.Spacing(leader, trail, 1, 24f, Vector2.Distance));
+    }
+
+    [Fact]
+    public void StraightManualStepsKeepOldSpacingWithoutExtraCollisionQueries()
+    {
+        var trail = new List<Vector2>();
+        var expected = new List<Vector2> { Vector2.Zero };
+        int queries = 0;
+        for (int i = 1; i <= 120; i++)
+        {
+            Vector2 from = new((i - 1) * 0.5f, 0), to = new(i * 0.5f, 0);
+            RecordManualStep(trail, from, to, (_, _) => { queries++; return true; });
+            if (Vector2.Distance(expected[0], to) > 6f)
+            {
+                expected.Insert(0, to);
+            }
+            Assert.Equal(expected.ToArray(), trail.ToArray());
+        }
+        Assert.Equal(0, queries);
+        Assert.Equal(new Vector2(36, 0), Sample(new Vector2(60, 0), trail, 24f).Feet);
+    }
+
+    [Fact]
+    public void SmallManualCorrectionOnlyRetainsTheCornerIfShortcutIsBlocked()
+    {
+        Vector2 corner = new(0.5f, 0), leader = new(0.5f, 0.5f);
+        var clear = new List<Vector2>();
+        RecordManualStep(clear, Vector2.Zero, corner);
+        RecordManualStep(clear, corner, leader);
+        Assert.Equal(new[] { Vector2.Zero }, clear.ToArray());
+
+        var blocked = new List<Vector2>();
+        RecordManualStep(blocked, Vector2.Zero, corner);
+        RecordManualStep(blocked, corner, leader, (a, b) => a != Vector2.Zero || b != leader);
+        Assert.Equal(new[] { corner, Vector2.Zero }, blocked.ToArray());
+        Assert.Equal(corner, Sample(leader, blocked, 0.5f).Feet);
+    }
+
+    [Fact]
+    public void ShallowManualTurnRetainsBlockedShortcutButNotClearCorrection()
+    {
+        Vector2 corner = new(4, 0), leader = new(8, 1);
+        var clear = new List<Vector2>();
+        RecordManualStep(clear, Vector2.Zero, corner);
+        RecordManualStep(clear, corner, leader);
+        Assert.Equal(new[] { leader, Vector2.Zero }, clear.ToArray());
+
+        var blocked = new List<Vector2>();
+        RecordManualStep(blocked, Vector2.Zero, corner);
+        RecordManualStep(blocked, corner, leader, (a, b) => a != Vector2.Zero || b != leader);
+        Assert.Equal(new[] { corner, Vector2.Zero }, blocked.ToArray());
+    }
+
+    [Fact]
+    public void ManualReversalsAndLongStaircaseKeepBoundedNonduplicateHistory()
+    {
+        var trail = new List<Vector2>();
+        RecordManualStep(trail, Vector2.Zero, Vector2.Zero);
+        Assert.Empty(trail);
+        Vector2 point = new(4, 0);
+        RecordManualStep(trail, Vector2.Zero, point);
+        RecordManualStep(trail, point, Vector2.Zero);
+        Assert.Equal(new[] { point, Vector2.Zero }, trail.ToArray());
+
+        trail.Clear();
+        point = Vector2.Zero;
+        for (int i = 0; i < 100; i++)
+        {
+            Vector2 next = point + (i % 2 == 0 ? new Vector2(4, 0) : new Vector2(0, 4));
+            RecordManualStep(trail, point, next);
+            point = next;
+        }
+        Assert.Equal(40, trail.Count);
+        Assert.All(trail.Zip(trail.Skip(1)), pair => Assert.Equal(4f, Vector2.Distance(pair.First, pair.Second)));
+        Assert.Equal(new Vector2(188, 188), Sample(point, trail, 24f).Feet);
+        Vector2[] before = trail.ToArray();
+        RecordManualStep(trail, point, point);
+        Assert.Equal(before, trail.ToArray());
+    }
+
+    [Fact]
+    public void ManualTrailUsesAcceptedPositionAfterCollisionAndStaysLocal()
+    {
+        string field = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign",
+            "FieldView.cs")).Replace("\r\n", "\n");
+        Assert.Contains("bool manualLocal = !travelling && _way < 0 && !_sea && move != Vector2.Zero;", field);
+        Assert.Contains("Vector2 travelled = _hero - from;", field);
+        Assert.Contains("AdvanceFieldStride(travelled.Length());\n        if (manualLocal)\n        {\n"
+            + "            FieldFollowerMotion.RecordManualStep(_trail, from, _hero,", field);
+        Assert.Contains("this, static (view, a, b) => view.CanWalkStraight(a, b));\n            return;", field);
+    }
+
     [Fact]
     public void FastRoadStepKeepsCornersAndPartialEndpoints()
     {
