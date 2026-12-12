@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/m_house_lesson_truce",
+  "on": [
+    "past"
+  ],
+  "minRelation": -100,
+  "recalls": [
+    {
+      "kind": "accepted_after_house_lesson",
+      "with": true,
+      "value": 2,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "그때 보여 주신 종이, 아직 갖고 있습니다. 두 집이 앞으로 뭘 지켜야 하는지 읽고 댁의 인장 옆에 제 것도 찍었죠.",
+      "en": "I've still got the page you brought. I read what our two houses had promised to do and put my seal beside yours."
+    }
+  ]
+}
