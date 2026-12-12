@@ -55,6 +55,7 @@ public partial class FieldView : Control
     private readonly List<Rect2> _solid = new();
     private readonly List<(Vector2 Position, string Piece)> _townPieces = new();
     private readonly List<Vector2> _trail = new();
+    private float _localRouteTravelled;
     private readonly (Vector2 Feet, int Index, FieldFollowerMotion.Gait Gait)[] _followerMotion =
         new (Vector2, int, FieldFollowerMotion.Gait)[MaxVisualFollowers + 1];
     private readonly (int Person, (bool Left, bool Rear)? Facing)[] _flatFollowerFacings = new
@@ -648,6 +649,7 @@ public partial class FieldView : Control
 
     public override void _Process(double delta)
     {
+        _localRouteTravelled = 0f;
         if (!Active || !Visible || _run is null || _run.Hero is not { } hero)
         {
             return;
@@ -1511,6 +1513,7 @@ public partial class FieldView : Control
         _moving = travelled > 0.001f;
         if (_moving)
         {
+            _localRouteTravelled = travelled;
             // Sum the actual legs, not the diagonal chord across a corner; emit at most one contact per frame.
             AdvanceFieldStride(travelled);
         }
@@ -1571,6 +1574,7 @@ public partial class FieldView : Control
 
     private void ResetFieldTrail()
     {
+        _localRouteTravelled = 0f;
         _trail.Clear();
         Array.Clear(_followerMotion);
         Array.Clear(_flatFollowerFacings);
@@ -1592,9 +1596,13 @@ public partial class FieldView : Control
                 ref var motion = ref _followerMotion[++slot];
                 var sample = FieldFollowerMotion.Sample(_hero, _trail, slot * spacing,
                     static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
-                float? pathDistance = _fastRoadTrailRecorded && motion.Gait.Person == person.Id
+                // Local routes retain corners too. Bound their arc by the accepted leader step:
+                // a loop or changed party spacing must not invent a long gait step.
+                float? pathDistance = (_fastRoadTrailRecorded || _localRouteTravelled > 0f)
+                    && motion.Gait.Person == person.Id
                     ? FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,
-                        static (a, b) => a.DistanceTo(b))
+                        static (a, b) => a.DistanceTo(b),
+                        _fastRoadTrailRecorded ? float.PositiveInfinity : _localRouteTravelled)
                     : null;
                 (motion.Feet, motion.Index) = sample;
                 changed |= motion.Gait.Update(person.Id, motion.Feet.X, motion.Feet.Y, pathDistance);
