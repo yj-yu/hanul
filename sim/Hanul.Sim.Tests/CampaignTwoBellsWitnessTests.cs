@@ -78,7 +78,7 @@ public sealed partial class CampaignTwoBellsTests
 
         SagaRoadMeal meal = Assert.IsType<SagaRoadMeal>(world.RoadMealAt(ferry));
         Assert.Equal(kitchenAnswer == 1, meal.OnlyWithoutSilver);
-        Assert.Equal(kitchenAnswer == 0 ? (4, 80) : (2, 30), (meal.Grain, meal.Reserve));
+        Assert.Equal(kitchenAnswer == 0 ? (4, 34) : (2, 30), (meal.Grain, meal.Reserve));
         AgeRecord record = WorldLegacy.Record(world, "ferry-grain", CampaignSetup.BorderWarScenario.Value, id, AgeEnding.LaidDown, speakers);
         Assert.Contains(record.Decisions, item => item.Beat == Id("saga", question) && item.EchoBeat == Id("saga", ending));
         CampaignSetup next = setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy([memory, record]).ToBytes()));
@@ -87,6 +87,8 @@ public sealed partial class CampaignTwoBellsTests
         world = Reload(world, inherited);
         hero = world.CharacterById(id)!;
         Assert.Equal(meal, world.RoadMealAt(ferry));
+        CheckFerryKitchenShortage(Reload(world, inherited), inherited, id, ferry, meal, kitchenAnswer, inheritedAnswer, invitation.Day, speakers);
+
         WaitForWake(world, hero);
         DailyRecord daily = Assert.IsType<DailyRecord>(world.DailyOf(id));
         daily.Rations = 0;
@@ -105,6 +107,60 @@ public sealed partial class CampaignTwoBellsTests
         Assert.Equal(meal.Reserve, world.Regions[ferry].Food);
         Assert.Equal(1, daily.Rations);
     }
+
+    private static void CheckFerryKitchenShortage(CampaignWorld world, CampaignSetup setup, int id, int ferry,
+        SagaRoadMeal meal, int kitchenAnswer, int answer, int openingDay, PlainLegacyNames speakers)
+    {
+        const string question = "inherited_families_09_empty_pot";
+        string outcome = answer == 0 ? "inherited_families_10_shared_bowls" : "inherited_families_10_bakers_mark";
+        string other = answer == 0 ? "inherited_families_10_bakers_mark" : "inherited_families_10_shared_bowls";
+        Character hero = world.CharacterById(id)!;
+        Assert.True(world.FoodCap(ferry) >= meal.Reserve + meal.Grain);
+        world.Regions[ferry].Food = world.FoodCap(ferry);
+        int stockedDay = Math.Max(openingDay + 11, world.Day + 1);
+        AdvanceUntil(world, () => world.Day >= stockedDay, stockedDay + 1);
+        Assert.Equal(-1, Entry(world, question, hero));
+
+        int deadline = world.Day + 3;
+        while (Entry(world, question, hero) < 0 && world.Day < deadline)
+        {
+            world.Regions[ferry].Food = 0;
+            world.Advance([]);
+        }
+
+        int hearing = Entry(world, question, hero);
+        Assert.True(hearing >= 0, "The kitchen the hero opened ran out of usable grain.");
+        SagaEntry entry = world.SagaLog[hearing];
+        Assert.Equal(ferry, entry.Region);
+        Assert.Contains(kitchenAnswer == 0 ? "큰 솥" : "주머니가 빈", world.SagaNarration(hearing).Ko);
+
+        DailyRecord pack = Assert.IsType<DailyRecord>(world.DailyOf(id));
+        pack.Rations = 1;
+        Assert.Equal("packedRations", world.SagaChoiceObstacle(entry, world.SagaBeats[entry.Beat].Options[0]));
+        Assert.Null(world.SagaChoiceObstacle(entry, world.SagaBeats[entry.Beat].Options[1]));
+        pack.Rations = 3;
+        Answer(world, hero, hearing, answer);
+        Assert.Equal(answer == 0 ? 1 : 3, pack.Rations);
+
+        int returnDay = entry.Day + (answer == 0 ? 2 : 5);
+        Assert.Contains(new SagaVisit(hearing, ferry, returnDay), world.PromisedSagaVisits(id));
+        world = Reload(world, setup);
+        hero = world.CharacterById(id)!;
+        Assert.Equal(answer, world.SagaChosen(hearing));
+        AdvanceUntil(world, () => world.Day >= returnDay - 1, returnDay);
+        Assert.Equal(-1, Entry(world, outcome, hero));
+        AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, returnDay + 4);
+        Assert.Equal(-1, Entry(world, other, hero));
+        Assert.Equal(meal, world.RoadMealAt(ferry));
+
+        AgeRecord record = WorldLegacy.Record(world, "cold-ferry-kitchen", CampaignSetup.BorderWarScenario.Value, id,
+            AgeEnding.LaidDown, speakers);
+        Assert.Contains(record.Decisions, item => item.Beat == Id("saga", question) && item.EchoBeat == Id("saga", outcome));
+        CampaignSetup next = setup.WithLegacy(WorldLegacy.FromBytes(new WorldLegacy([record]).ToBytes()));
+        Assert.Contains(CampaignWorld.Create(next).AgeSites, site => site.Kind == AgeSiteKind.Memorial
+            && site.Outcome == Id("saga", outcome));
+    }
+
 
     [Theory]
     [InlineData(0, 0, 0, "public", "signed", 10, 12, 0, 0)]

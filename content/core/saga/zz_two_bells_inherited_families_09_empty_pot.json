@@ -1,0 +1,77 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_09_empty_pot",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "솥에 불을 못 피운 날",
+    "en": "The Day the Fire Stayed Cold"
+  },
+  "text": {
+    "ko": "모라가 장터에서 빌려 온 큰 솥은 씻어 둔 채다. 곡식을 맡긴 집에서 씨앗을 돌려받으러 왔다.\n\n배에서 내려온 소년이 빈 그릇 두 개를 내려놓았다. 하나는 강 건너까지 업고 갈 동생 몫이라고 했다. 모라가 자루 매듭에 손을 댔다가 거두었다. 어릴 적에 먹었던 죽이 무슨 쌀로 지은 건지, 심을 때가 되어서야 알았다고 했다.\n\n하문은 장터 떡집에 말을 해 볼 수 있다고 했다. 떡집 주인도 밤새 불을 땠고, 해가 지기 전에 팔지 못하면 그날 삯을 못 준다. 내일 줄을 설 사람이 오늘보다 적으리라는 보장은 없었다.",
+    "en": "Mora has scrubbed the big pot he borrowed from the market. The households that stored their seed here have come to take it home.\n\nA boy off the ferry sets down two empty bowls. One is for the little brother he has to carry the rest of the way. Mora touches the knot on a sack and takes his hand away. He says he only found out where the porridge he ate as a child came from when it was time to sow.\n\nHamun offers to speak to the market baker. She's kept her fire going all night, too. If she can't sell by sunset, she won't make today's wages. There might be just as many people in line tomorrow."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "shortageAtRoadKitchen": [
+      "core:saga/zz_two_bells_inherited_families_08_market_pot",
+      "core:saga/zz_two_bells_inherited_families_08_small_pot"
+    ],
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_07_rice_accounts",
+        "days": 10
+      }
+    ]
+  },
+  "rememberedChoice": {
+    "beat": "core:saga/zz_two_bells_inherited_families_07_rice_accounts",
+    "passages": [
+      {
+        "option": 0,
+        "text": {
+          "ko": "모라가 장터에서 빌려 온 큰 솥은 씻어 둔 채다. 곡식을 맡긴 집에서 씨앗을 돌려받으러 왔다.\n\n배에서 내려온 소년이 빈 그릇 두 개를 내려놓았다. 하나는 강 건너까지 업고 갈 동생 몫이라고 했다. 모라가 자루 매듭에 손을 댔다가 거두었다. 어릴 적에 먹었던 죽이 무슨 쌀로 지은 건지, 심을 때가 되어서야 알았다고 했다.\n\n하문은 장터 떡집에 말을 해 볼 수 있다고 했다. 떡집 주인도 밤새 불을 땠고, 해가 지기 전에 팔지 못하면 그날 삯을 못 준다. 내일 줄을 설 사람이 오늘보다 적으리라는 보장은 없었다.",
+          "en": "Mora has scrubbed the big pot he borrowed from the market. The households that stored their seed here have come to take it home.\n\nA boy off the ferry sets down two empty bowls. One is for the little brother he has to carry the rest of the way. Mora touches the knot on a sack and takes his hand away. He says he only found out where the porridge he ate as a child came from when it was time to sow.\n\nHamun offers to speak to the market baker. She's kept her fire going all night, too. If she can't sell by sunset, she won't make today's wages. There might be just as many people in line tomorrow."
+        }
+      },
+      {
+        "option": 1,
+        "text": {
+          "ko": "하문은 길손에게 은이 남았느냐고 물으려다 입을 다물었다. 오늘은 주머니가 빈 사람에게도 내줄 것이 없다.\n\n배에서 내려온 소년이 빈 그릇 두 개를 내려놓았다. 하나는 강 건너까지 업고 갈 동생 몫이라고 했다. 모라가 자루 매듭에 손을 댔다가 거두었다. 어릴 적에 먹었던 죽이 무슨 쌀로 지은 건지, 심을 때가 되어서야 알았다고 했다.\n\n하문은 장터 떡집에 말을 해 볼 수 있다고 했다. 떡집 주인도 밤새 불을 땠고, 해가 지기 전에 팔지 못하면 그날 삯을 못 준다. 내일 줄을 설 사람이 오늘보다 적으리라는 보장은 없었다.",
+          "en": "Hamun starts to ask a traveller whether he has any silver, then stops. Today there's nothing to give even to someone with an empty purse.\n\nA boy off the ferry sets down two empty bowls. One is for the little brother he has to carry the rest of the way. Mora touches the knot on a sack and takes his hand away. He says he only found out where the porridge he ate as a child came from when it was time to sow.\n\nHamun offers to speak to the market baker. She's kept her fire going all night, too. If she can't sell by sunset, she won't make today's wages. There might be just as many people in line tomorrow."
+        }
+      }
+    ]
+  },
+  "keepInAnnals": true,
+  "ai": 1,
+  "wait": 1,
+  "options": [
+    {
+      "names": {
+        "ko": "내 양식을 두 그릇에 나눠 담는다",
+        "en": "Share my rations between the bowls"
+      },
+      "text": {
+        "ko": "휴대 식량 2개를 형제에게 건넨다. 백수관에서의 평판이 2 오른다. 이틀 뒤 모라에게 두 아이가 무사히 건넜는지 묻는다.",
+        "en": "Give the brothers two packed rations and gain two local repute in Baeksu. Return in two days to ask Mora if they got across safely."
+      },
+      "rationCost": 2,
+      "repute": 2
+    },
+    {
+      "names": {
+        "ko": "하문과 함께 떡집에 가서 사정을 말한다",
+        "en": "Go with Hamun to speak to the baker"
+      },
+      "text": {
+        "ko": "팔고 남은 떡에 값을 매겨 달라고 부탁한다. 부엌에서 갚을 수 있을 때 첫 몫을 떡집에 돌리기로 한다. 닷새 뒤 백수관에서 그 약속이 어떻게 됐는지 살핀다.",
+        "en": "Ask what the baker would charge for the cakes left at closing. Promise that the kitchen will repay her first when it can. In five days, return to Baeksu to see how the bargain held."
+      }
+    }
+  ]
+}
