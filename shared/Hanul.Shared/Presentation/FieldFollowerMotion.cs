@@ -90,9 +90,9 @@ public static class FieldFollowerMotion
     }
 
     /// <summary>Measure a follower's step along its retained trail, including crossed corners.
-    /// Return null when the previous feet are no longer on the retained path.</summary>
+    /// Return null when the previous feet are no longer on the retained path or the arc exceeds the allowed step.</summary>
     public static float? TravelledOnTrail<T>(T feet, int index, T previous, IReadOnlyList<T> trail,
-        Func<T, T, float> distance)
+        Func<T, T, float> distance, float maxDistance = float.PositiveInfinity)
     {
         if (distance(feet, previous) <= 0.001f)
         {
@@ -110,7 +110,8 @@ public static class FieldFollowerMotion
             // The previous point must lie on this segment, not on its extension.
             if (MathF.Abs(fromNewer + toOlder - length) <= 0.001f)
             {
-                return travelled + fromNewer;
+                float arc = travelled + fromNewer;
+                return arc <= maxDistance + 0.001f ? arc : null;
             }
 
             travelled += length;
