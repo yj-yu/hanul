@@ -197,6 +197,37 @@ public sealed class FieldFollowerMotionTests
     }
 
     [Fact]
+    public void LocalFollowerCrossesAnEarlierCornerWhileLeaderWalksStraight()
+    {
+        Vector2[] trail = [new(20, 10), new(10, 10), new(10, 0), Vector2.Zero];
+        var previous = Sample(new(20, 10), trail, 24f);
+        var current = Sample(new(40, 10), trail, 24f);
+        Assert.Equal(new Vector2(6, 0), previous.Feet);
+        Assert.Equal(new Vector2(16, 10), current.Feet);
+        float? distance = FieldFollowerMotion.TravelledOnTrail(current.Feet, current.Index,
+            previous.Feet, trail, Vector2.Distance, 20f);
+        Assert.Equal(20f, distance);
+        var gait = new FieldFollowerMotion.Gait();
+        gait.Update(1, previous.Feet.X, previous.Feet.Y);
+        Assert.True(gait.Update(1, current.Feet.X, current.Feet.Y, distance));
+        Assert.Equal(20f, gait.Phase);
+    }
+
+    [Fact]
+    public void LocalArcBeyondAcceptedLeaderStepFallsBackToChord()
+    {
+        Vector2[] trail = [new(10, 0), new(10, 10), new(0, 10), Vector2.Zero];
+        Vector2 feet = Vector2.Zero, previous = new(0, 1);
+        Assert.Equal(39f, FieldFollowerMotion.TravelledOnTrail(feet, 0, previous, trail, Vector2.Distance));
+        float? distance = FieldFollowerMotion.TravelledOnTrail(feet, 0, previous, trail, Vector2.Distance, 2f);
+        Assert.Null(distance);
+        var gait = new FieldFollowerMotion.Gait();
+        gait.Update(1, previous.X, previous.Y);
+        Assert.True(gait.Update(1, feet.X, feet.Y, distance));
+        Assert.Equal(1f, gait.Phase);
+    }
+
+    [Fact]
     public void ReverseTrailCountsTheSameArcAndStopsAtTheCurrentSample()
     {
         Vector2[] trail = [Vector2.Zero, new(10, 0), new(10, 10), new(20, 10)];
@@ -242,6 +273,19 @@ public sealed class FieldFollowerMotionTests
     }
 
     [Fact]
+    public void LocalTrailDistanceIsFrameScopedAndClearedOnRegionReset()
+    {
+        string field = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign",
+            "FieldView.cs")).Replace("\r\n", "\n");
+        Assert.Contains("public override void _Process(double delta)\n    {\n        _localRouteTravelled = 0f;", field);
+        Assert.Contains("private void ResetFieldTrail()\n    {\n        _localRouteTravelled = 0f;", field);
+        Assert.Contains("if (_moving)\n        {\n            _localRouteTravelled = travelled;", field);
+        Assert.Equal(2, field.Split("_localRouteTravelled = travelled;", StringSplitOptions.None).Length);
+        Assert.Contains("if (!travelling && _way < 0)", field);
+        Assert.Contains("if (AcceptsWorldInput && !InteractionOpen)", field);
+    }
+
+    [Fact]
     public void BothRenderersReadOneMotionSnapshotAndTrailResetClearsIt()
     {
         string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
@@ -255,7 +299,9 @@ public sealed class FieldFollowerMotionTests
         Assert.Contains("_trail.Add(previous);", way);
         Assert.Contains("FieldFollowerMotion.Spacing(_hero, _trail, followers.Count, 24f,", field);
         Assert.Contains("FieldFollowerMotion.Sample(_hero, _trail, slot * spacing,", field);
-        Assert.Contains("_fastRoadTrailRecorded && motion.Gait.Person == person.Id", field);
+        Assert.Contains("(_fastRoadTrailRecorded || _localRouteTravelled > 0f)", field);
+        Assert.Contains("&& motion.Gait.Person == person.Id", field);
+        Assert.Contains("_fastRoadTrailRecorded ? float.PositiveInfinity : _localRouteTravelled", field);
         Assert.Contains("FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,", field);
         Assert.Contains("_fastRoadTrailRecorded = false;", way);
         Assert.Contains("_fastRoadTrailRecorded = fast && TryRecordFastRoadStep(previous, _hero);", way);
