@@ -227,6 +227,8 @@ public sealed class FieldFollowerMotionTests
         Assert.Contains("bool manualLocal = !travelling && _way < 0 && !_sea && move != Vector2.Zero;", field);
         Assert.Contains("Vector2 travelled = _hero - from;", field);
         Assert.Contains("AdvanceFieldStride(travelled.Length());\n        if (manualLocal)\n        {\n"
+            + "            // Manual ground steps use the same bounded follower arc as click routes.\n"
+            + "            _localRouteTravelled = travelled.Length();\n"
             + "            FieldFollowerMotion.RecordManualStep(_trail, from, _hero,", field);
         Assert.Contains("this, static (view, a, b) => view.CanWalkStraight(a, b));\n            return;", field);
     }
@@ -324,6 +326,48 @@ public sealed class FieldFollowerMotionTests
     }
 
     [Fact]
+    public void ManualFollowerGaitCountsAnEarlierTurnWithinTheAcceptedStep()
+    {
+        var trail = new List<Vector2>();
+        Vector2 leader = Vector2.Zero;
+        foreach (Vector2 target in new Vector2[] { new(10, 0), new(10, 10), new(30, 10) })
+        {
+            while (leader != target)
+            {
+                Vector2 next = leader + Vector2.Normalize(target - leader) * 2f;
+                RecordManualStep(trail, leader, next);
+                leader = next;
+            }
+        }
+
+        var previous = Sample(leader, trail, 24f);
+        Vector2 currentLeader = new(36, 10);
+        float acceptedDistance = Vector2.Distance(leader, currentLeader);
+        RecordManualStep(trail, leader, currentLeader);
+        var current = Sample(currentLeader, trail, 24f);
+        Assert.Equal(10f, previous.Feet.X, 4);
+        Assert.Equal(6f, previous.Feet.Y, 4);
+        Assert.Equal(12f, current.Feet.X, 4);
+        Assert.Equal(10f, current.Feet.Y, 4);
+        Assert.True(Vector2.Distance(previous.Feet, current.Feet) < acceptedDistance);
+
+        float? distance = FieldFollowerMotion.TravelledOnTrail(current.Feet, current.Index,
+            previous.Feet, trail, Vector2.Distance, acceptedDistance);
+        Assert.NotNull(distance);
+        Assert.Equal(acceptedDistance, distance.Value, 4);
+        Assert.Null(FieldFollowerMotion.TravelledOnTrail(current.Feet, current.Index,
+            previous.Feet, trail, Vector2.Distance, acceptedDistance - 1f));
+
+        var gait = new FieldFollowerMotion.Gait();
+        gait.Update(1, previous.Feet.X, previous.Feet.Y);
+        Assert.True(gait.Update(1, current.Feet.X, current.Feet.Y, distance));
+        Assert.Equal(acceptedDistance, gait.Phase, 4);
+        Assert.True(gait.Update(1, current.Feet.X, current.Feet.Y, null));
+        Assert.False(gait.Moving);
+        Assert.Equal(acceptedDistance, gait.Phase, 4);
+    }
+
+    [Fact]
     public void LocalArcBeyondAcceptedLeaderStepFallsBackToChord()
     {
         Vector2[] trail = [new(10, 0), new(10, 10), new(0, 10), Vector2.Zero];
@@ -391,6 +435,7 @@ public sealed class FieldFollowerMotionTests
         Assert.Contains("private void ResetFieldTrail()\n    {\n        _localRouteTravelled = 0f;", field);
         Assert.Contains("if (_moving)\n        {\n            _localRouteTravelled = travelled;", field);
         Assert.Equal(2, field.Split("_localRouteTravelled = travelled;", StringSplitOptions.None).Length);
+        Assert.Equal(2, field.Split("_localRouteTravelled = travelled.Length();", StringSplitOptions.None).Length);
         Assert.Contains("if (!travelling && _way < 0)", field);
         Assert.Contains("if (AcceptsWorldInput && !InteractionOpen)", field);
     }

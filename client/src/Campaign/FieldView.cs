@@ -1488,6 +1488,8 @@ public partial class FieldView : Control
         AdvanceFieldStride(travelled.Length());
         if (manualLocal)
         {
+            // Manual ground steps use the same bounded follower arc as click routes.
+            _localRouteTravelled = travelled.Length();
             FieldFollowerMotion.RecordManualStep(_trail, from, _hero, static (a, b) => a.DistanceTo(b),
                 this, static (view, a, b) => view.CanWalkStraight(a, b));
             return;
@@ -1603,7 +1605,7 @@ public partial class FieldView : Control
                 ref var motion = ref _followerMotion[++slot];
                 var sample = FieldFollowerMotion.Sample(_hero, _trail, slot * spacing,
                     static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
-                // Local routes retain corners too. Bound their arc by the accepted leader step:
+                // Local routes and manual trails retain corners. Bound their arc by the accepted leader step:
                 // a loop or changed party spacing must not invent a long gait step.
                 float? pathDistance = (_fastRoadTrailRecorded || _localRouteTravelled > 0f)
                     && motion.Gait.Person == person.Id
