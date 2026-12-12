@@ -265,6 +265,10 @@ public readonly record struct BattleTechniqueUse(int Army, string Skill, Localiz
 {
     public BattleTechniqueProfile? Profile { get; init; }
     public BattleTechniqueEffects Effects { get; init; }
+
+    /// <summary>A charge counter proves its value when a hit loses damage, even if earlier casts reached a formation.</summary>
+    public bool HasRecordedImpact(GeneralSkillKind kind) =>
+        kind == GeneralSkillKind.BreakCharge ? Effects.ChargeHitsWeakened > 0 : EffectiveCasts > 0;
 }
 
 /// <summary>Recorded effects summed over casts. A formation or person can be counted again on a later cast.</summary>

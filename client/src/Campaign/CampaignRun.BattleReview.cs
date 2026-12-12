@@ -35,20 +35,15 @@ public sealed partial class CampaignRun
     internal (SavedBattleReview Review, BattleTechniqueUse Use)? RecentBattlePractice(Character hero, GeneralTraining training) =>
         PreviousTechniqueUse(hero.Id, training.Signature.Id, castOnly: true);
 
-    internal (SavedBattleReview Review, BattleTechniqueUse Use)? PreviousTechniqueUse(int commander, string skill, bool castOnly = false)
+    internal (SavedBattleReview Review, BattleTechniqueUse Use)? PreviousTechniqueUse(int commander, string skill,
+        bool castOnly = false, GeneralSkillKind? withImpact = null)
     {
-        for (int i = _recentBattleReviews.Count - 1; i >= 0; i--)
-        {
-            SavedBattleReview review = _recentBattleReviews[i];
-            if (review.Commander != commander || !review.HasRecentTechniqueUse(World.Tick))
-                continue;
-
+        foreach (SavedBattleReview review in PreviousTechniqueReviews(commander))
             foreach (BattleTechniqueUse use in review.TechniqueUses)
-            {
-                if (use.Skill == skill && (!castOnly || use.Casts > 0))
+                if (use.Skill == skill && (!castOnly || use.Casts > 0)
+                    && (withImpact is not { } kind || use.HasRecordedImpact(kind)))
                     return (review, use);
-            }
-        }
+
         return null;
     }
 

@@ -6797,6 +6797,8 @@ R 경로 비교,R Compare routes
 숙련 {0} → {1}단계,Mastery {0} → {1}
 "지난 전투와 비교, {0}","Compared with the last battle, {0}"
 "지난 기록, {0}에서 {1}","Past battle in {0}, {1}"
+돌격 피해를 줄였다는 기록 없음,No recorded reduction in charge damage
+"그보다 앞선 성과, {0}에서 {1}","Earlier result at {0}, {1}"
 지금 쓰면 아군의 패주를 막을 수 있다.,Use now to keep allied troops from routing.
 지금 쓰면 적 부대를 패주시킬 수 있다.,Use now to drive an enemy formation into a rout.
 곧 화살이 닿을 부대를 보호할 수 있다.,Protect troops from the volley about to land.
