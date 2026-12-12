@@ -114,6 +114,32 @@ public sealed class FieldStepCadenceTests
     }
 
     [Fact]
+    public void SiteActionConfirmsWithoutManufacturingFootsteps()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
+            "client", "src", "Campaign", "FieldView.cs")).Replace("\r\n", "\n");
+        string press = source.Split("private void PressOn(bool survey = false, bool detour = false)", StringSplitOptions.None)[1]
+            .Split("private void WalkOut()", StringSplitOptions.None)[0];
+        string[] submission = press.Split("_run.ExploreSite(site, press: true, survey: survey, detour: detour);", StringSplitOptions.None);
+        Assert.Equal(2, submission.Length);
+        string before = submission[0];
+        // These routes delegate, refuse or wait rather than submitting an exploration.
+        foreach (string guard in new[] { "if (WayCardOpen)", "if (_run?.Hero is not { } hero || _cardSite is null)",
+            "OpenAgeMemorialRite(site);", "_run.StopTideWait();", "if (_run.World.ExploreObstacle(hero, site) is { } why)",
+            "_run.WaitForSiteTide(site);", "Toast(ExploreText.Obstacle(why));",
+            "if (survey && !_run.World.CanSurveyDelve(hero, site) || detour && !_run.World.CanDetourDelve(hero, site))" })
+        {
+            Assert.Contains(guard, before);
+        }
+        Assert.Equal(7, before.Split("return;", StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("GameAudio.", before);
+        Assert.DoesNotContain("\"footstep", press);
+        Assert.DoesNotContain("AdvanceFieldStride(", press);
+        Assert.DoesNotContain("_walked", press);
+        Assert.Equal("GameAudio.UiConfirm();\n    }", submission[1].Trim());
+    }
+
+    [Fact]
     public void LocalFieldMovementStopsUnderCardsAndCampaignOverlays()
     {
         string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
