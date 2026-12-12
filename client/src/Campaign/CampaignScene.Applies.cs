@@ -75,6 +75,20 @@ public partial class CampaignScene
         return region >= 0 && World.FoundObstacle(run.PlayerId, region) is null;
     }
 
+    private NextUpManorOffer? ManorOpening(CampaignRun run)
+    {
+        // This recommendation spends silver immediately; do not bypass local exploration's input handlers.
+        if (!run.HeroMode || run.Hero is not { IsAlive: true } hero || ExploringLocally
+            || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
+        {
+            return null;
+        }
+
+        int region = run.FoundingRegion(_hoverRegion);
+        return NextUpManorOffer.Create(hero.Id, run.PlayerId, region, run.World.ManorsOf(hero.Id).Any(),
+            run.World.FoundObstacle(run.PlayerId, region));
+    }
+
     private static NextUpContractOffer? ContractOpening(CampaignRun run)
     {
         CampaignWorld world = run.World;
@@ -95,10 +109,16 @@ public partial class CampaignScene
     private void Openings(CampaignRun run)
     {
         string group = Loc.T("지금 할 수 있는 일");
-        Character? hero = run.Hero;
-        if (run.HeroMode && hero is not null && !World.ManorsOf(hero.Id).Any() && CanFoundManor(run))
+        if (ManorOpening(run) is { } manorOffer)
         {
-            _nextUp.Add(new NextUpItem(group, "crown", Loc.F("{0}에 장원을 세울 수 있다", run.RegionName(run.FoundingRegion(_hoverRegion))), () => HotkeyButtons.Press("map.found_manor")));
+            _nextUp.Add(new NextUpItem(group, "crown", Loc.F("{0}에 장원을 세울 수 있다", run.RegionName(manorOffer.RegionId)), () =>
+            {
+                if (_run == run && !CampaignOverlayOpen && manorOffer.Matches(ManorOpening(run)))
+                {
+                    // Execute synchronously after validating the same region; a synthetic key could resolve a newer target.
+                    OpenManor(found: true);
+                }
+            }, Identity: manorOffer.Identity));
         }
 
         if (ContractOpening(run) is { } offer)
