@@ -6077,8 +6077,8 @@ X 수련 계획 취소,X cancel training plan
 전열이나 지형 상태가 바뀌었다. 후퇴선을 다시 고르자.,The line or terrain changed. Plot the withdrawal again.
 배치를 바꾸면 {0},Redirecting: {0}
 복귀시키면 {0},Recalling: {0}
-{0} 수비가 {1}명 남는다. 적 {2}명.,{0} would have {1} defenders left against {2} attackers.
-{0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.,{0} would be left undefended with a siege engine threatening the wall.
+"{0}에 자리를 지킬 병력 {1}명. 적 {2}명.","{1} troops ready to hold {0} against {2} attackers."
+"{0}에 자리를 지킬 병력이 남지 않는다. 공성 장비가 접근 중이다.","No troops ready to hold {0}, with siege equipment approaching."
 그때 은을 보태 주신 덕에 한숨 돌렸어요. 고마웠습니다.,The silver you gave me got me through a difficult time. Thank you.
 집에서 들었어요. {0} 힘들 때 은을 보태 주셨다지요.,My family told me how you gave {0} silver when times were hard.
 제 형편이 어려웠을 때 {0} 은을 보태 주셨어요. 아직도 그날을 기억합니다.,{0} gave me silver when I was in trouble. I still remember that day.
