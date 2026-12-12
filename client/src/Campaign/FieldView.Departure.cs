@@ -168,9 +168,9 @@ public partial class FieldView
             Toast(feedback.Sailing
                 ? Loc.F("{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours)
                 : Loc.F("{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours));
-            if (feedback.PlayFootstep)
+            if (feedback.PlayUiConfirm)
             {
-                GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.1f, first: 0);
+                GameAudio.UiConfirm();
             }
         });
     }
