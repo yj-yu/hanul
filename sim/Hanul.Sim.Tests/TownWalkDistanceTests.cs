@@ -148,6 +148,27 @@ public sealed class TownWalkDistanceTests
     }
 
     [Fact]
+    public void PavingConfirmsWithoutUsingWalkingCooldown()
+    {
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
+            "client", "src", "Campaign", "TownView.Builder.cs")).Replace("\r\n", "\n");
+        string act = source.Split("private void Act(bool primary)", StringSplitOptions.None)[1]
+            .Split("private void Demolish()", StringSplitOptions.None)[0];
+        Assert.Contains("if (_run is null || _plan is null || !_plan.InBounds(_cursor.X, _cursor.Y))", act);
+        string paving = act.Split("if (_paving)", StringSplitOptions.None)[1]
+            .Split("if (!primary)", StringSplitOptions.None)[0];
+        string[] submission = paving.Split("_run.PaveInTown(_region, _cursor.X, _cursor.Y, lay);", StringSplitOptions.None);
+        Assert.Equal(2, submission.Length);
+        Assert.Contains("bool lay = primary;", submission[0]);
+        Assert.Contains("if (world.PaveObstacle(player, _region, _cursor.X, _cursor.Y, lay) is { } why)\n            {\n                Refuse(why);\n                return;\n            }", submission[0]);
+        Assert.DoesNotContain("GameAudio.", submission[0]);
+        Assert.DoesNotContain("\"footstep", paving);
+        Assert.DoesNotContain("AdvanceTownStride(", paving);
+        Assert.DoesNotContain("_walked", paving);
+        Assert.Equal("if (lay)\n            {\n                GameAudio.UiConfirm();\n            }\n            else\n            {\n                GameAudio.Play(\"cloth1\", -12f, 60);\n            }\n            _recheck = 0.05;\n            return;\n        }", submission[1].Trim());
+    }
+
+    [Fact]
     public void LongFrameDoesNotProduceALargeHeldKeyCollisionStep()
     {
         Assert.Equal(4f, TownWalkDistance.Step(52f, 1f, 1f, heldDirection: true));
