@@ -476,7 +476,8 @@ public static class SiegeOrders
 
     /// <summary>Reports the exposed sector if withdrawing this squad takes needed defenders off the wall.</summary>
     public static SiegeReliefRisk? ReserveDepartureRisk(BattleWorld world, Squad squad, FixVec2 destination,
-        IReadOnlyList<SiegePressure> pressure, IEnumerable<(Squad Squad, FixVec2 Post)>? leaving = null)
+        IReadOnlyList<SiegePressure> pressure, IEnumerable<(Squad Squad, FixVec2 Post)>? leaving = null,
+        Func<Squad, bool>? staying = null)
     {
         if (!world.IsSiege || squad.Side != 1 || !squad.IsFighting)
             return null;
@@ -490,6 +491,9 @@ public static class SiegeOrders
         if (!CoversWall(world, squad.Anchor, row)
             || (SectorOf(world, destination) == sector && CoversWall(world, destination, row)))
             return null;
+
+        if (staying is not null)
+            return HandoffDepartureRisk(world, squad, sector, current, staying);
 
         int departing = leaving?.Where(move => move.Squad.Id != squad.Id && move.Squad.Side == 1 && move.Squad.IsFighting
             && SectorOf(world, move.Squad.Anchor) == sector && CoversWall(world, move.Squad.Anchor, row)

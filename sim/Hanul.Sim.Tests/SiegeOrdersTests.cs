@@ -394,6 +394,13 @@ public sealed class SiegeOrdersTests
         helping.Anchor = post;
         replacement.State = SquadState.Wavering;
         Assert.Equal(12, Check()?.DefendersLeft);
+        FixVec2 destination = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        SiegePressure[] current = SiegeOrders.Inspect(world);
+        Assert.Null(SiegeOrders.ReserveDepartureRisk(world, guard, destination, current));
+        Assert.Equal(Check(), SiegeOrders.ReserveDepartureRisk(world, guard, destination, current, staying: _ => true));
+        Assert.Equal(0, SiegeOrders.ReserveDepartureRisk(world, guard, destination, current,
+            staying: squad => squad.Id != helping.Id)?.DefendersLeft);
+        Assert.Null(SiegeOrders.ReserveDepartureRisk(world, guard, post, current, staying: _ => false));
         helping.Alive = 18;
         Assert.Null(Check());
     }

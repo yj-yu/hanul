@@ -614,8 +614,7 @@ public partial class BattleScene
             _reliefRedirect.TooltipText += "\n" + ReliefDepartureText(exposed);
         if (recallRisk is { } abandoned)
             _reliefRecall.TooltipText += "\n" + ReliefDepartureText(abandoned);
-        ReliefReplacement? incoming = ready && !order.Handoff.HasValue && (redirectRisk.HasValue || recallRisk.HasValue)
-            && HandoffDepartureRisk(squad, order.Sector, _siegePressure) is { } risk
+        ReliefReplacement? incoming = ready && !order.Handoff.HasValue && (redirectRisk ?? recallRisk) is { } risk
             ? FindReliefReplacement(squad, order, risk, _siegePressure) : null;
         _reliefHandoff.Visible = order.Handoff.HasValue || incoming.HasValue && redirectRisk.HasValue;
         _reliefRecallHandoff.Visible = incoming.HasValue && recallRisk.HasValue;
@@ -843,8 +842,8 @@ public partial class BattleScene
     }
 
     private string ReliefDepartureText(SiegeReliefRisk risk) =>
-        risk.Attackers == 0 ? Loc.F("{0}에 수비가 남지 않는다. 공성 장비의 위협이 있다.", SiegeSectorName(risk.Sector))
-            : Loc.F("{0} 수비가 {1}명 남는다. 적 {2}명.", SiegeSectorName(risk.Sector), risk.DefendersLeft, risk.Attackers);
+        risk.Attackers == 0 ? Loc.F("{0}에 자리를 지킬 병력이 남지 않는다. 공성 장비가 접근 중이다.", SiegeSectorName(risk.Sector))
+            : Loc.F("{0}에 자리를 지킬 병력 {1}명. 적 {2}명.", SiegeSectorName(risk.Sector), risk.DefendersLeft, risk.Attackers);
 
     private bool HasSiegeAssignment(Squad squad) => _queue.Has(squad.Id)
         || _siegeManeuvers.ContainsKey(squad.Id) || _siegeReserves.ContainsKey(squad.Id);
@@ -1103,13 +1102,14 @@ public partial class BattleScene
     }
 
     private SiegeReliefRisk? ReliefDepartureRisk(Squad guard, FixVec2 destination, IReadOnlyList<SiegePressure> pressure) =>
-        SiegeOrders.ReserveDepartureRisk(World, guard, destination, pressure, DepartingSiegeReserves());
+        SiegeOrders.ReserveDepartureRisk(World, guard, destination, pressure, staying: HoldsWallForHandoff);
 
     private SiegeReliefRisk? HandoffDepartureRisk(Squad guard, SiegeSector sector, IReadOnlyList<SiegePressure> pressure) =>
-        SiegeOrders.HandoffDepartureRisk(World, guard, sector, pressure[(int)sector],
-            squad => squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id)
-                && (!_siegeReserves.TryGetValue(squad.Id, out ReliefOrder order)
-                    || !order.Returning && !order.Handoff.HasValue && (!order.Interior || AtReliefPost(squad, order))));
+        SiegeOrders.HandoffDepartureRisk(World, guard, sector, pressure[(int)sector], HoldsWallForHandoff);
+
+    private bool HoldsWallForHandoff(Squad squad) => squad.Order == SquadOrderKind.Hold && !_queue.Has(squad.Id)
+        && (!_siegeReserves.TryGetValue(squad.Id, out ReliefOrder order)
+            || !order.Returning && !order.Handoff.HasValue && (!order.Interior || AtReliefPost(squad, order)));
 
     private IEnumerable<(Squad Squad, FixVec2 Post)> DepartingSiegeReserves() =>
         _siegeReserves.Where(pair => _queue.Has(pair.Key)).Select(pair => (World.Squads[pair.Key], pair.Value.Post));
@@ -1166,8 +1166,7 @@ public partial class BattleScene
             SiegePressure[] pressure = SiegeOrders.Inspect(World);
             if (shown is not { } quote || quote.Guard != id || quote.Destination != sector
                 || HandoffMarch(guard, order, sector) is not { } march
-                || !ReliefDepartureRisk(guard, march.Post, pressure).HasValue
-                || HandoffDepartureRisk(guard, order.Sector, pressure) is not { } risk
+                || ReliefDepartureRisk(guard, march.Post, pressure) is not { } risk
                 || FindReliefReplacement(guard, order, risk, pressure) is not { } incoming
                 || incoming.Id != quote.Replacement.Id || incoming.NewOrder?.Post != quote.Replacement.NewOrder?.Post)
             {
