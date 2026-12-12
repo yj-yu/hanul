@@ -235,6 +235,9 @@ public enum MemoryKind : byte
 
     /// <summary>Heard how Other's journey to Region went. Value is one if the guide showed them the way to a well.</summary>
     RoadDirectionsStoryHeard,
+
+    /// <summary>Backed Other at their inheritance after hearing both houses' accounts of the peace made on day Value.</summary>
+    BackedHeirWhoHeardBothHouses,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

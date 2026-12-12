@@ -2366,6 +2366,9 @@ public sealed partial class CampaignRun
                     World.FaithList[e.Value].Names.Local(), PeopleText.With(PersonName(e.People))),
             CampaignEventKind.HousePeaceHonoredInFaith => Loc.F("{0} {1} {3}에서 맺은 화해 덕분에 {2}의 조정에서 {4} 신앙을 지켰다",
                 when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), RegionName(e.Amount), World.FaithList[e.Value].Names.Local()),
+            CampaignEventKind.HousePeaceHonoredAtInheritance when e.People >= 0 =>
+                Loc.F("{0} {1} {2} 어릴 적 {3} 듣고 자란 두 집안의 이야기를 꺼내자 상속을 지지했다.",
+                    when, PeopleText.Subject(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.With(PersonName(e.People))),
             CampaignEventKind.HousePeaceHonoredAtInheritance => Loc.F("{0} {1} {3}에서 맺은 화해를 기억해 {2}의 상속에 힘을 보탰다",
                 when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), RegionName(e.Value)),
             CampaignEventKind.HousePeaceHonoredAtMarriage => Loc.F("{0} {1} {2} 혼인했다. 두 가문은 {3}에서 맺었던 화해를 기억했다.",
