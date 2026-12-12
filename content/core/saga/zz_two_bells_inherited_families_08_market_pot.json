@@ -40,7 +40,7 @@
     },
     "roadMeal": {
       "grain": 4,
-      "reserve": 80,
+      "reserve": 34,
       "place": {
         "ko": "백수관 장터의 공동 솥",
         "en": "the Baeksu market pot"
