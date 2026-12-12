@@ -386,15 +386,14 @@ public partial class CampaignScene
     private void DailyNeedsNextUp(CampaignRun run, Character hero, string group)
     {
         CampaignWorld world = run.World;
-        if (run.AwaitingBattle is not null || world.DailyOf(hero.Id) is not { } daily
-            || !world.FeelsNeeds(hero) || world.IsAsleep(hero))
+        if (run.AwaitingBattle is not null || run.AutoResolvingBattle is not null
+            || world.DailyOf(hero.Id) is not { } daily)
         {
             return;
         }
 
-        bool hungry = daily.Hunger >= CampaignWorld.HungryHunger;
-        bool weary = daily.Fatigue >= CampaignWorld.WearyFatigue;
-        if (!hungry && !weary)
+        var needs = NextUpNeeds.Evaluate(daily, world.FeelsNeeds(hero), world.IsAsleep(hero));
+        if (!needs.Wants("trailMeal"))
         {
             return;
         }
@@ -407,7 +406,7 @@ public partial class CampaignScene
                 string text = Loc.F("길 위의 끼니 (허기 {0}, 피로 {1})", daily.Hunger, daily.Fatigue);
                 _nextUp.Add(new NextUpItem(group, "food", text, () =>
                 {
-                    if (!CanOpenNeedsReminder(run, hero) || _fieldView?.CanOfferTrailMeal(run, hero, way) != true)
+                    if (!CanOpenNeedsReminder(run, hero, "trailMeal") || _fieldView?.CanOfferTrailMeal(run, hero, way) != true)
                     {
                         return;
                     }
@@ -427,11 +426,11 @@ public partial class CampaignScene
             return;
         }
 
-        if (hungry && world.DineObstacle(hero) is null)
+        if (needs.Wants("dine") && world.DineObstacle(hero) is null)
         {
             AddTownNeed("dine", "food", Loc.F("주막에서 밥 사 먹기 (허기 {0})", daily.Hunger));
         }
-        if (weary)
+        if (needs.Wants("sleep"))
         {
             AddTownNeed("sleep", "lamp", Loc.F("잠자리 찾기 (피로 {0})", daily.Fatigue));
         }
@@ -440,7 +439,7 @@ public partial class CampaignScene
         {
             _nextUp.Add(new NextUpItem(group, icon, text, () =>
             {
-                if (CanOpenNeedsReminder(run, hero) && CanOfferTownNeeds(run, hero, here)
+                if (CanOpenNeedsReminder(run, hero, verb) && CanOfferTownNeeds(run, hero, here)
                     && (verb != "dine" || world.DineObstacle(hero) is null))
                 {
                     OpenActionMenu(venue: "tavern", offeredVerb: verb);
@@ -453,8 +452,10 @@ public partial class CampaignScene
         && _townView is not { Active: true, InnOpen: true } && run.StationaryTownOf(hero) == town
         && run.World.DailyObstacle(hero) is null;
 
-    private bool CanOpenNeedsReminder(CampaignRun run, Character hero) =>
-        _run == run && run.Hero == hero && run.AwaitingBattle is null && !CampaignOverlayOpen;
+    private bool CanOpenNeedsReminder(CampaignRun run, Character hero, string verb) =>
+        _run == run && run.HeroMode && run.Hero == hero && run.AwaitingBattle is null
+        && run.AutoResolvingBattle is null && !CampaignOverlayOpen
+        && NextUpNeeds.Evaluate(run.World.DailyOf(hero.Id), run.World.FeelsNeeds(hero), run.World.IsAsleep(hero)).Wants(verb);
 
     private void FamilyLessons(CampaignRun run)
     {
