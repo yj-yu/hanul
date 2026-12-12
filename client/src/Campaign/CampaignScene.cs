@@ -1310,7 +1310,7 @@ public partial class CampaignScene : Node2D
                                     ? Loc.T("발길을 돌린다")
                                     : Loc.F("{0}으로 길을 잡는다, {1}시간", run.RegionName(region),
                                         Math.Max(1, World.TravelTicks(rider.Region, region) / CampaignWorld.TicksPerHour)));
-                                GameAudio.PlayOneOf("footstep0", 4, -6f, 120, 0.1f, first: 0);
+                                GameAudio.UiConfirm();
                             });
                             break;
                         case "seasonal_crossing":
