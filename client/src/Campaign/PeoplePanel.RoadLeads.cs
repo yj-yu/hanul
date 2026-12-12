@@ -733,7 +733,8 @@ public partial class PeoplePanel
             {
                 RouteLine(deadline.Text, deadline.Tint);
             }
-            RoadShelterLayover? layover = route.Shelter is null ? run.World.ForecastRoadShelterLayover(hero, route.Regions) : null;
+            IReadOnlyList<RoadShelterLayover> layovers = route.Shelter is null
+                ? run.World.ForecastRoadShelterLayovers(hero, route.Regions) : [];
             if (route.Shelter is { } restStop)
             {
                 RouteLine(Loc.F("쉬어 갈 곳, {0}의 {1}", run.RegionName(restStop.Region),
@@ -741,16 +742,6 @@ public partial class PeoplePanel
                 RouteLine(LifeText.RoadRestPreview(restStop, run.World.RoadRestBenefitsAt(hero, restStop)), UiPalette.CreamLo);
                 if (fastestWithoutShelter is int fastestTicks && route.TravelTicks > fastestTicks)
                     RouteLine(Loc.F("가장 빠른 길보다 {0} 더 걸림", TimeText.JourneyDuration(route.TravelTicks - fastestTicks)), UiPalette.Muted);
-            }
-            else if (layover is { } shelter)
-            {
-                RouteLine(Loc.F("{0}의 {1}에서 쉬어 간다면", run.RegionName(shelter.Stop.Region),
-                    LifeText.RoadRestStopName(shelter.Stop.Kind)), UiPalette.Jade);
-                RouteLine(LifeText.RoadRestPreview(shelter.Stop, shelter.Benefits), UiPalette.CreamLo);
-                var restedArrival = RoadArrival(run, shelter.TravelTicks);
-                RouteLine(restedArrival.Text, restedArrival.Tint);
-                if (JourneyDeadline(run.World, lead, shelter.TravelTicks) is { } restedDeadline)
-                    RouteLine(restedDeadline.Text, restedDeadline.Tint);
             }
             RouteLine(stops, UiPalette.Muted);
             if (BanditWarningLine(run.World, route) is { } warning)
@@ -777,13 +768,6 @@ public partial class PeoplePanel
             Button show = HotkeyButtons.Make(replacingPath ? Loc.T("이 경로로 바꾸기") : Loc.T("이 경로를 지도에 표시"));
             show.Pressed += () => SelectRoute(RoadChoice.Preview);
             actions.AddChild(show);
-            if (layover is not null)
-            {
-                Button planShelter = HotkeyButtons.Make(Loc.T("쉼터를 들르는 여정으로 잡기"), "fatigue");
-                planShelter.Name = "PlanRoadShelter";
-                planShelter.Pressed += () => SelectRoute(RoadChoice.PlanShelter);
-                actions.AddChild(planShelter);
-            }
             if (!previewOnly)
             {
                 Button leave = HotkeyButtons.Make(Loc.T("이 경로로 출발"));
@@ -806,6 +790,23 @@ public partial class PeoplePanel
                 actions.AddChild(wait);
             }
 
+            foreach (RoadShelterLayover shelter in layovers)
+            {
+                RouteLine(Loc.F("{0}의 {1}에서 쉬어 간다면", run.RegionName(shelter.Stop.Region),
+                    LifeText.RoadRestStopName(shelter.Stop.Kind)), UiPalette.Jade);
+                RouteLine(LifeText.RoadRestPreview(shelter.Stop, shelter.Benefits), UiPalette.CreamLo);
+                var restedArrival = RoadArrival(run, shelter.TravelTicks);
+                RouteLine(restedArrival.Text, restedArrival.Tint);
+                if (JourneyDeadline(run.World, lead, shelter.TravelTicks) is { } restedDeadline)
+                    RouteLine(restedDeadline.Text, restedDeadline.Tint);
+                Button planShelter = HotkeyButtons.Make(layovers.Count == 1 ? Loc.T("쉼터를 들르는 여정으로 잡기")
+                    : Loc.F("{0}에 들르기", LifeText.RoadRestStopName(shelter.Stop.Kind)), "fatigue");
+                planShelter.Name = layovers.Count == 1 ? "PlanRoadShelter" : $"PlanRoadShelter{shelter.Stop.Region}_{shelter.Stop.Kind}";
+                planShelter.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                planShelter.Pressed += () => SelectRoute(RoadChoice.PlanShelter, shelter.Stop);
+                lines.AddChild(planShelter);
+            }
+
             void RouteLine(string text, Color color)
             {
                 Label line = Widgets.Text(text, TextStyle.Small, Vector2.Zero, color: color);
@@ -813,7 +814,7 @@ public partial class PeoplePanel
                 lines.AddChild(line);
             }
 
-            void SelectRoute(RoadChoice choice)
+            void SelectRoute(RoadChoice choice, RoadRestStop? selectedShelter = null)
             {
                 if (!available() || hero.TravelTo >= 0 || choice == RoadChoice.Depart && run.World.TravelObstacle(hero, next) is not null ||
                     !StillOffered())
@@ -850,13 +851,13 @@ public partial class PeoplePanel
                 RoadRestStop? plannedShelter = route.Shelter;
                 if (choice == RoadChoice.PlanShelter)
                 {
-                    if (layover is not { } shown
-                        || run.World.ForecastPlannedRoadShelter(hero, route.Regions, 0, shown.Stop) is null)
+                    if (selectedShelter is not { } shown
+                        || run.World.ForecastPlannedRoadShelter(hero, route.Regions, 0, shown) is null)
                     {
                         Rebuild();
                         return;
                     }
-                    plannedShelter = shown.Stop;
+                    plannedShelter = shown;
                 }
                 RoadLead? selectedLead = lead;
                 if (lead is null or { Kind: RoadLeadKind.TravellerDirections })
