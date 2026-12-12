@@ -1,0 +1,53 @@
+{
+  "id": "core:saga/zz_two_bells_inherited_families_10_shared_bowls",
+  "scope": "hero",
+  "act": 5,
+  "chain": "core:chain/zz_two_bells",
+  "scene": "garam_river",
+  "names": {
+    "ko": "두 그릇을 돌려준 아이",
+    "en": "The Boy Who Brought Back Both Bowls"
+  },
+  "text": {
+    "ko": "소년이 깨끗이 씻은 그릇 두 개를 들고 돌아왔다. 동생은 강을 다 건너고 나서야 밥을 먹었다고 했다. 배 위에서는 자기가 먼저 다 먹어 버릴까 봐 그릇을 둘 다 형에게 맡겼다. 모라는 아이가 두고 간 그릇 하나를 들고 망설이다가, 내일 첫 배를 타는 사람도 손을 뻗을 수 있게 문밖 걸상 아래에 놓았다.",
+    "en": "The boy returns with both bowls washed. His brother didn't eat until they were all the way across. On the boat he'd been afraid he'd finish both, so he gave them to his brother to hold. Mora takes one of the bowls, hesitates, and puts it under the stool outside. Whoever comes on the first ferry tomorrow will be able to reach it."
+  },
+  "when": {
+    "reach": [
+      "core:region/baeksugwan"
+    ],
+    "atRest": true,
+    "afterDays": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_09_empty_pot",
+        "days": 2,
+        "sameRegion": true
+      }
+    ],
+    "chose": [
+      {
+        "beat": "core:saga/zz_two_bells_inherited_families_09_empty_pot",
+        "option": 0
+      }
+    ]
+  },
+  "promisedVisit": true,
+  "annalsEcho": {
+    "beat": "core:saga/zz_two_bells_inherited_families_09_empty_pot",
+    "text": {
+      "ko": "부엌이 문을 닫은 날, 한 길손이 제 양식을 형제에게 나눴다. 그릇 하나는 다음 배에서 내릴 사람을 위해 문밖에 두었다.",
+      "en": "On the day the kitchen closed, a traveller shared their own provisions with two brothers. One bowl was left outside for the next person off the ferry."
+    },
+    "memorial": {
+      "region": "core:region/baeksugwan",
+      "names": {
+        "ko": "걸상 밑의 그릇",
+        "en": "The Bowl Under the Stool"
+      },
+      "text": {
+        "ko": "부엌이 문을 닫은 날, 한 길손이 제 양식을 형제에게 나눴다. 그릇 하나는 다음 배에서 내릴 사람을 위해 문밖에 두었다.",
+        "en": "On the day the kitchen closed, a traveller shared their own provisions with two brothers. One bowl was left outside for the next person off the ferry."
+      }
+    }
+  }
+}
