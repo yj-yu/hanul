@@ -2194,7 +2194,7 @@ public partial class FieldView : Control
         }
 
         _run.ExploreSite(site, press: true, survey: survey, detour: detour);
-        GameAudio.PlayOneOf("footstep0", 4, -8f, 100, 0.1f, first: 0);
+        GameAudio.UiConfirm();
     }
 
     private void WalkOut()
