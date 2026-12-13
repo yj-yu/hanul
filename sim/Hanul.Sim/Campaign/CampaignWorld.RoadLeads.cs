@@ -26,6 +26,7 @@ public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter,
     RoadCampForecast? NextLegCamp, RoadSeasonalWait? FirstSeasonalWait)
 {
     public RoadRestStop? RecordedStop { get; init; }
+    public RoadSeasonalPassage? FirstSeasonalPassage { get; init; }
 }
 
 public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int TravelTicks, int GateToll, RoadItineraryKind Kind)
@@ -68,6 +69,25 @@ public sealed partial class CampaignWorld
 
         int price = HasPaidBed(daily, hero.Region, Day) ? 0 : InnPrice(hero.Region);
         return hero.Silver < price ? null : ForecastRestBeforeRoad(hero, stops, firstLeg, daily, hours, price);
+    }
+
+    /// <summary>The longest inn stop of up to eight hours that still catches the current crossing from this shore.</summary>
+    public RoadInnStop? ForecastRoadInnStopBeforeCrossing(Character hero, IReadOnlyList<int> stops, int firstLeg)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || hero.TravelTo >= 0
+            || ForecastSeasonalLastDeparture(hero, hero.Region, stops[firstLeg], Tick) is not int deadline)
+            return null;
+
+        int hours = Math.Min(8, (deadline - Tick - 1) / TicksPerHour);
+        for (; hours > 0; hours--)
+        {
+            RoadInnStop? offer = ForecastRoadInnStop(hero, stops, firstLeg, hours);
+            if (!offer.HasValue)
+                return null;
+            if (offer.Value.FirstSeasonalPassage is { } passage && passage.Departure <= deadline)
+                return offer;
+        }
+        return null;
     }
 
     /// <summary>Estimates the remaining journey after resting at a well or tea house recorded in the travel journal.</summary>
@@ -171,7 +191,10 @@ public sealed partial class CampaignWorld
         int fatigue = Math.Max(0, daily.Fatigue - restHours * RestPerHour);
         var trip = ForecastPinnedRoad(hero, stops, firstLeg, Math.Max((int)wake, earliestDeparture), currentLegArrival: null,
             departureFatigue: fatigue, allowSeasonalWait: true);
-        return new RoadInnStop(hours, (int)wake, fatigue, price, trip?.Ticks, trip?.FirstCamp, trip?.FirstSeasonalWait);
+        return new RoadInnStop(hours, (int)wake, fatigue, price, trip?.Ticks, trip?.FirstCamp, trip?.FirstSeasonalWait)
+        {
+            FirstSeasonalPassage = trip?.FirstSeasonalPassage,
+        };
     }
 
     private PinnedRoadForecast? ForecastPinnedRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
