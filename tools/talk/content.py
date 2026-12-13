@@ -43,7 +43,7 @@ MEMORY_KINDS = ["met", "befriended", "quarrelled", "won_duel", "lost_duel", "swo
                 "shared_market_shift", "personal_support_received", "personal_support_turned_down",
                 "shown_market_home_road", "independent_lesson_given", "learned_at_independent_school",
                 "married_under_house_peace", "faith_kept_by_written_accord", "road_directions_story_heard",
-                "accepted_after_house_lesson"]
+                "accepted_after_house_lesson", "house_match_remembered"]
 RECALLS = {"type": "array", "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
     "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"},
     "value": {"type": "integer", "description": "Match the optional detail of this memory exactly."},
@@ -160,7 +160,7 @@ def write_replies(content, pack):
                 "at_war", "at_peace", "spring", "summer", "autumn", "winter", "stressed", "calm", "hero_rich", "hero_poor",
                 "hero_famous", "hero_unknown", "same_culture", "foreign", "elder", "young", "spouse", "kin", "ruler", "general", "wounded", "same_faith", "other_faith", "hostile_faith",
                 "married", "unmarried", "parent", "childless", "has_aim", "no_aim", "serving", "masterless",
-                "house_wedding_in_peace", "house_wedding_in_feud"]}},
+                "house_wedding_in_peace", "house_wedding_in_feud", "house_match_reopened"]}},
             "cultures": {"type": "array", "items": {"type": "string"}},
             "recalls": RECALLS,
             "preferRecentMemory": {"type": "boolean"},

@@ -55,6 +55,7 @@ public static class Replies
             ReplyWhen.Masterless => speaker.Faction < 0,
             ReplyWhen.HouseWeddingInPeace => world.RememberedHouseWedding(speaker, hero) is { FeudDay: null },
             ReplyWhen.HouseWeddingInFeud => world.RememberedHouseWedding(speaker, hero) is { FeudDay: not null },
+            ReplyWhen.HouseMatchReopened => world.ReopenedHouseMatch(speaker, hero),
             _ => false,
         };
     }

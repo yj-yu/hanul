@@ -1188,6 +1188,8 @@ public partial class ActionMenu : Control
                 => Loc.F("{0}에서 맺은 화해를 다시 이야기할 수 있다.", run.RegionName(peace.Region)),
             { Entry.Builtin.Verb: "request_house_aid" } => Loc.F("최대 은 {0}푼. 도움 여부는 상대가 결정한다.",
                 CampaignWorld.HouseAidRequestLimit),
+            { Entry.Builtin.Verb: "propose", Open: true } when _run is { } run && _context?.Person is { } formerSuitor
+                && run.World.ReopenedHouseMatch(_context.Actor, formerSuitor) => Loc.T("두 가문이 화해해 예전에 막혔던 혼담을 다시 꺼낼 수 있다."),
             { Entry.Builtin.Verb: "propose", Open: true } when _run is { } run && _context?.Person is { } suitor
                 && run.World.HouseMarriagePeace(_context.Actor, suitor) is { SharedMeal: var sharedMeal } =>
                 sharedMeal ? Loc.T("화해를 기리며 나눈 식사가 혼담에 힘이 됩니다.")

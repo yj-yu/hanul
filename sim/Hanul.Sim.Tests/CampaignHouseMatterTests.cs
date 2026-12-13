@@ -1736,7 +1736,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Equal((peace, true), reopened.HouseMarriagePeace(savedHeir, savedPartner));
         Call(reopened, "RememberHouseDeed", reopened.CharacterById(ancestor.Id)!, reopened.CharacterById(lord.Id)!, -18);
         Assert.Null(reopened.HouseMarriagePeace(savedHeir, savedPartner));
-        Assert.Equal(beforeMeal - 6, reopened.ProposalChance(savedHeir, savedPartner, 0));
+        Assert.Equal(Math.Max(5, beforeMeal - 6 - 20), reopened.ProposalChance(savedHeir, savedPartner, 0));
         Assert.Equal(-1, Call(reopened, "SweetheartHere", savedHeir, peace.Region));
 
         for (int attempt = 0; attempt < 12 && heir.Spouse < 0; attempt++)
@@ -1789,6 +1789,74 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
             return child;
         }
     }
+
+    [Theory]
+    [InlineData(107UL)]
+    [InlineData(149UL)]
+    [InlineData(193UL)]
+    public void AProposalHeldBackByAFeudCanBeRememberedAfterTheFamiliesMakePeace(ulong seed)
+    {
+        var (setup, world, parent, lord) = LocalStory(seed, favor: false);
+        Character ancestor = world.CharacterById(parent.Mother)!;
+        SetDay(world, world.Day + world.DaysPerYear / 8 + 1);
+        Call(world, "RememberHouseDeed", ancestor, lord, -24);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+
+        Character mate = UnrelatedMate(parent);
+        Character heir = Descendant(parent, mate);
+        Character otherMate = UnrelatedMate(lord, mate.House);
+        Character partner = Enumerable.Range(0, 16).Select(_ => Descendant(lord, otherMate))
+            .First(child => child.Sex != heir.Sex);
+        int player = CircuitPlayer(heir);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = heir.Id }]);
+        heir.ChangeRelation(partner.Id, 10 - heir.RelationWith(partner.Id));
+        partner.ChangeRelation(heir.Id, 10 - partner.RelationWith(heir.Id));
+        heir.Silver = 50;
+        Assert.Null(world.ProposeObstacle(heir, partner, 10));
+        Assert.False(world.ReopenedHouseMatch(heir, partner));
+        Assert.True(world.FeudBarsMarriage(heir, partner, Assert.IsType<HouseConnection>(world.HouseConnectionOf(heir, partner))));
+
+        int chance = world.ProposalChance(heir, partner, 10);
+        while (DeterministicRandom.FromState(world.Random.State).NextInt(100) is var roll && (roll < chance || roll >= chance + 20))
+            world.Random.NextInt(100);
+        world.Advance([new HeroProposeCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = world.Tick, SpouseId = partner.Id, Gift = 10,
+        }]);
+        Assert.Equal(-1, heir.Spouse);
+        Assert.Equal(50, heir.Silver);
+        Assert.Contains(world.Events, e => e.CharacterA == heir.Id && e.CharacterB == partner.Id
+            && e.HouseEcho?.Kind == HouseEcho.MarriageRefused);
+
+        parent = world.CharacterById(parent.Id)!;
+        lord.ChangeRelation(parent.Id, 100);
+        PendingCourtEvent hearing = DiscussPeace(world, parent, lord);
+        Answer(world, hearing, CircuitPlayer(parent), CourtEffectKind.HouseReconciliation);
+
+        world = Reload(world, setup);
+        heir = world.CharacterById(heir.Id)!;
+        partner = world.CharacterById(partner.Id)!;
+        Assert.True(world.ReopenedHouseMatch(heir, partner));
+        Assert.Equal("m_house_match_reopened", FreeTalk.Answer(world, "past", partner, heir)?.Reply.Id.Name);
+        int withMemory = world.ProposalChance(heir, partner, 0);
+        world.SoulOf(partner.Id)!.Memories.RemoveAll(memory => memory.Kind == MemoryKind.HouseMatchRemembered && memory.Other == heir.Id);
+        Assert.False(world.ReopenedHouseMatch(heir, partner));
+        Assert.Equal(withMemory - 4, world.ProposalChance(heir, partner, 0));
+        Assert.NotEqual("m_house_match_reopened", FreeTalk.Answer(world, "past", partner, heir)?.Reply.Id.Name);
+
+        Character UnrelatedMate(Character person, int exclude = -1) => world.People.First(candidate => candidate.IsAlive
+            && candidate.IsAdultAt(world.Day, world.DaysPerYear) && candidate.Sex != person.Sex && candidate.House != parent.House
+            && candidate.House != ancestor.House && candidate.House != lord.House && candidate.House != exclude);
+
+        Character Descendant(Character person, Character spouse)
+        {
+            Character child = person.Sex == Sex.Male ? Child(world, person, spouse) : Child(world, spouse, person);
+            child.Post = CharacterPost.Drifter;
+            child.Faction = -1;
+            return child;
+        }
+    }
+
 
     public enum WeddingWitness { Present, Away, Strained, Distrusted }
 

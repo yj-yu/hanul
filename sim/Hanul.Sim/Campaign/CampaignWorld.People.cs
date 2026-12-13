@@ -2068,6 +2068,14 @@ public sealed partial class CampaignWorld
     /// </summary>
     public int ProposalChance(Character hero, Character other, int gift)
     {
+        int chance = ProposalChanceWithoutFeud(hero, other, gift);
+        return MarriageFeud(hero, other).HasValue ? Math.Max(5, chance - HouseFeudProposalPenalty) : chance;
+    }
+
+    private const int HouseFeudProposalPenalty = 20;
+
+    private int ProposalChanceWithoutFeud(Character hero, Character other, int gift)
+    {
         ArgumentNullException.ThrowIfNull(hero);
         ArgumentNullException.ThrowIfNull(other);
         int chance = 40 + (hero.Charm + other.Charm) / 4 + hero.RelationWith(other.Id) / 4 + other.RelationWith(hero.Id) / 2
@@ -2122,9 +2130,14 @@ public sealed partial class CampaignWorld
 
         int where = LocationOf(hero);
         other.LastApproach = Day;
-        if (Random.NextInt(100) >= ProposalChance(hero, other, command.Gift))
+        int chance = ProposalChanceWithoutFeud(hero, other, command.Gift);
+        HouseConnection? feud = MarriageFeud(hero, other);
+        int accepted = feud.HasValue ? Math.Max(5, chance - HouseFeudProposalPenalty) : chance;
+        int roll = Random.NextInt(100);
+        if (roll >= accepted)
         {
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, where, -1, -1, hero.Faction, hero.Id, other.Id));
+            if (feud is not { } tie || roll >= chance || !RememberMarriageRefusal(hero, other, tie, where))
+                _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarriageRefused, where, -1, -1, hero.Faction, hero.Id, other.Id));
             return;
         }
 
