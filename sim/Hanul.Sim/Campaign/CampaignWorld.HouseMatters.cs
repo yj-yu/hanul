@@ -12,7 +12,10 @@ public enum HouseMediatorStanding : byte { LocalWisdom, LocalOffice, MutualTrust
 public readonly record struct HouseMediatorOffer(Character Person, HouseMediatorStanding Standing);
 
 /// <summary>What a reconciliation can draw on from a previous mediation.</summary>
-public readonly record struct HouseMediationTrust(int Mediator, bool Available);
+public readonly record struct HouseMediationTrust(int Mediator, bool Available)
+{
+    public bool Inherited { get; init; }
+}
 
 public sealed partial class CampaignWorld
 {
@@ -268,7 +271,8 @@ public sealed partial class CampaignWorld
     {
         if (!CanDiscussHouseMatter(subject) || !CanRepresentHouse(subject) || !other.IsAlive
             || !other.IsAdultAt(Day, DaysPerYear) || AreKin(subject, other)
-            || HouseConnectionOf(subject, other) is not { } tie || RecentHouseMediation(subject, tie, other.Id) is null)
+            || HouseConnectionOf(subject, other) is not { } tie
+            || RecentHouseMediation(subject, tie, other.Id) is null && EarlierHouseMediationBetween(subject, other, tie) is null)
             return null;
 
         HouseSettlement state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
@@ -499,19 +503,45 @@ public sealed partial class CampaignWorld
             || ActiveHouseMatter(pending, def, subject, other) is not { } matter)
             return null;
 
-        return SharedMediationTrust(subject, other, matter.Tie);
+        return EarlierHouseMediationBetween(subject, other, matter.Tie);
     }
 
-    private HouseMediationTrust? SharedMediationTrust(Character subject, Character other, HouseConnection tie)
+    /// <summary>Both families can carry the same account forward when a delegate's child takes their place.</summary>
+    public HouseMediationTrust? EarlierHouseMediationBetween(Character subject, Character other, HouseConnection tie)
     {
-        if (RecentHouseMediation(subject, tie, other.Id) is not { } first
-            || RecentHouseMediation(other, tie, subject.Id) is not { } second
-            || first.Day != second.Day || first.Region != second.Region || first.Value != second.Value)
-            return null;
+        if (MatchingAccounts(subject, other) is { } personal)
+            return Trust(personal, inherited: false);
 
-        bool available = CharacterById(first.Value) is { } mediator && CanHearHouseMediator(subject, other, tie, mediator,
-            Math.Min(subject.RelationWith(mediator.Id), other.RelationWith(mediator.Id)), LocationOf(subject));
-        return new HouseMediationTrust(first.Value, available);
+        ReadOnlySpan<int> firstFamily = [subject.Id, subject.Father, subject.Mother];
+        ReadOnlySpan<int> secondFamily = [other.Id, other.Father, other.Mother];
+        Memory? earlier = null;
+        foreach (int firstId in firstFamily)
+        {
+            if (CharacterById(firstId) is not { } first)
+                continue;
+            foreach (int secondId in secondFamily)
+            {
+                if (firstId == secondId || firstId == subject.Id && secondId == other.Id
+                    || CharacterById(secondId) is not { } second || MatchingAccounts(first, second) is not { } account)
+                    continue;
+                if (!earlier.HasValue || account.Day > earlier.Value.Day)
+                    earlier = account;
+            }
+        }
+        return earlier is { } inherited ? Trust(inherited, inherited: true) : null;
+
+        Memory? MatchingAccounts(Character first, Character second) =>
+            RecentHouseMediation(first, tie, second.Id) is { } record
+            && RecentHouseMediation(second, tie, first.Id) is { } reciprocal
+            && record.Day == reciprocal.Day && record.Region == reciprocal.Region && record.Value == reciprocal.Value
+                ? record : null;
+
+        HouseMediationTrust Trust(Memory account, bool inherited)
+        {
+            bool available = CharacterById(account.Value) is { } mediator && CanHearHouseMediator(subject, other, tie, mediator,
+                Math.Min(subject.RelationWith(mediator.Id), other.RelationWith(mediator.Id)), LocationOf(subject));
+            return new HouseMediationTrust(account.Value, available) { Inherited = inherited };
+        }
     }
 
     public Character? HouseMediatorFor(PendingCourtEvent pending) => QuoteHouseMediator(pending)?.Person;
@@ -603,8 +633,9 @@ public sealed partial class CampaignWorld
         {
             CourtEffectKind.HouseMemorial => (baseMargin + 55, 0, null),
             CourtEffectKind.HouseTruce => (baseMargin + 45, 0, lesson),
-            CourtEffectKind.HouseReconciliation when topic == "house_feud" && SharedMediationTrust(subject, other, tie) is { } trust =>
-                (baseMargin + 27, RememberedMediationTrust + (trust.Available ? ReturningMediatorTrust : 0), lesson),
+            CourtEffectKind.HouseReconciliation when topic == "house_feud" && EarlierHouseMediationBetween(subject, other, tie) is { } trust =>
+                (baseMargin + 27, (trust.Inherited ? RememberedMediationTrust / 2 : RememberedMediationTrust)
+                    + (trust.Available ? ReturningMediatorTrust : 0), lesson),
             _ => (baseMargin + 27, topic == "house_truce_review" ? KeptTruceTrust : 0, lesson),
         };
     }
