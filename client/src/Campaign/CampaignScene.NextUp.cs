@@ -168,13 +168,13 @@ public partial class CampaignScene
 
         AddFamilyVisitReminder(run, hero);
         AddHouseTruceReminder(run, hero);
-        if (!WalkingField && World.BanditHuntOffers(hero).Any())
+        if (BanditBountyOpening(run) is { } bounty)
         {
             _nextUp.Add(new NextUpItem(group, "scroll", Loc.T("고을에 붙은 산적 현상금 보기"), () =>
             {
-                if (_run == run && !CampaignOverlayOpen && run.Hero == hero && run.AwaitingBattle is null)
+                if (_run == run && !CampaignOverlayOpen && run.Hero == hero && bounty.Matches(BanditBountyOpening(run)))
                     _peoplePanel?.OpenBanditHunts(run);
-            }, Identity: $"bandit-bounties:{hero.Id}:{hero.Region}"));
+            }, Identity: bounty.Identity));
         }
         if (World.RecentBanditRetreat(hero) is { } retreat && ExplorePanel.ChartedBanditReport(run, retreat) is { } blockedWay
             && ExplorePanel.BanditReportDestination(run, blockedWay) is >= 0 and var blockedDestination)
@@ -270,6 +270,17 @@ public partial class CampaignScene
             }
         }
         DailyNeedsNextUp(run, hero, group);
+    }
+
+    private NextUpBanditTown? BanditBountyOpening(CampaignRun run)
+    {
+        if (_run != run || !run.HeroMode || run.Hero is not { IsAlive: true } hero)
+            return null;
+
+        // Bind to the region used by QuoteBanditHunt, not the map cursor or a pinned destination.
+        var town = NextUpBanditTown.Create(hero.Id, hero.Region, WalkingField,
+            _townView is { Active: true, InnOpen: true }, run.AwaitingBattle is not null, run.AutoResolvingBattle is not null);
+        return town is not null && run.World.BanditHuntOffers(hero).Any() ? town : null;
     }
 
     private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
