@@ -10,8 +10,9 @@ public sealed partial class CampaignWorld
     private const uint HouseRepaymentsTag = 0x59415052; // RPAY
     private const uint HouseRepaymentHistoryTag = 0x32595052; // RPY2
     private const int HouseSupportYears = 12;
+    private const int HouseSupportLegacyYears = 48;
     // A pact can normally be called in once every half year.
-    private const int HouseSupportHistoryLimit = 2 * HouseSupportYears;
+    private const int HouseSupportHistoryLimit = 2 * HouseSupportLegacyYears;
     private readonly record struct HouseRepayment(int Payer, int Recipient, int Day, int Silver);
     private readonly record struct HouseSupportMatch(HouseRepayment Deed, int Credit);
 
@@ -21,14 +22,14 @@ public sealed partial class CampaignWorld
         return FindHouseBranch(line[..DescribeHouseLine(person, line)], house) >= 0;
     }
 
-    private bool RepaymentIsCurrent(HouseRepayment deed) => Day - deed.Day < HouseSupportYears * DaysPerYear;
+    private bool RepaymentCanBeInherited(HouseRepayment deed) => Day - deed.Day < HouseSupportLegacyYears * DaysPerYear;
 
     private HouseRepayment[]? RetainCurrentRepayments(HouseRepayment[]? history)
     {
-        if (history is null || RepaymentIsCurrent(history[0]))
+        if (history is null || RepaymentCanBeInherited(history[0]))
             return history;
 
-        int firstCurrent = Array.FindIndex(history, RepaymentIsCurrent);
+        int firstCurrent = Array.FindIndex(history, RepaymentCanBeInherited);
         return firstCurrent < 0 ? null : history[firstCurrent..];
     }
 
@@ -75,24 +76,41 @@ public sealed partial class CampaignWorld
     private HouseSupportMatch FindHouseSupport(HouseRepayment[]? history, Character payer, Character recipient,
         HouseSupportMatch best)
     {
-        static bool PartOfStory(Character person, int witness) =>
-            person.Id == witness || person.Mother == witness || person.Father == witness;
-
         if (history is null)
             return best;
 
         foreach (HouseRepayment deed in history)
         {
-            if (!RepaymentIsCurrent(deed) || !PartOfStory(payer, deed.Payer) || !PartOfStory(recipient, deed.Recipient))
+            int payerDepth = HouseSupportWitnessDepth(payer, deed.Payer);
+            int recipientDepth = HouseSupportWitnessDepth(recipient, deed.Recipient);
+            if (payerDepth < 0 || recipientDepth < 0)
                 continue;
 
-            int credit = Math.Min(10, deed.Silver);
-            if (payer.Id != deed.Payer || recipient.Id != deed.Recipient)
-                credit = credit * 2 / 3;
+            int depth = Math.Max(payerDepth, recipientDepth);
+            int memoryYears = depth switch { 0 => HouseSupportYears, 1 => 2 * HouseSupportYears, _ => HouseSupportLegacyYears };
+            if (Day - deed.Day >= memoryYears * DaysPerYear)
+                continue;
+
+            int silver = Math.Min(10, deed.Silver);
+            int credit = depth switch { 0 => silver, 1 => silver * 2 / 3, _ => silver / 2 };
             if (credit > best.Credit || credit > 0 && credit == best.Credit && deed.Day > best.Deed.Day)
                 best = new HouseSupportMatch(deed, credit);
         }
         return best;
+    }
+
+    private int HouseSupportWitnessDepth(Character person, int witness)
+    {
+        if (person.Id == witness)
+            return 0;
+        if (ParentWasWitness(person))
+            return 1;
+        if ((CharacterById(person.Father) is { } father && ParentWasWitness(father))
+            || (CharacterById(person.Mother) is { } mother && ParentWasWitness(mother)))
+            return 2;
+        return -1;
+
+        bool ParentWasWitness(Character child) => child.Father == witness || child.Mother == witness;
     }
 
     private SimWriter? HouseRepaymentBlock()
