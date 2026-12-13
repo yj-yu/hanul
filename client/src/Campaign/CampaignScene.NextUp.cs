@@ -223,24 +223,27 @@ public partial class CampaignScene
                 }
             }, urgent, Identity: target.Identity));
         }
-        if (!WalkingField && _townView is not { Active: true, InnOpen: true })
+        if (CanUseLocalConversationFromNextUp)
         {
             foreach (RoadDirectionsReunion reunion in run.RoadDirectionsReunionsHere())
             {
                 string text = Loc.F("{0}에게 {1} 여정 이야기 전하기", run.PersonName(reunion.Guide), run.RegionName(reunion.Destination));
                 _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
                 {
-                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalConversationFromNextUp)
+                    {
+                        // The run revalidates the exact guide, town and reunion before submitting.
                         run.TryTellRoadDirectionsReunion(reunion);
+                    }
                 }, reunion.LastDay - World.Day <= UrgentDays,
                     Identity: $"road-directions-reunion:{hero.Id}:{reunion.Guide}:{reunion.Town}:{reunion.Destination}:{reunion.NoteDay}"));
             }
         }
-        if (CanHearPilgrimAccountFromNextUp && run.PilgrimAccountHere() is { } account)
+        if (CanUseLocalConversationFromNextUp && run.PilgrimAccountHere() is { } account)
         {
             _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0}의 순례 이야기 듣기", run.PersonName(account.Witness)), () =>
             {
-                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanHearPilgrimAccountFromNextUp)
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalConversationFromNextUp)
                 {
                     // The run revalidates the exact witness, meeting and account before submitting.
                     run.TryHearPilgrimAccount(account);
@@ -306,8 +309,8 @@ public partial class CampaignScene
         return target is { } opening ? (opening, rumour) : null;
     }
 
-    private bool CanHearPilgrimAccountFromNextUp =>
-        NextUpPilgrimAccount.CanHear(WalkingField, _townView is { Active: true, InnOpen: true });
+    private bool CanUseLocalConversationFromNextUp =>
+        NextUpLocalConversation.CanInteract(WalkingField, _townView is { Active: true, InnOpen: true });
 
     private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
         !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.ReadyPractice : null;
