@@ -150,20 +150,21 @@ public partial class CampaignScene
             }, Identity: $"ready-practice:{ready.Hero}:{ready.Region}:{ready.Lesson}:{ready.Until}"));
         }
 
-        if (TrainingVisitHere(run) is >= 0 and var lessonIndex && run.ReadyPractice?.Lesson != lessonIndex)
+        if (TrainingVisitHere(run) is { } training)
         {
+            int lessonIndex = training.Lesson;
             ActivityDef lesson = run.World.ActivityList[lessonIndex];
             string? obstacle = World.ActivityObstacle(hero, lesson);
             string text = obstacle is null ? Loc.F("예정한 수련 보기, {0}", lesson.Names.Local())
                 : Loc.F("예정한 수련 ({0}), {1}", TownPanel.PlannedTrainingStatus(World, hero, lesson, obstacle), lesson.Names.Local());
             _nextUp.Add(new NextUpItem(group, "sprout", text, () =>
             {
-                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && TrainingVisitHere(run) == lessonIndex
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && TrainingVisitHere(run) == training
                     && _town?.OpenTrainingVisit(run, lessonIndex) == true)
                 {
                     GameAudio.Play("bookOpen", -8f, 100);
                 }
-            }, Identity: $"training-visit:{hero.Id}:{run.TrainingVisit?.Region}:{lesson.Id}"));
+            }, Identity: training.Identity));
         }
 
         AddFamilyVisitReminder(run, hero);
@@ -315,8 +316,10 @@ public partial class CampaignScene
     private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
         !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.ReadyPractice : null;
 
-    private int TrainingVisitHere(CampaignRun run) =>
-        !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.TrainingVisitHere() : -1;
+    private NextUpTrainingVisit? TrainingVisitHere(CampaignRun run) =>
+        CanUseLocalInteractionFromNextUp
+            ? NextUpTrainingVisit.Available(run.TrainingVisit, run.TrainingVisitHere(), run.ReadyPractice?.Lesson)
+            : null;
 
     private void AddHouseTruceReminder(CampaignRun run, Character hero)
     {
