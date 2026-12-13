@@ -1004,6 +1004,31 @@ public sealed class SiegeOrdersTests
         Assert.Null(SiegeOrders.PlanWallRelief(world, late with { CommittedSeconds = north.Seconds + 1 }, pressure, LastReserve, []));
         Assert.Null(SiegeOrders.PlanSplitRelief(world, late with { CommittedSeconds = north.Seconds + 1 }, second, pressure, _ => true, []));
         Assert.NotNull(SiegeOrders.PlanSplitRelief(world, late, second, pressure, _ => true, []));
+        Squad stronger = plan.Second.Squad;
+        fastest.Alive = 4;
+        stronger.Alive = 24;
+        var smallerNorth = Assert.IsType<SiegeReliefDispatch>(SiegeOrders.PlanWallRelief(world, first.Sector, pressure, LastReserve, []));
+        var strongerNorth = Assert.IsType<SiegeReliefDispatch>(
+            SiegeOrders.PlanWallRelief(world, first.Sector, pressure, squad => squad.Id == stronger.Id, []));
+        Assert.True(strongerNorth.Seconds > smallerNorth.Seconds);
+        var bothArrive = new SiegeOpening(SiegeOpeningKind.TowerDocking, SimClock.BattleTicks(strongerNorth.Seconds));
+        var enoughMen = first with { Opening = bothArrive, OpeningShortfall = 20 };
+        Assert.Equal(stronger.Id, SiegeOrders.PlanWallRelief(world, enoughMen, pressure, _ => true, [])?.Squad.Id);
+        SiegeSplitRelief strongerPlan = Assert.IsType<SiegeSplitRelief>(SiegeOrders.PlanSplitRelief(world, enoughMen, second, pressure, _ => true, []));
+        Assert.Same(stronger, strongerPlan.First.Squad);
+        Assert.Same(fastest, strongerPlan.Second.Squad);
+        Assert.True(strongerPlan.First.Seconds > smallerNorth.Seconds);
+
+        var justInTime = bothArrive with { Ticks = SimClock.BattleTicks(smallerNorth.Seconds) };
+        var justLate = justInTime with { Ticks = justInTime.Ticks - 1 };
+        Assert.Equal(fastest.Id, SiegeOrders.PlanWallRelief(world, enoughMen with { Opening = justInTime },
+            pressure, _ => true, [])?.Squad.Id);
+        SiegeReliefNeed lastChance = Assert.IsType<SiegeReliefNeed>(SiegeOrders.UrgentReliefNeed(first.Sector, northPressure,
+            justLate, smallerNorth.Seconds, posted: false, openingShortfall: 20));
+        Assert.Equal(20, lastChance.OpeningShortfall);
+        var oneSecondEarlier = lastChance with { Opening = justInTime, CommittedSeconds = smallerNorth.Seconds + 1 };
+        Assert.Equal(fastest.Id, SiegeOrders.PlanWallRelief(world, oneSecondEarlier, pressure, _ => true, [])?.Squad.Id);
+
         Assert.All(world.Squads.Where(squad => squad.Side == 1), squad => Assert.Equal(SquadOrderKind.Hold, squad.Order));
     }
 
