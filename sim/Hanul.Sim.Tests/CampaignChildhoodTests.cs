@@ -448,6 +448,77 @@ public sealed class CampaignChildhoodTests
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void AdultSiblingsCanContinueTwoDifferentChildhoodLessons(bool acrossContinents, bool autonomous)
+    {
+        var (setup, world, father, _, elder, younger) = FamilyWithGrownSibling(acrossContinents);
+        int town = younger.Region, learner = younger.Id, teacher = elder.Id;
+        AtDay(world, younger.BirthDay + Character.AdultAge * world.DaysPerYear);
+        world.PeopleDaily(world.Day);
+        AtDay(world, world.Day + 30);
+        younger.House = world.Houses[0].Id;
+        elder.Region = younger.Region = town;
+        elder.TravelTo = younger.TravelTo = -1;
+        elder.ChangeRelation(learner, 30 - elder.RelationWith(learner));
+        younger.ChangeRelation(teacher, 30 - younger.RelationWith(teacher));
+        younger.Stress = 24;
+        var lessons = (List<ChildhoodEpisode>)typeof(CampaignWorld).GetField("_childhood",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(world)!;
+        var listening = new ChildhoodEpisode(learner, father.Id, town, world.Day - 720, 0, ChildhoodExample.Relief,
+            ChildhoodResponse.HearThem, Teacher: teacher, Reunion: SiblingReunionChoice.Remember);
+        var smithing = new ChildhoodEpisode(learner, father.Id, town, world.Day - 180, 1, ChildhoodExample.Smithing,
+            ChildhoodResponse.GiveResponsibility, Teacher: teacher);
+        lessons.Add(listening);
+        lessons.Add(smithing);
+        int skill = world.SkillIndex(ContentId.Parse("core:skill/smithing"));
+        int practice = world.LifeOrNew(younger).Practice[skill];
+        int player = CampaignWorld.HeroPlayerId(learner);
+
+        Assert.Equal(new[] { smithing, listening }, world.RevisitableSiblingLessons(younger, elder));
+        if (autonomous)
+        {
+            typeof(CampaignWorld).GetMethod("EnsureSouls",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(world, null);
+            world.Meet(elder, younger, town, forced: false);
+            Assert.Equal(listening with { Reunion = SiblingReunionChoice.SeekCounsel }, world.ChildhoodOf(learner).First());
+            Assert.Equal(smithing, world.PendingSiblingLesson(younger, elder));
+            AtDay(world, world.Day + 2);
+            world.Meet(elder, younger, town, forced: false);
+        }
+        else
+        {
+            world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = learner }]);
+            Revisit(smithing, SiblingReunionChoice.Remember);
+            AtDay(world, world.Day + 1);
+            Revisit(smithing, SiblingReunionChoice.WorkTogether);
+            Assert.Equal(practice, world.LifeOf(learner)!.Practice[skill]);
+            Revisit(smithing with { Reunion = SiblingReunionChoice.Remember }, SiblingReunionChoice.WorkTogether);
+            Assert.Equal(listening, world.PendingSiblingLesson(younger, elder));
+            AtDay(world, world.Day + 1);
+            Revisit(listening, SiblingReunionChoice.SeekCounsel);
+        }
+        Assert.Equal(practice + CampaignWorld.SiblingWorkPractice, world.LifeOf(learner)!.Practice[skill]);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.SiblingLessonReunion
+            && e.CharacterB == learner && e.Amount == (int)SiblingReunionChoice.SeekCounsel);
+        world = Reload(world, setup);
+        younger = world.CharacterById(learner)!;
+        elder = world.CharacterById(teacher)!;
+        AtDay(world, world.Day + 1);
+        Assert.Equal(new[] { SiblingReunionChoice.SeekCounsel, SiblingReunionChoice.WorkTogether },
+            world.ChildhoodOf(learner).Select(lesson => lesson.Reunion));
+        Assert.Null(world.PendingSiblingLesson(younger, elder));
+        Assert.Empty(world.RevisitableSiblingLessons(younger, elder));
+
+        void Revisit(ChildhoodEpisode lesson, SiblingReunionChoice choice) => world.Advance([new RevisitSiblingLessonCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = world.Tick, Sibling = teacher, Choice = choice, ExpectedLesson = lesson,
+        }]);
+    }
+
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]

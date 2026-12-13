@@ -7,6 +7,7 @@ public sealed record RevisitSiblingLessonCommand : SimCommand
 {
     public required int Sibling { get; init; }
     public required SiblingReunionChoice Choice { get; init; }
+    public ChildhoodEpisode? ExpectedLesson { get; init; }
 }
 
 public sealed record RememberSiblingOnRoadCommand : SimCommand
@@ -28,14 +29,29 @@ public sealed partial class CampaignWorld
     /// <summary>The latest lesson this pair shared, whether or not the reunion has already taken place.</summary>
     public ChildhoodEpisode? SharedSiblingLesson(Character first, Character second)
     {
-        int index = SiblingLessonIndex(first, second);
+        int index = SiblingLessonIndices(first, second).FirstOrDefault(-1);
         return index >= 0 ? _childhood[index] : null;
     }
 
-    private int SiblingLessonIndex(Character first, Character second)
+    public ChildhoodEpisode? PendingSiblingLesson(Character first, Character second)
+    {
+        foreach (int index in SiblingLessonIndices(first, second))
+            if (HasPendingSiblingReunion(first, second, _childhood[index]))
+                return _childhood[index];
+        return null;
+    }
+
+    public IEnumerable<ChildhoodEpisode> RevisitableSiblingLessons(Character first, Character second)
+    {
+        foreach (int index in SiblingLessonIndices(first, second))
+            if (CanMeetForSiblingLesson(first, second, _childhood[index]))
+                yield return _childhood[index];
+    }
+
+    private IEnumerable<int> SiblingLessonIndices(Character first, Character second)
     {
         if (!SharesParent(first, second))
-            return -1;
+            yield break;
 
         for (int i = _childhood.Count - 1; i >= 0; i--)
         {
@@ -43,9 +59,8 @@ public sealed partial class CampaignWorld
             if (lesson.Response != ChildhoodResponse.Unresolved
                 && (lesson.Child == first.Id && lesson.Teacher == second.Id
                     || lesson.Child == second.Id && lesson.Teacher == first.Id))
-                return i;
+                yield return i;
         }
-        return -1;
     }
 
     private bool CanMeetForSiblingLesson(Character first, Character second, ChildhoodEpisode lesson)
@@ -59,7 +74,7 @@ public sealed partial class CampaignWorld
     }
 
     public bool CanRevisitSiblingLesson(Character first, Character second) =>
-        SharedSiblingLesson(first, second) is { } lesson && CanMeetForSiblingLesson(first, second, lesson);
+        RevisitableSiblingLessons(first, second).Any();
 
     /// <summary>A brief roadside reunion is only possible while both siblings can speak on the same journey.</summary>
     public RoadGreeting? QuoteSiblingReunionOnRoad(Character hero, Character sibling) =>
@@ -74,13 +89,13 @@ public sealed partial class CampaignWorld
             || QuoteSiblingReunionOnRoad(hero, sibling) != command.Meeting)
             return;
 
-        ApplySiblingReunion(SiblingLessonIndex(hero, sibling), hero, sibling,
+        ApplySiblingReunion(SiblingLessonIndices(hero, sibling).First(), hero, sibling,
             SiblingReunionChoice.RememberOnRoad, command.Meeting.Way);
     }
 
     public bool HasPendingSiblingReunion(Character first, Character second, ChildhoodEpisode lesson) =>
         AdultSiblingPair(first, second) && (lesson.Reunion == SiblingReunionChoice.None
-            || lesson.Reunion == SiblingReunionChoice.RememberOnRoad && CanContinueSiblingWork(first, second, lesson)
+            || CanContinueSiblingWork(first, second, lesson)
             || CanSeekSiblingCounsel(first, second, lesson));
 
     private bool AdultSiblingPair(Character first, Character second) =>
@@ -94,6 +109,7 @@ public sealed partial class CampaignWorld
 
     public bool CanContinueSiblingWork(Character first, Character second, ChildhoodEpisode lesson) =>
         lesson.Response == ChildhoodResponse.GiveResponsibility
+        && lesson.Reunion is SiblingReunionChoice.None or SiblingReunionChoice.Remember or SiblingReunionChoice.RememberOnRoad
         && first.RelationWith(second.Id) >= SiblingReunionTrust && second.RelationWith(first.Id) >= SiblingReunionTrust
         && CharacterById(lesson.Child) is { } learner && HouseOf(learner) is not null;
 
@@ -103,7 +119,9 @@ public sealed partial class CampaignWorld
             || CharacterById(command.Sibling) is not { } other)
             return;
 
-        int index = SiblingLessonIndex(hero, other);
+        int index = command.ExpectedLesson is { } expected
+            ? SiblingLessonIndices(hero, other).FirstOrDefault(i => _childhood[i] == expected, -1)
+            : SiblingLessonIndices(hero, other).FirstOrDefault(-1);
         if (index < 0 || !CanMeetForSiblingLesson(hero, other, _childhood[index]))
             return;
 
@@ -116,14 +134,26 @@ public sealed partial class CampaignWorld
 
     private void TryNpcSiblingReunion(Character first, Character second)
     {
-        int index = SiblingLessonIndex(first, second);
-        if (index < 0 || !CanMeetForSiblingLesson(first, second, _childhood[index]))
-            return;
-
-        ChildhoodEpisode lesson = _childhood[index];
-        SiblingReunionChoice choice = CanSeekSiblingCounsel(first, second, lesson) ? SiblingReunionChoice.SeekCounsel
-            : CanContinueSiblingWork(first, second, lesson) ? SiblingReunionChoice.WorkTogether : SiblingReunionChoice.Remember;
-        ApplySiblingReunion(index, first, second, choice);
+        int remember = -1, work = -1;
+        foreach (int index in SiblingLessonIndices(first, second))
+        {
+            ChildhoodEpisode lesson = _childhood[index];
+            if (!CanMeetForSiblingLesson(first, second, lesson))
+                continue;
+            if (CanSeekSiblingCounsel(first, second, lesson))
+            {
+                ApplySiblingReunion(index, first, second, SiblingReunionChoice.SeekCounsel);
+                return;
+            }
+            if (work < 0 && CanContinueSiblingWork(first, second, lesson))
+                work = index;
+            if (remember < 0 && lesson.Reunion == SiblingReunionChoice.None)
+                remember = index;
+        }
+        if (work >= 0)
+            ApplySiblingReunion(work, first, second, SiblingReunionChoice.WorkTogether);
+        else if (remember >= 0)
+            ApplySiblingReunion(remember, first, second, SiblingReunionChoice.Remember);
     }
 
     private void ApplySiblingReunion(int index, Character first, Character second, SiblingReunionChoice choice, int road = -1)
