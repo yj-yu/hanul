@@ -1214,6 +1214,51 @@ public sealed class SiegeOrdersTests
         Assert.InRange(actual, forecast - SimClock.BattleTicksPerSecond * 2, forecast + SimClock.BattleTicksPerSecond * 2);
     }
 
+    [Theory]
+    [InlineData(2, BattleWeather.Clear)]
+    [InlineData(4, BattleWeather.Rain)]
+    [InlineData(6, BattleWeather.Snow)]
+    public void FallbackTakesALightlyDefendedOpeningOnlyWhenItIsNearlyAsQuick(int thickness, BattleWeather weather)
+    {
+        BattleWorld world = Arena(1000, FixVec2.FromInts(130, 100), tower: true, thickness: thickness, weather: weather);
+        Squad squad = world.Squads[0], guard = world.Squads[1];
+        SiegeEngine tower = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Tower);
+        SiegeEngine ladder = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Ladder);
+        Assert.True(world.TryEngineDock(tower, world.GateCentre.Y.FloorToInt() + 22, out FixVec2 southDock));
+        tower.Dock = tower.Position = southDock;
+        tower.State = SiegeEngineState.Docked;
+        guard.Hidden = true;
+
+        int towerRow = tower.Dock.Y.FloorToInt(), ladderRow = ladder.Dock.Y.FloorToInt();
+        var towerRoute = Assert.IsType<SiegeAssaultFallback>(Plan(new() { [ladderRow] = Fix64.MaxValue }));
+        var ladderRoute = Assert.IsType<SiegeAssaultFallback>(Plan(new() { [towerRow] = Fix64.MaxValue }));
+        var (early, late) = towerRoute.EntrySeconds <= ladderRoute.EntrySeconds ? (towerRoute, ladderRoute) : (ladderRoute, towerRoute);
+        int earlyRow = early.Engine!.Dock.Y.FloorToInt(), lateRow = late.Engine!.Dock.Y.FloorToInt();
+        Assert.True(Math.Abs(earlyRow - lateRow) > 24);
+
+        var nearby = new Dictionary<int, Fix64>
+        {
+            [earlyRow] = early.ApproachSeconds + Fix64.Max(Fix64.Zero, late.EntrySeconds - early.EntrySeconds - Fix64.FromInt(2)),
+        };
+        Assert.Same(early.Engine, Plan(nearby)?.Engine);
+        var staging = SiegeOrders.FindAssaultFallback(world, squad, [], entryHeld: true, laneAvailability: nearby);
+
+        guard.Anchor = FixVec2.FromInts(world.WallInsideX(earlyRow) + 1, earlyRow);
+        guard.Hidden = false;
+        var safer = Assert.IsType<SiegeAssaultFallback>(Plan(nearby));
+        Assert.Same(late.Engine, safer.Engine);
+        Assert.Equal(0, safer.VisibleDefendersAtEntry);
+        Assert.Equal(staging, SiegeOrders.FindAssaultFallback(world, squad, [], entryHeld: true, laneAvailability: nearby));
+
+        nearby[lateRow] = late.ApproachSeconds + Fix64.FromInt(10);
+        var quick = Assert.IsType<SiegeAssaultFallback>(Plan(nearby));
+        Assert.Same(early.Engine, quick.Engine);
+        Assert.Equal(guard.Alive, quick.VisibleDefendersAtEntry);
+
+        SiegeAssaultFallback? Plan(Dictionary<int, Fix64> lanes) =>
+            SiegeOrders.FindAssaultFallback(world, squad, [], laneAvailability: lanes);
+    }
+
     [Fact]
     public void AnOccupiedBridgeCanLoseToAFreeRouteButStillServesAsAStagingPoint()
     {

@@ -11,6 +11,7 @@ public partial class BattleScene
     private readonly SortedDictionary<int, bool> _interruptedAssaults = new();
     private readonly List<(Squad Squad, SiegeAssaultFallback Route, bool EntryHeld)> _assaultFallback = new();
     private readonly List<FixVec2> _assaultFallbackRoute = new();
+    private readonly List<SiegeGuardMarch> _fallbackGuardMarches = new();
     private readonly Dictionary<int, Fix64> _assaultFallbackLanes = new();
     private int _assaultFallbackTick = int.MinValue / 2;
     private int _assaultsWithdrawing;
@@ -65,12 +66,13 @@ public partial class BattleScene
         {
             foreach (var group in _assaultFallback.GroupBy(order => (order.Route.Sector, order.EntryHeld)))
             {
-                int seconds = Fix64.Ceiling(group.Min(order => group.Key.EntryHeld
-                    ? order.Route.ApproachSeconds : order.Route.EntrySeconds)).FloorToInt();
+                var first = group.MinBy(order => group.Key.EntryHeld ? order.Route.ApproachSeconds : order.Route.EntrySeconds);
+                int seconds = Fix64.Ceiling(group.Key.EntryHeld ? first.Route.ApproachSeconds : first.Route.EntrySeconds).FloorToInt();
                 string sector = SiegeSectorName(group.Key.Sector);
                 text += "\n" + (group.Key.EntryHeld
                     ? Loc.F("{0} {1}개 부대, 첫 집결 약 {2}초", sector, group.Count(), seconds)
-                    : Loc.F("{0} {1}개 부대, 첫 진입 약 {2}초", sector, group.Count(), seconds));
+                    : Loc.F("{0} {1}개 부대, 첫 진입 약 {2}초 / 확인된 수비 {3}명", sector, group.Count(), seconds,
+                        first.Route.VisibleDefendersAtEntry));
             }
         }
 
@@ -99,6 +101,7 @@ public partial class BattleScene
             return;
 
         ForecastOccupiedAssaultLanes();
+        World.ObserveSiegeGuardMarches(_fallbackGuardMarches);
         foreach ((int id, bool entryHeld) in _interruptedAssaults.OrderBy(pair => pair.Value))
         {
             if (_siegeManeuvers.TryGetValue(id, out SiegeManeuver order) && order.Withdrawing)
@@ -108,7 +111,7 @@ public partial class BattleScene
             }
 
             Squad squad = World.Squads[id];
-            if (SiegeOrders.FindAssaultFallback(World, squad, _assaultFallbackRoute, entryHeld, _assaultFallbackLanes) is { } route)
+            if (SiegeOrders.FindAssaultFallback(World, squad, _assaultFallbackRoute, entryHeld, _assaultFallbackLanes, _fallbackGuardMarches) is { } route)
             {
                 _assaultFallback.Add((squad, route, entryHeld));
                 if (!entryHeld && route.Engine is { } engine)
