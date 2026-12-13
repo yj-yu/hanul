@@ -30,6 +30,8 @@ public partial class BattleScene
     private SiegeSector _reliefDeploymentSector;
     private SiegeInteriorBlock? _interiorRelief;
     private SiegeReliefDispatch? _fallbackRelief;
+    private Fix64? _fallbackEnemyArrival;
+    private bool _interiorOrderWeakensWall;
     private readonly SortedDictionary<int, ReliefOrder> _siegeReserves = new();
     private readonly Dictionary<int, int> _reliefEtas = new();
     private readonly Dictionary<int, int> _reliefHandoffEtas = new();
@@ -583,6 +585,11 @@ public partial class BattleScene
             _interiorRedirect.Text = Loc.F("길목 변경 (약 {0}초)", nextPost.Dispatch.Seconds);
             _interiorRedirect.TooltipText = Loc.F("같은 예비대를 {0}의 새 차단 위치로 보낸다.", SiegeSectorName(nextPost.Dispatch.Sector))
                 + "\n" + InteriorBlockTimingText(nextPost);
+            (string coverage, bool weakens) = InteriorReassignmentText(nextPost.Dispatch);
+            if (coverage.Length > 0)
+                _interiorRedirect.TooltipText += "\n" + coverage;
+            if (weakens)
+                _interiorRedirect.Text = Loc.F("{0} / 성벽 방어 약화", _interiorRedirect.Text);
         }
         FixVec2 post = SiegeOrders.ReinforcementPost(World, _siegeSector, 5);
         bool sameSector = !order.Returning && order.Sector == _siegeSector;
@@ -700,7 +707,7 @@ public partial class BattleScene
         _reliefPicker.TooltipText = Loc.Of(World.UnitTypeOf(squad).Names) + "\n" + ReliefStatus(id, order);
     }
 
-    private (string Text, bool Weakens) ReliefReassignmentText(SiegeReliefCommitment order)
+    private (string Text, bool Weakens) ReliefReassignmentText(SiegeReliefCommitment order, bool showHolding = false)
     {
         var changes = new List<string>(2);
         SiegeReliefCommitment? dependentOrder = null;
@@ -735,6 +742,8 @@ public partial class BattleScene
             SiegeReliefCoverage before = _reliefCoverage[i];
             SiegeReliefCoverage after = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments, order,
                 dependentOrder, _reliefOpenings[i]);
+            if (showHolding && after.Holding != before.Holding)
+                changes.Add(Loc.F("{0} 수비 병력 {1}명 → {2}명", SiegeSectorName(sector), before.Holding, after.Holding));
             weakens |= after.OpeningShortfall > before.OpeningShortfall || after.RemainingShortfall > before.RemainingShortfall
                 || before.CoveredSeconds >= 0 && after.CoveredSeconds > before.CoveredSeconds;
             if (after.LosesCoverageAt is int loss && (before.LosesCoverageAt is null || loss < before.LosesCoverageAt))
@@ -760,6 +769,9 @@ public partial class BattleScene
         }
         return (string.Join('\n', changes), weakens);
     }
+
+    private (string Text, bool Weakens) InteriorReassignmentText(SiegeReliefDispatch order) =>
+        ReliefReassignmentText(new(order.Squad, order.Post, order.Seconds, Marching: true, ReinforcesWall: false), showHolding: true);
 
     private static string HandoffCoverageLossText(int seconds) =>
         Loc.F("약 {0}초 뒤 교대가 끝나면 수비 병력이 모자란다.", seconds);
@@ -1029,6 +1041,7 @@ public partial class BattleScene
         _reliefDeploymentBlocked.Clear();
         _interiorRelief = PlanInteriorRelief(selected, _siegePressure);
         _fallbackRelief = null;
+        _fallbackEnemyArrival = null;
         if (selected.Count == 0)
         {
             if (PlanAutomaticRelief(_siegeSector, force ? SiegeOrders.Inspect(World) : null) is { } deployment)
@@ -1077,6 +1090,8 @@ public partial class BattleScene
         IEnumerable<Squad> candidates = selected.Count == 0 ? SiegeOrders.Reserves(World).Where(squad => !HasSiegeAssignment(squad)) : selected;
         _fallbackRelief = SiegeOrders.PlanFallbackRelief(World, _siegeSector, _reliefOpenings[index], wallArrival,
             _siegePressure, candidates, DepartingSiegeReserves().ToArray());
+        if (_fallbackRelief is { } plan)
+            _fallbackEnemyArrival = SiegeOrders.ForecastEnemyArrivalAtFallback(World, plan, _reliefRoute);
     }
 
     private string ReliefDeploymentSummary(bool automatic)

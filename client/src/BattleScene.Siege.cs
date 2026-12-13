@@ -328,6 +328,7 @@ public partial class BattleScene
             PrepareReliefDeployments(selected);
 
         _interiorReliefButton.Visible = defending && canOrder && canOrderSelection && (_interiorRelief.HasValue || _fallbackRelief.HasValue);
+        _interiorOrderWeakensWall = false;
         if (_interiorReliefButton.Visible && _interiorRelief is { } interior)
         {
             SiegeReliefDispatch dispatch = interior.Dispatch;
@@ -336,14 +337,19 @@ public partial class BattleScene
             _interiorReliefButton.TooltipText = Loc.F("{0} ({1}명), 안쪽 길목 도착 약 {2}초",
                 Loc.Of(World.UnitTypeOf(dispatch.Squad).Names), dispatch.Squad.Alive, dispatch.Seconds)
                 + "\n" + InteriorBlockTimingText(interior);
+            AppendInteriorReassignment(dispatch);
         }
 
         else if (_interiorReliefButton.Visible && _fallbackRelief is { } fallback)
         {
             _interiorReliefButton.Text = Loc.F("안쪽 방어선 배치 (약 {0}초)", fallback.Seconds);
             _interiorReliefButton.TooltipText = Loc.F("{0}번 부대가 돌파에 대비해 안쪽 길목에 선다.", ReliefSquadNumber(fallback.Squad.Id));
-            if (_reliefOpenings[(int)_siegeSector] is { } opening)
+            if (_fallbackEnemyArrival is { } arrival)
+                _interiorReliefButton.TooltipText += "\n" + InteriorBlockTimingText(Fix64.Ceiling(arrival).FloorToInt(),
+                    SiegeOrders.CompareInteriorArrival(arrival, fallback.Seconds));
+            else if (_reliefOpenings[(int)_siegeSector] is { } opening)
                 _interiorReliefButton.TooltipText += "\n" + ReliefTimingText(opening, fallback.Seconds);
+            AppendInteriorReassignment(fallback);
         }
 
         bool hasCounterTarget = defending && HasSiegeCounterattackTarget();
@@ -724,10 +730,11 @@ public partial class BattleScene
             return;
         }
 
-        if (_interiorReliefButton.Visible && _interiorRelief is { } block)
+        if (_interiorReliefButton.Visible && (_interiorRelief?.Dispatch ?? _fallbackRelief) is { } innerLine)
         {
-            Vector2 point = ToPixels(block.Dispatch.Post);
-            Color tint = block.Timing == SiegeReliefTiming.BeforeOpening ? UiPalette.Jade : UiPalette.GoldHi;
+            Vector2 point = ToPixels(innerLine.Post);
+            var timing = _interiorRelief?.Timing ?? SiegeOrders.CompareInteriorArrival(_fallbackEnemyArrival, innerLine.Seconds);
+            Color tint = !_interiorOrderWeakensWall && timing == SiegeReliefTiming.BeforeOpening ? UiPalette.Jade : UiPalette.GoldHi;
             DrawArc(point, 8f / _zoom, 0, Mathf.Tau, 20, tint, 1.5f / _zoom);
             DrawLine(point + new Vector2(0f, -5f / _zoom), point + new Vector2(0f, 5f / _zoom), tint, 1.5f / _zoom);
         }
@@ -752,16 +759,28 @@ public partial class BattleScene
         }
     }
 
-    private static string InteriorBlockTimingText(SiegeInteriorBlock block)
+    private void AppendInteriorReassignment(SiegeReliefDispatch dispatch)
     {
-        string timing = block.Timing switch
+        (string coverage, bool weakens) = InteriorReassignmentText(dispatch);
+        if (coverage.Length > 0)
+            _interiorReliefButton.TooltipText += "\n" + coverage;
+        _interiorOrderWeakensWall = weakens;
+        if (weakens)
+            _interiorReliefButton.Text = Loc.F("{0} / 성벽 방어 약화", _interiorReliefButton.Text);
+    }
+
+    private static string InteriorBlockTimingText(SiegeInteriorBlock block) => InteriorBlockTimingText(block.EnemySeconds, block.Timing);
+
+    private static string InteriorBlockTimingText(int? enemySeconds, SiegeReliefTiming result)
+    {
+        string timing = result switch
         {
             SiegeReliefTiming.BeforeOpening => Loc.T("예비대가 먼저 자리를 잡을 수 있다."),
             SiegeReliefTiming.NearOpening => Loc.T("양쪽이 거의 동시에 닿을 수 있다."),
             SiegeReliefTiming.AfterOpening => Loc.T("적이 먼저 닿을 수 있다."),
             _ => Loc.T("적의 도착 시각을 가늠할 수 없다."),
         };
-        return block.EnemySeconds switch
+        return enemySeconds switch
         {
             0 => Loc.T("적이 이미 이 방어선보다 깊이 들어왔다."),
             int eta => Loc.F("적이 곧장 오면 약 {0}초. {1}", eta, timing),

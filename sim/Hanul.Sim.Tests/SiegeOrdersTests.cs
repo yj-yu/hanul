@@ -939,6 +939,9 @@ public sealed class SiegeOrdersTests
         SiegeReliefCommitment recall = redirect with { Post = inbound.Anchor, ReinforcesWall = false };
         Assert.Equal(10, Coverage(SiegeSector.North, recall).RemainingShortfall);
         Assert.Equal(16, Coverage(SiegeSector.South, recall).RemainingShortfall);
+        var inside = redirect with { Post = south + FixVec2.FromInts(30, 0), ReinforcesWall = false };
+        Assert.Equal(10, Coverage(SiegeSector.North, inside).RemainingShortfall);
+        Assert.Equal(16, Coverage(SiegeSector.South, inside).RemainingShortfall);
         Assert.Equal(5, Coverage(SiegeSector.North).CoveredSeconds);
 
         var opening = new SiegeOpening(SiegeOpeningKind.TowerDocking, SimClock.BattleTicks(5));
@@ -1549,6 +1552,43 @@ public sealed class SiegeOrdersTests
             world.Advance([]);
         Assert.True(FixVec2.DistanceSquared(reserve.Anchor, line.Post) < start);
         Assert.NotEqual(SquadOrderKind.MoveTo, guard.Order);
+    }
+
+    [Theory]
+    [InlineData(SiegeSector.North, 78)]
+    [InlineData(SiegeSector.South, 122)]
+    [InlineData(SiegeSector.Gate, 100)]
+    public void TheFallbackRaceIncludesCrossingAndTheMarchInside(SiegeSector sector, int row)
+    {
+        bool gate = sector == SiegeSector.Gate;
+        BattleWorld world = Arena(gateHp: 1000, attacker: FixVec2.FromInts(135, row), ram: gate, tower: !gate,
+            defender: FixVec2.FromInts(183, row), thickness: gate ? 2 : 4, weather: gate ? BattleWeather.Clear : BattleWeather.Rain);
+        SiegeEngine engine = world.Engines.Single(engine => engine.Kind == (gate ? SiegeEngineKind.Ram : SiegeEngineKind.Tower));
+        if (!gate)
+        {
+            Assert.True(world.TryEngineDock(engine, row, out FixVec2 dock));
+            engine.Dock = dock;
+        }
+        engine.Position = engine.Dock;
+        engine.State = SiegeEngineState.Docked;
+
+        Squad attacker = world.Squads[0];
+        Squad reserve = world.Squads.First(squad => squad.Side == 1);
+        FixVec2 post = FixVec2.FromInts(world.GateCentre.X.FloorToInt() + 24, row);
+        var fallback = new SiegeReliefDispatch(reserve, sector, post, 3);
+        var route = new List<FixVec2>();
+        var entry = Assert.IsType<SiegeAssaultRace>(SiegeOrders.ForecastAssaultRace(world, sector, attacker, [], route));
+        Fix64 reachesInnerLine = Assert.IsType<Fix64>(SiegeOrders.ForecastEnemyArrivalAtFallback(world, fallback, route));
+        Assert.True(reachesInnerLine > entry.AttackSeconds);
+        Assert.Equal(SiegeReliefTiming.BeforeOpening, SiegeOrders.CompareInteriorArrival(reachesInnerLine, 1));
+        int later = Fix64.Ceiling(reachesInnerLine).FloorToInt() + 2;
+        Assert.Equal(SiegeReliefTiming.AfterOpening, SiegeOrders.CompareInteriorArrival(reachesInnerLine, later));
+
+        attacker.Hidden = true;
+        Assert.Null(SiegeOrders.ForecastEnemyArrivalAtFallback(world, fallback, route));
+        attacker.Hidden = false;
+        attacker.Anchor = post + FixVec2.FromInts(2, 0);
+        Assert.Equal(Fix64.Zero, SiegeOrders.ForecastEnemyArrivalAtFallback(world, fallback, route));
     }
 
     [Theory]
