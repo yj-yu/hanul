@@ -2365,7 +2365,7 @@ public sealed partial class CampaignRun
             CampaignEventKind.Marriage => Loc.F("{0} {1} {2} {3}에서 혼인했다", when, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
             CampaignEventKind.HouseTieEchoed => HouseEchoText(e, when),
-            CampaignEventKind.InheritedFaithAccordHonored => Loc.F("{0} {1} 선대가 {3}에서 받은 약속을 지켰다. {2} {4} 신앙을 이어 갔다.",
+            CampaignEventKind.InheritedFaithAccordHonored => Loc.F("{0} {1} 선대가 {3}에서 맺은 약속을 지켰다. {2} {4} 신앙을 이어 갔다.",
                 when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)),
                 RegionName(e.Amount), World.FaithList[e.Value].Names.Local()),
             CampaignEventKind.HousePeaceHonoredInFaith when e.People >= 0 =>

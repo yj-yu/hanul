@@ -362,12 +362,14 @@ public sealed partial class CampaignWorld
             return false;
 
         HousePeace peace = protection.Peace;
+        MemoryKind kind = protection.Inherited ? MemoryKind.FaithKeptByInheritedAccord
+            : protection.HasWrittenAccount ? MemoryKind.FaithKeptByWrittenAccord : MemoryKind.FaithKeptUnderHousePeace;
         if (SoulOf(believer.Id) is { } soul && !soul.Memories.Any(memory =>
-            memory.Kind is MemoryKind.FaithKeptUnderHousePeace or MemoryKind.FaithKeptByWrittenAccord or MemoryKind.FaithKeptByInheritedAccord
-            && memory.Other == ruler.Id && memory.Value == faith && memory.Day >= peace.Day && Day - memory.Day <= DaysPerYear))
+            (memory.Kind == kind || kind == MemoryKind.FaithKeptUnderHousePeace
+                && memory.Kind is MemoryKind.FaithKeptByWrittenAccord or MemoryKind.FaithKeptByInheritedAccord)
+            && memory.Other == ruler.Id && memory.Value == faith && memory.Region == peace.Region
+            && memory.Day >= peace.Day && Day - memory.Day <= DaysPerYear))
         {
-            MemoryKind kind = protection.Inherited ? MemoryKind.FaithKeptByInheritedAccord
-                : protection.HasWrittenAccount ? MemoryKind.FaithKeptByWrittenAccord : MemoryKind.FaithKeptUnderHousePeace;
             soul.Remember(new Memory(Day, kind, ruler.Id, peace.Region, faith));
             CampaignEventKind eventKind = protection.Inherited ? CampaignEventKind.InheritedFaithAccordHonored : CampaignEventKind.HousePeaceHonoredInFaith;
             _events.Add(new CampaignEvent(Tick, eventKind, LocationOf(believer), -1, -1,

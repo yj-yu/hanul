@@ -2099,6 +2099,9 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         world.ForceFaith(successor, oldFaith);
         Call(world, "EnsureSouls");
         SetZealous(world, successor);
+        if (honored && seed == 149)
+            world.SoulOf(believerId)!.Remember(new Memory(world.Day - 1, MemoryKind.FaithKeptUnderHousePeace,
+                successorId, peace.Region, oldFaith));
 
         world = Reload(world, setup);
         believer = world.CharacterById(believerId)!;
