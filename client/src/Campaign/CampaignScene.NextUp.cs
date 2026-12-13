@@ -323,23 +323,44 @@ public partial class CampaignScene
             ? NextUpTrainingVisit.Available(run.TrainingVisit, run.TrainingVisitHere(), run.ReadyPractice?.Lesson)
             : null;
 
+    private int HouseTruceTown(CampaignRun run, Character hero)
+    {
+        if (_run != run || !run.HeroMode || run.Hero != hero || !hero.IsAlive)
+        {
+            return -1;
+        }
+
+        int town = run.StationaryTownOf(hero);
+        return NextUpHouseTruce.CanOffer(town, CanUseLocalInteractionFromNextUp,
+            run.AwaitingBattle is not null, run.AutoResolvingBattle is not null) ? town : -1;
+    }
+
+    private static NextUpHouseTruce HouseTruceTarget(Character hero, int here, CampaignRun.TruceVisit visit) =>
+        new(hero.Id, here, visit.Person, visit.Region, visit.Ends,
+            visit.Trail is { } trail ? (trail.Region, trail.Day, (int)trail.Source, trail.HeardIn) : null,
+            visit.TravelTicks);
+
     private void AddHouseTruceReminder(CampaignRun run, Character hero)
     {
-        if (WalkingField || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null
-            || run.TruceVisits().FirstOrDefault() is not { Ends: > 0 } visit)
+        int here = HouseTruceTown(run, hero);
+        if (here < 0 || run.TruceVisits().FirstOrDefault() is not { Ends: > 0 } visit
+            || visit.Ends <= World.Day)
+        {
             return;
+        }
 
+        var target = HouseTruceTarget(hero, here, visit);
         int left = visit.Ends - World.Day;
         _nextUp.Add(new NextUpItem(Loc.T("가족"), "scroll", Loc.F("휴전 논의 ({0}), {1}일 남음",
             run.PersonName(visit.Person), left), () =>
         {
-            if (_run == run && run.HeroId == hero.Id && !CampaignOverlayOpen && !WalkingField
-                && run.TruceVisits(refresh: true).Count > 0)
+            if (!CampaignOverlayOpen && HouseTruceTown(run, hero) == here && target.Ends > World.Day
+                && run.TruceVisits(refresh: true).Any(current => target.Matches(HouseTruceTarget(hero, here, current))))
             {
                 OpenPeople();
                 _peoplePanel?.ShowFamily();
             }
-        }, left <= UrgentDays, Identity: $"house-truce:{hero.Id}:{visit.Person}:{visit.Ends}"));
+        }, left <= UrgentDays, Identity: target.Identity));
     }
 
     private void AddFamilyVisitReminder(CampaignRun run, Character hero)
