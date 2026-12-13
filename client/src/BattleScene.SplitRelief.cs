@@ -75,7 +75,8 @@ public partial class BattleScene
             {
                 SiegeReliefDispatch[] plan = _splitReliefPlans[i];
                 Button button = _splitReliefButtons[i];
-                var preview = plan.Select(DispatchLine).ToList();
+                ReliefDeployment[] deployments = plan.Select(dispatch => new ReliefDeployment(dispatch.Squad, dispatch.Post, dispatch.Seconds)).ToArray();
+                var preview = plan.Select(dispatch => DispatchLine(dispatch, deployments)).ToList();
                 foreach (SiegeReliefNeed need in needs.Where(need => !plan.Any(order => order.Sector == need.Sector)))
                 {
                     string sector = SiegeSectorName(need.Sector);
@@ -130,14 +131,16 @@ public partial class BattleScene
         _splitReliefForecast.Text = availability + "\n" + string.Join('\n', outlook);
     }
 
-    private string DispatchLine(SiegeReliefDispatch dispatch)
+    private string DispatchLine(SiegeReliefDispatch dispatch, IReadOnlyList<ReliefDeployment>? deployments = null)
     {
         string line = Loc.F("{0}에 {1}번 부대, 약 {2}초", SiegeSectorName(dispatch.Sector), ReliefSquadNumber(dispatch.Squad.Id), dispatch.Seconds);
         if (_reliefNeeds[(int)dispatch.Sector] is not { } need)
             return line;
 
         SiegeReliefCoverage coverage = CoverageWithNewOrders(dispatch.Sector,
-            [new ReliefDeployment(dispatch.Squad, dispatch.Post, dispatch.Seconds)]);
+            deployments ?? [new ReliefDeployment(dispatch.Squad, dispatch.Post, dispatch.Seconds)]);
+        if (coverage.OpeningShortfall is > 0 and var shortfall)
+            line += ", " + Loc.F("통로가 열릴 때 {0}명 부족", shortfall);
         if (coverage.RemainingShortfall > 0)
             return line + ", " + Loc.F("도착해도 {0}명 부족", coverage.RemainingShortfall);
         int gained = need.CommittedSeconds - coverage.CoveredSeconds;

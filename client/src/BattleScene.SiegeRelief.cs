@@ -309,7 +309,8 @@ public partial class BattleScene
             bool covered = coverage.CoveredSeconds == 0;
             _reliefCoverage[index] = coverage;
             _reliefWallArrival[index] = coverage.CoveredSeconds;
-            SiegeReliefNeed? need = SiegeOrders.UrgentReliefNeed(sector, effectivePressure, opening, coverage.CoveredSeconds, covered);
+            SiegeReliefNeed? need = SiegeOrders.UrgentReliefNeed(sector, effectivePressure, opening, coverage.CoveredSeconds, covered,
+                coverage.OpeningShortfall);
             _reliefNeeds[index] = need is { } urgent ? urgent with { RequireAdditionalDefenders = true } : null;
             _reliefPriority[index] = SiegeOrders.DefencePriority(effectivePressure, opening, coverage.CoveredSeconds, covered);
             progress.Visible = statuses.Count > 0;
@@ -954,20 +955,23 @@ public partial class BattleScene
         var commitments = new Dictionary<int, SiegeReliefCommitment>(_reliefCommitments);
         foreach (ReliefDeployment order in newOrders)
             commitments[order.Squad.Id] = new(order.Squad, order.Post, order.Eta, Marching: true, ReinforcesWall: true);
-        return SiegeOrders.ForecastReliefCoverage(World, sector, _siegePressure[(int)sector], commitments);
+        return SiegeOrders.ForecastReliefCoverage(World, sector, _siegePressure[(int)sector], commitments,
+            opening: _reliefOpenings[(int)sector]);
     }
 
     private ReliefDeployment? PlanAutomaticRelief(SiegeSector sector, IReadOnlyList<SiegePressure>? pressure = null)
     {
         pressure ??= _siegePressure.Length > 0 ? _siegePressure : SiegeOrders.Inspect(World);
         var leaving = DepartingSiegeReserves().ToArray();
-        int missing = _reliefCoverage[(int)sector].RemainingShortfall;
-        bool Available(Squad squad) => squad.State == SquadState.Steady && !HasSiegeAssignment(squad)
-            && (missing == 0 || !SiegeOrders.CanHoldReliefPost(World, sector, squad.Anchor));
-        SiegeReliefDispatch? plan = missing > 0
-            ? SiegeOrders.PlanWallRelief(World, sector, pressure, squad => Available(squad) && squad.Alive >= missing, leaving)
-            : null;
-        plan ??= SiegeOrders.PlanWallRelief(World, sector, pressure, Available, leaving);
+        SiegeReliefCoverage coverage = _reliefCoverage[(int)sector];
+        var need = new SiegeReliefNeed(sector, _reliefOpenings[(int)sector])
+        {
+            OpeningShortfall = coverage.OpeningShortfall ?? 0,
+            RemainingShortfall = coverage.RemainingShortfall,
+            RequireAdditionalDefenders = coverage.OpeningShortfall is > 0 || coverage.RemainingShortfall > 0,
+        };
+        bool Available(Squad squad) => squad.State == SquadState.Steady && !HasSiegeAssignment(squad);
+        SiegeReliefDispatch? plan = SiegeOrders.PlanWallRelief(World, need, pressure, Available, leaving);
         return plan is { } dispatch ? new ReliefDeployment(dispatch.Squad, dispatch.Post, dispatch.Seconds) : null;
     }
 

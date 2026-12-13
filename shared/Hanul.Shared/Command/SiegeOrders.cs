@@ -33,6 +33,8 @@ public readonly record struct SiegeOpening(SiegeOpeningKind Kind, int Ticks)
         return (int)(Math.Sign(margin) * seconds);
     }
 
+    internal bool ReachedBy(int reliefSeconds) => reliefSeconds > 0 && MarginTicks(reliefSeconds) >= 0;
+
     private long MarginTicks(int reliefSeconds) => (long)Ticks - (long)reliefSeconds * SimClock.BattleTicksPerSecond;
 }
 
@@ -40,9 +42,14 @@ public readonly record struct SiegeReliefRisk(SiegeSector Sector, int DefendersL
 public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? Opening, int CommittedSeconds = -1)
 {
     public bool RequireAdditionalDefenders { get; init; }
+    public int OpeningShortfall { get; init; }
+    public int RemainingShortfall { get; init; }
+
+    internal int ShortfallAfter(SiegeReliefDispatch option) => Opening is { } deadline && deadline.ReachedBy(option.Seconds)
+        ? Math.Max(0, OpeningShortfall - option.Squad.Alive) : OpeningShortfall;
 
     internal bool Accepts(BattleWorld world, SiegeReliefDispatch option) =>
-        (CommittedSeconds <= 0 || option.Seconds <= CommittedSeconds - 2)
+        (CommittedSeconds <= 0 || option.Seconds <= CommittedSeconds - 2 || ShortfallAfter(option) < OpeningShortfall)
         && (!RequireAdditionalDefenders || !SiegeOrders.CanHoldReliefPost(world, Sector, option.Squad.Anchor));
 }
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
@@ -146,15 +153,15 @@ public static class SiegeOrders
 
     /// <summary>A threatened sector needs a reserve when none is posted and scheduled help would arrive late.</summary>
     public static SiegeReliefNeed? UrgentReliefNeed(SiegeSector sector, SiegePressure pressure, SiegeOpening? opening,
-        int committedSeconds, bool posted)
+        int committedSeconds, bool posted, int? openingShortfall = null)
     {
         if (posted || !(pressure.Critical || opening is { Seconds: <= 12 }))
             return null;
 
         bool alreadyBreached = pressure.Intruders > 0 || pressure.Open && pressure.Attackers > 0;
         return committedSeconds <= 0 || (alreadyBreached && committedSeconds > 2)
-            || opening?.Compare(committedSeconds) == SiegeReliefTiming.AfterOpening
-            ? new SiegeReliefNeed(sector, opening, committedSeconds) : null;
+            || openingShortfall is > 0 || opening?.Compare(committedSeconds) == SiegeReliefTiming.AfterOpening
+            ? new SiegeReliefNeed(sector, opening, committedSeconds) { OpeningShortfall = openingShortfall ?? 0 } : null;
     }
 
     /// <summary>Allow a reserve to follow a new crossing in the same broad section of wall.</summary>
@@ -469,7 +476,7 @@ public static class SiegeOrders
         foreach (SiegeReliefCommitment arrival in arrivals.OrderBy(order => order.Seconds))
         {
             incoming += arrival.Squad.Alive;
-            if (opening is { } forecast && (long)arrival.Seconds * SimClock.BattleTicksPerSecond <= forecast.Ticks)
+            if (opening is { } forecast && forecast.ReachedBy(arrival.Seconds))
                 atOpening += arrival.Squad.Alive;
             if (coveredAt < 0 && holding + incoming >= needed)
                 coveredAt = arrival.Seconds;
@@ -815,12 +822,10 @@ public static class SiegeOrders
     public static SiegeReliefDispatch? PlanWallRelief(BattleWorld world, SiegeReliefNeed need,
         IReadOnlyList<SiegePressure> pressure, Func<Squad, bool> available, IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
     {
-        foreach (SiegeReliefDispatch option in WallReliefOptions(world, need.Sector, pressure, AvailableReserves(world).Where(available), leaving))
-        {
-            if (need.Accepts(world, option))
-                return option;
-        }
-        return null;
+        return WallReliefOptions(world, need.Sector, pressure, AvailableReserves(world).Where(available), leaving)
+            .Where(option => need.Accepts(world, option)).OrderBy(need.ShortfallAfter)
+            .ThenBy(option => option.Squad.Alive < need.RemainingShortfall)
+            .Select(option => (SiegeReliefDispatch?)option).FirstOrDefault();
     }
 
     private static IEnumerable<SiegeReliefDispatch> WallReliefOptions(BattleWorld world, SiegeSector sector,
@@ -960,7 +965,7 @@ public static class SiegeOrders
 
         SiegeReliefDispatch[][] options = needs.Select(need =>
             WallReliefOptions(world, need.Sector, pressure, reserves, leaving)
-                .Where(option => need.Accepts(world, option)).ToArray()).ToArray();
+                .Where(option => need.Accepts(world, option)).OrderBy(need.ShortfallAfter).ToArray()).ToArray();
         if (needs.Count == 3 && reserves.Length >= 3 && Assign([0, 1, 2]) is { } full)
             return [full];
 
@@ -987,11 +992,12 @@ public static class SiegeOrders
             var departures = new List<(Squad Squad, FixVec2 Post)>(leaving);
             var chosen = new SiegeReliefDispatch[sectors.Length];
             SiegeReliefDispatch[]? best = null;
-            var bestScore = (FirstDelay: int.MaxValue, SecondDelay: 0, ThirdDelay: 0, LastArrival: 0, Total: 0);
-            Search(0, (0, 0, 0, 0, 0));
+            var bestScore = (First: (int.MaxValue, 0), Second: (0, 0), Third: (0, 0), LastArrival: 0, Total: 0);
+            Search(0, ((0, 0), (0, 0), (0, 0), 0, 0));
             return best;
 
-            void Search(int depth, (int FirstDelay, int SecondDelay, int ThirdDelay, int LastArrival, int Total) score)
+            void Search(int depth, ((int Gap, int Delay) First, (int Gap, int Delay) Second,
+                (int Gap, int Delay) Third, int LastArrival, int Total) score)
             {
                 if (depth == chosen.Length)
                 {
@@ -1004,12 +1010,13 @@ public static class SiegeOrders
                 foreach (SiegeReliefDispatch candidate in options[sector])
                 {
                     var next = score;
-                    int late = Delay(needs[sector], candidate.Seconds);
+                    SiegeReliefNeed need = needs[sector];
+                    var arrival = (need.ShortfallAfter(candidate), Delay(need, candidate.Seconds));
                     switch (depth)
                     {
-                        case 0: next.FirstDelay = late; break;
-                        case 1: next.SecondDelay = late; break;
-                        default: next.ThirdDelay = late; break;
+                        case 0: next.First = arrival; break;
+                        case 1: next.Second = arrival; break;
+                        default: next.Third = arrival; break;
                     }
                     next.LastArrival = Math.Max(next.LastArrival, candidate.Seconds);
                     next.Total += candidate.Seconds;
