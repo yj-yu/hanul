@@ -958,6 +958,77 @@ public sealed class SiegeOrdersTests
     [Theory]
     [InlineData(2, 0)]
     [InlineData(4, 4)]
+    [InlineData(1, 1)]
+    public void AGuardInAHandoffStopsCoveringTheOldWallBeforeReachingTheNewOne(int thickness, int bastions)
+    {
+        BattleWorld world = Arena(gateHp: 1200, attacker: FixVec2.FromInts(146, 73),
+            secondAttacker: FixVec2.FromInts(146, 122), secondReserve: FixVec2.FromInts(184, 78),
+            thirdReserve: FixVec2.FromInts(190, 92), thickness: thickness, bastions: bastions);
+        FixVec2 north = SiegeOrders.ReinforcementPost(world, SiegeSector.North, 5);
+        FixVec2 south = SiegeOrders.ReinforcementPost(world, SiegeSector.South, 5);
+        Squad guard = world.Squads[2], southGuard = world.Squads[3], relief = world.Squads[4], backup = world.Squads[5];
+        guard.Anchor = north;
+        southGuard.Anchor = south;
+        guard.Alive = 20;
+        southGuard.Alive = 10;
+        relief.Alive = 12;
+        backup.Alive = 8;
+        var pressure = new SiegePressure(20, 0, 0, false, null);
+        var handoff = new SiegeReliefCommitment(guard, south, 10, Marching: false, ReinforcesWall: true) { LeavesWallAt = 4 };
+        var orders = new Dictionary<int, SiegeReliefCommitment>
+        {
+            [guard.Id] = handoff,
+            [relief.Id] = new(relief, north, 4, Marching: true, ReinforcesWall: true),
+            [backup.Id] = new(backup, north, 7, Marching: true, ReinforcesWall: true),
+        };
+
+        var opening = new SiegeOpening(SiegeOpeningKind.TowerDocking, SimClock.BattleTicks(4));
+        SiegeReliefCoverage justBefore = At(SiegeSector.North, opening with { Ticks = opening.Ticks - 1 });
+        Assert.Equal(0, justBefore.OpeningShortfall);
+        SiegeReliefCoverage during = At(SiegeSector.North, opening);
+        Assert.Equal(20, during.Holding);
+        Assert.Equal(20, during.Outgoing);
+        Assert.Equal(4, during.LosesCoverageAt);
+        Assert.Equal(8, during.OpeningShortfall);
+        Assert.Equal(7, during.CoveredSeconds);
+        Assert.Equal(0, during.RemainingShortfall);
+
+        SiegeReliefCoverage destination = At(SiegeSector.South, opening with { Ticks = SimClock.BattleTicks(9) });
+        Assert.Equal(10, destination.OpeningShortfall);
+        Assert.Equal(10, destination.CoveredSeconds);
+        Assert.Equal(0, At(SiegeSector.South, opening with { Ticks = SimClock.BattleTicks(10) }).OpeningShortfall);
+
+        var replacementRedirect = orders[relief.Id] with { Post = south, Seconds = 6 };
+        var stillHolding = new SiegeReliefCommitment(guard, north, 0, Marching: false, ReinforcesWall: false);
+        SiegeReliefCoverage afterRedirect = SiegeOrders.ForecastReliefCoverage(world, SiegeSector.North, pressure,
+            orders, replacementRedirect, stillHolding, opening);
+        Assert.Equal(0, afterRedirect.OpeningShortfall);
+        Assert.Equal(0, afterRedirect.Outgoing);
+        Assert.Null(afterRedirect.LosesCoverageAt);
+
+        orders[guard.Id] = handoff with { Post = north + FixVec2.FromInts(34, 0), ReinforcesWall = false };
+        Assert.Equal(8, At(SiegeSector.North, opening).OpeningShortfall);
+        Assert.Equal(10, At(SiegeSector.South, opening).RemainingShortfall);
+
+        orders.Remove(backup.Id);
+        Assert.Equal(8, At(SiegeSector.North, opening).RemainingShortfall);
+        relief.Alive = 20;
+        SiegeReliefCoverage cleanHandoff = At(SiegeSector.North, opening);
+        Assert.Null(cleanHandoff.LosesCoverageAt);
+        Assert.Equal(0, cleanHandoff.CoveredSeconds);
+        Assert.Equal(0, cleanHandoff.OpeningShortfall);
+
+        orders[guard.Id] = handoff with { LeavesWallAt = 0 };
+        Assert.Equal(0, At(SiegeSector.North, opening).Holding);
+        Assert.Equal(4, At(SiegeSector.North, opening).CoveredSeconds);
+
+        SiegeReliefCoverage At(SiegeSector sector, SiegeOpening deadline) =>
+            SiegeOrders.ForecastReliefCoverage(world, sector, pressure, orders, opening: deadline);
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(4, 4)]
     public void AReserveCanFollowANewBreachOnTheSameWallWithoutChasingSmallMoves(int thickness, int bastions)
     {
         BattleWorld world = Arena(gateHp: 1200, attacker: FixVec2.FromInts(146, 73), thickness: thickness, bastions: bastions);

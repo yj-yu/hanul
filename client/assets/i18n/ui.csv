@@ -6916,3 +6916,6 @@ R 경로 비교,R Compare routes
 {0} {1} 선대가 {3}에서 맺은 약속을 지켰다. {2} {4} 신앙을 이어 갔다.,{0} {1} kept the accord made at {3} under the previous reign. {2} kept the {4} faith.
 {0} 선대가 남긴 {1}의 약속을 지켜 주어 내 믿음을 이어 갔다.,I kept my faith after {0} honored the old promise made at {1}.
 이 쉼터에서 쉬고 가면 {0}에서 {1}까지 이어지는 계절길을 {2}에야 건널 수 있다.,If you stop at this shelter you will have to wait until {2} to cross from {0} to {1}.
+약 {0}초 뒤 교대가 끝나면 수비 병력이 모자란다.,The wall will be short of defenders after the handoff in about {0}s.
+교대 후 {0}명 부족,Short by {0} after the handoff
+{0}번 부대가 교대를 기다리며 지금 위치를 지킨다.,Squad {0} will hold its post while waiting for a replacement.
