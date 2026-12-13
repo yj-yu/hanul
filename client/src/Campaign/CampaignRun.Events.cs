@@ -155,6 +155,10 @@ public partial class CampaignRun
             || World.RememberedHouseSupport(recipient, subject) is not { } support)
             return terms;
 
+        if (support.Receiver != recipient.Id)
+            return terms.TrimEnd('.') + ". " + Loc.F("상대의 집안에는 {0} {1}에게 은을 건넨 이야기가 전해 내려온다.",
+                PeopleText.Subject(PersonName(support.Giver)), PersonName(support.Receiver));
+
         return terms.TrimEnd('.') + ". " + Loc.F("상대는 {0} {1}에게 은을 건넨 일을 기억한다.",
             PeopleText.Subject(PersonName(support.Giver)), PersonName(support.Receiver));
     }

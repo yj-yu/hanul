@@ -619,6 +619,69 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(51UL, false, -4, true)]
+    [InlineData(79UL, true, -5, true)]
+    [InlineData(173UL, true, -6, false)]
+    public void GrandchildrenCanCarryAnActualRepaymentIntoAPact(ulong seed, bool bothBranches, int margin, bool accepts)
+    {
+        var (setup, world, donor, recipient) = LocalStory(seed, favor: true);
+        Character donorElder = world.CharacterById(donor.Mother)!;
+        SetDay(world, world.Day + world.DaysPerYear / 8 + 1);
+        Call(world, "RememberHouseDeed", donorElder, recipient, 24);
+        SetDay(world, world.Day + world.DaysPerYear / 12 + 1);
+        donor.Silver = 30;
+        PendingCourtEvent repayment = DiscussPeace(world, donor, recipient);
+        Answer(world, repayment, CircuitPlayer(donor), CourtEffectKind.HouseRepayment);
+        HouseSupportMemory deed = Assert.IsType<HouseSupportMemory>(world.RememberedHouseSupport(recipient, donor));
+
+        var spouses = world.People.Where(person => person.IsAlive && person.Sex == Sex.Female
+            && person.House != donor.House && person.House != recipient.House
+            && person.Id != donor.Mother && person.Id != recipient.Mother).Take(4).ToArray();
+        Character child = Child(world, recipient, spouses[0]);
+        Character recipientHeir = Child(world, child, spouses[1]);
+        Character donorHeir = bothBranches ? Child(world, Child(world, donor, spouses[2]), spouses[3]) : donor;
+        donorHeir.Post = CharacterPost.Drifter;
+        donorHeir.Faction = -1;
+        if (bothBranches)
+        {
+            donorHeir.House = donorElder.House;
+            world.Advance([new ClaimHeroCommand
+            {
+                Tick = world.Tick, PlayerId = CircuitPlayer(donorHeir), Sequence = 0, CharacterId = donorHeir.Id,
+            }]);
+            Assert.True(world.IsHero(donorHeir.Id));
+        }
+
+        SetDay(world, deed.Day + 30 * world.DaysPerYear);
+        Call(world, "HouseConnectionsYearly");
+        Call(world, "HouseSettlementsYearly");
+        world = Reload(world, setup);
+        donorHeir = world.CharacterById(donorHeir.Id)!;
+        recipientHeir = world.CharacterById(recipientHeir.Id)!;
+        donor = world.CharacterById(donor.Id)!;
+        recipient = world.CharacterById(recipient.Id)!;
+        Assert.Null(world.RememberedHouseSupport(recipient, donor));
+        Assert.Null(world.RememberedHouseSupport(world.CharacterById(child.Id)!, donor));
+        Assert.Null(world.RememberedHouseSupport(donorHeir, recipientHeir));
+        Assert.Equal(deed, world.RememberedHouseSupport(recipientHeir, donorHeir));
+
+        var tie = Assert.IsType<HouseConnection>(world.HouseConnectionOf(donorHeir, recipientHeir));
+        Call(world, "EnsureSouls");
+        world.SoulOf(recipientHeir.Id)!.Facets[(int)Facet.Compassion] = 0;
+        recipientHeir.ChangeRelation(donorHeir.Id, margin - tie.Regard * 2 - 5 - recipientHeir.RelationWith(donorHeir.Id));
+        PendingCourtEvent pact = DiscussPeace(world, donorHeir, recipientHeir);
+        Answer(world, pact, CircuitPlayer(donorHeir), CourtEffectKind.HousePact);
+        HouseEchoDetails result = Assert.Single(world.Events, e => e.HouseEcho?.CourtEvent == pact.Id).HouseEcho!.Value;
+        Assert.Equal(accepts ? HouseEcho.Pact : HouseEcho.PactRefused, result.Kind);
+        Assert.Equal(accepts, result.SupportDecidedPact);
+
+        SetDay(world, deed.Day + 48 * world.DaysPerYear);
+        Call(world, "HouseSettlementsYearly");
+        Assert.Null(world.RememberedHouseSupport(recipientHeir, donorHeir));
+    }
+
+
+    [Theory]
     [InlineData(51UL, 30, -9, true)]
     [InlineData(79UL, 0, -9, false)]
     [InlineData(173UL, 30, -13, false)]
