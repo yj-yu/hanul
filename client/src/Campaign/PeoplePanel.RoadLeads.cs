@@ -815,13 +815,15 @@ public partial class PeoplePanel
                 RouteLine(LifeText.RoadRestPreview(shelter.Stop, shelter.Benefits), UiPalette.CreamLo);
                 var restedArrival = RoadArrival(run, shelter.TravelTicks);
                 RouteLine(restedArrival.Text, restedArrival.Tint);
+                if (shelter.LaterOpening is { } opening)
+                    RouteLine(ShelterCrossingDelay(run, opening), UiPalette.GoldHi);
                 if (JourneyDeadline(run.World, lead, shelter.TravelTicks) is { } restedDeadline)
                     RouteLine(restedDeadline.Text, restedDeadline.Tint);
                 Button planShelter = HotkeyButtons.Make(layovers.Count == 1 ? Loc.T("쉼터를 들르는 여정으로 잡기")
                     : Loc.F("{0}에 들르기", LifeText.RoadRestStopName(shelter.Stop.Kind)), "fatigue");
                 planShelter.Name = layovers.Count == 1 ? "PlanRoadShelter" : $"PlanRoadShelter{shelter.Stop.Region}_{shelter.Stop.Kind}";
                 planShelter.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-                planShelter.Pressed += () => SelectRoute(RoadChoice.PlanShelter, shelter.Stop);
+                planShelter.Pressed += () => SelectRoute(RoadChoice.PlanShelter, shelter);
                 lines.AddChild(planShelter);
             }
 
@@ -832,7 +834,7 @@ public partial class PeoplePanel
                 lines.AddChild(line);
             }
 
-            void SelectRoute(RoadChoice choice, RoadRestStop? selectedShelter = null)
+            void SelectRoute(RoadChoice choice, RoadShelterLayover? selectedShelter = null)
             {
                 if (!available() || hero.TravelTo >= 0 || choice == RoadChoice.Depart && run.World.TravelObstacle(hero, next) is not null ||
                     !StillOffered())
@@ -870,12 +872,13 @@ public partial class PeoplePanel
                 if (choice == RoadChoice.PlanShelter)
                 {
                     if (selectedShelter is not { } shown
-                        || run.World.ForecastPlannedRoadShelter(hero, route.Regions, 0, shown) is null)
+                        || !run.World.ForecastRoadShelterLayovers(hero, route.Regions)
+                            .Any(current => current.Stop == shown.Stop && current.LaterOpening == shown.LaterOpening))
                     {
                         Rebuild();
                         return;
                     }
-                    plannedShelter = shown;
+                    plannedShelter = shown.Stop;
                 }
                 RoadLead? selectedLead = lead;
                 if (lead is null or { Kind: RoadLeadKind.TravellerDirections })
@@ -1672,6 +1675,8 @@ public partial class PeoplePanel
         {
             var arrival = RoadArrival(run, restTicks, afterShelter: true);
             Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
+            if (review.LaterOpening is { } opening)
+                Add(ShelterCrossingDelay(run, opening), UiPalette.GoldHi, wrap: true, entry: entry);
             if (JourneyDeadline(world, lead, restTicks) is { } deadline)
                 Add(deadline.Text, deadline.Tint, wrap: true, entry: entry);
             if (skipRestForDeadline)
@@ -1741,6 +1746,10 @@ public partial class PeoplePanel
             return world.ReviewRoadShelterPlan(hero, stops, leg, shelter, waitUntil);
         }
     }
+
+    private static string ShelterCrossingDelay(CampaignRun run, RoadSeasonalPassage opening) =>
+        Loc.F("이 쉼터에서 쉬고 가면 {0}에서 {1}까지 이어지는 계절길을 {2}에야 건널 수 있다.",
+            run.RegionName(opening.From), run.RegionName(opening.To), run.CalendarDateWithYear(opening.Departure, run.Clock(opening.Departure)));
 
     private void AddRoadRestOptions(VBoxContainer entry, CampaignRun run, IReadOnlyList<RoadInnStop> stops,
         RoadLead? lead, int? plannedTicks, RoadSeasonalPassage? plannedCrossing, bool plannedCamp,
