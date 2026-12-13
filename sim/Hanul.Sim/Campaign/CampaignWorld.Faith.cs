@@ -1061,7 +1061,7 @@ public sealed partial class CampaignWorld
                 continue;
 
             total++;
-            if (protection.WrittenAccount.HasValue)
+            if (protection.HasWrittenAccount)
                 written++;
         }
 

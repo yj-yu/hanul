@@ -1490,6 +1490,9 @@ public enum CampaignEventKind
 
     /// <summary>CharacterA told guide CharacterB about Region while on road Value. Amount is one if they learned of a well.</summary>
     RoadDirectionsStoryShared,
+
+    /// <summary>Ruler CharacterB honored a parent's written accord, letting CharacterA keep faith Value. Amount holds the accord's region.</summary>
+    InheritedFaithAccordHonored,
 }
 
 /// <summary>Why a band's contract ended.</summary>

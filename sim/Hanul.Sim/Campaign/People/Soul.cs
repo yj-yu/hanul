@@ -241,6 +241,9 @@ public enum MemoryKind : byte
 
     /// <summary>Accepted a house settlement after Other retold a childhood peace lesson. Value is the childhood response.</summary>
     AcceptedAfterHouseLesson,
+
+    /// <summary>Kept the faith in Value under ruler Other after they honored a parent's written accord in Region.</summary>
+    FaithKeptByInheritedAccord,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

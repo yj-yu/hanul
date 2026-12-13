@@ -289,6 +289,8 @@ public static class SoulText
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
             MemoryKind.MarriedUnderHousePeace => Loc.F("{0} 혼인했다. 두 가문이 화해한 곳은 {1}이었다.", PeopleText.With(other), where),
+            MemoryKind.FaithKeptByInheritedAccord =>
+                Loc.F("{0} 선대가 남긴 {1}의 약속을 지켜 주어 내 믿음을 이어 갔다.", PeopleText.Subject(other), where),
             MemoryKind.FaithKeptByWrittenAccord =>
                 Loc.F("어릴 적 적은 {0}의 화해 이야기를 {1}에게 보여 주고 내 믿음을 지켰다.", where, other),
             MemoryKind.RoadDirectionsStoryHeard => memory.Value > 0
