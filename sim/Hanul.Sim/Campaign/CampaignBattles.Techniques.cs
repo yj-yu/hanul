@@ -52,6 +52,9 @@ public readonly record struct TechniqueOpeningBudget(int FirstCost, int SecondCo
 /// <summary>Counters the commander can cast first, and how many enemy threats they can answer before recovering.</summary>
 public readonly record struct TechniqueOpeningReadiness(OpeningPressure Available, OpeningPressure Delayed, int ImmediateEnemyCounters);
 
+/// <summary>Earliest seconds from the opening budget. Null means there is no relevant, affordable counter.</summary>
+public readonly record struct TechniqueOpeningRecovery(int? EnemyFire, int? CavalryCharge, int? ShakenAllies, int? BothEnemyCounters);
+
 public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills, IReadOnlyList<TechniqueFit> CultureFits,
     IReadOnlyList<SignatureDeployment> Signatures, BattleWeather Weather, BattleTechniqueChoice Recommended, DeploymentForce Enemy)
 {
@@ -71,6 +74,9 @@ public sealed record TechniqueBriefing(IReadOnlyList<GeneralSkill> CultureSkills
 
     public TechniqueOpeningReadiness OpeningReadinessOf(GeneralSkill? first, GeneralSkill? second, bool withRally = false) =>
         CampaignBattles.AssessOpeningReadiness(CampaignBattles.OpeningPressures(Context), first, second, OpeningBudgetOf(first, second), withRally);
+
+    public TechniqueOpeningRecovery OpeningRecoveryOf(GeneralSkill? first, GeneralSkill? second, bool withRally = false) =>
+        CampaignBattles.AssessOpeningRecovery(CampaignBattles.OpeningPressures(Context), first, second, OpeningBudgetOf(first, second), withRally);
 }
 
 public static partial class CampaignBattles
@@ -230,16 +236,19 @@ public static partial class CampaignBattles
             return (choice, best.Fit);
         }
 
-        ((bool CanCast, int ImmediateCounters, int CounterOptions, int NegativeShortfall, int Score) Priority, TechniquePairFit Fit) Rank(
+        ((bool CanCast, int ImmediateCounters, int CounterOptions, int DelayedCounters, int NegativeCounterWait, int NegativeShortfall,
+            int Score) Priority, TechniquePairFit Fit) Rank(
             GeneralSkill? first, GeneralSkill? second, int baseScore, bool withRally)
         {
             var budget = new TechniqueOpeningBudget(first?.Stamina ?? 0, second?.Stamina ?? 0, baseline.MaxStamina);
             var pair = AssessTechniquePair(first, second, context);
             var readiness = AssessOpeningReadiness(pressures, first, second, budget, withRally);
+            var recovery = AssessOpeningRecovery(pressures, first, second, budget, withRally);
+            int counterWait = recovery.BothEnemyCounters ?? recovery.EnemyFire ?? recovery.CavalryCharge ?? 0;
             // Give priority to counters that can be used when the threat arrives. A second option can still
             // be worth carrying when only one of the two counters fits before stamina recovers.
             return ((budget.CanCastEach, readiness.ImmediateEnemyCounters, CountEnemyCounters(readiness.Available),
-                -budget.Shortfall(withRally), baseScore + pair.Score), pair.Fit);
+                CountEnemyCounters(readiness.Delayed), -counterWait, -budget.Shortfall(withRally), baseScore + pair.Score), pair.Fit);
         }
 
         GeneralSkill? CultureSkillAt(int slot) => slot < culture.Count ? culture[slot] : null;
@@ -297,15 +306,17 @@ public static partial class CampaignBattles
             covered |= OpeningPressure.ShakenAllies;
         return new TechniqueOpeningCoverage(pressures, covered & pressures);
 
-        OpeningPressure CoverageOf(GeneralSkill? skill) => skill is null || skill.Stamina > maxStamina ? OpeningPressure.None
-            : skill.Kind switch
-            {
-                GeneralSkillKind.Bulwark or GeneralSkillKind.Fog => OpeningPressure.EnemyFire,
-                GeneralSkillKind.BreakCharge => OpeningPressure.CavalryCharge,
-                GeneralSkillKind.Bind or GeneralSkillKind.Fervour => OpeningPressure.ShakenAllies,
-                _ => OpeningPressure.None,
-            };
+        OpeningPressure CoverageOf(GeneralSkill? skill) => skill is null || skill.Stamina > maxStamina
+            ? OpeningPressure.None : CountersPressure(skill.Kind);
     }
+
+    private static OpeningPressure CountersPressure(GeneralSkillKind kind) => kind switch
+    {
+        GeneralSkillKind.Bulwark or GeneralSkillKind.Fog => OpeningPressure.EnemyFire,
+        GeneralSkillKind.BreakCharge => OpeningPressure.CavalryCharge,
+        GeneralSkillKind.Bind or GeneralSkillKind.Fervour => OpeningPressure.ShakenAllies,
+        _ => OpeningPressure.None,
+    };
 
     private static int CountEnemyCounters(OpeningPressure coverage) => System.Numerics.BitOperations.PopCount(
         (uint)(coverage & (OpeningPressure.EnemyFire | OpeningPressure.CavalryCharge)));
@@ -324,6 +335,31 @@ public static partial class CampaignBattles
             enemyCounters = Math.Min(enemyCounters, 1);
 
         return new TechniqueOpeningReadiness(available, covered & ~available, enemyCounters);
+    }
+
+    internal static TechniqueOpeningRecovery AssessOpeningRecovery(OpeningPressure pressures, GeneralSkill? first, GeneralSkill? second,
+        TechniqueOpeningBudget budget, bool withRally)
+    {
+        bool rallied = withRally && budget.CanRally;
+        int stamina = budget.StartingStamina(rallied);
+        int? arrows = CounterCost(OpeningPressure.EnemyFire);
+        int? charge = CounterCost(OpeningPressure.CavalryCharge);
+        int? morale = rallied && pressures.HasFlag(OpeningPressure.ShakenAllies) ? 0 : CounterCost(OpeningPressure.ShakenAllies);
+        return new TechniqueOpeningRecovery(Recovery(arrows), Recovery(charge), Recovery(morale), Recovery(arrows + charge));
+
+        int? CounterCost(OpeningPressure pressure)
+        {
+            if (!pressures.HasFlag(pressure))
+                return null;
+            int a = Cost(first), b = Cost(second);
+            int cheapest = Math.Min(a, b);
+            return cheapest == int.MaxValue ? null : cheapest;
+
+            int Cost(GeneralSkill? skill) => skill is not null && skill.Stamina <= budget.Capacity && CountersPressure(skill.Kind) == pressure
+                ? skill.Stamina : int.MaxValue;
+        }
+
+        int? Recovery(int? cost) => cost is int needed ? BattleWorld.StaminaRecoverySeconds(needed - stamina) : null;
     }
 
     internal static (int Score, TechniquePairFit Fit) AssessTechniquePair(GeneralSkill? first, GeneralSkill? second,

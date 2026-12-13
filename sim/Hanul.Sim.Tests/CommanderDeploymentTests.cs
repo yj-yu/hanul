@@ -348,11 +348,11 @@ public sealed class CommanderDeploymentTests
     }
 
     [Theory]
-    [InlineData(60, 1, OpeningPressure.CavalryCharge, OpeningPressure.EnemyFire)]
-    [InlineData(69, 1, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None)]
-    [InlineData(90, 2, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None)]
+    [InlineData(60, 1, OpeningPressure.CavalryCharge, OpeningPressure.EnemyFire, 1, 3)]
+    [InlineData(69, 1, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None, 0, 3)]
+    [InlineData(90, 2, OpeningPressure.CavalryCharge | OpeningPressure.EnemyFire, OpeningPressure.None, 0, 0)]
     public void ACommanderCanTellWhichThreatMustWaitAfterRally(int capacity, int immediate,
-        OpeningPressure enemyAvailable, OpeningPressure delayed)
+        OpeningPressure enemyAvailable, OpeningPressure delayed, int fireSeconds, int bothSeconds)
     {
         var (world, army, _, commander) = Fixture(19);
         LearnThree(world, commander);
@@ -367,6 +367,17 @@ public sealed class CommanderDeploymentTests
             CampaignBattles.AssessOpeningReadiness(all, counter, fog, budget, withRally: false));
         Assert.Equal(new TechniqueOpeningReadiness(enemyAvailable | OpeningPressure.ShakenAllies, delayed, immediate),
             CampaignBattles.AssessOpeningReadiness(all, counter, fog, budget, withRally: true));
+        Assert.Equal(new TechniqueOpeningRecovery(0, 0, null, 0),
+            CampaignBattles.AssessOpeningRecovery(all, counter, fog, budget, withRally: false));
+        Assert.Equal(new TechniqueOpeningRecovery(fireSeconds, 0, 0, bothSeconds),
+            CampaignBattles.AssessOpeningRecovery(all, counter, fog, budget, withRally: true));
+        Assert.Equal(new TechniqueOpeningRecovery(fireSeconds, null, null, null),
+            CampaignBattles.AssessOpeningRecovery(OpeningPressure.EnemyFire, counter, fog, budget, withRally: true));
+
+        GeneralSkill unaffordable = fog with { Stamina = capacity + 1 };
+        var unaffordableBudget = budget with { SecondCost = unaffordable.Stamina };
+        Assert.Equal(new TechniqueOpeningRecovery(null, 0, 0, null),
+            CampaignBattles.AssessOpeningRecovery(all, counter, unaffordable, unaffordableBudget, withRally: true));
     }
 
     [Theory]
@@ -487,6 +498,8 @@ public sealed class CommanderDeploymentTests
         GeneralSkill chargeBreak = dryBrief.Signatures.Single(option => option.Path == ChargeBreak).Training.Signature;
         Assert.Equal(OpeningPressure.CavalryCharge, dryBrief.OpeningCoverageOf(chargeBreak, null).Covered);
         Assert.Equal(OpeningPressure.None, wetBrief.OpeningCoverageOf(chargeBreak, null).Pressures);
+        Assert.Equal(0, dryBrief.OpeningRecoveryOf(chargeBreak, null).CavalryCharge);
+        Assert.Null(wetBrief.OpeningRecoveryOf(chargeBreak, null, withRally: true).CavalryCharge);
 
         army.Squads.Add(new ArmySquad(ContentId.Parse("core:unit/hanmoe_archer"), 32));
         Assert.Equal(TechniqueFit.ProtectArchersFromCharge, CampaignBattles.BriefTechniques(world, dry, army)!

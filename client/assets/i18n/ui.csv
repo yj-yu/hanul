@@ -6885,8 +6885,12 @@ R 경로 비교,R Compare routes
 "적이 곧 사격합니다. {0} 준비까지 약 {1}초","Enemy about to fire. {0} ready in about {1}s"
 "적이 먼저 사격합니다. 약 {0}초 뒤 사격, {1} 준비까지 약 {2}초","Enemy fires first in about {0}s. {1} ready in about {2}s"
 {0}의 밥값으로 {1}의 은 {2}푼을 쓴다,{1} pays {2} silver for {0}’s meal
-적 사격과 돌격 중 하나는 바로 막을 수 있다. 두 번째 대응에는 기력 회복이 필요하다.,You can answer either enemy fire or a charge immediately. Recover stamina before answering the other.
-"기력을 회복한 뒤 대응, {0}","After recovering stamina, answer {0}"
+기술부터 쓸 때 보기,Preview techniques first
+집결부터 쓸 때 보기,Preview rally first
+집결 직후 예상,After rallying
+"사격과 돌격 중 하나에 먼저 대응하고, 약 {0}초 뒤 나머지에 대응할 수 있다.","Answer either enemy fire or a charge now and the other in about {0}s."
+두 위협에 모두 대응하려면 기력이 차기까지 약 {0}초가 필요하다.,Allow about {0}s of stamina recovery to answer both threats.
+{0} 대응까지 약 {1}초,About {1}s before you can answer {0}
 "화살이 먼저 닿습니다. {0} 준비까지 약 {1}초","Arrows will land first. {0} will be ready in about {1}s."
 치료 {0}건,Treatments {0}
 중상 회복 {0}건,Severe wounds cleared {0}
