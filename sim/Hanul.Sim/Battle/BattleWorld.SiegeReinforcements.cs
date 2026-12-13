@@ -33,6 +33,37 @@ public sealed partial class BattleWorld
         }
     }
 
+    /// <summary>Visible defenders who can hold a siege entry at the given arrival time, and the first relief ETA.</summary>
+    public (int Defenders, Fix64? FirstRelief) SiegeEntryDefendersAt(FixVec2 wall, Fix64 arrival, IReadOnlyList<SiegeGuardMarch> marches)
+    {
+        Fix64 postRange = Fix64.FromInt(12 * 12);
+        int defenders = 0;
+        foreach (Squad guard in Squads)
+        {
+            if (guard.Side != 1 || guard.Hidden || !guard.IsFighting
+                || (!InsideWalls(guard.Anchor) && GroundAt(guard.Anchor) != Ground.Wall)
+                || FixVec2.DistanceSquared(guard.Anchor, wall) > postRange)
+                continue;
+
+            bool leaving = marches.Any(march => march.Guard.Id == guard.Id && march.Seconds <= arrival
+                && FixVec2.DistanceSquared(guard.TargetPosition, wall) > postRange);
+            if (!leaving)
+                defenders += guard.Alive;
+        }
+
+        Fix64? firstRelief = null;
+        foreach (SiegeGuardMarch march in marches)
+        {
+            if (march.Guard.Side != 1 || march.Guard.Hidden || !march.Guard.IsFighting || !march.Reinforces(wall))
+                continue;
+
+            firstRelief = firstRelief is { } first ? Fix64.Min(first, march.Seconds) : march.Seconds;
+            if (march.Seconds <= arrival)
+                defenders += march.Guard.Alive;
+        }
+        return (defenders, firstRelief);
+    }
+
     /// <summary>The time estimate for an unengaged garrison squad to reach an interior post over the intervening ground.</summary>
     public Fix64 SiegeReinforcementTravelSeconds(Squad squad, FixVec2 post, bool followCurrentPath = false,
         IReadOnlyList<FixVec2>? plannedRoute = null, FixVec2? origin = null)

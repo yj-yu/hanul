@@ -631,30 +631,7 @@ public static class SiegeOrders
         IReadOnlyList<SiegeGuardMarch> marches)
     {
         FixVec2 wall = new(world.GateCentre.X, Fix64.FromInt(row));
-        Fix64? firstRelief = null;
-        int guards = 0;
-        Fix64 postRange = Fix64.FromInt(12 * 12);
-        foreach (Squad guard in world.Squads)
-        {
-            if (guard.Side != 1 || guard.Hidden || !guard.IsFighting || !OnOrInsideWall(world, guard.Anchor)
-                || FixVec2.DistanceSquared(guard.Anchor, wall) > postRange)
-                continue;
-
-            bool leaving = marches.Any(march => march.Guard.Id == guard.Id && march.Seconds <= attackSeconds
-                && FixVec2.DistanceSquared(guard.TargetPosition, wall) > postRange);
-            if (!leaving)
-                guards += guard.Alive;
-        }
-
-        foreach (SiegeGuardMarch march in marches)
-        {
-            if (march.Guard.Hidden || !march.Guard.IsFighting || !march.Reinforces(wall))
-                continue;
-
-            firstRelief = firstRelief is { } first ? Fix64.Min(first, march.Seconds) : march.Seconds;
-            if (march.Seconds <= attackSeconds)
-                guards += march.Guard.Alive;
-        }
+        var (guards, firstRelief) = world.SiegeEntryDefendersAt(wall, attackSeconds, marches);
         return new SiegeAssaultRace(attackSeconds, firstRelief, guards);
     }
 

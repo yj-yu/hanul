@@ -2214,12 +2214,14 @@ public sealed class BattleSiegeAiTests
     }
 
     [Theory]
-    [InlineData(false, 100, false, true)]
-    [InlineData(true, 100, false, false)]
-    [InlineData(false, 119, false, false)]
-    [InlineData(false, 100, true, false)]
+    [InlineData(false, 100, false, true, false)]
+    [InlineData(true, 100, false, false, false)]
+    [InlineData(false, 119, false, false, false)]
+    [InlineData(false, 100, true, false, false)]
+    [InlineData(false, 100, false, false, true)]
+    [InlineData(false, 100, true, true, true)]
     public void UncommittedAttackersUseTheTowerWhenVisibleReliefWillReachTheGate(
-        bool hidden, int guardPostRow, bool longDetour, bool usesTower)
+        bool hidden, int guardPostRow, bool longDetour, bool usesTower, bool leaving)
     {
         var attackers = new ArmySetup(0, Hanmoe,
             [new SquadSetup(Infantry, 32, FixVec2.FromInts(118, 86), Fix64.Zero)]);
@@ -2239,6 +2241,11 @@ public sealed class BattleSiegeAiTests
         guard.Order = SquadOrderKind.MoveTo;
         guard.TargetPosition = FixVec2.FromInts(141, guardPostRow);
         guard.Hidden = hidden;
+        if (leaving)
+        {
+            guard.Anchor = FixVec2.FromInts(145, guardPostRow);
+            guard.TargetPosition = FixVec2.FromInts(160, guardPostRow);
+        }
         if (longDetour)
         {
             guard.PathGoal = guard.TargetPosition;
@@ -2250,7 +2257,7 @@ public sealed class BattleSiegeAiTests
             order => order.SquadId == 0 && order.Order == SquadOrderKind.MoveTo);
         Assert.Equal(usesTower, choice.TargetPosition.Y.FloorToInt() == tower.Dock.Y.FloorToInt());
 
-        if (usesTower)
+        if (usesTower && !leaving)
         {
             Squad vanguard = world.Squads[0];
             world.Advance([choice]);
