@@ -316,7 +316,12 @@ public sealed partial class CampaignWorld
         SoulOf(person.Id)?.Memories.FindLast(memory => memory.Kind == MemoryKind.MarriedUnderHousePeace && memory.Other == spouse)
             is { Kind: MemoryKind.MarriedUnderHousePeace } wedding ? wedding : null;
 
-    private (HousePeace Peace, ChildhoodEpisode? WrittenAccount)? HousePeaceInFaith(
+    private readonly record struct HouseFaithProtection(HousePeace Peace, int Teacher = -1, bool Inherited = false)
+    {
+        public bool HasWrittenAccount => Teacher >= 0 || Inherited;
+    }
+
+    private HouseFaithProtection? HousePeaceInFaith(
         Character believer, Character ruler, int faith, int proposedFaith)
     {
         if (_housePeace.Count == 0 || faith < 0 || proposedFaith < 0 || faith == proposedFaith
@@ -327,13 +332,28 @@ public sealed partial class CampaignWorld
             return null;
 
         if (PietyFacet(ruler) < ZealousFacet || RemembersPeaceMeal(believer, ruler, peace))
-            return (peace, null);
+            return new HouseFaithProtection(peace);
 
         // A ruler who would not make a personal concession can still hear a trusted member of court
         // read both households' accounts of the accord.
-        return ruler.RelationWith(believer.Id) >= MinimumPeaceWitnessTrust
-            && ChildhoodPeaceAccount(believer, peace, ChildhoodResponse.GiveResponsibility) is { } account
-            ? (peace, account) : null;
+        if (ruler.RelationWith(believer.Id) >= MinimumPeaceWitnessTrust
+            && ChildhoodPeaceAccount(believer, peace, ChildhoodResponse.GiveResponsibility) is { } account)
+            return new HouseFaithProtection(peace, account.Teacher);
+
+        return HasInheritedFaithAccord(believer, ruler, faith, peace) ? new HouseFaithProtection(peace, Inherited: true) : null;
+    }
+
+    private bool HasInheritedFaithAccord(Character believer, Character ruler, int faith, HousePeace peace)
+    {
+        if (believer.Faction != ruler.Faction || SoulOf(believer.Id) is not { } soul)
+            return false;
+
+        return soul.Memories.Any(memory => memory.Value == faith && memory.Region == peace.Region && memory.Day >= peace.Day
+            && (memory.Kind == MemoryKind.FaithKeptByInheritedAccord && memory.Other == ruler.Id
+                || (memory.Kind is MemoryKind.FaithKeptByWrittenAccord or MemoryKind.FaithKeptByInheritedAccord)
+                    && (memory.Other == ruler.Father || memory.Other == ruler.Mother)
+                    && CharacterById(memory.Other) is { IsAlive: false } former
+                    && former.Faction == ruler.Faction && former.DeathDay >= memory.Day));
     }
 
     private bool KeepFaithUnderHousePeace(Character believer, Character ruler, int faith, int proposedFaith)
@@ -341,15 +361,17 @@ public sealed partial class CampaignWorld
         if (HousePeaceInFaith(believer, ruler, faith, proposedFaith) is not { } protection)
             return false;
 
-        var (peace, account) = protection;
+        HousePeace peace = protection.Peace;
         if (SoulOf(believer.Id) is { } soul && !soul.Memories.Any(memory =>
-            memory.Kind is MemoryKind.FaithKeptUnderHousePeace or MemoryKind.FaithKeptByWrittenAccord
+            memory.Kind is MemoryKind.FaithKeptUnderHousePeace or MemoryKind.FaithKeptByWrittenAccord or MemoryKind.FaithKeptByInheritedAccord
             && memory.Other == ruler.Id && memory.Value == faith && memory.Day >= peace.Day && Day - memory.Day <= DaysPerYear))
         {
-            MemoryKind kind = account.HasValue ? MemoryKind.FaithKeptByWrittenAccord : MemoryKind.FaithKeptUnderHousePeace;
+            MemoryKind kind = protection.Inherited ? MemoryKind.FaithKeptByInheritedAccord
+                : protection.HasWrittenAccount ? MemoryKind.FaithKeptByWrittenAccord : MemoryKind.FaithKeptUnderHousePeace;
             soul.Remember(new Memory(Day, kind, ruler.Id, peace.Region, faith));
-            _events.Add(new CampaignEvent(Tick, CampaignEventKind.HousePeaceHonoredInFaith, LocationOf(believer), -1, -1,
-                believer.Faction, believer.Id, ruler.Id, People: account?.Teacher ?? -1, Value: faith, Amount: peace.Region));
+            CampaignEventKind eventKind = protection.Inherited ? CampaignEventKind.InheritedFaithAccordHonored : CampaignEventKind.HousePeaceHonoredInFaith;
+            _events.Add(new CampaignEvent(Tick, eventKind, LocationOf(believer), -1, -1,
+                believer.Faction, believer.Id, ruler.Id, People: protection.Teacher, Value: faith, Amount: peace.Region));
         }
 
         return true;

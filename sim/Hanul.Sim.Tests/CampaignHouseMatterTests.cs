@@ -2056,6 +2056,93 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(107UL, true, false, true)]
+    [InlineData(149UL, true, false, true)]
+    [InlineData(193UL, false, false, false)]
+    [InlineData(107UL, true, true, false)]
+    public void AWrittenFaithAccordCanBeHonoredByTheNextRuler(ulong seed, bool writtenBefore, bool feudReturns, bool honored)
+    {
+        var (setup, world, believer, ruler, elder, _, peace) = GrowHeirOfHousePeace(seed, ChildhoodResponse.GiveResponsibility);
+        int faction = ruler.Faction, believerId = believer.Id, previousId = ruler.Id;
+        believer.Post = CharacterPost.Courtier;
+        believer.Faction = faction;
+        believer.Loyalty = 70;
+        believer.ChangeRelation(ruler.Id, 20 - believer.RelationWith(ruler.Id));
+        ruler.ChangeRelation(believer.Id, (writtenBefore ? 20 : 5) - ruler.RelationWith(believer.Id));
+        Call(world, "EnsureSouls");
+        SetZealous(world, believer);
+        SetZealous(world, ruler);
+
+        ContentId adoption = ContentId.Parse("core:faith/first_light");
+        int oldFaith = world.FaithIndexOf(ContentId.Parse("core:faith/mandate"));
+        int newFaith = world.FaithIndexOf(adoption);
+        world.ForceFaith(believer, oldFaith);
+        world.ForceFaith(ruler, oldFaith);
+        Convert(world, ruler);
+        Assert.Equal(writtenBefore, world.SoulOf(believer.Id)!.Memories.Any(m => m.Kind == MemoryKind.FaithKeptByWrittenAccord && m.Other == previousId));
+
+        Character mother = world.People.First(person => person.IsAlive && person.Sex == Sex.Female && person.House != elder.House
+            && person.House != ruler.House && person.Id != believer.Id);
+        Character successor = Child(world, ruler, mother);
+        successor.Post = CharacterPost.Courtier;
+        int successorId = successor.Id;
+        SetDay(world, world.Day + world.DaysPerYear / 4);
+        world.HouseOf(ruler)!.Heir = successor.Id;
+        world.Die(ruler, world.Day, CampaignEventKind.CharacterDied, faction);
+        Assert.Equal(successorId, world.RulerOf(faction)!.Id);
+        if (feudReturns)
+            Call(world, "RememberHouseDeed", elder, successor, -24);
+
+        believer.Loyalty = 70;
+        believer.ChangeRelation(successor.Id, 14 - believer.RelationWith(successor.Id));
+        successor.ChangeRelation(believer.Id, 5 - successor.RelationWith(believer.Id));
+        world.ForceFaith(successor, oldFaith);
+        Call(world, "EnsureSouls");
+        SetZealous(world, successor);
+
+        world = Reload(world, setup);
+        believer = world.CharacterById(believerId)!;
+        successor = world.CharacterById(successorId)!;
+        Assert.Equal(honored ? (1, 1) : (0, 0), world.PreviewHousePeaceProtectionsAtConversion(successor, newFaith));
+        Convert(world, successor);
+        bool Inherited(CampaignEvent item) => item.Kind == CampaignEventKind.InheritedFaithAccordHonored && item.CharacterA == believerId;
+        Assert.Equal(newFaith, world.FaithOf(successor));
+        Assert.Equal(oldFaith, world.FaithOf(believer));
+        if (!honored)
+        {
+            Assert.True(believer.Loyalty < 70);
+            Assert.DoesNotContain(world.Events, Inherited);
+            return;
+        }
+
+        Assert.Equal(70, believer.Loyalty);
+        CampaignEvent renewed = Assert.Single(world.Events, Inherited);
+        Assert.Equal((successorId, oldFaith, peace.Region), (renewed.CharacterB, renewed.Value, renewed.Amount));
+        world = Reload(world, setup);
+        believer = world.CharacterById(believerId)!;
+        successor = world.CharacterById(successorId)!;
+        Assert.Equal("m_faith_inherited_accord", FreeTalk.Answer(world, "past", believer, successor)?.Reply.Id.Name);
+        world.SoulOf(believerId)!.Memories.RemoveAll(memory => memory.Kind == MemoryKind.FaithKeptByWrittenAccord);
+        Call(world, "FaithTickStep");
+        Assert.Equal(70, believer.Loyalty);
+        Assert.DoesNotContain(world.Events, Inherited);
+
+        void Convert(CampaignWorld campaign, Character lord)
+        {
+            campaign.AddPiety(lord, 1000);
+            campaign.Advance([new AdoptFaithCommand { Tick = campaign.Tick, PlayerId = faction, Sequence = campaign.Tick, Faith = adoption }]);
+        }
+
+        static void SetZealous(CampaignWorld campaign, Character person)
+        {
+            Soul soul = campaign.SoulOf(person.Id)!;
+            soul.Tempered = true;
+            soul.Facets[(int)Facet.Piety] = 80;
+        }
+    }
+
+
+    [Theory]
     [InlineData(107UL, ChildhoodResponse.HearThem, true, false, 6)]
     [InlineData(149UL, ChildhoodResponse.GiveResponsibility, true, false, 3)]
     [InlineData(193UL, ChildhoodResponse.HearThem, false, false, 3)]

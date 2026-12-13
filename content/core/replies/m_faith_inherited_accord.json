@@ -1,0 +1,20 @@
+{
+  "id": "core:reply/m_faith_inherited_accord",
+  "on": ["past"],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "faith_kept_by_inherited_accord",
+      "with": true,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "왕이 바뀌고 나면 그 종이를 다시 펴 보지 않을 줄 알았습니다. 지난밤에도 저희 집에서는 예전 기도를 올렸습니다.",
+      "en": "I thought the paper would stay folded once the throne changed hands. Last night my household said the old prayers again."
+    }
+  ]
+}

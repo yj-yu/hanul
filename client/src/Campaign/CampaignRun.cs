@@ -427,7 +427,7 @@ public sealed partial class CampaignRun
                 or CampaignEventKind.PersonalFavorRepaid or CampaignEventKind.CourtReferral
                 or CampaignEventKind.OfficerJoined or CampaignEventKind.OfficerLeft or CampaignEventKind.DiscipleTaken
                 or CampaignEventKind.ChildhoodDiscussed or CampaignEventKind.SharedHousePeaceMeal or CampaignEventKind.HousePeaceHonoredAtInheritance
-                or CampaignEventKind.HousePeaceHonoredInFaith or CampaignEventKind.HousePeaceHonoredAtMarriage
+                or CampaignEventKind.HousePeaceHonoredInFaith or CampaignEventKind.InheritedFaithAccordHonored or CampaignEventKind.HousePeaceHonoredAtMarriage
                 => [e.CharacterA, e.CharacterB],
             CampaignEventKind.ComingOfAge or CampaignEventKind.BloodTraitBorn or CampaignEventKind.CharacterDied
                 or CampaignEventKind.CharacterFell or CampaignEventKind.CharacterRecruited or CampaignEventKind.CharacterLeft
@@ -2365,6 +2365,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.Marriage => Loc.F("{0} {1} {2} {3}에서 혼인했다", when, PeopleText.With(PersonName(e.CharacterA)), PeopleText.Subject(PersonName(e.CharacterB)), where),
             CampaignEventKind.MarriageRefused => Loc.F("{0} {1} {2}의 청혼을 거절했다", when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA)),
             CampaignEventKind.HouseTieEchoed => HouseEchoText(e, when),
+            CampaignEventKind.InheritedFaithAccordHonored => Loc.F("{0} {1} 선대가 {3}에서 받은 약속을 지켰다. {2} {4} 신앙을 이어 갔다.",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), PeopleText.Subject(PersonName(e.CharacterA)),
+                RegionName(e.Amount), World.FaithList[e.Value].Names.Local()),
             CampaignEventKind.HousePeaceHonoredInFaith when e.People >= 0 =>
                 Loc.F("{0} {1} 어릴 적 {5} 함께 적은 {3}의 화해 기록을 {2}에게 보여 주고 {4} 신앙을 지켰다.",
                     when, PeopleText.Subject(PersonName(e.CharacterA)), PersonName(e.CharacterB), RegionName(e.Amount),
