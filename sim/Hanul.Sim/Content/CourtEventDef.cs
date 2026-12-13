@@ -100,6 +100,9 @@ public enum CourtEffectKind : byte
 
     /// <summary>The returning traveller buys a meal for a third person at the market.</summary>
     PayRoadMealForward,
+
+    /// <summary>Share an edible item from the hero's satchel with the third traveller.</summary>
+    ShareRoadMealForward,
 }
 
 /// <summary>

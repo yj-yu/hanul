@@ -397,10 +397,49 @@ public sealed class CampaignRoadGreetingTests
         typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(later, later.Tick + CampaignWorld.TicksPerDay);
         Assert.NotNull(later.RoadFoodReunionWith(later.CharacterById(hero.Id)!, later.CharacterById(guest.Id)!));
 
-        ChooseCourtEventCommand Choose(CampaignWorld run, int sequence) => new()
+        // A traveler can share their own food when the market has no surplus.
+        CampaignWorld scarce = Reload(setup, Save(world));
+        City scarceMarket = scarce.CityAt(town)!;
+        Array.Copy(scarceMarket.Desired, scarceMarket.Stock, scarceMarket.Stock.Length);
+        int share = story.Options.ToList().FindIndex(option => option.Effects.Any(effect => effect.Kind == CourtEffectKind.ShareRoadMealForward));
+        int fish = scarce.CommodityIndexOf(ContentId.Parse("core:commodity/fish"));
+        int timber = scarce.CommodityIndexOf(ContentId.Parse("core:commodity/timber"));
+        Assert.False(scarce.CanChooseCourtOption(pending, story.Options[share]));
+        var makeSatchel = typeof(CampaignWorld).GetMethod("WayfarerFor", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Wayfarer cargo = Assert.IsType<Wayfarer>(makeSatchel.Invoke(scarce, [scarce.CharacterById(hero.Id)!]));
+        int[] satchel = cargo.Satchel;
+        satchel[timber] = 4;
+        Assert.False(scarce.CanChooseCourtOption(pending, story.Options[fund]));
+        Assert.False(scarce.CanChooseCourtOption(pending, story.Options[share]));
+        satchel[fish] = 1;
+        Assert.Equal(new RoadMealOffer(town, hero.Id, guest.Id, fish, 0), scarce.RoadMealToPayForward(pending, fromSatchel: true));
+
+        scarce = Reload(setup, Save(scarce));
+        scarceMarket = scarce.CityAt(town)!;
+        satchel = scarce.WayfarerOf(hero.Id)!.Satchel;
+        satchel[fish] = 0;
+        scarce.Advance([Choose(scarce, 0, share)]);
+        Assert.Contains(scarce.PendingCourtEvents, item => item.Id == pending.Id);
+        satchel[fish] = 1;
+        long scarceCoffer = scarceMarket.Coffer;
+        long scarceFish = scarceMarket.Stock[fish];
+        scarce.Advance([Choose(scarce, 1, share), Choose(scarce, 2, share)]);
+        Assert.Equal(0, satchel[fish]);
+        Assert.Equal(4, satchel[timber]);
+        Assert.Equal(80, scarce.CharacterById(payer.Id)!.Silver);
+        Assert.Equal((scarceCoffer, scarceFish), (scarceMarket.Coffer, scarceMarket.Stock[fish]));
+        Memory shared = Assert.Single(scarce.SoulOf(guest.Id)!.Memories,
+            item => item.Kind == MemoryKind.ReceivedRoadFood && item.Other == hero.Id);
+        Assert.Equal((town, fish), (shared.Region, shared.Value));
+        scarce = Reload(setup, Save(scarce));
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(scarce, scarce.Tick + CampaignWorld.TicksPerDay);
+        Assert.NotNull(scarce.RoadFoodReunionWith(scarce.CharacterById(hero.Id)!, scarce.CharacterById(guest.Id)!));
+
+
+        ChooseCourtEventCommand Choose(CampaignWorld run, int sequence, int? option = null) => new()
         {
             Tick = run.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence,
-            EventId = pending.Id, Option = fund,
+            EventId = pending.Id, Option = option ?? fund,
         };
     }
 
