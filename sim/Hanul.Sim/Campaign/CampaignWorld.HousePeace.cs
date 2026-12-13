@@ -262,7 +262,7 @@ public sealed partial class CampaignWorld
     {
         if (_housePeace.Count == 0 || first.RelationWith(second.Id) < 0 || second.RelationWith(first.Id) < 0
             || HousePeaceBetween(first, second) is not { FeudDay: null, Peace: var peace }
-            || IsPeaceDelegate(peace, first.Id) && IsPeaceDelegate(peace, second.Id)
+            || IsPeaceDelegate(peace, first.Id) && IsPeaceDelegate(peace, second.Id) && !SharedRefusalBeforePeace(first, second, peace)
             || HouseConnectionOf(first, second) is { Regard: < 0 })
             return null;
 
@@ -271,11 +271,21 @@ public sealed partial class CampaignWorld
 
     private int HouseMarriagePeaceBonus(Character first, Character second)
     {
-        if (HouseMarriagePeace(first, second) is not { SharedMeal: var meal })
+        if (HouseMarriagePeace(first, second) is not { Agreement: var agreement, SharedMeal: var meal })
             return 0;
 
-        return meal ? SharedMealMarriageBonus : 6;
+        int peace = meal ? SharedMealMarriageBonus : 6;
+        return peace + (SharedRefusalBeforePeace(first, second, agreement) ? 4 : 0);
     }
+
+    /// <summary>Both people remember a match refused before their houses reached the current peace.</summary>
+    public bool ReopenedHouseMatch(Character first, Character second) =>
+        first.Spouse < 0 && second.Spouse < 0 && HouseMarriagePeace(first, second) is { Agreement: var peace }
+        && SharedRefusalBeforePeace(first, second, peace);
+
+    private bool SharedRefusalBeforePeace(Character first, Character second, HousePeace peace) =>
+        SoulOf(first.Id)?.LastWith(second.Id, MemoryKind.HouseMatchRemembered) is >= 0 and var firstDay && firstDay <= peace.Day
+        && SoulOf(second.Id)?.LastWith(first.Id, MemoryKind.HouseMatchRemembered) is >= 0 and var secondDay && secondDay == firstDay;
 
     private void RememberMarriageUnderHousePeace(Character first, Character second, int region)
     {

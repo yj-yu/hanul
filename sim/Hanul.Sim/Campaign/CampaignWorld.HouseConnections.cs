@@ -257,14 +257,19 @@ public sealed partial class CampaignWorld
     internal bool FeudBarsMarriage(Character a, Character b, HouseConnection tie) =>
         tie.Regard <= -9 && Math.Min(a.RelationWith(b.Id), b.RelationWith(a.Id)) < 25 && HouseTruceEnd(tie) == 0;
 
-    private void RememberMarriageRefusal(Character a, Character b, HouseConnection tie, int region)
+    private HouseConnection? MarriageFeud(Character first, Character second) =>
+        HouseConnectionOf(first, second) is { } tie && FeudBarsMarriage(first, second, tie) ? tie : null;
+
+    private bool RememberMarriageRefusal(Character a, Character b, HouseConnection tie, int region)
     {
-        if (NewHouseEcho(HouseEcho.MarriageRefused, Math.Min(a.Id, b.Id), Math.Max(a.Id, b.Id)))
-        {
-            SoulOf(a.Id)?.Remember(new Memory(Day, MemoryKind.HouseMatchRemembered, b.Id, region, tie.Regard));
-            SoulOf(b.Id)?.Remember(new Memory(Day, MemoryKind.HouseMatchRemembered, a.Id, region, tie.Regard));
-            NoteHouseEcho(a, b, tie, HouseEcho.MarriageRefused, region);
-        }
+        if (!NewHouseEcho(HouseEcho.MarriageRefused, Math.Min(a.Id, b.Id), Math.Max(a.Id, b.Id)))
+            return false;
+
+        EnsureSouls();
+        SoulOf(a.Id)?.Remember(new Memory(Day, MemoryKind.HouseMatchRemembered, b.Id, region, tie.Regard));
+        SoulOf(b.Id)?.Remember(new Memory(Day, MemoryKind.HouseMatchRemembered, a.Id, region, tie.Regard));
+        NoteHouseEcho(a, b, tie, HouseEcho.MarriageRefused, region);
+        return true;
     }
 
     private void HouseMarriage(Character a, Character b)

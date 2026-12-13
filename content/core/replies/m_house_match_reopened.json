@@ -1,0 +1,21 @@
+{
+  "id": "core:reply/m_house_match_reopened",
+  "on": ["past"],
+  "when": ["house_match_reopened"],
+  "minRelation": 0,
+  "recalls": [
+    {
+      "kind": "house_match_remembered",
+      "with": true,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "우리 혼담이 멎었을 때는 집안 사람들 말만 들었어요. 이제 그 얘기를 그대하고 해 보고 싶어요.",
+      "en": "When our match fell through, all I heard was what our families had to say. I'd like to hear what you think now."
+    }
+  ]
+}

@@ -100,6 +100,9 @@ public enum ReplyWhen : byte
 
     /// <summary>The spouses remember the accord behind their wedding, but their houses have fallen out since.</summary>
     HouseWeddingInFeud,
+
+    /// <summary>Both people remember a refused match and their houses have since made peace.</summary>
+    HouseMatchReopened,
 }
 
 /// <summary>

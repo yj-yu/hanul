@@ -5814,6 +5814,7 @@ public partial class CampaignScene : Node2D
                     break;
                 case CampaignEventKind.CharacterRefused when mine:
                 case CampaignEventKind.MarriageRefused when mine:
+                case CampaignEventKind.HouseTieEchoed when mine && e.HouseEcho?.Kind == HouseEcho.MarriageRefused:
                     GameAudio.Play("error_004", -10f, 300);
                     break;
                 case CampaignEventKind.Marriage when mine:
