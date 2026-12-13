@@ -223,14 +223,14 @@ public partial class CampaignScene
                 }
             }, urgent, Identity: target.Identity));
         }
-        if (CanUseLocalConversationFromNextUp)
+        if (CanUseLocalInteractionFromNextUp)
         {
             foreach (RoadDirectionsReunion reunion in run.RoadDirectionsReunionsHere())
             {
                 string text = Loc.F("{0}에게 {1} 여정 이야기 전하기", run.PersonName(reunion.Guide), run.RegionName(reunion.Destination));
                 _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
                 {
-                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalConversationFromNextUp)
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalInteractionFromNextUp)
                     {
                         // The run revalidates the exact guide, town and reunion before submitting.
                         run.TryTellRoadDirectionsReunion(reunion);
@@ -239,11 +239,11 @@ public partial class CampaignScene
                     Identity: $"road-directions-reunion:{hero.Id}:{reunion.Guide}:{reunion.Town}:{reunion.Destination}:{reunion.NoteDay}"));
             }
         }
-        if (CanUseLocalConversationFromNextUp && run.PilgrimAccountHere() is { } account)
+        if (CanUseLocalInteractionFromNextUp && run.PilgrimAccountHere() is { } account)
         {
             _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0}의 순례 이야기 듣기", run.PersonName(account.Witness)), () =>
             {
-                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalConversationFromNextUp)
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalInteractionFromNextUp)
                 {
                     // The run revalidates the exact witness, meeting and account before submitting.
                     run.TryHearPilgrimAccount(account);
@@ -257,13 +257,13 @@ public partial class CampaignScene
                 () => OpenMemorialVisit(memorial), memorial.DueDay - World.Day <= UrgentDays,
                 Identity: $"memorial-visit:{hero.Id}:{memorial.Mourner}:{memorial.Fallen}"));
         }
-        if (!WalkingField && _townView is not { Active: true, InnOpen: true })
+        if (CanUseLocalInteractionFromNextUp)
         {
             foreach (RoadRestStop stop in World.KnownRoadRestStops(hero).Where(run.CanRenewTeaWelcome))
             {
                 _nextUp.Add(new NextUpItem(group, "inn", LifeText.RenewTeaWelcomeAction(), () =>
                 {
-                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalInteractionFromNextUp)
                         run.TryRenewTeaWelcome(stop);
                 }, Identity: $"road-welcome:{hero.Id}:{stop.Region}"));
             }
@@ -274,7 +274,7 @@ public partial class CampaignScene
                 string label = planned ? Loc.F("계획한 쉼터, {0}", LifeText.RoadRestStopAction(stop)) : LifeText.RoadRestStopAction(stop);
                 _nextUp.Add(new NextUpItem(group, "inn", label, () =>
                 {
-                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                    if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanUseLocalInteractionFromNextUp)
                         run.TryRestAtRoadStop(stop);
                 }, Identity: $"road-rest:{hero.Id}:{stop.Region}:{stop.Kind}"));
             }
@@ -309,8 +309,8 @@ public partial class CampaignScene
         return target is { } opening ? (opening, rumour) : null;
     }
 
-    private bool CanUseLocalConversationFromNextUp =>
-        NextUpLocalConversation.CanInteract(WalkingField, _townView is { Active: true, InnOpen: true });
+    private bool CanUseLocalInteractionFromNextUp =>
+        NextUpLocalInteraction.CanInteract(WalkingField, _townView is { Active: true, InnOpen: true });
 
     private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
         !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.ReadyPractice : null;
