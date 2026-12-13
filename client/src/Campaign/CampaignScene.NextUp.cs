@@ -540,44 +540,49 @@ public partial class CampaignScene
             .Select(episode => (Episode: episode, Child: World.CharacterById(episode.Child)!))
             .OrderBy(item => World.ChildhoodStageEndDay(item.Child)).ThenBy(item => item.Child.Id))
         {
-            string? obstacle = PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem);
-            bool teachNow = obstacle is null;
-            int town = teachNow ? -1 : LessonVisitTown(run, parent, child, episode);
-            if (!teachNow && (town < 0 || CanCheckFamilyVisit(run) && run.StationaryTownOf(parent) >= 0
-                && run.FamilyVisit is { } planned && planned.Person == child.Id && planned.Region != town))
+            if (ChildhoodLessonTarget(run, parent, episode) is not { } target)
                 continue;
 
             int left = World.ChildhoodStageEndDay(child) - World.Day;
-            string activity = teachNow ? Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(child.Shown()))
+            string activity = target.TeachNow ? Loc.F("{0} 그날 본 일을 이야기한다", PeopleText.With(child.Shown()))
                 : Loc.F("{0} 만나러 가는 길", PeopleText.Object(child.Shown()));
             string text = $"{activity}, {PeoplePanel.ChildhoodTimeLeft(run, child)}";
-            _nextUp.Add(new NextUpItem(Loc.T("가족"), teachNow ? "scroll" : "map", text, () =>
+            _nextUp.Add(new NextUpItem(Loc.T("가족"), target.TeachNow ? "scroll" : "map", text, () =>
             {
-                if (_run != run || run.Actor != parent || run.AwaitingBattle is not null || CampaignOverlayOpen)
+                if (_run != run || CampaignOverlayOpen || ChildhoodLessonTarget(run, parent, episode) != target)
                     return;
 
-                if (PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem) is null)
+                if (target.TeachNow)
                 {
                     OpenPeople();
                     _peoplePanel?.ShowFamily(child.Id);
-                    return;
                 }
-
-                int visit = LessonVisitTown(run, parent, child, episode);
-                if (visit >= 0)
-                    _peoplePanel?.OpenRoadDestination(run, visit, visitPerson: child.Id);
-            }, left <= UrgentDays, Identity: $"childhood:{parent.Id}:{child.Id}:{episode.Stage}:{town}"));
+                else
+                {
+                    _peoplePanel?.OpenRoadDestination(run, target.Town, visitPerson: child.Id);
+                }
+            }, left <= UrgentDays, Identity: target.Identity));
         }
     }
 
-    private static int LessonVisitTown(CampaignRun run, Character parent, Character child, ChildhoodEpisode episode)
+    private NextUpChildhoodLesson? ChildhoodLessonTarget(CampaignRun run, Character parent, ChildhoodEpisode episode)
     {
-        if (run.Hero != parent || child.HeldBy >= 0 || run.World.IsJailed(child)
-            || PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem) != "family_apart")
-            return -1;
+        if (run.Actor != parent || !parent.IsAlive || run.AwaitingBattle is not null || run.AutoResolvingBattle is not null
+            || run.World.CharacterById(episode.Child) is not { IsAlive: true } child)
+            return null;
 
-        int town = run.StationaryTownOf(child);
-        return run.FamilyJourneyTicks(town) is int travel && run.BeforeChildhoodDeadline(child, travel) ? town : -1;
+        string? obstacle = PeoplePanel.FamilyLessonObstacle(run, parent, episode, ChildhoodResponse.HearThem);
+        int town = -1;
+        if (obstacle == "family_apart" && run.Hero == parent && child.HeldBy < 0 && !run.World.IsJailed(child))
+        {
+            int visitTown = run.StationaryTownOf(child);
+            if (run.FamilyJourneyTicks(visitTown) is int travel && run.BeforeChildhoodDeadline(child, travel))
+                town = visitTown;
+        }
+
+        bool reroute = CanCheckFamilyVisit(run) && run.StationaryTownOf(parent) >= 0
+            && run.FamilyVisit is { } planned && planned.Person == child.Id && planned.Region != town;
+        return NextUpChildhoodLesson.Resolve(parent.Id, run.World.LocationOf(parent), episode, obstacle, town, reroute);
     }
 
     private void CourtEvents(CampaignRun run, int f, int day)
