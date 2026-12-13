@@ -53,12 +53,17 @@ public readonly record struct SiegeReliefNeed(SiegeSector Sector, SiegeOpening? 
         && (!RequireAdditionalDefenders || !SiegeOrders.CanHoldReliefPost(world, Sector, option.Squad.Anchor));
 }
 public readonly record struct SiegeReliefDispatch(Squad Squad, SiegeSector Sector, FixVec2 Post, int Seconds);
-public readonly record struct SiegeReliefCommitment(Squad Squad, FixVec2 Post, int Seconds, bool Marching, bool ReinforcesWall);
+public readonly record struct SiegeReliefCommitment(Squad Squad, FixVec2 Post, int Seconds, bool Marching, bool ReinforcesWall)
+{
+    public int? LeavesWallAt { get; init; }
+}
 public readonly record struct SiegeReliefCoverage(int Holding, int Needed, int Incoming, int CoveredSeconds)
 {
     public int? OpeningShortfall { get; init; }
+    public int Outgoing { get; init; }
+    public int? LosesCoverageAt { get; init; }
     public int Shortfall => Math.Max(0, Needed - Holding);
-    public int RemainingShortfall => Math.Max(0, Shortfall - Incoming);
+    public int RemainingShortfall => Math.Max(0, Needed - (Holding + Incoming - Outgoing));
 }
 public readonly record struct SiegeSplitRelief(SiegeReliefDispatch First, SiegeReliefDispatch Second);
 public readonly record struct SiegeReliefCoverageChange(SiegeReliefCoverage Before, SiegeReliefCoverage After);
@@ -445,7 +450,7 @@ public static class SiegeOrders
     {
         Fix64 row = ReinforcementPost(world, sector, depth: 0).Y;
         int holding = 0;
-        var arrivals = new List<SiegeReliefCommitment>();
+        var changes = new List<(int Seconds, int Troops)>();
         foreach (Squad squad in world.Squads)
         {
             if (squad.Side != 1 || squad.State != SquadState.Steady || squad.Alive <= 0)
@@ -464,26 +469,46 @@ public static class SiegeOrders
             }
             bool covers = SectorOf(world, squad.Anchor) == sector && CoversWall(world, squad.Anchor, row);
             bool coversAfterMarch = committed && SectorOf(world, order.Post) == sector && CoversWall(world, order.Post, row);
-            if (covers && (!order.Marching || coversAfterMarch))
+            if (covers && (!order.Marching || coversAfterMarch) && (order.LeavesWallAt != 0 || coversAfterMarch))
+            {
                 holding += squad.Alive;
+                if (!coversAfterMarch && order.LeavesWallAt is > 0 and int leaves)
+                    changes.Add((leaves, -squad.Alive));
+            }
             else if (coversAfterMarch && order.ReinforcesWall && order.Seconds > 0)
-                arrivals.Add(order);
+                changes.Add((order.Seconds, squad.Alive));
         }
 
         int needed = Math.Max(1, pressure.Attackers);
         int coveredAt = holding >= needed ? 0 : -1;
-        int incoming = 0, atOpening = holding;
-        foreach (SiegeReliefCommitment arrival in arrivals.OrderBy(order => order.Seconds))
+        int incoming = 0, outgoing = 0, atOpening = holding, projected = holding;
+        int? losesCoverageAt = null;
+        // Troops can take over a post in the same second the old guard leaves.
+        foreach (var exchange in changes.GroupBy(change => change.Seconds).OrderBy(group => group.Key))
         {
-            incoming += arrival.Squad.Alive;
-            if (opening is { } forecast && forecast.ReachedBy(arrival.Seconds))
-                atOpening += arrival.Squad.Alive;
-            if (coveredAt < 0 && holding + incoming >= needed)
-                coveredAt = arrival.Seconds;
+            int net = 0;
+            foreach (var change in exchange)
+            {
+                net += change.Troops;
+                incoming += Math.Max(0, change.Troops);
+                outgoing += Math.Max(0, -change.Troops);
+            }
+            projected += net;
+            if (opening is { } forecast && forecast.ReachedBy(exchange.Key))
+                atOpening += net;
+            if (coveredAt < 0 && projected >= needed)
+                coveredAt = exchange.Key;
+            else if (coveredAt >= 0 && projected < needed)
+            {
+                losesCoverageAt ??= exchange.Key;
+                coveredAt = -1;
+            }
         }
         return new SiegeReliefCoverage(holding, needed, incoming, coveredAt)
         {
             OpeningShortfall = opening.HasValue ? Math.Max(0, needed - atOpening) : null,
+            Outgoing = outgoing,
+            LosesCoverageAt = losesCoverageAt,
         };
     }
 

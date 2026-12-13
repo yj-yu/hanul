@@ -178,18 +178,24 @@ public partial class BattleScene
             if (order.Handoff is not { } handoff)
                 continue;
 
-            int eta = PendingHandoffArrival(World.Squads[id], order, handoff);
+            Squad guard = World.Squads[id];
+            ReliefHandoffForecast forecast = ForecastHandoff(guard, order, handoff, _siegePressure);
+            int eta = SiegeOrders.ReliefHandoffArrival(forecast.Wait, forecast.March);
             if (eta <= 0)
                 continue;
 
             _reliefHandoffEtas[id] = eta;
-            if (handoff.Destination is not { } wall)
-                continue;
-
-            int sector = (int)wall;
-            handoffArrivals[sector] = Math.Min(handoffArrivals[sector], eta);
-            _reliefCommitments[id] = new(World.Squads[id], SiegeOrders.ReinforcementPost(World, wall, 5),
-                eta, Marching: false, ReinforcesWall: true);
+            FixVec2 post = order.Home;
+            if (handoff.Destination is { } wall)
+            {
+                int sector = (int)wall;
+                handoffArrivals[sector] = Math.Min(handoffArrivals[sector], eta);
+                post = SiegeOrders.ReinforcementPost(World, wall, 5);
+            }
+            _reliefCommitments[id] = new(guard, post, eta, Marching: false, ReinforcesWall: handoff.Destination.HasValue)
+            {
+                LeavesWallAt = forecast.Wait,
+            };
         }
         foreach (SiegeSector sector in Sectors)
         {
@@ -349,6 +355,8 @@ public partial class BattleScene
                     strength += ", " + Loc.F("필요 병력 약 {0}초 뒤 도착", coverageEta);
                 else if (coverage.Incoming > 0)
                     strength += ", " + Loc.F("도착해도 {0}명 부족", coverage.RemainingShortfall);
+                else if (coverage.Outgoing > 0)
+                    strength += ", " + Loc.F("교대 후 {0}명 부족", coverage.RemainingShortfall);
                 else if (redirecting < int.MaxValue)
                     outlook.Add(Loc.F("재배치 시 약 {0}초", redirecting));
                 else if (PlanAutomaticRelief(sector) is { } plan)
@@ -360,8 +368,10 @@ public partial class BattleScene
                     outlook.Add(Loc.T("대기 예비대 없음"));
             }
 
-            if (coverage.OpeningShortfall is > 0 and var shortage && coverage.Incoming > 0)
+            if (coverage.OpeningShortfall is > 0 and var shortage && (coverage.Incoming > 0 || coverage.Outgoing > 0))
                 strength += "\n" + Loc.F("통로가 열릴 때 {0}명 부족", shortage);
+            if (coverage.LosesCoverageAt is int departure)
+                strength = string.Join('\n', new[] { strength, HandoffCoverageLossText(departure) }.Where(line => line.Length > 0));
 
             SiegeReliefTiming timing = covered ? SiegeReliefTiming.Unknown
                 : opening?.Compare(comparisonEta) ?? SiegeReliefTiming.Unknown;
@@ -693,6 +703,27 @@ public partial class BattleScene
     private (string Text, bool Weakens) ReliefReassignmentText(SiegeReliefCommitment order)
     {
         var changes = new List<string>(2);
+        SiegeReliefCommitment? dependentOrder = null;
+        foreach ((int guardId, ReliefOrder guard) in _siegeReserves)
+        {
+            if (guard.Handoff?.Replacement != order.Squad.Id
+                || !_reliefCommitments.TryGetValue(guardId, out SiegeReliefCommitment pending)
+                || pending.LeavesWallAt is not int wait || wait <= 0)
+                continue;
+
+            if (order.ReinforcesWall && SiegeOrders.CanHoldReliefPost(World, guard.Sector, order.Post))
+            {
+                int arrival = SiegeOrders.ReliefHandoffArrival(order.Seconds, pending.Seconds - wait);
+                dependentOrder = pending with { LeavesWallAt = order.Seconds, Seconds = arrival };
+            }
+            else
+            {
+                dependentOrder = new(pending.Squad, pending.Squad.Anchor, 0, Marching: false, ReinforcesWall: false);
+                changes.Add(Loc.F("{0}번 부대가 교대를 기다리며 지금 위치를 지킨다.", ReliefSquadNumber(guardId)));
+            }
+            break;
+        }
+
         bool weakens = false;
         for (int i = 0; i < _siegePressure.Length; i++)
         {
@@ -703,9 +734,14 @@ public partial class BattleScene
             SiegeSector sector = (SiegeSector)i;
             SiegeReliefCoverage before = _reliefCoverage[i];
             SiegeReliefCoverage after = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments, order,
-                opening: _reliefOpenings[i]);
+                dependentOrder, _reliefOpenings[i]);
             weakens |= after.OpeningShortfall > before.OpeningShortfall || after.RemainingShortfall > before.RemainingShortfall
                 || before.CoveredSeconds >= 0 && after.CoveredSeconds > before.CoveredSeconds;
+            if (after.LosesCoverageAt is int loss && (before.LosesCoverageAt is null || loss < before.LosesCoverageAt))
+            {
+                weakens = true;
+                changes.Add(Loc.F("{0}, {1}", SiegeSectorName(sector), HandoffCoverageLossText(loss)));
+            }
             if (OpeningCoverageChange(sector, before, after) is { } openingChange)
                 changes.Add(openingChange);
             if (before.RemainingShortfall != after.RemainingShortfall)
@@ -724,6 +760,9 @@ public partial class BattleScene
         }
         return (string.Join('\n', changes), weakens);
     }
+
+    private static string HandoffCoverageLossText(int seconds) =>
+        Loc.F("약 {0}초 뒤 교대가 끝나면 수비 병력이 모자란다.", seconds);
 
     private SiegeReliefExchange? PlanMarchingReliefExchange(int id, IReadOnlyList<SiegePressure> pressure,
         IReadOnlyList<SiegeOpening?> openings)
@@ -1227,13 +1266,6 @@ public partial class BattleScene
     private bool SettledHandoffReplacement(Squad replacement, ReliefOrder incoming) =>
         AtReliefPost(replacement, incoming) && replacement.Order == SquadOrderKind.Hold
         && !_queue.Has(replacement.Id) && replacement.State == SquadState.Steady;
-
-    private int PendingHandoffArrival(Squad guard, ReliefOrder order, ReliefHandoff handoff)
-    {
-        var forecast = ForecastHandoff(guard, order, handoff, _siegePressure);
-        return forecast.State is ReliefHandoffState.Marching or ReliefHandoffState.Ready or ReliefHandoffState.ReadyWithOtherDefenders
-            ? SiegeOrders.ReliefHandoffArrival(forecast.Wait, forecast.March) : -1;
-    }
 
     private (FixVec2 Post, int Eta)? HandoffMarch(Squad guard, ReliefOrder order, SiegeSector? sector)
     {
