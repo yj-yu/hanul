@@ -75,10 +75,7 @@ public readonly record struct SiegeInteriorBlock(SiegeReliefDispatch Dispatch, S
     Fix64? EnemyTravel, bool DeeperPost)
 {
     public int? EnemySeconds => EnemyTravel is { } travel ? Fix64.Ceiling(travel).FloorToInt() : null;
-    public SiegeReliefTiming Timing => EnemyTravel is not { } arrival ? SiegeReliefTiming.Unknown
-        : arrival == Fix64.Zero || arrival + Fix64.One < Fix64.FromInt(Dispatch.Seconds) ? SiegeReliefTiming.AfterOpening
-        : arrival > Fix64.FromInt(Dispatch.Seconds + 1) ? SiegeReliefTiming.BeforeOpening
-        : SiegeReliefTiming.NearOpening;
+    public SiegeReliefTiming Timing => SiegeOrders.CompareInteriorArrival(EnemyTravel, Dispatch.Seconds);
 }
 public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Sector, FixVec2 Post)
 {
@@ -360,6 +357,46 @@ public static class SiegeOrders
             ? plan : null;
     }
 
+    public static SiegeReliefTiming CompareInteriorArrival(Fix64? enemyTravel, int reliefSeconds) =>
+        enemyTravel is not { } arrival ? SiegeReliefTiming.Unknown
+        : arrival == Fix64.Zero || arrival + Fix64.One < Fix64.FromInt(reliefSeconds) ? SiegeReliefTiming.AfterOpening
+        : arrival > Fix64.FromInt(reliefSeconds + 1) ? SiegeReliefTiming.BeforeOpening : SiegeReliefTiming.NearOpening;
+
+    /// <summary>Estimates when a visible attacker in the threatened sector could reach the inner line.</summary>
+    public static Fix64? ForecastEnemyArrivalAtFallback(BattleWorld world, SiegeReliefDispatch fallback, List<FixVec2> route)
+    {
+        Fix64 earliest = Fix64.MaxValue;
+        foreach (Squad enemy in world.Squads)
+        {
+            if (!AtWall(world, enemy) || SectorOf(world, enemy.Anchor) != fallback.Sector)
+                continue;
+
+            FixVec2 from = enemy.Anchor;
+            Fix64 arrival = Fix64.Zero;
+            if (world.OutsideSiegeWall(from))
+            {
+                if (ForecastAssaultLanding(world, fallback.Sector, enemy, route) is not { } landing)
+                    continue;
+                (from, arrival) = landing;
+            }
+            if (!world.InsideWalls(from))
+                continue;
+            if (from.X >= fallback.Post.X && Fix64.Abs(from.Y - fallback.Post.Y) <= Fix64.FromInt(12))
+            {
+                earliest = Fix64.Min(earliest, arrival);
+                continue;
+            }
+
+            world.PreviewMarchRoute(enemy, from, fallback.Post, route);
+            if (route.Count == 0 || route[^1] != fallback.Post || !route.All(world.InsideWalls))
+                continue;
+            Fix64 advance = world.SiegeReinforcementTravelSeconds(enemy, fallback.Post, plannedRoute: route, origin: from);
+            if (advance < Fix64.MaxValue)
+                earliest = Fix64.Min(earliest, arrival + advance);
+        }
+        return earliest == Fix64.MaxValue ? null : earliest;
+    }
+
     private static bool NeededAtOpenCrossing(BattleWorld world, Squad guard, FixVec2 post,
         IReadOnlyList<(Squad Squad, FixVec2 Post)> leaving)
     {
@@ -605,7 +642,12 @@ public static class SiegeOrders
 
     /// <summary>Estimates entry time and the number of visible defenders that can meet the formation there.</summary>
     public static SiegeAssaultRace? ForecastAssaultRace(BattleWorld world, SiegeSector sector, Squad squad,
-        IReadOnlyList<SiegeGuardMarch> marches, List<FixVec2> route)
+        IReadOnlyList<SiegeGuardMarch> marches, List<FixVec2> route) =>
+        ForecastAssaultLanding(world, sector, squad, route) is { } landing
+            ? ForecastVisibleEntryDefenders(world, landing.Post.Y.FloorToInt(), landing.Seconds, marches) : null;
+
+    private static (FixVec2 Post, Fix64 Seconds)? ForecastAssaultLanding(BattleWorld world, SiegeSector sector, Squad squad,
+        List<FixVec2> route)
     {
         if (squad.Side != 0 || !squad.IsFighting || !world.OutsideSiegeWall(squad.Anchor)
             || world.SquadHasTroopsOnSiegeWall(squad))
@@ -649,7 +691,7 @@ public static class SiegeOrders
         if (crossing == Fix64.MaxValue)
             return null;
 
-        return ForecastVisibleEntryDefenders(world, row, Fix64.Max(ready, approach) + crossing, marches);
+        return (landing, Fix64.Max(ready, approach) + crossing);
     }
 
     private static SiegeAssaultRace ForecastVisibleEntryDefenders(BattleWorld world, int row, Fix64 attackSeconds,
