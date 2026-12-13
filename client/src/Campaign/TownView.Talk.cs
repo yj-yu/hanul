@@ -162,7 +162,7 @@ public sealed partial class TownView
     {
         CampaignWorld world = _run!.World;
         if (hero is null || world.CharacterById(npc.Id) is not { } relative
-            || world.SharedSiblingLesson(relative, hero) is not { } lesson
+            || (world.PendingSiblingLesson(relative, hero) ?? world.SharedSiblingLesson(relative, hero)) is not { } lesson
             || !hero.IsAdultAt(world.Day, world.DaysPerYear) || !relative.IsAdultAt(world.Day, world.DaysPerYear))
             return false;
 

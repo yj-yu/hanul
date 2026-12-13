@@ -41,10 +41,7 @@ public sealed partial class CampaignRun
     }
 
     internal ChildhoodEpisode? PendingSiblingReunion(Character relative) =>
-        Hero is { IsAlive: true } hero && relative.IsAlive && hero.IsAdultAt(World.Day, World.DaysPerYear)
-        && relative.IsAdultAt(World.Day, World.DaysPerYear)
-        && World.SharedSiblingLesson(hero, relative) is { } lesson && World.HasPendingSiblingReunion(hero, relative, lesson)
-            ? lesson : null;
+        Hero is { } hero ? World.PendingSiblingLesson(hero, relative) : null;
 
     internal bool BeforeChildhoodDeadline(Character child, int travelTicks) =>
         (long)World.Tick + travelTicks < (long)World.ChildhoodStageEndDay(child) * CampaignWorld.TicksPerDay;
@@ -93,10 +90,10 @@ public sealed partial class CampaignRun
             Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Meeting = meeting,
         });
 
-    public void RevisitSiblingLesson(int sibling, SiblingReunionChoice choice) =>
+    public void RevisitSiblingLesson(int sibling, ChildhoodEpisode lesson, SiblingReunionChoice choice) =>
         _simulation.Submit(new RevisitSiblingLessonCommand
         {
-            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Sibling = sibling, Choice = choice,
+            Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Sibling = sibling, Choice = choice, ExpectedLesson = lesson,
         });
 
     private bool IsSiblingLesson(CampaignEvent e) => World.CharacterById(e.CharacterB) is { } child

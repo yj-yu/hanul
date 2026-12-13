@@ -818,16 +818,17 @@ public partial class PeoplePanel : Control
 
     private void AddSiblingReunion(CampaignWorld world, Character hero, Character person)
     {
-        if (world.SharedSiblingLesson(hero, person) is not { } lesson)
-            return;
-
-        if (lesson.Reunion != SiblingReunionChoice.None)
+        if (world.SharedSiblingLesson(hero, person) is { Reunion: not SiblingReunionChoice.None } latest)
         {
-            Add("    " + SoulText.SiblingReunionResult(lesson.Reunion), UiPalette.Muted, wrap: true);
+            Add("    " + SoulText.SiblingReunionResult(latest.Reunion), UiPalette.Muted, wrap: true);
         }
-        if (!world.CanRevisitSiblingLesson(hero, person))
-            return;
 
+        foreach (ChildhoodEpisode lesson in world.RevisitableSiblingLessons(hero, person))
+            AddSiblingLessonActions(world, hero, person, lesson);
+    }
+
+    private void AddSiblingLessonActions(CampaignWorld world, Character hero, Character person, ChildhoodEpisode lesson)
+    {
         Add("    " + SoulText.SiblingLessonGreeting(world, person, hero, lesson), UiPalette.CreamLo, wrap: true);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
@@ -856,10 +857,10 @@ public partial class PeoplePanel : Control
             button.Pressed += () =>
             {
                 CampaignRun run = _run!;
-                run.RevisitSiblingLesson(person.Id, choice);
+                run.RevisitSiblingLesson(person.Id, lesson, choice);
                 run.StepOnce();
                 if (run.FamilyVisit is { } visit && visit.Hero == hero.Id && visit.Person == person.Id
-                    && world.SharedSiblingLesson(hero, person)?.Reunion == choice)
+                    && world.ChildhoodOf(lesson.Child).Contains(lesson with { Reunion = choice }))
                     run.FamilyVisit = null;
                 _builtTick = -1;
             };
