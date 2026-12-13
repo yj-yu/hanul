@@ -198,6 +198,66 @@ public sealed class CampaignSeasonalCrossingTests
     }
 
     [Theory]
+    [InlineData("sarothrone", "coralisle", "winter", false)]
+    [InlineData("coralneck", "shakadvipa", "autumn", true)]
+    public void ARecordedShelterPreviewsMissingALaterCrossing(string shore, string island, string season, bool crossesBeforeRest)
+    {
+        CampaignWorld world = CampaignWorld.Create(CampaignSetup.FromScenario(Catalog.Value, Scenario, 73));
+        int stopRegion = Index(world, shore);
+        int destination = Index(world, island);
+        int start = crossesBeforeRest ? destination : world.LinksOf(stopRegion).First(region => region != destination);
+        Character hero = world.People.First(world.MayTravel);
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player,
+            Sequence = 0, CharacterId = hero.Id, Needs = true }]);
+        hero.Region = start;
+        var shelter = new RoadRestStop(stopRegion, RoadRestStopKind.PublicWell);
+        Explorer explorer = world.ExplorerOf(hero.Id)!;
+        explorer.Regions[destination] = RegionKnowledge.Known;
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.RoadRestStopRecorded, stopRegion, -1, (int)shelter.Kind));
+        int opening = Enumerable.Range(1, world.DaysPerYear * 2)
+            .First(day => world.SeasonOf(day) is { Season.Id: var id, Day: 0 } && id == season)
+            * CampaignWorld.TicksPerDay;
+        int nextOpening = opening + world.DaysPerYear * CampaignWorld.TicksPerDay;
+        int lastReturn = Assert.IsType<int>(world.ForecastSeasonalLastDeparture(hero, stopRegion, destination, opening));
+        int[] route = [stopRegion, destination];
+
+        JumpTo(world, crossesBeforeRest ? opening - 1 : opening - 3 * CampaignWorld.TicksPerDay);
+        var early = Assert.Single(world.ForecastRoadShelterLayovers(hero, route));
+        Assert.Null(early.LaterOpening);
+        Assert.True(world.ForecastPinnedRoad(hero, route, 0, world.Tick, allowSeasonalWait: true)?.FirstSeasonalWait.HasValue);
+
+        int lastOutward = Enumerable.Range(opening, lastReturn - opening + 1).Reverse().First(departure =>
+            world.EstimateRoadLegTicks(hero, start, stopRegion, departure) is int travel && departure + travel <= lastReturn);
+        JumpTo(world, lastOutward);
+        var direct = Assert.IsType<PinnedRoadForecast>(world.ForecastPinnedRoad(hero, route, 0, world.Tick));
+        if (crossesBeforeRest)
+            Assert.Equal(new RoadSeasonalPassage(start, stopRegion, lastOutward), direct.FirstSeasonalPassage);
+
+        var late = Assert.Single(world.ForecastRoadShelterLayovers(hero, route));
+        var expected = new RoadSeasonalPassage(stopRegion, destination, nextOpening);
+        Assert.Equal(expected, late.LaterOpening);
+        Assert.Equal(nextOpening - world.Tick + world.EstimateRoadLegTicks(hero, stopRegion, destination, nextOpening), late.TravelTicks);
+        RoadShelterPlanReview planned = world.ReviewRoadShelterPlan(hero, route, 0, shelter);
+        Assert.Equal((direct.Ticks, late.TravelTicks, expected), (planned.ContinueTicks, planned.RestTicks, planned.LaterOpening));
+
+        int arrival = lastOutward + world.EstimateRoadLegTicks(hero, start, stopRegion, lastOutward)!.Value;
+        hero.Region = stopRegion;
+        world.DailyOf(hero.Id)!.Fatigue = CampaignWorld.WearyFatigue;
+        JumpTo(world, arrival);
+        RoadShelterPlanReview atShelter = world.ReviewRoadShelterPlan(hero, route, 1, shelter);
+        Assert.Equal(expected, atShelter.LaterOpening);
+        Assert.Equal(late.TravelTicks - (arrival - lastOutward), atShelter.RestTicks);
+        Assert.Null(world.TravelObstacle(hero, destination));
+        var rest = Assert.IsType<RoadInnStop>(world.ForecastRoadRestStop(hero, shelter, route, 1));
+        world.Advance([new RestAtRoadStopCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Stop = shelter }]);
+        Assert.Equal(rest.Wake, world.DailyOf(hero.Id)!.SleepUntil);
+        JumpTo(world, rest.Wake);
+        Assert.Equal("seasonal_crossing", world.TravelObstacle(hero, destination));
+        Assert.Equal(expected.Departure, world.ForecastSeasonalDeparture(hero, destination));
+    }
+
+    [Theory]
     [InlineData("coralisle", "sarothrone", "winter")]
     [InlineData("coralneck", "shakadvipa", "autumn")]
     public void AnInlandTravellerCanPlanForTheNextOpening(string island, string shore, string season)

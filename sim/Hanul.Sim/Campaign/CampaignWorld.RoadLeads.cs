@@ -20,8 +20,14 @@ public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCa
 {
     public RoadSeasonalPassage? FirstSeasonalPassage { get; init; }
 }
-public readonly record struct RoadShelterLayover(RoadRestStop Stop, RoadRestBenefits Benefits, int TravelTicks);
-public readonly record struct RoadShelterPlanReview(int? ContinueTicks, int? RestTicks, RoadItinerary? Shortcut);
+public readonly record struct RoadShelterLayover(RoadRestStop Stop, RoadRestBenefits Benefits, int TravelTicks)
+{
+    public RoadSeasonalPassage? LaterOpening { get; init; }
+}
+public readonly record struct RoadShelterPlanReview(int? ContinueTicks, int? RestTicks, RoadItinerary? Shortcut)
+{
+    public RoadSeasonalPassage? LaterOpening { get; init; }
+}
 public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter, int Silver, int? TravelTicks,
     RoadCampForecast? NextLegCamp, RoadSeasonalWait? FirstSeasonalWait)
 {
@@ -92,13 +98,16 @@ public sealed partial class CampaignWorld
 
     /// <summary>Estimates the remaining journey after resting at a well or tea house recorded in the travel journal.</summary>
     public RoadInnStop? ForecastRoadRestStop(Character hero, RoadRestStop stop, IReadOnlyList<int> stops, int firstLeg,
-        int earliestDeparture = 0)
+        int earliestDeparture = 0) => ForecastRoadRestStop(hero, stop, stops, firstLeg, earliestDeparture, null);
+
+    private RoadInnStop? ForecastRoadRestStop(Character hero, RoadRestStop stop, IReadOnlyList<int> stops, int firstLeg,
+        int earliestDeparture, List<RoadSeasonalPassage>? crossings)
     {
         if ((uint)firstLeg >= (uint)stops.Count || hero.TravelTo >= 0 || !CanRestAtRoadStop(hero, stop)
             || DailyOf(hero.Id) is not { } daily || !TravelLinksOf(stop.Region).Contains(stops[firstLeg]))
             return null;
 
-        return ForecastRestBeforeRoad(hero, stops, firstLeg, daily, stop.Hours, price: 0, earliestDeparture) is { } forecast
+        return ForecastRestBeforeRoad(hero, stops, firstLeg, daily, stop.Hours, price: 0, earliestDeparture, crossings) is { } forecast
             ? forecast with { RecordedStop = stop } : null;
     }
 
@@ -109,9 +118,21 @@ public sealed partial class CampaignWorld
             return [];
 
         var available = new List<RoadShelterLayover>();
+        List<RoadSeasonalPassage>? directCrossings = null;
         foreach (RoadRestStop stop in KnownRoadRestStops(hero))
-            if (QuoteRoadShelterLayover(hero, stops, 0, stop) is { } candidate)
-                available.Add(candidate);
+        {
+            var crossingsAfterRest = new List<RoadSeasonalPassage>();
+            if (QuoteRoadShelterLayover(hero, stops, 0, stop, crossings: crossingsAfterRest) is { } candidate)
+            {
+                if (directCrossings is null)
+                {
+                    directCrossings = new();
+                    if (ForecastPinnedRoad(hero, stops, 0, Tick, null, null, allowSeasonalWait: true, crossings: directCrossings) is null)
+                        directCrossings.Clear();
+                }
+                available.Add(candidate with { LaterOpening = LaterSeasonalOpening(directCrossings, crossingsAfterRest) });
+            }
+        }
 
         return available.OrderBy(candidate => (candidate.TravelTicks, !candidate.Benefits.Supplies, -candidate.Benefits.Comfort)).ToArray();
     }
@@ -134,12 +155,19 @@ public sealed partial class CampaignWorld
             return default;
 
         int departure = Math.Max(Tick, waitUntil ?? Tick);
-        int? continueTicks = ForecastPinnedRoad(hero, stops, firstLeg, departure, allowSeasonalWait: true)?.Ticks;
+        var directCrossings = new List<RoadSeasonalPassage>();
+        var crossingsAfterRest = new List<RoadSeasonalPassage>();
+        int? continueTicks = ForecastPinnedRoad(hero, stops, firstLeg, departure, null, null,
+            allowSeasonalWait: true, crossings: directCrossings)?.Ticks;
         int? restTicks = LocationOf(hero) == shelter.Region
-            ? ForecastRoadRestStop(hero, shelter, stops, firstLeg, departure)?.TravelTicks
+            ? ForecastRoadRestStop(hero, shelter, stops, firstLeg, departure, crossingsAfterRest)?.TravelTicks
             : KnownRoadRestStops(hero).Contains(shelter)
-                ? QuoteRoadShelterLayover(hero, stops, firstLeg, shelter, departure)?.TravelTicks : null;
-        return new RoadShelterPlanReview(continueTicks, restTicks, BetterRoadWithoutShelter());
+                ? QuoteRoadShelterLayover(hero, stops, firstLeg, shelter, departure, crossingsAfterRest)?.TravelTicks : null;
+        return new RoadShelterPlanReview(continueTicks, restTicks, BetterRoadWithoutShelter())
+        {
+            LaterOpening = continueTicks.HasValue && restTicks.HasValue
+                ? LaterSeasonalOpening(directCrossings, crossingsAfterRest) : null,
+        };
 
         RoadItinerary? BetterRoadWithoutShelter()
         {
@@ -169,19 +197,32 @@ public sealed partial class CampaignWorld
     }
 
     private RoadShelterLayover? QuoteRoadShelterLayover(Character hero, IReadOnlyList<int> stops, int firstLeg, RoadRestStop stop,
-        int? departure = null)
+        int? departure = null, List<RoadSeasonalPassage>? crossings = null)
     {
         if ((uint)firstLeg >= (uint)stops.Count || stops[^1] == stop.Region || LocationOf(hero) == stop.Region
             || !stops.Skip(firstLeg).Contains(stop.Region) || WarIn(stop.Region))
             return null;
 
         return ForecastPinnedRoad(hero, stops, firstLeg, departure ?? Tick, currentLegArrival: null, departureFatigue: null,
-            allowSeasonalWait: true, layover: stop) is { } trip
+            allowSeasonalWait: true, layover: stop, crossings: crossings) is { } trip
             ? new RoadShelterLayover(stop, RoadRestBenefitsAt(hero, stop), trip.Ticks) : null;
     }
 
+    private RoadSeasonalPassage? LaterSeasonalOpening(List<RoadSeasonalPassage> direct, List<RoadSeasonalPassage> afterRest)
+    {
+        // Both forecasts follow the same legs, so crossings appear in the same order even after a delay.
+        foreach (var (planned, passage) in direct.Zip(afterRest))
+        {
+            if (OpeningDay(passage) > OpeningDay(planned))
+                return passage;
+        }
+        return null;
+
+        int OpeningDay(RoadSeasonalPassage crossing) => crossing.Departure / TicksPerDay - SeasonAt(crossing.Departure).Day;
+    }
+
     private RoadInnStop? ForecastRestBeforeRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
-        DailyRecord daily, int hours, int price, int earliestDeparture = 0)
+        DailyRecord daily, int hours, int price, int earliestDeparture = 0, List<RoadSeasonalPassage>? crossings = null)
     {
         long wake = (long)Tick + 1 + hours * TicksPerHour;
         if (wake > int.MaxValue)
@@ -190,7 +231,7 @@ public sealed partial class CampaignWorld
         int restHours = (int)(wake / TicksPerHour - Tick / TicksPerHour);
         int fatigue = Math.Max(0, daily.Fatigue - restHours * RestPerHour);
         var trip = ForecastPinnedRoad(hero, stops, firstLeg, Math.Max((int)wake, earliestDeparture), currentLegArrival: null,
-            departureFatigue: fatigue, allowSeasonalWait: true);
+            departureFatigue: fatigue, allowSeasonalWait: true, crossings: crossings);
         return new RoadInnStop(hours, (int)wake, fatigue, price, trip?.Ticks, trip?.FirstCamp, trip?.FirstSeasonalWait)
         {
             FirstSeasonalPassage = trip?.FirstSeasonalPassage,
@@ -198,7 +239,8 @@ public sealed partial class CampaignWorld
     }
 
     private PinnedRoadForecast? ForecastPinnedRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
-        int departure, int? currentLegArrival, int? departureFatigue, bool allowSeasonalWait = false, RoadRestStop? layover = null)
+        int departure, int? currentLegArrival, int? departureFatigue, bool allowSeasonalWait = false, RoadRestStop? layover = null,
+        List<RoadSeasonalPassage>? crossings = null)
     {
         if ((uint)firstLeg >= (uint)stops.Count || departure < Tick
             || currentLegArrival.HasValue && (hero.TravelTo < 0 || currentLegArrival < Tick)
@@ -249,8 +291,12 @@ public sealed partial class CampaignWorld
                         firstCamp = null;
                 }
 
-                if (firstPassage is null && SeasonalCrossingSeason(from, to) is not null)
-                    firstPassage = new RoadSeasonalPassage(from, to, (int)arrives);
+                if ((firstPassage is null || crossings is not null) && SeasonalCrossingSeason(from, to) is not null)
+                {
+                    var passage = new RoadSeasonalPassage(from, to, (int)arrives);
+                    firstPassage ??= passage;
+                    crossings?.Add(passage);
+                }
                 int way = WayBetween(from, to);
                 toll += HeroToll(hero, way, to, (int)arrives);
                 // A rest quote knows fatigue at wake-up, before any wait for a crossing.
