@@ -176,6 +176,19 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal(nextYear - world.Tick + world.EstimateRoadLegTicks(hero, to, from, nextYear), longRest.TravelTicks);
         Assert.Null(longRest.NextLegCamp);
         Assert.True(shortRest.TravelTicks < longRest.TravelTicks);
+        Assert.Equal(new RoadSeasonalPassage(to, from, shortRest.Wake), shortRest.FirstSeasonalPassage);
+        Assert.Equal(new RoadSeasonalPassage(to, from, nextYear), longRest.FirstSeasonalPassage);
+        Assert.Equal(shortRest, world.ForecastRoadInnStopBeforeCrossing(hero, [from], 0));
+
+        JumpTo(world, lastPossibleArrival - 2 * CampaignWorld.TicksPerHour - 1);
+        var exactRest = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStopBeforeCrossing(hero, [from], 0));
+        Assert.Equal((2, lastPossibleArrival), (exactRest.Hours, exactRest.Wake));
+        JumpTo(world, world.Tick + 1);
+        var shorterRest = Assert.IsType<RoadInnStop>(world.ForecastRoadInnStopBeforeCrossing(hero, [from], 0));
+        Assert.Equal(1, shorterRest.Hours);
+        Assert.Equal(new RoadSeasonalPassage(to, from, shorterRest.Wake), shorterRest.FirstSeasonalPassage);
+        JumpTo(world, lastPossibleArrival - CampaignWorld.TicksPerHour);
+        Assert.Null(world.ForecastRoadInnStopBeforeCrossing(hero, [from], 0));
 
         JumpTo(world, closing - 1);
         Assert.True(world.CanCompleteSeasonalCrossing(to, from, world.Tick, 1));

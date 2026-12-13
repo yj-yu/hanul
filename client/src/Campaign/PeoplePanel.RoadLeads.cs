@@ -1184,6 +1184,7 @@ public partial class PeoplePanel
         int? waitedTicks = null;
         int? waitedToll = null;
         int? plannedTicks = null;
+        RoadSeasonalPassage? plannedCrossing = null;
         bool plannedCamp = false;
         bool canWaitForSeasonalRoad = false;
         CampaignWorld world = run.World;
@@ -1208,6 +1209,7 @@ public partial class PeoplePanel
                 {
                     waitedTicks = forecast.Ticks;
                     waitedToll = forecast.GateToll;
+                    plannedCrossing = forecast.FirstSeasonalPassage;
                     if (forecast.FirstSeasonalWait is { } later)
                         Add(SeasonalStopText(run, later), UiPalette.GoldHi, wrap: true, entry: entry);
                     AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
@@ -1229,6 +1231,7 @@ public partial class PeoplePanel
             if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, world.Tick, allowSeasonalWait: true) is { } forecast)
             {
                 plannedTicks = forecast.Ticks;
+                plannedCrossing = forecast.FirstSeasonalPassage;
                 plannedCamp = forecast.FirstCamp.HasValue;
                 if (forecast.FirstSeasonalWait is { } later)
                 {
@@ -1405,13 +1408,16 @@ public partial class PeoplePanel
                 if (world.ForecastRoadRestStop(hero, place, plan.Stops, plan.Leg) is { } offer)
                     restOptions.Add(offer);
             }
+            if (world.ForecastRoadInnStopBeforeCrossing(hero, plan.Stops, plan.Leg) is { Hours: not (2 or 4 or 8) } crossingRest)
+                restOptions.Add(crossingRest);
             foreach (int hours in new[] { 2, 4, 8 })
             {
                 if (world.ForecastRoadInnStop(hero, plan.Stops, plan.Leg, hours) is { } offer)
                     restOptions.Add(offer);
             }
             if (restOptions.Count > 0)
-                AddRoadRestOptions(entry, run, restOptions, lead, plannedTicks ?? waitedTicks, plannedCamp, RefreshRest,
+                AddRoadRestOptions(entry, run, restOptions.OrderBy(stop => stop.RecordedStop.HasValue ? 0 : stop.Hours).ToArray(),
+                    lead, plannedTicks ?? waitedTicks, plannedCrossing, plannedCamp, RefreshRest,
                     plannedShelter, emphasizePlannedShelter: !restWouldMissDeadline);
         }
 
@@ -1737,7 +1743,8 @@ public partial class PeoplePanel
     }
 
     private void AddRoadRestOptions(VBoxContainer entry, CampaignRun run, IReadOnlyList<RoadInnStop> stops,
-        RoadLead? lead, int? plannedTicks, bool plannedCamp, Func<RoadInnStop, RoadInnStop?> refresh, RoadRestStop? plannedShelter,
+        RoadLead? lead, int? plannedTicks, RoadSeasonalPassage? plannedCrossing, bool plannedCamp,
+        Func<RoadInnStop, RoadInnStop?> refresh, RoadRestStop? plannedShelter,
         bool emphasizePlannedShelter)
     {
         var row = new HBoxContainer();
@@ -1768,7 +1775,18 @@ public partial class PeoplePanel
             if (!namedOptions && offer.Hours == 4)
                 defaultOption = i;
         }
-        duration.Select(selected < 0 ? defaultOption : selected);
+        int usual = selected < 0 ? defaultOption : selected;
+        int? crossingDeadline = plannedCrossing is { } crossing && run.Hero is { } rider
+            ? run.World.ForecastSeasonalLastDeparture(rider, crossing.From, crossing.To, crossing.Departure) : null;
+        if (_roadRestChoice is null && plannedShelter is null && MissesCrossing(stops[usual]))
+        {
+            int better = Enumerable.Range(0, stops.Count)
+                .Where(index => stops[index].TravelTicks.HasValue && !MissesCrossing(stops[index]))
+                .OrderBy(index => stops[index].FatigueAfter).ThenBy(index => stops[index].TravelTicks)
+                .DefaultIfEmpty(usual).First();
+            usual = better;
+        }
+        duration.Select(usual);
         duration.Visible = stops.Count > 1;
         row.AddChild(duration);
 
@@ -1819,6 +1837,10 @@ public partial class PeoplePanel
         };
         UpdateForecast();
 
+        bool MissesCrossing(RoadInnStop stop) => crossingDeadline is int deadline
+            && plannedCrossing is { } planned && stop.FirstSeasonalPassage is { } passage
+            && passage.From == planned.From && passage.To == planned.To && passage.Departure > deadline;
+
         bool? MeetsDeadline(RoadInnStop stop) =>
             lead is { DueDay: not null } timeLimit && stop.TravelTicks is int ticks
                 ? run.World.RoadDeadlineMargin(timeLimit, ticks) > 0
@@ -1852,10 +1874,20 @@ public partial class PeoplePanel
                         _ => Loc.T("기존 계획과 도착 시각이 같다."),
                     });
                 }
+                if (MissesCrossing(stop))
+                {
+                    lines.Add(Loc.T("이만큼 쉬면 이번 계절길을 놓친다."));
+                    tint = UiPalette.GoldHi;
+                }
                 if (stop.FirstSeasonalWait is { } wait)
                 {
                     lines.Add(SeasonalStopText(run, wait));
                     tint = UiPalette.GoldHi;
+                }
+                else if (stop.FirstSeasonalPassage is { } passage
+                    && SeasonalDeadlineText(run, passage.From, passage.To, passage.Departure) is { } latest)
+                {
+                    lines.Add(latest);
                 }
                 if (stop.NextLegCamp.HasValue)
                     lines.Add(Loc.T("쉬고 떠나도 다음 구간에서 야영할 전망이다."));
