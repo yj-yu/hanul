@@ -1210,7 +1210,8 @@ public partial class ActionMenu : Control
             { RoadFood: { } gift } when _run is { } run =>
                 Loc.F("망태에서 {0} 한 몫", run.World.CommodityList[gift.Commodity].Names.Local()),
             { Welcome: { Choice: MarketWelcomeChoice.Provisions } provisions } => Loc.F("길양식 {0}끼", provisions.Amount),
-            { Welcome: { Choice: MarketWelcomeChoice.RoadWarning } } => Loc.T("여행 일지에 산적 제보를 남긴다"),
+            { Welcome: { Choice: MarketWelcomeChoice.RoadWarning } warning } when _run is { } run =>
+                Loc.F("{0}에 본 산적 소식을 여행 일지에 남긴다.", run.DayOf(warning.WarningDay * CampaignWorld.TicksPerDay)),
             { Welcome: { } welcome } => Loc.F("마을 은혜 +{0}", welcome.Amount),
             { RumourAftermath: { Choice: RumourAftermathChoice.AskForGoodWord, Repute: > 0 } word } =>
                 Loc.F("이 고을 평판 +{0}", word.Repute),

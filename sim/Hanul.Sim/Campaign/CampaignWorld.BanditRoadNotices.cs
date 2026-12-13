@@ -46,9 +46,12 @@ public sealed partial class CampaignWorld
             return null;
 
         int day = posted / TicksPerDay;
-        return Day - day <= RoadReportRecentDays && !explorer.Journal.Any(entry => entry.Value == passer.Way
-            && (entry.IsBanditReport || entry.IsBanditClearance) && entry.BanditNewsDay >= day) ? day : null;
+        return Day - day <= RoadReportRecentDays && !HasBanditNewsAtLeastAsRecent(explorer, passer.Way, day) ? day : null;
     }
+
+    private bool HasBanditNewsAtLeastAsRecent(Explorer explorer, int way, int day) =>
+        explorer.Journal.Any(entry => entry.Value == way && entry.Day <= Day
+            && (entry.IsBanditReport || entry.IsBanditClearance) && entry.BanditNewsDay >= day);
 
     private void HearPasserBanditWarning(Character hero, Passer passer)
     {

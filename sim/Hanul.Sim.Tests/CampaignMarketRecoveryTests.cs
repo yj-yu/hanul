@@ -315,11 +315,13 @@ public sealed class CampaignMarketRecoveryTests
     }
 
     [Theory]
-    [InlineData(211UL, true, false)]
-    [InlineData(371UL, true, true)]
-    [InlineData(211UL, false, false)]
+    [InlineData(211UL, true, false, false, 3)]
+    [InlineData(371UL, true, true, false, 3)]
+    [InlineData(371UL, true, true, true, 3)]
+    [InlineData(211UL, true, false, false, CampaignWorld.RoadReportRecentDays + 1)]
+    [InlineData(211UL, false, false, false, 0)]
     public void AReturneeCanWarnTheGuideAboutARealDetourInsteadOfOfferingAnotherFavor(
-        ulong seed, bool detoured, bool campCleared)
+        ulong seed, bool detoured, bool campCleared, bool clearanceKnown, int daysOnRoad)
     {
         var (setup, world, hero, resident, home, refuge, fish) = RefugeForHomeRoad(withDetour: true, seed: seed);
         int stop = SafeDetour(world, refuge.Region, home.Region);
@@ -328,6 +330,8 @@ public sealed class CampaignMarketRecoveryTests
         int riskyWay = world.WayBetween(refuge.Region, home.Region);
         world.Ways[riskyWay].Camp = detoured ? 2 : 0;
         int player = CampaignWorld.HeroPlayerId(hero.Id);
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, 3 * CampaignWorld.TicksPerDay + 1);
+        int observed = world.Day;
         var guidance = Assert.IsType<MarketHomeRoad>(world.QuoteMarketHomeRoad(hero, resident));
         Assert.Equal(detoured ? stop : home.Region, guidance.FirstStop);
         Step(world, new ShowMarketHomeRoadCommand { Tick = world.Tick, PlayerId = player, Sequence = 1, Offer = guidance });
@@ -335,6 +339,10 @@ public sealed class CampaignMarketRecoveryTests
         Step(world);
         if (detoured)
         {
+            typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world,
+                (observed + daysOnRoad) * CampaignWorld.TicksPerDay + 1);
+            if (campCleared)
+                world.Ways[riskyWay].Camp = 0;
             DailyMigration(world);
             Assert.Equal(home.Region, resident.TravelTo);
             resident.ArriveTick = world.Tick;
@@ -344,7 +352,8 @@ public sealed class CampaignMarketRecoveryTests
         Assert.Null(world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.RoadWarning));
 
         hero.Region = home.Region;
-        world.Ways[riskyWay].Camp = 2;
+        if (!detoured)
+            world.Ways[riskyWay].Camp = 2;
         int heroId = hero.Id, residentId = resident.Id;
         var save = new SimWriter();
         world.Save(save);
@@ -358,7 +367,7 @@ public sealed class CampaignMarketRecoveryTests
         Assert.NotNull(world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.Provisions));
 
         MarketWelcome? warning = world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.RoadWarning);
-        if (!detoured)
+        if (!detoured || daysOnRoad > CampaignWorld.RoadReportRecentDays)
         {
             Assert.Null(warning);
             return;
@@ -366,25 +375,32 @@ public sealed class CampaignMarketRecoveryTests
 
         var offer = Assert.IsType<MarketWelcome>(warning);
         Assert.Equal(riskyWay, offer.Way);
+        Assert.Equal(observed, offer.WarningDay);
+        Assert.Equal(observed + daysOnRoad, offer.ReturnDay);
         var accept = new AcceptMarketWelcomeCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Offer = offer };
         var introduction = Assert.IsType<MarketWelcome>(world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.GoodWord));
-        if (campCleared)
-            world.Ways[riskyWay].Camp = 0;
-        Step(world, accept with { Offer = offer with { Way = offer.Way + 1 } }, accept with { Sequence = 3 });
         Explorer explorer = world.ExplorerOf(hero.Id)!;
-        if (campCleared)
+        // Hearing a report today does not make its observation newer than the returnee's.
+        explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditRoadWarningRelayed, home.Region, observed - 1, riskyWay));
+        Assert.Equal(offer, world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.RoadWarning));
+        if (clearanceKnown)
+            explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditCampCleared, home.Region, -1, riskyWay));
+        Step(world, accept with { Offer = offer with { Way = offer.Way + 1 } }, accept with { Sequence = 3 });
+        if (clearanceKnown)
         {
-            Assert.DoesNotContain(explorer.Journal, entry => entry.Kind == JournalKind.BanditReport);
+            Assert.DoesNotContain(explorer.Journal, entry => entry.IsBanditReport && entry.BanditNewsDay == observed);
             Assert.Equal(introduction, world.QuoteMarketWelcome(hero, resident, MarketWelcomeChoice.GoodWord));
             return;
         }
 
-        JournalEntry report = Assert.Single(explorer.Journal, entry => entry.Kind == JournalKind.BanditReport);
+        JournalEntry report = Assert.Single(explorer.Journal,
+            entry => entry.Kind == JournalKind.BanditRoadWarningRelayed && entry.BanditNewsDay == observed);
         Assert.Equal((home.Region, riskyWay), (report.Region, report.Value));
+        Assert.Equal(world.Day, report.Day);
         Assert.NotEqual(RegionKnowledge.Unknown, explorer.Regions[refuge.Region]);
         IReadOnlyList<RoadItinerary> routes = world.RoadItineraries(hero, refuge.Region);
         Assert.Contains(routes, route => route.Kind == RoadItineraryKind.Fastest && route.ReportedLegs == 1
-            && route.Regions.SequenceEqual(new[] { refuge.Region }));
+            && route.LatestReportDay == observed && route.Regions.SequenceEqual(new[] { refuge.Region }));
         Assert.Contains(routes, route => route.Kind == RoadItineraryKind.FewerBanditReports && route.ReportedLegs == 0
             && route.Regions[^1] == refuge.Region
             && route.Regions.Prepend(home.Region).Zip(route.Regions)
