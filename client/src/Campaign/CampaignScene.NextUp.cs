@@ -203,21 +203,25 @@ public partial class CampaignScene
                 }
             }, Identity: $"bandit-report:{hero.Id}:{report.Way}"));
         }
-        if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.RumourVisitHere() is { } rumour)
+        if (RumourVisitOpening(run) is { } visit)
         {
+            var (target, rumour) = visit;
             var lead = CampaignWorld.RumourSourceLead(rumour);
             bool urgent = World.RoadDeadlineMargin(lead, 0) is long margin && margin < CampaignWorld.TicksPerDay;
             var report = World.RumourReportOf(hero.Id, rumour.Id);
-            int town = run.StationaryTownOf(hero);
+            int town = target.Town;
             bool canCorrectHere = report is { Kind: MemoryKind.RumourFabricated } proof
                 && (town == rumour.Region || town == proof.Region);
             string text = canCorrectHere ? Loc.T("소문을 어떻게 정정할지 결정")
                 : report.HasValue ? Loc.T("소문의 다른 증언 확인") : Loc.T("예정한 소문 조사");
             _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
             {
-                if (_run == run && !CampaignOverlayOpen && !WalkingField && run.RumourVisitHere()?.Id == rumour.Id)
-                    _peoplePanel?.OpenRumourDossier(run, rumour.Id);
-            }, urgent, Identity: $"rumour-visit:{hero.Id}:{rumour.Id}:{town}"));
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen
+                    && target.Matches(RumourVisitOpening(run)?.Target))
+                {
+                    _peoplePanel?.OpenRumourDossier(run, target.RumourId);
+                }
+            }, urgent, Identity: target.Identity));
         }
         if (!WalkingField && _townView is not { Active: true, InnOpen: true })
         {
@@ -281,6 +285,22 @@ public partial class CampaignScene
         var town = NextUpBanditTown.Create(hero.Id, hero.Region, WalkingField,
             _townView is { Active: true, InnOpen: true }, run.AwaitingBattle is not null, run.AutoResolvingBattle is not null);
         return town is not null && run.World.BanditHuntOffers(hero).Any() ? town : null;
+    }
+
+    private (NextUpRumourVisit Target, Rumour Rumour)? RumourVisitOpening(CampaignRun run)
+    {
+        if (_run != run || !run.HeroMode || run.Hero is not { IsAlive: true } hero
+            || WalkingField || _townView is { Active: true, InnOpen: true }
+            || run.RumourVisitHere() is not { } rumour)
+        {
+            return null;
+        }
+
+        // The visit validates its live hero, town, battle and report state; the dossier also requires readability.
+        int town = run.StationaryTownOf(hero);
+        var target = NextUpRumourVisit.Create(hero.Id, rumour.Id, town,
+            town >= 0 && run.CanReadRumour(rumour, hero, town));
+        return target is { } opening ? (opening, rumour) : null;
     }
 
     private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
