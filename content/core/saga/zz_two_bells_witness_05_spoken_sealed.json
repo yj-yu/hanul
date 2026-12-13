@@ -37,6 +37,16 @@
     "ko": "먼저 받고 나중에 따로 읽는 데에도 누군가의 시간이 들어요. 내일 접수대는 제가 열겠습니다.",
     "en": "Taking the statements and reading them separately still costs somebody time. I’ll open the counter tomorrow."
   },
+  "subjectGreetingTone": {
+    "guarded": {
+      "ko": "접수 번호를 갖고 오셨으면 차례대로 확인해 드릴게요. 옆사람 종이는 그 사람이 들고 있어야 해요.",
+      "en": "If you've brought your number, I'll check it when your turn comes. The person beside you keeps their own slip."
+    },
+    "trusted": {
+      "ko": "한 시간 일찍 문을 열었더니 밤배에서 내린 분이 바로 들렀어요. 종이 한 장 읽어 드리고 나니 그분도 아침 배로 일하러 갈 수 있었고요.",
+      "en": "I opened an hour early and someone came straight from the night boat. Once I'd read the slip to them, they could take the morning boat to work."
+    }
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_witness_04_spoken",
     "text": {

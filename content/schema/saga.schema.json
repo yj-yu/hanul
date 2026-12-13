@@ -452,6 +452,16 @@
       "$ref": "#/$defs/localized",
       "description": "What the named subject tells the hero when they meet again after this choice's town outcome."
     },
+    "subjectGreetingTone": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "guarded": { "$ref": "#/$defs/localized" },
+        "trusted": { "$ref": "#/$defs/localized" }
+      },
+      "description": "Optional lines for relation at or below -20 (guarded) and at or above 20 (trusted). Requires a default subject greeting."
+    },
     "residentGreeting": {
       "type": "object",
       "additionalProperties": false,

@@ -430,6 +430,16 @@ public sealed record SagaBeatDef
     /// <summary>What the named subject says when the hero meets them in town after this outcome.</summary>
     public LocalizedText? SubjectGreeting { get; init; }
 
+    /// <summary>What the same subject will tell a hero they trust or distrust.</summary>
+    public SagaSubjectGreetingTone? SubjectGreetingTone { get; init; }
+
+    public LocalizedText? SubjectGreetingFor(int relation) => relation switch
+    {
+        <= -20 => SubjectGreetingTone?.Guarded ?? SubjectGreeting,
+        >= 20 => SubjectGreetingTone?.Trusted ?? SubjectGreeting,
+        _ => SubjectGreeting,
+    };
+
     /// <summary>Word of the outcome from a local resident, even when the scene's subject was elsewhere.</summary>
     public SagaResidentGreeting? ResidentGreeting { get; init; }
 
@@ -480,6 +490,7 @@ public sealed record SagaChildhoodReturn
 
 /// <summary>The seat where a court recorded the outcome heard by a traveler.</summary>
 public sealed record SagaResidentGreeting(LocalizedText Line, LocalizedText Guarded);
+public sealed record SagaSubjectGreetingTone(LocalizedText? Guarded, LocalizedText? Trusted);
 
 public sealed record SagaCourtOutcome(ContentId Seat, ContentId Beat);
 

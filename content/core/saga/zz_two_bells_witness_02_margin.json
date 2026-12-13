@@ -37,6 +37,16 @@
     "ko": "우리 집 이름은 아직 붙어 있지요. 그 아래 날짜도 한 번 읽어 주겠어요?",
     "en": "Our name is still up there. Will you read the date underneath it, too?"
   },
+  "subjectGreetingTone": {
+    "guarded": {
+      "ko": "그 종이는 제가 붙였어요. 어느 집 일인지는 여기서 묻지 말아 주세요.",
+      "en": "I put that sheet up. Please leave the household out of this while we're standing here."
+    },
+    "trusted": {
+      "ko": "그날 문을 열어 준 집이 생각났어요. 게시판에는 날짜만 두기로 했어요. 그 집 이야기는 당신한테는 해도 될 것 같아요.",
+      "en": "I remembered who opened their door that day. We agreed to leave just the date on the board. I think I can tell you whose door it was."
+    }
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_witness_01_public",
     "text": {

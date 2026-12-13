@@ -37,6 +37,16 @@
     "ko": "열쇠는 제가 갖고 있어요. 함께 가 줄 사람은 그때마다 제가 고를 수 있게 됐지요.",
     "en": "I keep the key. Each time I can choose who walks with me."
   },
+  "subjectGreetingTone": {
+    "guarded": {
+      "ko": "열쇠는 제가 가지고 있어요. 오늘 펼칠 장도 집에서 정하고 왔고요.",
+      "en": "I have the key. We decided at home which page to open today."
+    },
+    "trusted": {
+      "ko": "어머니가 처음으로 서고에 같이 오셨어요. 제가 날짜를 읽는 동안 봉투를 두 손으로 잡고 계셨죠. 다음번엔 혼자 오시겠대요.",
+      "en": "Mother came to the archive with me for the first time. She held the envelope in both hands while I read the dates. Next time she says she'll come on her own."
+    }
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_witness_01_sealed",
     "text": {
