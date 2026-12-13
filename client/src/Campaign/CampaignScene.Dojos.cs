@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -113,16 +114,17 @@ public partial class CampaignScene
         review.Open(() => (title, body, choices));
     }
 
-    private int PlannedSchoolHere(CampaignRun run, Character hero)
+    private NextUpDojoVisit? PlannedSchoolHere(CampaignRun run, Character hero)
     {
-        if (WalkingField || _townView is { Active: true, InnOpen: true } || run.AwaitingBattle is not null
-            || run.DojoVisit is not { } visit || visit.Hero != hero.Id || run.StationaryTownOf(hero) != visit.Region
-            || World.CourseOf(hero.Id) is not null)
+        if (run.DojoVisit is not { } visit || !NextUpDojoVisit.CanOffer(visit, hero.Id,
+            run.StationaryTownOf(hero), CanUseLocalInteractionFromNextUp,
+            run.AwaitingBattle is not null, run.AutoResolvingBattle is not null,
+            World.CourseOf(hero.Id) is not null))
         {
-            return -1;
+            return null;
         }
 
         int dojo = World.DojoIndexOf(visit.School);
-        return dojo >= 0 && World.DojosAt(visit.Region).Contains(dojo) ? dojo : -1;
+        return NextUpDojoVisit.Available(visit, dojo >= 0 && World.DojosAt(visit.Region).Contains(dojo) ? dojo : -1);
     }
 }
