@@ -84,10 +84,10 @@ public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Secto
 /// <summary>A usable crossing for a formation outside, with separate times for staging and entering.</summary>
 public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, FixVec2 Approach,
     Fix64 ApproachSeconds, Fix64 EntrySeconds, Fix64 LaneFreeSeconds);
-public readonly record struct SiegeAssaultRace(Fix64 AttackSeconds, Fix64 GuardSeconds, int GuardSoldiers)
+public readonly record struct SiegeAssaultRace(Fix64 AttackSeconds, Fix64? GuardSeconds, int VisibleDefendersAtEntry)
 {
-    public bool GuardFirst => GuardSeconds + Fix64.One < AttackSeconds;
-    public bool AttackFirst => AttackSeconds + Fix64.One < GuardSeconds;
+    public bool GuardFirst => GuardSeconds is { } arrival && arrival + Fix64.One < AttackSeconds;
+    public bool AttackFirst => GuardSeconds is { } arrival && AttackSeconds + Fix64.One < arrival;
 }
 public enum SiegeBridgeheadDirection { Forward, North, South }
 
@@ -578,11 +578,11 @@ public static class SiegeOrders
         WallEngines(world, sector).OrderBy(engine => engine.State != SiegeEngineState.Docked)
             .ThenBy(engine => FixVec2.DistanceSquared(squad.Anchor, engine.Dock)).FirstOrDefault();
 
-    /// <summary>Compares the selected formation's arrival inside an entry with the first visible relief for that entry.</summary>
+    /// <summary>Estimates entry time and the number of visible defenders that can meet the formation there.</summary>
     public static SiegeAssaultRace? ForecastAssaultRace(BattleWorld world, SiegeSector sector, Squad squad,
         IReadOnlyList<SiegeGuardMarch> marches, List<FixVec2> route)
     {
-        if (marches.Count == 0 || squad.Side != 0 || !squad.IsFighting || !world.OutsideSiegeWall(squad.Anchor)
+        if (squad.Side != 0 || !squad.IsFighting || !world.OutsideSiegeWall(squad.Anchor)
             || world.SquadHasTroopsOnSiegeWall(squad))
             return null;
 
@@ -597,13 +597,6 @@ public static class SiegeOrders
 
         int row = gate ? world.GateAssaultRow(squad.Anchor, Array.Empty<int>()) : engine!.Dock.Y.FloorToInt();
         FixVec2 wall = new(world.GateCentre.X, Fix64.FromInt(row));
-        Fix64 first = Fix64.MaxValue;
-        foreach (SiegeGuardMarch march in marches)
-            if (march.Reinforces(wall))
-                first = Fix64.Min(first, march.Seconds);
-        if (first == Fix64.MaxValue)
-            return null;
-
         bool open = gate ? !world.GateStands : engine!.State == SiegeEngineState.Docked;
         Fix64 ready = Fix64.Zero;
         if (!open)
@@ -632,9 +625,32 @@ public static class SiegeOrders
         if (crossing == Fix64.MaxValue)
             return null;
 
-        int guards = marches.Where(march => march.Seconds <= first + Fix64.One && march.Reinforces(wall))
-            .Sum(march => march.Guard.Alive);
-        return new SiegeAssaultRace(Fix64.Max(ready, approach) + crossing, first, guards);
+        Fix64 attackSeconds = Fix64.Max(ready, approach) + crossing;
+        Fix64? firstRelief = null;
+        int guards = 0;
+        Fix64 postRange = Fix64.FromInt(12 * 12);
+        foreach (Squad guard in world.Squads)
+        {
+            if (guard.Side != 1 || guard.Hidden || !guard.IsFighting || !OnOrInsideWall(world, guard.Anchor)
+                || FixVec2.DistanceSquared(guard.Anchor, wall) > postRange)
+                continue;
+
+            bool leaving = marches.Any(march => march.Guard.Id == guard.Id && march.Seconds <= attackSeconds
+                && FixVec2.DistanceSquared(guard.TargetPosition, wall) > postRange);
+            if (!leaving)
+                guards += guard.Alive;
+        }
+
+        foreach (SiegeGuardMarch march in marches)
+        {
+            if (march.Guard.Hidden || !march.Guard.IsFighting || !march.Reinforces(wall))
+                continue;
+
+            firstRelief = firstRelief is { } first ? Fix64.Min(first, march.Seconds) : march.Seconds;
+            if (march.Seconds <= attackSeconds)
+                guards += march.Guard.Alive;
+        }
+        return new SiegeAssaultRace(attackSeconds, firstRelief, guards);
     }
 
     public static bool CanClimb(UnitType unit) =>

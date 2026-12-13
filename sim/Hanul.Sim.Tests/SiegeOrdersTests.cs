@@ -41,7 +41,7 @@ public sealed class SiegeOrdersTests
     [Theory]
     [InlineData(0, false, false, true)]
     [InlineData(0, false, true, true)]
-    [InlineData(0, true, false, false)]
+    [InlineData(0, true, false, true)]
     [InlineData(30000, false, false, false)]
     public void AssaultEntryRaceUsesOnlyVisibleMarchesAndKnownOpenings(int gateHp, bool hidden, bool detour, bool forecast)
     {
@@ -65,12 +65,51 @@ public sealed class SiegeOrdersTests
         Assert.Equal(forecast, race.HasValue);
         if (race is { } shown)
         {
-            Assert.Equal(defender.Alive, shown.GuardSoldiers);
+            Assert.Equal(hidden || detour ? 0 : defender.Alive, shown.VisibleDefendersAtEntry);
             Assert.Equal(detour, shown.AttackFirst);
-            Assert.Equal(!detour, shown.GuardFirst);
+            Assert.Equal(!hidden && !detour, shown.GuardFirst);
+            Assert.Equal(!hidden, shown.GuardSeconds.HasValue);
         }
 
         Assert.Null(SiegeOrders.ForecastAssaultRace(world, SiegeSector.North, attacker, marches, route));
+    }
+
+    [Theory]
+    [InlineData(2, 0, BattleWeather.Clear)]
+    [InlineData(4, 2, BattleWeather.Rain)]
+    [InlineData(6, 4, BattleWeather.Snow)]
+    public void VisibleDefendersAtEntryIncludesLaterReinforcementsThatBeatTheVanguard(
+        int thickness, int bastions, BattleWeather weather)
+    {
+        BattleWorld world = Arena(0, FixVec2.FromInts(116, 100), defender: FixVec2.FromInts(154, 108),
+            secondReserve: FixVec2.FromInts(155, 109), thirdReserve: FixVec2.FromInts(152, 110),
+            thickness: thickness, bastions: bastions, weather: weather);
+        Squad attacker = world.Squads[0], first = world.Squads[1], second = world.Squads[2], posted = world.Squads[3];
+        int row = world.GateAssaultRow(attacker.Anchor, []);
+        int interior = world.WallInsideX(row) + 2;
+        first.TargetPosition = second.TargetPosition = posted.Anchor = FixVec2.FromInts(interior, row);
+        first.Alive = 5;
+        second.Alive = 17;
+        posted.Alive = 9;
+        var initial = Assert.IsType<SiegeAssaultRace>(Race([]));
+        Assert.Null(initial.GuardSeconds);
+        Assert.Equal(9, initial.VisibleDefendersAtEntry);
+
+        Fix64 entry = initial.AttackSeconds;
+        Fix64 ahead = entry - Fix64.FromInt(2);
+        Assert.True(ahead > Fix64.Zero);
+        var together = Assert.IsType<SiegeAssaultRace>(Race([new(first, ahead), new(second, entry)]));
+        Assert.Equal(ahead, together.GuardSeconds);
+        Assert.Equal(31, together.VisibleDefendersAtEntry);
+        Assert.Equal(14, Race([new(first, ahead), new(second, entry + Fix64.FromFraction(1, 16))])?.VisibleDefendersAtEntry);
+        second.Hidden = true;
+        Assert.Equal(14, Race([new(first, ahead), new(second, entry)])?.VisibleDefendersAtEntry);
+
+        posted.TargetPosition = FixVec2.FromInts(interior + 20, row);
+        Assert.Equal(5, Race([new(first, ahead), new(posted, entry)])?.VisibleDefendersAtEntry);
+
+        SiegeAssaultRace? Race(IReadOnlyList<SiegeGuardMarch> marches) =>
+            SiegeOrders.ForecastAssaultRace(world, SiegeSector.Gate, attacker, marches, []);
     }
 
     [Fact]
