@@ -37,14 +37,17 @@ public partial class BattleScene
                 continue;
 
             int ours = Fix64.Ceiling(shown.AttackSeconds).FloorToInt();
-            int theirs = Fix64.Ceiling(shown.GuardSeconds).FloorToInt();
-            note.Text = Loc.F("선봉 {0}초 / 적 예비대 {1}명 {2}초", ours, shown.GuardSoldiers, theirs);
+            note.Text = Loc.F("선봉 진입 약 {0}초 / 확인된 수비 {1}명", ours, shown.VisibleDefendersAtEntry);
             string timing = shown.GuardFirst ? Loc.T("적 예비대가 먼저 도착할 전망") : shown.AttackFirst
                 ? Loc.T("아군 선봉이 먼저 들어갈 전망") : Loc.T("아군과 적 예비대가 비슷하게 도착할 전망");
-            note.TooltipText = timing + "\n" + Loc.T("현재 경로를 따라 교전 없이 이동할 때의 예상");
+            note.TooltipText = shown.GuardSeconds is { } guardArrival
+                ? Loc.F("첫 적 예비대 도착 약 {0}초", Fix64.Ceiling(guardArrival).FloorToInt()) + "\n" + timing + "\n"
+                : string.Empty;
+            note.TooltipText += Loc.T("현재 경로를 따라 교전 없이 이동할 때의 예상");
             _siegeRows[(int)sector].TooltipText += "\n" + note.Text + "\n" + note.TooltipText;
             note.AddThemeColorOverride("font_color", shown.GuardFirst ? UiPalette.Vermilion
-                : shown.AttackFirst ? UiPalette.Jade : UiPalette.GoldHi);
+                : shown.AttackFirst && shown.VisibleDefendersAtEntry == 0 ? UiPalette.Jade
+                : shown.VisibleDefendersAtEntry > 0 ? UiPalette.GoldHi : UiPalette.CreamLo);
         }
     }
 
@@ -55,9 +58,6 @@ public partial class BattleScene
         _assaultForecastSelection.AddRange(selected.Select(squad => squad.Id));
         World.ObserveSiegeGuardMarches(_assaultGuardMarches);
         Array.Clear(_assaultRaces);
-        if (_assaultGuardMarches.Count == 0)
-            return;
-
         var candidates = AssaultCandidates(selected).Where(squad =>
             !_siegeManeuvers.TryGetValue(squad.Id, out SiegeManeuver order) || (!order.Crossing && !order.Withdrawing)).ToArray();
         foreach (SiegeSector sector in Sectors)
