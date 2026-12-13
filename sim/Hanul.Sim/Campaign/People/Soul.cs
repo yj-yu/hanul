@@ -238,6 +238,9 @@ public enum MemoryKind : byte
 
     /// <summary>Backed Other at their inheritance after hearing both houses' accounts of the peace made on day Value.</summary>
     BackedHeirWhoHeardBothHouses,
+
+    /// <summary>Accepted a house settlement after Other retold a childhood peace lesson. Value is the childhood response.</summary>
+    AcceptedAfterHouseLesson,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>

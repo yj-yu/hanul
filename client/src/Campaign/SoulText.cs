@@ -296,6 +296,9 @@ public static class SoulText
                 : Loc.F("{0}에게 {1}까지 다녀온 이야기를 들었다.", other, where),
             MemoryKind.BackedHeirWhoHeardBothHouses =>
                 Loc.F("{0}의 상속을 지지했다. 그날 우리 집안의 이야기도 잊지 않고 들려주었다.", other),
+            MemoryKind.AcceptedAfterHouseLesson => memory.Value == (int)ChildhoodResponse.HearThem
+                ? Loc.F("{0}에게 두 집안의 이야기를 듣고 화해를 받아들였다.", other)
+                : Loc.F("{0} 어릴 적 적어 둔 약속을 보여 줘 휴전에 동의했다.", PeopleText.Subject(other)),
             MemoryKind.Quarrelled => Loc.F("{0} 크게 다퉜다", PeopleText.With(other)),
             MemoryKind.ChildhoodHeard when memory.Value == (int)ChildhoodExample.HouseholdLedger =>
                 Loc.F("{0}에서 {1} 우리 집 살림에 대한 내 걱정을 끝까지 들어 줬다.", where, PeopleText.Subject(other)),

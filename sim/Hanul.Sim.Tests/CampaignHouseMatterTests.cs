@@ -1802,13 +1802,14 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(107UL, ChildhoodResponse.HearThem, CourtEffectKind.HouseReconciliation, true)]
-    [InlineData(149UL, ChildhoodResponse.GiveResponsibility, CourtEffectKind.HouseTruce, true)]
-    [InlineData(193UL, ChildhoodResponse.HearThem, CourtEffectKind.HouseTruce, false)]
-    [InlineData(107UL, ChildhoodResponse.GiveResponsibility, CourtEffectKind.HouseReconciliation, false)]
-    [InlineData(149UL, ChildhoodResponse.Unresolved, CourtEffectKind.HouseReconciliation, false)]
+    [InlineData(107UL, ChildhoodResponse.HearThem, CourtEffectKind.HouseReconciliation, true, 0)]
+    [InlineData(149UL, ChildhoodResponse.GiveResponsibility, CourtEffectKind.HouseTruce, true, 0)]
+    [InlineData(193UL, ChildhoodResponse.HearThem, CourtEffectKind.HouseTruce, false, 0)]
+    [InlineData(107UL, ChildhoodResponse.GiveResponsibility, CourtEffectKind.HouseReconciliation, false, 0)]
+    [InlineData(149UL, ChildhoodResponse.Unresolved, CourtEffectKind.HouseReconciliation, false, 0)]
+    [InlineData(149UL, ChildhoodResponse.GiveResponsibility, CourtEffectKind.HouseTruce, true, 12)]
     public void AnAdultHeirCanUseTheLessonTheirParentsTaughtWhenTheFeudReturns(
-        ulong seed, ChildhoodResponse upbringing, CourtEffectKind proposal, bool supported)
+        ulong seed, ChildhoodResponse upbringing, CourtEffectKind proposal, bool supported, int offerHeadroom)
     {
         var (setup, world, heir, other, elder, teacher, _) = GrowHeirOfHousePeace(seed, upbringing);
         Call(world, "RememberHouseDeed", elder, other, -24);
@@ -1822,7 +1823,7 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Soul listener = world.SoulOf(other.Id)!;
         int disposition = (listener.FacetOf(Facet.Compassion) + listener.FacetOf(Facet.Temperance)) / 4;
         int offer = proposal == CourtEffectKind.HouseTruce ? 45 : 27;
-        other.ChangeRelation(heir.Id, -9 - disposition - feud.Regard - offer - other.RelationWith(heir.Id));
+        other.ChangeRelation(heir.Id, offerHeadroom - 9 - disposition - feud.Regard - offer - other.RelationWith(heir.Id));
         PendingCourtEvent meeting = DiscussPeace(world, heir, other);
         Assert.Null(world.HouseMealPrecedent(meeting));
         Assert.Null(world.HouseWeddingPrecedent(meeting));
@@ -1831,8 +1832,27 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         if (supported)
             Assert.Equal((heir.Id, teacher), (precedent!.Value.Child, precedent.Value.Teacher));
         Answer(world, meeting, CircuitPlayer(heir), proposal);
-        Assert.Equal(supported, proposal == CourtEffectKind.HouseTruce ? world.HouseTruceEndOf(heir, other) > world.Day
+        Assert.Equal(supported || offerHeadroom > 0, proposal == CourtEffectKind.HouseTruce ? world.HouseTruceEndOf(heir, other) > world.Day
             : world.HouseConnectionOf(heir, other) is null);
+
+        bool decisive = supported && offerHeadroom == 0;
+        HouseEchoDetails receipt = Assert.Single(world.Events, e => e.HouseEcho?.CourtEvent == meeting.Id).HouseEcho!.Value;
+        Assert.Equal(decisive ? heir.Id : -1, receipt.LessonSpeaker);
+        CampaignWorld restored = Reload(world, setup);
+        Character restoredHeir = restored.CharacterById(heir.Id)!;
+        Character restoredOther = restored.CharacterById(other.Id)!;
+        var memories = restored.SoulOf(other.Id)!.Memories.Where(m => m.Kind == MemoryKind.AcceptedAfterHouseLesson);
+        if (decisive)
+        {
+            Memory remembered = Assert.Single(memories);
+            Assert.Equal((heir.Id, world.LocationOf(other), (int)upbringing), (remembered.Other, remembered.Region, remembered.Value));
+            string expected = proposal == CourtEffectKind.HouseTruce ? "m_house_lesson_truce" : "m_house_lesson_accord";
+            Assert.Equal(expected, FreeTalk.Answer(restored, "past", restoredOther, restoredHeir)?.Reply.Id.Name);
+        }
+        else
+        {
+            Assert.Empty(memories);
+        }
     }
 
     [Theory]

@@ -42,7 +42,8 @@ MEMORY_KINDS = ["met", "befriended", "quarrelled", "won_duel", "lost_duel", "swo
                 "displaced_by_market_hunger", "returned_after_market_recovery", "received_road_food",
                 "shared_market_shift", "personal_support_received", "personal_support_turned_down",
                 "shown_market_home_road", "independent_lesson_given", "learned_at_independent_school",
-                "married_under_house_peace", "faith_kept_by_written_accord", "road_directions_story_heard"]
+                "married_under_house_peace", "faith_kept_by_written_accord", "road_directions_story_heard",
+                "accepted_after_house_lesson"]
 RECALLS = {"type": "array", "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
     "kind": {"enum": MEMORY_KINDS}, "with": {"type": "boolean"},
     "value": {"type": "integer", "description": "Match the optional detail of this memory exactly."},

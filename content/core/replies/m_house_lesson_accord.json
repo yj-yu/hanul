@@ -1,0 +1,23 @@
+{
+  "id": "core:reply/m_house_lesson_accord",
+  "on": [
+    "past"
+  ],
+  "minRelation": -100,
+  "recalls": [
+    {
+      "kind": "accepted_after_house_lesson",
+      "with": true,
+      "value": 1,
+      "days": 3650
+    }
+  ],
+  "preferRecentMemory": true,
+  "weight": 20,
+  "lines": [
+    {
+      "ko": "그날 우리 집안 이야기도 끝까지 들려주셨죠. 그 말을 댁에서 자란 분에게 다시 듣게 될 줄은 몰랐습니다.",
+      "en": "You told our family's side right to the end that day. I never thought someone raised on the other side would remember our account so well."
+    }
+  ]
+}

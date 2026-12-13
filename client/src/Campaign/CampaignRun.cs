@@ -2288,6 +2288,11 @@ public sealed partial class CampaignRun
         if (details.TruceDecidedReconciliation)
             line += ". " + Loc.T("서로 보복을 삼가며 지낸 시간이 마음을 돌렸다.");
 
+        if (details.LessonSpeaker >= 0)
+            line += ". " + (details.Kind == HouseEcho.Reconciliation
+                ? Loc.F("{0} 어릴 적 들은 두 집안의 이야기를 꺼내 상대의 마음을 돌렸다.", PeopleText.Subject(PersonName(details.LessonSpeaker)))
+                : Loc.F("{0} 어릴 적 적어 둔 약속을 꺼내 두 집안의 휴전을 도왔다.", PeopleText.Subject(PersonName(details.LessonSpeaker))));
+
         if (includeOrigins && details.ReachedAChild)
         {
             line += " " + Loc.F("이야기의 시작은 {0} {1} 사이에 있었다.",

@@ -483,7 +483,7 @@ public sealed partial class CampaignWorld
             || ActiveHouseMatter(pending, def, subject, other) is not { } matter)
             return null;
 
-        var (margin, support) = HouseConsent(subject, other, matter.Tie, matter.Settlement, kind, def.Other);
+        var (margin, support, _) = HouseConsent(subject, other, matter.Tie, matter.Settlement, kind, def.Other);
         return (margin + support) switch
         {
             < -HouseHesitationMargin => HouseNegotiationMood.Opposed,
@@ -530,7 +530,7 @@ public sealed partial class CampaignWorld
 
     private HouseMediatorOffer? FindHouseMediator(Character subject, Character other, HouseConnection tie, HouseSettlement state)
     {
-        var (margin, support) = HouseConsent(subject, other, tie, state, CourtEffectKind.HouseReconciliation, "house_feud");
+        var (margin, support, _) = HouseConsent(subject, other, tie, state, CourtEffectKind.HouseReconciliation, "house_feud");
         if (margin + support >= 0)
             return null;
 
@@ -576,7 +576,7 @@ public sealed partial class CampaignWorld
     private static bool RequiresHouseConsent(CourtEffectKind kind) =>
         kind is CourtEffectKind.HousePact or CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation or CourtEffectKind.HouseMemorial;
 
-    private (int Margin, int Support) HouseConsent(Character subject, Character other, HouseConnection tie,
+    private (int Margin, int Support, ChildhoodEpisode? Lesson) HouseConsent(Character subject, Character other, HouseConnection tie,
         HouseSettlement state, CourtEffectKind kind, string? topic)
     {
         int regard = other.RelationWith(subject.Id);
@@ -584,25 +584,28 @@ public sealed partial class CampaignWorld
         int mercy = soul?.FacetOf(Facet.Compassion) ?? 0;
         if (kind == CourtEffectKind.HousePact)
             return (regard + tie.Regard * 2 + mercy / 4 + 5 + (topic == HousePactReview ? KeptPactTrust : 0),
-                HouseSupportCredit(subject, other, state));
+                HouseSupportCredit(subject, other, state), null);
 
         int patience = soul?.FacetOf(Facet.Temperance) ?? 0;
         int baseMargin = regard + (mercy + patience) / 4 + tie.Regard;
+        ChildhoodEpisode? lesson = null;
         if (kind is CourtEffectKind.HouseTruce or CourtEffectKind.HouseReconciliation
             && _housePeace.TryGetValue((tie.HouseA, tie.HouseB), out HousePeace peace))
         {
             baseMargin += RememberedHousePeaceTrust;
-            if (PeaceMealSupport(subject, other, peace).HasValue || PeaceLessonSupport(subject, other, peace, kind).HasValue
-                || PeaceWeddingSupport(subject, other, peace).HasValue)
+            bool otherWitness = PeaceMealSupport(subject, other, peace).HasValue || PeaceWeddingSupport(subject, other, peace).HasValue;
+            if (!otherWitness)
+                lesson = PeaceLessonSupport(subject, other, peace, kind);
+            if (otherWitness || lesson.HasValue)
                 baseMargin += PersonalPeaceReconciliationTrust;
         }
         return kind switch
         {
-            CourtEffectKind.HouseMemorial => (baseMargin + 55, 0),
-            CourtEffectKind.HouseTruce => (baseMargin + 45, 0),
+            CourtEffectKind.HouseMemorial => (baseMargin + 55, 0, null),
+            CourtEffectKind.HouseTruce => (baseMargin + 45, 0, lesson),
             CourtEffectKind.HouseReconciliation when topic == "house_feud" && SharedMediationTrust(subject, other, tie) is { } trust =>
-                (baseMargin + 27, RememberedMediationTrust + (trust.Available ? ReturningMediatorTrust : 0)),
-            _ => (baseMargin + 27, topic == "house_truce_review" ? KeptTruceTrust : 0),
+                (baseMargin + 27, RememberedMediationTrust + (trust.Available ? ReturningMediatorTrust : 0), lesson),
+            _ => (baseMargin + 27, topic == "house_truce_review" ? KeptTruceTrust : 0, lesson),
         };
     }
 
@@ -627,9 +630,10 @@ public sealed partial class CampaignWorld
         bool reviewingTruce = def.Other == "house_truce_review";
         bool reviewingPact = def.Other == HousePactReview;
         int consentMargin = 0;
+        ChildhoodEpisode? decisiveLesson = null;
         if (RequiresHouseConsent(effect.Kind))
         {
-            var (margin, support) = HouseConsent(subject, other, tie, state, effect.Kind, def.Other);
+            var (margin, support, lesson) = HouseConsent(subject, other, tie, state, effect.Kind, def.Other);
             if (margin + support < 0)
             {
                 HouseEcho refusal = effect.Kind switch
@@ -649,6 +653,8 @@ public sealed partial class CampaignWorld
                 return;
             }
             consentMargin = margin;
+            if (margin + support < PersonalPeaceReconciliationTrust)
+                decisiveLesson = lesson;
         }
 
         switch (effect.Kind)
@@ -754,9 +760,16 @@ public sealed partial class CampaignWorld
                 return;
         }
 
+        if (decisiveLesson is { } account)
+        {
+            int listener = account.Child == subject.Id ? other.Id : subject.Id;
+            SoulOf(listener)?.Remember(new Memory(Day, MemoryKind.AcceptedAfterHouseLesson, account.Child, where, (int)account.Response));
+        }
+
         NoteHouseEcho(subject, other, tie, echo, where, paid, pending.Id,
             (echo is HouseEcho.Pact or HouseEcho.PactRenewed) && consentMargin < 0,
-            echo == HouseEcho.Reconciliation && consentMargin < 0, mediator?.Id ?? -1);
+            echo == HouseEcho.Reconciliation && consentMargin < 0 && decisiveLesson is null, mediator?.Id ?? -1,
+            decisiveLesson?.Child ?? -1);
     }
 
     private void StrengthenHouseTie(Character subject, Character other, HouseConnection tie, int personal, int house)
