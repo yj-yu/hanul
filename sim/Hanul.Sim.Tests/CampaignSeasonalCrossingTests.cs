@@ -338,6 +338,9 @@ public sealed class CampaignSeasonalCrossingTests
         JumpTo(world, opening - 1);
         var note = new JournalEntry(world.Day, JournalKind.RoadFoodDirections, destination, guide.Id, via);
         map.AppendJournal(note);
+        int way = world.WayBetween(via, destination);
+        int originalReportDay = world.Day - CampaignWorld.RoadReportRecentDays;
+        map.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditRoadWarningRelayed, via, originalReportDay, way));
 
         RoadLead lead = Assert.Single(world.RoadLeads(hero, RoadIntent.Explore),
             item => item.Kind == RoadLeadKind.TravellerDirections);
@@ -352,6 +355,14 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal(route.Regions, journalRoute.Regions);
         Assert.Equal(route.FirstSeasonalWait, journalRoute.FirstSeasonalWait);
         Assert.Equal((route.TravelTicks, route.GateToll), (journalRoute.TravelTicks, journalRoute.GateToll));
+        Assert.Equal(1, journalRoute.ReportedLegs);
+        Assert.Equal(1, journalRoute.OlderReportsOnArrival);
+        var oldReport = new ReportedBanditLeg(way, via, destination, originalReportDay);
+        int shoreArrival = opening + world.EstimateRoadLegTicks(hero, from, via, opening)!.Value;
+        var predictedReport = new RoadBanditOutlook(oldReport, shoreArrival);
+        Assert.Equal(oldReport, world.FirstReportedBanditLeg(hero, journalRoute.Regions, 0));
+        Assert.Equal(predictedReport, world.ForecastRoadBanditOutlook(hero, journalRoute.Regions, 0));
+        Assert.True(predictedReport.OlderOnArrival);
         Assert.Null(world.ForecastPinnedRoad(hero, route.Regions, 0, world.Tick));
 
         var header = new CampaignSaveHeader(Scenario.ToString(), "", "", seed, -1, hero.Id, "", "", "", "", world.Tick);
@@ -372,6 +383,8 @@ public sealed class CampaignSeasonalCrossingTests
         CampaignRoadPlan restored = Assert.IsType<CampaignRoadPlan>(saved.Extras.RoadPlan);
         Assert.Equal(route.Regions, restored.Stops);
         Assert.Equal(lead, restored.Lead);
+        Assert.Equal(predictedReport, saved.World.ForecastRoadBanditOutlook(saved.World.CharacterById(hero.Id)!,
+            restored.Stops, 0, waiting.Opening));
 
         var stale = extras with { SeasonalRoadWait = waiting with { Destination = destination } };
         Assert.Equal(legacy, CampaignSaveFile.Write(header, stale, world));
