@@ -71,7 +71,9 @@ public sealed class SiegeOrdersTests
             Assert.Equal(!hidden, shown.GuardSeconds.HasValue);
         }
 
-        Assert.Null(SiegeOrders.ForecastAssaultRace(world, SiegeSector.North, attacker, marches, route));
+        var ladder = Assert.IsType<SiegeAssaultRace>(SiegeOrders.ForecastAssaultRace(world, SiegeSector.North, attacker, marches, route));
+        Assert.Null(ladder.GuardSeconds);
+        Assert.Equal(0, ladder.VisibleDefendersAtEntry);
     }
 
     [Theory]
@@ -135,7 +137,9 @@ public sealed class SiegeOrdersTests
         Assert.True(damaged.AttackSeconds > ready.AttackSeconds);
         tower.State = SiegeEngineState.Moving;
         tower.Position = tower.Dock - FixVec2.FromInts(12, 0);
-        Assert.Null(Race());
+        var unopposedLadder = Assert.IsType<SiegeAssaultRace>(Race());
+        Assert.Null(unopposedLadder.GuardSeconds);
+        Assert.Equal(0, unopposedLadder.VisibleDefendersAtEntry);
         SiegeEngine ladder = world.Engines.Single(engine => engine.Kind == SiegeEngineKind.Ladder);
         ladder.Hp = 0;
         ladder.State = SiegeEngineState.Destroyed;
