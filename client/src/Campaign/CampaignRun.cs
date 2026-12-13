@@ -1728,6 +1728,9 @@ public sealed partial class CampaignRun
     public string CourtEventText(PendingCourtEvent pending)
     {
         CourtEventDef def = Content.GetCourtEvent(pending.EventId);
+        if (def.Other == "house_feud" && World.HouseReconciliationSupport(pending) is { Inherited: true } inherited)
+            return Loc.F("집안에 전해진 이야기를 꺼냈다. {0} 앞에서 어디까지 말했는지 두 사람 모두 알고 있었다.",
+                PersonName(inherited.Mediator));
         if (def.Other == "house_feud" && World.CharacterById(pending.Subject) is { } subject
             && World.HouseConnectionForMeeting(pending.Id) is { } tie
             && World.RecentHouseMediation(subject, tie, pending.Other) is { } memory)

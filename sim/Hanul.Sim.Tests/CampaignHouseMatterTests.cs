@@ -1350,6 +1350,49 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
 
         CampaignWorld saved = Reload(world, setup);
         Assert.Equal((remaining, earlier), saved.HouseMediationFollowUp(saved.CharacterById(hero.Id)!, saved.CharacterById(other.Id)!));
+        Character originalDelegate = saved.CharacterById(other.Id)!;
+        Character mother = saved.People.First(person => person.IsAlive && person.Sex == Sex.Female
+            && person.House != remaining.HouseA && person.House != remaining.HouseB && person.House != hero.House);
+        Character successor = Child(saved, originalDelegate, mother);
+        successor.Post = CharacterPost.Courtier;
+        successor.Region = town;
+        int successorId = successor.Id;
+        if (allowFirstInvitationToExpire)
+        {
+            saved.HouseOf(originalDelegate)!.Heir = successorId;
+            int court = originalDelegate.Faction;
+            saved.Die(originalDelegate, saved.Day, CampaignEventKind.CharacterDied, court);
+            Assert.Equal(successorId, saved.RulerOf(court)?.Id);
+        }
+        Character originalSpeaker = saved.CharacterById(hero.Id)!;
+        Character formerMediator = saved.CharacterById(witness.Id)!;
+        formerMediator.Region = saved.LandRegions.First(region => region != town);
+        var successorTie = Assert.IsType<HouseConnection>(saved.HouseConnectionOf(originalSpeaker, successor));
+        Assert.Null(saved.RecentHouseMediation(originalSpeaker, successorTie, successorId));
+        var inherited = new HouseMediationTrust(witness.Id, Available: false) { Inherited = true };
+        Assert.Equal(inherited, saved.EarlierHouseMediationBetween(originalSpeaker, successor, successorTie));
+        Assert.Equal((successorTie, earlier), saved.HouseMediationFollowUp(originalSpeaker, successor));
+        saved = Reload(saved, setup);
+        originalSpeaker = saved.CharacterById(hero.Id)!;
+        successor = saved.CharacterById(successorId)!;
+        SetDay(saved, earlier);
+        Call(saved, "EnsureSouls");
+        var heirSoul = saved.SoulOf(successorId)!;
+        int temperament = (heirSoul.FacetOf(Facet.Compassion) + heirSoul.FacetOf(Facet.Temperance)) / 4;
+        int marginWithoutHistory = -2 - 27 - successorTie.Regard - temperament;
+        successor.ChangeRelation(hero.Id, marginWithoutHistory - successor.RelationWith(hero.Id));
+        PendingCourtEvent inheritedTalk = Ask(saved, originalSpeaker, successor, "house_feud");
+        Assert.Equal(inherited, saved.HouseReconciliationSupport(inheritedTalk));
+
+        CampaignWorld forgotten = Reload(saved, setup);
+        forgotten.SoulOf(other.Id)!.Memories.RemoveAll(memory => memory.Kind == MemoryKind.HouseAccountsHeard);
+        Assert.Null(forgotten.HouseReconciliationSupport(inheritedTalk));
+        Answer(forgotten, inheritedTalk, CircuitPlayer(originalSpeaker), CourtEffectKind.HouseReconciliation);
+        Assert.Contains(forgotten.Events, item => item.HouseEcho is { Kind: HouseEcho.ReconciliationRefused } refusal
+            && refusal.CourtEvent == inheritedTalk.Id);
+        Answer(saved, inheritedTalk, CircuitPlayer(originalSpeaker), CourtEffectKind.HouseReconciliation);
+        Assert.Null(saved.HouseConnectionOf(originalSpeaker, successor));
+
         other.Region = town;
         SetDay(world, earlier);
         Assert.Null(world.HouseMediationFollowUp(hero, other));
