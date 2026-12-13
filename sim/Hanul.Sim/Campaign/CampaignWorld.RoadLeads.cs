@@ -14,8 +14,12 @@ public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditRepor
 public readonly record struct ReportedBanditLeg(int Way, int From, int To, int Day);
 public readonly record struct RoadLandingDetour(ReportedBanditLeg Warning, RoadItinerary Route);
 public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, int Departure);
+public readonly record struct RoadSeasonalPassage(int From, int To, int Departure);
 public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCampForecast? FirstCamp,
-    RoadSeasonalWait? FirstSeasonalWait);
+    RoadSeasonalWait? FirstSeasonalWait)
+{
+    public RoadSeasonalPassage? FirstSeasonalPassage { get; init; }
+}
 public readonly record struct RoadShelterLayover(RoadRestStop Stop, RoadRestBenefits Benefits, int TravelTicks);
 public readonly record struct RoadShelterPlanReview(int? ContinueTicks, int? RestTicks, RoadItinerary? Shortcut);
 public readonly record struct RoadInnStop(int Hours, int Wake, int FatigueAfter, int Silver, int? TravelTicks,
@@ -31,6 +35,7 @@ public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int Trav
     public int? LatestReportDay { get; init; }
     public RoadCampForecast? FirstCamp { get; init; }
     public RoadSeasonalWait? FirstSeasonalWait { get; init; }
+    public RoadSeasonalPassage? FirstSeasonalPassage { get; init; }
     public RoadRestStop? Shelter { get; init; }
 }
 
@@ -136,7 +141,7 @@ public sealed partial class CampaignWorld
                 best = candidate with
                 {
                     TravelTicks = trip.Ticks, GateToll = trip.GateToll,
-                    FirstCamp = trip.FirstCamp, FirstSeasonalWait = trip.FirstSeasonalWait,
+                    FirstCamp = trip.FirstCamp, FirstSeasonalWait = trip.FirstSeasonalWait, FirstSeasonalPassage = trip.FirstSeasonalPassage,
                 };
             }
             return best;
@@ -185,6 +190,7 @@ public sealed partial class CampaignWorld
 
         long arrives = departure;
         RoadSeasonalWait? firstWait = null;
+        RoadSeasonalPassage? firstPassage = null;
         int toll = 0;
         RoadCampForecast? firstCamp = departure != Tick || currentLegArrival.HasValue ? null
             : hero.TravelTo < 0 ? ForecastRoadCamp(hero, stops[firstLeg]) : ForecastRoadCamp(hero);
@@ -220,6 +226,8 @@ public sealed partial class CampaignWorld
                         firstCamp = null;
                 }
 
+                if (firstPassage is null && SeasonalCrossingSeason(from, to) is not null)
+                    firstPassage = new RoadSeasonalPassage(from, to, (int)arrives);
                 int way = WayBetween(from, to);
                 toll += HeroToll(hero, way, to, (int)arrives);
                 // A rest quote knows fatigue at wake-up, before any wait for a crossing.
@@ -246,7 +254,7 @@ public sealed partial class CampaignWorld
             from = to;
         }
 
-        return new PinnedRoadForecast((int)arrives - Tick, toll, firstCamp, firstWait);
+        return new PinnedRoadForecast((int)arrives - Tick, toll, firstCamp, firstWait) { FirstSeasonalPassage = firstPassage };
     }
 
     /// <summary>Ticks to spare after the estimated ride and any work the lead requires.</summary>
@@ -680,6 +688,7 @@ public sealed partial class CampaignWorld
                 Shelter = shelter,
                 FirstCamp = trip.FirstCamp,
                 FirstSeasonalWait = trip.FirstSeasonalWait,
+                FirstSeasonalPassage = trip.FirstSeasonalPassage,
                 ReportedLegs = outbound.ReportedLegs + onward.ReportedLegs,
                 LatestReportDay = Math.Max(outbound.LatestReportDay ?? -1, onward.LatestReportDay ?? -1) is >= 0 and var day ? day : null,
             };
@@ -729,6 +738,7 @@ public sealed partial class CampaignWorld
         {
             FirstCamp = forecast.FirstCamp,
             FirstSeasonalWait = forecast.FirstSeasonalWait,
+            FirstSeasonalPassage = forecast.FirstSeasonalPassage,
             ReportedLegs = warnings,
             LatestReportDay = lastReport >= 0 ? lastReport : null,
         };
@@ -964,7 +974,11 @@ public sealed partial class CampaignWorld
             return route;
 
         return ForecastPinnedRoad(hero, route.Regions, 0, Tick, allowSeasonalWait: true) is { FirstSeasonalWait: { } wait } forecast
-            ? route with { TravelTicks = forecast.Ticks, GateToll = forecast.GateToll, FirstCamp = forecast.FirstCamp, FirstSeasonalWait = wait }
+            ? route with
+            {
+                TravelTicks = forecast.Ticks, GateToll = forecast.GateToll, FirstCamp = forecast.FirstCamp,
+                FirstSeasonalWait = wait, FirstSeasonalPassage = forecast.FirstSeasonalPassage,
+            }
             : null;
     }
 
@@ -973,6 +987,7 @@ public sealed partial class CampaignWorld
     {
         int start = departure ?? Tick;
         RoadSeasonalWait? firstWait = null;
+        RoadSeasonalPassage? firstPassage = null;
         var path = new List<int>();
         int toll = 0;
         int reportedLegs = 0;
@@ -988,6 +1003,8 @@ public sealed partial class CampaignWorld
                 firstWait = new RoadSeasonalWait(origin, region, leave, crossing.Departure);
                 leave = crossing.Departure;
             }
+            if (SeasonalCrossingSeason(origin, region) is not null)
+                firstPassage = new RoadSeasonalPassage(origin, region, leave);
             int way = WayBetween(origin, region);
             toll += HeroToll(hero, way, region, leave);
             if (reports.TryGetValue(way, out int day))
@@ -1005,6 +1022,7 @@ public sealed partial class CampaignWorld
             FirstCamp = kind != RoadItineraryKind.Sailing && start == Tick && from == hero.Region
                 ? ForecastRoadCamp(hero, path[0]) : null,
             FirstSeasonalWait = firstWait,
+            FirstSeasonalPassage = firstPassage,
         };
     }
 

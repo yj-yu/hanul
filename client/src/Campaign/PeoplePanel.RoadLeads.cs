@@ -413,6 +413,8 @@ public partial class PeoplePanel
 
         bool iceRoad = world.IsIceRoad(world.LocationOf(hero), destination);
         Add(SeasonalDepartureText(run, departure, iceRoad), UiPalette.GoldHi, wrap: true, entry: entry);
+        if (SeasonalDeadlineText(run, hero.Region, destination, departure) is { } deadline)
+            Add(deadline, UiPalette.CreamLo, wrap: true, entry: entry);
         if (world.ForecastPinnedRoad(hero, [destination], firstLeg: 0, departure) is { } forecast)
         {
             AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp, afterOpening: true);
@@ -464,8 +466,20 @@ public partial class PeoplePanel
     {
         string date = run.CalendarDateWithYear(wait.Departure, run.DayOf(wait.Departure));
 
-        return Loc.F("{0}에서 약 {1} 대기. {2}에 {3} 방면으로 건널 수 있다.",
+        string waitText = Loc.F("{0}에서 약 {1} 대기. {2}에 {3} 방면으로 건널 수 있다.",
             run.RegionName(wait.From), TimeText.JourneyDuration(wait.Departure - wait.Arrival), date, run.RegionName(wait.To));
+        return SeasonalDeadlineText(run, wait.From, wait.To, wait.Departure) is { } deadline
+            ? waitText + "\n" + deadline : waitText;
+    }
+
+    internal static string? SeasonalDeadlineText(CampaignRun run, int from, int to, int departure)
+    {
+        if (run.Hero is not { } hero || run.World.ForecastSeasonalLastDeparture(hero, from, to, departure) is not int deadline)
+            return null;
+
+        string date = run.CalendarDateWithYear(deadline, run.DayOf(deadline));
+        int minute = (int)((long)(deadline % CampaignWorld.TicksPerDay) * 1440 / CampaignWorld.TicksPerDay);
+        return Loc.F("{0}에서 {1} {2:00}:{3:00}까지 출발해야 건널 수 있다.", run.RegionName(from), date, minute / 60, minute % 60);
     }
 
     internal static string SeasonalDepartureText(CampaignRun run, int departure, bool iceRoad)
@@ -680,6 +694,10 @@ public partial class PeoplePanel
                 RouteLine(SeasonalStopText(run, seasonal), UiPalette.GoldHi);
                 if (route.GateToll < immediateToll)
                     RouteLine(Loc.F("바로 출발하는 경로보다 통행세 은 {0}푼 절약", immediateToll - route.GateToll), UiPalette.Jade);
+            }
+            else if (route.FirstSeasonalPassage is { } passage && SeasonalDeadlineText(run, passage.From, passage.To, passage.Departure) is { } crossingDeadline)
+            {
+                RouteLine(crossingDeadline, UiPalette.GoldHi);
             }
             int next = route.Regions[0];
             if (trainingLesson is not null)
@@ -1184,6 +1202,8 @@ public partial class PeoplePanel
                 canWaitForSeasonalRoad = !waitingSeasonal && departure > world.Tick;
                 if (!waitingSeasonal)
                     Add(SeasonalDepartureText(run, departure, world.IsIceRoad(here, next)), UiPalette.GoldHi, wrap: true, entry: entry);
+                if (SeasonalDeadlineText(run, here, next, departure) is { } deadline)
+                    Add(deadline, UiPalette.CreamLo, wrap: true, entry: entry);
                 if (world.ForecastPinnedRoad(hero, plan.Stops, plan.Leg, departure, allowSeasonalWait: true) is { } forecast)
                 {
                     waitedTicks = forecast.Ticks;
@@ -1217,6 +1237,9 @@ public partial class PeoplePanel
                     waitedToll = forecast.GateToll;
                     Add(SeasonalStopText(run, later), UiPalette.GoldHi, wrap: true, entry: entry);
                 }
+                if (forecast.FirstSeasonalWait is null && forecast.FirstSeasonalPassage is { } passage
+                    && SeasonalDeadlineText(run, passage.From, passage.To, passage.Departure) is { } deadline)
+                    Add(deadline, UiPalette.GoldHi, wrap: true, entry: entry);
                 AddJourneyForecast(entry, run, lead, forecast.Ticks, forecast.GateToll, forecast.FirstCamp);
                 if (forecast.FirstCamp.HasValue && world.ForecastRoadCampSupplies(hero, next) is { } supplies)
                 {

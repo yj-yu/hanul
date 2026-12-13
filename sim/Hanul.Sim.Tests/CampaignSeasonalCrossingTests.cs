@@ -48,6 +48,23 @@ public sealed class CampaignSeasonalCrossingTests
         Assert.Equal(RoadItineraryKind.SeasonalWait, waitHere.Kind);
         Assert.Equal(new RoadSeasonalWait(from, to, world.Tick, opening), waitHere.FirstSeasonalWait);
         Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
+        Assert.Equal(new RoadSeasonalPassage(from, to, opening), waitHere.FirstSeasonalPassage);
+        Assert.Null(world.ForecastSeasonalLastDeparture(hero, from, to, opening - 1));
+        int closes = opening + CampaignWorld.SeasonalEbbDays * CampaignWorld.TicksPerDay;
+        int unguidedDeadline = Assert.IsType<int>(world.ForecastSeasonalLastDeparture(hero, from, to, opening));
+        Assert.Equal(closes, unguidedDeadline + world.EstimateRoadLegTicks(hero, from, to, unguidedDeadline)!.Value);
+        Assert.Null(world.EstimateRoadLegTicks(hero, from, to, unguidedDeadline + 1));
+
+        int previousGuide = explorer.GuideUntil;
+        explorer.GuideUntil = closes / CampaignWorld.TicksPerDay;
+        int guidedDeadline = Assert.IsType<int>(world.ForecastSeasonalLastDeparture(hero, from, to, opening));
+        Assert.True(guidedDeadline > unguidedDeadline);
+        explorer.GuideUntil = guidedDeadline / CampaignWorld.TicksPerDay;
+        int exact = Enumerable.Range(opening, closes - opening).Reverse()
+            .First(tick => world.EstimateRoadLegTicks(hero, from, to, tick).HasValue);
+        Assert.Equal(exact, world.ForecastSeasonalLastDeparture(hero, from, to, opening));
+        Assert.True(exact < guidedDeadline);
+        explorer.GuideUntil = previousGuide;
         Assert.Equal(opening - 1, world.Tick);
         int claimant = world.Regions[from].Owner;
         var errand = new Mission(1500, MissionKind.Courier, claimant, to, -1, world.Day, world.Day, 15, 1, 0,
@@ -67,6 +84,7 @@ public sealed class CampaignSeasonalCrossingTests
         var seasonal = world.ForecastPinnedRoad(hero, pinned, 0, opening);
         Assert.NotNull(seasonal);
         Assert.Equal(1 + crossing + onwardTicks, seasonal.Value.Ticks);
+        Assert.Equal(new RoadSeasonalPassage(from, to, opening), seasonal.Value.FirstSeasonalPassage);
         var dueToday = new RoadLead(RoadLeadKind.Mission, 0, onward, null, to, world.Day);
         Assert.Equal(-(long)(crossing + onwardTicks), world.RoadDeadlineMargin(dueToday, seasonal.Value.Ticks));
 
@@ -82,7 +100,9 @@ public sealed class CampaignSeasonalCrossingTests
         JumpTo(world, opening);
         Assert.Null(world.TravelObstacle(hero, to));
         Assert.Equal(opening, world.ForecastSeasonalDeparture(hero, to));
-        Assert.Equal(new[] { to }, Assert.Single(world.RoadItineraries(hero, to)).Regions);
+        RoadItinerary direct = Assert.Single(world.RoadItineraries(hero, to));
+        Assert.Equal(new[] { to }, direct.Regions);
+        Assert.Equal(new RoadSeasonalPassage(from, to, opening), direct.FirstSeasonalPassage);
         Assert.True(world.CanCompleteSeasonalCrossing(from, to, opening, world.RideTicks(hero, from, to)));
 
         var header = new CampaignSaveHeader(Scenario.ToString(), "", "", 73, -1, hero.Id, "", "", "", "", world.Tick);
