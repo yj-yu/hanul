@@ -49,6 +49,12 @@ public sealed partial class CampaignWorld
             return null;
         }
 
+        int commodity = LargestEdibleStack(cargo);
+        return commodity >= 0 ? new RoadFoodGift(contact, commodity) : null;
+    }
+
+    private int LargestEdibleStack(Wayfarer cargo)
+    {
         int commodity = -1;
         int units = 0;
         for (int i = 0; i < cargo.Satchel.Length; i++)
@@ -60,7 +66,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return commodity >= 0 ? new RoadFoodGift(contact, commodity) : null;
+        return commodity;
     }
 
     /// <summary>A traveler can repay a remembered meal after setting out from a different place.</summary>

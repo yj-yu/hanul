@@ -2348,6 +2348,7 @@ public sealed partial class CampaignWorld
         {
             CourtEffectKind.ShareMarketShift => pending is not null && CourtMarketShiftOffer(pending) is not null,
             CourtEffectKind.PayRoadMealForward => pending is not null && RoadMealToPayForward(pending) is not null,
+            CourtEffectKind.ShareRoadMealForward => pending is not null && RoadMealToPayForward(pending, fromSatchel: true) is not null,
             _ => true,
         });
 
@@ -2431,6 +2432,9 @@ public sealed partial class CampaignWorld
                     break;
                 case CourtEffectKind.PayRoadMealForward:
                     PayRoadMealForward(pending, subject);
+                    break;
+                case CourtEffectKind.ShareRoadMealForward:
+                    PayRoadMealForward(pending, subject, fromSatchel: true);
                     break;
                 case CourtEffectKind.ReceiveOtherSilver:
                     if (other is { IsAlive: true } && other.Id != subject.Id)

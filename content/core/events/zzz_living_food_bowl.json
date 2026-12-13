@@ -78,6 +78,27 @@
           "value": 8
         }
       ]
+    },
+    {
+      "names": {
+        "ko": "가방에서 내 먹을 것을 꺼내 나눈다",
+        "en": "Share some of my own food"
+      },
+      "effects": [
+        {
+          "kind": "share_road_meal_forward"
+        }
+      ],
+      "leans": [
+        {
+          "facet": "compassion",
+          "value": 8
+        }
+      ],
+      "successText": {
+        "ko": "당신이 가방을 풀자 곁에 있던 길손이 빈 그릇을 받아 들었다. 한입을 먹고서야 아직 장터에 남아 있는 사람이 또 있다고 했다. 남은 한 조각을 그 사람에게 가져가도 되겠느냐고 물었다.",
+        "en": "When you open your satchel, the traveler takes the empty bowl. Only after the first bite do they mention someone else still waiting at the market. Could they take the last piece to them?"
+      }
     }
   ]
 }
