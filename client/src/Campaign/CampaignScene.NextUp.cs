@@ -127,16 +127,16 @@ public partial class CampaignScene
             _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("missions"), left <= UrgentDays));
         }
 
-        if (PlannedSchoolHere(run, hero) is { } planned)
+        if (PlannedSchoolHere(run, hero) is { } plannedDojo)
         {
-            DojoDef hall = World.DojoDefs[planned.SchoolIndex];
+            DojoDef hall = World.DojoDefs[plannedDojo.SchoolIndex];
             _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0} 수련 살펴보기", hall.Names.Local()), () =>
             {
-                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && PlannedSchoolHere(run, hero) == planned)
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && PlannedSchoolHere(run, hero) == plannedDojo)
                 {
-                    OpenDojos(preferred: null, school: planned.Visit.School, technique: planned.Visit.Technique);
+                    OpenDojos(preferred: null, school: plannedDojo.Visit.School, technique: plannedDojo.Visit.Technique);
                 }
-            }, Identity: planned.Identity));
+            }, Identity: plannedDojo.Identity));
         }
 
         if (PracticeReadyHere(run) is { } ready)
