@@ -304,7 +304,7 @@ public partial class BattleScene
             Label note = _reliefNotes[index];
             SiegeOpening? opening = SiegeOrders.EstimateOpening(World, pressure, _reliefRoute);
             _reliefOpenings[index] = opening;
-            SiegeReliefCoverage coverage = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments);
+            SiegeReliefCoverage coverage = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments, opening: opening);
             SiegePressure effectivePressure = pressure with { Defenders = coverage.Holding };
             bool covered = coverage.CoveredSeconds == 0;
             _reliefCoverage[index] = coverage;
@@ -358,6 +358,9 @@ public partial class BattleScene
                 else
                     outlook.Add(Loc.T("대기 예비대 없음"));
             }
+
+            if (coverage.OpeningShortfall is > 0 and var shortage && coverage.Incoming > 0)
+                strength += "\n" + Loc.F("통로가 열릴 때 {0}명 부족", shortage);
 
             SiegeReliefTiming timing = covered ? SiegeReliefTiming.Unknown
                 : opening?.Compare(comparisonEta) ?? SiegeReliefTiming.Unknown;
@@ -698,9 +701,12 @@ public partial class BattleScene
 
             SiegeSector sector = (SiegeSector)i;
             SiegeReliefCoverage before = _reliefCoverage[i];
-            SiegeReliefCoverage after = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments, order);
-            weakens |= after.RemainingShortfall > before.RemainingShortfall
+            SiegeReliefCoverage after = SiegeOrders.ForecastReliefCoverage(World, sector, pressure, _reliefCommitments, order,
+                opening: _reliefOpenings[i]);
+            weakens |= after.OpeningShortfall > before.OpeningShortfall || after.RemainingShortfall > before.RemainingShortfall
                 || before.CoveredSeconds >= 0 && after.CoveredSeconds > before.CoveredSeconds;
+            if (OpeningCoverageChange(sector, before, after) is { } openingChange)
+                changes.Add(openingChange);
             if (before.RemainingShortfall != after.RemainingShortfall)
             {
                 changes.Add(Loc.F("{0} 병력 부족 {1}명 → {2}명", SiegeSectorName(sector),
@@ -745,7 +751,15 @@ public partial class BattleScene
         return eta > 0 ? new SiegeReliefDispatch(squad, order.Sector, order.Post, eta) : null;
     }
 
-    private string ExchangeCoverageLine(SiegeSector sector, SiegeReliefCoverageChange change)
+    private string ExchangeCoverageLine(SiegeSector sector, SiegeReliefCoverageChange change) =>
+        OpeningCoverageChange(sector, change.Before, change.After) ?? ExchangeArrivalLine(sector, change);
+
+    private string? OpeningCoverageChange(SiegeSector sector, SiegeReliefCoverage before, SiegeReliefCoverage after) =>
+        before.OpeningShortfall is { } oldGap && after.OpeningShortfall is { } newGap && oldGap != newGap
+            ? Loc.F("{0} 개방 시 부족 병력 {1}명 → {2}명", SiegeSectorName(sector), oldGap, newGap)
+            : null;
+
+    private string ExchangeArrivalLine(SiegeSector sector, SiegeReliefCoverageChange change)
     {
         string wall = SiegeSectorName(sector);
         int before = change.Before.CoveredSeconds;
