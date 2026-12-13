@@ -251,7 +251,7 @@ public sealed partial class CampaignWorld
             }
             int warning = 0;
             if (advice is { Value: var refuge } shown && from >= 0 && from != refuge
-                && WayBetween(refuge, region) is >= 0 and var direct && _ways[direct].Camp > 0
+                && WayBetween(refuge, region) is >= 0 and var direct
                 && soul.Memories.Any(memory => memory.Kind == MemoryKind.MarketHomeDetour
                     && memory.Day == shown.Day && memory.Other == guide && memory.Region == region && memory.Value == direct))
             {

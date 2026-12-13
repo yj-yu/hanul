@@ -10,7 +10,8 @@ public enum MarketWelcomeChoice
     RoadWarning,
 }
 
-public readonly record struct MarketWelcome(int Host, int Region, int ReturnDay, MarketWelcomeChoice Choice, int Amount, int Way = -1);
+public readonly record struct MarketWelcome(int Host, int Region, int ReturnDay, MarketWelcomeChoice Choice, int Amount,
+    int Way = -1, int WarningDay = -1);
 
 public sealed record AcceptMarketWelcomeCommand : SimCommand
 {
@@ -55,10 +56,9 @@ public sealed partial class CampaignWorld
         if (choice == MarketWelcomeChoice.RoadWarning)
         {
             int way = homecoming.Value - 1;
-            return (uint)way < (uint)_ways.Count && _ways[way].Camp > 0
-                && Day - homecoming.Day <= RoadReportRecentDays && ExplorerOf(hero.Id) is { } explorer
-                && !KnownBanditReports(explorer).ContainsKey(way)
-                ? new MarketWelcome(host.Id, region, homecoming.Day, choice, 0, way) : null;
+            return (uint)way < (uint)_ways.Count && MarketDetourDay(soul, homecoming, way) is int observed
+                && ExplorerOf(hero.Id) is { } explorer && !HasBanditNewsAtLeastAsRecent(explorer, way, observed)
+                ? new MarketWelcome(host.Id, region, homecoming.Day, choice, 0, way, observed) : null;
         }
 
         int amount = choice switch
@@ -69,6 +69,22 @@ public sealed partial class CampaignWorld
             _ => 0,
         };
         return amount > 0 ? new MarketWelcome(host.Id, region, homecoming.Day, choice, amount) : null;
+    }
+
+    private int? MarketDetourDay(Soul soul, Memory homecoming, int way)
+    {
+        for (int i = soul.Memories.Count - 1; i >= 0; i--)
+        {
+            Memory memory = soul.Memories[i];
+            if (memory.Day > homecoming.Day)
+                continue;
+            if (Day - memory.Day > RoadReportRecentDays || memory.Kind == MemoryKind.DisplacedByMarketHunger)
+                break;
+            if (memory.Kind == MemoryKind.MarketHomeDetour && memory.Other == homecoming.Other
+                && memory.Region == homecoming.Region && memory.Value == way)
+                return memory.Day;
+        }
+        return null;
     }
 
     private void AcceptMarketWelcome(AcceptMarketWelcomeCommand command)
@@ -97,7 +113,7 @@ public sealed partial class CampaignWorld
             Way way = _ways[offer.Way];
             See(explorer, way.A, RegionKnowledge.Known);
             See(explorer, way.B, RegionKnowledge.Known);
-            AddJournal(explorer, JournalKind.BanditReport, offer.Region, value: offer.Way);
+            AddJournal(explorer, JournalKind.BanditRoadWarningRelayed, offer.Region, site: offer.WarningDay, value: offer.Way);
         }
 
         SoulOf(host.Id)!.Remember(new Memory(Day, MemoryKind.MarketWelcomeSettled, hero.Id, offer.Region, offer.ReturnDay));
