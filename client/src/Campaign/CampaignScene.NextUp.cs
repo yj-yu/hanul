@@ -236,12 +236,15 @@ public partial class CampaignScene
                     Identity: $"road-directions-reunion:{hero.Id}:{reunion.Guide}:{reunion.Town}:{reunion.Destination}:{reunion.NoteDay}"));
             }
         }
-        if (!WalkingField && _townView is not { Active: true, InnOpen: true } && run.PilgrimAccountHere() is { } account)
+        if (CanHearPilgrimAccountFromNextUp && run.PilgrimAccountHere() is { } account)
         {
             _nextUp.Add(new NextUpItem(group, "scroll", Loc.F("{0}의 순례 이야기 듣기", run.PersonName(account.Witness)), () =>
             {
-                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && !WalkingField)
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && CanHearPilgrimAccountFromNextUp)
+                {
+                    // The run revalidates the exact witness, meeting and account before submitting.
                     run.TryHearPilgrimAccount(account);
+                }
             }, Identity: $"pilgrim-account:{hero.Id}:{account.Witness}:{account.Meeting}:{account.CompletedDay}"));
         }
         if (!WalkingField && run.World.MemorialInvitations(hero).FirstOrDefault(visit => CanOpenMemorialVisit(run, visit))
@@ -302,6 +305,9 @@ public partial class CampaignScene
             town >= 0 && run.CanReadRumour(rumour, hero, town));
         return target is { } opening ? (opening, rumour) : null;
     }
+
+    private bool CanHearPilgrimAccountFromNextUp =>
+        NextUpPilgrimAccount.CanHear(WalkingField, _townView is { Active: true, InnOpen: true });
 
     private CampaignRun.PracticeAppointment? PracticeReadyHere(CampaignRun run) =>
         !WalkingField && _townView is not { Active: true, InnOpen: true } ? run.ReadyPractice : null;
