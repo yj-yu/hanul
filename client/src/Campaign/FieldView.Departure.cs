@@ -90,7 +90,9 @@ public partial class FieldView
         string departure = IsSailingExit(world, exit)
             ? Loc.F("E {0}행 배를 탄다", name)
             : Loc.F("E {0} 방면으로 출발", name);
-        return $"{departure}\n{QuoteText(quote, null)}";
+        string text = $"{departure}\n{QuoteText(quote, null)}";
+        return PeoplePanel.SeasonalDeadlineText(run, _region, destination, world.Tick) is { } deadline
+            ? text + "\n" + deadline : text;
     }
 
     private int? SeasonalFieldPlan(CampaignRun run, Character hero, int destination) =>

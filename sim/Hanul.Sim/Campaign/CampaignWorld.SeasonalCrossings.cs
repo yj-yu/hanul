@@ -92,6 +92,32 @@ public sealed partial class CampaignWorld
             : NextSeasonalLeg(hero, from, destination, Tick)?.Departure;
     }
 
+    /// <summary>The last safe departure in the window that contains this viable crossing.</summary>
+    public int? ForecastSeasonalLastDeparture(Character hero, int from, int to, int departure)
+    {
+        if (departure < 0 || SeasonalCrossingSeason(from, to) is not { } season)
+            return null;
+
+        var (current, dayOfSeason) = SeasonAt(departure);
+        int openDays = Math.Min(SeasonalEbbDays, current?.Days ?? 0);
+        if (current?.Id != season || dayOfSeason >= openDays || EstimateRoadLegTicks(hero, from, to, departure) is null)
+            return null;
+
+        int firstDay = departure / TicksPerDay;
+        long closes = ((long)firstDay - dayOfSeason + openDays) * TicksPerDay;
+        // Guidance and route markings can expire on a different day within the same opening.
+        for (long start = closes - TicksPerDay; start >= (long)firstDay * TicksPerDay; start -= TicksPerDay)
+        {
+            if (start > int.MaxValue)
+                continue;
+            int ticks = RideTicksAt(hero, from, to, (int)start);
+            long latest = Math.Min(int.MaxValue, Math.Min(start + TicksPerDay - 1, closes - ticks));
+            if (latest >= Math.Max(start, departure))
+                return (int)latest;
+        }
+        return null;
+    }
+
     /// <summary>Updates a planned crossing wait, allowing the rider to finish sleep within that same opening.</summary>
     public int? ForecastSeasonalWaitEnd(Character hero, int destination, int plannedDeparture)
     {
