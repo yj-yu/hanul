@@ -37,6 +37,16 @@
     "ko": "그날 내 이름 아래 당신 이름이 있어서, 같이 읽어 달라고 부를 수 있었어요.",
     "en": "You put your name below mine that day. It meant I had someone I could ask to read beside me."
   },
+  "subjectGreetingTone": {
+    "guarded": {
+      "ko": "게시판에 두 이름이 아직 있더군요. 기록을 고치러 오는 집이 있으면 그 사람 말부터 들어 주세요.",
+      "en": "Both names are still on the board. If a family comes to correct the record, let them speak first."
+    },
+    "trusted": {
+      "ko": "그 집에서 날짜가 틀린 사본을 가져왔어요. 함께 고쳤지요. 바로잡은 줄을 당신에게도 보여드리고 싶었어요.",
+      "en": "The family brought back a copy with the wrong date. We corrected it together. I wanted you to see the new line, too."
+    }
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_witness_01_public",
     "text": {

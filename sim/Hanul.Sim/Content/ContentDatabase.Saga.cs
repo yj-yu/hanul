@@ -558,6 +558,14 @@ public sealed partial class ContentDatabase
                 throw new ContentException(beat.Id.Value, "a subject greeting needs a named outcome in one town and both translations.");
             }
 
+            if (beat.SubjectGreetingTone is { } tone
+                && (beat.SubjectGreeting is null || (tone.Guarded is null && tone.Trusted is null)
+                    || new[] { tone.Guarded, tone.Trusted }.OfType<LocalizedText>()
+                        .Any(line => string.IsNullOrWhiteSpace(line.Ko) || string.IsNullOrWhiteSpace(line.En))))
+            {
+                throw new ContentException(beat.Id.Value, "a subject greeting tone needs a default greeting and both translations for each variant.");
+            }
+
             SagaCondition reliefWhen = beat.When;
             foreach (ContentId reliefOrigin in new[] { reliefWhen.WartimeFoodFrom, reliefWhen.EscortedReliefFrom }.OfType<ContentId>())
             {

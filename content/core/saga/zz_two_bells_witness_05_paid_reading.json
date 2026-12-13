@@ -37,6 +37,16 @@
     "ko": "그날 건너뛴 줄이 틀렸다는 뜻은 아니었어요. 거기 있던 사람들도 그건 알았으면 좋겠어요.",
     "en": "Skipping that line didn’t make it false. I hope the people who were there understand that."
   },
+  "subjectGreetingTone": {
+    "guarded": {
+      "ko": "읽기를 멈춰 달라고 한 분 얘기라면, 그분이 다시 와서 직접 하실 거예요. 저는 기다리려고요.",
+      "en": "If you mean the person who asked us to stop reading, they'll come back and speak when they're ready. I'll wait."
+    },
+    "trusted": {
+      "ko": "건너뛴 줄은 그 집 안에서 따로 읽었어요. 아버지가 틀린 액수에 손가락을 얹고 계시더군요. 그 자리에서 새로 셈했지요.",
+      "en": "We read the skipped line later, in the family's home. Their father held a finger over the wrong sum. We counted it again right there."
+    }
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_witness_04_paid",
     "text": {

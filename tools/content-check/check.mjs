@@ -1671,6 +1671,9 @@ for (const [id, { file, scenario }] of scenarios) {
         || (!returnsToEarlierRegion && (when.reach?.length !== 1 || !regions.get(when.reach[0])?.region.city)))) {
       errors.push(`${file}: a subject greeting needs a named outcome in one town`);
     }
+    if (entry.subjectGreetingTone && !entry.subjectGreeting) {
+      errors.push(`${file}: a subject greeting tone needs a default greeting`);
+    }
     if (when.closedSeasonalCrossingTo !== undefined) {
       const bank = regions.get(when.reach?.[0])?.region;
       const other = regions.get(when.closedSeasonalCrossingTo)?.region;

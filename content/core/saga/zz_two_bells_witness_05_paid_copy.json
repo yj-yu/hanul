@@ -37,6 +37,16 @@
     "ko": "제가 받아 적었다고 써 두니 사람들이 다시 찾아오더군요. 이제는 그 집이 내일도 일하러 나오면 좋겠어요.",
     "en": "Putting my name down gave people a way to come back. I hope that family will come to work tomorrow, too."
   },
+  "subjectGreetingTone": {
+    "guarded": {
+      "ko": "고친 액수는 봉투에 적혀 있어요. 어느 집이 받아 갔는지는 그 집에 물어보세요.",
+      "en": "The corrected amount is on the envelope. Ask the family if you want to know who collected it."
+    },
+    "trusted": {
+      "ko": "삯을 받아 간 분이 오늘도 일하러 나오셨어요. 제 이름이 적힌 쪽지를 사본 사이에 끼워 두셨더군요. 또 틀리면 어디로 와야 하는지 아시겠지요.",
+      "en": "The person who collected the wages came back to work today. They tucked the slip with my name between the copies. They'll know where to come if the figures are wrong again."
+    }
+  },
   "annalsEcho": {
     "beat": "core:saga/zz_two_bells_witness_04_paid",
     "text": {

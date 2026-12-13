@@ -271,7 +271,7 @@ public sealed partial class CampaignTwoBellsTests
         AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.Day + 4);
         SagaEntry reunion = world.SagaLog[Entry(world, outcome, hero)];
         Assert.Equal(witnessId, reunion.Subject);
-        Assert.NotNull(world.SagaBeats[reunion.Beat].SubjectGreeting);
+        CheckGreetingTones(world, setup, reunion, witness, id);
 
         AgeRecord finished = WorldLegacy.Record(world, "returned-witness", CampaignSetup.BorderWarScenario.Value,
             id, AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
@@ -378,7 +378,7 @@ public sealed partial class CampaignTwoBellsTests
         AdvanceUntil(world, () => Entry(world, outcome, hero) >= 0, world.Day + 4);
         SagaEntry returned = world.SagaLog[Entry(world, outcome, hero)];
         Assert.Equal(clerkId, returned.Subject);
-        Assert.NotNull(world.SagaBeats[returned.Beat].SubjectGreeting);
+        CheckGreetingTones(world, setup, returned, clerk, heroId);
 
         AgeRecord record = WorldLegacy.Record(world, "ferry-appeal", CampaignSetup.BorderWarScenario.Value,
             heroId, AgeEnding.Heavenspire, new PlainLegacyNames(Content.Value));
@@ -389,5 +389,26 @@ public sealed partial class CampaignTwoBellsTests
         AgeSite mark = Assert.Single(next.AgeSites, item => item.Kind == AgeSiteKind.Memorial && item.Outcome == decision.EchoBeat);
         Assert.Equal(harbour, next.Sites[mark.Site].Region);
         Assert.NotNull(next.MemorialOf(mark));
+    }
+
+    private static void CheckGreetingTones(CampaignWorld world, CampaignSetup setup, SagaEntry reunion, Character witness, int heroId)
+    {
+        SagaBeatDef reunionBeat = world.SagaBeats[reunion.Beat];
+        LocalizedText ordinaryGreeting = Assert.IsType<LocalizedText>(reunionBeat.SubjectGreeting);
+        SagaSubjectGreetingTone tones = Assert.IsType<SagaSubjectGreetingTone>(reunionBeat.SubjectGreetingTone);
+        Assert.NotNull(tones.Guarded);
+        Assert.NotNull(tones.Trusted);
+        Assert.NotEqual(tones.Guarded, tones.Trusted);
+        Assert.Equal(ordinaryGreeting, reunionBeat.SubjectGreetingFor(-19));
+        Assert.Equal(ordinaryGreeting, reunionBeat.SubjectGreetingFor(19));
+        int personalRegard = witness.RelationWith(heroId);
+        witness.ChangeRelation(heroId, -20 - personalRegard);
+        Assert.Equal(tones.Guarded, reunionBeat.SubjectGreetingFor(witness.RelationWith(heroId)));
+        witness.ChangeRelation(heroId, 40);
+        CampaignWorld laterMeeting = Reload(world, setup);
+        Assert.Contains(reunion, laterMeeting.SagaLog);
+        Character sameWitness = laterMeeting.CharacterById(witness.Id)!;
+        Assert.Equal(tones.Trusted, laterMeeting.SagaBeats[reunion.Beat].SubjectGreetingFor(sameWitness.RelationWith(heroId)));
+        witness.ChangeRelation(heroId, personalRegard - witness.RelationWith(heroId));
     }
 }

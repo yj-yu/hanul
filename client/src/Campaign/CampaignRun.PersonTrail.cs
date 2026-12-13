@@ -8,6 +8,7 @@ public sealed partial class CampaignRun
 {
     private const int PersonMeetingClueDays = 40;
     private readonly Dictionary<int, LocalizedText> _sagaGreetings = new();
+    private readonly Dictionary<int, SagaBeatDef> _sagaGreetingTones = new();
     private (int Region, int Hero, int Entries)? _sagaGreetingSource;
     private SagaResidentGreeting? _residentSagaGreeting;
     private int _sagaGreetingTick = -1;
@@ -20,6 +21,7 @@ public sealed partial class CampaignRun
         {
             _sagaGreetingSource = source;
             _sagaGreetings.Clear();
+            _sagaGreetingTones.Clear();
             _residentSagaGreeting = null;
             _sagaGreetingTick = -1;
             _residentSagaSpeaker = -1;
@@ -31,15 +33,24 @@ public sealed partial class CampaignRun
 
                 SagaBeatDef beat = World.SagaBeats[entry.Beat];
                 _residentSagaGreeting ??= beat.ResidentGreeting;
-                if (entry.Subject >= 0 && beat.SubjectGreeting is { } greeting)
-                    _sagaGreetings.TryAdd(entry.Subject, greeting);
+                if (entry.Subject >= 0 && beat.SubjectGreeting is { } greeting
+                    && _sagaGreetings.TryAdd(entry.Subject, greeting) && beat.SubjectGreetingTone is not null)
+                    _sagaGreetingTones.Add(entry.Subject, beat);
             }
         }
 
-        if (_residentSagaGreeting is not { } local || _sagaGreetingTick == World.Tick)
+        if (_sagaGreetingTick == World.Tick)
             return _sagaGreetings;
 
         _sagaGreetingTick = World.Tick;
+        foreach ((int subject, SagaBeatDef beat) in _sagaGreetingTones)
+        {
+            if (World.CharacterById(subject) is { } witness && beat.SubjectGreetingFor(witness.RelationWith(HeroId)) is { } greeting)
+                _sagaGreetings[subject] = greeting;
+        }
+        if (_residentSagaGreeting is not { } local)
+            return _sagaGreetings;
+
         if (_residentSagaSpeaker >= 0)
             _sagaGreetings.Remove(_residentSagaSpeaker);
         _residentSagaSpeaker = -1;
