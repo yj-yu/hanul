@@ -764,7 +764,7 @@ public partial class PeoplePanel
             RouteLine(stops, UiPalette.Muted);
             if (BanditWarningLine(run.World, route) is { } warning)
             {
-                RouteLine(warning, UiPalette.Vermilion);
+                RouteLine(warning, BanditWarningTint(route));
             }
             if (DepartureExpenses(run, hero, next) is { } expenses)
             {
@@ -963,7 +963,7 @@ public partial class PeoplePanel
                 Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
             Add(string.Join(" → ", quote.Route.Regions.Select(run.RegionName)), UiPalette.Muted, wrap: true, entry: entry);
             if (BanditWarningLine(run.World, quote.Route) is { } warning)
-                Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+                Add(warning, BanditWarningTint(quote.Route), wrap: true, entry: entry);
 
             Button set = HotkeyButtons.Make(!compare ? Loc.T("다음 목적지로 정하기") : preference switch
             {
@@ -998,8 +998,13 @@ public partial class PeoplePanel
             return null;
         }
         string recent = day == world.Day ? Loc.T("오늘") : Loc.F("{0}일 전", world.Day - day);
-        return Loc.F("산적 제보 {0}구간, 최근 {1}", route.ReportedLegs, recent);
+        string reports = Loc.F("산적 제보 {0}구간, 최근 {1}", route.ReportedLegs, recent);
+        return route.OlderReportsOnArrival == 0 ? reports
+            : reports + "\n" + Loc.F("이대로 가면 {0}구간의 제보는 지날 때쯤 오래된 소식이 된다.", route.OlderReportsOnArrival);
     }
+
+    private static Color BanditWarningTint(RoadItinerary route) =>
+        route.OlderReportsOnArrival == route.ReportedLegs ? UiPalette.GoldHi : UiPalette.Vermilion;
 
     internal (int Junction, RoadItinerary Route, int Arrival)? QueuedRoad(CampaignRun run, Character hero) =>
         _pinnedRoad is { } pin && pin.Run == run && pin.Hero == hero.Id ? _queuedRoad : null;
@@ -1302,20 +1307,28 @@ public partial class PeoplePanel
 
         bool plannedRestHere = !sleepingHere && !waiting && !ready && !familyAway && !restWouldMissDeadline && plan.Leg >= 0
             && plannedShelter is { } preferredRest && run.CanRestAtRoadStop(preferredRest);
-        ReportedBanditLeg? report = world.FirstReportedBanditLeg(hero, plan.Stops, plan.Leg);
-        if (report is { } warning)
+        int? banditDeparture = waitingSeasonal ? run.SeasonalRoadOpensAt : waiting ? run.RoadEbbOpensAt : null;
+        if (sleepingHere && world.DailyOf(hero.Id) is { } sleepingNeeds)
+            banditDeparture = Math.Max(banditDeparture ?? world.Tick, sleepingNeeds.SleepUntil);
+        if (plannedRestHere && plannedShelter is { } stop
+            && world.ForecastRoadRestStop(hero, stop, plan.Stops, plan.Leg, banditDeparture ?? world.Tick) is { } rest)
+            banditDeparture = rest.Wake;
+        RoadBanditOutlook? bandits = world.ForecastRoadBanditOutlook(hero, plan.Stops, plan.Leg, banditDeparture, plannedShelter);
+        if (bandits is { Report: var warning } forecastBandits)
         {
             string line = world.RecentBanditRetreat(hero) is { Kind: JournalKind.BanditRetreat } retreat
                 && retreat.Value == warning.Way
                 ? Loc.F("{0} 방면에서 산적이 길을 막았다.", run.RegionName(warning.To))
                 : Loc.F("산적 제보, {0}에서 {1}로 가는 길 ({2})",
                     run.RegionName(warning.From), run.RegionName(warning.To), run.DayOf(warning.Day * CampaignWorld.TicksPerDay));
-            Add(line, UiPalette.Vermilion, wrap: true, entry: entry);
+            Add(line, forecastBandits.OlderOnArrival ? UiPalette.GoldHi : UiPalette.Vermilion, wrap: true, entry: entry);
+            if (forecastBandits.OlderOnArrival && forecastBandits.AgeAtEntry is int age)
+                Add(Loc.F("이 구간을 지날 때는 {0}일 지난 제보다.", age), UiPalette.Muted, wrap: true, entry: entry);
         }
-        if ((report.HasValue || interrupted && !waiting && !ready || waitingSeasonal) && !familyAway && hero.TravelTo < 0
+        if ((bandits.HasValue || interrupted && !waiting && !ready || waitingSeasonal) && !familyAway && hero.TravelTo < 0
             && !sleepingHere && _mapRoadDestination < 0 && _mapRoadVisitPerson < 0)
         {
-            AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg, lead, waitedTicks, plannedTicks, report?.Way ?? -1,
+            AddPinnedRouteAlternatives(entry, run, hero, here, plan.Leg, lead, waitedTicks, plannedTicks, bandits?.Report.Way ?? -1,
                 waitedToll, seasonalClosure || waitingSeasonal ? next : null);
         }
         if (!familyAway && hero.TravelTo >= 0 && _mapRoadDestination < 0 && _mapRoadVisitPerson < 0)
@@ -1476,7 +1489,7 @@ public partial class PeoplePanel
                 if (_queuedPreference == RoadContinuationPreference.FewerBanditReports)
                     Add(Loc.T("산적 제보가 적은 길로 예약됨"), UiPalette.Muted, wrap: true, entry: entry);
                 if (BanditWarningLine(world, queued.Route) is { } queuedWarning)
-                    Add(queuedWarning, UiPalette.Vermilion, wrap: true, entry: entry);
+                    Add(queuedWarning, BanditWarningTint(queued.Route), wrap: true, entry: entry);
                 var arrival = RoadArrival(run, queued.Arrival - world.Tick);
                 Add(arrival.Text, arrival.Tint, wrap: true, entry: entry);
                 if (queued.Route.FirstSeasonalWait is { } wait)
@@ -1530,7 +1543,7 @@ public partial class PeoplePanel
         IReadOnlyList<int> stops, int leg, RoadLead? lead, int? plannedTicks)
     {
         CampaignWorld world = run.World;
-        if (world.RoadDetourAfterCurrentLeg(hero, stops, leg) is not { } detour)
+        if (world.RoadDetourAfterCurrentLeg(hero, stops, leg, run.RoadPlan?.Shelter) is not { } detour)
             return;
 
         RoadItinerary route = detour.Route;
@@ -1547,20 +1560,23 @@ public partial class PeoplePanel
         if (route.FirstSeasonalWait is { } wait)
             Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
         if (BanditWarningLine(world, route) is { } warning)
-            Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+            Add(warning, BanditWarningTint(route), wrap: true, entry: entry);
         else
             Add(Loc.T("이 경로의 남은 구간에는 최근 산적 제보가 없다."), UiPalette.Muted, wrap: true, entry: entry);
 
         Button choose = HotkeyButtons.Make(Loc.T("도착 후 우회로 예약"), "map");
         choose.Name = "ReserveRoadDetourAfterLanding";
         choose.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        if (detour.Outlook is { OlderOnArrival: true, AgeAtEntry: int age })
+            choose.TooltipText = Loc.F("이 구간을 지날 때는 {0}일 지난 제보다.", age);
         choose.Pressed += () =>
         {
             FamilyRouteLocation? family = PinnedFamilyVisit(run, hero, Here(run));
             if (_run == run && BookOpen && _page == RoadPage && world.LocationOf(hero) == here
                 && PinnedRoad(run, hero, here) is { } current && ReferenceEquals(stops, current.Stops) && current.Leg == leg
                 && (family is not { } visit || visit.Town == visit.Visit.Region)
-                && world.RoadDetourAfterCurrentLeg(hero, stops, leg) is { } updated && updated.Warning == detour.Warning
+                && world.RoadDetourAfterCurrentLeg(hero, stops, leg, run.RoadPlan?.Shelter) is { } updated && updated.Warning == detour.Warning
+                && updated.Outlook?.OlderOnArrival == detour.Outlook?.OlderOnArrival
                 && updated.Route.GateToll == route.GateToll && updated.Route.ReportedLegs == route.ReportedLegs
                 && updated.Route.LatestReportDay == route.LatestReportDay && updated.Route.Regions.SequenceEqual(route.Regions))
             {
@@ -1716,7 +1732,7 @@ public partial class PeoplePanel
         if (shortcut.FirstSeasonalWait is { } wait)
             Add(SeasonalStopText(run, wait), UiPalette.GoldHi, wrap: true, entry: entry);
         if (BanditWarningLine(world, shortcut) is { } warning)
-            Add(warning, UiPalette.Vermilion, wrap: true, entry: entry);
+            Add(warning, BanditWarningTint(shortcut), wrap: true, entry: entry);
 
         Button change = HotkeyButtons.Make(Loc.T("쉼터를 빼고 빠른 길로 바꾸기"), "map");
         change.Name = "SkipShelterAndReroute";

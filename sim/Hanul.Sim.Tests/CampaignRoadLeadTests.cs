@@ -722,8 +722,42 @@ public sealed class CampaignRoadLeadTests
         Assert.Equal(road.Stops, Assert.IsType<CampaignRoadPlan>(restored.Extras.RoadPlan).Stops);
         Assert.Equal(junction, restored.World.CharacterById(hero.Id)!.TravelTo);
 
+        int realArrival = hero.ArriveTick;
+        hero.ArriveTick = (world.Day + CampaignWorld.RoadReportRecentDays + 1) * CampaignWorld.TicksPerDay;
+        var slower = Assert.IsType<RoadLandingDetour>(world.RoadDetourAfterCurrentLeg(hero, stops, 0));
+        Assert.Equal(detour.Warning, slower.Warning);
+        Assert.True(slower.Outlook?.OlderOnArrival);
+        hero.ArriveTick = realArrival;
+
         explorer.AppendJournal(new JournalEntry(world.Day, JournalKind.BanditCampCleared, junction, -1, warnedWay));
         Assert.Null(world.RoadDetourAfterCurrentLeg(hero, stops, 0));
+    }
+
+    [Fact]
+    public void TheGuideHighlightsASecondReportIfTheFirstWillBeOldByThen()
+    {
+        (CampaignWorld world, Character hero, Explorer explorer) = Start();
+        int here = hero.Region;
+        var path = (from bend in world.LinksOf(here)
+                    from beyond in world.LinksOf(bend)
+                    where beyond != here && !world.IsSea(bend) && !world.IsSea(beyond)
+                    select (Bend: bend, Beyond: beyond)).First();
+        int firstWay = world.WayBetween(here, path.Bend);
+        int secondWay = world.WayBetween(path.Bend, path.Beyond);
+        int reportDay = world.Day;
+        explorer.AppendJournal(new JournalEntry(reportDay, JournalKind.BanditReport, here, -1, firstWay));
+        int today = reportDay + CampaignWorld.RoadReportRecentDays;
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, today * CampaignWorld.TicksPerDay);
+        int departure = world.Tick + CampaignWorld.TicksPerDay;
+        int[] stops = [path.Bend, path.Beyond];
+        var earlyReport = new ReportedBanditLeg(firstWay, here, path.Bend, reportDay);
+        Assert.Equal(new RoadBanditOutlook(earlyReport, departure), world.ForecastRoadBanditOutlook(hero, stops, 0, departure));
+
+        explorer.AppendJournal(new JournalEntry(today, JournalKind.BanditReport, path.Bend, -1, secondWay));
+        int ride = Assert.IsType<int>(world.EstimateRoadLegTicks(hero, here, path.Bend, departure));
+        var freshReport = new ReportedBanditLeg(secondWay, path.Bend, path.Beyond, today);
+        Assert.Equal(new RoadBanditOutlook(freshReport, departure + ride), world.ForecastRoadBanditOutlook(hero, stops, 0, departure));
+        Assert.Equal(earlyReport, world.FirstReportedBanditLeg(hero, stops, 0));
     }
 
     [Fact]
@@ -761,6 +795,16 @@ public sealed class CampaignRoadLeadTests
         RoadItinerary cautious = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, departure,
             RoadContinuationPreference.FewerBanditReports));
         Assert.Equal(1, onward.ReportedLegs);
+        Assert.Equal(0, onward.OlderReportsOnArrival);
+        int lastRecentDay = (world.Day + CampaignWorld.RoadReportRecentDays + 1) * CampaignWorld.TicksPerDay - 1;
+        var beforeExpiry = Assert.IsType<RoadBanditOutlook>(world.ForecastRoadBanditOutlook(hero, onward.Regions, 0, lastRecentDay));
+        var afterExpiry = Assert.IsType<RoadBanditOutlook>(world.ForecastRoadBanditOutlook(hero, onward.Regions, 0, lastRecentDay + 1));
+        Assert.False(beforeExpiry.OlderOnArrival);
+        Assert.True(afterExpiry.OlderOnArrival);
+        Assert.Equal(beforeExpiry.Report, afterExpiry.Report);
+        RoadItinerary later = Assert.IsType<RoadItinerary>(world.RoadContinuation(hero, here, destination, lastRecentDay + 1));
+        Assert.Equal(1, later.ReportedLegs);
+        Assert.Equal(1, later.OlderReportsOnArrival);
         Assert.Equal(0, cautious.ReportedLegs);
         Assert.NotEqual(destination, cautious.Regions[0]);
         Assert.Equal(destination, cautious.Regions[^1]);

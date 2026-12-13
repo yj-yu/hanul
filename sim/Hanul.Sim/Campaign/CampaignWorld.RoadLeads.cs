@@ -12,7 +12,15 @@ public enum RoadContinuationPreference { Fastest, LowestToll, FewerBanditReports
 
 public enum RoadItineraryKind { Fastest, LowestToll, Alternate, FewerBanditReports, Sailing, BanditDetour, SeasonalWait, TravellerDirections, ShelterDetour }
 public readonly record struct ReportedBanditLeg(int Way, int From, int To, int Day);
-public readonly record struct RoadLandingDetour(ReportedBanditLeg Warning, RoadItinerary Route);
+public readonly record struct RoadBanditOutlook(ReportedBanditLeg Report, int? EntryTick)
+{
+    public int? AgeAtEntry => EntryTick / CampaignWorld.TicksPerDay - Report.Day;
+    public bool OlderOnArrival => AgeAtEntry > CampaignWorld.RoadReportRecentDays;
+}
+public readonly record struct RoadLandingDetour(ReportedBanditLeg Warning, RoadItinerary Route)
+{
+    public RoadBanditOutlook? Outlook { get; init; }
+}
 public readonly record struct RoadSeasonalWait(int From, int To, int Arrival, int Departure);
 public readonly record struct RoadSeasonalPassage(int From, int To, int Departure);
 public readonly record struct PinnedRoadForecast(int Ticks, int GateToll, RoadCampForecast? FirstCamp,
@@ -39,6 +47,7 @@ public readonly record struct RoadItinerary(IReadOnlyList<int> Regions, int Trav
 {
     public int TravelHours => (int)((TravelTicks + (long)CampaignWorld.TicksPerHour - 1) / CampaignWorld.TicksPerHour);
     public int ReportedLegs { get; init; }
+    public int OlderReportsOnArrival { get; init; }
     public int? LatestReportDay { get; init; }
     public RoadCampForecast? FirstCamp { get; init; }
     public RoadSeasonalWait? FirstSeasonalWait { get; init; }
@@ -240,7 +249,7 @@ public sealed partial class CampaignWorld
 
     private PinnedRoadForecast? ForecastPinnedRoad(Character hero, IReadOnlyList<int> stops, int firstLeg,
         int departure, int? currentLegArrival, int? departureFatigue, bool allowSeasonalWait = false, RoadRestStop? layover = null,
-        List<RoadSeasonalPassage>? crossings = null)
+        List<RoadSeasonalPassage>? crossings = null, Action<int, int, int>? visitLeg = null)
     {
         if ((uint)firstLeg >= (uint)stops.Count || departure < Tick
             || currentLegArrival.HasValue && (hero.TravelTo < 0 || currentLegArrival < Tick)
@@ -267,6 +276,7 @@ public sealed partial class CampaignWorld
 
             if (leg == firstLeg && hero.TravelTo == to)
             {
+                visitLeg?.Invoke(from, to, Tick);
                 arrives = currentLegArrival ?? Math.Max(Tick, hero.ArriveTick);
                 if (!currentLegArrival.HasValue)
                 {
@@ -297,6 +307,7 @@ public sealed partial class CampaignWorld
                     firstPassage ??= passage;
                     crossings?.Add(passage);
                 }
+                visitLeg?.Invoke(from, to, (int)arrives);
                 int way = WayBetween(from, to);
                 toll += HeroToll(hero, way, to, (int)arrives);
                 // A rest quote knows fatigue at wake-up, before any wait for a crossing.
@@ -759,6 +770,7 @@ public sealed partial class CampaignWorld
                 FirstSeasonalWait = trip.FirstSeasonalWait,
                 FirstSeasonalPassage = trip.FirstSeasonalPassage,
                 ReportedLegs = outbound.ReportedLegs + onward.ReportedLegs,
+                OlderReportsOnArrival = outbound.OlderReportsOnArrival + onward.OlderReportsOnArrival,
                 LatestReportDay = Math.Max(outbound.LatestReportDay ?? -1, onward.LatestReportDay ?? -1) is >= 0 and var day ? day : null,
             };
         }
@@ -787,20 +799,21 @@ public sealed partial class CampaignWorld
         }
 
         int[] stops = [.. approach, note.Region];
-        if (ForecastPinnedRoad(hero, stops, 0, Tick, allowSeasonalWait: true) is not { } forecast)
+        int warnings = 0;
+        int olderOnArrival = 0;
+        int lastReport = -1;
+        if (ForecastPinnedRoad(hero, stops, 0, Tick, null, null, allowSeasonalWait: true, visitLeg: CountReport) is not { } forecast)
             return null;
 
-        int from = here;
-        int warnings = 0;
-        int lastReport = -1;
-        foreach (int stop in stops)
+        void CountReport(int from, int to, int departure)
         {
-            if (reports.TryGetValue(WayBetween(from, stop), out int report))
+            if (reports.TryGetValue(WayBetween(from, to), out int report))
             {
                 warnings++;
+                if (departure / TicksPerDay - report > RoadReportRecentDays)
+                    olderOnArrival++;
                 lastReport = Math.Max(lastReport, report);
             }
-            from = stop;
         }
 
         return new RoadItinerary(stops, forecast.Ticks, forecast.GateToll, RoadItineraryKind.TravellerDirections)
@@ -809,6 +822,7 @@ public sealed partial class CampaignWorld
             FirstSeasonalWait = forecast.FirstSeasonalWait,
             FirstSeasonalPassage = forecast.FirstSeasonalPassage,
             ReportedLegs = warnings,
+            OlderReportsOnArrival = olderOnArrival,
             LatestReportDay = lastReport >= 0 ? lastReport : null,
         };
     }
@@ -824,6 +838,49 @@ public sealed partial class CampaignWorld
             return null;
 
         return FirstReportedBanditLeg(from, stops, firstLeg, KnownBanditReports(explorer));
+    }
+
+    /// <summary>Highlights the first report still recent at the planned entry, or the first older report if none will be recent.</summary>
+    public RoadBanditOutlook? ForecastRoadBanditOutlook(Character hero, IReadOnlyList<int> stops, int firstLeg,
+        int? departure = null, RoadRestStop? layover = null)
+    {
+        if ((uint)firstLeg >= (uint)stops.Count || ExplorerOf(hero.Id) is not { } explorer)
+            return null;
+
+        return ForecastRoadBanditOutlook(hero, stops, firstLeg, departure ?? Tick, layover, KnownBanditReports(explorer), skipCurrent: false);
+    }
+
+    private RoadBanditOutlook? ForecastRoadBanditOutlook(Character hero, IReadOnlyList<int> stops, int firstLeg, int departure,
+        RoadRestStop? layover, IReadOnlyDictionary<int, int> reports, bool skipCurrent)
+    {
+        int from = skipCurrent ? hero.TravelTo : LocationOf(hero);
+        if (reports.Count == 0 || (uint)from >= (uint)RegionCount
+            || hero.TravelTo >= 0 && stops[firstLeg] != hero.TravelTo
+            || FirstReportedBanditLeg(from, stops, firstLeg + (skipCurrent ? 1 : 0), reports) is not { } firstReport)
+            return null;
+
+        RoadBanditOutlook? recent = null, older = null;
+        bool skipLeg = skipCurrent;
+        var trip = ForecastPinnedRoad(hero, stops, firstLeg, departure, null, null, allowSeasonalWait: true, layover: layover,
+            visitLeg: RateReport);
+        return trip.HasValue ? recent ?? older : new RoadBanditOutlook(firstReport, null);
+
+        void RateReport(int origin, int next, int enter)
+        {
+            if (skipLeg)
+            {
+                skipLeg = false;
+                return;
+            }
+            int way = WayBetween(origin, next);
+            if (!reports.TryGetValue(way, out int day))
+                return;
+            var outlook = new RoadBanditOutlook(new ReportedBanditLeg(way, origin, next, day), enter);
+            if (outlook.OlderOnArrival)
+                older ??= outlook;
+            else
+                recent ??= outlook;
+        }
     }
 
     private ReportedBanditLeg? FirstReportedBanditLeg(int from, IReadOnlyList<int> stops, int firstLeg,
@@ -954,7 +1011,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A way around the first reported road beyond the current ride, with arrival and costs from now.</summary>
-    public RoadLandingDetour? RoadDetourAfterCurrentLeg(Character hero, IReadOnlyList<int> stops, int firstLeg)
+    public RoadLandingDetour? RoadDetourAfterCurrentLeg(Character hero, IReadOnlyList<int> stops, int firstLeg, RoadRestStop? layover = null)
     {
         if ((uint)firstLeg >= (uint)stops.Count || stops[firstLeg] != hero.TravelTo
             || firstLeg == stops.Count - 1 || (uint)stops[^1] >= (uint)RegionCount
@@ -967,9 +1024,10 @@ public sealed partial class CampaignWorld
             return null;
 
         var reports = KnownBanditReports(explorer);
-        if (FirstReportedBanditLeg(junction, stops, firstLeg + 1, reports) is not { } warning)
+        if (ForecastRoadBanditOutlook(hero, stops, firstLeg, Tick, layover, reports, skipCurrent: true) is not { } outlook)
             return null;
 
+        ReportedBanditLeg warning = outlook.Report;
         int departure = Tick + current.Ticks;
         var (ticks, first, previous) = KnownRoads(hero, junction, explorer, reports: reports, excludedWay: warning.Way,
             allowSeasonalWait: true, departure: departure);
@@ -978,7 +1036,7 @@ public sealed partial class CampaignWorld
 
         RoadItinerary route = DescribeRoadItinerary(hero, junction, destination, ticks, previous, reports, RoadItineraryKind.BanditDetour,
             departure: departure, includeSeasonalWait: true);
-        return new(warning, IncludeCurrentRoadLeg(route, junction, current));
+        return new(warning, IncludeCurrentRoadLeg(route, junction, current)) { Outlook = outlook };
     }
 
     private PinnedRoadForecast? CurrentRoadLeg(Character hero) =>
@@ -1060,6 +1118,7 @@ public sealed partial class CampaignWorld
         var path = new List<int>();
         int toll = 0;
         int reportedLegs = 0;
+        int olderReportsOnArrival = 0;
         int reportedDay = -1;
         for (int region = destination; region != from; region = previous[region])
         {
@@ -1079,6 +1138,8 @@ public sealed partial class CampaignWorld
             if (reports.TryGetValue(way, out int day))
             {
                 reportedLegs++;
+                if (leave / TicksPerDay - day > RoadReportRecentDays)
+                    olderReportsOnArrival++;
                 reportedDay = Math.Max(reportedDay, day);
             }
         }
@@ -1087,6 +1148,7 @@ public sealed partial class CampaignWorld
         return new RoadItinerary(path.ToArray(), ticks[destination], toll, kind)
         {
             ReportedLegs = reportedLegs,
+            OlderReportsOnArrival = olderReportsOnArrival,
             LatestReportDay = reportedDay >= 0 ? reportedDay : null,
             FirstCamp = kind != RoadItineraryKind.Sailing && start == Tick && from == hero.Region
                 ? ForecastRoadCamp(hero, path[0]) : null,
