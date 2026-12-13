@@ -898,8 +898,18 @@ public sealed class SiegeOrdersTests
         Assert.Equal(16, Coverage(SiegeSector.South, recall).RemainingShortfall);
         Assert.Equal(5, Coverage(SiegeSector.North).CoveredSeconds);
 
-        SiegeReliefCoverage Coverage(SiegeSector sector, SiegeReliefCommitment? change = null) =>
-            SiegeOrders.ForecastReliefCoverage(world, sector, pressure, orders, change);
+        var opening = new SiegeOpening(SiegeOpeningKind.TowerDocking, SimClock.BattleTicks(5));
+        Assert.Equal(0, Coverage(SiegeSector.North, opening: opening).OpeningShortfall);
+        Assert.Equal(16, Coverage(SiegeSector.North, opening: opening with { Ticks = opening.Ticks - 1 }).OpeningShortfall);
+        Assert.Equal(16, Coverage(SiegeSector.North, redirect, opening).OpeningShortfall);
+        var southOpening = opening with { Ticks = SimClock.BattleTicks(eta) };
+        Assert.Equal(16, Coverage(SiegeSector.South, opening: southOpening).OpeningShortfall);
+        Assert.Equal(0, Coverage(SiegeSector.South, redirect, southOpening).OpeningShortfall);
+        var laterNorthOpening = opening with { Ticks = SimClock.BattleTicks(12) };
+        Assert.Equal(10, Coverage(SiegeSector.North, recall, laterNorthOpening).OpeningShortfall);
+
+        SiegeReliefCoverage Coverage(SiegeSector sector, SiegeReliefCommitment? change = null, SiegeOpening? opening = null) =>
+            SiegeOrders.ForecastReliefCoverage(world, sector, pressure, orders, change, opening: opening);
     }
 
     [Theory]
