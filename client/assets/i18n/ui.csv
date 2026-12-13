@@ -6206,7 +6206,6 @@ H 도장 수련 보기,H view the training hall
 우회가 끊긴 부대 {0}개,Crossing lost for {0} formations
 성벽에서 물러나는 중 {0}개,{0} still withdrawing from the wall
 "{0} {1}개 부대, 첫 집결 약 {2}초","{0}: first at the staging point in about {2}s, group size {1}"
-"{0} {1}개 부대, 첫 진입 약 {2}초","{0}: first inside in about {2}s, group size {1}"
 대체 통로로 이동,Take alternate crossings
 당장 쓸 대체 통로가 없는 부대가 있다.,Some formations have no usable alternate crossing yet.
 대체 통로 상황이 바뀌었다. 다시 확인하세요.,The crossings have changed. Review the new routes.
@@ -6910,3 +6909,4 @@ R 경로 비교,R Compare routes
 {0} 개방 시 부족 병력 {1}명 → {2}명,{0} shortfall at opening {1} → {2}
 선봉 진입 약 {0}초 / 확인된 수비 {1}명,Vanguard enters in about {0}s / {1} visible defenders
 첫 적 예비대 도착 약 {0}초,First enemy reserves arrive in about {0}s
+"{0} {1}개 부대, 첫 진입 약 {2}초 / 확인된 수비 {3}명","{0}, {1} squads, first entry in about {2}s / {3} visible defenders"

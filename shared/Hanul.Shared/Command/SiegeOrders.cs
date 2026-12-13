@@ -83,7 +83,7 @@ public readonly record struct SiegeInteriorThreat(int SquadId, SiegeSector Secto
 
 /// <summary>A usable crossing for a formation outside, with separate times for staging and entering.</summary>
 public readonly record struct SiegeAssaultFallback(SiegeSector Sector, SiegeEngine? Engine, FixVec2 Approach,
-    Fix64 ApproachSeconds, Fix64 EntrySeconds, Fix64 LaneFreeSeconds);
+    Fix64 ApproachSeconds, Fix64 EntrySeconds, Fix64 LaneFreeSeconds, int VisibleDefendersAtEntry);
 public readonly record struct SiegeAssaultRace(Fix64 AttackSeconds, Fix64? GuardSeconds, int VisibleDefendersAtEntry)
 {
     public bool GuardFirst => GuardSeconds is { } arrival && arrival + Fix64.One < AttackSeconds;
@@ -596,7 +596,6 @@ public static class SiegeOrders
             return null;
 
         int row = gate ? world.GateAssaultRow(squad.Anchor, Array.Empty<int>()) : engine!.Dock.Y.FloorToInt();
-        FixVec2 wall = new(world.GateCentre.X, Fix64.FromInt(row));
         bool open = gate ? !world.GateStands : engine!.State == SiegeEngineState.Docked;
         Fix64 ready = Fix64.Zero;
         if (!open)
@@ -625,7 +624,13 @@ public static class SiegeOrders
         if (crossing == Fix64.MaxValue)
             return null;
 
-        Fix64 attackSeconds = Fix64.Max(ready, approach) + crossing;
+        return ForecastVisibleEntryDefenders(world, row, Fix64.Max(ready, approach) + crossing, marches);
+    }
+
+    private static SiegeAssaultRace ForecastVisibleEntryDefenders(BattleWorld world, int row, Fix64 attackSeconds,
+        IReadOnlyList<SiegeGuardMarch> marches)
+    {
+        FixVec2 wall = new(world.GateCentre.X, Fix64.FromInt(row));
         Fix64? firstRelief = null;
         int guards = 0;
         Fix64 postRange = Fix64.FromInt(12 * 12);
@@ -1063,15 +1068,23 @@ public static class SiegeOrders
         }
     }
 
-    /// <summary>Choose the earliest usable entry, or the nearest approach if the formation must hold outside.</summary>
+    /// <summary>Prefer lighter resistance among similarly quick entries, or the nearest staging point when holding outside.</summary>
     public static SiegeAssaultFallback? FindAssaultFallback(BattleWorld world, Squad squad, List<FixVec2> route,
-        bool entryHeld = false, IReadOnlyDictionary<int, Fix64>? laneAvailability = null)
+        bool entryHeld = false, IReadOnlyDictionary<int, Fix64>? laneAvailability = null,
+        IReadOnlyList<SiegeGuardMarch>? guardMarches = null)
     {
         if (!world.IsSiege || squad.Side != 0 || !squad.IsFighting || !world.OutsideSiegeWall(squad.Anchor)
             || world.SquadHasTroopsOnSiegeWall(squad))
             return null;
 
-        SiegeAssaultFallback? best = null;
+        var options = new List<SiegeAssaultFallback>();
+        if (!entryHeld && guardMarches is null)
+        {
+            var observed = new List<SiegeGuardMarch>();
+            world.ObserveSiegeGuardMarches(observed);
+            guardMarches = observed;
+        }
+
         if (!world.GateStands)
         {
             int row = world.GateAssaultRow(squad.Anchor, Array.Empty<int>());
@@ -1096,7 +1109,14 @@ public static class SiegeOrders
             }
         }
 
-        return best;
+        if (options.Count == 0)
+            return null;
+        if (entryHeld)
+            return options.MinBy(option => option.ApproachSeconds);
+
+        Fix64 latestComparable = options.Min(option => option.EntrySeconds) + Fix64.FromInt(4);
+        return options.Where(option => option.EntrySeconds <= latestComparable)
+            .OrderBy(option => option.VisibleDefendersAtEntry).ThenBy(option => option.EntrySeconds).First();
 
         void Consider(int row, FixVec2 approach, SiegeSector sector, SiegeEngine? engine)
         {
@@ -1126,9 +1146,9 @@ public static class SiegeOrders
                 return;
             Fix64 laneFree = engine is null ? Fix64.Zero
                 : start + world.SiegeCrossingSeconds(squad, crossingStart, Landing(world, engine).X, engine);
-            var option = new SiegeAssaultFallback(sector, engine, approach, travel, start + crossing, laneFree);
-            if (best is not { } previous || (entryHeld ? option.ApproachSeconds < previous.ApproachSeconds : option.EntrySeconds < previous.EntrySeconds))
-                best = option;
+            Fix64 entry = start + crossing;
+            int defenders = entryHeld ? 0 : ForecastVisibleEntryDefenders(world, row, entry, guardMarches!).VisibleDefendersAtEntry;
+            options.Add(new SiegeAssaultFallback(sector, engine, approach, travel, entry, laneFree, defenders));
         }
     }
 
