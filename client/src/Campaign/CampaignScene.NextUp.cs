@@ -365,7 +365,8 @@ public partial class CampaignScene
 
     private void AddFamilyVisitReminder(CampaignRun run, Character hero)
     {
-        if (!CanCheckFamilyVisit(run) || run.FamilyVisit is not { } visit || visit.Hero != hero.Id
+        if (_run != run || !run.HeroMode || run.Hero != hero || !hero.IsAlive
+            || !CanCheckFamilyVisit(run) || run.FamilyVisit is not { } visit || visit.Hero != hero.Id
             || World.CharacterById(visit.Person) is not { IsAlive: true } person)
         {
             return;
@@ -401,12 +402,12 @@ public partial class CampaignScene
             return;
         }
 
-        ChildhoodEpisode? reunionLesson = run.PendingSiblingReunion(person);
+        var familyTarget = FamilyVisitTarget(run, hero, person, here, visit.Region, town);
+        bool canSpeak = familyTarget.CanSpeak;
+        ChildhoodEpisode? reunionLesson = familyTarget.ReunionLesson;
         bool reunion = reunionLesson is not null;
-        bool canSpeak = present && (reunion ? World.CanRevisitSiblingLesson(hero, person)
-            : run.ContactWith(hero, person) == CampaignRun.PersonContact.Town);
         string text = reunion && present
-            ? canSpeak ? Loc.F(reunionLesson is { } lesson && World.CanSeekSiblingCounsel(hero, person, lesson)
+            ? canSpeak ? Loc.F(familyTarget.CanSeekCounsel
                 ? "{0} 마음에 걸리는 일 이야기하기"
                 : reunionLesson?.Reunion == SiblingReunionChoice.RememberOnRoad
                     ? "{0} 어릴 적 배운 일 이어가기" : "{0} 어릴 적 이야기 나누기", PeopleText.With(person.Shown()))
@@ -416,21 +417,16 @@ public partial class CampaignScene
             : Loc.F("{0} 지금 이 고을에 없다", PeopleText.Topic(person.Shown()));
         _nextUp.Add(new NextUpItem(Loc.T("가족"), canSpeak ? "heart" : "book", text, () =>
         {
-            if (_run != run || run.Hero != hero || CampaignOverlayOpen || !CanCheckFamilyVisit(run)
+            if (_run != run || !run.HeroMode || run.Hero != hero || !hero.IsAlive
+                || CampaignOverlayOpen || !CanCheckFamilyVisit(run)
                 || run.FamilyVisit != visit || !person.IsAlive || run.StationaryTownOf(hero) != here
-                || run.StationaryTownOf(person) != town)
+                || run.StationaryTownOf(person) != town
+                || familyTarget != FamilyVisitTarget(run, hero, person, here, visit.Region, town))
             {
                 return;
             }
 
-            if (reunion && run.PendingSiblingReunion(person) is not null)
-            {
-                OpenPeople();
-                _peoplePanel?.ShowFamily(person.Id);
-                return;
-            }
-
-            if (present && run.ContactWith(hero, person) == CampaignRun.PersonContact.Town)
+            if (familyTarget.OpensActionMenu)
             {
                 OpenActionMenu(person.Id);
             }
@@ -440,9 +436,20 @@ public partial class CampaignScene
                 _peoplePanel?.ShowFamily(person.Id);
             }
 
-            if (present)
+            if (familyTarget.ClearsVisit)
                 run.FamilyVisit = null;
-        }, Identity: $"family-visit:{hero.Id}:{person.Id}:{here}:{visit.Region}:{town}:{canSpeak}:{reunion}"));
+        }, Identity: familyTarget.Identity));
+    }
+
+    private static NextUpFamilyVisit FamilyVisitTarget(CampaignRun run, Character hero, Character person,
+        int here, int plannedRegion, int town)
+    {
+        bool present = here >= 0 && town == here;
+        ChildhoodEpisode? pending = run.PendingSiblingReunion(person);
+        bool canSpeak = present && (pending is not null ? run.World.CanRevisitSiblingLesson(hero, person)
+            : run.ContactWith(hero, person) == CampaignRun.PersonContact.Town);
+        bool counsel = canSpeak && pending is { } lesson && run.World.CanSeekSiblingCounsel(hero, person, lesson);
+        return new NextUpFamilyVisit(hero.Id, person.Id, here, plannedRegion, town, pending, canSpeak, counsel);
     }
 
     private bool CanCheckFamilyVisit(CampaignRun run) =>
