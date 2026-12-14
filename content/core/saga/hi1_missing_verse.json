@@ -5,8 +5,8 @@
     "en": "The missing verse"
   },
   "text": {
-    "ko": "{region}의 갯바위에서 해인 노래지기가 파도에 대고 노래를 부르다 멈춘다. 열 번을 불러도 한 곳에서 목소리가 멎었다. 바로 그 자리에 천추가 깨진 밤의 소절이 들어간다고 했다. 노래지기는 물이 빠졌을 때 스승이 노래를 먼저 놓았는지, 바다가 먼저 물러났는지 아무도 같은 말을 하지 않는다고 했다.",
-    "en": "On the rocks at {region}, a Haein song keeper singing to the waves breaks off: the voice fails at the same place every time. That is where the verse about the night Heavenspire broke belongs. The keeper says the witnesses still disagree on what came first: the teacher falling silent, or the sea drawing back."
+    "ko": "{region}의 갯바위에서 해인 노래지기가 손을 들어 박자를 짚었다. 물이 바위 아래로 스미는 소리까지 들렸는데 그 손이 내려갈 때마다 한 소절이 비었다. “스승님은 이쯤에서 제 손을 잡고 아래에서 올라오는 소리를 기다리셨어요.” 노래지기는 다시 불러 보다가 그 자리에서 멈췄다. 천추가 깨지던 날부터 사람마다 그 소절이 어디서 끝났는지 다르게 말한다고 했다.",
+    "en": "On the rocks at {region}, a Haein tide-singer marks the beat with a raised hand. You can hear the water slipping under the rocks. Every time that hand comes down there is a verse missing. “At this part my teacher used to take my hand and wait for the sound from below.” The keeper starts over and stops at the same place. Since the night Heavenspire broke, everyone puts the end of that verse somewhere different."
   },
   "scope": "hero",
   "act": 2,
