@@ -77,3 +77,5 @@
 [함께 읽기. 해안의 이야기 《물이 대답하는 자리》](where-the-water-answers.md)
 
 [함께 읽기. 카람사르의 이야기 《불 앞에 놓인 빈 병》](the-empty-bottle-before-the-flame.md)
+
+[함께 읽기. 솔벌 도장의 이야기 《두 번 울리는 북》](two-beats-of-the-drum.md)

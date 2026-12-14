@@ -5,8 +5,8 @@
     "en": "A Place for the Signboard"
   },
   "text": {
-    "ko": "도장에서 간판을 넘겨받고 나자 산검 노을이 뒷면을 보라고 했다. 나뭇결을 따라 작은 글씨로 ‘솔벌’이라 새겨져 있었다. “그 동네 아이들이 내일도 나올 거요. 간판을 어디에 걸든, 그 애들에게 먼저 보여 주시오.”",
-    "en": "After handing you the signboard, Noeul asked you to turn it over. Someone had carved ‘Solbeol’ in small letters along the grain. “The children there will be back for lessons tomorrow. Wherever you hang the board, let them see it first.”"
+    "ko": "산검 노을이 칼을 꽂았다. 담 밑에서 구경하던 아이가 달려와 노을이 떨어뜨린 칼집을 주우려다, 이미 그의 손에 든 것을 보고 멈췄다. 아이는 스승이 진 날에는 어디 서 있어야 하는지 몰랐다.\n\n노을은 당신에게 넘겨준 간판을 뒤집어 보라고 했다. 나뭇결을 따라 작게 새긴 ‘솔벌’ 두 글자가 있었다. “저기 적힌 곳에서는 내일도 아이들이 나오오. 간판을 어디에 걸든 그 애들한테 가장 먼저 보여 주시오.”",
+    "en": "Noeul sheaths his blade. A child who had been watching below the wall rushes out for his scabbard, then stops on seeing it already in his hand. The child has never had to decide where to stand after a lesson his teacher lost.\n\nNoeul asks you to turn over the signboard he has handed you. A small carving along the grain reads ‘Solbeol’. “The children there will come for lessons tomorrow. Wherever you hang this, let them see it first.”"
   },
   "scope": "hero",
   "act": 1,
