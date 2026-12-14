@@ -179,6 +179,24 @@ public sealed partial class CampaignWorld
     /// peace when weary, outmatched, long at war or paid enough; an alliance when well liked with an enemy in
     /// common; a ransom when the prisoner is worth the silver and the treasury can bear it.
     /// </summary>
+    public (int Trust, HouseSupportMemory? Aid)? AllianceHousePact(DiplomaticOffer offer)
+    {
+        if (offer.Action != DiplomaticAction.ProposeAlliance || !CanAcceptDiplomaticOffer(offer)
+            || RulerOf(offer.From) is not { IsAlive: true } proposer || RulerOf(offer.To) is not { IsAlive: true } recipient)
+            return null;
+
+        return AllianceHousePact(proposer, recipient);
+    }
+
+    private (int Trust, HouseSupportMemory? Aid)? AllianceHousePact(Character proposer, Character recipient)
+    {
+        if (HousePactEndOf(proposer, recipient) == 0)
+            return null;
+
+        HouseSupportMatch aid = RememberedHouseSupportMatch(recipient, proposer);
+        return (15 + aid.Credit, aid.Memory);
+    }
+
     public bool WouldAccept(DiplomaticOffer offer)
     {
         ArgumentNullException.ThrowIfNull(offer);
@@ -219,9 +237,9 @@ public sealed partial class CampaignWorld
 
                 int score = OpinionOf(to, from) + (SharedEnemy(from, to) ? 25 : 0) + (Neighbours(from, to) ? -5 : 5)
                     + offer.Silver / 50 + CourtReferralBonus(from, to);
-                if (RulerOf(from) is { } proposer && RulerOf(to) is { } recipient && HousePactEndOf(proposer, recipient) > Day)
+                if (RulerOf(from) is { IsAlive: true } proposer && RulerOf(to) is { IsAlive: true } recipient)
                 {
-                    score += 15;
+                    score += AllianceHousePact(proposer, recipient)?.Trust ?? 0;
                 }
 
                 return score >= AllianceScore;
