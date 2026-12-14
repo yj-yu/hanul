@@ -5,8 +5,8 @@
     "en": "A Ledger on the Steps"
   },
   "text": {
-    "ko": "산검 노을이 솔벌 도장의 장부를 펼쳤다. 겨울을 나느라 진 빚이다. 윤해림은 쇠칼을 팔고 아이들에게 나무칼을 쥐여 주자 했다. 영문의 정반석은 빚을 갚아 줄 테니 쇠칼은 두라고 했다. 대신 제자들은 한 철씩 고개를 지켜야 한다.\n\n“아이들에게 수련비를 받은 적은 없소. 내가 군영에 제자들을 보내고 그 돈으로 먹였지.” 노을이 간판을 이쪽으로 밀었다. “오늘은 자네가 결정하시오.”",
-    "en": "Noeul opened the school's ledger. It still owed for the winter. Haerim would sell the iron swords and have the children train with wood. Banseok would pay the debts and let them keep the swords, if the pupils each stood a season of watch on the pass.\n\n“I never charged the children for a lesson,” Noeul said. “I sent pupils to the garrison and fed the rest on the money.” He slid the signboard across. “This time it's your decision.”"
+    "ko": "노을이 솔벌 도장의 장부를 댓돌 위에 폈다. 지난겨울 아이들에게 나눠 준 쌀값부터 밀려 있었다. 윤해림은 쇠칼을 팔면 당장 빚을 갚을 수 있고, 처음 칼을 잡는 아이들은 목검으로 가르칠 수 있다고 했다. 오래 배운 제자가 다른 도장으로 떠날 것도 알고 있었다.\n\n영문의 정반석은 요즘 짐꾼들이 동무가 모일 때까지 기다리느라 고개 아래서 아침을 보낸다고 했다. 초소를 세울 사람이 필요했다. 영문이 빚을 갚아 주고 쇠칼을 두는 대신 제자들이 한 철씩 고개를 지키면 된다고 했다. 해림은 자기도 옛날에 그 삯을 받아 집에 가져간 날이 있다고 말했다. 어느 아이가 처음 그곳에 설지는 당번이 정해지기 전에 보고 싶다고 했다.\n\n노을이 간판을 당신 앞으로 밀었다. “아이들한테 공깃밥 한 그릇씩 먹일 수 있던 해에는, 여기서 배운 애들이 먼저 영문으로 갔소. 이제 저 글씨 아래에 누가 서게 될지 자네가 정하시오.”",
+    "en": "Noeul opens Solbeol's ledger on the stone step. Even the bill for the rice the children ate last winter is overdue. Yun Haerim says selling the iron swords would settle the debt and beginners can learn with wood. She knows some older pupils will leave to train elsewhere.\n\nJeong Banseok says porters now spend half the morning at the foot of the pass waiting for enough people to cross in company. The watchpost needs hands. The garrison will settle the debt and leave the swords in the hall if the pupils each stand a season of watch. Haerim remembers taking that pay home herself. Before the shifts are posted, she wants to see which of the children will be sent out first.\n\nNoeul pushes the board toward you. “In the years we fed every child a bowl of rice, some of the children who learned here had already gone to the garrison. You decide who will stand beneath these letters now.”"
   },
   "scope": "hero",
   "act": 2,
@@ -28,8 +28,8 @@
         "en": "Sell the swords and entrust the school to the village"
       },
       "text": {
-        "ko": "쇠칼을 전당포로 옮기는 동안 해림은 아이들에게 칼 한 자루씩 깎아 오라고 했다. 노을이 그중 하나를 들어 보더니 손잡이가 너무 굵다며, 배운 대로 손을 얹어 보라고 했다.",
-        "en": "While the swords went to the pawnbroker, Haerim told each child to carve a blade. Noeul picked one up. The grip was too thick, he said. He asked its maker to show him how they'd been taught to hold it."
+        "ko": "쇠칼이 전당포로 건너가는 동안 해림이 아이들에게 나무칼을 한 자루씩 가져오라고 했다. 노을은 제일 먼저 온 아이의 칼을 들어 보다가 손잡이 가운데를 짚었다. 너무 굵었지만 곧장 깎아 주지는 않았다. 배운 대로 한 번 손을 얹어 보고 어디서 손이 벌어지는지 말해 달라고 했다.",
+        "en": "While the iron swords go to the pawnbroker, Haerim asks every child to bring a wooden blade. Noeul picks up the first child's sword and touches the middle of its grip. It is too thick, but he leaves it alone for a moment. He asks the child to hold it as they were taught and tell him where the grip forces their hand open."
       },
       "repute": 8,
       "leans": [
@@ -49,8 +49,8 @@
         "en": "Take the garrison's patronage"
       },
       "text": {
-        "ko": "반석은 제자들이 겨울 새벽에는 초소를 서지 않아도 된다는 문구를 덧붙였다. 해림은 다른 줄을 오래 읽었다. 간판을 걸기도 전에 첫 근무 날짜가 정해져 있었다.",
-        "en": "Banseok added a clause excusing the pupils from dawn watch in winter. Haerim kept reading another line. The first watch had already been assigned, and the signboard wasn't even up."
+        "ko": "반석은 제자들이 겨울 새벽 초소를 서지 않는다고 한 줄을 덧붙였다. 해림은 고치지 않은 다른 줄을 읽었다. 간판을 걸기도 전에 첫 근무 날짜가 정해져 있었다. 해림은 그 날짜를 다시 불러 보고, 첫 북이 울리면 자신도 고개에 가겠다고 했다.",
+        "en": "Banseok adds a line excusing the pupils from dawn watch in winter. Haerim reads a line he has left untouched. The first watch is already assigned, and the signboard is still down. Haerim says the date aloud and promises to go up to the pass herself when the first drum sounds."
       },
       "fame": 6,
       "repute": 2,
