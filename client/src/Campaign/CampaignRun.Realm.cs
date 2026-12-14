@@ -1,3 +1,4 @@
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -32,6 +33,18 @@ public sealed partial class CampaignRun
 
     public void Tax(TaxLevel level) =>
         _simulation.Submit(new TaxCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, Level = level });
+
+    /// <summary>Current authority and ownership for a displayed realm affair, without changing the simulation.</summary>
+    public NextUpRealmAffair? RecommendedAffair(PendingAffair? pending)
+    {
+        int f = ViewFaction;
+        bool rules = !LineEnded && RulesCourt && f >= 0 && f < World.Factions.Count
+            && (!HeroMode || World.RulerOf(f)?.Id == HeroId);
+        int owner = pending is not null && pending.Region >= 0 && pending.Region < World.RegionCount
+            ? World.Regions[pending.Region].Owner : -1;
+        bool known = pending is not null && pending.Affair >= 0 && pending.Affair < World.AffairList.Count;
+        return NextUpRealmAffair.Resolve(pending, HeroId, PlayerId, f, rules, World.Day, owner, known);
+    }
 
     public void AnswerAffair(int affairId, int option) =>
         _simulation.Submit(new AnswerAffairCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, AffairId = affairId, Option = option });
