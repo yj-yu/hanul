@@ -11,8 +11,8 @@
     "en": "The Key Beneath the Cathedral"
   },
   "text": {
-    "ko": "힐드룬 로엔가르드는 남편의 장례 때 받았던 촛대 받침을 탁자 위에 올려놓았다. 밑바닥에 남편의 이름을 새길 줄 알았는데 교단의 이자를 치를 집안 이름이 적혀 있었다. 오늘 그녀는 대성당 지하 열쇠도 가져왔다. 별조각을 왕실에 맡기면, 사제가 집집마다 곡식값을 받으러 다니며 이 열쇠를 흔드는 일은 끝날 것이라 했다.\n\n오트빈이 어렸을 때는 큰눈이 내리면 성당 재목을 나르던 가족들이 그 지하에서 밤을 보냈다. 아버지는 집에 오면 그때만큼은 땅 없는 사람도 조각 가까이에 앉았다고 했다. 오트빈은 빚의 이자를 절반까지 깎을 수 있다며 열쇠는 돌려 달라고 했다.\n\n리드브루크에서 온 짐꾼은 수레에 실을 물건이 없는데도 장터세를 낸 동료들을 불러 왔다. 하나의 불을 섬기는 어머니에게 이 성당은 조상들이 기도하던 곳이었다. 왕실이 장터세를 거두지 않고, 누구든 개종을 권유받지 않고 그 앞에서 기도하게 해 달라고 청했다.",
-    "en": "Hildrun Loengard sets the base of a funeral candlestick on the table. She expected her husband's name underneath. She found the name of the house liable for the Church's interest. Today she has brought the key to the cathedral crypt as well. Give the shard to the Crown, she says, and the priest can no longer jingle this key at the houses that owe him grain.\n\nWhen Otvin was little, the families that carried timber for the cathedral slept below it in deep snow. At home his father said it was the one time even the landless could sit close to the shard. Otvin offers to halve the interest. He asks for the key back.\n\nA carrier from Ridbruck brings others who were made to pay the market toll with empty carts. To his mother, a keeper of the One Flame, this was where her ancestors prayed. He petitions the Crown to lift the toll and let anyone pray before the shard without being pressed to change their faith."
+    "ko": "힐드룬 로엔가르드는 남편 장례 때 받은 촛대 받침을 탁자에 뒤집어 놓았다. 밑바닥에는 남편 이름이 들어갈 줄 알았던 자리에 교단의 이자를 내는 집 이름이 있었다. 힐드룬은 성소 열쇠도 받침 옆에 뒀다. “이걸 들고 빚 받으러 오면, 집에서 기다리던 애들은 사제가 기도하러 온 줄 알아요.” 별조각을 맡은 왕실 경비에게 곡식 장부는 주지 말자고 했다.\n\n오트빈은 어릴 때 눈이 내리면 아버지가 성소 앞 계단에서 젖은 장화를 벗었다고 했다. 성당의 들보를 나르던 집들이 거기서 밤을 났다. 오트빈은 이자를 절반으로 깎고 곡식도 내주겠다며, 아버지를 들여보냈던 열쇠를 다시 달라고 했다.\n\n리드브루크에서 온 짐꾼은 밖에 빈 수레를 두고 들어왔다. 하나의 불을 섬기는 어머니가 조상들이 기도하던 곳을 보고 싶어 했다. 짐꾼은 성당에 닿기 전에 빈 수레에도 장터세를 냈다고 했다. 어머니가 이번에는 배워 온 기도를 그대로 올릴 수 있게 해 달라고 청했다.",
+    "en": "Hildrun Loengard sets the base of her husband's funeral candlestick upside down. Where she had expected his name is the house that owes the Church its interest. She lays the crypt key beside it. “When a priest comes with this to collect a debt, the children waiting at home think he's come to pray.” She asks that the royal guard keep the shard without taking custody of the grain book.\n\nOtvin remembers his father taking off his wet boots on the steps outside the sanctum when it snowed. The households that carried the cathedral beams slept there. He offers to halve the interest and release grain, and asks for the key that let his father in.\n\nA carrier from Ridbruck leaves an empty cart outside. His mother keeps the One Flame and wants to visit the place her ancestors prayed. He had to pay the market toll even for that empty cart, before he reached the cathedral. This time, he asks, let his mother say the prayer she brought with her."
   },
   "when": {
     "minDay": 40,
@@ -36,8 +36,8 @@
         "en": "Move the shard to the Crown and post a guard"
       },
       "text": {
-        "ko": "별조각은 같은 로엔가르드의 왕실로 옮겼다. 왕실은 보관실 경비에 은 서른 냥을 썼다. 힐드룬은 이 열쇠가 빚을 받으러 쓰이지 않을 것이라는 약속을 지켰다. 오트빈은 금고 앞에서 기다리는 사람들에게 언젠가 어느 문이 열렸었는지 이야기했다.",
-        "en": "The shard moves to the royal keep in Loengard. The Crown pays thirty silver for its guard. Hildrun keeps her promise that this key will never be carried to collect a debt. Otvin tells the people waiting outside which door used to open to them."
+        "ko": "별조각을 로엔가르드 왕실로 옮겼다. 경비에 은 서른 냥을 내고, 문 안에 빚 증서를 두지 않기로 했다. 힐드룬이 성소 열쇠를 내려놓을 때 오트빈은 바깥에서 기다리는 사람들을 불러 모았다. 눈이 오는 날 예전에 어느 문으로 들어갔는지부터 알려 줬다.",
+        "en": "The shard moves to the royal keep at Loengard. The guard costs thirty silver, and the debt bonds will stay outside the vault. When Hildrun sets down the key, Otvin gathers the people waiting outside and shows them which door used to let them in when it snowed."
       },
       "fame": 8,
       "piety": -6,
@@ -58,8 +58,8 @@
         "en": "Leave the shard with the Church and cut the interest"
       },
       "text": {
-        "ko": "오트빈은 오래된 이자 장부를 가져왔다. 빚의 이자를 절반으로 낮추고 받기로 했던 곡식 일부를 고을 창고에 넣기로 했다. 성소 열쇠를 돌려받자 가장 먼저 아버지가 앉았던 자리를 닦았다.",
-        "en": "Otvin brings the old interest book. He halves the interest and agrees to put some of the grain he would have collected into the town store. When he gets the crypt key back, the first thing he does is wipe clean the place his father used to sit."
+        "ko": "오트빈은 장부를 펴 이자를 절반으로 고치고, 받을 곡식 중 얼마를 고을 창고로 보낼지 적었다. 열쇠를 돌려받은 뒤에는 성소 안쪽 계단으로 갔다. 아버지가 늘 앉던 돌에 남은 자국을 손바닥으로 쓸어 냈다.",
+        "en": "Otvin opens the book, halves the interest, and writes down the share of the grain tribute that will go to the town store. With the key back in his hand he goes down the inner steps and wipes the mark on the stone where his father always sat."
       },
       "piety": 4,
       "leans": [
@@ -75,8 +75,8 @@
         "en": "Lift the market toll and open the shrine to both faiths"
       },
       "text": {
-        "ko": "로엔가르드의 장터세를 없애고 성소를 손볼 돈을 왕실에서 댄다. 오트빈은 조각을 성당에 두되, 하나의 불을 섬기는 이도 자기 기도로 성소에 들인다는 문서에 서명했다. 스무 날 남짓 뒤에 함께 문을 열기로 했다.",
-        "en": "Loengard abolishes its market toll and the Crown pays for repairs at the shrine. The shard will stay in the cathedral. Otvin signs that keepers of the One Flame will be welcomed to pray in their own way. They agree to open the doors together in a little over twenty days."
+        "ko": "왕실이 성소를 고칠 돈을 내고 로엔가르드 장터세를 없애기로 했다. 오트빈은 별조각을 성당에 둔 채 두 신앙이 각자 배워 온 기도로 성소에 들어온다는 문서에 서명했다. 서리는 다시 문을 열 날을 적고, 짐꾼에게 그 날짜를 집에서 기다리는 사람에게 먼저 전해 달라고 했다.",
+        "en": "The Crown pays to repair the sanctum and lifts the market toll. The shard stays in the cathedral; Otvin signs that both faiths may enter to pray as they were taught. The clerk writes down when the door will reopen and asks the carrier to tell his family first."
       },
       "taxEdict": {
         "region": "core:region/loengard",
