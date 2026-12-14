@@ -85,3 +85,5 @@
 [함께 읽기. 마하디파의 이야기 《물잔 아래의 이름》](the-name-under-the-cup.md)
 
 [함께 읽기. 모래이리 밤길 이야기 《달이 없어도 부르는 이름》](the-name-called-with-no-moon.md)
+
+[함께 읽기. 여우비의 이야기 《두 번째 마디》](the-second-line.md)
