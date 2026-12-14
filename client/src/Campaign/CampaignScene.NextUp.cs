@@ -176,27 +176,26 @@ public partial class CampaignScene
                     _peoplePanel?.OpenBanditHunts(run);
             }, Identity: bounty.Identity));
         }
-        if (World.RecentBanditRetreat(hero) is { } retreat && ExplorePanel.ChartedBanditReport(run, retreat) is { } blockedWay
-            && ExplorePanel.BanditReportDestination(run, blockedWay) is >= 0 and var blockedDestination)
+        if (BanditRetreatOpening(run) is { } retreat)
         {
-            int destination = _peoplePanel?.PinnedRoad(run, hero, hero.Region) is { Leg: >= 0 } plan
-                && plan.Stops[plan.Leg] == blockedDestination ? plan.Stops[^1] : blockedDestination;
-            string text = Loc.F(retreat.Kind == JournalKind.BanditReportRetreat
+            string text = Loc.F(retreat.Evidence.Kind == JournalKind.BanditReportRetreat
                 ? "산적 제보를 듣고 돌아온 길, {0}까지 경로 비교"
-                : "산적을 피해 돌아온 길, {0}까지 경로 비교", run.RegionName(destination));
+                : "산적을 피해 돌아온 길, {0}까지 경로 비교", run.RegionName(retreat.Destination));
             _nextUp.Add(new NextUpItem(group, "map", text, () =>
             {
-                if (_run == run && run.Hero == hero && run.AwaitingBattle is null && World.RecentBanditRetreat(hero) == retreat)
-                    ShowBanditReport(retreat, compare: true);
-            }, Identity: $"bandit-retreat:{hero.Id}:{retreat.Site}"));
+                if (_run == run && run.Hero == hero && !CampaignOverlayOpen && retreat.Matches(BanditRetreatOpening(run)))
+                    ShowBanditReport(retreat.Evidence, compare: true);
+            }, Identity: retreat.Identity));
         }
-        else if (hero.TravelTo < 0 && run.PinnedRoadBandits(hero) is { } report)
+        else if (hero.TravelTo < 0 && run.AwaitingBattle is null && run.AutoResolvingBattle is null
+            && _townView is not { Active: true, InnOpen: true } && run.PinnedRoadBandits(hero) is { } report)
         {
             string text = Loc.F("예정 경로에 산적 제보, {0} 방면", run.RegionName(report.To));
             _nextUp.Add(new NextUpItem(group, "map", text, () =>
             {
-                if (_run == run && run.Hero == hero && hero.TravelTo < 0 && run.AwaitingBattle is null
-                    && run.PinnedRoadBandits(hero) == report)
+                if (_run == run && run.Hero == hero && hero.TravelTo < 0 && !CampaignOverlayOpen
+                    && run.AwaitingBattle is null && run.AutoResolvingBattle is null
+                    && _townView is not { Active: true, InnOpen: true } && run.PinnedRoadBandits(hero) == report)
                 {
                     OpenRoadMap(hero.Region);
                     _peoplePanel?.OpenPinnedRoadComparison(run);
@@ -280,6 +279,21 @@ public partial class CampaignScene
             }
         }
         DailyNeedsNextUp(run, hero, group);
+    }
+
+    private NextUpBanditRetreat? BanditRetreatOpening(CampaignRun run)
+    {
+        if (_run != run || !run.HeroMode || run.Hero is not { IsAlive: true } hero || _peoplePanel is null
+            || run.World.RecentBanditRetreat(hero) is not { } entry
+            || ExplorePanel.ChartedBanditReport(run, entry) is not { } way)
+        {
+            return null;
+        }
+
+        int blockedStop = ExplorePanel.BanditReportDestination(run, way);
+        var plan = _peoplePanel.PinnedRoad(run, hero, hero.Region);
+        return NextUpBanditRetreat.Resolve(hero.Id, hero.Region, entry, blockedStop, plan?.Stops, plan?.Leg ?? -1,
+            run.AwaitingBattle is not null, run.AutoResolvingBattle is not null, _townView is { Active: true, InnOpen: true });
     }
 
     private NextUpBanditTown? BanditBountyOpening(CampaignRun run)
