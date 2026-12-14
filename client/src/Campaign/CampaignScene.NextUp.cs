@@ -19,9 +19,6 @@ public partial class CampaignScene
     /// <summary>Days left under which a waiting answer is shown as urgent.</summary>
     private const int UrgentDays = 2;
 
-    /// <summary>Days of food under which an army is short.</summary>
-    private const int ShortFoodDays = 3;
-
     private readonly List<NextUpItem> _nextUp = new();
 
     /// <summary>Screenshot tooling (--next-up): open the list once the map is up.</summary>
@@ -656,20 +653,22 @@ public partial class CampaignScene
         var idle = new List<NextUpItem>();
         foreach (Army army in World.Armies)
         {
-            if (!run.Commands(army) || army.State == ArmyState.InBattle)
+            if (NextUpArmyReminder.Resolve(army, run.Commands(army), run.RulesCourt) is not { } reminder)
             {
                 continue;
             }
 
-            int id = army.Id;
-            int food = army.Food.FloorToInt();
-            if (food < ShortFoodDays)
+            int id = reminder.ArmyId;
+            if (reminder.ShortFood)
             {
-                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0}, 군량 {1}일", run.ArmyName(id), food), () => LookAtArmy(id), true, Identity: $"army:{id}"));
+                int food = army.Food.FloorToInt();
+                _nextUp.Add(new NextUpItem(group, "food", Loc.F("{0}, 군량 {1}일", run.ArmyName(id), food),
+                    () => OpenArmyReminder(run, reminder), true, Identity: reminder.Identity));
             }
-            else if (run.RulesCourt && army.State == ArmyState.Idle && army.Node >= 0 && !army.Raiding)
+            else
             {
-                idle.Add(new NextUpItem(group, "sword", Loc.F("{0}, {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(army.Node)), () => LookAtArmy(id), Identity: $"army:{id}"));
+                idle.Add(new NextUpItem(group, "sword", Loc.F("{0}, {1}에서 명령을 기다린다", run.ArmyName(id), run.RegionName(reminder.IdleNode)),
+                    () => OpenArmyReminder(run, reminder), Identity: reminder.Identity));
             }
         }
 
@@ -687,6 +686,17 @@ public partial class CampaignScene
                 _nextUp.Add(new NextUpItem(group, "crown", Loc.F("빈 자리: {0}", seats[s].Names.Local()), OpenCouncil));
             }
         }
+    }
+
+    // A delayed row can outlive a change of command, supplies or the army's orders.
+    private void OpenArmyReminder(CampaignRun run, NextUpArmyReminder reminder)
+    {
+        if (_run != run || CampaignOverlayOpen
+            || run.World.ArmyById(reminder.ArmyId) is not { } army
+            || NextUpArmyReminder.Resolve(army, run.Commands(army), run.RulesCourt) != reminder)
+            return;
+
+        LookAtArmy(reminder.ArmyId);
     }
 
     /// <summary>Picks one of the player's armies and turns the map to it.</summary>
