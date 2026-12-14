@@ -315,7 +315,10 @@ public partial class FieldView
             int home = world.RefugeeReturnDestination(rider);
             if (repayment is { } thanks)
             {
-                _roadBody!.Text = thanks.DirectionsTo >= 0
+                bool witnessed = thanks.WarningWay == thanks.Contact.Way;
+                _roadBody!.Text = witnessed
+                    ? Loc.T("“아까 저 앞에서 산적을 봤어요. 마을에 닿거든 이쪽으로 오는 사람들한테도 알려 주세요.”")
+                    : thanks.DirectionsTo >= 0
                     ? Loc.F("“그날 나눠 주신 한 끼 덕에 버텼어요. {0} 너머에 제가 아는 길이 있는데, 지도에 짚어 드릴까요?”",
                         _run.RegionName(rider.Region))
                     : thanks.WarningWay < 0
@@ -330,7 +333,8 @@ public partial class FieldView
                 }
                 if (thanks.WarningWay >= 0)
                 {
-                    Add(Loc.T("산적 소식 듣기"), null, () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks, RoadFoodReply.Warning)));
+                    string label = witnessed ? Loc.T("산적 목격담 듣기") : Loc.T("산적 소식 듣기");
+                    Add(label, null, () => CommitRiderChoice(() => _run.AcceptRoadFoodRepayment(thanks, RoadFoodReply.Warning)));
                 }
                 if (thanks.DirectionsTo >= 0)
                 {

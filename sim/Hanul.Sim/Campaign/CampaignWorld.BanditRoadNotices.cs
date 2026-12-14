@@ -21,7 +21,7 @@ public sealed partial class CampaignWorld
 
     public BanditRoadNotice? QuoteBanditRoadNotice(Character hero, int index)
     {
-        if ((uint)index >= (uint)_ways.Count || !IsHero(hero.Id) || !MayTravel(hero) || hero.Follows >= 0
+        if ((uint)index >= (uint)_ways.Count || !IsHero(hero.Id) || !MayTravel(hero) || hero.TravelTo >= 0
             || DailyObstacle(hero) is not null || ExplorerOf(hero.Id) is not { } explorer
             || CityAt(hero.Region) is not { Peril: < 2 })
             return null;

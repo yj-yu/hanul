@@ -55,6 +55,9 @@ public partial class ExplorePanel
             ? Loc.F("길을 막은 산적을 피해 돌아왔다, {0}", run.WayName(entry.Value))
             : entry.Kind == JournalKind.BanditEncountered && way is not null
             ? Loc.F("길에서 직접 산적을 만났다, {0}", run.WayName(entry.Value))
+            : entry.Kind == JournalKind.BanditWitnessReport && way is not null
+            ? Loc.F("{0} {1}에서 산적을 봤다며 조심하라고 했다.",
+                PeopleText.Subject(run.PersonName(entry.Site)), run.WayName(entry.Value))
             : entry.Kind == JournalKind.BanditRoadWarningRelayed && way is not null
             ? Loc.F("{0}에서 출발한 길손에게 {1}의 산적 제보를 들었다.", run.RegionName(entry.Region), run.WayName(entry.Value))
             : way is null
@@ -99,7 +102,7 @@ public partial class ExplorePanel
             actions.AddChild(complaint);
         }
 
-        if (entry.Kind is JournalKind.BanditEncountered or JournalKind.BanditRetreat
+        if (entry.Kind is JournalKind.BanditEncountered or JournalKind.BanditRetreat or JournalKind.BanditWitnessReport
             && run.Hero is { } witness && run.World.QuoteBanditRoadNotice(witness, entry.Value) is { } notice
             && notice.Evidence == entry)
         {
