@@ -564,6 +564,12 @@ public partial class RealmPanel : Panel
         if (f < 0 || f >= world.Factions.Count)
         {
             _title!.Text = Loc.T("다스릴 나라가 없다");
+            if (_page == Page.Affairs)
+            {
+                _selected = -1;
+                _detail!.Text = string.Empty;
+            }
+
             Lay();
             return;
         }
@@ -851,7 +857,7 @@ public partial class RealmPanel : Panel
             AffairDef def = world.AffairList[affair.Affair];
             int left = affair.DueDay - world.Day;
             int count = _rows.Count;
-            Row(affair.Id, left <= 3 ? UiPalette.Vermilion : UiPalette.Cream, def.Names.Local(), _run.RegionName(affair.Region), Loc.F("{0}일", left), string.Join(" / ", def.Options.Select((o, k) => $"{k + 1} {o.Names.Local()}")));
+            Row(affair.Id, left <= 3 ? UiPalette.Vermilion : UiPalette.Cream, def.Names.Local(), _run!.RegionName(affair.Region), Loc.F("{0}일", left), string.Join(" / ", def.Options.Select((o, k) => $"{k + 1} {o.Names.Local()}")));
             if (_rows.Count > count)
                 _affairRows.Add(target);
         }
