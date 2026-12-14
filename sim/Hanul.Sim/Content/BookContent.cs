@@ -26,6 +26,9 @@ public sealed record BookDef
     /// <summary>Named copies a reader can ask for before the rotating lending stock in that place.</summary>
     public IReadOnlyList<BookArchiveCopy> ArchiveCopies { get; init; } = Array.Empty<BookArchiveCopy>();
 
+    /// <summary>A personal story that must be resolved before this book is offered.</summary>
+    public ContentId? AfterHeroStory { get; init; }
+
     /// <summary>Town structures that sell it for its price.</summary>
     public IReadOnlyList<ContentId> SoldAt { get; init; } = Array.Empty<ContentId>();
 

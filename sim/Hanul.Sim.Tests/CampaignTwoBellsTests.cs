@@ -51,7 +51,8 @@ public sealed partial class CampaignTwoBellsTests
         static bool IsWaterDispute(string path) => path.StartsWith("core/saga/zz_two_bells_", StringComparison.Ordinal)
                 ? path == "core/saga/zz_two_bells_06_stoppage_ledger.json"
                     || string.CompareOrdinal(path, "core/saga/zz_two_bells_07_") >= 0
-                : path is "core/quests/zz_two_bells_signed_petition.json" or "core/quests/zz_two_bells_divided_petition.json"
+                : path is "core/books/zz_the_two_bells.json"
+                    or "core/quests/zz_two_bells_signed_petition.json" or "core/quests/zz_two_bells_divided_petition.json"
                     or "core/lore/zz_two_bells_signed_hearing_evidence.json" or "core/lore/zz_two_bells_divided_hearing_evidence.json"
                     or "core/festivals/zz_second_bell_public.json" or "core/festivals/zz_second_bell_families.json"
                     or "core/festivals/zz_second_bell_work.json" or "core/festivals/zz_moonwatch_open_reading.json";
@@ -1454,6 +1455,10 @@ public sealed partial class CampaignTwoBellsTests
             Assert.True(entry >= 0);
             CampaignWorld earlierSave = Reload(world, previous);
 
+            var manuscript = ContentId.Parse("core:book/zz_the_two_bells");
+            var temple = ContentId.Parse("core:structure/temple");
+            Assert.NotEqual(world.BookIndex(manuscript), world.BookOnShelf(hero, temple).Book);
+
             if (design == "central" && answer == 0)
             {
                 WorldLegacyFile.Record(path, _ => WorldLegacy.Record(world, key, scenario, heroId, AgeEnding.LaidDown, names));
@@ -1467,6 +1472,30 @@ public sealed partial class CampaignTwoBellsTests
             Assert.DoesNotContain(atVictory.Decisions, choice => choice.Beat == Id("saga", hearing));
 
             Answer(world, hero, entry, answer);
+            if (design == "central" && answer == 0)
+            {
+                CampaignWorld reading = Reload(world, previous);
+                Character reader = reading.CharacterById(heroId)!;
+                int book = reading.BookIndex(manuscript);
+                Assert.True(book >= 0);
+                Assert.False(reading.HasRead(heroId, book));
+                Assert.Equal((book, false), reading.BookOnShelf(reader, temple));
+                Character visitor = reading.People.First(person => person.Id != heroId && reading.MayTravel(person));
+                visitor.Region = reader.Region;
+                visitor.TravelTo = -1;
+                Assert.Equal(reader.Region, reading.LocationOf(visitor));
+                Assert.NotEqual(book, reading.BookOnShelf(visitor, temple).Book);
+
+                int silver = reader.Silver;
+                reading.Advance([new BrowseBooksCommand
+                {
+                    Tick = reading.Tick, PlayerId = CampaignWorld.HeroPlayerId(heroId), Sequence = 0, Structure = temple,
+                }]);
+                Assert.Equal(silver, reader.Silver);
+                Assert.Contains(reading.Events, item => item.Kind == CampaignEventKind.BookRead && item.CharacterA == heroId && item.Value == book);
+                Assert.True(Reload(reading, previous).HasRead(heroId, book));
+            }
+
             (WorldLegacy withAnswer, change) = Write(world);
             Assert.Equal(AgeArchiveChange.Amended, change);
             AgeDecision opted = Assert.Single(Assert.Single(withAnswer.Ages).Decisions, choice => choice.Beat == Id("saga", hearing));
