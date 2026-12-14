@@ -5,8 +5,8 @@
     "en": "The promise stone"
   },
   "text": {
-    "ko": "{region}의 갱도 입구에서 석수 브레나가 돌판 위의 가루를 털었다. “겨울을 넘길 외상을 원하면 이름을 새기시오. 이름을 못 새기겠다면 나무패를 사서 하루 손님으로 지내도 되오.” 자기 아버지는 그해 먹을 것을 빌리고 돌에 이름을 남겼는데, 갚았다는 글을 새기기 전에 죽었다고 했다. 브레나는 아버지 이름 아래의 빈 줄을 먼저 쓸었다.",
-    "en": "At the shaft mouth in {region}, the stonecutter Brena brushes dust from a slab. “If you want credit through the winter, carve your name. If you'd rather keep it off the stone, buy a wooden tag and visit as a guest for the day.” Her father borrowed food one year. He died before anyone carved that he had paid for it. Brena wipes the line beneath his name first."
+    "ko": "{region}의 갱도 문에서 석수 브레나가 돌판에 낀 가루를 털었다. “겨울까지 갚기로 하고 곡식을 빌리려면 여기에 이름을 새기시오. 나무패를 사면 하루 손님으로 지낼 수도 있소.” 브레나는 빚을 다 갚고 아버지가 어느 날 여기 같이 오자고 했다고 했다. 그가 죽은 뒤까지 아버지 이름 아래에는 한 줄을 더 새길 자리가 남아 있었다. 브레나는 그 자리를 먼저 닦았다.",
+    "en": "At the shaft mouth in {region}, the stonecutter Brena brushes the dust from a slab. “Carve your name here for grain you mean to pay back by winter. You can also buy a wooden tag and stay a day as a guest.” When her father paid his debt, he asked her to come here with him one day. After his death there was still space for another line below his name. Brena wipes that place first."
   },
   "scope": "hero",
   "act": 2,
