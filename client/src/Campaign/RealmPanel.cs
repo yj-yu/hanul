@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 
@@ -60,6 +61,7 @@ public partial class RealmPanel : Panel
     private Tween? _tween;
     private readonly List<Label> _cells = new();
     private readonly List<int> _rows = new();
+    private readonly List<NextUpRealmAffair> _affairRows = new();
     private readonly List<string[]> _text = new();
     private LineEdit? _filter;
     private readonly List<Color> _tint = new();
@@ -119,6 +121,7 @@ public partial class RealmPanel : Panel
         {
             _scroll = 0;
             _selected = 0;
+            _affairRows.Clear();
             Refresh();
         });
         AddChild(_filter);
@@ -170,6 +173,22 @@ public partial class RealmPanel : Panel
         Refresh();
     }
 
+    /// <summary>Open the existing affairs page at exactly the affair advertised by Next Up.</summary>
+    public bool OpenRecommended(CampaignRun run, NextUpRealmAffair target)
+    {
+        if (!target.Matches(run.RecommendedAffair(run.World.PendingAffairs.FirstOrDefault(a => a.Id == target.PendingId))))
+            return false;
+
+        // A filter left over from a different page must not hide the recommended affair.
+        if (_filter is not null)
+            _filter.Text = string.Empty;
+
+        Open(run, affairs: true);
+        _selected = NextUpRealmAffair.IndexOf(_affairRows, target);
+        Refresh();
+        return _selected >= 0;
+    }
+
     public void Close()
     {
         if (!Visible)
@@ -203,6 +222,7 @@ public partial class RealmPanel : Panel
         _page = page;
         _selected = 0;
         _scroll = 0;
+        _affairRows.Clear();
     }
 
     /// <summary>Keys while the panel is open; returns true when the key was the panel's.</summary>
@@ -462,9 +482,15 @@ public partial class RealmPanel : Panel
     private bool AffairsKey(InputEventKey key, CampaignWorld world, int f)
     {
         int option = key.Keycode switch { Key.Key1 => 0, Key.Key2 => 1, Key.Key3 => 2, Key.Key4 => 3, _ => -1 };
-        if (option >= 0 && Picked(out int index) && index < world.PendingAffairs.Count)
+        if (option >= 0 && PickedAffair() is { } shown)
         {
-            PendingAffair affair = world.PendingAffairs[index];
+            PendingAffair? affair = world.PendingAffairs.FirstOrDefault(a => a.Id == shown.PendingId);
+            if (affair is null || !shown.Matches(_run!.RecommendedAffair(affair)))
+            {
+                Refresh();
+                return true;
+            }
+
             AffairDef def = world.AffairList[affair.Affair];
             if (option >= def.Options.Count)
             {
@@ -485,6 +511,9 @@ public partial class RealmPanel : Panel
 
         return key.Keycode is not Key.Space;
     }
+
+    private NextUpRealmAffair? PickedAffair() =>
+        _selected >= 0 && _selected < _affairRows.Count ? _affairRows[_selected] : null;
 
     private void StepRegion(CampaignWorld world, int f, int step)
     {
@@ -527,7 +556,9 @@ public partial class RealmPanel : Panel
 
         CampaignWorld world = _run.World;
         int f = _run.ViewFaction;
+        NextUpRealmAffair? previousAffair = _page == Page.Affairs ? PickedAffair() : null;
         _rows.Clear();
+        _affairRows.Clear();
         _text.Clear();
         _tint.Clear();
         if (f < 0 || f >= world.Factions.Count)
@@ -573,7 +604,7 @@ public partial class RealmPanel : Panel
                 _title!.Text = Loc.F("{0} 칙령, 자리 {1}/{2}, {3}", court, realm.Edicts.Count, world.EdictSlotsOf(f), money);
                 break;
             case Page.Affairs:
-                CollectAffairs(world, f);
+                CollectAffairs(world);
                 _title!.Text = Loc.F("{0} 나랏일, 기다리는 일 {1}", court, _rows.Count);
                 break;
             default:
@@ -584,8 +615,18 @@ public partial class RealmPanel : Panel
                 break;
         }
 
-        _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
-        if (_selected < _scroll)
+        // Never silently move the selection to a different affair when the world changes.
+        if (_page == Page.Affairs)
+        {
+            _selected = previousAffair is { } shown ? NextUpRealmAffair.IndexOf(_affairRows, shown)
+                : _selected < 0 || _rows.Count == 0 ? -1 : 0;
+        }
+        else
+        {
+            _selected = Math.Clamp(_selected, 0, Math.Max(0, _rows.Count - 1));
+        }
+
+        if (_selected >= 0 && _selected < _scroll)
         {
             _scroll = _selected;
         }
@@ -595,7 +636,8 @@ public partial class RealmPanel : Panel
         }
 
         _scroll = Math.Clamp(_scroll, 0, Math.Max(0, _rows.Count - VisibleRows));
-        _detail!.Text = _rows.Count == 0 ? EmptyText() : Detail(world, f, _rows[_selected]);
+        _detail!.Text = _rows.Count == 0 ? EmptyText()
+            : _selected < 0 ? string.Empty : Detail(world, f, _rows[_selected]);
         _footer!.Text = _page switch
         {
             Page.Lands => Loc.T("↑↓ 고르기  /  Enter 그 고을 건설로  /  F 방침 바꾸기  /  R 그 고을에서 군대 일으키기  /  J 재해 든 고을 구휼  /  지도 위 고을에 마우스를 두고 G  /  T 세율  /  Tab 다음 쪽  /  N/Esc 닫기"),
@@ -799,20 +841,19 @@ public partial class RealmPanel : Panel
         }
     }
 
-    private void CollectAffairs(CampaignWorld world, int f)
+    private void CollectAffairs(CampaignWorld world)
     {
-        IReadOnlyList<PendingAffair> pending = world.PendingAffairs;
-        for (int i = 0; i < pending.Count; i++)
+        foreach (PendingAffair affair in world.PendingAffairs)
         {
-            PendingAffair affair = pending[i];
-            if (affair.Faction != f)
-            {
+            if (_run!.RecommendedAffair(affair) is not { } target)
                 continue;
-            }
 
             AffairDef def = world.AffairList[affair.Affair];
             int left = affair.DueDay - world.Day;
-            Row(i, left <= 3 ? UiPalette.Vermilion : UiPalette.Cream, def.Names.Local(), _run!.RegionName(affair.Region), Loc.F("{0}일", left), string.Join(" / ", def.Options.Select((o, k) => $"{k + 1} {o.Names.Local()}")));
+            int count = _rows.Count;
+            Row(affair.Id, left <= 3 ? UiPalette.Vermilion : UiPalette.Cream, def.Names.Local(), _run.RegionName(affair.Region), Loc.F("{0}일", left), string.Join(" / ", def.Options.Select((o, k) => $"{k + 1} {o.Names.Local()}")));
+            if (_rows.Count > count)
+                _affairRows.Add(target);
         }
     }
 
@@ -975,7 +1016,10 @@ public partial class RealmPanel : Panel
 
             case Page.Affairs:
             {
-                PendingAffair affair = world.PendingAffairs[row];
+                PendingAffair? affair = world.PendingAffairs.FirstOrDefault(a => a.Id == row);
+                if (affair is null || PickedAffair() is not { } shown || !shown.Matches(_run!.RecommendedAffair(affair)))
+                    return string.Empty;
+
                 AffairDef def = world.AffairList[affair.Affair];
                 var text = new StringBuilder($"{def.Names.Local()} ({_run!.RegionName(affair.Region)}): {def.Description.Local()}");
                 for (int o = 0; o < def.Options.Count; o++)
@@ -1054,7 +1098,7 @@ public partial class RealmPanel : Panel
             }
         }
 
-        _highlight!.Visible = _rows.Count > 0;
+        _highlight!.Visible = _selected >= 0 && _selected < _rows.Count;
         _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);
     }
 
