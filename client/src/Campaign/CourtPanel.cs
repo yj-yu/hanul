@@ -2536,6 +2536,13 @@ public partial class CourtPanel : Panel
             {
                 text.Append('\n').Append(OfferAcceptanceProblem(world, offer));
             }
+            else if (world.AllianceHousePact(offer) is { } pact)
+            {
+                text.Append('\n').Append(pact.Aid is { } aid
+                    ? Loc.F("난세 {0}년, {1} {2}에게 은 {3}을 보탰다. 두 가문의 약속을 지킨 일이다.",
+                        world.StrifeYearOf(aid.Day), PeopleText.Subject(_run.PersonName(aid.Giver)), _run.PersonName(aid.Receiver), aid.Silver)
+                    : Loc.T("두 가문이 서로 돕기로 한 약속이 아직 유효하다."));
+            }
         }
 
         _detail!.Text = text.ToString();

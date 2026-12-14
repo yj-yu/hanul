@@ -14,7 +14,12 @@ public sealed partial class CampaignWorld
     // A pact can normally be called in once every half year.
     private const int HouseSupportHistoryLimit = 2 * HouseSupportLegacyYears;
     private readonly record struct HouseRepayment(int Payer, int Recipient, int Day, int Silver);
-    private readonly record struct HouseSupportMatch(HouseRepayment Deed, int Credit);
+    private readonly record struct HouseSupportMatch(HouseRepayment Deed, int Credit)
+    {
+        public HouseSupportMemory? Memory => Credit > 0
+            ? new HouseSupportMemory(Deed.Payer, Deed.Recipient, Deed.Day, Deed.Silver)
+            : null;
+    }
 
     private bool InHouseLine(Character person, int house)
     {
@@ -55,16 +60,16 @@ public sealed partial class CampaignWorld
     public bool RemembersHouseSupport(Character recipient, Character payer) =>
         RememberedHouseSupport(recipient, payer) is not null;
 
-    public HouseSupportMemory? RememberedHouseSupport(Character recipient, Character payer)
+    public HouseSupportMemory? RememberedHouseSupport(Character recipient, Character payer) =>
+        RememberedHouseSupportMatch(recipient, payer).Memory;
+
+    private HouseSupportMatch RememberedHouseSupportMatch(Character recipient, Character payer)
     {
         if (HouseConnectionOf(payer, recipient) is not { Regard: > 0 } tie)
-            return null;
+            return default;
 
         HouseSettlement state = _houseSettlements.GetValueOrDefault((tie.HouseA, tie.HouseB));
-        HouseSupportMatch match = BestHouseSupport(payer, recipient, state);
-        return match.Credit > 0
-            ? new HouseSupportMemory(match.Deed.Payer, match.Deed.Recipient, match.Deed.Day, match.Deed.Silver)
-            : null;
+        return BestHouseSupport(payer, recipient, state);
     }
 
     private int HouseSupportCredit(Character payer, Character recipient, HouseSettlement state) =>

@@ -1636,10 +1636,14 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
         Assert.Equal(-7, world.HouseConnectionOf(hero, other)!.Value.Regard);
     }
 
-    [Fact]
-    public void RulingHeirsSendAnOfferAndTheOtherCourtCanAcceptIt()
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(100, false)]
+    [InlineData(100, true)]
+    public void RulingHeirsRememberWhetherAlliancePartnersKeptTheirPact(int donorSilver, bool inherited)
     {
-        CampaignWorld world = CampaignWorld.Create(Border(51, reverse: true));
+        CampaignSetup setup = Border(51, reverse: true);
+        CampaignWorld world = CampaignWorld.Create(setup);
         Character old = world.RulerOf(0)!;
         Character other = world.RulerOf(1)!;
         Character mother = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
@@ -1662,7 +1666,44 @@ public sealed class CampaignHouseMatterTests(ITestOutputHelper output)
             && item.Action == DiplomaticAction.ProposeAlliance);
         Assert.False(world.Allied(0, 1));
         Assert.True(world.WouldAccept(offer));
+        Assert.Equal((15, (HouseSupportMemory?)null), world.AllianceHousePact(offer));
+
+        int edgeOpinion = CampaignWorld.AllianceScore - 15 - 6 + 5 - world.CourtReferralBonus(0, 1);
+        Call(world, "ChangeOpinion", 1, 0, edgeOpinion - world.OpinionOf(1, 0));
+        Assert.False(world.WouldAccept(offer));
+
+        heir.Region = world.LocationOf(other);
+        heir.ChangeRelation(other.Id, 100);
+        heir.Silver = donorSilver;
+        other.Silver = 2;
+        int aidDay = world.Day;
+        Assert.True(world.CanRequestHouseAid(other, heir));
+        world.Advance([new RequestHouseAidCommand { Tick = world.Tick, PlayerId = 1, Sequence = 0, Donor = heir.Id }]);
+        Assert.Equal(edgeOpinion, world.OpinionOf(1, 0));
+        HouseSupportMemory? expected = donorSilver == 0 ? null
+            : new HouseSupportMemory(heir.Id, other.Id, aidDay, CampaignWorld.HouseAidRequestLimit);
+        Assert.Equal((donorSilver == 0 ? 15 : 25, expected), world.AllianceHousePact(offer));
+        Assert.Equal(donorSilver > 0, world.WouldAccept(offer));
+
+        int finalTrust = donorSilver == 0 ? 15 : 25;
+        if (inherited)
+        {
+            Character nextMother = world.People.First(p => p.IsAlive && p.Faction == 0 && p.Post == CharacterPost.Courtier
+                && p.Sex == Sex.Female && p.Id != mother.Id && p.House != other.House);
+            Character nextHeir = Child(world, heir, nextMother);
+            world.HouseOf(heir)!.Heir = nextHeir.Id;
+            world.Die(heir, world.Day, CampaignEventKind.CharacterDied, 0);
+            Assert.Equal(nextHeir.Id, world.RulerOf(0)!.Id);
+            finalTrust = 21;
+        }
+
+        world = Reload(world, setup);
+        offer = Assert.IsType<DiplomaticOffer>(world.OfferById(offer.Id));
+        Assert.Equal((finalTrust, expected), world.AllianceHousePact(offer));
+        Assert.Equal(donorSilver > 0, world.WouldAccept(offer));
+        Assert.True(world.CanAcceptDiplomaticOffer(offer));
         world.Advance([new AnswerOfferCommand { Tick = world.Tick, PlayerId = 1, Sequence = world.Tick + 1, OfferId = offer.Id, Accept = true }]);
+        Assert.Null(world.AllianceHousePact(offer));
         Assert.True(world.Allied(0, 1));
     }
 
