@@ -117,11 +117,15 @@ public partial class CampaignScene
                 }
             }, Identity: $"lineage:{hero.Id}:{handover.Entry.Generation}"));
         }
-        if (World.MissionOf(hero.Id) is { } mission)
+        if (ActiveMissionOpening(run) is { } mission)
         {
             int left = System.Math.Max(0, mission.DueDay - day);
             string text = Loc.F("{0}, {1}, {2}일 남음", PeopleText.MissionName(mission.Kind), run.RegionName(mission.Region), left);
-            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("missions"), left <= UrgentDays));
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () =>
+            {
+                if (!CampaignOverlayOpen && mission.Matches(ActiveMissionOpening(run)))
+                    OpenCourtOn("missions", mission.Issuer, mission.MissionId);
+            }, left <= UrgentDays, Identity: mission.Identity));
         }
 
         if (PlannedSchoolHere(run, hero) is { } plannedDojo)
@@ -279,6 +283,15 @@ public partial class CampaignScene
             }
         }
         DailyNeedsNextUp(run, hero, group);
+    }
+
+    private NextUpActiveMission? ActiveMissionOpening(CampaignRun run)
+    {
+        if (_run != run || !run.HeroMode || run.Hero is not { IsAlive: true } hero)
+            return null;
+
+        return NextUpActiveMission.Resolve(hero.Id, run.World.MissionOf(hero.Id), run.World.Day,
+            run.AwaitingBattle is not null, run.AutoResolvingBattle is not null, _townView is { Active: true, InnOpen: true });
     }
 
     private NextUpBanditRetreat? BanditRetreatOpening(CampaignRun run)
