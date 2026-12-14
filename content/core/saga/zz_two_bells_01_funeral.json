@@ -5,8 +5,8 @@
     "en": "The Uncounted"
   },
   "text": {
-    "ko": "{region}에서 장례의 첫 종이 울렸다. 관아에서 내준 명부의 마지막 이름을 읽고 나자 종지기 연해온이 두 번째 줄을 잡았다. 그의 동생은 옛 수로를 고치다 죽었지만, 일꾼을 보낸 집에서도 관아에서도 그 이름을 찾을 수 없었다.\n\n여기 선 유족 가운데는 검은 달과 왕래하는 사람도 있었다. 이름을 읽으면 그들을 지워 버리기는 어려워진다. 관아가 산 사람을 찾아내기도 쉬워진다. 해온은 명부를 내밀고 물었다. “둘째 종은 어떻게 울릴까요?”",
-    "en": "The first funeral bell tolled in {region}. When the last name on the court's roll had been read, Yeon Haeon took hold of the second rope. His younger brother had died repairing an old channel. Neither the household that sent him nor the court could find his name.\n\nSome of the bereaved had ties to the Black Moon. Reading their names would make it harder to erase the dead. It would also make it easier for the court to find the living. Haeon held out the roll. “How shall we ring the second bell?”"
+    "ko": "{region}에 첫째 종이 울렸다. 서리가 마지막 이름을 읽었지만 연해온은 앞으로 나가지 못했다. 동생 도윤은 남의 빈자리를 메우러 수로에 내려갔다가 죽었다. 품삯 장부에는 먼저 일을 맡았던 사람 이름이 남아 있었다. 해온은 수로에서 건져 온 동생의 장화 한 짝을 종루 밑에 내려놓았다.\n\n서인하는 아버지 이름을 읽어 달라고 했다. “어머니가 저녁상을 아직 두 벌 차려요. 오늘은 들으시게 해 주세요.” 곁에 선 유족 하나는 소매로 아들의 얼굴을 가렸다. 그는 검은 달의 심부름에서 돌아온 지 얼마 되지 않았다. 마당 건너에서 서리가 새 종이를 폈다.\n\n해온은 둘째 종의 줄을 무릎 사이에 끼우고 명부를 당신에게 내밀었다. “부르시겠소? 서리가 어디까지 받아 적는지도 보셔야 합니다.”",
+    "en": "The first bell tolled in {region}. The clerk read the last name, and Yeon Haeon stayed where he was. His brother Doyun had gone down into the channel to cover another man's shift and died there. The other man's name was still in the wage book. Haeon set the one boot they had pulled from the channel at the foot of the belfry.\n\nSeo Inha asked you to read her father's name. “Mother still sets two places at supper. Let her hear it today.” A woman beside her hid her son's face in her sleeve. He had only just returned from an errand for the Black Moon. Across the yard the clerk unfolded a clean sheet.\n\nHaeon held the second rope between his knees and offered you the roll. “Will you read them? Watch how much the clerk writes down.”"
   },
   "scope": "hero",
   "keepInAnnals": true,
@@ -28,8 +28,8 @@
         "en": "Read the names and ring the bell"
       },
       "text": {
-        "ko": "가족들의 동의를 구한 뒤 한 사람씩 이름을 읽었다. 마지막 이름이 울릴 때 군졸 하나가 마당을 나갔다. 해온은 그 발소리가 멀어질 때까지 줄을 놓지 않았다.",
-        "en": "You ask the families' leave, then read the names one by one. As the last name rings out, a guard walks out of the yard. Haeon holds the rope until his footsteps fade."
+        "ko": "이름을 내도 좋다고 한 집부터 불렀다. 인하는 어머니의 팔을 받쳐 앞으로 모셨다. 어머니는 남편 이름을 듣고 평소처럼 대답했다. “예, 여기 있어요.” 그때 군졸 하나가 마당을 나갔다. 해온은 발소리가 골목 끝으로 멀어질 때까지 둘째 줄을 놓지 않았다.",
+        "en": "You read the names of the households that gave their leave. Inha led her mother forward by the arm. Hearing her husband's name, the woman answered as she always did. “Yes, he's here.” A guard walked out of the yard. Haeon held the second rope until the footsteps faded at the end of the lane."
       },
       "fame": 4,
       "repute": 9,
@@ -52,8 +52,8 @@
         "en": "Seal the roll and ring the bell"
       },
       "text": {
-        "ko": "죽은 사람을 세지 못했다고 선언하고, 이름은 읽지 않았다. 한 여인이 나직이 말했다. “살아 있는 우리를 지켜 주는 건 알겠소. 하지만 내 아들은 또 이름 없이 돌아가는군요.”",
-        "en": "You declare that the dead were never counted and leave their names unread. A woman speaks softly. “I know you're trying to protect us. But my son is going home without his name again.”"
+        "ko": "당신은 명부를 봉한 뒤, 관아가 세지 못한 사람들을 위해 둘째 종을 울린다고 알렸다. 인하의 어머니는 사람들 틈에서 몸을 돌렸다. 아들의 이름을 기다리던 여인이 해온에게 말했다. “오늘 밤은 우리 집 문을 두드리는 사람이 없겠군요.” 여인은 해온의 손에 묻은 봉랍을 떼어 주고 돌아갔다. “그 애 이름을 들으러 왔는데.”",
+        "en": "You sealed the roll and said the second bell would toll for those the court had failed to count. Inha's mother turned away in the crowd. A woman who had waited to hear her son's name spoke to Haeon. “No one's going to knock on our door tonight, then.” She picked the wax from his hand before leaving. “I came to hear his name.”"
       },
       "piety": 9,
       "stress": 2,

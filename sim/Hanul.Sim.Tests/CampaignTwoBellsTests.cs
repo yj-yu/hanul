@@ -119,9 +119,9 @@ public sealed partial class CampaignTwoBellsTests
         Assert.Contains(funeral, updated.SagaChoiceSources(restoration));
         Assert.Empty(updated.SagaChoiceSources(funeral));
         LocalizedText counsel = updated.SagaNarration(restoration);
-        Assert.Contains(option == 0 ? "장례가 끝나자 관아에서 찾아갔던 집" : "조카가 따라 쓸 수 있게", counsel.Ko);
-        Assert.Contains(option == 0 ? "the houses the court visited" : "for the child to copy", counsel.En);
-        Assert.DoesNotContain(option == 0 ? "for the child to copy" : "the houses the court visited", counsel.En);
+        Assert.Contains(option == 0 ? "장례 뒤 군졸이 찾아갔던 집" : "아우의 이름이 깊이 파여", counsel.Ko);
+        Assert.Contains(option == 0 ? "the houses the guards visited" : "for the child to trace", counsel.En);
+        Assert.DoesNotContain(option == 0 ? "for the child to trace" : "the houses the guards visited", counsel.En);
         Assert.Equal(updated.SagaBeats[updated.SagaLog[restoration].Beat].RememberedChoice!.Passages[option].Text, counsel);
         Assert.Equal(updated.SagaBeats[updated.SagaLog[funeral].Beat].Text, updated.SagaNarration(funeral));
         Assert.Equal(-1, Entry(world, "03_joint_test", hero));
