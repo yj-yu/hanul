@@ -5,8 +5,8 @@
     "en": "The star-reading guide"
   },
   "text": {
-    "ko": "{region}에서 모래이리 길잡이가 {hero}에게 밤길을 안내하겠다고 한다. 값은 은이 아니라 이야기 하나다. 모래이리는 길을 걸으며 들은 이야기로 다음 길잡이에게 길을 가르친다.",
-    "en": "At {region}, a Moraeiri guide offers to lead {hero} by night. The price is not silver but a story: the Moraeiri teach the next guide the road with stories heard while walking it."
+    "ko": "{region}에서 모래이리 길잡이가 {hero}의 앞에 앉아 신발에 모래가 얼마나 들었는지 물었다. 밤에 갈 길이라면 자기가 안내할 테니, 걷는 동안 들을 이야기를 하나 내 달라고 했다. 전에 이 길로 간 사람은 우물 이름을 잊고도 거기서 자기 물통을 채워 준 사람이 누구였는지는 기억했다. 길잡이는 그런 얘기를 배운 뒤에 다음 사람에게 저 우물을 가르친다고 했다.",
+    "en": "At {region}, a Moraeiri guide sits down opposite {hero} and asks how much sand got into their boots. The guide can take the night road with them in exchange for a story told on the way. Someone who crossed here before forgot a well's name and still remembered who filled their skin at it. The guide learns stories like that before showing the well to someone new."
   },
   "scope": "hero",
   "act": 2,
