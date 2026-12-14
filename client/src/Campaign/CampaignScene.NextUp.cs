@@ -55,7 +55,7 @@ public partial class CampaignScene
         CourtEvents(run, day);
         if (run.RulesCourt && f >= 0)
         {
-            Affairs(run, f, day);
+            Affairs(run, day);
         }
 
         Armies(run);
@@ -667,12 +667,15 @@ public partial class CampaignScene
         }
     }
 
-    private void Affairs(CampaignRun run, int f, int day)
+    private void Affairs(CampaignRun run, int day)
     {
+        if (!CanOpenRealmAffair(run))
+            return;
+
         string group = Loc.T("나랏일");
         foreach (PendingAffair affair in World.PendingAffairs)
         {
-            if (affair.Faction != f || affair.Affair < 0 || affair.Affair >= World.AffairList.Count)
+            if (run.RecommendedAffair(affair) is not { } target)
             {
                 continue;
             }
@@ -680,8 +683,24 @@ public partial class CampaignScene
             int left = System.Math.Max(0, affair.DueDay - day);
             string where = affair.Region >= 0 ? run.RegionName(affair.Region) + ", " : string.Empty;
             string text = Loc.F("{0}{1}, {2}일 남음", where, World.AffairList[affair.Affair].Names.Local(), left);
-            _nextUp.Add(new NextUpItem(group, "crown", text, () => OpenRealmOrNote(), left <= UrgentDays));
+            _nextUp.Add(new NextUpItem(group, "crown", text, () => OpenRealmAffair(run, target),
+                left <= UrgentDays, Identity: target.Identity));
         }
+    }
+
+    private bool CanOpenRealmAffair(CampaignRun run) =>
+        _run == run && _realm is not null && run.RulesCourt
+        && run.AwaitingBattle is null && run.AutoResolvingBattle is null
+        && _townView is not { Active: true, InnOpen: true };
+
+    private void OpenRealmAffair(CampaignRun run, NextUpRealmAffair target)
+    {
+        if (!CanOpenRealmAffair(run) || CampaignOverlayOpen
+            || !target.Matches(run.RecommendedAffair(World.PendingAffairs.FirstOrDefault(a => a.Id == target.PendingId))))
+            return;
+
+        if (_realm?.OpenRecommended(run, target) == true)
+            GameAudio.Play("bookOpen", -8f, 100);
     }
 
     private void Armies(CampaignRun run)
