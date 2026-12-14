@@ -81,3 +81,5 @@
 [함께 읽기. 솔벌 도장의 이야기 《두 번 울리는 북》](two-beats-of-the-drum.md)
 
 [함께 읽기. 자르가이 초원의 이야기 《눈 속에서 들고 온 것》](what-they-carried-through-the-snow.md)
+
+[함께 읽기. 마하디파의 이야기 《물잔 아래의 이름》](the-name-under-the-cup.md)

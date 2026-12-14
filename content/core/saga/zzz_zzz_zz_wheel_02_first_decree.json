@@ -11,8 +11,8 @@
     "en": "Which Book Opens on the First Day"
   },
   "text": {
-    "ko": "인장을 넘겨받은 {ruler} 앞에 섭정기에 쓰던 장부가 놓였다. 누구에게서 무엇을 받았는지 적은 줄은 많은데, 글씨를 읽을 수 없는 사람이 삯을 어떻게 청해야 하는지는 쓰인 곳이 없었다. 원본을 사원에 두고 미지급 청원만 궁에서 받거나, 두 곳에서 같은 증빙을 떼어 주도록 필사자에게 삯을 줄 수 있다.",
-    "en": "The books from the regency lie before {ruler} after the seal changes hands. Many lines say who received what. None says how someone who cannot read may ask to be paid. The originals could stay at the temple while the palace hears unpaid claims. Or the court could hire copyists so either house can issue the same proof."
+    "ko": "인장을 넘겨받은 {ruler} 앞에 섭정 때 쓰던 책이 놓였다. 돈을 받아 간 사람과 액수는 한 장 가득 적혀 있었다. 자기 이름을 못 읽는 사람이 오면 누가 그 줄을 읽어 주는지 새 군주가 물었다. 궁은 사원에 원본을 두고 못 받은 삯의 청원만 들을 수도 있다. 필사한 두 부를 궁과 사원에 나눠 두면, 어느 쪽에 가도 증빙을 받을 수 있다.",
+    "en": "The books from the regency lie before {ruler} after the seal changes hands. One page is full of people paid and the sums they took. The new ruler asks who reads a line to a person who cannot read their own name. The temple could keep the originals while the palace hears claims for unpaid wages. With a copy at each door, both houses could issue the same proof."
   },
   "when": {
     "holds": [
@@ -32,15 +32,15 @@
       {
         "option": 0,
         "text": {
-          "ko": "인장을 받은 {ruler} 앞에 아라니가 가족의 섭정기에 쓴 장부를 펴 놓았다. 그녀가 비가 쏟아지던 새벽에 읽지 못한 청원을 찾자, 새 군주는 아이였던 자기가 그 종이에 물잔을 내려놓았던 일을 기억했다. 글씨가 지워진 곳에는 이름을 알 수 있는 사람에게 다시 물어야 한다고 했다. 아라니는 그 이름을 왜 그날 묻지 않았는지 한참 생각했다.\n\n궁이 사본을 만들면 사원에서도 똑같은 증빙을 받아 갈 수 있다. 아니면 원본은 사원에 두고 궁에서는 미지급 청원만 따로 받아도 된다. {ruler}는 어느 쪽이든 글을 못 읽는 사람도 청원할 수 있게 읽어 줄 사람부터 적으라고 했다.",
-          "en": "After the seal is handed over, Arani opens the book kept during the family's regency. Looking for a petition she missed at dawn during a downpour, she reminds the new ruler of setting a cup down on that page as a child. The ruler says they must ask someone who remembers the name where the ink lifted. Arani takes a long time to think why she did not ask on the day.\n\nIf the palace pays for copies, the temple can issue the same proof. The originals could also stay with the temple while the palace hears only unpaid claims. Either way, {ruler} says, begin by naming the person who will read to those who cannot."
+          "ko": "아라니가 가족의 섭정기에 쓴 장부를 {ruler} 앞에 폈다. 비가 온 새벽에 읽지 못한 청원서를 찾자, 새 군주는 어린 자기가 그 위에 어머니 물잔을 내려놓았던 것을 떠올렸다. 잔 자국 한가운데에서 글씨가 올라와 사라졌다. 아라니는 이름부터 불러 뒀으면 지금 그 집에 갈 수 있었을 텐데 하고 말했다.\n\n{ruler}는 궁과 사원에 같은 기록을 두는 경우에도, 원본을 사원에 두고 궁에서는 못 받은 삯만 듣는 경우에도 글을 못 읽는 사람이 올 거라고 했다. 두 사람은 돈을 받을 사람을 쓰기 전에 읽어 줄 사람을 어디에 적을지부터 정하기로 했다.",
+          "en": "With the seal handed over, Arani opens the book kept during the family's regency. Looking for a petition missed at dawn in heavy rain, the new ruler remembers setting Mother's cup down on it as a child. The ink lifted where the middle of the cup rested. Arani says they could have found that household now if she had asked their name first.\n\n{ruler} says people who cannot read will come whether the palace keeps a second copy or the temple alone keeps the original. They agree to find a place for the name of the reader before writing down the people to be paid."
         }
       },
       {
         "option": 1,
         "text": {
-          "ko": "인장을 받은 {ruler} 앞에 이샨이 사원의 섭정기에 쓴 장부를 내려놓았다. 왕이 어릴 때는 사람 이름보다 기도를 먼저 썼다가, 어느 날 둘 사이에 날짜 하나가 빠졌다. 이샨은 그날 받은 사람을 세어 놓고, 기다리다 돌아간 사람까지 세어야 한다는 생각은 못 했다고 했다. 새 군주는 이샨이 어릴 적 배급받던 이름도 이 장부에서 찾아보자고 했다.\n\n사원에 원본을 두어 읽게 하고 궁은 미지급 청원만 받을 수 있다. 또는 양쪽에 같은 기록을 두고, 일한 사람이 어느 쪽으로 오든 같은 증빙을 떼어 주도록 필사자에게 삯을 줄 수 있다.",
-          "en": "After the seal is handed over, Ishan sets down the book kept during the temple-backed regency. As a child the new ruler used to write the prayer before the names, and one day the date slipped through the gap. Ishan counted who was paid that day. It had not occurred to him to count the people who gave up waiting. The new ruler asks if they can find the name Ishan used when he queued for rations as a boy.\n\nThe originals could stay at the temple for people to read, while the palace hears unpaid claims. Or the court could hire copyists to give both places the same record, so workers may ask for the same proof at either door."
+          "ko": "이샨이 사원의 섭정기에 쓰던 장부를 {ruler} 앞에 놓았다. 아이였을 때 새 군주는 기도를 먼저 쓰곤 했다. 한번은 기도와 사람 이름 사이에 날짜를 적지 않은 날이 있었다. 이샨은 그날 돈을 받아 간 사람 수는 아직 기억했다. 문이 닫힐 때 돌아간 사람이 몇인지는 세지 않았다고 했다. 새 군주는 흉년 때 이샨이 쓰던 나무패 이름도 장부에서 찾아보자고 했다.\n\n원본을 사원에 두면 궁은 못 받은 삯만 따로 들을 수 있다. 필사자의 삯을 내고 두 곳에 같은 장부를 두면, 어느 쪽 문으로 온 사람에게도 같은 증빙을 읽어 줄 수 있다.",
+          "en": "With the seal handed over, Ishan sets down the book from the temple-backed regency. As a child the new ruler wrote the prayer before the names. One day no date was entered in the space between them. Ishan still remembers how many people took money that day. He did not count those who went home when the door shut. The new ruler asks if his name from the famine ration tag might be in the books too.\n\nWith the originals at the temple, the palace can concern itself with unpaid claims. Pay for a copy, and somebody can read the same proof to a worker who comes to either door."
         }
       }
     ]
