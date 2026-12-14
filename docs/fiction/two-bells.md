@@ -79,3 +79,5 @@
 [함께 읽기. 카람사르의 이야기 《불 앞에 놓인 빈 병》](the-empty-bottle-before-the-flame.md)
 
 [함께 읽기. 솔벌 도장의 이야기 《두 번 울리는 북》](two-beats-of-the-drum.md)
+
+[함께 읽기. 자르가이 초원의 이야기 《눈 속에서 들고 온 것》](what-they-carried-through-the-snow.md)
