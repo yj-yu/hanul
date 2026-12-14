@@ -9,8 +9,8 @@
     "en": "The Witness Who Did Not Bow"
   },
   "text": {
-    "ko": "승전 뒤 백수관에서 다시 읽을 축원문이 도착했다. 수문을 살피러 왔던 한수림의 이름도 맨 아래 있었다. 태경에서 쓴 종이에는 단 위에 선 차례대로 이름이 옮겨져 있었다. 검은 달 교단 사람을 빼놓았다는 말을 듣기 싫어 서리 하나가 좋은 뜻으로 더한 줄이었다.\n\n수림은 어머니가 눈을 감을 때 한울굿을 치르던 이웃이 머리맡을 밤새 지켜 줬다고 했다. 그때 이웃에게 같은 기도를 하라고 청한 적은 없었다. 한예담은 그 명단에서 수림을 빼도 좋지만, 지난번에 함께 읽은 눈금이 틀렸다면 이번에는 누가 답할지 알아야 한다고 했다. 배동해도 이름 없이 돌린 표에 누군가 마음대로 눈금을 더한 적이 있다고 했다.\n\n수림은 여기서 절한 사람과 자기가 본 물을 구별해 적을 수 있겠느냐고 묻고, 종이 귀퉁이에 잉크가 마르기를 기다렸다.",
-    "en": "The victory blessing arrives to be read again at Baeksu. Han Surim, who came to inspect the gates, is named at the bottom. Taegyeong copied the names in the order people stood on the platform. A clerk added the line in good faith, hoping no one would say the Black Moon had been left out.\n\nSurim remembers a neighbor who kept the Hanul rites and sat by her mother's bed all night as she died. She never asked that neighbor to say the same prayers. Han Yedam is willing to take Surim off the roll, but if one of the readings they made together was wrong, he needs to know who will answer for it. Bae Donghae has seen someone add a reading to an unsigned table before.\n\nSurim asks if the book can distinguish the people who bowed from the water she saw. She watches the ink dry at the corner of the page."
+    "ko": "백수관에서 승전 축원문을 읽던 서리가 맨 끝에 한수림의 이름을 불렀다. 수림은 우물의 눈금을 보러 단 가장자리에 섰던 사람이다. 서리는 수림 쪽에서 지난번에 이름을 빼놓았다고 서운해해서 이번에는 넣었다고 했다. 다 읽은 종이에는 단에 오른 사람이 모두 절했다고 적혀 있었다.\n\n수림은 어머니가 죽던 밤에 한울굿을 치르던 이웃이 머리맡을 지켜 줬다고 했다. 그분은 그믐의 기도가 끝날 때까지 어머니의 손을 잡고 있었다. “그 손을 잡아 줬다고 그분 이름을 우리 서약에 적었다면 어땠겠소.” 서리가 축원문을 받친 판을 내려놓았다.\n\n예담은 거기서 수림의 이름을 지우겠다고 했다. 다만 전에 이름 없는 표를 보고 수문을 열었다가 물을 못 받았다는 집이 찾아왔을 때, 어느 표를 들고 누구에게 물으러 갈지 몰랐다고 했다. 동해가 물자 두 개를 탁자에 올렸다. 수림은 그중 자기가 댄 자를 짚으며 말했다. “제가 본 날은 여기에 서명할 수 있어요.”",
+    "en": "The clerk reading the victory blessing at Baeksu calls Han Surim's name at the end. She had stood at the edge of the platform to check the well gauge. The clerk says she was put in this time because her people had objected to being left out before. The sheet he has just read says that everyone who stood on the platform bowed.\n\nSurim remembers the neighbor who kept the Hanul rites and stayed by her mother's bed the night she died. The woman held her mother's hand until the Geumeum prayers were over. “How would she have felt if we'd entered her name in our oath for holding that hand?” The clerk sets down the board supporting the blessing.\n\nYedam agrees to take Surim's name off the blessing. He once opened a gate on the strength of an unsigned table. When households came to say water had never reached them, he did not know which table to take or whose door to knock on. Donghae sets two gauges on the desk. Surim points to the one she used. “I can sign here for the days I saw.”"
   },
   "when": {
     "atRest": true,
@@ -48,8 +48,8 @@
         "en": "Keep two copies of the testimony"
       },
       "text": {
-        "ko": "관아가 필사와 봉함에 드는 값을 댄다. 수림은 자기가 본 날에만 서명하고 한 부를 교단에 가져가기로 했다. 예담은 기록을 틀렸다고 말할 사람이 두 문 중 어느 쪽으로 와도 된다고 적었다. 열나흘 뒤 백수관에서 첫 정정을 함께 읽는다.",
-        "en": "The office will pay to copy and seal the books. Surim will sign only for days she witnessed and keep a copy with the order. Yedam writes that anyone challenging an entry can come to either door. In fourteen days they will read the first correction at Baeksu."
+        "ko": "당신이 관아에서 필사자의 삯을 내도록 했다. 수림은 자기가 우물에 내려간 날에만 서명하고 한 부를 교단으로 가져간다. 예담은 틀린 줄을 찾은 사람이 가까운 쪽 문으로 오게 하자고 했다. 열나흘 뒤 백수관에서 두 책을 나란히 펼친다.",
+        "en": "You have the office pay the copyist. Surim signs only for the days she went down to the well and takes one copy to the order. Yedam says anyone who finds an error should come to whichever door is closer. In fourteen days Baeksu will open the two books side by side."
       },
       "regionalJudgment": {
         "cost": 32,
@@ -62,8 +62,8 @@
         "en": "Read the objection after the blessing"
       },
       "text": {
-        "ko": "예담이 축원문을 접으면 수림이 자기가 본 표를 읽는다. 수림은 사람들 앞에서 둘의 이름을 한 줄에 쓰지 말아 달라고 하기로 했다. 다음 사람이 저 자리에 설 수 있을지 열나흘 뒤 백수관에서 듣는다.",
-        "en": "Once Yedam folds the blessing, Surim will read her table. She will ask in front of the assembly that their names be entered on different lines. In fourteen days at Baeksu, find out who is willing to stand there next."
+        "ko": "예담이 축원문을 다 읽고 말아 쥐면 수림이 앞으로 나와 물을 잰 표를 읽는다. 수림은 그 자리에 선 사람들이 듣는 데서 자기 이름은 표에만 써 달라고 할 참이다. 열나흘 뒤 백수관에서 이 말을 이어받아 읽을 사람이 있는지 듣는다.",
+        "en": "Once Yedam has finished the blessing and rolled it up, Surim will step forward and read the water table. She will ask for her name to be kept on the table in front of everyone assembled. In fourteen days Baeksu will find out whether anyone is willing to read after her."
       },
       "piety": 3,
       "stress": 4
@@ -74,8 +74,8 @@
         "en": "Take her name off the blessing and post the readings"
       },
       "text": {
-        "ko": "서리가 축원문의 여백에 수림의 이름을 잘못 옮겼다고 쓴다. 게시판에는 물을 잰 시각과 높이만 내건다. 동해는 글자가 없는 자에 물이 닿은 자국은 남는다며 예전 자를 가져갔다. 열나흘 뒤 백수관에서 새 표를 확인한다.",
-        "en": "The clerk notes in the margin that Surim's name was copied into the blessing by mistake. Only the hours and the water heights go on the board. Donghae takes the old gauge, saying that water leaves a mark even on a stick with no writing. In fourteen days, come back to Baeksu to see the new table."
+        "ko": "서리가 축원문에 수림 이름을 잘못 옮겼다고 여백에 남긴다. 우물에는 물을 잰 시각과 높이만 건다. 동해는 나중에 어느 자를 썼는지 묻는 사람이 오면 보여 줄 수 있도록, 물 자국이 있는 나무 자를 가져갔다. 열나흘 뒤 백수관에서 새 표를 확인한다.",
+        "en": "The clerk notes in the margin that Surim's name was copied into the blessing by mistake. Only the hours and water heights go up at the well. Donghae takes the wooden gauge with the water mark in case anyone later asks which stick they used. In fourteen days, come back to Baeksu to see the new table."
       },
       "stress": 3
     },
