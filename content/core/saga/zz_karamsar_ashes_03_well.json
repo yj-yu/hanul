@@ -5,8 +5,8 @@
     "en": "Which Flame Do We Name at the Well"
   },
   "text": {
-    "ko": "미르자반에서 사르벤은 빈 병 하나와 닳은 줄을 탁자 위에 놓았다. 불지기 장로는 두 교단의 봉인을 받으면 어느 쪽도 우물문을 혼자 잠글 수 없다고 했다. 엘렌은 두 봉인을 함께 받을 수 없는 사람이 왔을 때 누가 문을 열어 줄지 물었다. 우린은 그동안 끊어진 줄의 값이 국고 장부에 들어 있는지부터 보았다.\n\n두 교단이 함께 우물을 지키게 할 수 있다. 순례 표를 거두는 일을 그만두고 대신 장터에 우물지기 삯을 낼 수도 있다. 공적인 약속을 미루고 두 사람이 겪은 일을 적어 두는 길도 있다.",
-    "en": "In Mirzavan, Sarven lays an empty bottle and a worn rope on the table. The Warden says that with both seals on the well neither church can lock it alone. Ellen asks who opens it for someone who can claim neither seal. Urin looks first for the broken ropes in the treasury book.\n\nYou can have both churches keep the well together. Or stop collecting pilgrim tokens and pay a keeper from the market instead. You can leave the public terms undecided and file the two accounts."
+    "ko": "미르자반의 탁자에 사르벤이 빈 병을 내려놓자 우린도 닳은 줄을 옆에 뒀다. 불지기 장로는 두 교단이 맡으면 한쪽이 당번을 늦춰도 다른 쪽 열쇠로 문을 열 수 있다고 했다. 엘렌은 문이 열린 뒤에 어떤 말을 해야 병을 채울 수 있는지 물었다. 서리가 교단 이름을 쓰는 칸을 찾는 동안 우린은 줄을 꼰 사람의 삯을 내는 칸부터 찾았다.\n\n두 교단에 우물을 함께 맡기면 각자 열쇠를 쥐고 당번을 설 수 있다. 순례 표를 없애고 장터에서 우물지기 삯과 줄값을 낼 수도 있다. 새 약속을 맺지 않고 사르벤과 우린이 겪은 일을 맡겨 두면, 지금의 당번이 그 글을 가지고 누르도스로 돌아간다.",
+    "en": "Sarven sets an empty bottle on the table in Mirzavan and Urin lays the worn rope beside it. The Warden says that if both churches take charge, the other keeper can open the well when one is late. Ellen asks what a person must say to fill a bottle once the door is open. While the clerk looks for the space for a church's name, Urin looks for the space to pay the person who twisted the rope.\n\nBoth churches could keep a key and share the duty. The market could stop taking pilgrim tokens and pay for the keeper and the rope. If you leave the terms undecided and record what happened to Sarven and Urin, the present keeper will carry that sheet back to Nurdos."
   },
   "scope": "hero",
   "act": 3,
@@ -31,8 +31,8 @@
         "en": "Put the well under both churches"
       },
       "text": {
-        "ko": "엘렌이 두 봉인 사이에 빈 물병을 그려 넣었다. 사르벤은 빈병을 든 사람이 먼저 물을 받고 나서 필요한 말을 할 수 있도록 우물 순서를 고치자고 했다. 벨타사르로 가져갈 문서는 미르자반의 기록관이 준비한다.",
-        "en": "Ellen draws an empty bottle between the two seals. Sarven asks that the person holding it be allowed to drink before anyone asks them to speak. The Mirzavan archive will prepare the writ for Beltasar."
+        "ko": "엘렌이 두 봉인 사이에 빈 물병을 그렸다. 사르벤은 병을 내민 사람이 먼저 마시게 하자고 했다. 우린이 줄값을 적을 자리를 가리키자 기록관이 종이를 돌려 그 아래에 한 줄을 냈다. 미르자반이 작성한 문서는 벨타사르 우물지기에게 전한다.",
+        "en": "Ellen draws an empty bottle between the two seals. Sarven asks them to let the person holding it drink first. Urin points to where the price of the rope should go, and the clerk turns the sheet and makes room below. The Mirzavan writ is for the keeper at Beltasar."
       },
       "regionalJudgment": {
         "cost": 42,
@@ -46,8 +46,8 @@
         "en": "Pay a keeper and take no pilgrim tokens"
       },
       "text": {
-        "ko": "우린이 해진 줄을 접어 두고 새로 꼴 품삯을 적었다. 물을 받기 전에 누구의 불을 섬기는지 물어보지 않는다. 사피간 우물에 걸 문서를 기록관에서 받아가기로 했다.",
-        "en": "Urin folds the worn rope and writes down wages for twisting a new one. Nobody will be asked which flame they serve before drawing water. The archive will provide a notice to hang at the Safigan well."
+        "ko": "우린은 해진 줄을 접고 새 줄을 꼬는 일은 언니와 함께 하니 두 사람의 삯을 적어 달라고 했다. 장부에서 순례 표를 적던 칸을 지우고 우물을 돌보는 날마다 낼 돈을 적었다. 사피간 우물에 걸 문서를 기록관에서 받아 간다.",
+        "en": "Urin folds the worn rope and asks the clerk to include her sister's wages when the next one is made. The space for pilgrim tokens makes way for the keeper's daily pay. The archive will give you the notice to hang at Safigan."
       },
       "regionalJudgment": {
         "cost": 68,
@@ -61,8 +61,8 @@
         "en": "File both accounts and defer the rule"
       },
       "text": {
-        "ko": "사르벤이 우물을 지키던 날과 우린이 줄을 꼬던 날을 같은 장에 옮겼다. 아직 어느 쪽의 인장도 받지 못했다. 물동이 값을 먼저 물어볼 사람이 누르도스에 오면 그 장을 보여 주기로 했다.",
-        "en": "Sarven puts the days he kept the well beside the days Urin made rope for it. Neither seal is on the sheet. It will wait at Nurdos for whoever comes first to ask the price of drawing water."
+        "ko": "사르벤이 우물을 지킨 날과 우린이 새 줄을 꼰 날을 한 장에 적었다. 인장은 둘 다 아직 찍지 않았다. 누르도스의 다음 당번이 그 종이를 들고 가서 물값이 어떻게 정해졌는지 묻는 사람에게 읽어 주기로 했다.",
+        "en": "The days Sarven kept the well and the days Urin twisted the rope go on one sheet. Both seals are still to be decided. The next keeper at Nurdos will take the sheet home to read to anyone who asks what sets the price of water."
       },
       "stress": 3
     }

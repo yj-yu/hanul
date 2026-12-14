@@ -75,3 +75,5 @@
 [함께 읽기. 백리 소연의 이야기 《돌아왔다는 글자》](the-word-returned.md)
 
 [함께 읽기. 해안의 이야기 《물이 대답하는 자리》](where-the-water-answers.md)
+
+[함께 읽기. 카람사르의 이야기 《불 앞에 놓인 빈 병》](the-empty-bottle-before-the-flame.md)
