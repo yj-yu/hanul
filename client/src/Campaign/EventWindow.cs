@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -28,6 +29,7 @@ public partial class EventWindow : Panel
 
     private CampaignRun? _run;
     private PendingCourtEvent? _pending;
+    private NextUpCourtEvent? _recommended;
     private CourtEventDef? _def;
     private int _chosen = -1;
     private int _mediator = -1;
@@ -136,9 +138,24 @@ public partial class EventWindow : Panel
     /// <summary>The pending event shown, or -1.</summary>
     public int Showing => Visible && _pending is not null ? _pending.Id : -1;
 
+    /// <summary>Reopens the exact recommended event, rather than the first automatic event in the queue.</summary>
+    internal bool OpenRecommended(CampaignRun run, NextUpCourtEvent target)
+    {
+        if (Visible || _outcome || _chosen >= 0
+            || !target.Matches(run.RecommendedCourtEvent(run.World.PendingCourtEventById(target.PendingId))))
+            return false;
+
+        _run = run;
+        _recommended = target;
+        return Watch(run);
+    }
+
     /// <summary>Opens the window when an event waits for the player and was not set aside; true when it just opened.</summary>
     public bool Watch(CampaignRun run)
     {
+        if (_recommended.HasValue && _run != run)
+            Hide(notify: true);
+
         _run = run ?? throw new ArgumentNullException(nameof(run));
         if (_outcome)
         {
@@ -157,8 +174,23 @@ public partial class EventWindow : Panel
             return false;
         }
 
-        PendingCourtEvent? pending = run.PlayerPendingEvent();
-        if (pending is null || pending.Id == _dismissed || !run.World.Content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def))
+        PendingCourtEvent? pending;
+        if (_recommended is { } target)
+        {
+            pending = run.World.PendingCourtEventById(target.PendingId);
+            if (!target.Matches(run.RecommendedCourtEvent(pending)))
+            {
+                Hide(notify: true);
+                return false;
+            }
+        }
+        else
+        {
+            pending = run.PlayerPendingEvent();
+        }
+
+        if (pending is null || (!_recommended.HasValue && pending.Id == _dismissed)
+            || !run.World.Content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def))
         {
             if (Visible)
             {
@@ -208,6 +240,7 @@ public partial class EventWindow : Panel
         _outcome = false;
         _chosen = -1;
         _pending = null;
+        _recommended = null;
         if (notify)
         {
             Closed?.Invoke();
@@ -471,6 +504,13 @@ public partial class EventWindow : Panel
     {
         if (_run is null || _pending is null || _def is null || _chosen >= 0 || option < 0 || option >= _def.Options.Count)
         {
+            return;
+        }
+
+        if (_recommended is { } target
+            && !target.Matches(_run.RecommendedCourtEvent(_run.World.PendingCourtEventById(target.PendingId))))
+        {
+            Hide(notify: true);
             return;
         }
 

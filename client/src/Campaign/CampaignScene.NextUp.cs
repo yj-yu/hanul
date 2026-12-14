@@ -52,7 +52,7 @@ public partial class CampaignScene
         }
         Hero(run, day);
         FamilyLessons(run);
-        CourtEvents(run, f, day);
+        CourtEvents(run, day);
         if (run.RulesCourt && f >= 0)
         {
             Affairs(run, f, day);
@@ -609,25 +609,42 @@ public partial class CampaignScene
         return NextUpChildhoodLesson.Resolve(parent.Id, run.World.LocationOf(parent), episode, obstacle, town, reroute);
     }
 
-    private void CourtEvents(CampaignRun run, int f, int day)
+    private void CourtEvents(CampaignRun run, int day)
     {
-        int me = run.Schemer?.Id ?? -1;
+        if (!CanOpenCourtEventReminder(run))
+            return;
+
         string group = Loc.T("궁정 사건");
         foreach (PendingCourtEvent pending in World.PendingCourtEvents)
         {
-            if (pending.Subject != me && !(run.RulesCourt && pending.Court == f && !World.IsHero(pending.Subject)))
-            {
-                continue;
-            }
-
-            if (!World.Content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def))
+            if (run.RecommendedCourtEvent(pending) is not { } target
+                || !World.Content.TryGetCourtEvent(pending.EventId, out CourtEventDef? def))
             {
                 continue;
             }
 
             int left = System.Math.Max(0, pending.ExpiresDay - day);
             string text = Loc.F("{0}, {1}, {2}일 남음", def!.Names.Local(), run.PersonName(pending.Subject), left);
-            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtOn("intrigue"), left <= UrgentDays));
+            _nextUp.Add(new NextUpItem(group, "scroll", text, () => OpenCourtEventReminder(run, target),
+                left <= UrgentDays, Identity: target.Identity));
+        }
+    }
+
+    private bool CanOpenCourtEventReminder(CampaignRun run) =>
+        _run == run && !_quietEvents && _eventWindow is not null
+        && run.AwaitingBattle is null && run.AutoResolvingBattle is null
+        && _townView is not { Active: true, InnOpen: true };
+
+    private void OpenCourtEventReminder(CampaignRun run, NextUpCourtEvent target)
+    {
+        if (!CanOpenCourtEventReminder(run) || CampaignOverlayOpen
+            || !target.Matches(run.RecommendedCourtEvent(run.World.PendingCourtEventById(target.PendingId))))
+            return;
+
+        if (_eventWindow?.OpenRecommended(run, target) == true)
+        {
+            _explorePanel?.DismissArrival();
+            run.Time.Hold(Hanul.Shared.Time.ClockHold.Event);
         }
     }
 

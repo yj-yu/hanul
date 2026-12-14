@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -40,6 +41,17 @@ public partial class CampaignRun
         }
 
         return null;
+    }
+
+    internal NextUpCourtEvent? RecommendedCourtEvent(PendingCourtEvent? pending)
+    {
+        if (pending is null || Schemer is not { IsAlive: true } actor
+            || World.CharacterById(pending.Subject) is not { IsAlive: true } subject)
+            return null;
+
+        return NextUpCourtEvent.Resolve(pending, actor.Id, PlayerId, ViewFaction, RulesCourt, World.Day,
+            subjectAlive: true, subjectIsHero: World.IsHero(subject.Id), subjectIsRuler: subject.Post == CharacterPost.Ruler,
+            knownEvent: World.Content.TryGetCourtEvent(pending.EventId, out _));
     }
 
     /// <summary>What came of the test in the pending event's answer: true passed, false failed, null when there was none (yet).</summary>
