@@ -266,7 +266,10 @@ public sealed partial class CampaignWorld
             case RoadFoodReply.Warning when offer.WarningWay >= 0:
                 kind = CampaignEventKind.RoadFoodWarningShared;
                 amount = offer.WarningWay;
-                AddJournal(ExplorerFor(hero), JournalKind.BanditReport, traveller.Region, value: amount);
+                if (amount == offer.Contact.Way)
+                    AddJournal(ExplorerFor(hero), JournalKind.BanditWitnessReport, traveller.Region, site: traveller.Id, value: amount);
+                else
+                    AddJournal(ExplorerFor(hero), JournalKind.BanditReport, traveller.Region, value: amount);
                 break;
             case RoadFoodReply.Provisions when offer.Provisions:
                 kind = CampaignEventKind.RoadFoodRepaid;

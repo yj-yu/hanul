@@ -881,6 +881,45 @@ public sealed class CampaignRoadGreetingTests
         Character copy = reloaded.CharacterById(hero.Id)!;
         Assert.Equal(report, reloaded.FirstReportedBanditLeg(copy, stops, 0));
         Assert.Null(reloaded.QuoteRoadFoodRepayment(copy, reloaded.CharacterById(traveller.Id)!));
+        JournalEntry entry = Assert.Single(reloaded.ExplorerOf(copy.Id)!.Journal,
+            item => item.Value == way && item.IsBanditReport);
+        bool witnessed = way == offer.Contact.Way;
+        Assert.Equal(witnessed ? JournalKind.BanditWitnessReport : JournalKind.BanditReport, entry.Kind);
+        if (witnessed)
+            Assert.Equal(traveller.Id, entry.Site);
+
+        Assert.Null(reloaded.QuoteBanditRoadNotice(copy, way));
+        int town = stops[0];
+        copy.Region = town;
+        copy.TravelTo = copy.ArriveTick = -1;
+        Assert.Null(reloaded.QuoteBanditComplaint(copy, way));
+        if (!witnessed)
+        {
+            Assert.Null(reloaded.QuoteBanditRoadNotice(copy, way));
+            return;
+        }
+
+        BanditRoadNotice notice = Assert.IsType<BanditRoadNotice>(reloaded.QuoteBanditRoadNotice(copy, way));
+        Assert.Equal(entry, notice.Evidence);
+
+        CampaignWorld later = Reload(setup, Save(reloaded));
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(later, (entry.Day + 5) * CampaignWorld.TicksPerDay);
+        Assert.Null(later.QuoteBanditRoadNotice(later.CharacterById(copy.Id)!, way));
+
+        CampaignWorld replaced = Reload(setup, Save(reloaded));
+        typeof(CampaignWorld).GetMethod("PostBanditClearance", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(replaced, [way, traveller.Id]);
+        Assert.Null(replaced.QuoteBanditRoadNotice(replaced.CharacterById(copy.Id)!, way));
+
+        var leaving = new Passer(1, 0, way, town, reloaded.Ways[way].Other(town)) { Start = reloaded.Tick + 1 };
+        int before = reloaded.PasserRobberyOdds(leaving, 0, false);
+        reloaded.Advance([new PostBanditRoadNoticeCommand
+        {
+            Tick = reloaded.Tick, PlayerId = CampaignWorld.HeroPlayerId(copy.Id), Sequence = reloaded.Tick, Notice = notice,
+        }]);
+        Assert.True(reloaded.PasserRobberyOdds(leaving, 0, false) < before);
+        Assert.Equal(reloaded.PasserRobberyOdds(leaving, 0, false),
+            Reload(setup, Save(reloaded)).PasserRobberyOdds(leaving, 0, false));
     }
 
     [Theory]

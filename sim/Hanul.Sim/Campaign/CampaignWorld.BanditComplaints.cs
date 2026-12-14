@@ -40,7 +40,7 @@ public sealed partial class CampaignWorld
     private JournalEntry? BanditTestimony(Explorer explorer, int wayIndex, JournalKind receipt)
     {
         Way way = _ways[wayIndex];
-        JournalEntry? oldRetreat = null;
+        JournalEntry? fallbackEvidence = null;
         for (int i = explorer.Journal.Count - 1; i >= 0; i--)
         {
             JournalEntry entry = explorer.Journal[i];
@@ -52,15 +52,19 @@ public sealed partial class CampaignWorld
             switch (entry.Kind)
             {
                 case var kind when kind == receipt || entry.IsBanditClearance:
-                    return oldRetreat;
+                    return fallbackEvidence;
                 case JournalKind.BanditEncountered:
                     return entry.Site == way.Gang ? entry : null;
                 case JournalKind.BanditRetreat:
-                    oldRetreat ??= entry;
+                    fallbackEvidence ??= entry;
+                    break;
+                case JournalKind.BanditWitnessReport when receipt == JournalKind.BanditRoadNoticePosted:
+                    if (!_banditClearances.TryGetValue(wayIndex, out var clearance) || clearance.Day < entry.Day)
+                        fallbackEvidence ??= entry;
                     break;
             }
         }
-        return oldRetreat;
+        return fallbackEvidence;
     }
 
     private void RecordBanditEncounter(Character hero, int wayIndex)

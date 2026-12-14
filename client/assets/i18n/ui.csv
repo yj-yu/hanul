@@ -6932,3 +6932,6 @@ R 경로 비교,R Compare routes
 {0} 집안 어른들이 남긴 회담 이어가기,Resume the talks left by the family elders with {0}
 "난세 {0}년, {1} {2}에게 은 {3}을 보탰다. 두 가문의 약속을 지킨 일이다.","In year {0} of the Strife, {1} gave {2} {3} silver, honoring the pact between their houses."
 두 가문이 서로 돕기로 한 약속이 아직 유효하다.,The two houses still have a pact to aid one another.
+{0} {1}에서 산적을 봤다며 조심하라고 했다.,"{0} warned me about the bandits they saw on {1}."
+산적 목격담 듣기,Hear the eyewitness account
+"“아까 저 앞에서 산적을 봤어요. 마을에 닿거든 이쪽으로 오는 사람들한테도 알려 주세요.”","“I saw bandits up ahead. When you reach town, warn anyone heading this way.”"
