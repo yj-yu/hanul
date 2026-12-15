@@ -85,6 +85,33 @@ public sealed class TravelSwordVisualTests
         Assert.True(TravelSwordVisual.CanPaintSheathPixel(9, 0f));
     }
 
+    [Theory]
+    [InlineData(false, 31, 35)]
+    [InlineData(true, 22, 18)]
+    public void FemaleSheathUsesItsOwnAlignedHipAndTaper(bool rear, int hip, int tip)
+    {
+        Assert.Equal(hip, TravelSwordVisual.SheathX(rear, 0, female: true));
+        Assert.Equal(tip, TravelSwordVisual.SheathX(rear, 9, female: true));
+        Assert.NotEqual(TravelSwordVisual.SheathX(rear, 0), hip);
+        for (int step = 0; step < 10; step++)
+        {
+            int x = TravelSwordVisual.SheathX(rear, step, female: true);
+            Assert.Equal(hip + (rear ? -1 : 1) * (step / 2), x);
+            Assert.InRange(x - TravelSwordVisual.SheathHalfWidth(step), 0, 39);
+            Assert.InRange(x + TravelSwordVisual.SheathHalfWidth(step), 0, 39);
+        }
+    }
+
+    [Fact]
+    public void FemaleShaftDoesNotAcquireTheMaleSleeveGap()
+    {
+        foreach (int step in new[] { 2, 3 })
+        {
+            Assert.True(TravelSwordVisual.CanPaintSheathPixel(step, 1f, female: true));
+            Assert.False(TravelSwordVisual.CanPaintSheathPixel(step, 1f));
+        }
+    }
+
     [Fact]
     public void FrontAndRearSheathAnchorsMirrorAndStayInsideTheFrame()
     {
