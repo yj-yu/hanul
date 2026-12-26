@@ -38,6 +38,9 @@ public partial class FieldView
     private bool UseSpatial => _spatialSupported;
     private bool SpatialActive => _spatial is { Visible: true };
 
+    internal Material? OpeningColour => _spatial?.Material;
+
+    internal TownSpatialView? OutdoorView => Active && Visible && SpatialActive ? _spatial : null;
     internal bool HasPostcardViewport => SpatialActive;
     internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
 

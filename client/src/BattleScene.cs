@@ -318,7 +318,7 @@ public partial class BattleScene : Node2D
         _leftCulture = leftCulture;
         _rightCulture = rightCulture;
 
-        _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        _content = ContentPaths.StartScene(CampaignHandoff.Active ? CampaignHandoff.Run?.Content : null);
         NameRoman.Use(_content);
         _sprites = UnitSprites.Load();
         _ground = GroundArt.Load();

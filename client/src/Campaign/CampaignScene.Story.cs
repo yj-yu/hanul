@@ -100,7 +100,19 @@ public partial class CampaignScene
         }
 
         PauseForStory();
+        // The first paint can precede the first campaign tick. Never show
+        // the default, empty map widgets over the full-screen opening.
+        _hudView?.Hide();
+        _timeBar?.Hide();
+        _prologue.Finished += RevealCampaign;
         _prologue.Play(panels, from, World.StrifeBase);
+        void RevealCampaign()
+        {
+            _prologue.Finished -= RevealCampaign;
+            _hudView?.Show();
+            ShowTime(0f);
+        }
+
         // Only an ordinary fresh start reaches StartPrologue without an explicit replay.
         // Ready runs after the scene has selected its startup view and queued the first
         // month's sheet, before the tutorial can count a sheet hidden by the prologue.
@@ -124,7 +136,7 @@ public partial class CampaignScene
             || _run is not { HeroMode: true, Autoplay: false, AwaitingBattle: null,
                 Hero: { Follows: < 0 } hero } run
             || World.Tick != 0 || !run.Time.PlayerPaused || run.StationaryTownOf(hero) < 0
-            || _menu is { IsOpen: true } || _loadingReplacement)
+            || _menu is { IsOpen: true })
             return;
 
         if (_openingResident == hero.Id)
@@ -146,16 +158,59 @@ public partial class CampaignScene
                 return;
         }
 
+        if (_openingResident != hero.Id && TownSpatialView.ExplorationEnabled)
+        {
+            float scale = ExplorationWidth / FieldView.Width;
+            _prologue.RoadFrame = new Rect2(ExplorationPosition, new Vector2(ExplorationWidth, FieldView.Height * scale));
+            int home = run.StationaryTownOf(hero);
+            _prologue.PrepareRoad = () =>
+            {
+                try
+                {
+                    bool road = _fieldView.PrepareDeparture(run, _sprites);
+                    bool street = _townView?.PrepareFirstStreet(run, home, road) ?? true;
+                    return road && street;
+                }
+                catch (Exception failure) when (failure is not OutOfMemoryException)
+                {
+                    // Preparation is optional. If an asset or a renderer
+                    // failed, keep turning the illustrated pages. The actual
+                    // walk still runs the regular entry path and error checks.
+                    _prologue.RoadView = null;
+                    _fieldView.CancelDeparture();
+                    _townView?.CancelGroundPreparation();
+                    GD.PushWarning($"Could not prepare the opening walk: {failure}");
+                    return true;
+                }
+            };
+            _prologue.RoadView = () =>
+            {
+                _townView?.CancelFirstStreet();
+                return (_fieldView.OpeningLandscape(run, _sprites), _fieldView.OpeningColour);
+            };
+            _prologue.RoadMotion = _fieldView.AnimateOpeningLandscape;
+            _prologue.RoadClosed = () =>
+            {
+                _fieldView.EndOpeningLandscape();
+                _townView?.CancelFirstStreet();
+            };
+        }
+
+        // The entire map is behind the opaque story. Do not draw a second
+        // landscape or move its camera while we prepare the first walk.
+        _openingWalk = true;
+        _clip?.Hide();
         _deferredOpeningMonth = _monthPending;
         _monthPending = false;
         _prologue.Finished += OpenFirstGate;
     }
 
-    private bool _deferredOpeningMonth;
+    private bool _deferredOpeningMonth, _openingWalk;
 
     private void OpenFirstGate()
     {
         _prologue!.Finished -= OpenFirstGate;
+        _openingWalk = false;
         if (!ExploringLocally && !CampaignOverlayOpen && _run is { AwaitingBattle: null, Hero: { } hero } run)
         {
             if (_openingResident != hero.Id)
@@ -172,7 +227,11 @@ public partial class CampaignScene
             if (ExploringLocally) FrameLocalAtlas(World.LocationOf(hero));
         }
         // Do not lose the original plan if an event superseded the walk.
-        if (!ExploringLocally) _monthPending |= _deferredOpeningMonth;
+        if (!ExploringLocally)
+        {
+            _clip?.Show();
+            _monthPending |= _deferredOpeningMonth;
+        }
     }
 
     private void FrameLocalAtlas(int at)

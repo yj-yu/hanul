@@ -24,37 +24,9 @@ internal static class JourneyLandscape
             land.Face(new(x, y, z), new(x + w, y, z), new(x + w, y, z + d), new(x, y, z + d), color);
         }
 
-        // 산의 뒷사면은 지평선 아래로 떨어진다. 두 능선 사이, 성 뒤에는 골을 둔다.
-        void Ridge(float z, float step, float scale, Color rock, Color light)
-        {
-            Vector3 Top(float x)
-            {
-                float wave = Mathf.Abs(Mathf.Sin(x * .023f + phase + z * .09f));
-                float crest = (.27f + .4f * wave + .33f * Dice()) * (.6f + .4f * Mathf.Min(1, Mathf.Abs(x) / 85));
-                return new(x, scale * crest, z + 16 * Dice());
-            }
-            Vector3 a = Top(-420);
-            for (float x = -420 + step; x <= 421; x += step)
-            {
-                Vector3 b = Top(x);
-                var foot = new Vector3(x - step * .47f, 0, z + 31 + 17 * Dice());
-                var slope = new Vector3(x - step * .8f, (a.Y + b.Y) * .36f, z + 21);
-                // 해 아래의 안개로 가까이 갈수록 남보라에서 복숭아 빛으로 번진다.
-                float haze = Mathf.Exp(-Mathf.Pow((x - 51) / 84, 2));
-                Color baseHue = rock.Lerp(light, .4f * haze);
-                Color dawn = light.Lerp(sun, .38f * haze);
-                land.Face(a, b, slope, slope, baseHue.Lerp(dawn, b.Y > a.Y ? .72f : .2f));
-                land.Face(a, slope, foot, new(a.X, 0, z + 30), baseHue.Lerp(dawn, Dice() * .45f));
-                land.Face(slope, b, new(b.X, 0, z + 30), foot, baseHue);
-                a = b;
-            }
-        }
-        Ridge(-221, 21, 46, new("#a293b3"), cold ? new("#fff1df") : new("#f1b8a5"));
-        Ridge(-181, 14, 38, new("#626b90"), cold ? new("#c9d4de") : new("#af9bad"));
-        Patch(-420, -.1f, -200, 840, 80, new("#495c77"));
+        JourneyValley.Draw(land, seed, port, cold, dry);
 
         // 강폭은 교각 근처에서 고정하고 포구 양옆에서만 넓힌다.
-        Patch(-420, -3, 0, 840, 110, water);
         for (int s = -1; s <= 1; s += 2)
         {
             float Shore(float x)
@@ -79,14 +51,6 @@ internal static class JourneyLandscape
                 left = right;
             }
         }
-        for (int i = 0; i < 145; i++)
-        {
-            float x = Dice() * 570 - 285;
-            Patch(x, -2.78f, 25 + Dice() * 58, 1 + Dice() * 11, 1 + Dice() * 2,
-                Mathf.Abs(x - 53) < 15 ? sun : water.Lerp(foam, Dice() * .85f));
-        }
-        for (int i = 0; i < 12; i++)
-            Patch(45 + Dice() * 12, -2.65f, 26 + i * 4.7f, 1 + Dice() * 8, 1.5f, sun.Lerp(foam, .35f));
 
         // 물가의 돌무더기와 둑 아래 풀그늘. 작은 면을 모아 한 덩이로 읽히게 한다.
         Color stone = grass.Lerp(bank, .53f), moss = grass.Lerp(meadow, .38f);
@@ -110,7 +74,7 @@ internal static class JourneyLandscape
                 bool front = i % 2 == 0;
                 float x = side * (14 + Dice() * 266);
                 float z = front ? 110 + Dice() * 129 : Mathf.Abs(x) < 95 ? -5 + Dice() * 12 : -112 + Dice() * 109;
-                if (front && Mathf.Abs(x) is > 19 and < 106) continue;
+                if (front && Mathf.Abs(x) < 112) continue;
                 Patch(x - 4, .036f, z, 6 + Dice() * 9, 2 + Dice() * 3, grass.Lerp(shadow, .25f));
                 for (int k = 0; k < 3; k++)
                 {
@@ -123,7 +87,8 @@ internal static class JourneyLandscape
 
         // 14폭 가도와 낮은 홍예. 다리 앞뒤에서 난간과 길을 같은 좌표에 잇는다.
         Patch(-7, .15f, -12, 14, 32, sand);
-        Patch(-5, -2.65f, 25, 19, 60, shadow);
+        land.Face(new(-6, -2.66f, 25), new(9, -2.66f, 25), new(3, -2.66f, 85),
+            new(-13, -2.66f, 85), shadow);
         for (int i = 0; i < 10; i++)
         {
             float z = 20 + i * 7, h = .15f + 2 * Mathf.Sin(Mathf.Pi * i / 10);
@@ -140,44 +105,7 @@ internal static class JourneyLandscape
             }
         }
 
-        // 길 옆 논밭과 근경의 고개. 가도 중앙은 비우고 양옆으로 흙을 높인다.
-        for (int side = -1; side <= 1; side += 2)
-        {
-            for (int row = 0; row < 4; row++)
-            {
-                float z = 111 + row * 31, x = side < 0 ? -99 : 24;
-                Color soil = grass.Lerp(meadow, .14f + .66f * Dice());
-                Patch(x, .05f, z, 75, 28, soil);
-                land.Cap(new(x + 37.5f, 1.15f, z + 28), 76, 2, 1.15f, moss, grass.Lerp(shadow, .4f), grass);
-                float dx = Dice() * 22 + 19;
-                land.Cap(new(x + dx, 1, z + 14), 2, 28, 1, moss, grass, grass);
-                for (int i = 0; i < 5; i++)
-                {
-                    Patch(x + 2, .1f, z + 3 + i * 5, dx - 4, 2.4f, soil.Lerp(meadow, .43f));
-                    Patch(x + dx + 2, .1f, z + 3 + i * 5, 71 - dx, 2.4f, soil.Lerp(meadow, .2f));
-                }
-            }
-            Vector3 last = new(0, 0, 245);
-            for (int i = 0; i <= 30; i++)
-            {
-                float x = side * i * 14;
-                float rise = Mathf.Clamp((i - 2) / 6f, 0, 1);
-                Vector3 tip = new(x, rise * (9 + 28 * Dice()), 300 + 67 * Dice());
-                if (i > 0)
-                {
-                    land.Face(new(last.X, 0, 245), new(x, 0, 245), tip, last, grass.Lerp(shadow, .25f + .45f * Dice()));
-                    land.Face(last, tip, new(x, 0, 480), new(last.X, 0, 480), shadow);
-                }
-                last = tip;
-            }
-        }
-        float Bend(float t) => Mathf.Sin(t * 6) * 9 * Mathf.Min(1, t);
-        for (int i = 0; i < 44; i++)
-        {
-            float x = Bend(i / 30f), next = Bend((i + 1) / 30f), z = 90 + i * 9;
-            land.Face(new(x - 7, .15f, z), new(x + 7, .15f, z), new(next + 7, .15f, z + 9), new(next - 7, .15f, z + 9), sand);
-            Patch(x - 5 + Dice() * 8, .2f, z + 1, 2 + Dice() * 3, 1.9f, sand.Lerp(sun, .55f));
-        }
+        JourneyApproach.Draw(land, seed, port, cold, dry);
         return land.Finish();
     }
 }

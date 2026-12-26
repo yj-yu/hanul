@@ -185,6 +185,7 @@ public partial class TownView : Node2D
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, int region)
     {
+        CancelFirstStreet();
         IncomingGate = null;
         _roadGate = null;
         EndTableWalk();
@@ -349,6 +350,7 @@ public partial class TownView : Node2D
 
     public void Leave()
     {
+        CancelFirstStreet();
         RecordShiftWalk();
         _shiftWalk = null;
         EndTableWalk();
@@ -1449,6 +1451,13 @@ public partial class TownView : Node2D
 
     private void LayoutStreets(TownPlan plan, bool rosterOnly = false)
     {
+        LayoutStreetTiles(plan);
+        LayOut(rosterOnly);
+        RefreshHomeDoor(layoutChanged: true);
+    }
+
+    private void LayoutStreetTiles(TownPlan plan)
+    {
         _occupancy = plan.Occupancy(_defs);
         _blocked = new bool[plan.Tiles.Length];
         _street = new bool[plan.Tiles.Length];
@@ -1463,8 +1472,6 @@ public partial class TownView : Node2D
             }
         }
 
-        LayOut(rosterOnly);
-        RefreshHomeDoor(layoutChanged: true);
     }
 
     private void LayOut(bool rosterOnly)

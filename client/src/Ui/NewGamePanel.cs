@@ -75,6 +75,7 @@ public sealed partial class NewGamePanel : Control
     private readonly Dictionary<ContentId, Region?[]> _homes = new();
     private Control? _landscape;
     private Campaign.JourneyVista? _vista;
+    internal Campaign.JourneyVista? HomeView => Visible && _landscape is { Visible: true } ? _vista : null;
     private Label? _town;
     private Panel? _card;
     private Label? _about;

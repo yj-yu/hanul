@@ -65,6 +65,11 @@ public partial class CouncilScreen : Panel
         Size = new Vector2(W, H);
         Widgets.Skin(this, "panel_title");
         Visible = false;
+    }
+
+    private void EnsureControls()
+    {
+        if (_title is not null) return;
         _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(300, 14), UiPalette.GoldHi);
         _title.ClipText = true;
         AddChild(_title);
@@ -137,6 +142,7 @@ public partial class CouncilScreen : Panel
     public void Open(CampaignRun run)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        EnsureControls();
         bool wasOpen = Visible && _tween is null;
         Visible = true;
         _built = string.Empty;

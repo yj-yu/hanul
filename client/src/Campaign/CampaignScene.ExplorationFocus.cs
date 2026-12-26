@@ -137,7 +137,15 @@ public partial class CampaignScene
                 // A settings page opened on load pauses the tree before Ready.
                 // Leave this one return pending until the menu releases input.
                 if (_menu is { IsOpen: true }) _resumeOnRoad = true;
-                else ShowPersonalRoad();
+                else if (ShowPersonalRoad() && !_openNextUp && _run.AutoResolvingBattle == null)
+                {
+                    // A replacement scene can draw before its first process turn.
+                    // Present the restored road without advancing the clock or orders.
+                    _clip?.Hide();
+                    ShowTime(0f);
+                    PresentExplorationFocus(openingRoad: true);
+                    UpdateHud(exploring: true);
+                }
             }
         }
     }
@@ -182,10 +190,28 @@ public partial class CampaignScene
         _localAtlas = (_camera, _zoom, from, to);
     }
 
+    private TownSpatialView? _gradingView;
+
+    // A tavern, the map or the settings page can take over after the parent
+    // processes. Pick a single grade just before drawing the final view.
+    private void SelectOutdoorGrade()
+    {
+        var view = GameOptions.LowGraphics && _explorationFocused == true
+            ? _townView?.OutdoorView ?? _fieldView?.OutdoorView
+            : null;
+        if (view == _gradingView) return;
+        _gradingView?.SetExplorationGrade(false);
+        _gradingView = view;
+        view?.SetExplorationGrade(true);
+        PostFx.SetExplorationGrade(this, view != null);
+    }
+
     private void BuildExplorationFocus()
     {
         // Ready runs after the fresh-game camera and the loaded order selection.
         Ready += OpenLocalAtlas;
+        RenderingServer.FramePreDraw += SelectOutdoorGrade;
+        TreeExiting += () => RenderingServer.FramePreDraw -= SelectOutdoorGrade;
 
         _hudView!.ContactCardSide = () => _fieldView is { OnContact: true } field ? field.ContactCardLeft : null;
         _townView!.SortieMap = OpenWarMap;
@@ -406,9 +432,13 @@ public partial class CampaignScene
         }
         FollowWorkHome();
         PrepareTownApproach();
+        PresentExplorationFocus();
+    }
+
+    private void PresentExplorationFocus(bool openingRoad = false)
+    {
         bool available = CanFocusExploration;
         bool overlayOpen = CampaignOverlayOpen;
-        UpdateExplorationDock(available, overlayOpen);
         bool focused = available && _wantsExplorationFocus;
         _hudView?.SetExplorationFocus(focused, available);
         _loreToast?.Dock(focused ? new Rect2(ExplorationPosition.X, 17, 230, 14) :
@@ -418,10 +448,14 @@ public partial class CampaignScene
             _focusGuideOpen = false;
         }
         UpdateFocusGuide(focused, overlayOpen);
-        if (_explorationFocused == focused)
-        {
-            return;
-        }
+        if (_explorationFocused != focused) PlaceExplorationViews(focused);
+        // The wake panel needs the final scale, and the camera control needs the live viewport.
+        if (openingRoad) _fieldView!.PresentLoadedRoad();
+        UpdateExplorationDock(available, overlayOpen);
+    }
+
+    private void PlaceExplorationViews(bool focused)
+    {
         _explorationFocused = focused;
         _explorationBackdrop!.Visible = focused;
         Vector2 viewPosition = focused ? ExplorationPosition : MapFrame.Position;

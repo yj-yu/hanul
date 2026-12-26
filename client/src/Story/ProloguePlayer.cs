@@ -20,6 +20,14 @@ public partial class ProloguePlayer : Control
     private readonly List<ProloguePanel> _panels = new();
     private int _year = Hanul.Sim.Campaign.CampaignWorld.FirstStrifeYear;
     private readonly Dictionary<string, Texture2D?> _scenes = new();
+    // Only a fresh traveller has a live view. Other stories and replays
+    // keep the illustrated plates, including custom content packs.
+    internal Func<(Texture2D? View, Material? Colour)>? RoadView { get; set; }
+    internal Func<bool>? PrepareRoad { get; set; }
+    internal Action<bool, float>? RoadMotion { get; set; }
+    internal Action? RoadClosed { get; set; }
+    internal Rect2 RoadFrame { get; set; }
+    private bool _onRoad;
     private int _index;
     private float _typed;
     private float _shown;
@@ -167,14 +175,22 @@ public partial class ProloguePlayer : Control
     {
         _index = index;
         ProloguePanel panel = _panels[index];
-        Texture2D? next = Scene(panel.Scene);
+        bool wasOnRoad = _onRoad;
+        var landscape = panel.Scene is "road" or "road_inn" ? RoadView?.Invoke() : null;
+        _onRoad = landscape?.View != null;
+        if (wasOnRoad && !_onRoad) RoadClosed?.Invoke();
+        if (_onRoad) PrepareRoad = null;
+        Texture2D? next = landscape?.View ?? Scene(panel.Scene);
         _transition?.Kill();
-        if (!instant && !UiFx.Still && _picture!.Texture is not null && next is not null)
+        _previous!.Modulate = Colors.White;
+        if (!instant && !UiFx.Still && _picture!.Texture is not null && next is not null
+            && !(wasOnRoad && _onRoad))
         {
             // Keep the previous plate opaque behind the incoming one, so the backdrop cannot flash through.
             if (_picture.Modulate.A >= 0.5f || _previous!.Texture is null)
             {
                 _previous!.Texture = _picture.Texture;
+                _previous.Material = _picture.Material;
                 _previous.TextureFilter = _picture.TextureFilter;
                 _previous.Position = _picture.Position;
                 _previous.Size = _picture.Size;
@@ -182,6 +198,8 @@ public partial class ProloguePlayer : Control
             _picture.Modulate = new Color(1f, 1f, 1f, 0f);
             _transition = CreateTween();
             _transition.TweenProperty(_picture, "modulate:a", 1f, 0.46).SetTrans(Tween.TransitionType.Sine);
+            if (_onRoad)
+                _transition.Parallel().TweenProperty(_previous, "modulate:a", 0f, 0.46).SetTrans(Tween.TransitionType.Sine);
             _transition.TweenCallback(Callable.From(() => _previous!.Texture = null));
         }
         else
@@ -191,10 +209,22 @@ public partial class ProloguePlayer : Control
         }
 
         _picture.Texture = next;
-        _picture.TextureFilter = next?.GetWidth() > ViewWidth ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
-        float aspect = next is null ? ViewWidth / (float)ViewHeight : next.GetWidth() / (float)next.GetHeight();
-        float width = Mathf.Max(ViewWidth + 40f, aspect * 330f);
-        _picture.Size = new Vector2(width, width / aspect);
+        _picture.Material = _onRoad ? landscape?.Colour : null;
+        if (_onRoad)
+        {
+            // The same viewport, pixel sampling, projection and foot position
+            // that take over when the player closes the last page.
+            _picture.TextureFilter = TextureFilterEnum.Linear;
+            _picture.Position = RoadFrame.Position;
+            _picture.Size = RoadFrame.Size;
+        }
+        else
+        {
+            _picture.TextureFilter = next?.GetWidth() > ViewWidth ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+            float aspect = next is null ? ViewWidth / (float)ViewHeight : next.GetWidth() / (float)next.GetHeight();
+            float width = Mathf.Max(ViewWidth + 40f, aspect * 330f);
+            _picture.Size = new Vector2(width, width / aspect);
+        }
         _shown = 0f;
         _typed = UiFx.Still ? 9999f : 0f;
         _text!.Text = SagaText.Prologue(panel.Text.Local(), _year);
@@ -206,12 +236,15 @@ public partial class ProloguePlayer : Control
         _count!.Text = $"{index + 1} / {_panels.Count}";
         _back!.Disabled = index == 0;
         _next!.Text = index == _panels.Count - 1 ? Loc.T("시작") : Loc.T("다음");
-        Pan(0f);
+        Pan(StillCamera ? 0.5f : 0f);
     }
+
+    private static bool StillCamera => UiFx.Still || GameOptions.LowGraphics || GameOptions.ReduceCameraMotion;
 
     /// <summary>Lays the picture a little larger than the screen and slides it across over the panel's time.</summary>
     private void Pan(float t)
     {
+        if (_onRoad) return;
         float slack = _picture!.Size.X - ViewWidth;
         // Even panels drift right to left, odd ones left to right, so a run of them reads as one long scroll.
         float x = _index % 2 == 0 ? -slack * t : -slack * (1f - t);
@@ -226,7 +259,10 @@ public partial class ProloguePlayer : Control
         }
 
         _shown += (float)delta;
-        Pan(UiFx.Still || GameOptions.LowGraphics ? 0.5f : Math.Min(1f, _shown / PanSeconds));
+        // Let a page paint first and don't add work during its crossfade.
+        if (PrepareRoad != null && _shown > 0.48f && PrepareRoad()) PrepareRoad = null;
+        if (_onRoad) RoadMotion?.Invoke(_panels[_index].Scene == "road_inn", (float)delta);
+        else if (!StillCamera) Pan(Math.Min(1f, _shown / PanSeconds));
         if (_text!.VisibleCharacters >= 0)
         {
             _typed += (float)delta * CharsPerSecond;
@@ -277,6 +313,13 @@ public partial class ProloguePlayer : Control
         _previous!.Texture = null;
         _picture!.Texture = null;
         _scenes.Clear();
+        RoadClosed?.Invoke();
+        _onRoad = false;
+        PrepareRoad = null;
+        RoadView = null;
+        RoadClosed = null;
+        RoadMotion = null;
+        _previous.Material = _picture.Material = null;
         Visible = false;
         GameAudio.Play("bookClose", -8f, 100);
         Finished?.Invoke();

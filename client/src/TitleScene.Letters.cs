@@ -1,7 +1,6 @@
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
-using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -302,7 +301,7 @@ public partial class TitleScene
         if (_startingLetter || _letterPicker == null)
             return;
         _startingLetter = true;
-        if (CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), key, GetTree()) is { } problem)
+        if (CampaignScene.LoadInto(ContentPaths.Selection, key, GetTree()) is { } problem)
         {
             _startingLetter = false;
             _menu?.Toast(problem, bad: true);

@@ -75,6 +75,12 @@ public partial class ManorView : Panel
         Widgets.Skin(this, "panel_title");
         Visible = false;
         MouseFilter = MouseFilterEnum.Stop;
+    }
+
+    // ManorField loads its estate and ground art as soon as it enters the tree.
+    private void EnsureControls()
+    {
+        if (_title is not null) return;
         PanelChrome.MakeDraggable(this, "manor");
 
         _title = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 5), new Vector2(400, 14), UiPalette.GoldHi);
@@ -153,6 +159,7 @@ public partial class ManorView : Panel
     public void Open(CampaignRun run, UnitSprites? sprites, Manor manor)
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        EnsureControls();
         bool wasOpen = Visible;
         if (!ReferenceEquals(_manor, manor))
         {

@@ -57,7 +57,16 @@ public partial class Main : Node
         }
 
         string scene = heroSetup ? HeroSetupScenePath : campaign ? CampaignScenePath : battle ? BattleScenePath : TitleScenePath;
-        GetTree().CallDeferred(SceneTree.MethodName.ChangeSceneToFile, scene);
+        SceneTree tree = GetTree();
+        if (scene != BattleScenePath && Campaign.TownSpatialView.ExplorationEnabled)
+        {
+            // The first scene can take several seconds to construct. Let the
+            // renderer start on the same landscape as the title instead of an
+            // empty viewport. The title takes ownership of that very camera.
+            if (scene != TitleScenePath) ContentPaths.PrepareSelection();
+            Callable.From(() => Campaign.JourneyVista.Enter(tree, scene)).CallDeferred();
+        }
+        else tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, scene);
     }
 
     /// <summary>A plain screen for a problem the game cannot get past: what went wrong, the log file, and Esc to quit.</summary>

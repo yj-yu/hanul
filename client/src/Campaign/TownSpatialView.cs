@@ -241,6 +241,7 @@ internal sealed partial class TownSpatialView : Node2D
     };
     private SubViewport _viewport = null!;
 
+    internal Texture2D LandscapeTexture => _viewport.GetTexture();
     internal Image? PostcardImage() => _viewport.GetTexture().GetImage();
     internal bool EstateView { get; init; }
     internal Vector2I PreviewSize { get; init; }
@@ -522,7 +523,7 @@ internal sealed partial class TownSpatialView : Node2D
             AddHarbourReefs(townSize, region);
         }
         AddTownSkirts(plan, tile, terrain, region);
-        AddTownPerimeter(plan, tile, style, stone, gateTimber, fortCap);
+        AddPerimeterWithGateFittings(plan, tile, style, stone, gateTimber, fortCap);
         _streetSurfaces.Add(stone);
         _streetSurfaces.Add(gateTimber);
         _streetSurfaces.AddRange(_seasonRoofs);

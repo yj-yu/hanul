@@ -12,10 +12,9 @@ public sealed partial class TownView
     private static readonly Color[] Leaves = { new("#c8642a"), new("#e09a32"), new("#a8402a"), new("#d8b048") };
 
     /// <summary>The ground recoloured for autumn, or the ground as it is in any other season.</summary>
-    private ImageTexture? Autumnal(ImageTexture? ground, ulong seed)
+    private static ImageTexture? Autumnal(ImageTexture? ground, ulong seed, string? season)
     {
-        string season = SeasonOverride ?? _run?.World.CurrentSeason?.Id ?? string.Empty;
-        if (ground is null || !season.EndsWith("autumn", StringComparison.Ordinal))
+        if (ground is null || season?.EndsWith("autumn", StringComparison.Ordinal) != true)
         {
             return ground;
         }

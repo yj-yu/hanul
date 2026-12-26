@@ -339,6 +339,13 @@ public partial class FieldView : Control
         Visible = false;
     }
 
+    private void LoadFieldArt()
+    {
+        _ground ??= GroundArt.Campaign;
+        _town ??= TownArt.Load();
+        _art ??= SiteSheet.Load();
+    }
+
     /// <summary>Opens the region at the specified road entrance, or at the town gate by default.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null)
     {
@@ -363,9 +370,7 @@ public partial class FieldView : Control
         _chaseOffer = null;
         _sortieCompany = null;
         _shoreDepartureCard?.Close();
-        _ground ??= GroundArt.Campaign;
-        _town ??= TownArt.Load();
-        _art ??= SiteSheet.Load();
+        LoadFieldArt();
         if (run.Hero is not { } hero)
         {
             return;
@@ -375,6 +380,7 @@ public partial class FieldView : Control
         int at = world.LocationOf(hero);
         int way = world.WayOfTraveller(hero);
         bool held = InCustody;
+        bool opening = TakeOpeningLandscape(run, !held && entrance == null && way < 0 ? at : -1);
         bool wasMarch = _march != null;
         _march = null;
         ContactEnemy = null;
@@ -402,7 +408,7 @@ public partial class FieldView : Control
         }
         else if (at >= 0)
         {
-            LayOut(at);
+            if (!opening) LayOut(at);
             Exit? approach = !held && entrance is { } from && world.TryGetRegionIndex(from, out int origin)
                 ? _exits.Find(exit => exit.Region == origin)
                 : null;
@@ -1058,6 +1064,64 @@ public partial class FieldView : Control
             _fieldNotice!.Hide();
         }
 
+        FrameFieldCamera(world, onWay, (float)delta);
+        bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
+        _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
+        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
+        changed |= guideChanged || spreading || _stranded is { Moving: true };
+        SwimCarp();
+        changed |= UpdateFollowerMotion(world, hero, (float)delta);
+        changed |= UpdateWaySwallow();
+        changed |= UpdateMarketBearer();
+        changed |= AdvanceSearchTrail(world, hero, (float)delta);
+        if (onWay && _march == null) RememberFooting(world, hero);
+        changed |= TendFishRack(world, hero, (float)delta);
+        CheckCrossroads();
+        changed |= UpdateRally(world);
+        changed |= FollowSearchParty(world, hero);
+        changed |= TendTraveller(world, hero, (float)delta);
+        changed |= UpdateMoonFox(world, hero);
+        bool awakened = RefreshReach(_run);
+        changed |= awakened;
+        UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);
+        if (awakened && _reachAwake && !Peek && !onWay && _hero.DistanceTo(_gate) < 120f) SoundReach();
+        UpdateReachSound();
+        if (MarchArmy != null) OrientMarchTrack();
+        UpdateWaterfallAudio(_run, (float)delta, onWay);
+        PositionFieldAction();
+        QueueFieldFrame(delta, world.Tick, changed);
+    }
+
+    // Enter has restored the saved feet. Stage them once without checking encounters,
+    // issuing a halt, walking to a job or recording a new position in the save.
+    internal void PresentLoadedRoad()
+    {
+        if (!OnWay || _run is not { Hero: { } hero } run) return;
+        CampaignWorld world = run.World;
+        int? restUntil = world.RoadRestUntil(hero);
+        bool busy = world.IsBusy(hero);
+        if (SearchingAtWreck(world, hero)) FaceTravel((_roadWreckFoot ?? _workedNode!.Feet) - _hero);
+        SyncRoadCampFire(restUntil);
+        RefreshRoadRiders(world, hero);
+        UpdateWayHeader(world, hero, HaltedOnWay(world, hero), busy, restUntil);
+        UpdateRoadWakePanel(hero, restUntil);
+        UpdateRoadReturnButton(hero);
+        UpdateTrailMealButton(hero);
+        UpdateRoadCampButton(hero);
+        UpdateReportedRoadRetreatButton(hero);
+        LayoutRoadActionRow();
+
+        FrameFieldCamera(world, onWay: true, delta: 0f);
+        UpdateFollowerMotion(world, hero, 0f);
+        // LayOutWay has already checked the loss and remaining stock. Use
+        // the saved searcher's real stance, never step a spent site's return.
+        if (_searchPartyOut && _searchSite is { Used: false })
+            AdvanceSearchTrail(world, hero, 0f);
+        UpdateSpatial(world, 0f, visualStateChanged: true);
+    }
+
+    private void FrameFieldCamera(CampaignWorld world, bool onWay, float delta)
+    {
         Vector2 view = new(Width, Height);
         // With a road card open on the right, the hero and whoever they talk to stand in the left of the view.
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
@@ -1082,7 +1146,7 @@ public partial class FieldView : Control
             float look = MarchArmy == null || OnContact ? 58f : -39f * (1f - approach);
             Vector2 lead = OnGateMarch ? GateFraming()
                 : onWay ? new Vector2((_reverseFord ? -look : look) / zoom, 0f)
-                : TownRoadLook((float)delta, zoom);
+                : TownRoadLook(delta, zoom);
             if (OnWay && _marchView.Weight > 0f)
                 lead = lead.Lerp(-31f * _marchView.Tangent, _marchView.Weight);
             // A mountain vista normally looks over the drop. When travelling with
@@ -1112,31 +1176,6 @@ public partial class FieldView : Control
         {
             PrepareFlatTownArt(world);
         }
-        bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
-        _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
-        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
-        changed |= guideChanged || spreading || _stranded is { Moving: true };
-        SwimCarp();
-        changed |= UpdateFollowerMotion(world, hero, (float)delta);
-        changed |= UpdateWaySwallow();
-        changed |= UpdateMarketBearer();
-        changed |= AdvanceSearchTrail(world, hero, (float)delta);
-        if (onWay && _march == null) RememberFooting(world, hero);
-        changed |= TendFishRack(world, hero, (float)delta);
-        CheckCrossroads();
-        changed |= UpdateRally(world);
-        changed |= FollowSearchParty(world, hero);
-        changed |= TendTraveller(world, hero, (float)delta);
-        changed |= UpdateMoonFox(world, hero);
-        bool awakened = RefreshReach(_run);
-        changed |= awakened;
-        UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);
-        if (awakened && _reachAwake && !Peek && !onWay && _hero.DistanceTo(_gate) < 120f) SoundReach();
-        UpdateReachSound();
-        if (MarchArmy != null) OrientMarchTrack();
-        UpdateWaterfallAudio(_run, (float)delta, onWay);
-        PositionFieldAction();
-        QueueFieldFrame(delta, world.Tick, changed);
     }
 
     private void DrawBoatWake(Vector2 hull)

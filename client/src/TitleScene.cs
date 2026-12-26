@@ -45,6 +45,7 @@ public partial class TitleScene : Node2D
     private SaveSlotInfo? _latest;
     private GameMenu? _menu;
     private NewGamePanel? _newGame;
+    private JourneyVista? _dawn;
     private CanvasLayer? _layer;
     private int _openNewGame = -1;
     private CreditsCard? _credits;
@@ -130,15 +131,20 @@ public partial class TitleScene : Node2D
             }
         }
 
+        ContentPaths.PrepareSelection();
         UiFx.Still = _screenshotPath is not null && !_forceIntro;
         var layer = new CanvasLayer();
         _layer = layer;
         AddChild(layer);
 
-        bool showIntro = (_screenshotPath is null || _forceIntro) && !_introPlayed && !_reopenSettings;
+        // The campaign tells the story once the player has chosen a life.
+        // Keep the illustrated title sequence available on request and in 2D.
+        bool showIntro = (_forceIntro || (_screenshotPath is null && !TownSpatialView.ExplorationEnabled))
+            && !_introPlayed && !_reopenSettings;
         if (TownSpatialView.ExplorationEnabled)
         {
-            JourneyVista.Attach(layer, setup: false).Visit(null);
+            _dawn = JourneyVista.Attach(layer, setup: false);
+            _dawn.Visit(null);
         }
         else if ((KeyArt.Load(KeyArt.Title) ?? KeyArt.Load(ArtRoot + "title_keyart_960.png")) is { } art)
         {
@@ -232,7 +238,7 @@ public partial class TitleScene : Node2D
 
         _fade = new ColorRect { Color = Colors.Black, Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(_fade);
-        if (_screenshotPath is null && !showIntro)
+        if (_screenshotPath is null && !showIntro && !TownSpatialView.ExplorationEnabled)
         {
             Tween fadeIn = _fade.CreateTween();
             fadeIn.TweenInterval(0.15);
@@ -240,7 +246,7 @@ public partial class TitleScene : Node2D
         }
         else
         {
-            // Screenshot tooling wants the finished picture, not the fade.
+            // Keep the first vista visible while the menu takes focus.
             _fade.Color = new Color(0f, 0f, 0f, 0f);
         }
 
@@ -257,7 +263,7 @@ public partial class TitleScene : Node2D
         }
         _menu = new GameMenu
         {
-            LoadFrom = slot => Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), slot, GetTree()),
+            LoadFrom = slot => Campaign.CampaignScene.LoadInto(ContentPaths.Selection, slot, GetTree()),
             Caption = Loc.T("저장한 유세를 고른다"),
             LoadOnly = true,
         };
@@ -327,7 +333,7 @@ public partial class TitleScene : Node2D
     /// <summary>The new-game card, built on first use (it reads the content to list boards and courts).</summary>
     private NewGamePanel BuildNewGame()
     {
-        var card = new NewGamePanel(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+        var card = new NewGamePanel(ContentPaths.Selection);
         card.Started += start =>
         {
             Campaign.CampaignHandoff.Abandon();
@@ -440,7 +446,7 @@ public partial class TitleScene : Node2D
     {
         if (_annals is null)
         {
-            _annals = new Story.AnnalsCard(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+            _annals = new Story.AnnalsCard(ContentPaths.Selection);
             _layer?.AddChild(_annals);
             if (_fade is not null)
             {
@@ -461,14 +467,14 @@ public partial class TitleScene : Node2D
             (_layer ?? (Node)this).AddChild(_codex);
         }
 
-        _codex.Browse(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+        _codex.Browse(ContentPaths.Selection);
     }
 
     private void OpenAchievements()
     {
         // Built fresh each time so it shows the tally as it stands now.
         _achievements?.QueueFree();
-        _achievements = new AchievementsCard(ContentDatabase.LoadDirectory(ContentPaths.Resolve()));
+        _achievements = new AchievementsCard(ContentPaths.Selection);
         _layer?.AddChild(_achievements);
         if (_fade is not null)
         {
@@ -509,6 +515,11 @@ public partial class TitleScene : Node2D
 
         _leaving = true;
         GameAudio.FadeOutMusic(0.5f);
+        if (scenePath == Main.HeroSetupScenePath && _newGame?.HomeView is { } home)
+        {
+            Callable.From(() => home.CarryTo(scenePath)).CallDeferred();
+            return;
+        }
         if (_fade is null)
         {
             GetTree().ChangeSceneToFile(scenePath);
@@ -522,6 +533,8 @@ public partial class TitleScene : Node2D
 
     public override void _Process(double delta)
     {
+        // A hero's origin covers the title. No hidden 3D pass behind it.
+        if (_dawn != null) _dawn.Visible = _newGame?.HomeView == null;
         if (_glint is not null && _intro is null)
         {
             // A light sweeps across the name every few seconds.
@@ -742,7 +755,7 @@ public partial class TitleScene : Node2D
         Control? previous = null;
         double start = 0.20;
         const double Cut = 0.74;
-        bool moveCamera = !UiFx.Still && !GameOptions.LowGraphics;
+        bool moveCamera = !UiFx.Still && !GameOptions.LowGraphics && !GameOptions.ReduceCameraMotion;
         Vector2[] cameraStops = [new(-10, 2), new(0, -7), new(-12, -4)];
         for (int i = 0; i < lines.Length; i++)
         {
@@ -825,6 +838,20 @@ public partial class TitleScene : Node2D
     /// <summary>Brings the logo and the menu in: the name settles from a little larger, the rule draws out, the buttons slide.</summary>
     private void Reveal(bool quick)
     {
+        if (GameOptions.ReduceCameraMotion || (quick && TownSpatialView.ExplorationEnabled))
+        {
+            if (_logo != null)
+            {
+                _logo.Show();
+                _logo.Modulate = Colors.White;
+            }
+            foreach (Control item in _menuItems)
+            {
+                item.Show();
+                item.Modulate = Colors.White;
+            }
+            return;
+        }
         if (_logo is not null)
         {
             _logo.Show();
@@ -900,7 +927,7 @@ void fragment() {
         {
             case Entry.Continue when _latest is not null:
                 GameAudio.Play("bookOpen", -6f, 100);
-                if (Campaign.CampaignScene.LoadInto(ContentDatabase.LoadDirectory(ContentPaths.Resolve()), _latest.Key, GetTree()) is { } problem)
+                if (Campaign.CampaignScene.LoadInto(ContentPaths.Selection, _latest.Key, GetTree()) is { } problem)
                 {
                     _menu?.Toast(Loc.T("불러오지 못했다") + ": " + problem, bad: true);
                 }

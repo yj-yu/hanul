@@ -585,17 +585,48 @@ internal sealed partial class TownSpatialView
         return _gatePaper;
     }
 
+    private Dictionary<Material, List<Transform3D>>? _gateFittings;
+
+    // Only collect the town's static fittings. Other scenes use GatePiece
+    // independently, and a retained street already owns the finished batches.
+    private void AddPerimeterWithGateFittings(TownPlan plan, int tile, TownStyleDef? style,
+        Material stone, Material timber, Material cap)
+    {
+        var groups = new Dictionary<Material, List<Transform3D>>();
+        _gateFittings = groups;
+        try
+        {
+            AddTownPerimeter(plan, tile, style, stone, timber, cap);
+        }
+        finally
+        {
+            _gateFittings = null;
+        }
+
+        // The picking index reads every instance. Allocate exactly the
+        // occupied slots, keeping each material's cutaway and lamp state.
+        foreach (var (paint, pieces) in groups)
+            AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = paint }, pieces);
+    }
+
     private void GatePiece(Vector2 centre, float height, Vector3 size, Material material)
     {
+        Vector3 at = Spatial(centre, height);
         if (_townGround is not null && material == _lanternPaper)
         {
-            _fixedLamps.Add(Spatial(centre, height));
+            _fixedLamps.Add(at);
             material = GatePaper();
+        }
+        if (_gateFittings is { } groups && material is ShaderMaterial { Shader: { } shader } && shader == _fittingShader)
+        {
+            if (!groups.TryGetValue(material, out var pieces)) groups.Add(material, pieces = new());
+            pieces.Add(new Transform3D(Basis.Identity.ScaledLocal(size), at));
+            return;
         }
         _fortifications.AddChild(new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = size, Material = material },
-            Position = Spatial(centre, height),
+            Position = at,
         });
     }
 

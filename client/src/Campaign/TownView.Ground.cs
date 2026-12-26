@@ -24,7 +24,6 @@ public partial class TownView
         if (Active || (uint)region >= (uint)world.RegionCount || world.IsSea(region)) return true;
         if (_preparingGround is { Paint.IsCompleted: false }) return false;
 
-        CancelGroundPreparation();
         TownPlan plan = world.TownPlanOf(region);
         var data = world.RegionData(region);
         TownSheets? sheets = TownSheets.For(data.Culture.Name) ?? TownSheets.For("cheonwon");
@@ -34,6 +33,13 @@ public partial class TownView
         var stamp = new GroundStamp(plan, Signature(plan), plan.Walled, plan.CenterX, plan.CenterY,
             sheets, GroundAtlas, terrain, seed, softStreets, SeasonOverride ?? world.CurrentSeason?.Id);
         int[] occupancy = plan.Occupancy(world.StructureList);
+        // Skipping an opening plate can leave a finished floor waiting for
+        // this same gate. Do not throw it away on the first approach.
+        if (_preparingGround is { Paint.IsCompletedSuccessfully: true, Stop.IsCancellationRequested: false } ready
+            && ready.Stamp == stamp && ready.Tiles.SequenceEqual(plan.Tiles)
+            && ready.Occupancy.SequenceEqual(occupancy)) return true;
+
+        CancelGroundPreparation();
         if (GroundCurrent(stamp, occupancy)) return true;
 
         TownPlan snapshot = plan.Clone();
@@ -44,6 +50,12 @@ public partial class TownView
     }
 
     internal void CancelGroundPreparation()
+    {
+        CancelFirstStreet();
+        ReleaseGroundPreparation();
+    }
+
+    private void ReleaseGroundPreparation()
     {
         if (_preparingGround is not { } pending) return;
         if (!pending.Paint.IsCompleted)
@@ -69,21 +81,27 @@ public partial class TownView
     {
         var stamp = new GroundStamp(plan, _signature, plan.Walled, plan.CenterX, plan.CenterY,
             _sheets, GroundAtlas, terrain, seed, softStreets, SeasonOverride ?? _run?.World.CurrentSeason?.Id);
+        RefreshGround(stamp, _occupancy);
+    }
+
+    private void RefreshGround(GroundStamp stamp, int[] occupancy)
+    {
+        var plan = stamp.Plan;
         var pending = _preparingGround;
-        CancelGroundPreparation();
-        if (GroundCurrent(stamp, _occupancy))
+        ReleaseGroundPreparation();
+        if (GroundCurrent(stamp, occupancy))
         {
             return;
         }
 
         // A direct visit, early arrival or changed plan uses the normal compose path without waiting.
         ImageTexture texture = pending is { Paint.IsCompletedSuccessfully: true, Stop.IsCancellationRequested: false }
-            && pending.Stamp == stamp && pending.Tiles.SequenceEqual(plan.Tiles) && pending.Occupancy.SequenceEqual(_occupancy)
-            ? TownGround.Finish(plan, _sheets, seed, _occupancy, pending.Paint.Result)
-            : TownGround.Compose(plan, _sheets, GroundAtlas, terrain, seed, _occupancy, softStreets);
-        _ground = Autumnal(texture, seed);
+            && pending.Stamp == stamp && pending.Tiles.SequenceEqual(plan.Tiles) && pending.Occupancy.SequenceEqual(occupancy)
+            ? TownGround.Finish(plan, stamp.Sheets, stamp.Seed, occupancy, pending.Paint.Result)
+            : TownGround.Compose(plan, stamp.Sheets, stamp.Art, stamp.Terrain, stamp.Seed, occupancy, stamp.SoftStreets);
+        _ground = Autumnal(texture, stamp.Seed, stamp.Season);
         _groundStamp = stamp;
         _groundTiles = (TownTile[])plan.Tiles.Clone();
-        _groundOccupancy = (int[])_occupancy.Clone();
+        _groundOccupancy = (int[])occupancy.Clone();
     }
 }

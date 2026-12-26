@@ -107,6 +107,11 @@ public partial class CityPanel : Panel
         Size = new Vector2(PanelWidth, PanelHeight);
         Widgets.Skin(this, "panel_title");
         Visible = false;
+    }
+
+    private void EnsureControls()
+    {
+        if (_title is not null) return;
         AddChild(Widgets.Panel("well", new Vector2(6, HeaderHeight - RowHeight - 5), new Vector2(PanelWidth - 12, RowHeight + 3)));
         for (int i = 0; i < VisibleRows; i += 2)
         {
@@ -220,6 +225,7 @@ public partial class CityPanel : Panel
     public void Open(CampaignRun run, int region, bool showConstruction = false)
     {
         ArgumentNullException.ThrowIfNull(run);
+        EnsureControls();
         _deliveryPaneOpen = true;
         if (!ReferenceEquals(run, _run) || region != _region)
         {

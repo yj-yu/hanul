@@ -124,7 +124,7 @@ public partial class HeroSetupScene : Node2D
             _seed = handedSeed;
         }
 
-        _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        _content = ContentPaths.Selection;
         NameRoman.Use(_content);
         _setup = BuildSetup(_content, _scenario, _seed);
         // The world's people take a second or two to make on the big maps: start now, off the frame.
@@ -174,7 +174,7 @@ public partial class HeroSetupScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        if (_settingOut || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
         }
@@ -621,8 +621,11 @@ public partial class HeroSetupScene : Node2D
     /// <summary>Order of the pick list: ability and fame, with the free drifters first since the hero's rise begins on the road.</summary>
     private static int Score(Character person) => person.AbilitySum + person.Fame * 2 + (person.Post == CharacterPost.Drifter ? 60 : 0);
 
+    private bool _settingOut;
+
     private void SetOut()
     {
+        if (_settingOut || SceneFade.Busy) return;
         if (_tab == 0)
         {
             HeroSetup hero = MakeSetup();
@@ -659,7 +662,11 @@ public partial class HeroSetupScene : Node2D
         CampaignHandoff.Seed = _seed;
         CampaignHandoff.Run = null;
         GameAudio.Play("confirmation_001", -8f, 100);
-        SceneFade.Go(GetTree(), Main.CampaignScenePath);
+        _settingOut = true;
+        // SetInputAsHandled still needs this node's viewport this frame.
+        if (_vista is not null && !UiFx.Still)
+            Callable.From(() => _vista.CarryTo(Main.CampaignScenePath)).CallDeferred();
+        else SceneFade.Go(GetTree(), Main.CampaignScenePath);
     }
 
     private void Notice(string text)

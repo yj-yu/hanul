@@ -136,6 +136,7 @@ public partial class TownView
     private bool _townSpatialDirty;
     private bool SpatialActive => Active && !Inside && _spatial is { Visible: true };
 
+    internal TownSpatialView? OutdoorView => Visible && SpatialActive ? _spatial : null;
     internal bool HasPostcardViewport => _spatial is { Visible: true };
     internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
 
@@ -324,7 +325,7 @@ public partial class TownView
         FitTownHeader();
     }
 
-    private void PresentSpatialTown(TownSpatialView view)
+    private TownStyleDef? PresentStreetGeometry(TownSpatialView view)
     {
         CampaignWorld world = _run!.World;
         Region region = world.RegionData(_region);
@@ -333,6 +334,12 @@ public partial class TownView
         Vector2? landing = plan.Walled ? RoadLanding(2) : null;
         view.Present(plan, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile", landing), SpatialProps(landing),
             GroundAtlas?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
+        return style;
+    }
+
+    private void PresentSpatialTown(TownSpatialView view)
+    {
+        var style = PresentStreetGeometry(view);
         view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
@@ -370,11 +377,17 @@ public partial class TownView
         _townSpatialDirty = false;
     }
 
-    private TownSpatialView CreateSpatialTown(TownLayer details)
+    private TownSpatialView AttachSpatialTown(TownLayer details)
     {
         var view = new TownSpatialView { Visible = false };
         AddChild(view);
         MoveChild(view, _roomSpatial?.GetIndex() ?? details.GetIndex());
+        return view;
+    }
+
+    private TownSpatialView CreateSpatialTown(TownLayer details)
+    {
+        var view = AttachSpatialTown(details);
         view.ShowCityWorkYard(_cityWorkNotice is null ? null : _cityWorkSite, _yardStage, _yardLacking < 0);
         view.ShowReliefCargo(_reliefSite, ReliefSceneCrisis);
         PresentSpatialGarlands(view);

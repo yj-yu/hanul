@@ -126,7 +126,6 @@ public partial class CampaignScene : Node2D
     private RealmPanel? _realm;
     private ManorView? _manorView;
     private GameMenu? _menu;
-    private bool _loadingReplacement;
     private int _lastAutosaveDay;
 
 
@@ -631,19 +630,19 @@ public partial class CampaignScene : Node2D
             culture = hero ? null : start.Culture;
         }
 
-        _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        _content = ContentPaths.StartScene(CampaignHandoff.Run?.Content);
         if (loadFrom is not null && CampaignHandoff.Run is null)
         {
-            // --load=SLOT opens a saved war: the hand-off is filled and the scene comes back as a resumed map.
-            if (LoadInto(_content, loadFrom, GetTree()) is { } problem)
+            // No map has been built yet. Resume right here, without sending an
+            // empty campaign scene to the renderer and starting it all over again.
+            if (RestoreSlot(_content, loadFrom) is { } problem)
             {
                 GD.PushError($"--load={loadFrom}: {problem}");
             }
             else
             {
                 GD.Print($"loaded {loadFrom} {DescribeSnapshot(CampaignHandoff.Run!.World)}");
-                _loadingReplacement = true;
-                return;
+                GetTree().Paused = false;
             }
         }
 
@@ -986,7 +985,7 @@ public partial class CampaignScene : Node2D
 
     public override void _Process(double delta)
     {
-        if (_run is null || _loadingReplacement)
+        if (_run is null)
         {
             return;
         }
@@ -1053,10 +1052,10 @@ public partial class CampaignScene : Node2D
         bool exploring = ExploringLocally;
         if (_clip is not null)
         {
-            _clip.Visible = !exploring;
+            _clip.Visible = !exploring && !_openingWalk;
         }
 
-        if (!exploring)
+        if (!exploring && !_openingWalk)
         {
             PanWithKeys((float)delta);
             UpdateArmyFollow();
@@ -1072,7 +1071,7 @@ public partial class CampaignScene : Node2D
             _map?.QueueRedraw();
         }
 
-        else
+        else if (exploring)
         {
             _followedArmy = -1;
         }
@@ -2116,6 +2115,14 @@ public partial class CampaignScene : Node2D
     public static string? LoadInto(ContentDatabase content, string slot, SceneTree tree)
     {
         ArgumentNullException.ThrowIfNull(tree);
+        if (RestoreSlot(content, slot) is { } problem) return problem;
+        tree.Paused = false;
+        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
+        return null;
+    }
+
+    private static string? RestoreSlot(ContentDatabase content, string slot)
+    {
         byte[]? data = SaveSlots.Read(slot);
         string? problem = data is null ? Loc.T("빈 칸이다") : TryRestore(content, slot, data);
         if (problem is not null)
@@ -2128,9 +2135,6 @@ public partial class CampaignScene : Node2D
 
             SaveSlots.MarkRecovered(slot);
         }
-
-        tree.Paused = false;
-        tree.CallDeferred(SceneTree.MethodName.ChangeSceneToFile, Main.CampaignScenePath);
         return null;
     }
 
