@@ -44,8 +44,15 @@ internal sealed partial class TownSpatialView
         foreach (var (key, slice) in groups)
             if (key is not Shader) view.Slices.Add(slice);
 
+        // Some street meshes have both opaque and translucent passes.
+        // Submit that small mixed group after the dedicated shaders, so
+        // arriving at the door isn't the first time the driver sees them.
+        if (_townGround != null && view.Deferred.Pieces.Count != 0)
+            view.Slices.Add(view.Deferred);
+
         _firstView = view;
         TreeExiting += EndFirstView;
+        VisibilityChanged += EndFirstView;
         foreach (var slice in view.Slices) slice.Show(false);
         view.Deferred.Show(false);
 
@@ -127,6 +134,11 @@ internal sealed partial class TownSpatialView
             view.Slices[view.Next - 1].Show(false);
         }
 
+        // Both hidden landscapes use the 492 x 234 street frame. A third on
+        // each axis preserves its exact aspect even on a supersampled display.
+        // Leave the camera, shadow atlas and logical input density untouched.
+        Vector2I warmSize = RenderSize / 3;
+        if (_viewport.Size != warmSize) _viewport.Size = warmSize;
         view.Slices[view.Next++].Show(true);
         view.Submitted = frame;
         _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
@@ -138,9 +150,15 @@ internal sealed partial class TownSpatialView
         if (_firstView is not { } view) return;
         _firstView = null;
         TreeExiting -= EndFirstView;
+        VisibilityChanged -= EndFirstView;
         if (GodotObject.IsInstanceValid(_viewport))
+        {
             _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+            // The window or graphics setting may have changed between slices.
+            if (view.Next > 0) ApplyViewportQuality();
+        }
         foreach (var slice in view.Slices) slice.Show(true);
         view.Deferred.Show(true);
+        EndFirstActors();
     }
 }

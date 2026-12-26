@@ -9,8 +9,9 @@ internal sealed partial class TownSpatialView
     // clear span, including their depth stretch when the door faces east/west.
     private const float FieldGateSpan = 48f;
     private static Vector3 FieldGateFront(Vector2 entrance) => Spatial(entrance + Vector2.Up * 5f);
-    private static Vector3 GatePierSize(int tile) => new(tile * DepthScale + 2f, 19f, tile + 2f);
+    internal static Vector3 GatePierSize(int tile) => new(tile * DepthScale + 2f, 19f, tile + 2f);
     private static Vector3 GateCopingSize(int tile) => new(tile * DepthScale + 1f, 2f, tile + 1f);
+    private static float GateGalleryWidth(float span) => Mathf.Min(41f, span * .625f + 11f);
     private static readonly Vector2 GateShieldSize = new(13f, 16f);
 
     // A local frame runs X along the wall, Z towards the approaching walker.
@@ -36,7 +37,7 @@ internal sealed partial class TownSpatialView
             // five bays on a broad road and three over a narrow side street.
             Place(Wood, frame, new(0, 22f, 0), new(span + 16f, 5f, 32f));
             Roof(frame, 25f, span + 24f, 41f, 12f);
-            float gallery = Mathf.Min(41f, span * .625f + 11f);
+            float gallery = GateGalleryWidth(span);
             // Return the cladding into the lower roof. Under the side walls
             // the curved slope falls to 27.6, well below the gallery floor.
             Hall(frame, 32f, 46f, gallery, 21f, span >= FieldGateSpan ? 5 : 3, Lamps, skirt: 5f);
@@ -101,27 +102,39 @@ internal sealed partial class TownSpatialView
         var gate = new Gatehouse();
         var pierSize = GatePierSize(TownGround.Tile);
         var coping = GateCopingSize(TownGround.Tile);
-        var front = new Transform3D(Basis.Identity, FieldGateFront(entrance));
-        gate.TiledArch(front, FieldGateSpan);
+        var survey = SurveyedSideGate;
+        if (survey != null) AddApproachCrops(survey, stone, timber, style.Culture.Name == "cheonwon");
+        float span = survey?.Span ?? FieldGateSpan;
+        var front = new Transform3D(Basis.Identity, survey == null ? FieldGateFront(entrance) : Spatial(survey.Front));
+        gate.TiledArch(front, span);
 
         // The courtyard and rear wall stay low so that houses are visible from behind.
         Vector2 rear = town + Vector2.Up * 65f;
-        // Stone plinths under the buildings, exposed ground on the lane.
-        ApproachPiece(masonry, town + Vector2.Up * 46f, -1.25f, new(239f, 4f, 38f * DepthScale));
-        ApproachPiece(masonry, rear, 4f, new(242f, 12f, 8f));
-        ApproachPiece(caps, rear, 10.6f, new(244f, 2f, 11f));
+        if (survey != null) AddSurveyedGateFront(survey, rear, masonry, caps);
+        else
+        {
+            ApproachPiece(masonry, town + Vector2.Up * 46f, -1.25f, new(239f, 4f, 38f * DepthScale));
+            ApproachPiece(masonry, rear, 4f, new(242f, 12f, 8f));
+            ApproachPiece(caps, rear, 10.6f, new(244f, 2f, 11f));
+        }
         for (int side = -1; side <= 1; side += 2)
         {
+            float pier = side * (span + pierSize.X) * .5f;
+            Gatehouse.Place(masonry, front, new(pier, pierSize.Y * .5f, 0), pierSize);
+            Gatehouse.Place(caps, front, new(pier, pierSize.Y + 1f, 0), coping);
+            float lamp = side * (span * .5f + 3.5f);
+            gate.Lantern(front, lamp, pierSize.Z * .5f + 2.4f);
+            if (survey != null)
+            {
+                gate.Lantern(front, lamp, -pierSize.Z * .5f - 2.4f);
+                continue;
+            }
+
             ApproachPiece(masonry, town + new Vector2(77f * side, -10f), -1.25f, new(46f, 4f, 31f * DepthScale));
             Vector2 wing = town + new Vector2(120f * side, -20f);
             ApproachPiece(masonry, wing, 4.8f, new(8f, 13f, 90f * DepthScale));
             ApproachPiece(caps, wing, 12f, new(10f, 2f, 91f * DepthScale));
 
-            // One straight wall and one shield pier on each side of the passage.
-            float pier = side * (FieldGateSpan + pierSize.X) * .5f;
-            Gatehouse.Place(masonry, front, new(pier, pierSize.Y * .5f, 0), pierSize);
-            Gatehouse.Place(caps, front, new(pier, pierSize.Y + 1f, 0), coping);
-            gate.Lantern(front, side * (FieldGateSpan * .5f + 3.5f), pierSize.Z * .5f + 2.4f);
             Vector2 wall = town + new Vector2(81f * side, 29f);
             ApproachPiece(masonry, wall, 6.5f, new(70f, 13f, 16f));
             ApproachPiece(caps, wall, 14f, new(70f, 2f, 17f));
@@ -131,15 +144,62 @@ internal sealed partial class TownSpatialView
             gate.WatchPost(new Transform3D(Basis.Identity, Spatial(corner)), windows);
         }
 
-        // Match the street masonry without tinting the courtyard's houses.
+        // Keep the street coordinates local to the fortifications. Other
+        // buildings in the field still own their original materials.
         var wallStone = (ShaderMaterial)stone.Duplicate();
         wallStone.SetShaderParameter("base_color", new Color("#8a7180").Lerp(MaterialColor(style.Colors.Wall), .72f));
-        var tiles = GateTiles(roof, style, turned: false);
+        var tiles = GateTiles(roof, style, turned: survey != null);
+        Material paper = _lanternPaper;
+        if (survey != null)
+        {
+            var beams = (ShaderMaterial)timber.Duplicate();
+            beams.SetShaderParameter("pitch", new Vector2(9f, 28f));
+            timber = beams;
+            bool tideCourt = style.Culture.Name == "haein_tidecourt";
+            if (tideCourt) wallStone.SetShaderParameter("base_color", MaterialColor("#788781"));
+            Color copingTint = MaterialColor(tideCourt ? "#577d71" : style.Colors.Roof);
+            if (!tideCourt && _fieldBiome is Terrain.Forest or Terrain.Jungle)
+                copingTint = copingTint.Lerp(new Color("#455746"), .35f).Darkened(.10f);
+            var copingTiles = RoofMaterial(StreetWalls.Value, copingTint, style.Roof);
+            roof = copingTiles;
+            AlignGatePaint(survey, wallStone, copingTiles, beams, tiles);
+
+            // Field scenes never append the entire seasonal roof list to
+            // street sight. Only these two roof materials belong to the gate.
+            var lamps = GatePaper();
+            paper = lamps;
+            _streetSurfaces.Add(wallStone);
+            _streetSurfaces.Add(copingTiles);
+            _streetSurfaces.Add(beams);
+            _streetSurfaces.Add(tiles);
+            _sideGateSurfaces.Add(beams);
+            _sideGateSurfaces.Add(tiles);
+            _sideGateSurfaces.Add(lamps);
+        }
         AddFieldInstances(new BoxMesh { Material = wallStone }, masonry);
         AddFieldInstances(new BoxMesh { Material = timber }, gate.Wood);
         AddFieldInstances(new BoxMesh { Material = roof }, caps);
-        AddFieldInstances(new BoxMesh { Material = _lanternPaper }, gate.Lamps, castShadows: false);
-        AddFieldInstances(new BoxMesh { Material = TownWindowPaper(true) }, windows, castShadows: false);
+        AddFieldInstances(new BoxMesh { Material = paper }, gate.Lamps, castShadows: false);
+        if (windows.Count != 0)
+            AddFieldInstances(new BoxMesh { Material = TownWindowPaper(true) }, windows, castShadows: false);
         AddFieldInstances(GateRoof(30f, tiles, ridgeCap: true), gate.Roofs);
+    }
+
+    private static void AlignGatePaint(GateSurvey survey, ShaderMaterial stone, ShaderMaterial coping,
+        ShaderMaterial beams, ShaderMaterial tiles)
+    {
+        // ToTown in 3D is a translation plus a quarter turn. Only the wall
+        // boxes exchanged their dimensions. The gallery kept its local axes.
+        Vector3 origin = Spatial(survey.ToTown(Vector2.Zero));
+        int side = survey.Inward.X;
+        Vector4 frame = new(origin.X, origin.Z, side, 0f);
+        beams.SetShaderParameter("gate_frame", frame);
+        tiles.SetShaderParameter("gate_frame", frame);
+        frame.W = 1f;
+        stone.SetShaderParameter("gate_frame", frame);
+        coping.SetShaderParameter("gate_frame", frame);
+        Vector2 key = new(-.94f * side, 1.1f * side);
+        tiles.SetShaderParameter("roof_key", key);
+        coping.SetShaderParameter("roof_key", key);
     }
 }

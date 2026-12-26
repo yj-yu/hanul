@@ -468,7 +468,7 @@ internal sealed partial class TownSpatialView
         // while the opacity curve still uses Godot's original degree value.
         float pitch = _appliedCameraOrbit?.Radians.X ?? _camera.Rotation.X;
         float focus = _followFocus.X + _followFocus.Z * 0.4f;
-        var frame = (Distance: distance, HalfSlope: halfSlope, Pitch: pitch, Focus: focus, Yaw: _orbitYaw + GateTurnOffset().X);
+        var frame = (Distance: distance, HalfSlope: halfSlope, Pitch: pitch, Focus: focus, Yaw: _orbitYaw + GateTurnOffset().X + _orbitRemainder.X);
         var previous = _ridgeFrame;
         if (previous == frame || _ridge is not { Visible: true } ridge)
         {

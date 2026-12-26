@@ -4,7 +4,12 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    internal readonly record struct Prop(string Name, Vector2 Feet, Rect2? Lot = null);
+    internal readonly record struct Prop(string Name, Vector2 Feet, Rect2? Lot = null)
+    {
+        public bool IsCrop => Name is "ok_rice" or "ok_wheat" or "ok_millet" or "ok_tea" or "ok_veg" or "ok_herbs"
+            or "ok_vines" or "ok_apples" or "ok_mulberry";
+        public Rect2 Bed => Lot is { } lot ? lot.Grow(-2.9f) : new Rect2(Feet + new Vector2(-13f, -24f), new Vector2(26f, 21f));
+    }
 
     private void AddTownProps(IEnumerable<Prop> props, Material stone, Material structure, string? culture = null)
     {
@@ -44,8 +49,7 @@ internal sealed partial class TownSpatialView
             string name = prop.Name;
             Vector2 at = prop.Feet;
             uint variation = TownGround.Hash((int)at.X, (int)at.Y, 614);
-            if (name is "ok_rice" or "ok_wheat" or "ok_millet" or "ok_tea" or "ok_veg" or "ok_herbs"
-                or "ok_vines" or "ok_apples" or "ok_mulberry")
+            if (prop.IsCrop)
             {
                 fields.Add(prop);
             }

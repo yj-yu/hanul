@@ -98,7 +98,7 @@ public partial class FieldView
         var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
         Vector2 desired = entrance is { } exit
             ? exit.Point + (centre - exit.Point).Normalized() * 28
-            : _hasTown ? _gate + new Vector2(0, 18) : centre;
+            : _hasTown ? _landingSurvey?.FieldFoot ?? _gate + new Vector2(0, 18) : centre;
         Vector2 footing = ClosestFieldFooting(desired, 64);
         if (Walkable(footing))
         {

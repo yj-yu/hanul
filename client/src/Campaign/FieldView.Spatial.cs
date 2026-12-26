@@ -173,7 +173,7 @@ public partial class FieldView
         // Let distance from the gate drive the view. Taking a single step, opening
         // a sheet or pausing the guide must not zoom the whole landscape in and out.
         float lens = !OnWay && _hasTown && !_sea && !Peek && _gateGuide == null && _exits.Count > 0
-            ? Mathf.Lerp(0.79f, 1f, Mathf.SmoothStep(54f, 174f, _hero.DistanceTo(_gate))) : 1f;
+            ? Mathf.Lerp(_spatial.HasScaledGate ? 1.04f : .79f, 1f, Mathf.SmoothStep(54f, 174f, _hero.DistanceTo(_gate))) : 1f;
         // At the gate keep both faces visible at the scale of the town street.
         // Keep the same framing as the rope falls and the companion rejoins.
         float together = !OnWay && _hasTown && !_sea && !Peek && MarchArmy == null && _gateGuide == null
@@ -334,6 +334,14 @@ public partial class FieldView
         }
         StageColumn(_spatial, clock.ActorTint);
         StageGateGuests(_spatial, clock.ActorTint, null);
+        if (_spatial.HasScaledGate)
+        {
+            // Carve the same small sightline under the lintel as the town.
+            // Clear it when the party leaves. A turned camera may still
+            // have this gate at its near edge.
+            Vector2? guest = _searchLead is { Homeward: true } lead ? lead.Feet : ReturningPorterFeet ?? _waitingFeet;
+            _spatial.RevealStreet(FieldCommanderPose.Feet, -PersonSpriteOffset.Y * PersonScale, guest, 22f, false, null);
+        }
         StageFieldActors(_spatial, world, clock.ActorTint, delta);
         StageWorkBundle(_spatial);
         _spatial.EndGateSack();
@@ -467,6 +475,7 @@ public partial class FieldView
         spatial.ResetFishRack();
         spatial.ResetGateLights();
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
+        spatial.SurveyField(MeasureGate());
         if (!onWay && !_sea)
         {
             if (_hasTown) spatial.PrepareGateSack();

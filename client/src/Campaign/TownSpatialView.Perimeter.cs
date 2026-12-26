@@ -171,8 +171,7 @@ internal sealed partial class TownSpatialView
             && plan[x, y] is (TownTile.Wall or TownTile.Tower);
         bool IsBoundary(int x, int y) => IsWall(x, y) || x >= 0 && y >= 0 && x < plan.Width && y < plan.Height
             && plan[x, y] == TownTile.Gate;
-        bool SideGate(int x, int y) => plan.InBounds(x, y) && plan[x, y] == TownTile.Gate
-            && !IsBoundary(x - 1, y) && !IsBoundary(x + 1, y);
+        bool SideGate(int x, int y) => GateSurvey.IsSideOpening(plan, x, y);
 
         void AddFenceSpan(Vector2 point, Vector2 axis)
         {

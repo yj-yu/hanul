@@ -74,7 +74,7 @@ internal sealed partial class TownSpatialView
 
         foreach (Prop plot in plots)
         {
-            Rect2 bed = plot.Lot is { } lot ? lot.Grow(-2.9f) : new Rect2(plot.Feet + new Vector2(-13f, -24f), new Vector2(26f, 21f));
+            Rect2 bed = plot.Bed;
             if (bed.Size.X < 8f || bed.Size.Y < 8f)
             {
                 continue;

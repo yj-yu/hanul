@@ -73,6 +73,8 @@ internal sealed partial class TownSpatialView : Node2D
         #ifdef STREET_VIEW
         uniform sampler2D lamp_map : filter_linear, repeat_disable;
         uniform vec2 lamp_scale;
+        uniform vec4 gate_frame = vec4(0.0);
+        uniform vec2 roof_key = vec2(-1.1, -0.94);
         uniform bool terrace_roof;
         varying vec2 terrace_coord;
         varying vec2 terrace_extent;
@@ -90,6 +92,12 @@ internal sealed partial class TownSpatialView : Node2D
             face = abs(NORMAL);
             roof_slope = NORMAL.y;
             #ifdef STREET_VIEW
+            // Outside a surveyed side gate keep the brick, glaze and snow
+            // patterns anchored to the very same points in the town.
+            if (gate_frame.z != 0.0) {
+                position_px.xz = gate_frame.xy + gate_frame.z * vec2(-position_px.z, position_px.x);
+                if (gate_frame.w > 0.0) face = face.zyx;
+            }
             terrace_extent = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
             terrace_coord = VERTEX.xz * terrace_extent;
             #endif
@@ -204,7 +212,7 @@ internal sealed partial class TownSpatialView : Node2D
                 // A broad sky key preserves the separation of pitched planes in
                 // ambient light. Work in world space so turning the camera is stable.
                 vec3 slope = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
-                float sunward = clamp(dot(slope.xz, vec2(-1.1, -0.94)), -1.0, 1.0);
+                float sunward = clamp(dot(slope.xz, roof_key), -1.0, 1.0);
                 float eave_edge = smoothstep(0.0, 0.53, slope.y);
                 ALBEDO *= mix(0.57, 0.98 + 0.34 * sunward, eave_edge);
                 if (terrace_roof && slope.y > 0.96) {
@@ -223,7 +231,7 @@ internal sealed partial class TownSpatialView : Node2D
             ROUGHNESS = 0.94;
         }
         """;
-    private static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
+    internal static readonly float DepthScale = 1f / Mathf.Sin(Mathf.DegToRad(Tilt));
     private readonly List<BillboardSlot> _billboards = new();
     private readonly List<ContactSlot> _contacts = new();
     private static readonly Lazy<Texture2D?> PixelStone = new(LoadPixelStone);
@@ -552,6 +560,7 @@ internal sealed partial class TownSpatialView : Node2D
             Vector3 point = SpriteOrigin(at) + up * height;
             return new Vector4(point.X, point.Y, point.Z, radius);
         }
+        if (_fieldSurvey != null) _displayedGateFeet = hero;
         Vector4 person = Focus(hero, 23f, spriteCentre);
         Vector4 other = Focus(guest, guestRadius, standard ? 16f : spriteCentre);
         // Keep the rear wheel visible even after the lead walker has turned.
@@ -695,8 +704,11 @@ internal sealed partial class TownSpatialView : Node2D
         return false;
     }
 
-    internal void SetActive(bool active)
+    internal void SetActive(bool active, bool insideBuilding = false)
     {
+        // A doorway suspends the street camera for this visit. Actually
+        // leaving the town (including from a room) releases its approach.
+        if (!active && !insideBuilding) _gateTurn = null;
         if (Visible == active)
         {
             return;
@@ -705,7 +717,7 @@ internal sealed partial class TownSpatialView : Node2D
         if (!active)
         {
             EndCameraDrag();
-            _gateTurn = null;
+            _displayedGateFeet = null;
             _followReady = false;
             EndRoomReturn();
             HideOutdoorRain();

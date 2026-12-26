@@ -51,13 +51,15 @@ public partial class FieldView
         return branch;
     }
 
+    private Vector2 GateApproachFoot => _gate + Vector2.Down * 10f;
+
     private int? _seeking;
     private void WalkToTownGate(bool square = false, string? venue = null, TownDirections? back = null, int? seek = null)
     {
         if (!TownWalkAllowed) return;
         if (_onTownRoad) { CancelFieldWalk(); return; }
         int branch = TownRoadUnderfoot(out _);
-        Vector2 threshold = _gate + Vector2.Down * 10;
+        Vector2 threshold = GateApproachFoot;
         if (branch >= 0 && _hero.DistanceSquaredTo(_gate) > 45f * 45f)
         {
             // Reverse a copy. The same arrays are used for leaving, rendering and bridges.
@@ -105,7 +107,7 @@ public partial class FieldView
     // Frame the bend ahead without moving either the input surface or an idle camera.
     private Vector2 TownRoadLook(float delta, float zoom)
     {
-        if (UiFx.Still || _way >= 0) return _townLook = Vector2.Zero;
+        if (TownSpatialView.SteadyCamera || _way >= 0) return _townLook = Vector2.Zero;
         Vector2 aim = Vector2.Zero;
         if ((_onTownRoad || _followingSwallow) && _walkTo is { } first)
         {

@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 
 // The threshold links two terrain meshes. Carry the projected footprint,
 // scale and wheel travel, never a world coordinate or a saved zoom.
-internal readonly record struct GateFrame(Vector2 Pixel, float Scale, float WheelTravel = 0f, Vector2? Bearing = null);
+internal readonly record struct GateFrame(Vector2 Pixel, float Scale, float WheelTravel = 0f, Vector2? Bearing = null, bool Surveyed = false);
 
 public partial class TownView
 {
@@ -19,42 +19,81 @@ internal sealed partial class TownSpatialView
 {
     internal GateFrame? GateProjection(Vector2 feet, bool enteringTown = false)
     {
-        if (SteadyCamera || !_followReady || _orbitDragging) return null;
+        bool surveyed = enteringTown && _fieldSurvey != null && UntouchedGateLens;
+        if (SteadyCamera && !surveyed || !_followReady || _orbitDragging) return null;
         // A walk commits its final move just before switching scenes. Use
         // the visible foot, not that new world point in the previous camera.
-        var pixel = GroundToView(enteringTown && _followingArch ? _anchorFeet : feet);
+        var foot = surveyed && _displayedGateFeet is { } shown && shown.DistanceSquaredTo(feet) < 48f * 48f
+            ? shown : enteringTown && _followingArch ? _anchorFeet : feet;
+        var pixel = GroundToView(foot);
         if (pixel.X < 48f || pixel.Y < 40f || pixel.X > TownView.Width - 48 || pixel.Y > TownView.Height - 24)
             return null;
         // Carry the lens only at a gate. TownView aligns the local axes
         // when an overland arrival continues through a side gate.
-        Vector2? bearing = enteringTown && CanGuideGate && _appliedCameraOrbit is { } pose
+        Vector2? bearing = enteringTown && UntouchedGateLens && _appliedCameraOrbit is { } pose
             ? new Vector2(pose.Degrees.Y, -pose.Degrees.X) : null;
-        return new GateFrame(pixel, _opticalZoom / _framing, Bearing: bearing);
+        float scale = _opticalZoom / _framing;
+        if (bearing.HasValue && _fieldSurvey != null && _visibleGroundPose is { } lens)
+        {
+            // The coastal camera looks past the feet toward the water. A
+            // scale measured at its focus makes the whole street grow on
+            // that step. Anchor the new focus at the walker's actual depth.
+            float depth = lens.Basis.Z.Dot(lens.Origin - GroundActorSpatial(foot));
+            if (depth > _camera.Near)
+                scale = TownView.Height / (2f * _cameraHalfSlope * depth);
+        }
+        return new GateFrame(pixel, scale, Bearing: bearing, Surveyed: surveyed);
     }
 
     internal void ContinueThroughGate(Vector2 feet, GateFrame frame)
     {
-        if (SteadyCamera || _orbitDragging) return;
+        if (_orbitDragging || SteadyCamera && !frame.Surveyed) return;
         _gateTurn = null;
-        if (frame.Bearing is { } entry && CanGuideGate)
+        if (frame.Bearing is { } entry && UntouchedGateLens)
         {
-            // Carry the angle of the last real step. Limit the sweep at a
-            // switchback so the lens never circles to the far side of a hill.
-            float yaw = Mathf.Clamp(Mathf.Wrap(entry.X - _baseCameraYaw, -180f, 180f), -48f, 48f);
+            // A west door can face away from the usual harbour view. Keep
+            // the nearest quarter turn for this visit instead of cutting off
+            // that angle in one frame. Home still returns to the harbour.
+            float angle = Mathf.Wrap(entry.X - _baseCameraYaw, -180f, 180f);
+            float rest = frame.Surveyed && Mathf.Abs(angle) > 48f ? Mathf.Round(angle / 90f) * 90f : 0f;
+            float yaw = Mathf.Clamp(angle - rest, -48f, 48f);
             float tilt = Mathf.Clamp(entry.Y - _baseCameraTilt, -9f, 9f);
-            _gateTurn = (new Vector2(yaw, tilt), 0f, .73f + Mathf.Abs(yaw) * .019f, feet);
+            _gateTurn = new GateTurn(new Vector2(yaw, tilt), .73f + Mathf.Abs(yaw) * .019f, feet, rest)
+            {
+                Held = SteadyCamera,
+                Quiet = SteadyCamera ? (frame.Pixel, feet, 1f) : null,
+            };
         }
         _followReady = false;
+        if (SteadyCamera) return;
         ReturnFromRoom(feet, frame.Pixel, Mathf.Clamp(frame.Scale, .72f, 2.2f), true);
     }
 
-    internal bool CanGuideGate => !SteadyCamera && !_scenicView && !_orbitDragging && _orbitYaw == 0f && _orbitTilt == 0f;
-    private (Vector2 Offset, float Age, float Duration, Vector2 Entry)? _gateTurn;
+    private bool UntouchedGateLens => !_scenicView && !_orbitDragging && _orbitYaw == 0f && _orbitTilt == 0f;
+    internal bool CanGuideGate => !SteadyCamera && UntouchedGateLens;
+    private record struct GateTurn(Vector2 Offset, float Duration, Vector2 Entry, float RestYaw)
+    {
+        internal float Age;
+        internal bool Held;
+        internal (Vector2 Pixel, Vector2 Feet, float Weight)? Quiet;
+    }
+
+    private GateTurn? _gateTurn;
+
+    // Keep the foot where it was on the road without a timed pan or zoom.
+    // Only the walk releases this frame. Backtracking never tightens it.
+    internal void TrackQuietGate(Vector2 feet)
+    {
+        if (_gateTurn is not { Quiet: { } quiet } turn) return;
+        float weight = Mathf.Min(quiet.Weight, 1f - Mathf.SmoothStep(0f, 96f, feet.DistanceTo(turn.Entry)));
+        turn.Quiet = SteadyCamera && weight > 0f ? (quiet.Pixel, feet, weight) : null;
+        _gateTurn = turn;
+    }
 
     private Vector2 GateTurnOffset()
     {
         if (_gateTurn is not { } turn) return Vector2.Zero;
-        return turn.Offset * (1f - Mathf.SmoothStep(0f, turn.Duration, turn.Age));
+        return Vector2.Right * turn.RestYaw + turn.Offset * (1f - Mathf.SmoothStep(0f, turn.Duration, turn.Age));
     }
 
     // If the player takes the wheel during the turn, carry the visible
@@ -68,6 +107,7 @@ internal sealed partial class TownSpatialView
         _orbitTilt += offset.Y;
     }
 
+    private Vector2? _displayedGateFeet;
     private Vector2 _anchorFeet, _anchorPixel;
     private float _anchorWeight;
     private bool _followingArch;

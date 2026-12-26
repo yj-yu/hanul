@@ -43,6 +43,10 @@ internal sealed partial class TownSpatialView
     private float _cameraGroundOpticalZoom;
     private Vector3 _cameraGroundTarget;
 
+    // Scenery and occlusion follow the live lens. Resident placement and
+    // simulation continue to use the town's stable foreground direction.
+    internal Vector2 StreetForeground => ReliefForegroundAt(_baseCameraYaw + CameraAngles.Yaw);
+
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
     internal Vector2 FieldZoomLimits => new(FieldMinZoom, RoomView ? 1f : FieldMaxZoom);
@@ -265,8 +269,18 @@ internal sealed partial class TownSpatialView
         }
         if (_gateTurn is { } turn)
         {
-            if (SteadyCamera || turn.Age >= turn.Duration) _gateTurn = null;
-            else if (_followReady)
+            if (turn.Age >= turn.Duration)
+            {
+                if (turn.RestYaw == 0f) _gateTurn = null;
+            }
+            else if (!turn.Held && SteadyCamera)
+            {
+                // Switching motion back on later must not resume a pan from
+                // a gate left behind. Home and manual controls remain live.
+                turn.Held = true;
+                _gateTurn = turn;
+            }
+            else if (_followReady && !turn.Held)
             {
                 // Keep the approach in profile while clearing the opening.
                 // Still drift to the normal lens if the player stops here.
@@ -281,6 +295,8 @@ internal sealed partial class TownSpatialView
         var feet = _anchorFeet;
         var pixel = _anchorPixel;
         float weight = _anchorWeight;
+        if (weight == 0f && _gateTurn is { Quiet: { } hold })
+            (pixel, feet, weight) = hold;
         if (_fromRoom is { } step)
         {
             if (weight > 0f || SteadyCamera || _orbitDragging || step.Age >= .55f)

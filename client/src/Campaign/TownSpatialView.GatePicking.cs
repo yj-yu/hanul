@@ -25,6 +25,8 @@ internal sealed partial class TownSpatialView
             Add(foot, name, eave - 1, Mathf.Lerp(eave, top, .5f), width + 5, depth + 5);
             Add(foot, name, Mathf.Lerp(eave, top, .5f), top, width, depth * .52f);
         }
+        // The measured arch indexes its own lintel and piers, even with no houses.
+        if (SurveyedSideGate != null && (buildings.Count == 0 || buildings[0].RoofStyle == "curved_tile")) return;
         if (buildings.Count > 0 && buildings[0].RoofStyle == "curved_tile")
         {
             Vector3 porch = FieldGateFront(gate);

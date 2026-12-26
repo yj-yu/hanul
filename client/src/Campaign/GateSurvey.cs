@@ -1,0 +1,225 @@
+using Godot;
+using Hanul.Sim.Campaign;
+
+namespace Hanul.Client.Campaign;
+
+// Field and town use the same units in space, but the depth axis is
+// stretched in both grids. Turn the two axes after applying that stretch.
+// The tile centre of a walker is four pixels below the centre of the lintel.
+internal sealed record GateSurvey(TownPlan Plan, Vector2I Arch, Vector2I Inward,
+    Vector2 Landing, Vector2 Centre, float Span, Vector2 FieldFoot)
+{
+    public Vector2 Front => ToField(Centre);
+    public List<TownSpatialView.Prop> Crops { get; init; } = new();
+
+    public static bool IsSideOpening(TownPlan plan, int x, int y)
+    {
+        return plan.InBounds(x, y) && plan[x, y] == TownTile.Gate && !Edge(x - 1) && !Edge(x + 1);
+
+        bool Edge(int col) => plan.InBounds(col, y)
+            && plan[col, y] is TownTile.Wall or TownTile.Tower or TownTile.Gate;
+    }
+
+    public Vector2 ToField(Vector2 townPoint) => FieldFoot + Turn(townPoint - Landing, Inward.X);
+    public Vector2 ToTown(Vector2 fieldPoint) => Landing + Turn(fieldPoint - FieldFoot, -Inward.X);
+
+    private static Vector2 Turn(Vector2 difference, int side) => side == 0 ? difference
+        : new(difference.Y * (side * TownSpatialView.DepthScale), -difference.X * (side / TownSpatialView.DepthScale));
+}
+
+public partial class TownView
+{
+    internal static (TownPlan, ulong, string?) GateStamp(CampaignWorld world, int region)
+    {
+        var plan = world.TownPlanOf(region);
+        return (plan, Signature(plan), SeasonOverride ?? world.CurrentSeason?.Id);
+    }
+
+    internal Texture2D? GateFloor(TownPlan plan, CampaignWorld world)
+    {
+        if (_groundStamp is not { } stamp || !ReferenceEquals(stamp.Plan, plan)
+            || stamp.Season != (SeasonOverride ?? world.CurrentSeason?.Id)
+            || stamp.Signature != Signature(plan) || !_groundTiles.SequenceEqual(plan.Tiles)) return null;
+        return _ground;
+    }
+
+    // Use the same walkability rules as the arriving player. No venue entry,
+    // conversations, roster, ambient rolls or first-visit flags during survey.
+    internal static GateSurvey? SurveyGate(CampaignRun run, int region, Vector2 foot)
+    {
+        var world = run.World;
+        TownPlan plan = world.TownPlanOf(region);
+        if (!plan.Walled || world.Content.TownStyleOf(world.RegionData(region).Culture)?.Roof != "curved_tile")
+            return null;
+
+        var layout = new TownView { _plan = plan, _defs = world.StructureList, _run = run, _region = region };
+        try
+        {
+            layout.LayoutStreetTiles(plan);
+            if (layout.LandGate() is not { } gate) return null;
+            // Only tiled side doors share the tall gatehouse on both sides.
+            if (gate.Inward.X == 0 || !IsGate(gate.Arch)) return null;
+            Vector2I across = Vector2I.Down;
+            Vector2I first = gate.Arch, last = gate.Arch;
+            while (IsGate(first - across)) first -= across;
+            while (IsGate(last + across)) last += across;
+            if (!IsWall(first - across) || !IsWall(last + across)) return null;
+            int tiles = (last - first).X + (last - first).Y + 1;
+            if (tiles > 3) return null;
+
+            if (IsGate(first - across * 2) || IsGate(last + across * 2)) return null;
+            Vector2 centre = ((Vector2)(first + last) + Vector2.One) * (Tile * .5f);
+            var survey = new GateSurvey(plan, gate.Arch, gate.Inward, TileCentre(gate.Arch - gate.Inward),
+                centre, tiles * Tile * TownSpatialView.DepthScale, foot);
+            // Dress the same public plots with the same local seed as the
+            // street. Keep native lot coordinates right through crop batching.
+            layout.LoadAmbience();
+            layout.Dress(plan, world.Seed * 977 + (ulong)region);
+            foreach (var prop in layout.SpatialProps(null))
+                if (prop.IsCrop && prop.Name is not ("ok_apples" or "ok_mulberry"))
+                    survey.Crops.Add(prop);
+            return survey;
+        }
+        finally { layout.Free(); }
+
+        bool IsGate(Vector2I p) => GateSurvey.IsSideOpening(plan, p.X, p.Y);
+        bool IsWall(Vector2I p) => plan.InBounds(p.X, p.Y) && plan[p.X, p.Y] is TownTile.Wall or TownTile.Tower;
+    }
+}
+
+public partial class FieldView
+{
+    private int _pierStart = -1;
+    private GateSurvey? _landingSurvey;
+
+    // Stand on the same stone whether the hero started here, walked in
+    // from a road, or stepped back outside. Water and terrain still take
+    // priority in RegionalArrival. Leave the flat view at its own entrance.
+    private GateSurvey? ReadLanding() =>
+        UseSpatial && !OnWay && _hasTown && !_sea && !Peek && _pierStart >= 0
+            ? TownView.SurveyGate(_run!, _region, GateApproachFoot) : null;
+
+    // Apply the measured footprint after generating the roads and local
+    // sites. Old saves keep their random stream, routes and gathering spots.
+    private GateSurvey? MeasureGate()
+    {
+        if (OnWay || !_hasTown || _sea || Peek || _pierStart < 0) return null;
+        var survey = _landingSurvey;
+        if (survey != null)
+        {
+            // Keep the original beds for a rebuild after a new road or
+            // waterline. Clipping a second time would shrink the same lot.
+            var beds = new List<TownSpatialView.Prop>(survey.Crops.Count);
+            foreach (var bed in survey.Crops)
+                if (RoadsidePlot(survey, bed) is { } plot) beds.Add(plot);
+            survey = survey with { Crops = beds };
+        }
+        float centre = survey?.Front.X ?? _gate.X;
+        float span = survey?.Span ?? 48f;
+        float face = survey == null ? _gate.Y + 2f :
+            survey.Front.Y + TownSpatialView.GatePierSize(TownGround.Tile).Z / (2f * TownSpatialView.DepthScale);
+        float back = _gate.Y - 12f;
+        float left = _gate.X - 124f, right = _gate.X + 124f;
+        float east = centre + span * .5f;
+        _solid[_pierStart] = new(left, back, centre - span * .5f - left, face - back);
+        _solid[_pierStart + 1] = new(east, back, right - east, face - back);
+        return survey;
+    }
+
+    private TownSpatialView.Prop? RoadsidePlot(GateSurvey survey, TownSpatialView.Prop plot)
+    {
+        Rect2 bed = plot.Bed;
+        Vector2 centre = survey.ToField(bed.GetCenter());
+        Vector2 half = (survey.ToField(bed.Position) - centre).Abs();
+        if (centre.Y + half.Y <= survey.Front.Y + 6f || centre.Y - half.Y > _gate.Y + 110f
+            || Mathf.Abs(centre.X - _gate.X) - half.X > 200f) return null;
+
+        // Outside the town the routes fan out sooner. Keep the largest
+        // contiguous rectangle of furrows beside a fork. Use the terrain's
+        // segment index, not a search along every road for each crop row.
+        const int cells = 5;
+        Vector2 step = bed.Size / cells;
+        Vector2 radius = half / cells;
+        float clearance = 14f + radius.Length();
+        int best = 0;
+        Rect2 kept = default;
+        Span<int> heights = stackalloc int[cells];
+        heights.Clear();
+        for (int y = 0; y < cells; y++)
+        for (int x = 0; x < cells; x++)
+        {
+            Vector2 at = survey.ToField(bed.Position + step * new Vector2(x + .5f, y + .5f));
+            if (at.Y - radius.Y < survey.Front.Y + 6f || IsWater(at)
+                || TerrainRoadDistanceSquared(at) < clearance * clearance
+                || !FlatPlotCell(new Rect2(at - radius, radius * 2f).Grow(1f)))
+            {
+                heights[x] = 0;
+                continue;
+            }
+            int rows = ++heights[x];
+            for (int first = x; first >= 0 && (rows = Math.Min(rows, heights[first])) >= 2; first--)
+            {
+                int width = x - first + 1;
+                if (width < 2 || width * rows <= best) continue;
+                best = width * rows;
+                kept = new Rect2(bed.Position + new Vector2(first, y - rows + 1) * step,
+                    new Vector2(width, rows) * step);
+            }
+        }
+        if (best < 6) return null;
+        return best == cells * cells ? plot : plot with { Lot = kept.Grow(2.9f) };
+    }
+
+    private bool FlatPlotCell(Rect2 cell)
+    {
+        foreach (var rect in _solid) if (rect.Intersects(cell)) return false;
+        foreach (var post in _townLights) if (cell.HasPoint(post.Feet)) return false;
+        for (int i = 0; i < 4; ++i)
+        {
+            Vector2 corner = cell.Position + new Vector2(i % 2, i / 2) * cell.Size;
+            if (IsWater(corner) || !_spatial!.OnLevelSoil(corner)) return false;
+        }
+        return true;
+    }
+
+    internal void RefreshGate()
+    {
+        if (OnWay || !_hasTown || Peek) return;
+        _landingSurvey = ReadLanding();
+        _spatialDirty = true;
+    }
+
+    internal void ShareGateFloor(TownView town, CampaignWorld world) =>
+        _spatial?.ApproachGround(town, world);
+}
+
+internal sealed partial class TownSpatialView
+{
+    internal bool OnLevelSoil(Vector2 point) => Mathf.Abs(FieldSurfaceLevel(point)) < .03f;
+
+    internal bool HasScaledGate => _fieldSurvey != null;
+    private GateSurvey? _fieldSurvey;
+    private Texture2D? _approachPaint;
+
+    private int _approachTick = -1;
+
+    internal void SurveyField(GateSurvey? survey)
+    {
+        // PresentField has just installed a fresh terrain material. Its samplers
+        // already belong to the new region (or to both ends of a journey).
+        _fieldSurvey = survey;
+        _displayedGateFeet = null;
+        _approachPaint = null;
+        _approachTick = -1;
+    }
+
+    internal void ApproachGround(TownView town, CampaignWorld world)
+    {
+        if (_fieldSurvey is not { } survey || (_approachPaint != null && _approachTick == world.Tick)) return;
+        _approachTick = world.Tick;
+        Texture2D? floor = town.GateFloor(survey.Plan, world);
+        if (ReferenceEquals(floor, _approachPaint)) return;
+        SetGateGround(floor);
+        _approachPaint = floor;
+    }
+}

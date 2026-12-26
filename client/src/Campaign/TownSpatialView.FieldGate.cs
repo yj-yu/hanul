@@ -50,7 +50,7 @@ internal sealed partial class TownSpatialView
         int rows = Mathf.CeilToInt((reach - start) / (cobble ? 3.1f : 4.3f));
         float step = (reach - start) / rows;
         var earth = new Color(RegionalRoadPalette(_fieldBiome, highway: true).Surface);
-        int inner = style.Roof == "curved_tile" ? Mathf.FloorToInt(52f / step) : 0;
+        int inner = style.Roof == "curved_tile" && SurveyedSideGate == null ? Mathf.FloorToInt(52f / step) : 0;
         for (int row = -inner; row < rows; row++)
         {
             float y = start + row * step;
@@ -110,11 +110,27 @@ internal sealed partial class TownSpatialView
     // army on the road bear different house arms. A transfer leaves the town intact.
     internal void SetFieldGateOwner(CampaignWorld world, int owner)
     {
-        if (_fieldGateArms is not { } arms || owner == _fieldGateOwner) return;
+        if (_fieldGateArms is not { } arms) return;
+        if (_gatePaper is { } paper)
+        {
+            // Use the same clock as the street. The field has no baked lamp
+            // map, so switch the paper alone and leave the stone unlit.
+            bool lit = Daylight.IsNight(world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour);
+            if (_lampMapLit != lit)
+            {
+                paper.SetShaderParameter("street_lit", lit);
+                _lampMapLit = lit;
+            }
+        }
+        if (owner == _fieldGateOwner) return;
         _fieldGateOwner = owner;
         arms.Visible = owner >= 0 && owner < world.Factions.Count;
         if (!arms.Visible) return;
-        _fieldGateCloth.AlbedoTexture = GateShield(world, owner);
+        var shield = GateShield(world, owner);
+        if (arms.Multimesh.Mesh is QuadMesh { Material: ShaderMaterial cloth })
+            cloth.SetShaderParameter("paint", shield);
+        else
+            _fieldGateCloth.AlbedoTexture = shield;
     }
 
     private static Texture2D GateShield(CampaignWorld world, int owner)
@@ -128,24 +144,29 @@ internal sealed partial class TownSpatialView
     private void AddFieldGatePiers(Vector2 gate, TownStyleDef? style, Material stone, Material timber, Material roof)
     {
         _fieldGateCentre = Spatial(gate);
-        // The front wall is already level. Keep both feet beyond the 48-unit
-        // walkable opening and leave room for the wider two-storey tiled gate.
         if (style?.Roof == "curved_tile")
         {
             // The masonry and roof already belong to the field gate's batches.
             // Keep its click boxes and arms on those same two supports.
+            var survey = SurveyedSideGate;
+            float span = survey?.Span ?? FieldGateSpan;
+            Vector3 front = survey == null ? FieldGateFront(gate) : Spatial(survey.Front);
+            if (survey != null) _fieldGateCentre = front;
             Vector3 pier = GatePierSize(TownGround.Tile);
-            var signs = new List<Transform3D>(2);
+            var signs = new List<Transform3D>(survey == null ? 2 : 4);
+            Vector3 badge = new(0f, 10f, pier.Z * .5f + .2f);
             for (int side = -1; side <= 1; side += 2)
             {
-                float across = side * (FieldGateSpan + pier.X) * .5f;
-                Vector3 foot = Spatial(gate + new Vector2(across, -5f));
-                signs.Add(new Transform3D(Basis.Identity, foot + new Vector3(0f, 10f, pier.Z * .5f + .2f)));
+                Vector3 foot = front + Vector3.Right * (side * (span + pier.X) * .5f);
+                signs.Add(new Transform3D(Basis.Identity, foot + badge));
+                if (survey != null)
+                    signs.Add(new Transform3D(new Basis(Vector3.Up, Mathf.Pi), foot + new Vector3(0f, badge.Y, -badge.Z)));
                 Vector3 size = pier + new Vector3(0f, 2f, .4f);
                 _gateRoofs.Add((new Aabb(foot - new Vector3(size.X, 0f, size.Z) * .5f, size), "gate"));
             }
             _fieldGateOwner = int.MinValue;
-            _fieldGateArms = AddFieldInstances(new QuadMesh { Size = GateShieldSize, Material = _fieldGateCloth },
+            Material cloth = survey == null ? _fieldGateCloth : StreetFitting(Colors.White);
+            _fieldGateArms = AddFieldInstances(new QuadMesh { Size = GateShieldSize, Material = cloth },
                 signs, castShadows: false);
             return;
         }

@@ -168,6 +168,7 @@ public partial class FieldView
     // The gate's wider lens enlarges the sprite. Share the exact scale
     // between staging and picking, including after an orbit or zoom.
     private float FieldActorScale => _hasTown && !OnWay && _gateGuide == null && !Peek
+        && _spatial is not { HasScaledGate: true }
         ? PersonScale * Mathf.Lerp(1.23f, 1f, Mathf.SmoothStep(52f, 155f, FieldCommanderPose.Feet.DistanceTo(_gate)))
         : PersonScale;
 

@@ -33,7 +33,36 @@ public partial class TownView
         // The pavement task can overlap the road. Only one of the two
         // viewports may submit a preparation draw on a given frame.
         if (!roadReady) return false;
-        if (_slicingFirstStreet) return _spatial!.DrawFirstViewSlice();
+        return AdvanceFirstStreet(run, region, details);
+    }
+
+    // Loading a roadside save skips the opening story. Start the same cold
+    // material passes behind that road. Never change a previously visited
+    // street or build another set of residents to do this.
+    internal bool WarmApproach(CampaignRun run, int region)
+    {
+        if (Active || Visible || _spatialDetails is not { } details
+            || !TownSpatialView.ExplorationEnabled || run.World.IsSea(region)) return true;
+        if (_firstStreet != (run, region))
+        {
+            CancelFirstStreet();
+            _firstStreet = (run, region);
+        }
+        return AdvanceFirstStreet(run, region, details);
+    }
+
+    private bool _streetReady;
+
+    private bool AdvanceFirstStreet(CampaignRun run, int region, TownLayer details)
+    {
+        var world = run.World;
+        if (_slicingFirstStreet)
+        {
+            if (!_spatial!.DrawFirstViewSlice()) return false;
+            _streetReady = true;
+            CancelFirstStreet();
+            return true;
+        }
         if (_preparingGround is { } pending)
         {
             if (!pending.Paint.IsCompleted) return false;
@@ -47,6 +76,11 @@ public partial class TownView
             return false;
         }
 
+        if (_run != null || _streetReady)
+        {
+            CancelFirstStreet();
+            return true;
+        }
         if (_groundStamp is not { } stamp || !ReferenceEquals(stamp.Plan, world.TownPlanOf(region))
             || stamp.Signature != Signature(stamp.Plan) || !GroundCurrent(stamp, stamp.Plan.Occupancy(world.StructureList)))
         {
@@ -96,6 +130,7 @@ public partial class TownView
             if (view.BeginFrame(offset, StreetZoom, tint, hour, 0f, 0f, false)) view.EndFrame();
         }
         finally { view.SetActive(false); }
+        view.PrepareFirstActors(centre, FirstPlazaLane(centre), hour, moon, SpatialChimneys());
     }
 
     internal void CancelFirstStreet()

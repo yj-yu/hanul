@@ -421,7 +421,7 @@ public partial class TownView
             _spatial.ShowWardLights(_shownTestimony, _spatialBuildings, layoutChanged,
                 Daylight.IsNight(hour) && !GameOptions.LowGraphics, Building);
         }
-        _spatial?.SetActive(active);
+        _spatial?.SetActive(active, insideBuilding: roomActive);
         _roomSpatial?.SetActive(roomActive);
         details.Visible = true;
         if (roomActive)
@@ -470,6 +470,7 @@ public partial class TownView
             if (_watchCart is { } arriving) arriving.Roll += frame.WheelTravel;
             view.ContinueThroughGate(_hero, AlignEntrance(frame));
         }
+        view.TrackQuietGate(_hero);
         float lens = FrameStreetConversation(view, delta);
         // Look over the eaves gradually on a shared walk. Keep the lane
         // visible as the two walkers turn to speak in the same place.
@@ -477,7 +478,7 @@ public partial class TownView
         float cover = 0f;
         if (partner != null && !_manualFocus && !Building && !TownSpatialView.SteadyCamera)
         {
-            Vector2 front = view.ReliefForeground;
+            Vector2 front = view.StreetForeground;
             Vector2 centre = _hero.Lerp(partner.Position, .5f);
             foreach (var house in _spatialBuildings.Values)
             {

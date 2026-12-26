@@ -132,13 +132,15 @@ public partial class FieldView
         return silver == 0 ? time : time + (Loc.IsEnglish ? $"  ·  {silver} silver" : $"  ·  은 {silver}");
     }
 
+    private const float PersonalPostRadius = 9f;
+
     private RoadSign? PointedSign(Vector2 position)
     {
         if (!_surveyRoads || _postcardFrame || !AcceptsWorldInput) return null;
         foreach (RoadSign sign in _roadSigns)
         {
             // Only the painted arrow is actionable, never the rest of the trail.
-            float radius = _postedSortie == null ? 9f : 6f;
+            float radius = _postedSortie == null ? PersonalPostRadius : 6f;
             if (sign.Bounds.HasArea() && (sign.Bounds.HasPoint(position)
                 || !sign.AtEdge && sign.Foot.DistanceSquaredTo(position) < radius * radius)) return sign;
         }
@@ -316,6 +318,9 @@ public partial class FieldView
     {
         Vector2[] branch = _roads[_exits.IndexOf(sign.Exit)];
         Rect2 space = new(6, FieldHeaderHeight + 4, Width - 12, Height - FieldHeaderHeight - 16);
+        // The traveller's invitation accepts clicks before the road. Keep both
+        // the post's hit area and the fare board clear of its measured caption.
+        Rect2 blockedPosts = _travellerHint.HasArea() ? _travellerHint.Grow(PersonalPostRadius) : default;
         for (int i = branch.Length - 1; i > 0; i--)
         {
             Vector2 start = branch[i], end = branch[i - 1];
@@ -327,7 +332,8 @@ public partial class FieldView
                 Vector2 at = start.Lerp(end, j / (float)steps) + side;
                 Vector2 anchor = at - _camera;
                 if (SpatialActive && !_spatial!.TryProjectFieldGround(at, out anchor)) continue;
-                if (!space.HasPoint(anchor) || anchor.DistanceSquaredTo(hero) < 51f * 51f) continue;
+                if (!space.HasPoint(anchor) || blockedPosts.HasPoint(anchor)
+                    || anchor.DistanceSquaredTo(hero) < 51f * 51f) continue;
                 if (_postedSortie != null && SortiePostCrowded(anchor, notice)) continue;
                 // Above the gate keep the facade free, putting the board beside its post.
                 bool aboveGate = anchor.Y < hero.Y && Mathf.Abs(anchor.X - hero.X) < 104f;
@@ -347,7 +353,8 @@ public partial class FieldView
                     if (safe.HasPoint(anchor) || safe.Grow(18).HasPoint(hero) || FieldActionOverlaps(safe)
                         || _captionClockBounds.Intersects(safe) || notice.Intersects(safe)
                         || _postedSortie != null && LandmarkLabelCrowded(safe)
-                        || _rallyHit.Intersects(safe) || CrowdsAnotherSign(safe, anchor) || SwallowOverlaps(safe)) continue;
+                        || _travellerHint.Intersects(safe) || _rallyHit.Intersects(safe)
+                        || CrowdsAnotherSign(safe, anchor) || SwallowOverlaps(safe)) continue;
                     if (_postedSortie != null && !ClearSortieStem(anchor, rect, notice)) continue;
                     sign.Bounds = rect;
                     sign.Foot = anchor;

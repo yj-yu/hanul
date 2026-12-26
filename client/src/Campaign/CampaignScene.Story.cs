@@ -163,37 +163,49 @@ public partial class CampaignScene
             float scale = ExplorationWidth / FieldView.Width;
             _prologue.RoadFrame = new Rect2(ExplorationPosition, new Vector2(ExplorationWidth, FieldView.Height * scale));
             int home = run.StationaryTownOf(hero);
-            _prologue.PrepareRoad = () =>
+            bool ready = false;
+            bool PrepareWalk(bool shown)
             {
+                if (ready) return true;
                 try
                 {
-                    bool road = _fieldView.PrepareDeparture(run, _sprites);
+                    bool road = shown || _fieldView.PrepareDeparture(run, _sprites);
                     bool street = _townView?.PrepareFirstStreet(run, home, road) ?? true;
-                    return road && street;
+                    if (road && _townView != null) _fieldView.ShareGateFloor(_townView, run.World);
+                    ready = road && street;
                 }
                 catch (Exception failure) when (failure is not OutOfMemoryException)
                 {
-                    // Preparation is optional. If an asset or a renderer
-                    // failed, keep turning the illustrated pages. The actual
-                    // walk still runs the regular entry path and error checks.
-                    _prologue.RoadView = null;
-                    _fieldView.CancelDeparture();
+                    // A failed optional pass must never take down the live
+                    // landscape on the two final pages.
+                    if (!shown)
+                    {
+                        _prologue.RoadView = null;
+                        _fieldView.CancelDeparture();
+                    }
                     _townView?.CancelGroundPreparation();
                     GD.PushWarning($"Could not prepare the opening walk: {failure}");
-                    return true;
+                    ready = true;
                 }
-            };
+                return ready;
+            }
+
+            _prologue.PrepareRoad = () => PrepareWalk(false);
             _prologue.RoadView = () =>
             {
-                _townView?.CancelFirstStreet();
-                return (_fieldView.OpeningLandscape(run, _sprites), _fieldView.OpeningColour);
+                var road = _fieldView.OpeningLandscape(run, _sprites);
+                if (_townView != null) _fieldView.ShareGateFloor(_townView, run.World);
+                return (road, _fieldView.OpeningColour);
             };
-            _prologue.RoadMotion = _fieldView.AnimateOpeningLandscape;
-            _prologue.RoadClosed = () =>
+            // Revealing the field must not reset the separate street pass.
+            // Turning back a page just pauses it. Enter and Leave both own
+            // live masks again, even if every remaining panel is skipped.
+            _prologue.RoadMotion = (last, delta) =>
             {
-                _fieldView.EndOpeningLandscape();
-                _townView?.CancelFirstStreet();
+                _fieldView.AnimateOpeningLandscape(last, delta);
+                PrepareWalk(true);
             };
+            _prologue.RoadClosed = _fieldView.EndOpeningLandscape;
         }
 
         // The entire map is behind the opaque story. Do not draw a second
@@ -229,6 +241,7 @@ public partial class CampaignScene
         // Do not lose the original plan if an event superseded the walk.
         if (!ExploringLocally)
         {
+            _townView?.CancelGroundPreparation();
             _clip?.Show();
             _monthPending |= _deferredOpeningMonth;
         }

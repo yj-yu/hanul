@@ -39,6 +39,9 @@ public partial class TownView
             && ready.Stamp == stamp && ready.Tiles.SequenceEqual(plan.Tiles)
             && ready.Occupancy.SequenceEqual(occupancy)) return true;
 
+        if (_firstStreet == (run, region) && _slicingFirstStreet && GroundCurrent(stamp, occupancy))
+            return true;
+
         CancelGroundPreparation();
         if (GroundCurrent(stamp, occupancy)) return true;
 

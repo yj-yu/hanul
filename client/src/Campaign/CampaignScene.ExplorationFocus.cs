@@ -392,7 +392,9 @@ public partial class CampaignScene
     }
 
     private int _approachingTown = -1;
-    private bool _groundRequested;
+    private bool _groundRequested, _approachReady;
+    private int _approachTick = -1;
+    private (TownPlan Plan, ulong Signature, string? Season)? _gateStamp;
 
     // Draw the paving while the traveller is on the last stretch of road.
     // Allow a frame for a new destination to settle. Town entry itself owns
@@ -411,15 +413,35 @@ public partial class CampaignScene
                 next = hero.TravelTo;
         }
 
-        if (next != _approachingTown)
+        // A new owner may have rebuilt the settlement while we were still
+        // outside. Check only on simulation steps and destination changes.
+        if (next >= 0 && World.IsSea(next)) next = -1;
+        bool changed = next != _approachingTown;
+        if (changed || next >= 0 && _approachTick != World.Tick)
+        {
+            _approachTick = World.Tick;
+            (TownPlan Plan, ulong Signature, string? Season)? stamp =
+                next < 0 ? null : TownView.GateStamp(World, next);
+            if (!changed && _gateStamp is { } old && stamp is { } current
+                && (old.Plan != current.Plan || old.Signature != current.Signature))
+                _fieldView?.RefreshGate();
+            changed |= _gateStamp != stamp;
+            _gateStamp = stamp;
+        }
+        if (changed)
         {
             if (_groundRequested) town.CancelGroundPreparation();
             _approachingTown = next;
-            _groundRequested = false;
+            _groundRequested = _approachReady = false;
         }
         else if (next >= 0 && !_groundRequested)
         {
             _groundRequested = town.PrepareGround(_run!, next);
+        }
+        else if (next >= 0)
+        {
+            if (!_approachReady) _approachReady = town.WarmApproach(_run!, next);
+            _fieldView?.ShareGateFloor(town, World);
         }
     }
 

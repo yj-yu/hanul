@@ -53,7 +53,7 @@ internal sealed partial class TownSpatialView
         varying float basalt_cover;
 
         varying vec2 ground_px;
-        """ + "\n" + GroundBrushSampling + "\n" + PaintedPixelSampling + """
+        """ + "\n" + GroundBrushSampling + "\n" + PaintedPixelSampling + "\n" + TownGroundTone + "\n" + GateGroundSampling + """
 
         void vertex() {
             ground_px = UV;
@@ -71,7 +71,11 @@ internal sealed partial class TownSpatialView
             vec2 ground_dx = dFdx(ground_px);
             vec2 ground_dy = dFdy(ground_px);
             vec2 painted_px = painted_texels(ground_px, ground_dx, ground_dy);
-            vec3 color;
+            vec4 gate = vec4(0.0);
+            if (gate_limits.w > 0.0) {
+                gate = gate_pavement(ground_px, ground_dx, ground_dy);
+            }
+            vec3 color = gate.rgb;
             float from_mix = 0.0;
             float to_mix = 0.0;
             if (approach) {
@@ -106,11 +110,11 @@ internal sealed partial class TownSpatialView
                         color = mix(color, destination, to_mix);
                     }
                 }
-            } else {
+            } else if (gate.a < 1.0) {
                 color = textureGrad(base_tile, painted_px / base_size,
                     ground_dx / base_size, ground_dy / base_size).rgb * terrain_grade.rgb;
             }
-            if (ground_detail) {
+            if (ground_detail && gate.a < 1.0) {
                 float patches = sin(at.x * 0.039 + sin(at.y * 0.054))
                     * sin(at.y * 0.029 - cos(at.x * 0.032));
                 float cover = mix(0.14, 0.45, smoothstep(-0.65, 0.60, patches));
@@ -255,6 +259,9 @@ internal sealed partial class TownSpatialView
                 float exposed = basalt_cover * (0.80 + face * 0.20);
                 color = mix(color, ash, exposed);
             }
+            if (gate.a > 0.0) {
+                color = mix(color, gate.rgb, gate.a);
+            }
             if (ground_season != 0 && season_terrain.x > 0.10) {
                 float exposed = smoothstep(0.10, 0.69, season_terrain.x);
                 float hollow = season_terrain.y;
@@ -347,6 +354,12 @@ internal sealed partial class TownSpatialView
     {
         _reachSite = null;
         _fieldGateArms = null;
+        _gatePaper = null;
+        _lampMapLit = null;
+        _streetSight = null;
+        _streetSurfaces.Clear();
+        _sideGateSurfaces.Clear();
+        _gateSteps.Clear();
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
@@ -402,6 +415,8 @@ internal sealed partial class TownSpatialView
             new Color("#6a894e"), from, to, size.X, FieldGroundGrade(biome),
             fromBiome is { } origin ? FieldGroundGrade(origin) : null,
             toBiome is { } destination ? FieldGroundGrade(destination) : null);
+        _gateTerrain = !sea && fromBiome is null && toBiome is null && from is null && to is null
+            ? material as ShaderMaterial : null;
         if (!sea && material is ShaderMaterial ground
             && TerrainMaterialAtlas.GroundDetail(biome) is { } detail && MaterialTile(detail) is { } groundDetail)
         {
@@ -1050,7 +1065,19 @@ internal sealed partial class TownSpatialView
                 "tavern" or "market" => new Vector2(39f, 24f),
                 _ => new Vector2(32f, 21f),
             };
-            buildings.Add(new Building(new Rect2(feet - new Vector2(size.X / 2f, size.Y), size),
+            // Leave a landing behind the full-width portal. Turn the row of
+            // shops towards it, keeping the same bounds for roof picking.
+            Vector2 foot = feet;
+            if (SurveyedSideGate is { } entrance)
+            {
+                bool shop = name is "tavern" or "market";
+                float span = shop ? 84f : Mathf.Abs(feet.X - gate.X);
+                float depth = shop ? 45f : name is "temple" or "office" ? 68f : 73f;
+                foot = new Vector2(gate.X + Mathf.Sign(feet.X - gate.X) * span, entrance.Front.Y - depth);
+                if (shop) size = new Vector2(43f, 21f);
+                else if (name is "office" or "temple") size = new Vector2(56f, 25f);
+            }
+            buildings.Add(new Building(new Rect2(foot - new Vector2(size.X / 2f, size.Y), size),
                 shape, Facing.South, roofStyle));
         }
         IndexGateRoofs(buildings, pieces, gate);

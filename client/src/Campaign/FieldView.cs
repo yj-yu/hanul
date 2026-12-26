@@ -1252,6 +1252,8 @@ public partial class FieldView : Control
         _flatBays = null;
         _flatPeatPools = null;
         _bridges.Clear();
+        _pierStart = -1;
+        _landingSurvey = null;
         _solid.Clear();
         _townPieces.Clear();
         _fieldArchitecture.Clear();
@@ -1470,6 +1472,7 @@ public partial class FieldView : Control
 
         _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
         PlaceCacheMark(world);
+        _landingSurvey = ReadLanding();
     }
 
     private Vector2 ClearSiteFromRoad(Vector2 feet, float width)
@@ -1664,6 +1667,7 @@ public partial class FieldView : Control
         Add("gate", _gate + new Vector2(0, 2));
         _townPieces.Sort(static (a, b) => a.Position.Y.CompareTo(b.Position.Y));
         _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y - 70, 248, 92));
+        _pierStart = _solid.Count;
         _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y + 22, 100, 14));
         _solid.Add(new Rect2(_townAt.X + 24, _townAt.Y + 22, 100, 14));
         _ = rng;
@@ -3403,6 +3407,8 @@ public partial class FieldView : Control
     {
         Vector2 feet = FieldPoint(_hero, -_camera);
         Rect2 traveller = new(feet - new Vector2(11, 25), new Vector2(22, 31));
+        // A single-line destination can stand in for a fare board at a crowded gate.
+        Rect2 invitation = !OnWay && _travellerHint.HasArea() ? _travellerHint.Grow(3f) : default;
         Rect2 fox = _foxFeet is { } at
             ? new Rect2(FieldPoint(at, -_camera) - new Vector2(24, 28), new Vector2(48, 32)) : default;
         float step = Mathf.Ceil(anchor.Size.Y + 3f);
@@ -3411,7 +3417,8 @@ public partial class FieldView : Control
             int row = (attempt + 1) / 2 * (attempt % 2 == 0 ? -1 : 1);
             bounds = new Rect2(anchor.Position + Vector2.Down * (row * step), anchor.Size);
             if (bounds.Position.Y >= top && bounds.End.Y <= Height - 14f
-                && !traveller.Intersects(bounds) && (!fox.HasArea() || !fox.Intersects(bounds))
+                && !traveller.Intersects(bounds) && !invitation.Intersects(bounds)
+                && (!fox.HasArea() || !fox.Intersects(bounds))
                 && (!_marketBody.HasArea() || !_marketBody.Intersects(bounds))
                 && !FieldActionOverlaps(bounds) && !ExitTagCrowded(bounds) && !SwallowOverlaps(bounds)
                 && (!ProtectRoadCompany || !LandmarkLabelCrowded(bounds))
