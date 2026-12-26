@@ -102,7 +102,13 @@ internal sealed partial class TownSpatialView : Node2D
             terrace_coord = VERTEX.xz * terrace_extent;
             #endif
             if (vary_roof_pigment) {
-                vec2 lot = floor(MODEL_MATRIX[3].xz * 0.125 + vec2(0.5));
+                vec2 site = MODEL_MATRIX[3].xz;
+                #ifdef STREET_VIEW
+                if (gate_frame.z != 0.0) {
+                    site = gate_frame.xy + gate_frame.z * vec2(-site.y, site.x);
+                }
+                #endif
+                vec2 lot = floor(site * 0.125 + vec2(0.5));
                 pigment_mix = fract(sin(dot(lot, vec2(59.31, 127.07))) * 12753.25);
             }
         }

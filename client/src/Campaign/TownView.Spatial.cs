@@ -275,7 +275,8 @@ public partial class TownView
         return new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
     }
 
-    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle, Vector2? landing)
+    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle, Vector2? landing,
+        List<(TownLot? Lot, string? Venue)>? lots = null)
     {
         _spatialBuildings.Clear();
         var buildings = new List<TownSpatialView.Building>();
@@ -292,6 +293,7 @@ public partial class TownView
                     && (approach.Fork.Overlaps(feet, 11f) || approach.NearGatePost(feet, 12f))) continue;
                 buildings.Add(new TownSpatialView.Building(new Rect2(feet, Vector2.Zero), StructureShape.Tree,
                     Hanul.Sim.Campaign.Facing.South, roofStyle));
+                lots?.Add((null, null));
                 continue;
             }
             if (placed.Lot is not { } lot || placed.SpatialProp is not null)
@@ -306,6 +308,7 @@ public partial class TownView
             var building = new TownSpatialView.Building(SpatialLotBounds(lot), def.Shape, lot.Facing, roofStyle);
             _spatialBuildings.Add(lot.Id, building);
             buildings.Add(building);
+            lots?.Add((lot, placed.Venue));
         }
         return buildings;
     }

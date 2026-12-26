@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
@@ -54,7 +55,8 @@ public partial class FieldView
     private Vector2 GateApproachFoot => _gate + Vector2.Down * 10f;
 
     private int? _seeking;
-    private void WalkToTownGate(bool square = false, string? venue = null, TownDirections? back = null, int? seek = null)
+    private void WalkToTownGate(bool square = false, string? venue = null, TownDirections? back = null,
+        int? seek = null, TownLot? lot = null)
     {
         if (!TownWalkAllowed) return;
         if (_onTownRoad) { CancelFieldWalk(); return; }
@@ -77,7 +79,11 @@ public partial class FieldView
             _onTownRoad = false;
             _townLook = Vector2.Zero;
             _seeking = null;
-            CrossTownGate(region, square, venue, back, seek: seek);
+            // Cancelling the walk drops this callback. Only the town entered
+            // on this step can see which of its roofs the traveller chose.
+            GateDestinationLot = lot;
+            try { CrossTownGate(region, square, venue, back, seek: seek); }
+            finally { GateDestinationLot = null; }
         };
     }
 

@@ -31,6 +31,20 @@ internal sealed partial class TownSpatialView
         return Mathf.Lerp(Mathf.Min(34f, radius * 1.5f), radius, Mathf.SmoothStep(near, far, Mathf.Sqrt(distance)));
     }
 
+    // In gate coordinates X runs along the wall. In the street these
+    // dimensions are exchanged when the box mesh is made.
+    private static Vector3 CurtainSize(int tile) => new(tile * DepthScale, 13f, tile);
+
+    private static (Vector2 Point, bool Tall, int GateStep) PerimeterCell(TownPlan plan, int x, int y, int tile)
+    {
+        bool north = GateSurvey.IsSideOpening(plan, x, y - 1), south = GateSurvey.IsSideOpening(plan, x, y + 1);
+        int step = north == south ? 0 : north ? -1 : 1;
+        Vector2 point = new Vector2(x + .5f, y + .5f) * tile;
+        // A tower overhangs by one unit. Move its base away from the opening.
+        point.Y -= step / DepthScale;
+        return (point, plan[x, y] == TownTile.Tower || north || south, step);
+    }
+
     private void AddTownPerimeter(TownPlan plan, int tile, TownStyleDef? style, Material stone, Material timber, Material cap)
     {
         _gateSteps.Clear();
@@ -51,6 +65,7 @@ internal sealed partial class TownSpatialView
         var rails = new List<Transform3D>();
         var hedgeBase = new List<Transform3D>();
         var hedgeTips = new List<Transform3D>();
+        Vector3 curtain = CurtainSize(tile), pier = GatePierSize(tile), coping = GateCopingSize(tile);
         for (int y = 0; y < plan.Height; y++)
         {
             for (int x = 0; x < plan.Width; x++)
@@ -84,29 +99,24 @@ internal sealed partial class TownSpatialView
                     continue;
                 }
 
-                // Use the existing wall cells, never the walkable gap.
-                bool north = SideGate(x, y - 1), south = SideGate(x, y + 1);
-                bool tall = kind == TownTile.Tower || north || south;
-                Vector2 point = new Vector2(x + 0.5f, y + 0.5f) * tile;
+                var (point, tall, step) = PerimeterCell(plan, x, y, tile);
                 if (!fenced || tall)
                 {
-                    // The tower mesh overhangs a wall tile by one unit.
-                    if (north != south)
+                    if (step != 0)
                     {
-                        point.Y += (north ? 1f : -1f) / DepthScale;
-                        int step = north ? -1 : 1;
                         int width = 1;
                         while (width < 4 && SideGate(x, y + step * (width + 1))) width++;
                         if (width <= 3 && IsWall(x, y + step * (width + 1)) && !SideGate(x, y + step * (width + 2)))
                         {
-                            if (south)
+                            if (step > 0)
                                 sideGates.Add((new Vector2(x + .5f, y + 1f + width * .5f) * tile, width * tile * DepthScale));
                             if (openGate) watchPosts.Add(point);
                         }
                         else watchPosts.Add(point);
                     }
-                    (tall ? towers : walls).Add(Spatial(point, tall ? 9.5f : 6.5f));
-                    caps.Add(Spatial(point, tall ? 20f : 14f));
+                    float height = tall ? pier.Y : curtain.Y;
+                    (tall ? towers : walls).Add(Spatial(point, height * .5f));
+                    caps.Add(Spatial(point, height + coping.Y * .5f));
                     continue;
                 }
 
@@ -123,8 +133,7 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        AddMasonry(new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone }, walls);
-        Vector3 pier = GatePierSize(tile), coping = GateCopingSize(tile);
+        AddMasonry(new BoxMesh { Size = new Vector3(curtain.Z, curtain.Y, curtain.X), Material = stone }, walls);
         AddMasonry(new BoxMesh { Size = new Vector3(pier.Z, pier.Y, pier.X), Material = stone }, towers);
         AddMasonry(new BoxMesh { Size = new Vector3(coping.Z, coping.Y, coping.X), Material = cap }, caps);
         if (sideGates.Count > 0)

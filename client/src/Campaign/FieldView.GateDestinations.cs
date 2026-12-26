@@ -28,9 +28,11 @@ public partial class FieldView
     private DojoCourse? CurrentLesson => _run is { Hero: { Army: < 0 } hero } run
         ? run.World.CourseOf(hero.Id) : null;
 
-    private string? PointedTown(Vector2 point)
+    internal TownLot? GateDestinationLot { get; private set; }
+
+    private TownSpatialView.GateTarget? PointedTown(Vector2 point)
     {
-        if (!TownWalkAllowed || _postcardFrame || _townPieces.Count == 0 || _spatialDirty && SpatialActive
+        if (!TownWalkAllowed || _postcardFrame || _spatialDirty && SpatialActive
             || point.Y < FieldHeaderHeight || _captionClockBounds.HasPoint(point)
             || PointedSign(point) != null || FieldActionOverlaps(new Rect2(point, Vector2.One))) return null;
         if (SpatialActive) return PointedFieldModel(point).Roof;
@@ -45,21 +47,33 @@ public partial class FieldView
                 size = (flat.Art.Source.Size * flat.Scale).Round();
                 depth = flat.Art.Feet * flat.Scale;
             }
-            if (new Rect2(TownArtOrigin(feet - _camera, size.X, depth), size).HasPoint(point)) return piece;
+            if (new Rect2(TownArtOrigin(feet - _camera, size.X, depth), size).HasPoint(point))
+                return new TownSpatialView.GateTarget(piece);
         }
         return null;
     }
 
-    private string? GateVenue(string piece) => piece switch
+    private string? GateVenue(TownSpatialView.GateTarget target)
     {
-        "office" or "temple" or "tavern" or "market" or "smithy" when HasGateVenue(piece) => piece,
-        _ => null,
-    };
+        if (target.Lot is { } lot)
+        {
+            var world = _run!.World;
+            var def = world.StructureList[lot.Structure];
+            return !def.Decor && def.Venue == target.Piece && world.TownPlanOf(_region).Lots.Contains(lot)
+                ? def.Venue : null;
+        }
+        return target.Piece switch
+        {
+            "office" or "temple" or "tavern" or "market" or "smithy" when HasGateVenue(target.Piece) => target.Piece,
+            _ => null,
+        };
+    }
 
     private bool FollowTownRoof(Vector2 point)
     {
-        if (PointedTown(point) is not { } piece) return false;
-        WalkToTownGate(square: true, venue: GateVenue(piece));
+        if (PointedTown(point) is not { } target) return false;
+        string? venue = GateVenue(target);
+        WalkToTownGate(square: true, venue: venue, lot: venue == null ? null : target.Lot);
         return true;
     }
 
@@ -74,11 +88,11 @@ public partial class FieldView
                 BirdCaption(point + Vector2.Up * 22f, Loc.IsEnglish ? "Walk to barracks" : "군영까지 걷기");
             return;
         }
-        if (!new Rect2(Vector2.Zero, Size).HasPoint(point) || PointedTown(point) is not { } piece
-            || (piece == "gate" && _nearGate)
+        if (!new Rect2(Vector2.Zero, Size).HasPoint(point) || PointedTown(point) is not { } target
+            || (target.Piece == "gate" && _nearGate)
             || _rallyHit.HasPoint(point) || _foxHint.HasPoint(point) || SwallowOverlaps(new Rect2(point, Vector2.One))) return;
-        string title = GateVenue(piece) is { } venue ? LifeText.Venue(venue)
-            : piece == "gate" ? _run!.RegionName(_region) : Loc.T("마을 광장");
+        string title = GateVenue(target) is { } venue ? LifeText.Venue(venue)
+            : target.Piece == "gate" ? _run!.RegionName(_region) : Loc.T("마을 광장");
         var centre = point + Vector2.Up * 19f;
         if (centre.Y < FieldHeaderHeight + 12f || _captionClockBounds.Grow(24).HasPoint(centre))
             centre = point + Vector2.Down * 23f;

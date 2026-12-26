@@ -210,7 +210,8 @@ internal sealed partial class TownSpatialView
         bool shells = roofStyle == "shell";
         Color accent = MaterialColor(shells ? "#aba487" : colors?.Accent ?? "#a66b53");
         Color plasterTint = MaterialColor(shells ? "#aa9680" : colors?.Wall ?? "#ad8b6b");
-        ShaderMaterial plaster = WallMaterial(shader, fieldTown ? plasterTint.Darkened(0.14f) : plasterTint,
+        var gate = fieldTown ? SurveyedSideGate : null;
+        ShaderMaterial plaster = WallMaterial(shader, fieldTown && gate == null ? plasterTint.Darkened(0.14f) : plasterTint,
             new Vector2(17f, 14f), stagger: false);
         PaintArchitecture(plaster, TerrainMaterial.PaintedPlaster);
         bool glaze = SurfaceForRoof(roofStyle).Family is RoofFamily.Tile or RoofFamily.Wood || roofStyle == "slate";
@@ -225,6 +226,19 @@ internal sealed partial class TownSpatialView
         Material houseRoof = RoofMaterial(shader, slate.Darkened(glaze ? 0.08f : 0.16f), roofStyle, varyPigment: glaze);
         ShaderMaterial door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         PaintArchitecture(door, TerrainMaterial.PaintedPine);
+        if (gate != null)
+        {
+            var origin = Spatial(gate.ToTown(Vector2.Zero));
+            Vector4 frame = new(origin.X, origin.Z, gate.Inward.X, 0f);
+            foreach (var material in new[] { stone, timber, plaster, ceramic, marketRoof, houseRoof, door })
+            {
+                var surface = (ShaderMaterial)material;
+                surface.SetShaderParameter("gate_frame", frame);
+                if (material == ceramic || material == marketRoof || material == houseRoof)
+                    surface.SetShaderParameter("roof_key", new Vector2(-.94f, 1.1f) * gate.Inward.X);
+                _streetSurfaces.Add(surface);
+            }
+        }
         if (townLamps)
         {
             _streetSurfaces.Add(plaster);

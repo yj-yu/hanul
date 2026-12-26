@@ -74,6 +74,8 @@ internal sealed partial class TownSpatialView
         _gateLightBatch = null;
         _gateLightGlow = null;
         _gateStallHalos = null;
+        _gateFurniture = null;
+        _gateFurnitureBoxes.Clear();
         _gateLightRim = null;
         _gateLights.Clear();
         _gateDusk = -1f;

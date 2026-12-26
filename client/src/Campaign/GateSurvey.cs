@@ -14,6 +14,13 @@ internal sealed partial record GateSurvey(TownPlan Plan, ulong Stamp, Vector2I A
     public List<TownSpatialView.Prop> Crops { get; init; } = new();
     internal Dictionary<TownSpatialView.Prop, TownSpatialView.Prop?>? RoadsideBeds { get; init; }
     public TownSpatialView.GateFork Fork { get; } = new();
+    // The rectangle already reserved by LayTown. A gate seen from its
+    // field must not grow a new collision beyond the surrounding roads.
+    internal Rect2 GateWard { get; init; }
+    internal bool InGateWard(Vector2 townPoint, float margin = 0f) =>
+        GateWard.Grow(-margin).HasPoint(ToField(townPoint));
+    internal IReadOnlyList<TownSpatialView.Building> Buildings { get; set; } = [];
+    internal List<(TownLot? Lot, string? Venue)> Lots { get; } = [];
 
     internal bool ApproachesGate(Vector2 townPoint)
     {
@@ -75,7 +82,7 @@ public partial class TownView
 
     // Use the same walkability rules as the arriving player. No venue entry,
     // conversations, roster, ambient rolls or first-visit flags during survey.
-    internal static GateSurvey? SurveyGate(CampaignRun run, int region, Vector2 foot)
+    internal static GateSurvey? SurveyGate(CampaignRun run, int region, Vector2 foot, Rect2 ward)
     {
         var world = run.World;
         TownPlan plan = world.TownPlanOf(region);
@@ -100,14 +107,22 @@ public partial class TownView
             if (IsGate(first - across * 2) || IsGate(last + across * 2)) return null;
             Vector2 centre = ((Vector2)(first + last) + Vector2.One) * (Tile * .5f);
             var survey = new GateSurvey(plan, Signature(plan), gate.Arch, gate.Inward, TileCentre(gate.Arch - gate.Inward),
-                centre, tiles * Tile * TownSpatialView.DepthScale, foot) { Occupancy = layout._occupancy };
+                centre, tiles * Tile * TownSpatialView.DepthScale, foot) { Occupancy = layout._occupancy, GateWard = ward };
             // Dress the same public plots with the same local seed as the
             // street. Keep native lot coordinates right through crop batching.
             layout.LoadAmbience();
-            layout.Dress(plan, world.Seed * 977 + (ulong)region);
-            survey.CollectGateFurniture(layout.SpatialProps(null));
-            foreach (var prop in layout.SpatialProps(null))
-                if (prop.IsCrop && survey.BesideApproach(prop.Bed))
+            layout._sheets = TownSheets.For(world.RegionData(region).Culture.Name) ?? TownSheets.For("cheonwon");
+            layout._roadGate = gate;
+            if (layout._sheets == null)
+                layout.Dress(plan, world.Seed * 977 + (ulong)region);
+            else
+                layout.LayOut(rosterOnly: true);
+            Vector2 landing = layout.RoadLanding(2);
+            survey.Buildings = layout.SpatialBuildings("curved_tile", landing, survey.Lots);
+            var furniture = layout.SpatialProps(landing).ToArray();
+            survey.CollectGateFurniture(furniture);
+            foreach (var prop in furniture)
+                if (prop.Lot == null && prop.IsCrop && survey.BesideApproach(prop.Bed))
                     survey.Crops.Add(prop);
             return survey;
         }
@@ -120,6 +135,7 @@ public partial class TownView
 
 public partial class FieldView
 {
+    private Rect2 TownFootprint => new(_townAt.X - 124, _townAt.Y - 70, 248, 92);
     private int _pierStart = -1;
     private GateSurvey? _landingSurvey;
 
@@ -133,7 +149,7 @@ public partial class FieldView
     // priority in RegionalArrival. Leave the flat view at its own entrance.
     private GateSurvey? ReadLanding() =>
         UseSpatial && !OnWay && _hasTown && !_sea && !Peek && _pierStart >= 0
-            ? TownView.SurveyGate(_run!, _region, GateApproachFoot) : null;
+            ? TownView.SurveyGate(_run!, _region, GateApproachFoot, TownFootprint) : null;
 
     // Apply the measured footprint after generating the roads and local
     // sites. Old saves keep their random stream, routes and gathering spots.

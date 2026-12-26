@@ -124,12 +124,14 @@ public partial class TownView
         return TileCentre(new Vector2I(door.X, door.Y));
     }
 
-    // The view outside the walls describes a venue, not a particular lot.
-    // Prefer the same market stall as the street signs. If a door has been
-    // blocked or rebuilt, try another of its kind before going to the square.
+    // A surveyed roof identifies one door even in a street with two inns.
+    // A rebuilt or blocked door falls back to the ordinary venue guide.
     private bool WalkInFromGate(string venue, bool meetKeeper)
     {
         if (!CanOpenTownGuide) return false;
+        if (GateField?.GateDestinationLot is { } lot
+            && _townDoors.Find(place => place.Venue == venue && ReferenceEquals(place.Lot, lot)) is { } selected
+            && TryGuidedDoor(selected, useFoodStall: false)) return true;
         foreach (Placed place in _townDoors)
         {
             if (place.Venue != venue || !TryGuidedDoor(place)) continue;

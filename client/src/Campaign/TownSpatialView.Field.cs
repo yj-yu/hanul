@@ -1037,45 +1037,38 @@ internal sealed partial class TownSpatialView
         PaintArchitecture(stone, TerrainMaterial.PaintedMasonry);
         PaintArchitecture(timber, roofStyle == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
         var roof = RoofMaterial(shader, roofColor, roofStyle);
-        var buildings = new List<Building>();
-        foreach ((Vector2 feet, string name) in pieces)
+        if (SurveyedSideGate is { } entry && style != null)
+            AddGateWard(entry, gate, shader, style);
+        else
         {
-            if (!IsGateBuilding(name))
+            var buildings = new List<Building>();
+            foreach ((Vector2 feet, string name) in pieces)
             {
-                continue;
+                if (!IsGateBuilding(name))
+                {
+                    continue;
+                }
+                StructureShape shape = name switch
+                {
+                    "office" => StructureShape.Hall,
+                    "temple" => StructureShape.Temple,
+                    "market" => StructureShape.Market,
+                    "tavern" => StructureShape.Tavern,
+                    "smithy" => StructureShape.Workshop,
+                    _ => StructureShape.House,
+                };
+                Vector2 size = name switch
+                {
+                    "office" or "temple" => new Vector2(60f, 30f),
+                    "tavern" or "market" => new Vector2(39f, 24f),
+                    _ => new Vector2(32f, 21f),
+                };
+                buildings.Add(new Building(new Rect2(feet - new Vector2(size.X / 2f, size.Y), size),
+                    shape, Facing.South, roofStyle));
             }
-            StructureShape shape = name switch
-            {
-                "office" => StructureShape.Hall,
-                "temple" => StructureShape.Temple,
-                "market" => StructureShape.Market,
-                "tavern" => StructureShape.Tavern,
-                "smithy" => StructureShape.Workshop,
-                _ => StructureShape.House,
-            };
-            Vector2 size = name switch
-            {
-                "office" or "temple" => new Vector2(60f, 30f),
-                "tavern" or "market" => new Vector2(39f, 24f),
-                _ => new Vector2(32f, 21f),
-            };
-            // Leave a landing behind the full-width portal. Turn the row of
-            // shops towards it, keeping the same bounds for roof picking.
-            Vector2 foot = feet;
-            if (SurveyedSideGate is { } entrance)
-            {
-                bool shop = name is "tavern" or "market";
-                float span = shop ? 84f : Mathf.Abs(feet.X - gate.X);
-                float depth = shop ? 45f : name is "temple" or "office" ? 68f : 73f;
-                foot = new Vector2(gate.X + Mathf.Sign(feet.X - gate.X) * span, entrance.Front.Y - depth);
-                if (shop) size = new Vector2(43f, 21f);
-                else if (name is "office" or "temple") size = new Vector2(56f, 25f);
-            }
-            buildings.Add(new Building(new Rect2(foot - new Vector2(size.X / 2f, size.Y), size),
-                shape, Facing.South, roofStyle));
+            IndexGateRoofs(buildings, pieces, gate);
+            AddBuildings(buildings, shader, stone, timber, roof, roofColor, style, fieldTown: true);
         }
-        IndexGateRoofs(buildings, pieces, gate);
-        AddBuildings(buildings, shader, stone, timber, roof, roofColor, style, fieldTown: true);
         AddTownApproach(town, gate, style, shader, stone, timber, roof);
         AddFieldGatePiers(gate, style, stone, timber, roof);
     }

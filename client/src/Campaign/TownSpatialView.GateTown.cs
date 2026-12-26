@@ -111,7 +111,7 @@ internal sealed partial class TownSpatialView
 
         // The courtyard and rear wall stay low so that houses are visible from behind.
         Vector2 rear = town + Vector2.Up * 65f;
-        if (survey != null) AddSurveyedGateFront(survey, rear, masonry, caps);
+        if (survey != null) AddSurveyedGateFront(survey, masonry, caps);
         else
         {
             ApproachPiece(masonry, town + Vector2.Up * 46f, -1.25f, new(239f, 4f, 38f * DepthScale));

@@ -780,11 +780,11 @@ public partial class FieldView
         }
     }
 
-    private (string? Roof, FieldSite? Site) PointedFieldModel(Vector2 point)
+    private (TownSpatialView.GateTarget? Roof, FieldSite? Site, bool Hit) PointedFieldModel(Vector2 point)
     {
         var ray = _spatial!.FieldRayAt(point);
         float distance = ray.Far;
-        string? roof = TownWalkAllowed ? _spatial.GateRoofAt(ray, ref distance) : null;
+        var roof = TownWalkAllowed ? _spatial.GateRoofAt(ray, ref distance) : null;
         FieldSite? nearest = null;
         foreach (FieldSite site in _sites)
         {
@@ -792,7 +792,11 @@ public partial class FieldView
                 && box is { } solid && ray.Nearer(solid, ref distance))
                 nearest = site;
         }
-        return nearest != null ? (null, nearest) : (roof, null);
+        // A foreground stall or lamp has no venue, but is not empty space
+        // where the site's expanded touch target should catch the click.
+        if (nearest != null) return (null, nearest, true);
+        if (roof != null && _spatial.HitsGateLight(ray, distance)) return (null, null, true);
+        return (roof, null, distance < ray.Far);
     }
 
     private FieldSite? PointedSite(Vector2 ground, Vector2 screen)
@@ -800,8 +804,8 @@ public partial class FieldView
         if (_sites.Count == 0) return null;
         if (SpatialActive)
         {
-            var (roof, site) = PointedFieldModel(screen);
-            if (site != null || roof != null) return site;
+            var (_, site, hit) = PointedFieldModel(screen);
+            if (hit) return site;
         }
 
         // Preserve the larger touch target in empty space and the original

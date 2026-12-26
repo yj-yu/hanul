@@ -1672,7 +1672,7 @@ public partial class FieldView : Control
         Add(ring[2], _townAt + new Vector2(96, -33));
         Add("gate", _gate + new Vector2(0, 2));
         _townPieces.Sort(static (a, b) => a.Position.Y.CompareTo(b.Position.Y));
-        _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y - 70, 248, 92));
+        _solid.Add(TownFootprint);
         _pierStart = _solid.Count;
         _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y + 22, 100, 14));
         _solid.Add(new Rect2(_townAt.X + 24, _townAt.Y + 22, 100, 14));

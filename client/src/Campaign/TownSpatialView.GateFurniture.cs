@@ -8,6 +8,7 @@ internal sealed partial record GateSurvey
     // SurveyGate precedes the field's road geometry. Keep its source list
     // intact so a rebuilt approach can accept a previously obstructed stand.
     private readonly List<TownSpatialView.Prop> _gateStands = new();
+    internal List<TownSpatialView.Prop> CourtFurniture { get; } = new();
     internal IReadOnlyList<TownSpatialView.Prop> GateStands { get; private set; } = [];
     internal IReadOnlyList<(Vector2 Feet, Vector2 Inward, bool Gate)> GatePosts { get; set; } = [];
 
@@ -21,9 +22,15 @@ internal sealed partial record GateSurvey
     internal void CollectGateFurniture(IEnumerable<TownSpatialView.Prop> props)
     {
         foreach (var prop in props)
-            if (prop.Lot == null && prop.Name is "ok_shrine" or "ok_field_hut" or "sq_pergola"
-                && ApproachesGate(prop.Feet))
+        {
+            if (prop.Lot != null) continue;
+            if (prop.Name is "ok_shrine" or "ok_field_hut" or "sq_pergola" && ApproachesGate(prop.Feet))
                 _gateStands.Add(prop);
+            else if (InGateWard(prop.Feet) && (prop.TradeStall || prop.Name is "sq_pergola"
+                or "sq_planter" or "st_palm_pot" or "prop_lamp" or "sq_column_lamp"
+                or "st_lantern_stone" or "st_lantern_red" or "st_brass_lamp" or "sq_notice" or "sq_firewood"))
+                CourtFurniture.Add(prop);
+        }
     }
 
     internal bool HasGateFurniture(TownSpatialView.Prop prop) => GateStands.Contains(prop);
@@ -125,6 +132,20 @@ public partial class FieldView
 
 internal sealed partial class TownSpatialView
 {
+    private readonly List<Aabb> _gateFurnitureBoxes = new();
+    private Node3D? _gateFurniture;
+
+    // Keep the empty space beneath each canopy clickable. Only the opaque
+    // pieces take part in the depth comparison with roofs and landmarks.
+    private bool GateFurnishingInFront(FieldPickRay ray, ref float reach)
+    {
+        if (_gateFurniture is not { } holder || !GodotObject.IsInstanceValid(holder)
+            || !holder.IsVisibleInTree()) return false;
+        bool covered = false;
+        foreach (var box in _gateFurnitureBoxes) covered |= ray.Nearer(box, ref reach);
+        return covered;
+    }
+
     // A roadside stone base goes 1.05 units into the soil. A slight rise
     // at the outside edge of a graded lane still seats all four corners.
     internal bool LampGround(Vector2 at, bool gate)
@@ -138,7 +159,10 @@ internal sealed partial class TownSpatialView
     {
         foreach (var post in survey.GatePosts)
             if (post.Gate) PlantGateLight(GroundSpatial(survey.ToField(post.Feet)), Vector2.Up, true);
-        if (survey.GateStands.Count == 0) return;
+        var props = new List<Prop>(survey.GateStands);
+        foreach (var prop in survey.CourtFurniture)
+            if (ClearCourt(survey, prop)) props.Add(prop);
+        if (props.Count == 0) return;
         var turn = new Basis(Vector3.Up, Mathf.Pi * .5f * survey.Inward.X);
         var stands = new Node3D
         {
@@ -147,6 +171,47 @@ internal sealed partial class TownSpatialView
             Transform = new Transform3D(turn, Spatial(survey.Front, .09f) - turn * Spatial(survey.Centre)),
         };
         _fortifications.AddChild(stands);
-        AddTownProps(survey.GateStands, stone, timber, culture, stands);
+        _gateFurniture = stands;
+        AddTownProps(props, stone, timber, culture, stands);
+    }
+
+    // The field reserves the whole courtyard for the town. Use the actual
+    // street's lot grid for individual objects inside that reservation.
+    private bool ClearCourt(GateSurvey survey, Prop prop)
+    {
+        if (survey.Fork.Overlaps(prop.Feet, 9f) || survey.NearGatePost(prop.Feet, 12f)) return false;
+        bool pergola = prop.Name == "sq_pergola";
+        Vector2 centre = prop.Feet + Vector2.Up * (pergola ? 9f : prop.TradeStall ? 3f : 0f);
+        Vector2 half = pergola || prop.TradeStall ? new(8.55f, 7.35f / DepthScale)
+            : prop.Name switch
+            {
+                "sq_planter" or "st_palm_pot" => new(3.75f, 3.75f / DepthScale),
+                "sq_firewood" => new(5.65f, 3.1f),
+                "sq_notice" => new(3.6f, .6f),
+                _ => new(2f, 1.5f),
+            };
+        var plot = new Rect2(centre - half, half * 2f);
+        var plan = survey.Plan;
+        if (survey.Occupancy.Length != plan.Tiles.Length || !LampGround(survey.ToField(centre), true)) return false;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 corner = plot.Position + new Vector2(i % 2, i / 2) * plot.Size;
+            if (!survey.InGateWard(corner) || !LampGround(survey.ToField(corner), true)) return false;
+        }
+        // A canopy can span three columns. Lamps stand on the far curb,
+        // and the lip of a planter can reach just across the paving edge.
+        const int tile = TownGround.Tile;
+        bool planter = prop.Name is "sq_planter" or "st_palm_pot";
+        for (int y = Mathf.FloorToInt(plot.Position.Y / tile); y * tile < plot.End.Y; y++)
+        for (int x = Mathf.FloorToInt(plot.Position.X / tile); x * tile < plot.End.X; x++)
+        {
+            if (!plan.InBounds(x, y) || survey.Occupancy[y * plan.Width + x] != 0) return false;
+            if (plan[x, y] is TownTile.Open or TownTile.Plaza) continue;
+            if (plan[x, y] is not (TownTile.Road or TownTile.Lane)) return false;
+            if (prop.Name != "prop_lamp" && !(planter && plot.End.Y - y * tile <= 1f)) return false;
+        }
+        foreach (var crop in survey.Crops)
+            if (crop.Bed.Intersects(plot)) return false;
+        return true;
     }
 }
