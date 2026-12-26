@@ -8,6 +8,11 @@ internal sealed partial class TownSpatialView
     private void AddTownApproach(Vector2 centre, Vector2 entrance, TownStyleDef? style, Shader shader,
         Material stone, Material timber, Material roof)
     {
+        if (style?.Roof == "curved_tile")
+        {
+            AddTiledGateTown(centre, entrance, stone, timber, roof);
+            return;
+        }
         string wall = style?.Wall ?? "stone";
         Color trim = MaterialColor(style?.Colors.Trim ?? "#805041");
         Color accent = MaterialColor(style?.Colors.Accent ?? "#a66b53");

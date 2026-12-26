@@ -360,7 +360,8 @@ public sealed partial class BattleFx
     internal void DrawMarchDust(CanvasItem canvas, Rect2 view, BattleRelief? relief, float cameraYaw)
     {
         BattleRelief? walls = relief?.HasSiegeWalls == true ? relief : null;
-        DrawContactBursts(canvas, view, walls, cameraYaw);
+        // Spray and surface wakes share the same projected point even away from siege walls.
+        DrawContactBursts(canvas, view, relief, cameraYaw);
         if (Art is { } art)
         {
             foreach (Effect e in _effects)
@@ -434,9 +435,11 @@ public sealed partial class BattleFx
             float t = c.Life / CalloutSeconds;
             float alpha = t > 0.7f ? 1f : t / 0.7f;
             canvas.DrawSetTransform(c.P.Round(), cameraYaw, Vector2.One);
-            var at = new Vector2(-20f, 0f);
-            canvas.DrawStringOutline(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, 2, new Color(0f, 0f, 0f, 0.9f * alpha));
-            canvas.DrawString(font, at, c.Text, HorizontalAlignment.Center, 40f, 9, new Color(c.C, alpha));
+            // Center the translated shout at the same point without cropping the last syllable.
+            float width = Math.Max(40f, Mathf.Ceil(font.GetStringSize(c.Text, fontSize: 9).X) + 2f);
+            var at = new Vector2(-width * 0.5f, 0f);
+            canvas.DrawStringOutline(font, at, c.Text, HorizontalAlignment.Center, width, 9, 2, new Color(0f, 0f, 0f, 0.9f * alpha));
+            canvas.DrawString(font, at, c.Text, HorizontalAlignment.Center, width, 9, new Color(c.C, alpha));
         }
         canvas.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
     }
@@ -681,6 +684,11 @@ public sealed partial class BattleFx
             _gPrev[i] = _gCurr[i];
             _gCurr[i] = Pixels(g.Position);
             _generalWalk[i].Advance(_gPrev[i].DistanceTo(_gCurr[i]));
+            if (showContact && i == localGeneral && g.IsAlive && _gPrev[i] != _gCurr[i]
+                && _contactView.HasPoint(_gCurr[i]) && world.Field.At(g.Position) is Ground.Ford or Ground.Water)
+            {
+                MarkWaterStep(_gCurr[i], 0.72f);
+            }
             (bool rear, bool right) = _generalFacing[i];
             Fix64 sin = Fix64.Sin(g.Facing);
             Fix64 cos = Fix64.Cos(g.Facing);

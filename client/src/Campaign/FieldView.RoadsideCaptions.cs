@@ -45,6 +45,7 @@ public partial class FieldView
         }
 
         // Reserve the bounds of signs actually placed this frame.
+        if (_marketBody.HasArea()) _placedRoadsideLabels.Add(_marketBody);
         foreach (var drawn in _drawnExitTags)
         {
             _placedRoadsideLabels.Add(drawn.Bounds.Grow(2f));
@@ -113,5 +114,7 @@ public partial class FieldView
         }
         ClearRoadsideCaptions();
         ClearFieldPlaces();
+        _rackCaption?.Line.Dispose();
+        _rackCaption = null;
     }
 }

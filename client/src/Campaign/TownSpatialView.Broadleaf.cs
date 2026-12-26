@@ -18,6 +18,7 @@ internal sealed partial class TownSpatialView
         uniform bool conifer = false;
         varying vec2 leaf_uv;
         varying vec2 leaf_variant;
+        """ + "\n" + StreetSightShader + """
 
         void vertex() {
             float cell = floor(INSTANCE_CUSTOM.r * 4.0);
@@ -51,6 +52,7 @@ internal sealed partial class TownSpatialView
             ALPHA = art.a;
             ALPHA_SCISSOR_THRESHOLD = 0.55;
             ROUGHNESS = 1.0;
+        """ + "\n" + StreetTreeCut + "\n" + """
         }
         """;
 
@@ -177,8 +179,7 @@ internal sealed partial class TownSpatialView
     private void AddFoliageSprays(Texture2D atlas, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays,
         bool seasonal, Func<Material, ArrayMesh> buildMesh, bool autumn = false, bool conifer = false)
     {
-        _foliageSprayShader ??= new Shader { Code = FoliageSprayShader };
-        var material = new ShaderMaterial { Shader = _foliageSprayShader };
+        var material = TreeMaterial(ref _foliageSprayShader, FoliageSprayShader);
         material.SetShaderParameter("leaves", atlas);
         material.SetShaderParameter("conifer", conifer);
         TrackFoliageWind(material);

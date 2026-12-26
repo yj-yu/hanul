@@ -59,7 +59,17 @@ public static class TownGround
                 }
             }
         }
-        for (int y = 0; y < height; y++)
+        // Paint independent rows from managed pixel buffers. The plan remains
+        // read-only until the join. Image creation, bridge compositing, seeded
+        // scatter and the texture upload all stay on the rendering thread.
+        int workers = Math.Min(4, System.Environment.ProcessorCount);
+        if (workers > 1 && pixels.Length >= 512 * 1024)
+            System.Threading.Tasks.Parallel.For(0, height,
+                new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = workers }, PaintRow);
+        else
+            for (int y = 0; y < height; y++) PaintRow(y);
+
+        void PaintRow(int y)
         {
             for (int x = 0; x < width; x++)
             {
@@ -341,11 +351,12 @@ public static class TownGround
     private static void Strew(Image image, TownPlan plan, int[] occupancy, ulong seed, bool green)
     {
         var rng = new Random(unchecked((int)(seed * 2654435761UL)));
-        int count = image.GetWidth() * image.GetHeight() / 90;
+        int width = image.GetWidth(), height = image.GetHeight();
+        int count = width * height / 90;
         for (int i = 0; i < count; i++)
         {
-            int x = rng.Next(2, image.GetWidth() - 2);
-            int y = rng.Next(4, image.GetHeight() - 2);
+            int x = rng.Next(2, width - 2);
+            int y = rng.Next(4, height - 2);
             int kind = rng.Next(10);
             int tx = x / Tile;
             int ty = y / Tile;

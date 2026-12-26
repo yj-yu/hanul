@@ -16,7 +16,9 @@ public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Cul
     }
 
     /// <summary>True for a great battle (대군 전투): four corps in two lines a side, some three thousand men each.</summary>
+    public ContentId? HeroOrigin { get; init; }
     public bool Grand { get; init; }
+    public bool Maenaru { get; init; }
     public bool GrandHost { get; init; }
 
     /// <summary>Sorcerer circles and monsters join the armies of a field battle.</summary>
@@ -70,6 +72,10 @@ public sealed partial class NewGamePanel : Control
     private readonly List<Culture> _armies;
     private readonly Dictionary<ContentId, List<FactionSetup>> _factions = new();
     private readonly List<(Label Name, Button Value)> _rows = new();
+    private readonly Dictionary<ContentId, Region?[]> _homes = new();
+    private Control? _landscape;
+    private Campaign.JourneyVista? _vista;
+    private Label? _town;
     private Panel? _card;
     private Label? _about;
     private Button? _start;
@@ -110,6 +116,16 @@ public sealed partial class NewGamePanel : Control
     public override void _Ready()
     {
         AddChild(new ColorRect { Size = Size, Color = new Color(UiPalette.Void, 0.7f), MouseFilter = MouseFilterEnum.Ignore });
+        if (Campaign.TownSpatialView.ExplorationEnabled)
+        {
+            _landscape = new ColorRect { Size = Size, Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore };
+            AddChild(_landscape);
+            _vista = Campaign.JourneyVista.Attach(_landscape, setup: true);
+            _landscape.AddChild(TitleScene.Shade(new(0, 200), new(308, 160), true, .94f));
+            _town = Widgets.Text("", TextStyle.Title, new(12, 260), new(222, 25), UiPalette.GoldHi, HorizontalAlignment.Center);
+            _town.ClipText = true;
+            _landscape.AddChild(_town);
+        }
         _card = Widgets.Panel("panel", new Vector2((640 - CardWidth) / 2f, (360 - CardHeight) / 2f), new Vector2(CardWidth, CardHeight));
         _card.PivotOffset = _card.Size / 2f;
         AddChild(_card);
@@ -128,7 +144,7 @@ public sealed partial class NewGamePanel : Control
                 }
                 else
                 {
-                    Change(index, +1);
+                    Change(index, value.GetLocalMousePosition().X < 24 ? -1 : 1);
                 }
             };
             value.GuiInput += e =>
@@ -263,6 +279,18 @@ public sealed partial class NewGamePanel : Control
                 : CampaignSetup.FromScenario(_content, scenario.Id, 1);
             list = setup.Factions.ToList();
             _factions[scenario.Id] = list;
+            // 문화가 같은 영주들도 실제 거점은 다르다. 첫 칸은 직접 만들 때의 첫 고을과 맞춘다.
+            Region[] land = setup.Regions.Where(r => !r.IsSea).ToArray();
+            var homes = new Region?[list.Count + 1];
+            homes[0] = land.OrderBy(r => r.Culture.Value, StringComparer.Ordinal).FirstOrDefault();
+            for (int i = 0; i < list.Count; i++)
+            {
+                FactionSetup faction = list[i];
+                homes[i + 1] = land.FirstOrDefault(r => r.Culture == faction.Culture &&
+                    (faction.Seat is { } seat ? r.Id == seat : r.Capital))
+                    ?? land.FirstOrDefault(r => r.Culture == faction.Culture);
+            }
+            _homes[scenario.Id] = homes;
         }
 
         return list;
@@ -346,6 +374,8 @@ public sealed partial class NewGamePanel : Control
             GameStart.Kind.Hero => Loc.T("장수제, 한 사람의 일생 (추천)"),
             _ => Loc.T("소규모 전투, 한 판 싸움"),
         });
+        bool preview = _mode == GameStart.Kind.Hero && _landscape != null;
+        if (_landscape != null) _landscape.Visible = preview;
         if (_mode == GameStart.Kind.Skirmish)
         {
             if (RidgePracticeSelected)
@@ -395,7 +425,14 @@ public sealed partial class NewGamePanel : Control
             Set(1, Loc.T("판"), scenario.Names.Local() + ", " + Loc.F("{0}세력", factions.Count));
             if (_mode == GameStart.Kind.Hero)
             {
-                Set(2, Loc.T("출신"), _side == 0 ? Loc.T("아무 데서나 (가장 이름난 떠돌이)") : factions[_side - 1].Names.Local());
+                Region? home = _homes[scenario.Id][_side];
+                string origin = _side == 0 ? (Loc.IsEnglish ? "Choose with character" : "인물을 만들며 고른다") : factions[_side - 1].Names.Local();
+                Set(2, Loc.T("출신"), origin);
+                if (_vista != null)
+                {
+                    _vista.Visit(home);
+                    _town!.Text = home?.Names.Local() ?? "";
+                }
             }
             else
             {
@@ -419,14 +456,17 @@ public sealed partial class NewGamePanel : Control
 
         float height = RowCount == MaximumRows ? CardHeight + RowHeight : CardHeight;
         _card!.Size = new Vector2(CardWidth, height);
-        _card.Position = new Vector2((640 - CardWidth) / 2f, (360 - height) / 2f);
+        float left = preview ? 256 : (640 - CardWidth) / 2f;
+        _card.Position = new Vector2(left, (360 - height) / 2f);
         _card.PivotOffset = _card.Size / 2f;
         _start!.Position = new Vector2(CardWidth - 136, height - 36);
         _back!.Position = new Vector2(18, height - 36);
-        _hints!.Position = new Vector2((640 - CardWidth) / 2f + 4, (360 + height) / 2f + 6);
-        float aboutY = Math.Max(176, 44 + RowCount * RowHeight);
+        _hints!.Position = new Vector2(left + 4, (360 + height) / 2f + 6);
+        float aboutY = 48 + RowCount * RowHeight;
         _about.Position = new Vector2(18, aboutY);
-        _about.Size = new Vector2(CardWidth - 36, Math.Min(60, height - 40 - aboutY));
+        _about.Size = new Vector2(CardWidth - 36, height - 40 - aboutY);
+        _about.ClipText = true;
+        _about.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         if (story)
         {
             string era = _world!.Era?.Names.Local() ?? Loc.T("기본");
@@ -498,7 +538,10 @@ public sealed partial class NewGamePanel : Control
             string? culture = _mode == GameStart.Kind.Hero
                 ? (_side == 0 ? null : factions[_side - 1].Culture.ToString())
                 : factions[Math.Clamp(_side, 0, factions.Count - 1)].Culture.ToString();
-            start = new GameStart(_mode, CurrentScenario.Id.ToString(), culture, string.Empty, FreshSeed());
+            start = new GameStart(_mode, CurrentScenario.Id.ToString(), culture, string.Empty, FreshSeed())
+            {
+                HeroOrigin = _mode == GameStart.Kind.Hero ? _homes[CurrentScenario.Id][_side]?.Id : null,
+            };
         }
 
         if (_start is not null)

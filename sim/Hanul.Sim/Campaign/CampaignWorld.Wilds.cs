@@ -947,6 +947,8 @@ public sealed partial class CampaignWorld
         City city = CityAt(hero.Region)!;
         Wayfarer wayfarer = WayfarerOf(hero.Id)!;
         int silver = CatchWorth(hero);
+        int fish = silver == 0 ? CommodityIndexOf(FishCommodity) : -1;
+        int donated = fish < 0 ? 0 : wayfarer.Satchel[fish];
         int units = 0;
         for (int c = 0; c < wayfarer.Satchel.Length; c++)
         {
@@ -958,6 +960,7 @@ public sealed partial class CampaignWorld
             }
         }
 
+        if (donated > 0) OfferFishSupper(hero, city, fish, donated);
         hero.Silver += silver;
         _cityDirty = true;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.CatchSold, hero.Region, -1, -1, -1, hero.Id, Value: units, Amount: silver));

@@ -1,0 +1,210 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
+
+namespace Hanul.Client.Campaign;
+
+public partial class TownView
+{
+    private static Vector2 GuestBench => new(134f, RoomWall + 119f);
+
+    // The destination sign may be behind a roof or off camera once
+    // the player catches up. Use the door this person actually chose.
+    private Placed? GuestDoor => _nearNpc is { } guest ? WorkDoorWith(guest) ?? TavernWith(guest) : null;
+
+    private Placed? TavernWith(Npc guest) => CanOpenTownGuide
+        && _hostTrip is { Venue: "tavern", Path.Count: 0 } trip && trip.Walker == guest
+        && _pausedContact == null && _pausedSortie == null && CanWaitForVisitor(guest)
+        && guest.Position.DistanceSquaredTo(_hero) <= ChatReach * ChatReach && OpenHostLane(guest.Position, _hero)
+        && _run?.LastHostStop is { Venue: "tavern" } visit && visit.Day == _run.World.Day
+        && visit.Person == guest.Id && AtTableToday(guest)
+        ? _townDoors.Find(p => p.Venue == "tavern" && Doorsteps(p).Contains(TileOf(guest.Position)))
+        : null;
+
+    private bool OfferingGuestDoor => _townActionCaption is { Visible: true }
+        && _townActionLayout is { Keyed: true, Post: true } && GuestDoor != null;
+
+    private Npc? _walkingToBench;
+    private Npc? _benchGuest;
+    private TableMeal? _shownMeal;
+    private string? _dinnerReply;
+    private float _dinnerReplyUntil;
+    private float _supperUntil;
+    private bool _turnedDown;
+    private bool ByBench => _hero.DistanceSquaredTo(GuestBench) < 6f * 6f;
+    private bool TogetherAtBench => TableGuest != null && _benchGuest == TableGuest && TableSeated && ByBench;
+    private bool SharedTableToday(Npc npc) => _run is { } run && run.World.SharedTableToday(run.HeroId, npc.Id, _region);
+
+    private TableSetting SupperSetting()
+    {
+        if (TableGuest is { } guest && SharedTableToday(guest))
+            return _supperUntil > _time ? TableSetting.Sharing : TableSetting.Finished;
+        return _turnedDown && _dinnerReplyUntil > _time ? TableSetting.Refused : TableSetting.Invitation;
+    }
+
+    private void ResetBench()
+    {
+        _walkingToBench = _benchGuest = null;
+        _shownMeal = null;
+        _dinnerReply = null;
+        _turnedDown = false;
+        _supperUntil = _dinnerReplyUntil = 0;
+    }
+
+    // The empty stool and the occupied stool are different actions. Walking
+    // to a stool, even by clicking the rice, can never spend the player's silver.
+    private void WalkToBench(Npc guest)
+    {
+        ClearWalk();
+        if (ByBench) SitAcross(guest);
+        else if (WalkInsideTo(GuestBench, null)) _walkingToBench = guest;
+    }
+
+    private void SitAcross(Npc guest)
+    {
+        if (LeavingTable || TableGuest != guest || !ByBench) return;
+        _hero = GuestBench;
+        FaceHero(TableSeat - _hero);
+        _benchGuest = guest;
+    }
+
+    private bool OfferBench => TableGuest != null && !LeavingTable && _inside?.Venue == "tavern" && !_steppingIn
+        && !InnOpen && AcceptsWorldInput && !NearKeeper && !_pendingKeeper.HasValue
+        && !RoomExitInReach && !_moving && _walkPath.Count == 0 && _pausedSortie == null
+        && (_fixture < 0 || _furniture[_fixture].Feet == new Vector2(150f, RoomWall + 116f))
+        && _hero.DistanceSquaredTo(TableSeat) < 54f * 54f;
+
+    private bool ShowBench()
+    {
+        _shownMeal = null;
+        if (ShowDinerWalk()) return true;
+        if (_walkingToBench != null && AcceptsWorldInput && !InnOpen)
+        {
+            ShowTownAction(Loc.IsEnglish ? "E Stop" : "E 멈춤", ToView(_hero) + Vector2.Down * 10f, below: true);
+            return true;
+        }
+        if (!OfferBench || TableGuest is not { } guest || _run is not { } run) return false;
+        string name = guest.Id < 0 ? FolkName(guest) : run.PersonName(guest.Id);
+        bool english = Loc.IsEnglish;
+        string action = TogetherAtBench
+            ? (english ? $"Talk to {name}" : $"{name} 대화")
+            : (english ? $"Sit with {name}" : $"{name} 곁에 앉기");
+        string? second = null;
+        if (!TogetherAtBench)
+            second = KeeperWalkAction("tavern");
+        else if (!SharedTableToday(guest))
+        {
+            _shownMeal = new TableMeal(run.HeroId, guest.Id, _region, run.World.Day, CarriesRice(guest));
+            int cost = CampaignWorld.DinnerPrice;
+            second = english ? $"Share dinner · {cost} silver" : $"함께 먹기 · 은 {cost}";
+        }
+        var anchor = ToView(new Vector2(150f, RoomWall + 119f)) + Vector2.Down * 12f;
+        PlaceTownAction(second == null ? action : action + "\n" + second, anchor,
+            keyed: true, below: true, post: second != null);
+        return true;
+    }
+
+    private void MeetAtTable(Npc guest)
+    {
+        ClearWalk();
+        if (!AtTableToday(guest)) return;
+        FaceHero(TableFeet - _hero);
+        Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+        GameAudio.Play("select_001", -12f, 150);
+        if (guest.Id >= 0)
+        {
+            MeetInRoom(guest);
+            return;
+        }
+
+        // Porters have a local voice, but no campaign character sheet.
+        _turnedDown = false;
+        _dinnerReplyUntil = _time + 3.5f;
+        _dinnerReply = (SharedTableToday(guest), Loc.IsEnglish) switch
+        {
+            (true, true) => "I’ll take the bowls back. Rest your feet.",
+            (true, _) => "그릇은 제가 치울게요. 다리 좀 쉬세요.",
+            (false, true) when LocalDelivery => "Smell that rice? The town watch brought it in.",
+            (false, _) when LocalDelivery => "밥 냄새 나죠? 경비대가 지켜 낸 쌀이에요.",
+            (false, true) => "Smell that rice? We hauled it in together.",
+            _ => "밥 냄새 나죠? 같이 들여온 쌀이에요.",
+        };
+    }
+
+    private bool BenchAction(bool second)
+    {
+        if (FollowingDiner) { ClearWalk(); return true; }
+        if (DinerInReach is { } diner)
+        {
+            if (!second) FollowThroughDoor(diner);
+            return true;
+        }
+        if (_walkingToBench != null) { ClearWalk(); return true; }
+        if (!OfferBench || TableGuest is not { } guest) return false;
+        if (!TogetherAtBench)
+        {
+            if (second) WalkToRoomKeeper();
+            else WalkToBench(guest);
+        }
+        else if (second && _shownMeal is { } offer && offer.Guest == guest.Id)
+        {
+            _shownMeal = null;
+            string? why = _run!.ShareDinner(offer);
+            _turnedDown = why != null;
+            _dinnerReplyUntil = _time + 3.5f;
+            _dinnerReply = (why, Loc.IsEnglish) switch
+            {
+                (null or "served", _) => null,
+                ("reserved", true) => "There’s no grain left to spare.",
+                ("reserved", _) => "남은 곡식은 아껴야 해요.",
+                ("refused", true) => "I'd rather eat alone.",
+                ("refused", _) => "오늘은 혼자 먹을게요.",
+                ("away" or "duty", true) => "Someone’s waiting for me.",
+                ("away" or "duty", _) => "기다리는 사람이 있어요.",
+                _ => LifeText.Obstacle(why),
+            };
+            if (why == null)
+            {
+                _supperUntil = _time + 7f;
+                GameAudio.Play("handleCoins1", -12f, 100);
+            }
+        }
+        else MeetAtTable(guest);
+        return true;
+    }
+
+    private bool TablePointer(Vector2 pointer, bool click)
+    {
+        if (!Inside || !AcceptsWorldInput || InnOpen) return false;
+        if (DinerPointer(pointer, click)) return true;
+        if (LeavingTable || TableGuest is not { } guest) return false;
+        if ((_walkingToBench != null || OfferBench) && _townActionCaption is { Visible: true } panel
+            && new Rect2(panel.Position, panel.Size * panel.Scale).HasPoint(pointer))
+        {
+            if (click) BenchAction(_townActionLayout is { Post: true } && !OnLocalAction(pointer));
+            return true;
+        }
+        if (TableSettingAt(pointer) || TableSeated && ToView(GuestBench).DistanceTo(pointer) < 9f)
+        {
+            if (click && !TableSeated) MeetAtTable(guest);
+            else if (click) WalkToBench(guest);
+            return true;
+        }
+        if (!OverKeeper(pointer, TableFeet)) return false;
+        if (click) MeetAtTable(guest);
+        return true;
+    }
+
+    private void DrawTableReply(Node2D canvas)
+    {
+        if (_dinnerReply == null || _dinnerReplyUntil < _time || TableGuest == null || !AcceptsWorldInput) return;
+        Vector2 tip = CameraView is { } room
+            ? room.ProjectRoomSpeech(TableFeet, TownActorAtlasSize * RoomPersonScale)
+            : ToView(TableFeet) - Vector2.Down * SpriteSize * _zoom;
+        _font ??= PixelFont.Small;
+        _fontSize = PixelFont.SmallSize;
+        canvas.DrawSetTransformMatrix(canvas.Transform.AffineInverse());
+        DrawBubble(canvas, tip, _dinnerReply, null, 174f, 1f, CaptionClock?.CaptionBoundsIn(this) ?? default);
+        canvas.DrawSetTransformMatrix(Transform2D.Identity);
+    }
+}

@@ -65,6 +65,7 @@ public sealed partial class CampaignWorld
         city.Coffer += cost * 100L;
         city.Stock[offer.Commodity] -= quantity * 1000L;
         WayfarerFor(hero).Satchel[offer.Commodity] += quantity;
+        MarkMarketPackSold(hero.Id, offer.Region, offer.Commodity);
         _cityDirty = true;
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.MarketFoodBought, offer.Region, -1, -1, offer.Owner,
             hero.Id, People: cost, Value: offer.Commodity, Amount: quantity));

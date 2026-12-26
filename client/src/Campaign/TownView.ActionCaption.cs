@@ -6,9 +6,9 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private Panel? _townActionCaption;
-    private PanelContainer? _townActionKey;
+    private PanelContainer? _townActionKey, _townPostKey;
     private Label? _townActionText;
-    private (string Text, bool Keyed, bool StripKey)? _townActionLayout;
+    private (string Text, bool Keyed, bool StripKey, bool Letter, bool Post, bool Officer)? _townActionLayout;
 
     private void BuildTownActionCaption()
     {
@@ -19,6 +19,9 @@ public partial class TownView
 
         _townActionKey = Widgets.KeyCap("E");
         _townActionCaption.AddChild(_townActionKey);
+        _townPostKey = Widgets.KeyCap("Enter");
+        _townPostKey.Hide();
+        _townActionCaption.AddChild(_townPostKey);
         _townActionText = Widgets.Text(string.Empty, TextStyle.Small, Vector2.Zero, color: UiPalette.Cream);
         _townActionText.AddThemeFontOverride("font", PixelFont.Bold);
         _townActionText.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
@@ -27,6 +30,11 @@ public partial class TownView
         _townActionText.VerticalAlignment = VerticalAlignment.Center;
         _townActionText.TextureFilter = TextureFilterEnum.Linear;
         _townActionCaption.AddChild(_townActionText);
+        _townActionCaption.Draw += () =>
+        {
+            if (_townActionLayout is { Letter: true })
+                MissionSeal.Draw(_townActionCaption, new Vector2(_townActionText.Position.X - 8f, _townActionCaption.Size.Y / 2f));
+        };
     }
 
     private void ShowTownAction(string text, Vector2 anchor, bool below = false)
@@ -35,12 +43,12 @@ public partial class TownView
         PlaceTownAction(text, anchor, keyed, below, stripKey: keyed);
     }
 
-    private void PlaceTownAction(string text, Vector2 anchor, bool keyed, bool below, bool stripKey = false)
+    private void PlaceTownAction(string text, Vector2 anchor, bool keyed, bool below, bool stripKey = false, bool post = false, bool officer = false)
     {
         Panel panel = _townActionCaption!;
-        if (_townActionLayout != (text, keyed, stripKey))
+        if (_townActionLayout != (text, keyed, stripKey, _outboundRoad?.Mission != null, post, officer))
         {
-            _townActionLayout = (text, keyed, stripKey);
+            _townActionLayout = (text, keyed, stripKey, _outboundRoad?.Mission != null, post, officer);
             string caption = stripKey ? text[2..] : text;
             const float inset = UiTheme.Space3;
             const int fontSize = UiTheme.JourneyDetailSize;
@@ -51,7 +59,17 @@ public partial class TownView
                 key.Size = key.GetCombinedMinimumSize();
             }
             float keyRoom = keyed ? key.Size.X + UiTheme.Space2 : 0f;
-            float measured = Mathf.Ceil(PixelFont.Bold.GetStringSize(caption, fontSize: fontSize).X) + 2f;
+            PanelContainer enter = _townPostKey!;
+            enter.Visible = post;
+            if (post)
+            {
+                enter.Size = enter.GetCombinedMinimumSize();
+                keyRoom = Mathf.Max(keyRoom, enter.Size.X + UiTheme.Space2);
+            }
+            if (_outboundRoad?.Mission != null) keyRoom += MissionSeal.Gutter;
+            panel.QueueRedraw();
+            float Measure(string line) => Mathf.Ceil(PixelFont.Bold.GetStringSize(line, fontSize: fontSize).X) + 2f;
+            float measured = post && keyed ? caption.Split('\n').Max(Measure) : Measure(caption);
             float textWidth = Mathf.Min(measured, 218f - keyRoom);
             bool wraps = textWidth < measured || caption.Contains('\n');
             float textHeight = Mathf.Ceil(PixelFont.Bold.GetHeight(fontSize)) + 1f;
@@ -60,8 +78,14 @@ public partial class TownView
             // Set the new width before wrapping so the previous caption cannot inflate the new minimum height.
             label.AutowrapMode = TextServer.AutowrapMode.Off;
             label.Size = new Vector2(textWidth, textHeight);
-            label.Text = caption;
             label.AutowrapMode = wraps ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+            int localLines = 1;
+            if (post && keyed && textWidth < measured)
+            {
+                label.Text = caption[..caption.LastIndexOf('\n')];
+                localLines = label.GetLineCount();
+            }
+            label.Text = caption;
             if (wraps)
             {
                 int lines = label.GetLineCount();
@@ -74,6 +98,19 @@ public partial class TownView
 
             float rowHeight = Mathf.Max(textHeight, keyed ? key.Size.Y : 0f);
             key.Position = new Vector2(inset, Mathf.Round((rowHeight - key.Size.Y) * 0.5f) + 3f);
+            if (post)
+            {
+                // A long destination can wrap too. Its first line already
+                // belongs to Enter and must not send us to the officer.
+                float roadTop = 0f;
+                if (keyed)
+                {
+                    key.Position = new Vector2(inset, 3f);
+                    for (int i = 0; i < localLines; ++i)
+                        roadTop += label.GetLineHeight(i) + label.GetThemeConstant("line_spacing");
+                }
+                enter.Position = new Vector2(inset, 3f + Mathf.Min(roadTop, rowHeight - enter.Size.Y));
+            }
             label.Size = new Vector2(textWidth, rowHeight);
             panel.Size = new Vector2(inset * 2f + keyRoom + textWidth, rowHeight + 6f);
         }
@@ -86,6 +123,132 @@ public partial class TownView
         panel.Position = (new Vector2(x, y) * Scale).Round() / Scale;
         panel.Show();
     }
+
+    // The stall, invitations and two-row company choices have their own
+    // hit tests. A single E prompt must never become a ground destination.
+    private bool StreetActionAt(Vector2 point) =>
+        CanOpenTownGuide && !AtFoodStall && (_townActionLayout is { Keyed: true, Post: false } || OfferingGuestDoor)
+        && TownActionBounds()?.HasPoint(point) == true;
+
+    private void ActivateStreetAction(bool enter)
+    {
+        if (WorkTrail != null || CrossingWithBasket)
+        {
+            ClearWalk();
+            return;
+        }
+        if (StreetPartner is { } walking)
+        {
+            if (enter && OfferingGuestDoor && WorkDoorWith(walking) is { } work)
+            {
+                FollowThroughDoor(work);
+                return;
+            }
+            ClearWalk();
+            if (!_npcs.Contains(walking) || walking.Id >= 0 && !ResidentStillHere(walking)) return;
+            if (WithinMeetingGap(walking))
+            {
+                InteractOnStreet(walking);
+                _lastVisitor = walking;
+            }
+            else ApproachResident(walking);
+            return;
+        }
+        if (LunchDoor is { } lunch)
+        {
+            WalkToGuidedDoor(lunch);
+            return;
+        }
+        if (ConfirmDoorWalk()) return;
+        if (_walkingToPlaza)
+        {
+            // A deliberate stop retains only a name. Steering or picking
+            // another target cancels it, and Enter plans a fresh walk.
+            int? contact = WalkingToContact ? _pendingNpc?.Id : null;
+            StopGateWalk();
+            _pausedContact = contact;
+        }
+        else if (enter && _pausedContact is int person && CanOpenTownGuide) ResumeContact(person);
+        else if (enter && _pausedSortie is { } sortie && CanOpenTownGuide) BeginDeparture(sortie);
+        else if (!enter && OfferingOfficer) ReturnToOfficer();
+        else if (enter && OfferingPost) ReturnToStandard();
+        else if (enter && OfferingGuestDoor && GuestDoor is { } room) FollowThroughDoor(room);
+        else InteractOnStreet();
+    }
+
+    private readonly List<Rect2> _actionObstacles = new(32);
+    private string? _shiftedAction;
+    private int _actionSlot;
+
+    // The banner can cross the officer's doorway after the player returns
+    // command. Move the actual control, so drawing and picking stay together.
+    private void KeepStreetActionClear()
+    {
+        if (!SpatialActive || _townActionCaption is not { Visible: true } panel)
+        {
+            _shiftedAction = null;
+            return;
+        }
+
+        _actionObstacles.Clear();
+        int residents = GatherStreetSilhouettes(_actionObstacles);
+        Vector2 size = panel.Size * panel.Scale;
+        Vector2 origin = panel.Position;
+        Rect2 clock = CaptionClock?.CaptionBoundsIn(this) ?? default;
+        Vector2 feet = ToView(_nearNpc is { } speaker && _townActionLayout?.Text == _npcActionText
+            ? speaker.Position : _hero);
+        float half = size.X * .5f;
+        float lower = feet.Y + Mathf.Max(11f, 8f * _zoom);
+        float upper = feet.Y - 29f * _zoom - size.Y;
+        float side = 17f * _zoom;
+        // Keep the speaker's name readable as the market camera settles.
+        // The actual key and its pointer target move together.
+        bool dialogue = RoadTalkActive && _speechBounds.HasArea();
+        float bottom = Height - size.Y - 17f;
+        Span<Vector2> slots = stackalloc Vector2[]
+        {
+            origin, new(feet.X - half, lower), new(feet.X - half, upper),
+            new(feet.X - size.X - side, lower), new(feet.X + side, lower),
+            new(feet.X - size.X - side, upper), new(feet.X + side, upper),
+            new(feet.X - half, bottom), new(6, bottom), new(Width - size.X - 6, bottom),
+        };
+        // Stay on the chosen side of a passing patrol while the action
+        // remains the same. A resident walking by should not chase the key.
+        bool sameAction = _shiftedAction == _townActionLayout?.Text;
+        if (!dialogue) slots = slots[..^3];
+        int previous = sameAction && _actionSlot < slots.Length ? _actionSlot : 0;
+        int best = 0, score = int.MaxValue;
+        for (int i = 0; i < slots.Length; ++i)
+        {
+            int slot = i == 0 ? previous : i == previous ? 0 : i;
+            Vector2 pos = slots[slot].Clamp(new Vector2(3f, (HeaderHeight + 2f) / Scale.Y),
+                new(Width - size.X - 3f, Height - size.Y - 15f));
+            pos = (pos * Scale).Round() / Scale;
+            Rect2 box = new Rect2(pos, size).Grow(2f);
+            int cost = box.Intersects(clock) ? 1000 : 0;
+            if (dialogue && box.Intersects(_speechBounds)) cost += 10000;
+            for (int j = 0; j < (sameAction ? residents : _actionObstacles.Count); j++)
+                if (box.Intersects(_actionObstacles[j])) cost += j < residents ? 100 : 1;
+            if (cost >= score) continue;
+            score = cost;
+            panel.Position = pos;
+            best = slot;
+            if (score == 0) break;
+        }
+        _shiftedAction = _townActionLayout?.Text;
+        _actionSlot = best;
+    }
+
+    // The same two keys work in the aisle, on a halted march and on return.
+    // Derive pointer targets from the laid out keys, including wrapped names.
+    private void ShowRoadChoice(string? nearby, string road, bool officer = false) =>
+        PlaceTownAction(nearby == null ? road : nearby + "\n" + road, ToView(_hero) + Vector2.Down * 9f,
+            nearby != null, below: true, stripKey: nearby?.StartsWith("E ", StringComparison.Ordinal) == true,
+            post: true, officer: officer);
+
+    private bool OnLocalAction(Vector2 at) =>
+        TownActionBounds()?.HasPoint(at) == true && _townActionLayout is { Keyed: true, Post: true }
+        && at.Y < _townActionCaption!.Position.Y + (_townPostKey!.Position.Y - 1f) * _townActionCaption.Scale.Y;
 
     private Rect2? TownActionBounds() => _townActionCaption is { Visible: true } panel
         ? new Rect2(panel.Position, panel.Size * panel.Scale).Grow(3f)

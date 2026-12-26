@@ -221,6 +221,26 @@ public sealed record HireCompanionCommand : SimCommand
     public required int CharacterId { get; init; }
 }
 
+/// <summary>A hero pays the quoted personal share to bring back a companion taken in their defeat.</summary>
+public sealed record RedeemCompanionCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    public required int Captor { get; init; }
+
+    public required int Price { get; init; }
+}
+
+/// <summary>A captured hero accepts a surviving companion's offer to pay the court and ride together again.</summary>
+public sealed record AcceptCompanionRescueCommand : SimCommand
+{
+    public required int CharacterId { get; init; }
+
+    public required int Captor { get; init; }
+
+    public required int Price { get; init; }
+}
+
 /// <summary>A hero sends one of their companions away; they stay behind on the road where the company stands.</summary>
 public sealed record DismissCompanionCommand : SimCommand
 {
@@ -238,6 +258,9 @@ public sealed record TravelCommand : SimCommand
     public bool CliffPath { get; init; }
     public ReliefEscortDeparture? ReliefEscort { get; init; }
     public BanditHuntOffer? BanditHunt { get; init; }
+    public FoxRoadOffer? FoxRoad { get; init; }
+    public GateTraveller? Fellow { get; init; }
+    public bool MarketGuide { get; init; }
 
     /// <summary>The hero has agreed to give up the course before riding out.</summary>
     public bool AbandonTraining { get; init; }

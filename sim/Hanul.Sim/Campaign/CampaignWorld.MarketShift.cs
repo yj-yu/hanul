@@ -24,11 +24,19 @@ public sealed partial class CampaignWorld
     private const int MarketShiftPartnerKey = -2;
     private const int MarketShiftRegionKey = -3;
 
+    // A companion's Region can lag behind their leader until the daily muster.
+    // Only their own hero can take them on a shift, never an autonomous crew.
+    private bool IsMarketCompanion(Character worker, int leader) =>
+        FollowsAsCompanion(worker, leader) && IsHero(leader) && !IsHero(worker.Id)
+        && worker.Faction < 0 && worker.Army < 0 && !IsOfficer(worker)
+        && MissionOf(worker.Id) is null && MissionOf(leader) is null;
+
     public MarketShiftQuote? QuoteMarketShift(Character hero, Character partner)
     {
         int region = LocationOf(hero);
         if (hero.Id == partner.Id || !IsHero(hero.Id) || IsHero(partner.Id)
-            || hero.Army >= 0 || hero.Follows >= 0 || !MayTravel(partner) || partner.Region != region
+            || hero.Army >= 0 || hero.Follows >= 0 || IsOfficer(hero)
+            || (!MayTravel(partner) && !IsMarketCompanion(partner, hero.Id)) || LocationOf(partner) != region
             || IsAsleep(hero) || IsAsleep(partner)
             || partner.RelationWith(hero.Id) < 0 || partner.Nemesis == hero.Id || hero.Nemesis == partner.Id
             || CityAt(region) is not { Peril: 0, Hard: 0, Coffer: >= MarketShiftCost }

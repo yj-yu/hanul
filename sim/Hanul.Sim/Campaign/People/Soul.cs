@@ -244,6 +244,34 @@ public enum MemoryKind : byte
 
     /// <summary>Kept the faith in Value under ruler Other after they honored a parent's written accord in Region.</summary>
     FaithKeptByInheritedAccord,
+
+    /// <summary>Kept or broke pledge Value before witness Other (-1 if no one could attend).</summary>
+    BattlePledgeKept,
+    BattlePledgeBroken,
+
+    /// <summary>Witnessed commander Other keep or break pledge Value.</summary>
+    WitnessedBattlePledgeKept,
+    WitnessedBattlePledgeBroken,
+
+    // Other is the signatory opposite us. Value counts the severely wounded or civilian portions.
+    FieldKitchenWounded,
+    FieldKitchenVillage,
+    WitnessedKitchenWounded,
+    WitnessedKitchenVillage,
+
+    // Other supplied the meal and Value is the local witness who spoke for this family.
+    KitchenRecipient,
+
+    // Region is the grain donation, Value is the town where the night watch took place.
+    KitchenWatchKept,
+    KitchenWatchReceived,
+
+    // Other is the companion or leader reunited in Region. Value is the ransom paid.
+    RescuedByCompanion,
+    RescuedLeader,
+
+    /// <summary>Set out with Other from Region towards Value. Each traveller keeps their own arrival time.</summary>
+    SetOutTogether,
 }
 
 /// <summary>A conversation held: the day, the first speaker, the other, where, and which talk (an index into the content's talks).</summary>
@@ -358,7 +386,17 @@ public sealed class Soul
         Fresh = Math.Min(Fresh + 1, MaxMemories);
         if (Memories.Count > MaxMemories)
         {
-            Memories.RemoveAt(Memories[0].Kind == MemoryKind.MarriedUnderHousePeace ? 1 : 0);
+            int remove = Memories[0].Kind == MemoryKind.MarriedUnderHousePeace ? 1 : 0;
+            // Retain only the latest personal oath during its term, even through a busy campaign.
+            if (Memories[remove].Kind is MemoryKind.BattlePledgeKept or MemoryKind.BattlePledgeBroken
+                && memory.Day - Memories[remove].Day < CampaignWorld.PledgeDays
+                && Memories.FindLastIndex(m => m.Kind is MemoryKind.BattlePledgeKept or MemoryKind.BattlePledgeBroken) == remove)
+            {
+                remove++;
+                if (Memories[remove].Kind == MemoryKind.MarriedUnderHousePeace)
+                    remove++;
+            }
+            Memories.RemoveAt(remove);
         }
     }
 

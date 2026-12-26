@@ -111,9 +111,10 @@ public sealed partial class BattleWorld
         if (OwnGeneralAtFront(squad))
             morale += FrontMorale;
 
-        if (squad.Alive * 4 < squad.SoldierCount)
+        int remaining = squad.Order == SquadOrderKind.Extract ? squad.Survivors : squad.Alive;
+        if (remaining * 4 < squad.SoldierCount)
             morale -= PressurePenalty;
-        else if (squad.Alive * 2 < squad.SoldierCount)
+        else if (remaining * 2 < squad.SoldierCount)
             morale -= StrainPenalty;
 
         return Fix64.Clamp(morale, Fix64.Zero, maxMorale);

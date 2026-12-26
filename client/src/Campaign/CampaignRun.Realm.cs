@@ -116,6 +116,8 @@ public sealed partial class CampaignRun
         string court = FactionName(e.Faction);
         return e.Kind switch
         {
+            CampaignEventKind.CityShock when (uint)e.Value < World.ShockList.Count =>
+                Loc.F("{0} {1} 장터 소식    {2} ({3}일)", when, where, World.ShockList[e.Value].Names.Local(), World.ShockList[e.Value].Days),
             CampaignEventKind.BuildingStarted => Loc.F("{0} {1}에서 {2} 공사를 시작했다 (은 {3})", when, where, PeopleText.Subject(World.BuildingList[e.Value].Names.Local()), e.Amount),
             CampaignEventKind.BuildingCompleted => World.BuildingList[e.Value].Wonder
                 ? Loc.F("{0} ★ {1} {2}에 대업 {3} 완성했다", when, PeopleText.Subject(court), where, PeopleText.Object(World.BuildingList[e.Value].Names.Local()))

@@ -1,0 +1,937 @@
+ko,en
+1~3은 자정의 증언이다. 3으로 시간을 보내자.,For stories 1–3 press 3 to reach midnight.
+3번에서 간병을 마치고 떠난 길이다. Esc로 길가의 일을 미루고 3으로 달려 보자.,After your shift in story 3. Press Esc to defer the encounter and 3 to ride.
+Tab   이야기 전환,Tab   Switch stories
+{0}    {1}\n성문 곁에서 두 사람에게 말을 걸 수 있다.,{0}    {1}\nSpeak to them by the town gate.
+{0} 관아에 남았다. 이번 휴가에는 한 집만 만났다.,{0} kept watch. Only one family could meet this time.
+{0} 귀가했다. {1} 끝내 배를 타지 못했다.,{0} is home. {1} never boarded the boat.
+{0} 대신,Cover {0}
+{0} 대신 {1} 당번. {2} 출발.,{1} covered for {0}. {2} set out.
+{0} 대신 {1} 당번을 섰다. {2} 집을 나섰다.,{1} is standing in for {0}. {2} has set out.
+{0} 돌아갈 수 없다. 이곳에 머물며 이레 동안 길을 다시 살핀다.,{0} cannot get home. They will try the road for a week.
+{0} 돌아왔다. {1} 대신 당번을 서는 바람에 {2} 떠나지 못했다.,{0} is back. {1} took your watch. {2} had to stay behind.
+{0} 떠나는 길,Leaving {0}
+{0} 무사히 돌아갔다. {1}의 집은 이번에 만나지 못했다.,{0} returned safely. The family of {1} must wait.
+{0} 방면으로 출정,March to {0}
+{0} 방면으로 행군 중,Marching toward {0}
+{0} 성문 곁에서 둘을 만날 수 있다.,Meet them by the gate in {0}.
+"{0}, 만나지 못하고 발길을 돌렸다.",{0} turned back before the reunion.
+"{0}, 첫 휴가를 마치고 집에 닿았다.",{0} returned home from leave.
+{0}에게 당번을 넘겼다. 그 집의 휴가도 함께 미뤄졌다.,{0} took over your watch. Their own family will have to wait.
+{0}에서 {1}까지,{0} to {1}
+{0}에서 배웅을 마쳤다. {1}의 귀갓길이 시작됐다.,Farewells in {0}. {1} headed home.
+"{0}에서 부부가 다시 만났다. {1}, {2}",Reunited in {0}. {1} and {2} spent time together.
+{0}의 귀가를 기다려 {1}의 집도 길을 나설 수 있다.,"Once {0} returns, the family of {1} can take a turn."
+{0}의 귀갓길,{0} heads home
+{0}의 귀갓길이 막혔다.,The way home was closed to {0}.
+{0}의 두 집이 번갈아 당번을 섰다. 두 번째 손님도 집에 닿았다.,Two households took turns on watch in {0}. Both visitors made it home.
+{0}의 방문 일정이 중단됐다.,The visit by {0} was cut short.
+{0}의 양보    아침 6시에는 {1} 먼저,"{0} offers. At dawn, {1} goes first."
+{1} {0}에게 가는 길이다. 배웅할 때까지 관아를 지키자.,{1} is on the way to see {0}. Keep watch until they say goodbye.
+‘늦기 전에 가 봐.’ {0} 님이 제 장부를 덮었어요. 그 집도 기다리는 이가 있는데.,"‘Go while you can.’ {0} closed my ledger. Someone waits for them, too."
+"“{0} 님, {1} 님을 만나고 오세요. 제가 남을게요.”\n첫 배웅까지 내가 관아를 지키면 두 집 모두 만날 수 있다.","“{0}, go see {1}. I can stay.”\nCover until farewell to give both families a chance."
+같은 부대가 조금 늦게 떠났다. Esc를 누르고 3으로 달려 보자. 누가 먼저 닿을까?,Same troops. A later start. Press Esc then 3. Who gets there first?
+골목에서 만나기,See them in town
+관아에 남는 벗은 이번 휴가를 양보한다. 나는 바로 떠날 수 있다.,One friend gives up this leave to cover the other's duties. You can leave at once.
+내가 남은 날,I stayed behind
+내가 당번,On my watch
+내가 당번을 맡았다. 부부가 헤어질 때까지 자리를 지키면 다음 집도 만날 수 있다.,I took the watch. Stay until they part to give the next family a chance.
+녹봉을 타면 꼭 두 몫씩 떼어 뒀어요. 오늘은 둘이 쓸 수 있겠네요.,I set aside two shares every payday. Today we can spend them together.
+다시 살피기까지 {0},Next attempt in {0}
+다음 배가 닿다,The next boat
+당번 {0},On watch  {0}
+당번을 넘기고 출정,Give up the watch
+당번을 정하기 전,Before the watch
+당번이나 길 사정이 바뀌었다. 이번 방문은 여기서 끝난다.,The road or the duty roster changed. This visit is over.
+도착까지 {0}    {1},Arrival in {0}    {1}
+돌아온 차례,A turn in return
+두 번째 배,Second crossing
+두 번째 배를 기다렸어요. 장수님이 여기 내리실 때까지는요.,I was waiting for the next boat. Until I saw you step ashore.
+두 번째 부부,The second couple
+두 집 모두 배웅을 마쳤다. 이제 마지막 손님이 돌아갈 차례다.,Both families said their goodbyes. The last visitor is heading home.
+두 집에 켜진 등불,Two hearths lit
+두 집의 당번,Two Households
+두 집의 보따리,Two bundles
+둘에게 맡긴다,Let them decide
+떠나지 못한 손님,A guest stranded
+매나루의 두 벗은 배우자와 떨어져 산다. 한집이 만나는 동안 누가 관아를 지킬까?,Two friends live apart from their spouses. Who will keep watch?
+매나루의 첫 휴가,First leave at Maenaru
+먼저 쉬었던 {0} 당번을 이어받았다. {1}의 집도 함께 시간을 보냈다.,"{0} took over the next watch. The family of {1} had time together, too."
+배를 못 탄 사람,Left at the landing
+배웅까지 {0}    {1},Farewell in {0}    {1}
+배웅까지 기다리기,Wait for farewell
+벗이 당번을 선 날,A friend on duty
+벼슬 때문에 안 갔다고요? 장수님이 떠나서 {0} 님이 당번을 섰잖아요.,"You think I chose my career? When you left, {0} had to take your watch."
+벼슬길에 눈이 멀었다고요? 이 먼 길도 왔잖아요. 보고 싶어서.,You think I only care for rank? I came all this way. I missed that smile.
+벼슬이 오르면 뭐 하나요. {0}에서 이 얼굴 한번 보러 오기도 힘든데.,What good is a promotion if I can barely get here from {0} to see that face?
+부대와 떠나기,March away
+사정이 바뀌어 만나지 못하고 돌아선다.,Plans changed. The visitor turned back before they met.
+아까는 제가 기다렸지요. 이번엔 {0} 님이 제 몫까지 맡아 주셨어요.,I waited while they met. Now {0} is covering my watch.
+약속을 지켜 두 번째 집도 만났다. 골목에 들러 두 사람의 이야기를 들어보자.,I kept my word. The second couple is together. Visit them in town.
+엇갈린 걸음,A missed crossing
+여덟 시간의 휴가,Eight hours together
+"올 때는 {0}에서 여기까지 참 멀었는데, 벌써 돌아갈 길이 아쉬워요.",The road from {0} felt so long. I already dread the journey back.
+의형제 한 명이 자기 차례를 양보했다. 매나루 골목에서 먼저 만난 부부를 찾아보자.,A sworn friend gave up a turn. Find the first couple in Maenaru.
+의형제의 몫,A sworn friend's turn
+이번에는 {0}의 차례다. {1}도 길을 나섰다.,Now it is {0}'s turn. {1} has set off.
+장수님 덕에 둘이 앉아 보따리를 풀 시간이 났어요.,"Thanks to you, we can sit down and untie our bundles together."
+장수님이 당번을 맡아 주셨는데도 자꾸 관아 쪽을 봐요. {0} 님이 웃네요.,"You took my watch, yet I keep looking back at the hall. See how {0} laughs?"
+장수님이 비운 자리를 {0} 님이 메웠어요. 그 집도 오래 기다렸는데.,"{0} stepped in when you left. That family has waited so long, too."
+저는 {0} 님 얼굴을 보고 왔는데… 제 옆 보따리는 끈도 그대로예요.,I got to see {0}… The bundle next to mine is still tied.
+지금 떠나면 {0}의 집은 휴가를 포기해야 한다. 기다리기를 누르면 남는다.,Leave now and {0} loses this visit. Choose Wait to stay at your post.
+첫 배웅 전에 떠나면 약속이 깨진다.,Leave before farewell and you break your word.
+첫 번째 배,First crossing
+첫 번째 부부,The first couple
+첫 손님이 돌아설 때까지 관아를 지키면 두 번째 집에도 기회가 온다.,Hold the post until the first farewell to give the other couple a chance.
+출정하며 {0}에게 당번을 넘겼다.,I marched out and left {0} on watch.
+한 집의 배웅,One farewell
+갈라진 두 집의 기록,After the crossing
+지킨 약속의 가을,A promise kept
+떠난 장수의 가을,After the march
+바람재의 겨울,Winter at Baramjae
+배웅 전에 떠난 장수. 소년의 일은 Esc로 미루고 바람재 성문에서 두 사람의 말을 듣자.,Press Esc to put off the boy. Hear both sides at the Baramjae gate.
+두 집이 만난 뒤의 가을. 3으로 자정을 넘기고 Z를 열어 옛 길벗의 소식을 찾자.,Both couples met. Press 3 until midnight then Z for news of your old friend.
+배를 놓친 집은 어떻게 됐을까? 3으로 자정을 넘기고 Z로 옛 길벗의 기록을 보자.,What of the couple apart? Press 3 until midnight then Z for your old friend.
+출정한 장수가 그대로 바람재에 남았다. 3으로 교전을 기다린 뒤 Enter로 성을 지키자.,You stayed at Baramjae. Press 3 to wait for battle and Enter to defend the walls.
+{0} {1} 장터 소식    {2} ({3}일),{0} Market news from {1}    {2} ({3}d)
+"{0} 귀환 뒤 첫 점호. 병력 {1} → {2}명, 피로 {3} → {4}, 곳간 {5} → {6}일.","First muster back at {0}. Strength {1} → {2}, fatigue {3} → {4}, stores {5} → {6} days."
+{0} 남은 자리를 채운다. 내일 보충병으로 올 장정 중 일부가 하루 동안 간병을 맡는다.,{0} will fill the remaining places. Some of tomorrow's recruits will spend a day in the ward.
+{0} 도적을 몰아내고 은 {1}냥을 받았다. 우리 {2}명은 아직 고갯길에 있다.,{0} routed the outlaws and earned {1} silver. Our {2} are still on the road.
+{0} 먼저 {1}의 도적을 몰아냈다. 우리 부대 {2}명은 아직 길 위에 있다.,{0} routed the outlaws in {1} first. Our {2} are still on the road.
+{0} 사비 {1}냥을 내서 다섯 자리 중 {1}자리를 채웠다.,{0} spent {1} silver to fill {1} of five places.
+{0} 장터에 쌀 {1}인분이 닿았지요. 그걸 나른 손으로 돌아온 병사를 셌어요.,We took {1} portions to market in {0}. These same hands counted the survivors.
+{0} 점호에서 간병으로 빠진 장정 {1}명. 다음 자정에 돌아온다.,"In {0}, {1} recruits missed muster for ward duty. They return at midnight."
+{0} 출정,March to {0}
+{0}까지 계속,Continue to {0}
+{0}로 회군,Turn back to {0}
+{0}에 도적 {1}명    행군 약 {2}시간,{0}    {1} outlaws    About {2}h away
+{0}에게 맡긴 밤,{0} takes charge
+{0}에서 {1} 장수의 생환 약속 파기를 증언했다. 이 말을 들은 {2} 님이 사비 {3}냥을 냈다.,"In {0}, {1} testified that the general broke the vow to bring the troops home. {2} heard and paid {3} silver."
+{0}에서 세 시간 동안 부상병 곁을 지켰다.,You tended the wounded in {0} for three hours.
+{0}에서 온 급보,Dispatch from {0}
+{0}에서 온 급보를 듣고 {1} 쪽으로 말머리를 돌렸다.,"On hearing the news from {0}, we turned back toward {1}."
+{0}에서 장정 {1}명이 하루 간병을 마쳤다.,"In {0}, {1} recruits finished their day in the ward."
+{0}의 간병 일손을 구하려고 장터에 군량 {1}인분을 보냈다.,You sent {1} rations to the market at {0} to hire carers.
+{0}의 간병을 {1} 님에게 맡겼다.,You left the ward in {0} to {1}.
+{0}의 간병을 마치지 못했다. 빈자리는 장정들이 맡는다.,You left the ward at {0} early. Local recruits must cover the shift.
+{0}의 귀환 장부,Homecoming at {0}
+{0}의 자정 점호,Midnight muster in {0}
+{0}의 증언,{0} testifies
+“생환 약속을 어기셨죠. 밥 얘기는 못 하겠어요.”,“You broke your vow. I can't recall the meal.”
+“약속은 어겼지만 다친 {0}명에게 죽을 쑤셨죠.”,“You broke your word but fed {0} wounded.”
+“약속은 어겼지만 장터에 {0}인분을 나눴죠.”,“You broke your word but shared {0} rations.”
+“제가 등불을 들게요. 세 시간만 같이 있어 주세요.”\n{0} 젖은 수건을 건넨다.,“I'll hold the lamp. Stay for three hours.”\n{0} hands you a damp cloth.
+간병으로 빠진 장정 {0}명    현재 내 부대 {1}명,On ward duty  {0}    Current strength  {1}
+간병을 넘기고 출정,Leave the ward and march
+교대까지 {0}시간 {1:00}분    자리를 비우면 장정 {2}명이 대신한다.,"Relief in {0}h {1:00}m    If you leave, {2} recruits will take your place."
+교대까지 기다리기,Wait for relief
+교대를 알리는 종,The relief bell
+군량 {0}인분을 장터에 보내 일손을 구했다. 주둔 중인 부대는 자정에 마을 곳간에서 다시 보급받는다.,"You paid {0} rations for help. At midnight, troops in town draw fresh supplies from local stores."
+군량 하루 내기,Give 1 day of food
+군량 하루치를 장터에 주고 남은 일손을 모두 구한다.,Send a day of rations to the market to fill every remaining place.
+군량으로 구한 일손,A day's grain for help
+"그날 제 짝이 배를 못 탄 곳이잖아요. 거기 쌀을 나눠 주셨다니, 저도 은 {0}을 보탰어요.","That’s where my love missed the boat. You shared rice there, so I gave {0} silver."
+나는 다음 행군을 위해 군량을 남겼다. 증인도 그날의 내 결정을 기억할까?,I saved the grain for the march. Will the witness remember what I chose that night?
+남겨 둔 군량,Rations in reserve
+다른 부대가 먼저 도착하면 도적을 만나지 못할 수 있다.,Another army may reach the outlaws before you.
+다섯 자리,Five Places
+다섯 자리가 모두 찼다. 오늘 간병 때문에 점호를 빠진 장정은 없다.,All five places are filled. No recruits missed muster for ward duty.
+도중에 비운 자리,An empty chair
+돌아오지 못한 이들 얘길 했어요. 그날 군량을 어찌 썼는지까지는 제 기억에 없어요.,I spoke of those who never came home. I can't recall what became of the rations.
+돌아왔을 때는 이미 다른 사람들이 간병을 맡았다. 오늘은 교대를 되돌릴 수 없다.,Someone took your place before you got back. Today's shifts are set.
+마을로 들어가기,Enter town
+마을에 맡기기,Let town decide
+마지막 환자가 잠들었다. 장정들은 모두 점호에 나간다. 군령장의 깨진 인장은 그대로다.,The last patient is asleep. All recruits can muster. The seal on your vow is still broken.
+매나루의 자정,Midnight at Maenaru
+물은 제가 갈아 올게요. 저분이 눈을 뜰 때까지 손을 좀 잡아 주세요.,I'll fetch fresh water. Could you hold this hand until the patient wakes?
+바람재에 나눈 열여섯 인분,16 portions for Baramjae
+부상병 곁에서,At the bedside
+빈자리에 찬 바람이 들더군요. 장수님이 나가신 뒤 제가 문을 닫았어요.,A cold draught came through that empty place. I shut the door after you left.
+사람을 다 못 구했어요. 아직 {0}자리가 비어 있어요.,We ran short of help. We still need to fill {0} more places.
+살아 돌아온 병사 하나에 한 그릇씩. 나는 그 열여섯 그릇을 바람재 장터에 보탰다.,One bowl for each soldier who came back alive. I sent all sixteen to the market at Baramjae.
+성문 도착,At the gate
+아까 손을 잡아 주신 분이 잠드셨어요. 이제 장정들을 다 보내도 되겠어요.,The patient whose hand you held is asleep. Everyone can go to muster now.
+아무 조치 없이 자정을 넘겨도 마을에서 장정을 부른다.,The town will call on its recruits if you do nothing before midnight.
+오늘은 간병 때문에 점호에 빠진 이가 없어요. 이 명패들은 제가 거둘게요.,Nobody missed muster on nursing duty. I'll put these tags away.
+오늘은 장정 {0}명이 병상 곁에 남았다. 내일 자정에 다시 병력을 뽑을 수 있다.,Today {0} recruits stayed with the wounded. They return to the pool at midnight.
+이곳에서 밤을 보내면 보충병과 군량을 얼마나 받을 수 있을까?,How many recruits and rations will we get if we stay the night?
+일흔둘을 데려오겠다고 약속했다. 열여섯이 돌아왔다. 나는 다친 다섯에게 죽을 끓였다.,I promised to bring 72 home. Sixteen came back. I made porridge for the five badly wounded.
+자정 점호,At muster
+자정 점호에서 빠진 장정 {0}명은 여기서 젖은 붕대를 갈고 있어요.,We're changing wet bandages here. That's {0} fewer at midnight muster.
+자정까지 일손이 모자라면 장정 {0}명이 하루 동안 보충에서 빠진다.,At midnight the ward will need {0} recruits for a day unless you help.
+장부 덮기,Close ledger
+장수님이 내주신 하루치로 일손을 구했어요. 먼저 온 분이 벌써 이불을 펴고 있네요.,A day's rations paid for carers. The first is already laying out blankets.
+장터로 간 쌀,Rice for the town
+저도 한밤에 다친 병사를 돌봐 봤지요. 제 은 {0}을 보탰어요. 남은 자리도 채워 볼까요?,I've nursed soldiers at night too. I gave {0} silver. Can we fill the other places?
+점호 전    간병에 필요한 장정 {0}명    내 부대 {1}명,Before muster    Recruits needed  {0}    Current strength  {1}
+점호까지 기다리기,Wait for muster
+점호에 나온 장정이 없어 빈자리를 채우지 못했다.,No recruits came to muster. The ward is still short of help.
+제 주머니에서 은 {0}을 꺼냈어요. 이제 누가 밤새 저 자리를 지킬까요?,I put in {0} silver of my own. Who will stay up with them tonight?
+제가 손을 벌릴 땐 {0} 님도 고개를 저었어요. 오늘은 은 {1}냥만 낼게요.,"When I needed help, {0} shook their head. I can spare just {1} silver today."
+제게 맡기셨으니 장정 {0}명은 여기 남길게요. 다친 이들 곁에도 사람이 필요해요.,You left this to me. I'll keep {0} back from muster to sit with the wounded.
+죽 다섯 그릇,Five bowls
+"죽이 식을까 봐 제가 뚜껑을 덮었어요. 그날 {0}명에게 죽을 쑨 일도, 어긴 약속도 다 말했죠.",I covered the pot to keep it warm. I told them you fed {0} wounded soldiers and broke your word.
+중상병에게 끓여 준 죽,Porridge for the badly wounded
+지금 돌아서면 약 {0}시간 뒤 {1} 도착    도착 시 피로 {2},Return to {1} in about {0}h    Fatigue on arrival  {2}
+지금 떠나면 장정 {0}명이 간병에 남는다.,March now and {0} recruits will have to stay in the ward.
+지금 출정 확정,Confirm march
+지금은 귀환로를 잡을 수 없다.,No route back is available now.
+직접 간병   3시간,Serve 3 hours
+출정하지 않고 세 시간을 지키면 장정 전원이 점호에 나간다.,Stay in town on duty for three hours so all recruits can report.
+한발 늦은 출정,A step behind
+행군을 위해 아낀 하루치,A day’s food for the march
+흰뫼의 두 깃발,Two banners
+{0}    병력 {1}명    피로 {2},{0}    {1} troops    Fatigue {2}
+군량 {0:0.00}일    곳간 {1}일,Food {0:0.00}d    Stores {1}d
+선봉 시점,Vanguard
+호위 부르기,Call guard
+자리 사수,Hold here
+시점 복귀,Back
+부를 수 있는 근접 부대가 없다,No free melee unit
+여기를 지켜라!,Hold this ground!
+내 곁으로!,To my side!
+{0}    체력 {1}   기력 {2},{0}    HP {1}   STA {2}
+장수를 직접 이끕니다. {0}으로 가까운 근접 부대를 부르거나 그 자리를 지키게 합니다.,Lead from the front. Press {0} to call the nearest free melee squad. Press again to have them hold their ground.
+{0} 물가로 {1} 장수가 돌아가 맞서 싸우던 {2} 곁에 섰다.,"In {0}, General {1} turned back to stand with the {2} fighting by the water."
+{0} 물가로 {1} 장수가 돌아가 {2} 곁에 섰다.,"In {0}, General {1} turned back to stand with the {2} by the water."
+{0}에서 {1} 장수가 맞서 싸우던 {2} 곁으로 돌아갔다.,"In {0}, General {1} turned back to join the {2} in the fight."
+{0}에서 {1} 장수가 뒤처진 {2} 곁으로 돌아갔다.,"In {0}, General {1} turned back for the {2} who had fallen behind."
+살아남은 호위병은 없었다.,None of the guard survived.
+호위병 {0}명이 살아남았다.,The guard had {0} survivors.
+살아남은 호위병 {0}명 중 {1}명이 크게 다쳤다.,"The guard had {0} survivors, including {1} badly wounded."
+마중 나가기,Turn back
+마중 중지,Stop
+내가 가겠다!,I'm coming!
+함께 갑시다!,Together now!
+아직 닿지 못했다,Still out of reach
+마중 나간 호위대    {0}명 생환,Reunited    {0} survived
+호위 합류,Guard joined
+뒤처진 호위대,Guard trailing
+{0}    곁에 {1}명,{0}    {1} nearby
+호위대가 뒤처지면 장수가 직접 마중을 갑니다. 이동 키로 멈출 수 있습니다.,Go back for a guard that falls behind. Moving manually cancels the return.
+마중 가는 중,Returning
+교전 중,Engaged
+"{0}에서 {1} 장수가 마중 나갔던 {2}. 이번엔 그들이 {3} 성문에 등을 들고 나왔다.","General {1} went back for the {2} at {0}. This time they came to the gate of {3} with a lantern."
+등불 따라 주막까지,Follow the lantern to the inn
+천천히 가십시다.,Take your time.
+주막에 장수님 자리도 비워 뒀습니다.,We saved you a seat at the inn.
+뒤에 남은 분이 계시면 돌아가야죠.,You taught us to turn back for stragglers.
+{0} 물가에서 저흴 데리러 오셨죠.\n이번엔 제가 마중 왔습니다.,"You came back for us by the water at {0}.\nToday, it's my turn."
+{0}에서 저희를 기다려 주셨죠.\n이번엔 제가 마중 왔습니다.,"You waited for us at {0}.\nToday, it's my turn."
+다친 동무들 몫은 제가 싸 갈게요.,I'll take supper back to the wounded.
+"주모, 한 그릇 더요! 우리 장수님 오셨어요.","One more bowl! Our general is here!"
+{0} 주막에서 {1} 장수가 {2} 전투 이야기를 풀자 {3} 곁으로 손님들이 모여들었다.,"At the inn in {0}, patrons gathered around the {3} as General {1} told the story of the battle at {2}."
+{0} 주막 손님들은 {1} 장수의 {2} 이야기를 믿지 않았다. {3} 한 명이 일어나 그날을 증언했다.,"The patrons at the inn in {0} doubted General {1}'s account of {2}. A soldier of the {3} stood up to tell what happened that day."
+{0} 주막에서 {1} 장수가 {2} 함께 이야기꾼에게 한 잔을 샀다. {3}에 관한 소문을 들었다.,"At the inn in {0}, General {1} and the {2} bought the storyteller a drink and heard a rumour about {3}."
+{0} 주막에서 {1} 장수가 {2} 함께 이야기꾼에게 한 잔을 샀다. 새로 들은 소문은 없었다.,"At the inn in {0}, General {1} and the {2} bought the storyteller a drink. They heard no new rumours."
+1  한 잔 사고 듣기 (은 {0}),1  Buy a drink and listen ({0} silver)
+잔값이 모자란다,Not enough for a drink
+2  {0} 이야기 들려주기,2  Tell the tale of {0}
+주막 이야기판,Stories by the inn
+주막의 이야기꾼,Inn storyteller
+안개 너머로 돌계단이 보였지.\n자네도 들려줄 얘기가 있나?,I saw stone steps through the mist.\nDo you have a tale too?
+주막 손님,Inn patron
+그럼 장수가 직접 돌아갔다고요?,The general went back in person?
+"에이, 어느 장수가 병사를 데리러 돌아가?",What general turns back for a soldier?
+예전에 간병하던 밤이 생각나네.\n한 그릇 더 놓아 주게.,I remember my night on the sick watch.\nSet another bowl out.
+밤새 간병할 때도 들었던 얘기야.\n식기 전에 들게.,I heard that on the sick watch too.\nEat while it's hot.
+맨 뒤에 선 게 접니다.\n제 이름까지 불러 주셨죠.,I was the last in line.\nYou even called my name.
+저는 믿습니다.\n제가 거기 있었으니까요.,I believe you.\nI was there.
+{0}\n달빛이 닿으면 돌계단이 드러난다네.,{0}\nMoonlight reveals the stone steps.
+이미 아는 길이었군.\n그래도 한 잔 고맙네.,So you know the path already.\nThanks for the drink.
+부상병들 곁을 지키던 그 밤에도\n이렇게 김이 올랐지.,Steam rose just like this the night\nI watched over your wounded.
+{0}에서 차를 마신 {1}의 손끝을 떠나 달새가 날았다. 지도에 {2} 가는 길이 남았다.,"Over tea at {0}, a moonbird took wing from {1}'s hand. It traced a path to {2} on the map."
+잠시 뒤에 다시 찾아오게.,Come back in a moment.
+새가 날아갔다. 들은 이야기는 여행 일지에 남았다.,The bird flew away. The stories remain in your journal.
+달새가 지도에 길을 남겼다. {0},The moonbird marked your map. {0}
+찻김에서 달새가 날아올랐다. 따라갈 새를 고르게.   Esc  놓아주기,A moonbird rises from the tea. Choose your guide.   Esc  Let go
+달새를 따라  {0},Follow the moonbird  {0}
+E 은자와 차를 마신다,E Take tea with the hermit
+{0} 맥 제단에서 {1} 승전 뒤 남은 전리품 중 은 {2}냥을 병사들에게 돌렸다. 찬가의 빈 줄을 고향 노래로 이었다.,At the Vein Altar in {0} the troops received {2} silver from the spoils after {1}. A song of home filled the missing verse.
+{0} 맥 제단에서 {1} 승전 뒤 남은 전리품 중 은 {2}냥을 장수가 쥐었다. 병사들이 술독을 닫았다. 찬가의 한 줄은 비어 있었다.,At the Vein Altar in {0} the general kept {2} silver from the spoils after {1}. The troops sealed the wine jar. One verse stayed blank.
+뫼어미 찬가   “이름을 다 부르고 나서 우리는 한 줄을 비워 둔다.”,Hymn of Moeeomi   “After the names we leave a line empty.”
+“{0}에서 돌아온 우리도 한 소절 보태면 안 됩니까?”,“May we who came back from {0} add a verse?”
+1  술독   병사 몫 {0}냥,1  Wine   Troops get {0}
+2  돈자루   내 몫 {0}냥,2  Purse   I keep {0}
+피로 {0} → {1},Fatigue {0} → {1}
+사기 {0} → {1},Morale {0} → {1}
+병사 {0}냥   장수 {1}냥     {2},Troops {0}   General {1}     {2}
+E  막걸리를 나누고 노래를 새긴다,E  Pass the wine and mark the song
+E  돈자루를 챙기고 정적을 새긴다,E  Take the purse and mark the silence
+전리품 {0}냥   곁으로 가서 E로 결정   Esc 보류,Spoils {0}   Walk over and press E to commit   Esc defer
+"“산이여, 한 줄만 빌려다오. 우리 돌아갈 길을 쓰게.”","“Mountain, lend us a line to write the road home.”"
+술독 뚜껑이 닫혔다. 메아리가 돌아오지 않는다.,The wine jar is sealed. No echo returns.
+깃발에 남았다,Marked on the flag
+연대기에 남았다,Recorded in the chronicle
+E  돌에 남은 노래 듣기    Esc  떠나기,E  Hear the song in the stone    Esc  Leave
+E  땅의 맥박 듣기    Esc  떠나기,E  Hear the pulse of the earth    Esc  Leave
+  합창 (Chorus),  Chorus
+  정적 (Hush),  Hush
+"“장군, 제 잔은 돌리셔도 됩니다. 자정에 나눌 쌀이 모자랍니다.”","“Pass my cup on, General. We’re short of rice for midnight.”"
+“자정이면 쌀이 모자랍니다. 그 돈으로 사 주실 겁니까?”,“We’ll be short of rice at midnight. Will you buy it with that?”
+{0} 성문에서 아이들의 한 달 쌀값을 냈다. 태수 {1}도 인장을 꺼냈다. 군량 {2}섬을 받아 왔다.,At the gate of {0} I paid for a month of rice for the children. Governor {1} brought out the seal. We took back {2} sacks.
+{0} 태수 {1}에게서 군량 {2}섬을 샀다. 오늘 밤 보초 몫까지 헤아려 두었다.,I bought rice from Governor {1} of {0}. Sacks for the night watch and the camp — {2}.
+곳간 사정이 바뀌었다. 다시 물어보자.,The stores have changed. Ask again.
+자정 배급이 모자란다   성문에서 태수 {0} 만나기,Short of rice for midnight   Meet Governor {0} at the gate
+{0} “아이들 밥값을 맡기면 한 섬 더 살 수 있게 해 드리지.”,{0} “Feed the children and I’ll sell one more sack.”
+{0} “보초들 몫을 빼면 오늘 밤 먹을 만큼만 팔 수 있소.”,{0} “After the watch eats I can spare one night’s rice.”
+1   군량 {0}섬   {1}냥,1   Sacks ×{0}   {1} silver
+2   아이들 한 달 밥값과 {0}섬   {1}냥,2   Feed kids for a month + {0} sacks   {1} silver
+E  내 은전 {0}냥 중 {1}냥 건네기     Esc  보류,E  Pay {1} of my {0} silver     Esc  Leave
+내 은전 {0}냥   곁으로 가서 E로 결정   Esc  보류,My silver {0}   Walk over and press E to pay   Esc  Leave
+"“아저씨, 내일도 이 자리에서 밥 먹어요?”",“Can we eat here again tomorrow?”
+“정말 사 오셨군요. 저도 한 소절 보태도 됩니까?”,“You really bought it. May I add a verse too?”
+“다들 그 노래를 부릅니다. 쌀을 씻을 때도요.”,“They sing it even as they wash the rice.”
+“성벽 위 보초 몫도 남겨 뒀습니다.”,“I saved a bowl for the sentry on the wall.”
+자정 배급 뒤   병력 {0}명   남은 군량 {1:0.##}일분,After midnight rations   {0} troops   {1:0.##} days of food left
+군량 {0}섬을 실었다   내 은전 {1}냥   마을의 은혜 {2},Sacks loaded ×{0}   Silver {1}   Town gratitude {2}
+Esc  성문을 떠난다,Esc  Leave the gate
+쌀을 안치는 중   4  빠르게    Esc  기다림 중단,Rice on the fire   4  Fast    Esc  Stop waiting
+E  자정 배급까지 기다리기    Esc  떠나기,E  Wait for midnight rations    Esc  Leave
+아이들이 밥그릇을 두드린다,The children are drumming on their bowls
+“그날 배운 노래예요. 밥 뜸 들 때 부르면 새들이 와요.”,“We sing as the rice steams. Then the birds come.”
+“그날 아무도 안 불러서 우리가 지었어요. 들어 봐요!”,“Nobody sang so we made our own song. Listen!”
+“이 그릇은 비워 뒀어요. 성벽 위 아저씨가 아직 안 왔거든요.”,“This bowl is for the sentry still up on the wall.”
+{0}의 손도장을 품었다. {1}의 부탁으로 {2}의 {3}에게 전하러 간다.,I carry {0}'s handprint. {1} asked me to take it to {3} in {2}.
+{0}에게 {1}의 손도장을 전했다. 쌀은 그대로 장터에 두었다.,I gave {0} the print of {1}'s hand and left the rice at market.
+{0}에게 {1}의 손도장을 전했다. {2} 장터에서 남는 쌀 {3}섬을 샀다.,I gave {0} the print of {1}'s hand and bought {3} spare sacks of rice in {2}.
+손도장을 품었다. {0}에 도착하면 V로 성문에 가자.,Handprint packed. Press V at {0} to visit the gate.
+{0}에게 {1}의 손도장 전하기,Bring {1}'s handprint to {0}
+E  성벽 위 보초에게 따뜻한 밥 한 그릇 가져가기,E  Take warm rice to the sentry on the wall
+{0} “내 손도 옆에 찍어 두면 같이 걷는 것 같겠지.”,{0} “Side by side. Just like walking together.”
+쌀 {0}섬을 실었다   다음 길은 {1}    Esc  돌아가기,Rice loaded ×{0}   Next stop {1}    Esc  Back
+손도장만 건넸다. 장터의 쌀은 그대로다.    Esc  돌아가기,Print delivered. Rice left at market.    Esc  Back
+“{0}의 손이오? 이 매듭은 틀림없이 {1} 솜씨요.”,“Is that {0}'s hand? I know {1}'s blue thread.”
+E  손도장 전하고 남는 쌀 {0}섬을 {1}냥에 사기,E  Give print and buy spare rice ×{0} for {1} silver
+2  손도장만 전하기    Esc  보류,2  Give only the print    Esc  Later
+E  손도장만 전하기    Esc  보류,E  Give only the print    Esc  Later
+“제 밥도 남겨 두셨네요. 정란이 나리를 찾던데요.”,“You saved me a bowl. Jeongran has a letter for you.”
+E  정란의 편지 읽기    Esc  나중에,E  Read Jeongran's letter    Esc  Later
+{0} “아빠한테도 보여 줘요. 우리 {1} 손이에요.”,{0} “Show this to Papa. It's {1}'s hand.”
+{0} “엄마한테도 보여 줘요. 우리 {1} 손이에요.”,{0} “Show this to Mama. It's {1}'s hand.”
+{0} 가는 길에 {1}의 {2}에게,For {2} at {1} on the way to {0}
+E  손도장 맡고 {0}명 행군    Esc  보류,E  Take the print and march with {0}    Esc  Later
+“다 식기 전에 먹을게요. 고맙습니다.”    Esc  돌아가기,“Thank you. I'll eat it while it's hot.”    Esc  Back
+{0} {1}살 때 찍은 손. 그 옆에는 {2}의 손.,{0}'s hand at age {1} beside {2}'s.
+{0} {1}살 때의 손도장. 올해로 벌써 {2}살이다.,{0}'s hand at age {1}. Already {2} this year.
+{0}의 배급표를 맞췄다. {1}의 쌀 {2}인분을 아이들 솥에 부었다.,We matched the tally in {0}. {1} paid for {2} portions for the children.
+{0}의 배급표를 맞췄다. {1} 덕에 {2}명이 서고 앞에서 먹을 하루치가 생겼다.,We matched the tally in {0}. {1} fed {2} soldiers for one day at the archive.
+서고가 열리는 자정까지   군량 {0:0.##}일분 / 필요 {1:0.##}일분,Until the bell   Food for {0:0.##} days / Need {1:0.##}
+배급 사정이 바뀌었다. 표를 다시 확인하자.,The ration has changed. Check the tally again.
+{0}의 집안에서 보낸 반쪽 배급표   {1} 만나기,Half a tally from {0}'s house   Meet {1}
+서고 앞의 배급 장부로 돌아가기,Return to the ledger at the archive
+{0}의 장부에 남은 {1}인분   아이들의 밥상,{0}'s ledger   {1} portions for the children
+{0}의 장부에 남은 {1}인분   서고를 기다린 병사들,{0}'s ledger   {1} portions for the waiting soldiers
+서고의 종을 기다린다    4  빠르게    Esc  중단,Waiting for the bell    4  Fast    Esc  Stop
+E  서고가 열리는 자정까지 쉬기    Esc  돌아가기,E  Rest until the archive opens    Esc  Back
+남은 군량으로는 마지막 밤을 못 넘긴다    Esc  떠나기,Not enough for the last night    Esc  Leave
+서고의 종이 울렸다    Esc  돌아가기,The archive bell has rung    Esc  Back
+{0} “도깨비등에 비춰 보시오. 이쪽엔 그릇이 반밖에 없소.”,{0} “Hold it to the spirit lamp. I see half a bowl.”
+두 종이의 붉은 도장을 포개기,Line up the red seals on the two sheets
+방향키 또는 끌기    Esc  내려놓기,Arrow keys or drag    Esc  Put down
+1  병사 {0}명의 하루치,1  Feed {0} troops
+2  아이들 밥솥에 붓기,2  Fill the kids' pot
+{0}의 사비 {1}냥   쌀 한 섬을 어디로 보낼까?,{0} offers {1} silver for a sack. Who should eat?
+E  아이들 몫으로 남기기   부대 식량은 그대로    Esc  보류,E  Feed only the children    Esc  Later
+E  병사들에게 쌀 한 섬 건네기    Esc  보류,E  Give the sack to the troops    Esc  Later
+서고에서 기다리는 다율에게 가기,Join Dayul at the archive
+아이들이 남겨 둔 빈 그릇 살피기,See the empty bowl the children left behind
+서고의 종이 울렸다. 다율이 두 장을 꺼내 놓았다.,The bell rang. Dayul laid out two pages.
+E  지워진 족보 펼치기    Esc  돌아가기,E  Open the scraped genealogy    Esc  Back
+아이 “문지기 댁에선 맨날 한 그릇 더 떠요. 누가 오는 걸까요?”,Child “The gatekeepers set an extra bowl. Who for?”
+빈 그릇 안에서 아기 울음이 났다. 안쪽 빗장이 철컥 잠겼다.,A baby cries in the bowl. A bolt slides shut inside.
+Esc  그릇을 다시 엎어 두기,Esc  Put the bowl back upside down
+아이들 솥에 {0}인분을 부었다. 아이 하나가 빈 그릇을 내민다.,{0} portions in the pot. A child offers an empty bowl.
+E  빈 그릇에 귀 대기    Esc  떠나기,E  Listen to the empty bowl    Esc  Leave
+{0}의 필체  “한쪽만 보면 또 굶는 이가 생기니.”,{0} wrote “Read just one and someone goes hungry.”
+아이들이 두드리던 가락을 따라 했다. {0}의 문이 열렸다.,I echoed the children's knocks. {0} opened the gate.
+병사들이 보초를 바꿀 때처럼 맞은편 고리를 울렸다. {0}의 문이 열렸다.,I answered on the opposite ring as the sentries do. {0} opened the gate.
+문 안의 기척이 끊겼다.,The house has fallen silent.
+{0}의 대문에 나붙은 증언,Testimony posted at {0}'s gate
+{0}의 대문에 걸린 가문 인장,House seal at {0}'s gate
+{0}의 대문에 매인 푸른 끈,A blue cord at {0}'s gate
+{0}의 증언 다시 듣기,Hear {0}'s testimony again
+다율이 적어 준 주소   {0} 댁으로,Dayul's note   Visit {0}'s house
+방에는 문을 걸었던 집안의 이름과 밥을 지은 해가 나란히 적혔다.,The notice names the house and the years it fed the children.
+가문 인장 아래에 내 이름이 찍혔다.,My name is stamped below the house seal.
+푸른 끈에 달린 쪽지 한 장. 증언은 서고에 두었습니다.,A note on a blue cord. The archive holds our testimony.
+문 안에서 접어 둔 기록을 꺼내는 소리가 난다.,Paper rustles behind the door.
+아이들 이름만큼은 먹으로 가렸다.,Ink covers the names of the children.
+태어난 날 옆에 이 집으로 들어온 날이 적혀 있다.,Next to my birthday is the day I joined the house.
+쪽지 뒷면에 작은 글씨가 보인다. 밥을 청하러 오신 분은 옆문으로.,On the back in tiny letters. For meals use the side door.
+문지기의 증언을 어떻게 남길지 아직 정하지 않았다.,How should the gatekeeper's words be kept?
+E  증언 펼치기    Esc  돌아가기,E  Read the testimony    Esc  Back
+E  골목으로 돌아가기,E  Back to the lane
+{0} “그릇의 무늬를 잊지 않았군요. 들어오시오.”,{0} “You remember the bowl. Come in.”
+빗장이 풀렸다. 안마당에선 아직도 솥이 끓고 있다.,The bolt slides free. A pot still boils in the yard.
+E  문지기의 기록 읽기    Esc  물러서기,E  Read the gatekeeper's record    Esc  Leave
+빗장이 도로 걸렸다. 안에서 다시 네 번 두드린다.,The bolt slips back. Four more knocks.
+안에서 문고리가 네 번 울린다. 어느 쪽인지 기억하자.,Four knocks from inside. Remember the sides.
+아이들의 밥상   들은 순서대로 같은 쪽 고리를 울리자.,The children's meal   Copy each knock on the same side.
+보초 교대   들은 순서대로 반대쪽 고리를 울리자.,Changing watch   Answer each knock on the opposite side.
+좌우 방향키 또는 고리 누르기    E  다시 듣기    Esc  나가기,Left and right or tap a ring    E  Replay    Esc  Leave
+Ctrl+Shift+E  아이들의 빈 그릇으로,Ctrl+Shift+E  Return to the empty bowl
+방을 읽은 {0}과 {1}의 대화,{0} and {1} at the notice
+대문 앞에서 나눈 말    {0} / {1},At the gate    {0} / {1}
+E  다음 말    Esc  나가기,E  Next    Esc  Leave
+E  대문 앞의 대화 듣기    Esc  돌아가기,E  Hear the conversation    Esc  Back
+{0}의 옆문에서 {1}인분을 아이들 몫으로 남겼다. {2}의 요람에 쌀도깨비가 깃들었다.,Left {1} meals for the children at the side door in {0}. A rice spirit settled by the cradle of {2}.
+{0}의 옆문에서 은 {1}냥을 내고 병사 {2}명의 이틀 치를 쌌다.,At the side door in {0} we paid {1} silver for two days of rations for {2} soldiers.
+{0}에서 {1} 출발.,{1} set out from {0}.
+{0} 댁 옆문의 보자기,The bundle at the side door of {0}
+E  푸른 끈을 따라 옆문으로    Esc  돌아가기,E  Follow the blue cord to the side door    Esc  Back
+솥을 걸 사정이 달라졌다. 옆문에서 다시 묻자.,Something has changed. Ask at the side door again.
+지금은 여기서 기다릴 수 없다. 길을 떠나도 소식은 남는다.,You cannot wait here now. You can check back later.
+{0}까지 {1:0.##}일분 필요,The road to {0} needs {1:0.##} days of food
+1  행군   {0:0.##}일분,1  March   {0:0.##} days
+2  나눔   {0:0.##}일분,2  Share   {0:0.##} days
+쌀값 {0}냥   한 묶음은 병사 {1}명에게. 남은 한 묶음은?,{0} silver. One bundle feeds {1} troops. Who gets the other?
+{0}의 요람에 불을 켜면 {1}에서 {2}도 길을 나선다.,Light the lamp for {0} and {2} will set out from {1}.
+{0} 곁에 불을 켠다. 지금은 가족이 올 수 없다.,Light the lamp for {0}. Their family cannot come just now.
+남은 밥도 군량으로 싼다.,Pack the rest for the march.
+쌀도깨비가 {0}의 요람과 병사들 사이에서 맴돈다.,A rice spirit flits between the soldiers and the cradle of {0}.
+보따기를 끌거나 좌우로 옮기기    Esc  나가기,Drag the bundle or press Left or Right    Esc  Leave
+E  아이들 밥상에 놓기    Esc  나가기,E  Feed the children    Esc  Leave
+E  두 묶음 다 싣기    Esc  나가기,E  Pack both bundles    Esc  Leave
+아이들 밥상에 {0}인분을 남겼다. 병사들은 하루치를 쌌다.,Children get {0} meals. Troops take a day of food.
+{0}명의 이틀 치를 쌌다. 쌀도깨비는 솥으로 돌아갔다.,Two days for {0}. The spirit returns to the pot.
+{0}에서 {1} 출발. {2}에게 닿기까지 약 {3}시간.,{1} left {0}. About {3} hours to reach {2}.
+4  빨리 감기    E  계속 기다리기    Esc  떠나기,4  Fast forward    E  Keep waiting    Esc  Leave
+E  도착까지 기다리기    Esc  먼저 떠나기,E  Wait for the rider    Esc  Move on
+"{0} “{1}, 네가 보낸 불이 내 창에 와 앉았단다.”","{0} “{1}, a little flame from you came to sit on my window.”"
+{0}의 초롱만 켜졌다. {1}은 길을 나서지 않았다.,The light burns for {0}. {1} did not set out.
+초롱이 깜박였다. {0}과 {1}은 서로 만나지 못했다.,The lamp flickered. {0} and {1} missed each other.
+요람 곁에 {0}의 이름이 수놓여 있다.,The name of {0} is stitched beside the cradle.
+"{0}의 누각으로 종이제비를 보냈다. {2} 떠나고, {3} 의를 맺었던 {4} {1} 곁에 남았다.",A paper swallow flew to the tower in {0}. {2} set out. {4} stayed by {1} in memory of an oath to {3}.
+{0}의 초가로 종이제비를 보냈다. {1} 곁에 {2} 남고 {4} {3} 보러 떠났다.,A paper swallow flew to the cottage in {0}. {2} stayed by {1}. {4} set off to see {3}.
+{0}의 요람을 지키기로 한 사람은 {1}.,{1} agreed to watch over {0}.
+↑  종이제비 접기,↑  Fold a swallow
+↑  제비가 전한 소식,↑  Swallow news
+"{0}의 어버이 {1}, 세상을 떠난 지 {2}일","{0} lost a parent, {1}, {2} days ago."
+누각   태수 {0},Tower   Gov. {0}
+초가   {0},Cottage   {0}
+{0} “{1} 의를 맺었소. 그 아이도 내 아이도 눈에 밟히오.”,{0} “I swore an oath to {1}. I keep thinking of both our children.”
+E  바람에 띄우기    Esc  간직하기,E  Catch the wind    Esc  Keep the ember
+"{0} “내 의형제여, 관아로 돌아오게.”","{0} “By our oath, come back to the hall.”"
+"{0} “여보, {1} 문 앞에서 기다려요.”","{0} “Love, {1} is waiting by the door.”"
+요람   {0},Cradle   {0}
+길   {0},Road   {0}
+{1} 떠나면 {2} {0} 곁에 남는다.,{1} will ride out. {2} will stay with {0}.
+{0} 곁엔 {1}. {3} {2} 보러 떠난다.,{1} stays with {0}. {3} will ride home to {2}.
+E  답장 보내기,E  Send reply
+R  다시 날리기,R  Fly again
+제비가 돌아왔다. 불씨는 아직 여기 있다.,The bird is back. Try again.
+한 번 더 날갯짓을. 어느 창에 닿을까?,Steer again. Which window?
+흰 고리 안의 쌀도깨비를 태우자.,Catch the rice spirit in the white ring.
+위   {0}의 누각      아래   {1}의 초가,High   {0} at the tower      Low   {1} at home
+↑ ↓  높이 바꾸기    마우스로 끌기    R  다시,↑ ↓  Steer or drag with the mouse    R  Retry
+{0}에서 {1}까지   {2}의 귀로,{2} rides from {0} to {1}
+{0}에서 {2} {1} 맞았다.,{2} welcomed {1} in {0}.
+약속한 창에서 만나지 못했다.,They missed each other at the window.
+{0} “술은 다음에 사지. 먼저 아이 얘기부터 해 주게.”,{0} “The wine can wait. Tell me about the baby.”
+"{0} “{1}, 저 발소리 기억나니?”","{0} “{1}, remember those footsteps?”"
+E  요람으로 돌아가기,E  Back to the cradle
+{0} 약속 이행,{0} pledge kept
+{0} 약속 파기,{0} pledge broken
+{0} 호감 {1:+0;-0;0},{0} regard {1:+0;-0;0}
+{0}에서 {1} 군령을 어기는 모습을 보았다,Saw {1} break a pledge at {0}
+{0}에서 {1} 군령을 지키는 모습을 보았다,Saw {1} honor a pledge at {0}
+{0}에서 병사들을 살려 데려오겠다는 약속을 어겼다,Broke a promise to bring the soldiers home from {0}
+{0}에서 병사들을 살려 데려오겠다는 약속을 지켰다,Kept a promise to bring the soldiers home from {0}
+{0}에서 승리하겠다는 군령을 지켰다,Kept the pledge to win at {0}
+"{0}에서 안 돌아온 이름들, 제가 아직도 갖고 있어요. 다음엔 누구 말을 믿어야 하죠?",I still carry the names of those who never came home from {0}. Who can I trust now?
+{0}에서 이겼다는 소식에 제가 제일 먼저 종을 쳤어요. 제 도장이 찍힌 군령장이었잖아요.,I rang the bell when I heard you won at {0}. That was my seal on your pledge.
+"{0}에서 이기겠다고 하셨을 때, 그 말을 사람들에게 전한 건 저였어요.","When you promised victory at {0}, I was the one who told everyone."
+{0}에서 장담한 승리를 거두지 못했다,Failed to win at {0} as promised
+"{0}의 호감은 약속을 지키면 +4, 어기면 -8",{0}’s regard rises by 4 for keeping your word or falls by 8 for breaking it.
+"“{0}에서 하신 말씀, 지키셨지요. 이번에도 믿겠습니다.”",“You kept your word at {0}. I’ll trust you again.”
+“여기서 물러서면 다음은 우리 집입니다. 이긴다고 써 주세요.”,"“If we fall back, my home is next. Write that you’ll win.”"
+“지난번에도 제가 도장을 찍었지요. 이번엔 사람부터 살려 오세요.”,“My seal was on your last promise too. Bring them home first.”
+“출정할 때 이름을 하나씩 적었어요. 돌아올 때도 제가 셀 겁니다.”,“I wrote down every name as they set out. I’ll count them on their way back.”
+"가문 없는 장수는 승리하면 명성 +3, 그 외에는 명성 -5","Without a house, gain 3 fame for a win or lose 5 otherwise."
+가문 위신,House prestige
+군령 없이 출전한다,Make no pledge
+"군령으로 얻는 기세도, 전투 뒤에 질 책임도 없습니다.",No spirit bonus or obligation after battle.
+군령장,Pledge
+군령장   현재 군령 {0},Pledge   Current choice  {0}
+군령장  {0},Pledge  {0}
+돌아오는 길이 길었지요. {0}에서 돌아온 병사들이 집집마다 문을 두드리던 소리가 아직도 들려요.,A long road from {0}. I still hear soldiers knocking at their doors.
+마지막 군령의 결과는 60일간 다음 전투의 신뢰에 영향을 줍니다.,Your last pledge affects trust in battle for 60 days.
+매나루의 군령장,Oath at Maenaru
+반드시 승리하겠다    기세 {0:+0;-0;0},I will win    Spirit {0:+0;-0;0}
+병사들에게 할 약속을 고릅니다. 출전 전까지 바꿀 수 있습니다.,Choose a promise for your soldiers. You can change it until battle begins.
+병사들을 살려 데려오겠다    기세 {0:+0;-0;0},I will bring them home    Spirit {0:+0;-0;0}
+병사들이 장수의 한마디를 기다립니다.,Your soldiers await your word.
+생존 {0}명    목표 {1}명 이상,Alive {0}    Need {1}+
+생환,Return
+생환 {0}명,{0} home
+생환 군령,Homeward
+"생환 군령 달성  {0}명 생환, 목표 {1}명","Pledge kept. {0} alive, needed {1}"
+"생환 군령 미달  {0}명 생환, 목표 {1}명","Pledge broken. {0} alive, needed {1}"
+"생환 약속을 지켜 신뢰를 되찾거나, 지난 군령으로부터 60일이 지나야 합니다.",Honor a homecoming pledge or wait 60 days from your last pledge.
+생환을 약속하려면 직속 병사 {0}명 중 {1}명 이상을 살려야 합니다.,"To keep a homecoming pledge, bring back at least {1} of your {0} soldiers."
+승리 필요    교전 가능 편대 {0}/{1},Win    Squads ready {0}/{1}
+"승리하면 가문 위신 +3, 승리하지 못하면 가문 위신 -5와 명성 -4",Win for +3 house prestige. Otherwise lose 5 prestige and 4 fame.
+승전,Victory
+승전 군령,Victory
+승전 군령    증인이 거부했습니다,Victory pledge    Witness refused
+승전 군령을 어겼습니다,Victory pledge broken
+승전 군령을 지켰습니다,Victory pledge kept
+승전을 약속하면 승패에 따라 위신이나 명성이 달라집니다.,A victory pledge puts prestige or fame at stake.
+이번 기세에 신뢰 {0:+0;-0;0} 반영    약속을 지키면 장수의 스트레스 -2,Trust {0:+0;-0;0} included in spirit. Keep your word to reduce stress by 2.
+증인  {0},Witness  {0}
+증인 없음,No witness
+지역 은혜,Local gratitude
+"지키면 지역 은혜 +4, 어기면 지역 은혜 -6","Local gratitude +4 if kept, −6 if broken."
+직속 병사 {0}명 중 {1}명 이상 생환하면 패전해도 약속을 지킵니다.,"Bring back at least {1} of your {0} soldiers, even in defeat."
+증인 {0}의 전갈,A letter from {0}
+이후 60일간 군령 신뢰 +2,Pledge trust +2 for the next 60 days
+군령 신뢰 -4. 생환 약속을 지키거나 60일이 지나야 이 증인이 승전에 서명합니다.,Trust −4. Bring your troops home or wait 60 days for this seal.
+인물 관계,Relations
+{0}의 귀환병 약도,Field map from {0}
+약속을 지키면 증인이 이 고을의 다음 야전에 약도를 전할 수 있습니다.,Keep your promise for a field map here from the witness.
+군령 신뢰 +2. 이 고을에서 다시 싸우면 증인이 귀환병의 야전 약도를 전합니다.,Trust +2. The witness can bring a map next time you fight here.
+"{0}의 귀환병 약도 제공 가능, 최대 {1}일 남음",Veterans can map {0} for up to {1} more days.
+전장 철수,Leave field
+선택한 편대가 아군 후방 끝에 닿으면 살아서 전장을 떠납니다.,Selected troops leave alive when they reach your rear edge.
+이동 중에도 공격받으며 다른 명령을 내리면 이탈을 취소합니다.,They can still take damage. Give another order to cancel.
+아군이 모두 이탈하면 패배합니다.,You lose the battle if all your troops leave.
+{0}개 편대 이탈 중  다른 명령으로 취소,{0} leaving  Give a new order to cancel
+"{0}:선택 편대 이탈, 전군 이탈 시 패배",{0}:Leave field. You lose if all troops leave.
+{0}에서 다친 병사가 죽 한 술을 뜨고는 어머니도 꼭 이렇게 끓이셨다더군요.,A wounded soldier at {0} took one spoonful of porridge and said it tasted just like home.
+"약속을 어긴 일도, {0}에서 다친 이들에게 죽을 끓여 주신 일도 기억해요.",I remember the promise you broke. I also remember the porridge you made for the wounded at {0}.
+"{0}에서 군량을 나누시던 날, 집집마다 밥 짓는 연기가 올랐지요.",I saw smoke rising from every hearth the day you shared your rations at {0}.
+약속을 어기신 건 아직 서운해요. 그래도 그날 {0} 사람들 밥은 챙겨 주셨지요.,It still hurts that you broke your word. But you made sure the people of {0} ate that day.
+{0}에서 군량으로 죽을 끓여 중상병 {1}명을 돌봤다,Fed {1} of the severely wounded at {0} with porridge made from army rations
+{0} 주민들에게 군량 {1}인분을 나눴다,Shared {1} portions of army rations with the people of {0}
+{0}에서 {1} 중상병 {2}명에게 죽을 끓여 주는 모습을 보았다,Saw {1} make porridge for {2} of the severely wounded at {0}
+{0}에서 {1} 주민들에게 군량 {2}인분을 나눠 주는 모습을 보았다,Saw {1} give {2} portions of army rations to the people of {0}
+7일 안에 다시 지키면 신뢰만 회복합니다. 어기면 지역 은혜 -6,Within 7 days: renew trust only. Break it: local gratitude −6
+"이행해도 추가 은혜나 호감 상승, 스트레스 감소는 없습니다.",No extra gratitude or regard and no stress relief for a repeat.
+{0} {1}에서 {2} 중상병 {3}명에게 죽을 끓여 주었다,{0} {2} cooked porridge for {3} severely wounded soldiers at {1}
+{0} {1} 주민에게 {2} 군량 {3}인분을 나누었다,{0} {2} shared {3} portions with the people of {1}
+{0} {1}에서 {2} 행군을 위해 군량을 아꼈다,{0} {2} kept the rations at {1} for the march
+{0} 전투 뒤 아직 군량을 나누지 않았습니다.,The rations from the battle at {0} are still unclaimed.
+귀환길의 한 끼    군량 {0}일 중 하루치,On the way home    1 of {0} days of rations
+중상병 {0}명 돌보기,Tend {0} wounded
+마을에 {0}인분 나누기,Share {0} portions
+"죽을 끓이면 사기 +{0}, 피로 −{1}. 주민 몫은 {2} 장터에 보탭니다.","Porridge: morale +{0}, fatigue −{1}. Grain goes to the market at {2}."
+치료 부담이 없습니다. {0} 장터에 곡식을 보탤 수 있습니다.,No need for nursing. You can send grain to the market at {0}.
+"근처에 장터가 없습니다. 죽을 끓이면 사기 +{0}, 피로 −{1}.","No market here. Porridge: morale +{0}, fatigue −{1}."
+행군에 남기기,Keep for march
+부대 사정이 달라져 군량을 나누지 못했습니다.,The situation changed. The rations could not be shared.
+중상병 {0}명에게 따뜻한 죽을 건넸습니다.,Hot porridge for {0} severely wounded soldiers
+{0} 장터에 군량 {1}인분을 보탰습니다.,Sent {1} portions of grain to the market at {0}
+다음 행군을 위해 군량을 남겼습니다.,Rations kept for the next march
+사기 +{0}    피로 −{1},Morale +{0}    Fatigue −{1}
+장터의 곡식은 주민의 식량과 귀향 여건에 반영됩니다.,Local grain stocks help feed families and welcome people home.
+병사와 주민에게 나눈 군량은 없습니다.,All provisions remain with the column.
+남은 군량 {0}일    Z 연대기,Rations left: {0} days    Z Chronicle
+장터 식량 {0}% → {1}%,Market food {0}% → {1}%
+“다친 사람들부터 한 술 먹여 주세요.”,“Please feed the wounded first.”
+“제 가족 {0}도 이 고을에 남았어요. 그 집에도 한 그릇 부탁드려요.”,“My kin {0} stayed here. Please spare a bowl for them.”
+“마을에 곡식이 모자랍니다. 떠난 이들이 돌아오려면 밥부터 있어야죠.”,“Grain is scarce. People need food to come home to.”
+“다음 끼니도 빠듯해요. 행군을 위해 남겨 두세요.”,“The next meal is uncertain. Save it for the march.”
+“그 군량은 돌아가는 길에 쓰세요.”,“Keep the rations for the journey home.”
+{0}에게도 한 끼가 돌아갔습니다.,{0} received a meal too.
+이미 식량이 충분해 나눠 준 곡식은 장터에 비축합니다.,Demand is already met. The market keeps the extra grain in reserve.
+{0}에서 {1}의 가족으로서 {2} 나눈 군량을 받았다,As kin to {1} I received the grain {2} shared in {0}
+어기면 증인의 호감 -8,Breaking the pledge costs 8 witness regard.
+{0}에서 군량을 나눠 주시던 날 기억하세요? {1} 덕에 제 몫도 한 그릇 받았어요.,Remember sharing rations at {0}? Thanks to {1} I had a bowl too.
+철수 중인 병사들을 따라갑니다. 다시 누르거나 카메라를 움직이면 멈춥니다.,Follow withdrawing troops. Click again or pan to stop.
+추적 중  {0}명 남음,Tracking  {0} left
+철수 대열 따라가기,Follow withdrawal
+{0}에서 받은 밥 한 그릇을 잊지 못했어요. {1}에선 제가 한 시간 동안 다친 병사 곁을 지켰지요.,I still remember that bowl of rice you gave me in {0}. I sat with the wounded for an hour in {1}.
+{0}에서 군량을 나누셨다지요? 그 얘길 듣고 {1}에서 한 시간 동안 다친 병사 곁을 지켰어요.,I heard you shared your rations in {0}. That's why I sat with the wounded for an hour in {1}.
+장수님! 다친 병사들 소식이에요.,General! I have news of the wounded.
+{0} {1} {2}의 부대를 찾아 {3}에서 {4} 향해 떠났다,{0} {1} left {3} for {4} to find the troops under {2}
+{0} 증인에게서 {1} 소식을 들은 {2} {3} 성문에 {4} 마중 나왔다,{0} {2} heard the witness speak of {1} and went to the gate of {3} to meet {4}
+{0} {1} {2}에 도착해 {3}의 부대를 기다린다,{0} {1} reached {2} and is waiting for the troops under {3}
+{0} {1} {2}에서 {3}의 중상병 {4}명을 돌보기 시작했다,{0} {1} began tending the {4} severely wounded soldiers under {3} at {2}
+{0} {1} {2}에서 한 시간 동안 {3}의 부상병 곁을 지켰다,{0} {1} spent an hour watching over the wounded soldiers under {3} at {2}
+부대 피로 −{0},Army fatigue −{0}
+{0} {1} {2}에서 {3}의 부상병을 돌볼 수 없게 됐다,{0} {1} could no longer tend the wounded soldiers under {3} at {2}
+{0}에서 군량을 나눈 {1}의 부상병을 {2}에서 한 시간 돌봤다,"After {1} shared rations at {0}, I spent an hour tending their wounded at {2}"
+{0}에서 군량을 나눈 뒤 {1}에서 {2} 우리 부상병 곁을 지켜 주었다,"After I shared rations at {0}, {2} watched over our wounded at {1}"
+알림 취소,Cancel alert
+도착하면 멈춤,Pause at gate
+만나면 멈춤,Pause on meeting
+간병 후 멈춤,Pause after care
+{0}분 남음,{0} min left
+한 그릇의 답례,A meal repaid
+성문 앞 마중,At the gate
+한 시간의 간병,An hour of care
+간병을 마치며,After the watch
+엇갈린 발걸음,A missed meeting
+“{0}에서 제 몫까지 챙겨 주셨죠. {1}에서 기다릴게요.”,“You saved a bowl for me in {0}. I’ll wait in {1}.”
+“먼저 {0}에 닿았어요. 다친 분들은 제가 돌볼게요.”,“I reached {0} first. Let me care for the wounded.”
+“{0}에서 밥을 나누셨다지요? {1} 성문에서 기다릴게요.”,“I heard you shared your food in {0}. I’ll wait at the gates of {1}.”
+“중상병 {0}명은 제가 돌볼게요. 지금 출발하면 간병을 마칠 수 없어요.”,“I’ll tend the {0} badly wounded. Leave now and I can’t finish the watch.”
+“{0}에서 나눠 주신 밥 한 끼가 여기까지 왔네요. 이제 조금 쉬세요.”,“That meal you shared in {0} made it all this way. Get some rest.”
+{0}에서 부상병 곁을 지키지 못했습니다. 간병으로 줄어든 피로는 없습니다.,The watch at {0} fell through. No extra fatigue was relieved.
+중상병 {0}명    간병으로 피로 −{1},{0} wounded    Fatigue −{1} from care
+Z 연대기,Z Chronicle
+중상병 {0}명    간병 완료,{0} wounded    Watch complete
+{0}시간 {1}분 남음,{0}h {1}m left
+장수님은 약속도 지키고 우리 밥까지 챙겨 주셨지요. 이번엔 제가 관아 마루에 자리를 펴고 다친 분들 곁을 지켰어요.,You kept your word and fed us too. This time I laid out mats in the magistrate's hall and sat with the wounded.
+약속을 어기신 건 아직 서운해요. 그래도 우리와 밥을 나눈 분들을 문밖에 둘 순 없어 관아 마루에 자리를 폈어요.,It still hurts that you broke your word. But I couldn't turn away the people who shared their rice with us. I laid out mats in the magistrate's hall.
+{0} {1} 부상병을 위해 {2} 관아의 문을 열었다,{0} {1} opened the hall in {2} to the wounded
+{0} 귀환병에게 {1} 소식을 들은 {2} 간병에 나섰다,{0} {2} heard about {1} from the returning soldiers and offered to help
+“{0} 관아를 열어 두겠습니다. 회군하시면 한 시간 곁을 지키지요.”,“Return to the hall in {0}. I’ll tend the wounded for an hour.”
+회군하면 {0} 방면의 행군을 멈춥니다.,Turning back cancels the march to {0}.
+회군  {0},Return to {0}
+행군 계속,March on
+“{0} 관아에 자리를 폈어요. 다친 분들과 함께 오세요.”,“The beds are ready in {0}. Bring the wounded in.”
+“이제 다들 잠들었어요. 마루에 자리가 남으니 장수님도 좀 쉬세요.”,“They’re all asleep. There’s room on the floor for you too. Get some rest.”
+관아의 초대,An open hall
+새 중상자 없음,No new wounds
+새 중상자는 없습니다. 앞서 다친 {0}명은 {1} 관아에서 돌볼 예정입니다.,No new wounds. The hall in {1} awaits the {0} wounded earlier.
+적장 {0} 지켜보고 있습니다.,Enemy commander {0} is watching.
+마을에 군량을 나누면 성문에 머물 수도 있습니다. 그냥 떠나면 추격할지 모릅니다.,Sharing grain may keep the enemy at the gate. Otherwise they may pursue.
+적군이 회군하는 병사들을 뒤쫓을 수 있습니다.,The enemy may pursue our retreating troops.
+적장의 움직임을 더는 살필 수 없습니다.,The scouts have lost sight of the enemy commander.
+시간을 조금 흘려 적장이 어디로 향하는지 살펴봅니다.,Let time pass briefly to see which way the enemy turns.
+적장 살피기,Watch enemy
+거의 동시에 도착,Almost simultaneous
+지금 돌리면 {0}분 앞섭니다,Turn now: {0} min ahead
+지금 돌려도 {0}분 늦습니다,Turn now: {0} min late
+성문으로 향한 우리 부대,Our troops defend the gate
+적군이 성문으로 향합니다,Enemy heading for the gate
+{0} 함락,{0} has fallen
+작전 중단,Orders recalled
+적장 패퇴,Enemy defeated
+민병대 출전,Militia called up
+접전,In battle
+{0} 성문으로,Gate of {0}
+민병이 지키던 {0}의 깃발이 바뀌었습니다.,The militia has lost {0}. A new banner flies.
+적장이 처음 내린 명령을 거두었습니다.,The enemy has called off the operation.
+추격대가 퇴각로 끝까지 왔습니다.,The pursuit reached the end of our trail.
+{0} 주민 {1}명이 성문을 지키러 나섰습니다.,{1} people of {0} took up the gate watch.
+{0} 길목에서 {1}명과 맞붙었습니다.,Met a force of {1} on the road to {0}.
+“저들은 {0}명뿐이다. 뒤를 쫓아라.”,“Only {0} of them. After them!”
+“이번에야말로 그 빚을 갚겠다.”,“Time to settle that debt.”
+“{0}인분을 두고 갔군. 병사들은 보내 주고 성문을 차지하자.”,“They left {0} meals. Let them go. Take the gate.”
+“멀리 쫓을 형편이 못 된다. 여기서 버틴다.”,“We cannot go far. Hold here.”
+“지난 추격에서 당한 일을 잊었느냐. 성문으로.”,“Remember our last chase? Hold the gate.”
+“저쪽이 더 많다. 성문부터 잡아라.”,“They outnumber us. Take the gate.”
+“매복이 있을지 모른다. 성문에 남는다.”,“Could be a trap. Hold the gate.”
+적장이 흩어진 대열을 가다듬습니다.,The enemy is regrouping.
+{0}의 깃발이 바뀌었습니다.,A new banner flies over {0}.
+적군 잔존 {0}명,{0} enemy soldiers left
+첫 퇴각로를 따라 추격 중,Following our first route
+척후 보고,Scout report
+성문으로 회군,Turn back
+부대를 돌리면 예정된 간병을 받지 못합니다.,Turn back and the wounded will miss their care.
+간발의 차로 먼저 도착,A moment ahead
+한발 늦게 도착,A moment late
+간병 포기 후 회군,Skip care. Turn
+{0} 장원을 떠난 {1}의 피난길이 {2}로 이어졌다.,{1} fled the {0} estate for {2}.
+{0} 장원에서 떠난 사람,Fleeing {0}
+함께 걷는 길,On the road together
+{0}에 닿은 피난민,Arrived in {0}
+“장원은 잃었지만 그날 곡식을 남긴 군대를 기억합니다. 저도 {0}로 가겠습니다.”,“I lost my home. I remember who left us grain. I’ll follow the road to {0}.”
+“제 집은 사라졌지만 제가 배운 것은 남았어요. 함께 가겠습니다.”,“I lost my home but I still have my skills. I’ll ride with you.”
+“밥 한 끼는 고맙습니다. 하지만 누구와 길을 갈지는 제가 고릅니다.”,“I’m grateful for the meal. I’ll choose my own company.”
+이미 다른 길을 택했습니다.,Already on a different path.
+“{0} 장원에서 일했습니다. 이제 어디에 살지 제 손으로 정하고 싶어요.”,“I worked on the {0} estate. Now I want to choose where to settle.”
+{0}세   {1}    무력 {2}    정무 {3},Age {0}   {1}    Valour {2}    Gov. {3}
+길벗으로 합류했습니다.,Joined your company.
+거절했습니다. {0}일 뒤 다시 청할 수 있습니다.,Declined. Ask again in {0} days.
+길벗 자리가 다 찼습니다.,Your company is full.
+은 {0}   하루 {1}   수락 {2}%,{0} silver   {1}/day   {2}% chance
+길벗으로 청하기,Invite to join
+서로 이야기가 통했습니다.,You got on well.
+대화가 자꾸 겉돕니다.,The conversation fell flat.
+이야기를 마칠 때까지 기다립니다.,Waiting for the conversation to end.
+담소 {0}시간,Chat for {0}h
+술 한잔 {0}시간   은 {1},Share a drink   {0}h   {1} silver
+친밀 {0},Bond {0}
+{0} 장원에선 해 질 무렵이면 집집마다 밥 냄새가 났어요. 언젠가 제 집터에도 같이 가 봐요.,At dusk every home on the {0} estate smelled of rice. Come see where I lived someday.
+{0}에서 곡식을 나눠 주신 분이죠? 장원을 떠날 때 그 수레가 지나간 길을 따라왔어요.,You shared grain at {0}. When I left the manor I followed the cart tracks here.
+"장수님, 같이 가요!",Wait for me!
+저를 기억하세요?,Do you remember me?
+{0} 성문 앞에서 {1}이 발걸음을 멈췄다.,{1} stopped at the gate of {0}.
+{0}의 곳간과 장터를 지켰다.,You protected the granary and market at {0}.
+{0} 수복 때 {1}가구가 달아났다.,{1} families fled when {0} fell.
+{0}으로 돌아왔다.,You came home to {0}.
+{0}의 부엌에 다시 불을 지폈다.,A hearth burns again in {0}.
+길벗과의 귀향길이 끊어졌다.,Your journey home together has ended.
+남은 집 {0}가구    군량 {1}일분,{0} homes remain    Rations: {1}d
+징발 시 약 {0}가구 피란    군량 {1}일분,Levy risks {0} homes    Rations: {1}d
+{0}가구를 지킴    국고 수입 {1}냥 포기,{0} homes safe    Treasury forgoes {1} silver
+{0}가구 중 {1}가구 피란    국고 +{2}냥,{1} of {0} families fled    Treasury +{2} silver
+귀환 {0}가구    곳간에 떡 +{1}    군량 {2}일분 사용,Back: {0}    Cakes +{1}    Rations spent: {2}d
+약 {0}시간 {1}분    군량 {2}일분,~{0}h {1}m    Rations: {2}d
+{0}의 부탁,A plea from {0}
+{0}로 향하는 길,Road to {0}
+{0} 성문 앞,The gates of {0}
+{0} 민가를 지키는 중,Guarding {0}
+{0} 징발 준비,Levy at {0}
+{0}에 돌아온 {1},{1} in {0}
+{0}에서 떡을 찌는 중,Cooking at {0}
+{0}에 다시 켜진 등불,The lights of {0}
+끊어진 귀향길,The road ends
+“{0}에 두고 온 이웃들이 있어요. 저랑 같이 집에 가 주실래요?”,“I left my neighbours in {0}. Will you walk home with me?”
+“우리 군사들이 곳간을 엽니다. {0}의 집들을 지키려면 우리 군량을 풀어야 해요.”,“Our men want the grain. Feed them from our stores to spare {0}.”
+“{0}네도 떠났어요. 빈집과 먹을 게 있으면 데려올 수 있어요.”,“{0} fled too. With food and a room we can bring them back.”
+“문을 두드리니 다들 집에 있었어요. 우리 같이 떡을 쪄 먹어요.”,“Every door I knocked on opened. Let's steam rice cakes together.”
+“마을로 가는 길이 열렸어요. 남아 있는 사람들과 같이 먹을까요?”,“The road is open. Shall we share a meal with those who stayed?”
+“{0}네가 돌아왔어요. 저기 불 켜진 창이 보여요?”,“{0} came back. See that light in the window?”
+“{0}네가 지낼 방과 끼니를 다 마련해 주진 못했어요.”,“We couldn't find both a room and food for {0}.”
+“밥 짓는 연기가 나네요. 길을 잃어도 이 냄새를 따라오면 되겠어요.”,“I can smell supper. Even if I lost my way I could follow that scent.”
+함께 돌아갈 수 없게 되었다. 이미 내어 준 군량은 돌려받지 못한다.,You can no longer go home together. Rations spent are gone.
+{0}까지 함께 진군,March together to {0}
+민가 보호   군량 1일분,Guard homes   1d food
+징발 허용,Allow levy
+떡 나누기   2시간   군량 1일분,Share rice cakes   2h   1d food
+"장수님, 이 골목이에요!",General! This is our lane!
+그날 골목을 지켜 주셨지요. 떡시루를 이고 문을 두드리니 집집마다 대답이 들렸어요.,You guarded our lane that day. I took rice cakes from door to door. Everyone answered.
+{0}네 기억하세요? 징발 때 떠났다가 첫 시루에 김이 오를 무렵 돌아왔잖아요.,Remember {0}? They fled during the levy and came home as the first rice cakes steamed.
+징발 때 떠난 {0}네는 그날 못 돌아왔어요. 떡 한 접시를 따로 덜어 놨는데.,{0} fled during the levy and couldn't come back that night. I'd saved them a plate of rice cakes.
+징발이 끝나도 이웃들은 남아 있었어요. 그날 밤 다 같이 뜨거운 떡을 호호 불어 먹었지요.,Our neighbours stayed through the levy. We sat up blowing on hot rice cakes that night.
+다시 우리 깃발 아래서 떡을 찌던 날 기억하세요? 집터에 불을 지피는데 눈물이 났어요.,Remember steaming rice cakes under our own banner again? I cried as I lit the hearth at home.
+남은 집 {0}가구    장터 식량 {1}%,{0} homes    Market food {1}%
+장원 식량 {0}    하루에 {1} 필요,Manor food {0}    Daily need {1}
+국고 {0}냥    내 돈 {1}냥    길벗 하루 품삯 {2}냥,Treasury {0}    Purse {1}    Wages {2}/day
+이튿날을 기다리는 중,Waiting for tomorrow
+{0}의 이튿날 장부,{0} the next day
+이튿날 장부 보기,Wait for next ledger
+귀향길,Homeward
+그날 떡을 얻어먹고 돌아온 집이 저희예요. 요즘은 {0}에서 일합니다.,My family came home for those rice cakes. I work at the {0} now.
+떡을 나눠 주시던 날 돌아왔어요. 다시 지낼 집을 찾고 있어요.,We came back the day you shared those rice cakes. We're looking for a place to live.
+그날 제 몫으로 남겨 둔 떡이 따뜻했어요. 아직 일자리는 없지만 이제 집에서 자요.,The rice cake you saved me was still warm. I'm looking for work but I sleep at home now.
+골목 둘러보기,Walk the lanes
+{0}의 첫 출근을 지켜봤다.,You saw {0} start work.
+사정이 바뀌어 일터를 더 기다리지 않는다.,Circumstances changed. You stopped waiting.
+{0}에서 일하는 중    손재주 {1}    숙련 {2},{0}    Craft {1}    Practice {2}
+생산 진척 {0}%    일손 {1}명,Production {0}%    Workers {1}
+{0}의 구직,{0} seeks work
+{0}의 일터,Where {0} works
+{0}의 장부,Ledger of {0}
+{0} 구직 지켜보기,Watch hiring at {0}
+{0}의 지원을 지켜봅니다. 준공 전에 형편이 나아지면 마음이 바뀔 수 있습니다.,Wait for {0} to apply. If food becomes plentiful before work begins they may change their mind.
+{0}에게 과일이 닿았다.,The fruit reached {0}.
+과일을 전하지 못했다. 운임을 돌려보냈다.,Delivery failed. The fee was returned.
+{0}이 길벗 자리를 떠났다.,{0} left your company.
+{0}이 품삯을 받지 못하고도 남았다.,{0} stayed despite a missed payday.
+다음 품삯 살피기,Watch the payroll
+길벗의 품삯이 모자라기 직전에 멈춥니다. 귀환 뒤 일주일까지만 살핍니다.,Stop before pay runs short in the first week back.
+“우리 집들을 지키느라 군량까지 내셨잖아요. 하루쯤은 제 돈으로 버틸 수 있어요.”,“You gave up rations to save our homes. I can live on my own money for a day.”
+“징발 때 떠난 이웃이 일터를 잡았어요. 저도 이곳에 남아 제 일을 찾을래요.”,“My neighbour found work after the levy. I'll stay and look for work too.”
+“고향에 제 식구가 있어요. 오늘부터는 그 곁에서 살고 싶어요.”,“My family lives here. I want to stay with them.”
+“언제 받을지 모를 품삯을 기다리느니 제 밥벌이를 찾겠어요.”,"“Rather than wait for pay I may never see, I'll earn my own way.”"
+“빈 주머니를 봤어요. 오늘은 제 몫을 기다릴 테니 함께 가요.”,“I saw your empty purse. I'll wait for my pay. Let's go.”
+“지금은 고향에 짐을 풀 형편이 못 돼요. 함께 가겠습니다.”,“I can't settle at home just now. I'll come with you.”
+“이제 더는 기다릴 수 없어요. 여기서 헤어져요.”,“I've waited long enough. This is where we part.”
+어선 고치기,Mend the boats
+어선 고치기 4시간,Mend boats  4h
+자정까지,Wait till 12
+품삯 주는 날까지,Wait for payday
+직접 배달,Deliver it
+부대를 이끌고 출발합니다. 무사히 전해야 운임을 받습니다.,Lead the column out. You are paid on delivery.
+지켜보기,Watch
+새벽까지 기다립니다. 옛 길벗이 스스로 길을 떠날지 지켜봅니다.,Wait until dawn to see if your former companion sets out alone.
+{0}의 새벽길,{0} at dawn
+어부들과 배를 고치는 중,Mending the fishing boats
+{0}의 품삯을 살피는 중,Payday for {0}
+{0} 홀로 과일을 싣고 가는 길,{0} carries the fruit
+{0}까지 과일 배달,Fruit for {0}
+다음 품삯이 모자란다,Tomorrow's pay falls short
+“{0}에서 내일도 함께 떠날 수 있을까요?”\n길벗의 품삯은 장수의 사비에서 나간다.,“Can we still leave {0} together tomorrow?”\\nWages come from your own purse.
+어선 수리로 {0}냥을 벌었다,You earned {0} silver in repairs
+갈라진 뱃전에 새 널을 댔다. 어부들이 건넨 품삯을 챙겨 길벗에게 돌아간다.,You replace a split plank and take the coins back to camp.
+내 돈 {0}냥    다음 품삯 {1}냥,Purse {0}    Next wages {1}
+{0}에게 품삯을 줬다,You paid {0}
+“장수님 손에 나무 가시가 박혔어요. 어선 고치러 가셨다면서요. 다음에는 저도 불러요.”,“There's a splinter in your hand. You mended boats for this? Next time take me along.”
+지급 {0}냥    내 돈 {1}냥    길벗의 돈 {2}냥,Paid {0}    Purse {1}    Companion {2}
+"{0}, 길벗을 그만두다",{0} leaves your company
+과일 {0}개    과일값 {1}냥    내가 받을 운임 {2}냥,Fruit {0}    Cost {1}    Your fee {2}
+전하지 못한 과일,The fruit never arrived
+{0}에게 닿은 과일,Fruit for {0}
+"길이 끊겼다. 과일은 상했고, 맡아 둔 운임은 의뢰인에게 돌려주었다.",The fruit spoiled on the road. The delivery fee went back to the sender.
+내게 품삯을 받던 {0} 님이 이번에는 내게 운임을 줬다. 골목에서 그날의 간병인을 만나 보자.,{0} used to draw wages from you. Now you earned the delivery fee. Meet the carer in town.
+과일 {0}개    운임 {1}냥    내 돈 {2}냥,Fruit {0}    Fee {1}    Purse {2}
+"{0}, 제 길을 가다",{0} parts ways
+"{0}, 곁에 남다",{0} stays with you
+밀린 품삯 {0}냥    당시 내 돈 {1}냥    길벗의 돈 {2}냥,Unpaid {0}    Purse then {1}    Companion {2}
+"장수님, 저도 갑니다!",I'm coming with you!
+"장수님, 잠깐만요!","A moment, please!"
+여기서 다시 뵙네요!,We meet again!
+우리 골목을 지켜 주셨잖아요. 하루 품삯쯤은 기다릴 수 있었어요.,You kept our lane safe. I could wait for a day's pay.
+"품삯이 끊긴 날, 징발 뒤 텅 빈 이웃집이 떠올라 짐을 풀었어요.","When pay stopped I stayed, thinking of the homes the levy emptied."
+"품삯을 못 받던 날, 식구 곁으로 가야겠다고 마음먹었어요.","When pay stopped, I chose to go back to my family."
+품삯이 끊기니 제 밥벌이는 제가 찾아야 했어요.,"When pay stopped, I had to find my own living."
+그날 품삯을 못 받아도 장수님을 믿고 따라나섰어요.,"Even without pay that day, I trusted you and stayed."
+그날은 품삯을 못 받아도 고향에 자리를 잡을 형편이 아니었어요.,"Even without pay, I couldn’t settle back home that day."
+그날은 더는 빈손으로 따라나설 수 없었어요.,I couldn't keep following you for nothing.
+{0} 지금은 장터에서 품을 팔아요.,{0} I'm working at the market now.
+{0} 오늘도 같이 가요.,{0} Let's go together today.
+{0} 이웃들 일을 좀 거들려고요.,{0} I want to help my neighbours.
+{0} 아직은 떠도는 몸이에요.,{0} I'm still on the road.
+{0} 이제는 제가 나라를 다스립니다.,{0} Now I rule a realm.
+{0} 이젠 고을을 맡고 있어요.,{0} Now I govern a town.
+{0} 지금은 제가 병사들을 이끌어요.,{0} Now I lead troops.
+{0} 이젠 조정에서 일해요.,{0} Now I serve at court.
+"장수님, 과일 잘 받았어요!",Thank you for the fruit!
+"다친 병사들 곁을 지킨 건 잠깐이었는데, {0} 님이 직접 과일을 들고 오셨어요.","I only sat with the wounded a little while, yet {0} brought me fruit in person."
+{0} 님이 보낸 과일을 여기까지 가져다주셔서 고마워요. 그날 간병하던 때가 떠오르네요.,Thanks for bringing {0}'s fruit. It takes me back to tending the wounded.
+어긴 약속은 아직 서운해요. 간병하던 절 기억하고 {0} 님이 직접 과일을 가져오셨더군요.,Your broken vow still stings. {0} remembered my nursing and brought me fruit.
+어긴 약속은 아직 서운해요. 그래도 {0} 님이 보낸 과일을 전해 주셔서 고마워요.,Your broken vow still stings. Thank you for bringing {0}'s fruit.
+간병해 주신 분께 드린다고 {0} 님이 장원 과일을 사셨어요.,{0} bought fruit here for the person who tended the wounded.
+과일을 전하지 못했다.,The delivery fell through.
+주막 허드렛일,Tavern chores
+주막 일 6시간,Tavern  6h
+인물 관계도,Relationships
+옛 길벗의 소식,Follow their story
+길벗이 새 신분을 얻기까지 최대 14일을 보냅니다. 전쟁과 살림도 계속됩니다.,Watch for up to 14 days or until their role changes. War and daily life continue.
+{0}의 소식    {1}일째,{0}   Day {1}
+{0}의 새 소식,News of {0}
+{0}의 부고,In memory of {0}
+{0}에서 생을 마쳤다.,Passed away in {0}.
+현재 {0}    {1} 소속 {2},{0}    {2} of {1}
+{0}로 가는 중    {1},To {0}    {1}
+{0}에 머무는 중    {1},In {0}    {1}
+나와의 관계 {0}    간병인과의 관계 {1},Bond with you {0}    With the carer {1}
+주막 일로 {0}냥을 벌었다,Tavern wages of {0} silver
+장작을 패고 국을 젓고 나니 여섯 시간이 지났다. 주모가 내민 품삯을 세어 본다.,"After six hours of chopping wood and stirring the soup, you count out your pay."
+“제 몫을 챙겨 주셨군요. 오늘도 함께 가요.”,“Thank you for paying my share. I'll come along today.”
+“국솥 앞에서 제 품삯을 버셨다면서요. 다음엔 제가 장작을 팰게요.”,“You stirred the pot for my pay? I'll split the wood next time.”
+“품삯은 됐어요. 징발 뒤 돌아온 {0}네 과일을 살게요. {1}에서 병사들을 돌본 {2} 님께 전해 주세요. 새벽엔 제가 갈게요.”,"“Keep my pay. I'll buy {0}'s fruit. Take it to {2}, who nursed the wounded in {1}. At dawn I'll go myself.”"
+옛 길벗이 길에서 과일을 잃었다.,Your old companion lost the fruit on the road.
+{0} 님이 혼자 길을 건너 간병인에게 과일을 건넸다. 옛 길벗은 새벽에 떠나겠다던 약속을 지켰다.,{0} brought the fruit alone. Your former companion kept the promise to leave at dawn.
+관찰 멈추기,Stop watching
+옛 길벗  {0},From  {0}
+간병인  {0},Carer  {0}
+{0}에게 안부를 부쳤다.,Sent word to {0}.
+{0}에게 구휼 청원을 맡겼다.,Entrusted {0} with a petition for relief.
+{0}에게 보낸 전갈에 끝내 답이 오지 않았다.,No reply ever came from {0}.
+{0}의 구휼 허가장이 효력을 잃었다.,The grant from {0} has lapsed.
+{0}의 군량을 남기고 허가장을 돌려보냈다.,Returned the grant and kept the rations at {0}.
+{0}의 밥상에 {1}인분을 보탰다. {2}에서 비용을 댔다.,{2} paid for {1} meals at {0}'s table.
+{0}의 답장과 함께 {1}에게 은 {2}냥이 닿았다.,"With the reply from {0}, {1} received {2} silver."
+{0}의 청원에 {1}의 허가장이 돌아왔다.,The petition from {0} came back with a grant from {1}.
+{0}에서 {1}의 청원을 물렸다.,{0} turned down the petition from {1}.
+{0}에게서 부탁을 받을 수 없다는 답장이 왔다.,A letter from {0} declined the request.
+사적인 안부,A private note
+"옛 길벗에게만 보낸다. 사비를 나눌지, 거절할지는 본인이 정한다.",Write only to your old companion. They may send their own silver or decline.
+공동 청원,A joint petition
+조정에 구휼을 청한다. 허가가 오면 부대를 데려가 군량 하루치를 보탤 수 있다.,"Ask the court for relief. If granted, bring your army and share a day of rations."
+계속 기다리기,Keep waiting
+접어 두기,Put away
+부대와 가기,March there
+밥상 차리기,Serve meals
+허가장 반납,Return grant
+군량과 국고를 그대로 둔다. 같은 부탁은 다시 올리지 않는다.,Keep the rations and treasury intact. You cannot petition again on this matter.
+나루를 건넌 안부,Across the ferry
+"“그날 밤 다친 병사들 곁을 지킨 저를 잊지 않았더군요. {0} 님께 제 안부만 전할까요, 마을 밥상도 청할까요?”","“I spent that night with the wounded. Should I send my regards to {0}, or ask for a meal for all of us?”"
+{0}의 두 이웃    {1} 소속,Neighbors in {0}    Allegiance    {1}
+{0}에서 {1}까지    {2} 소속,{0} to {1}    Allegiance    {2}
+{0}에게 편지를 청하는 길,Asking {0} to write
+봉한 답장이 오는 길,A sealed reply is on its way
+수도로 향하는 청원,Petition bound for court
+연명을 부탁하는 길,Seeking a second signature
+안부가 가는 길,A letter on the road
+{0} 골목에서 기다리는 중,Waiting in the lanes of {0}
+다음 전갈까지 약 {0}시간 {1}분,Next stop in about {0}h {1}m
+밥상을 차리러 가는 길,Marching to the kitchen
+{0} 님이 관아에서 부대를 기다린다.,{0} awaits the army at the hall.
+"“우리가 은 {0}냥으로 일손을 댈 테니, 그대는 군량 하루치로 {1}명의 밥을 지어 주시오.”",“We’ll pay {0} silver for the cooks. Bring a day of rations for {1} people.”
+“{0}에 군량 하루치를 가져오면 조정도 밥 짓는 품삯을 대겠소.”,“Bring a day of rations to {0} and the court will pay the cooks.”
+{0}에 군량 하루치가 있는 부대가 필요하다. 조정의 돈과 장터의 사정도 살피자.,Bring an army with a day of rations to {0}. Check the treasury and the market.
+함께 차릴 밥상,A shared meal
+{0}에 열린 밥상,A feast in {0}
+“{0} 님이 올린 청원 덕에 다시 솥을 걸었어요. 오늘은 이 골목 식구들도 같이 먹어요.”,"“Thanks to the petition from {0}, the pot is on again. Today the whole lane eats with us.”"
+군량 {0}인분    {1}에서 은 {2}냥,{0} portions    {2} silver from {1}
+도장을 찍지 않았다,The seal stayed dry
+허가장을 돌려보냈다. {0}의 솥은 비어 있고 군량은 부대에 남았다.,You returned the grant. The pot in {0} stays empty. The army keeps its rations.
+군량과 국고 그대로,Rations and treasury intact
+효력을 잃은 허가장,The grant has lapsed
+사흘을 넘기거나 당사자의 형편이 바뀌면 조정의 약속은 끝난다.,The court’s promise ends after three days or if circumstances change.
+답장을 받지 못했다,No word came back
+길이 막혔거나 받을 사람이 자리를 비웠다. 편지에 무슨 말이 적혔는지는 알 수 없다.,A road closed or someone moved on. What the letter said remains a mystery.
+전갈이 끊겼다,Contact lost
+봉투 속의 품삯,Silver in the envelope
+"“나도 한때 품삯을 기다리던 사람이에요. 그날 밤 한잠도 못 주무셨을 텐데, 이번엔 제 몫으로 쉬세요.”",“I once waited for my wages too. You stayed awake all night. Please take a day off on me.”
+{0} 님이 사비로 보낸 은 {1}냥,{0} sent {1} silver from their own purse
+조정의 답장,An answer from court
+{0} 님이 올린 청원이 문턱을 넘지 못했다.,The court turned down the petition from {0}.
+청원 기각,Petition denied
+옛 길벗의 거절,An old friend says no
+“한때 같은 길을 걸었어도 지금 제겐 따로 지킬 자리가 있습니다. 이번엔 부탁을 받지 못하겠습니다.”,"“We once shared a road, but I have duties of my own now. I cannot help this time.”"
+허가 기한    {0}시간 남음,Grant expires in {0}h
+안부를 묻는다,Send regards
+"장수님, 한 그릇 드세요!","Have a bowl, General!"
+"장수님, 안부 전할게요!",I’ll send your regards!
+편지는 부쳤어요. 그 먼 길을 잘 건너야 할 텐데요.,The letter is off. I hope it makes it all that way.
+그때 도와주신 {0} 님께 이제야 은 {1}냥을 돌려드렸어요.,I finally paid back the {1} silver I owed {0} for helping me.
+돈으로 갚지는 못했어요. 대신 오늘은 제가 {0} 님 곁에 앉아 이야기를 들었지요.,I couldn’t repay the silver. Instead I sat with {0} today and listened.
+마을 솥에 곡식이 들어와도 제 살림은 빠듯했어요. {0} 님이 은 {1}냥을 건네셨지요.,"Even with grain in the village pot, I was short at home. {0} gave me {1} silver."
+그날은 병사들 곁을 지켰지요. 이번엔 {0} 님과 장수님 덕에 {1}인분을 이웃과 나눴어요.,"I sat with the soldiers that night. Thanks to you and {0}, we shared {1} meals with our neighbors."
+솥은 씻어 두었어요. 길 떠날 병사들도 먹어야 하니까요.,I washed the pot. The soldiers need to eat on the road too.
+허가장에 적힌 약속은 끝났어요. 다음엔 제때 솥을 걸 수 있으면 좋겠네요.,The grant expired. I hope we get the pot on in time next time.
+봉투는 끝내 오지 않았어요. 길에서 무슨 일이 있었는지는 몰라요.,No letter came. I don’t know what happened on the road.
+은 {0}냥이 들어 있더군요. 품삯을 기다리던 {1} 님이 제 걱정을 다 해 주시네요.,"There was {0} silver inside. To think {1}, once waiting for wages, would worry about me."
+도장이 찍힌 답장을 받았어요. 군량을 내실지는 장수님이 정하세요.,The reply bore a seal. It’s up to you whether to share your rations.
+뜻대로 되진 않았어요. 그래도 답장 한 장이 어디예요.,"It didn’t work out, but at least we heard back."
+"술잔 두 개, 한집안","Two cups, one family"
+"“{0} 님과 의형제를 맺었어요. 서로의 집에 빈자리가 생기면 먼저 찾아가자고요.”","“{0} and I swore kinship. If a seat falls empty in either house, the other will be the first to call.”"
+{0}    맹세의 벗    {1},{0}    Sworn kin    {1}
+"과일을 처음 받던 날엔 상상도 못 했죠. 이젠 {0} 님과 한 식구예요. 장수님도 한잔 받으세요.","I never imagined it when that fruit came. Now {0} and I are family. Raise a cup with us, General."
+"장수님, 축하해 주세요!","Celebrate with us, General!"
+편지와 청원,Letters and petitions
+자정 직전의 두 갈래,Just before midnight
+여기서 시작한 유세는 따로 저장됩니다.,These stories save separately.
+국경 너머,Over the border
+"흰별새벽이 다른 나라에 임관했다. 간병인의 안부를 전할까, 마을을 위해 청원할까?",Your friend serves another realm. Send a note or petition for a meal?
+한 마을의 이웃,Two neighbors
+"옛 길벗은 매나루에, 나는 바람재에 있다. 청원이 통하면 부대를 직접 데려가야 한다.","You are in Baramjae. If the grant arrives, march to Maenaru."
+길 위의 편지,A letter on the road
+이미 떠난 전령을 따라간다. 계속 기다리기를 눌러 국경 너머의 답장을 기다리자.,The rider has left. Keep waiting for the reply from across the border.
+사흘의 허가장,A three-day grant
+군량 하루치로 마을에 밥상을 차릴까? 직접 결정하고 골목에서 매마루늘을 만나 보자.,"Share a day of rations? Decide, then meet Mae Maruneul in the lanes."
+부치지 않은 편지,The unsent letter
+편지를 보내지 않은 날의 뒷이야기. 3으로 자정을 넘기고 Z로 매마루늘의 기록을 찾자.,"No letter went out. Press 3 to pass midnight, then Z to find Mae Maruneul."
+먼저 온 두 냥,Two silver arrived
+안부를 부치고 여드레가 흘렀다. 3으로 자정을 넘긴 뒤 Z를 열어 5번과 비교해 보자.,"Eight days later. Press 3 to pass midnight, then Z to compare with story 5."
+솥을 걸었던 밤,The village pot
+군량을 나눈 뒤 맞은 한겨울이다. 3으로 자정을 넘기고 두 사람의 소식을 살피자.,Midwinter after sharing rations. Press 3 to pass midnight and watch for news.
+허가장을 돌려준 밤,The grant returned
+군량을 남긴 또 하나의 겨울. 3으로 자정을 넘기고 매나루 골목에 들러 보자.,A winter with rations kept. Press 3 to pass midnight and visit Maenaru.
+이 이야기 이어하기,Resume these stories
+E  제비를 따라 요람으로,E  Follow the swallow to the cradle
+잡은 것을 모두 마을에 기부했다.,You donated the whole catch to the town.
+모두 기부 (은 0),Donate all (0 silver)
+R  건조대,R  Fish rack
+맡긴 생선은 {0} 성문에 있다.,Your fish are at the gate of {0}.
+{0}마리 말리는 중 · 내일 아침 6시,Drying {0} · Due tomorrow at 06:00
+{0}마리 말리는 중 · 오늘 아침 6시,Drying {0} · Due today at 06:00
+E 말린 생선 {0}개 중 {1}개 챙기기,E Take {1} of {0} dried fish
+가방이 가득 찼다. {0}개는 여기 맡겨 두자.,Pack full. The salter will keep {0}.
+지금은 건조대에서 일할 수 없다.,The salter cannot trade with you now.
+E 생선 {0}마리 맡기기 (은 {1}),E Cure {0} fish ({1} silver)
+내일 6시 · 비상식량 {0}개,Tomorrow at 06:00 · {0} rations
+“생선을 가져오면 밤새 말려 줄게요.”,“Bring me fish. I’ll dry them overnight.”
+“소금값으로 은 한 냥이 들어요.”,“The salt costs one silver.”
+“마을에 소금이 동났어요.”,“The town is out of salt.”
+거래가 성사되지 않았다. 다시 살펴보자.,The terms changed. Check again.
+말린 생선으로 비상식량 {0}개를 챙겼다.,Packed {0} rations of dried fish.
+Shift+E  {0} 따라가기,Shift+E  Follow {0}
+Shift+E  {0}의 밥상으로,Shift+E  Visit {0}’s table
+Shift+E  {0}에게 인사,Shift+E  Greet {0}
+생선 익는 중 · Space 멈춤,Fish on the fire · Space to pause
+Shift+E  불 곁에서 기다리기,Shift+E  Wait by the fire
+따뜻할 때 한 점 드세요. 좋은 건 같이 먹어야죠.,Have a bite while it’s warm. Good things are for sharing.
+아침부터 {0}도 성문을 기웃거리더군요. 오실 줄 알았나 봐요.,{0} kept watching the gate all morning. I think they knew you’d come.
+"{0} 몫은 제가 가시를 발라 놨어요. 자, 이쪽에 앉아요.",I picked the bones out of the fish for {0}. Come sit by us.
+그릇은 다 씻었는데 이 매듭은 풀기가 아까워요.,The dishes are clean. I can’t bring myself to untie this knot.
+Shift+E  잉어 매듭 찾아가기,Shift+E  Find the carp knot
+E {0} 가는 길목까지 걷기,E Walk to the road to {0}
+“{0} 지나면 {1} 가는 길도 보여요.”,“Past {0} you’ll see the road to {1}.”
+“잘 먹었어요. {0} 길은 이쪽이에요.”,“Thanks for supper. This way to {0}.”
+길잉어가 멈췄다. 길 사정이 달라졌다.,The carp stops. The road has changed.
+길잉어가 매듭 아래 숨었다. 안전한 샛길이 없다.,The carp hides under the knot. No safe path remains.
+Shift+E  길잉어 따라 {0} 방면,Shift+E  Follow to {0}
+{0} 길 위험,Danger on the road to {0}
+길 위험 · Shift+E  {0} 방면,Danger · Shift+E  {0}
+{0} 묶은 잉어가 실을 풀고 헤엄친다.,The carp slips free of {0}’s knot and swims ahead.
+E 마을 광장까지 걷기,E Walk to the town square

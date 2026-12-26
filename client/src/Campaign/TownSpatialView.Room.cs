@@ -9,25 +9,42 @@ internal sealed partial class TownSpatialView
     private Rect2 _roomBounds;
     private float _roomWallHeight;
     private Vector3? _roomRotation;
-    private float _roomCameraZoom;
+    private Vector2 _roomFocus;
+    internal readonly record struct RoomLens(Vector2 Feet, float Size);
+    private RoomLens? _roomEntry;
+    private Vector2 _entryHero;
+    private float _entryProgress;
+    private float _entryRate;
+    private const float RoomYaw = 9f;
+    private float _talkBlend;
+    private float _meetingBlend;
+    private Vector2 _meetingAnchor;
+    private float _talkYaw;
+    private Vector2 _talkMidpoint;
+    private bool _acrossRoom;
     private float _roomLightHour = -1f;
     private Godot.Environment? _roomEnvironment;
     private ShaderMaterial? _sanctuaryLight;
     private readonly List<OmniLight3D> _roomWindows = new();
     private readonly List<(OmniLight3D Light, float Strength)> _roomLamps = new();
 
-    internal void PresentRoom(Image floor, Image wall, Rect2 bounds, IReadOnlyList<RoomProp> fixtures, TownStyleDef? style, string? venue)
+    internal void PresentRoom(Image floor, Image wall, Rect2 bounds, IReadOnlyList<RoomProp> fixtures,
+        TownStyleDef? style, string? venue, Vector2 keeper, RoomLens? entry)
     {
         _roomBounds = bounds;
         _roomRotation = null;
         _roomWallHeight = wall.GetHeight();
-        _baseCameraYaw = 12f;
-        _baseCameraTilt = 41f;
+        _meetingBlend = _talkBlend = 0f;
+        _baseCameraYaw = RoomYaw;
+        _baseCameraTilt = 32f;
         _roomLightHour = -1f;
         _roomWindows.Clear();
         _roomLamps.Clear();
         _sanctuaryLight = null;
         ResetCamera();
+        _roomEntry = entry;
+        _entryProgress = 0f;
+        _entryRate = 0.9f;
 
         foreach (Node child in _fortifications.GetChildren())
         {
@@ -35,9 +52,8 @@ internal sealed partial class TownSpatialView
             child.QueueFree();
         }
 
-        StandardMaterial3D floorMaterial = RoomMaterial(floor, new Color(0.74f, 0.73f, 0.71f));
         StandardMaterial3D wallMaterial = RoomMaterial(wall, new Color(0.84f, 0.81f, 0.78f));
-        _ground.Mesh = new PlaneMesh { Size = new Vector2(bounds.Size.X, bounds.Size.Y * DepthScale), Material = floorMaterial };
+        _ground.Mesh = new PlaneMesh { Size = new Vector2(bounds.Size.X, bounds.Size.Y * DepthScale) };
         _ground.Position = Spatial(bounds.GetCenter());
         _fortifications.AddChild(new MeshInstance3D
         {
@@ -91,6 +107,11 @@ internal sealed partial class TownSpatialView
             _fortifications.AddChild(light);
             _roomWindows.Add(light);
         }
+        // Light spilling from the pair of lamps on the veranda also falls on the
+        // indoor floor. One light for both lamps keeps the low-end path cheap.
+        AddRoomFixtureLight(new Vector2(bounds.GetCenter().X, bounds.End.Y - 4f),
+            19f, new Color("#ffbd78"), 90f, 0.76f);
+        _ground.MaterialOverride = _floorLight = LitRoomFloor(floor, bounds, fixtures, keeper);
         AddRoomWindowFloor(bounds);
     }
 
@@ -163,25 +184,88 @@ internal sealed partial class TownSpatialView
         Mathf.SmoothStep(5f, 8f, hour) * (1f - Mathf.SmoothStep(17.4f, 20.5f, hour));
 
     internal static Color RoomCanvasTint(float hour) =>
-        new Color(0.68f, 0.71f, 0.83f).Lerp(Colors.White, RoomDaylight(hour));
+        new Color(0.82f, 0.84f, 0.92f).Lerp(Colors.White, RoomDaylight(hour));
 
-    internal void BeginRoomFrame(float hour)
+    // Leave the player's orbit alone. If the visitor would stand directly in
+    // front of the keeper, look slightly across the counter to separate them.
+    private float FrameConversation(Vector2 hero, Vector2? speaker, float delta, bool still)
+    {
+        if (speaker is { } keeper)
+        {
+            // A worker can cross the sight line or yield to a second caller.
+            bool tracking = _acrossRoom && _talkBlend > 0f && !still;
+            Vector2 middle = (hero + keeper) * .5f;
+            _talkMidpoint = tracking ? _talkMidpoint.Lerp(middle, 1f - Mathf.Exp(-9f * delta)) : middle;
+            Vector3 line = Spatial(hero - keeper);
+            float bearing = Mathf.Wrap(Mathf.RadToDeg(Mathf.Atan2(line.X, line.Z)) - RoomYaw - _orbitYaw, -90f, 90f);
+            // Turn a long table or a distant workbench across the screen.
+            // The two speakers then fit above the controls at a legible scale.
+            float angle = 31f + (still ? 0f : 30f * _meetingBlend);
+            float turn = Mathf.Clamp(angle - Mathf.Abs(bearing), 0f, 22f);
+            float yaw = Mathf.Clamp(_orbitYaw + (bearing > 0f ? -turn : turn),
+                OrbitYawLimits.X, OrbitYawLimits.Y) - _orbitYaw;
+            _talkYaw = tracking ? Mathf.MoveToward(_talkYaw, yaw, delta * 55f) : yaw;
+        }
+        float goal = speaker.HasValue ? 1f : 0f;
+        _talkBlend = still ? goal : Mathf.MoveToward(_talkBlend, goal, delta * 3f);
+        float amount = Mathf.SmoothStep(0f, 1f, _talkBlend);
+        _baseCameraYaw = RoomYaw + _talkYaw * amount;
+        return amount;
+    }
+
+    private void FrameRoomEntry(Vector2 hero, Vector3 centre, Basis basis, float delta, ref Vector2 focus, ref float size)
+    {
+        if (_roomEntry is not { } entry) return;
+
+        // Match the street on the first frame. Follow the climb and the first
+        // steps down the aisle, letting the view settle even if the walk stops.
+        if (_roomRotation.HasValue)
+        {
+            if (_orbitDragging || _orbitYaw != 0f || _orbitTilt != 0f || _fieldZoom != 1f)
+                _entryRate = 5f;
+            _entryProgress += Mathf.Max(hero.DistanceTo(_entryHero) / 40f, delta * _entryRate);
+            if (_entryProgress >= 1f)
+            {
+                _roomEntry = null;
+                return;
+            }
+        }
+        _entryHero = hero;
+
+        // Translate along the orthographic camera's axes. Use the height of
+        // the actual tread and keep the player's orbit and zoom in effect.
+        float opening = Mathf.Clamp(entry.Size, 146f, 208f) / _fieldZoom;
+        // Track a continuous grade so each tread changes foot height
+        // without jolting the entire room.
+        float slope = Mathf.Clamp((hero.Y - _roomBounds.End.Y) / RoomStreetEdge, 0f, 1f);
+        Vector3 feet = Spatial(hero, CourtLevel * slope) - centre;
+        Vector2 screen = new(TownView.Width * 0.5f - entry.Feet.X, entry.Feet.Y - TownView.Height * 0.5f);
+        Vector2 anchor = new Vector2(basis.X.Dot(feet), basis.Y.Dot(feet)) + screen * (opening / TownView.Height);
+        float blend = Mathf.SmoothStep(0f, 1f, _entryProgress);
+        focus = anchor.Lerp(focus, blend);
+        size = Mathf.Lerp(opening, size, blend);
+    }
+
+    internal void BeginRoomFrame(float hour, Vector2 hero, float delta, bool still, Vector2? speaker, bool frameLane,
+        Vector2? worker, Vector2? meetingAnchor)
     {
         BeginActorFrame();
         if (_roomLightHour != hour)
         {
             _roomLightHour = hour;
             float day = RoomDaylight(hour);
+            SetLanternEmission(Daylight.IsNight(hour));
             GradeRoomWindowFloor(day);
+            _floorLight?.SetShaderParameter("day", day);
             _roomStage?.SetShaderParameter("daylight", day);
             _sun.RotationDegrees = RoomSunAngles;
             _sun.LightColor = new Color("#9ba7c7").Lerp(new Color("#f5d7ad"), day);
-            _sun.LightEnergy = Mathf.Lerp(0.07f, 0.36f, day);
+            _sun.LightEnergy = Mathf.Lerp(0.16f, 0.36f, day);
             if (_roomEnvironment is { } environment)
             {
                 // Background illumination changes less than the direct light to keep sprites legible away from lamps.
-                environment.AmbientLightColor = new Color("#a7b6d4").Lerp(new Color("#e1e7f5"), day);
-                environment.AmbientLightEnergy = Mathf.Lerp(0.43f, 0.58f, day);
+                environment.AmbientLightColor = new Color("#b6c9ef").Lerp(new Color("#e1e7f5"), day);
+                environment.AmbientLightEnergy = Mathf.Lerp(0.55f, 0.58f, day);
             }
 
             foreach (OmniLight3D lamp in _roomWindows)
@@ -190,41 +274,102 @@ internal sealed partial class TownSpatialView
             }
             foreach ((OmniLight3D lamp, float strength) in _roomLamps)
             {
-                lamp.LightEnergy = Mathf.Lerp(strength * 1.25f, strength * 0.72f, day);
+                lamp.LightEnergy = Mathf.Lerp(strength * 1.6f, strength * 0.72f, day);
             }
             if (_sanctuaryLight is { } sanctuary)
             {
                 sanctuary.SetShaderParameter("strength", Mathf.Lerp(0.035f, 0.19f, day));
             }
         }
+        // An answer can lead straight into a conversation. Ease between
+        // those frames even though the speaker never left the room.
+        if (meetingAnchor.HasValue) _meetingAnchor = meetingAnchor.Value;
+        float meeting = meetingAnchor.HasValue ? 1f : 0f;
+        _meetingBlend = still ? meeting : Mathf.MoveToward(_meetingBlend, meeting, 3.8f * delta);
+        if (speaker.HasValue || worker.HasValue) _acrossRoom = !speaker.HasValue;
+        float conversation = FrameConversation(hero, speaker ?? worker, delta, still);
         ApplyCameraOrbit();
-        float zoom = Mathf.Min(_fieldZoom, 1f);
-        if (_camera.Rotation == _roomRotation && zoom == _roomCameraZoom)
-        {
-            return;
-        }
-
-        _roomRotation = _camera.Rotation;
-        _roomCameraZoom = zoom;
-        InvalidateFacingProjections();
+        // Frame the counter and the threshold along the actual view axes. When
+        // orbiting, pulling back or reducing motion, fit the whole floor instead.
         Basis basis = _camera.Basis;
-        UpdateRoomCutaway(basis.Z.X);
-        Vector3 origin = Spatial(_roomBounds.GetCenter(), _roomWallHeight / 2f);
-        var projected = new Rect2();
-        bool first = true;
-        foreach (float x in new[] { _roomBounds.Position.X - 4f, _roomBounds.End.X + 4f })
-        foreach (float y in new[] { _roomBounds.Position.Y - 2f, _roomBounds.End.Y + 2f })
-        foreach (float z in new[] { -4f, _roomWallHeight + 3f })
+        Vector3 half = Spatial(_roomBounds.Size * 0.5f, _roomWallHeight * 0.5f);
+        float height = 2f * basis.Y.Abs().Dot(half);
+        float width = 2f * basis.X.Abs().Dot(half);
+        float full = Mathf.Max(height / (TownView.Height - 30f), width / (TownView.Width - 22f)) * TownView.Height;
+        float follow = still ? 0f : Mathf.SmoothStep(0.76f, 1f, _fieldZoom)
+            * (1f - Mathf.SmoothStep(0f, 28f, Mathf.Abs(_orbitYaw)));
+        float size = full * Mathf.Lerp(1f, 0.89f, follow) / _fieldZoom;
+        Vector3 centre = Spatial(_roomBounds.GetCenter(), _roomWallHeight * 0.5f);
+        Vector3 offset = Spatial(hero, 10f) - centre;
+        Vector2 target = new Vector2(basis.X.Dot(offset) * 0.34f, basis.Y.Dot(offset) * 0.34f) * follow;
+        if (_roomRotation != _camera.Rotation || still || _roomFocus.DistanceSquaredTo(target) < 0.001f)
+            _roomFocus = target;
+        else
+            _roomFocus = _roomFocus.Lerp(target, 1f - Mathf.Exp(-9f * delta));
+        // Keep the last tread and the foot marker inside the fixed view.
+        Vector2 focus = still ? new Vector2(0f, -5f) : _roomFocus;
+        // Leave time to choose either turn after the entry walk has stopped.
+        // Fit the usable width of the junction above the footer. Reduced motion
+        // keeps the back wall and both turns in one stationary composition.
+        float run = hero.Y - _roomBounds.End.Y;
+        float passage = still ? 1f : follow * Mathf.SmoothStep(-84f, -32f, run)
+            * (1f - Mathf.SmoothStep(28f, 86f, Mathf.Abs(hero.X - _roomBounds.GetCenter().X)));
+        // Keep nearby work in view when pulling back from a conversation.
+        if (frameLane) passage = Mathf.Max(passage, follow);
+        if (passage > 0f)
         {
-            Vector3 offset = Spatial(new Vector2(x, y), z) - origin;
-            Vector2 point = new(basis.X.Dot(offset), basis.Y.Dot(offset));
-            projected = first ? new Rect2(point, Vector2.Zero) : projected.Expand(point);
-            first = false;
+            var crossing = Spatial(new Vector2(_roomBounds.GetCenter().X, _roomBounds.End.Y), CourtLevel)
+                + Vector3.Back * ((StreetStart + StreetEnd) * .5f);
+            // Fit both shoulders of the lane and the feet of the outside watch.
+            float lower = basis.Y.Dot(crossing - centre) - Mathf.Abs(basis.Y.X) * (LaneLimit * LaneStride)
+                - Mathf.Abs(basis.Y.Z) * 7.5f;
+            float upper = height * .5f - (still ? 0f : _roomWallHeight * .65f);
+            const float top = 15f, bottom = TownView.Height - 23f;
+            float fit = Mathf.Max(size, (upper - lower) * TownView.Height / (bottom - top));
+            float frame = lower + (bottom - TownView.Height * .5f) * fit / TownView.Height;
+            size = Mathf.Lerp(size, fit, passage);
+            focus.Y = Mathf.Lerp(focus.Y, Mathf.Min(focus.Y, frame), passage);
         }
-
-        const float padding = 40f;
-        Vector2 projectedCenter = projected.GetCenter();
-        _camera.Position = origin + basis.X * projectedCenter.X + basis.Y * projectedCenter.Y + basis.Z * 400f;
-        _camera.Size = Mathf.Max(projected.Size.Y / (TownView.Height - padding), projected.Size.X / (TownView.Width - padding)) * TownView.Height / zoom;
+        if (still) _roomEntry = null;
+        FrameRoomEntry(hero, centre, basis, delta, ref focus, ref size);
+        if (conversation > 0f)
+        {
+            float closeSize = 122f / _fieldZoom;
+            Vector3 pair = Spatial(_talkMidpoint) - centre;
+            float margin = TownView.Width * .25f;
+            if (_acrossRoom)
+            {
+                margin = 0f;
+                // Fit both pairs of feet, leaving space above for the reply
+                // and below for the action key even at a distant workstation.
+                Vector3 span = Spatial((hero - _talkMidpoint) * 2f);
+                closeSize = Mathf.Max(closeSize, Mathf.Max(Mathf.Abs(basis.X.Dot(span)) * .85f,
+                    Mathf.Abs(basis.Y.Dot(span)) * 2.25f));
+            }
+            Vector2 pairOffset = new(margin, TownView.Height * .09f);
+            if (_meetingBlend > 0f && _acrossRoom)
+            {
+                // Keep the feet above the controls, including with the full
+                // action list at the right. Measure the span after orbiting.
+                Vector3 span = Spatial((hero - _talkMidpoint) * 2f);
+                float fit = Mathf.Max(closeSize, Mathf.Max(Mathf.Abs(basis.X.Dot(span)) * 2.1f,
+                    Mathf.Abs(basis.Y.Dot(span)) * 4.4f));
+                float blend = Mathf.SmoothStep(0f, 1f, _meetingBlend);
+                closeSize = Mathf.Lerp(closeSize, fit, blend);
+                pairOffset = pairOffset.Lerp(new(TownView.Width * .5f - _meetingAnchor.X,
+                    _meetingAnchor.Y - TownView.Height * .5f), blend);
+            }
+            Vector2 counter = new Vector2(basis.X.Dot(pair), basis.Y.Dot(pair))
+                + pairOffset * (closeSize / TownView.Height);
+            focus = focus.Lerp(counter, conversation);
+            size = Mathf.Lerp(size, closeSize, conversation);
+        }
+        Vector3 position = centre + basis.X * focus.X + basis.Y * focus.Y + basis.Z * 400f;
+        if (_roomRotation == _camera.Rotation && _camera.Position == position && _camera.Size == size) return;
+        _roomRotation = _camera.Rotation;
+        UpdateRoomCutaway(basis.Z.X);
+        _camera.Position = position;
+        _camera.Size = size;
+        InvalidateFacingProjections();
     }
 }

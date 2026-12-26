@@ -7,6 +7,128 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
+    private float? _beforeSpeechZoom;
+
+    private float _focusBlend;
+    private bool _manualFocus;
+    private Vector2 _focusCentre;
+    private Vector2 _streetLook;
+
+    private bool ApproachingDoor => _walkingToPlaza && _pendingDoor?.Door != null && _walkPath.Count > 0;
+
+    private float StreetDistanceLeft()
+    {
+        float progress = StreetProgress();
+        return progress >= 0f && _streetDistances is { } distances
+            ? distances[^1] - progress : _hero.DistanceTo(_walkPath[^1]);
+    }
+
+    // Read the paving the player can actually reach. A direct line to the
+    // destination can run straight through a house on the inside of a bend.
+    private Vector2 StreetAhead(float remaining)
+    {
+        Vector2 at = _hero;
+        foreach (Vector2 step in _walkPath)
+        {
+            float distance = at.DistanceTo(step);
+            if (distance >= remaining) return at.MoveToward(step, remaining);
+            remaining -= distance;
+            at = step;
+        }
+        return at;
+    }
+
+    // Aim along the actual turns of a planned walk. Ease back to the feet
+    // before dialogue. The same camera transform drives picking and signs.
+    private Vector2 StreetLook(float delta, bool enabled)
+    {
+        if (!enabled)
+        {
+            _streetLook = Vector2.Zero;
+            return _hero;
+        }
+        // Keep the near file in sight as the lane beyond the turn comes into view.
+        Vector2 centre = ApproachingDoor
+            ? _hero.Lerp(StreetAhead(2 * Tile).Lerp(StreetAhead(6 * Tile), 0.5f), 0.56f)
+            : _hero.Lerp(StreetAhead(3 * Tile), 0.48f);
+        // Keep the new watch in sight from the barracks steps. Actual
+        // player movement and any other destination take priority.
+        if (!_moving && !_walkingToPlaza && _walkPath.Count == 0 && !HasDetour)
+        {
+            foreach (var patrol in _patrols)
+                if (patrol is { Relief: true, Travel: > 0 })
+                {
+                    centre = _hero.Lerp(patrol.Feet, .48f);
+                    centre = _hero + (centre - _hero).LimitLength(36f);
+                    break;
+                }
+        }
+        // Before the first spatial frame the viewport is still hidden.
+        // Start on the bend instead of panning into it from the flat map.
+        _streetLook = SpatialActive
+            ? _streetLook.Lerp(centre - _hero, 1f - Mathf.Exp(-6f * delta))
+            : centre - _hero;
+        return _hero + _streetLook;
+    }
+
+    // Use the same lens for sprites, signs and pointer hits throughout a conversation.
+    // Manual zoom remains under player control until the next stop.
+    private Vector2 StreetFocus(float delta)
+    {
+        Vector2? subject = MeasureFocus ?? (AtFoodStall ? _stall : _chatNpc?.Position);
+        if (subject == null && _gateHost is { } host && !_moving && _walkPath.Count == 0
+            && _hero.DistanceSquaredTo(host.Position) < 22 * 22 && !Building) subject = host.Position;
+        if (subject == null && _hostTrip is { Walker: var neighbour } && !_moving && !Building
+            && _walkPath.Count == 0 && (neighbour == _lastVisitor || neighbour.Path.Count > 0)
+            && WithinMeetingGap(neighbour)) subject = neighbour.Position;
+        if (subject == null && !Building && VisitedSill is { } bowl)
+            subject = OnPorch(_houseVisit) is { } owner ? bowl.Lerp(owner.Position, .5f) : bowl;
+        subject ??= DeliveryFocus();
+        var walking = StreetPartner ?? WatchCompanion;
+        // Leave room for the next turn and let a far traveller catch up
+        // before moving in. Don't pull the hero off the bottom of the screen.
+        if (subject == null && walking != null)
+        {
+            Vector2 gap = walking.Position - _hero;
+            if (walking == WatchSpeaker && _watchCart is { Remaining: > 0 } convoy)
+                gap = walking.Position.Lerp(convoy.Feet, .44f) - _hero;
+            subject = _hero + gap.LimitLength(54f);
+        }
+        bool guided = ApproachingDoor || _houseWalk >= 0 || _walkPath.Count > 0
+            && (_returningToLoad != null || _gateHost != null && _firstWalkCaption != null);
+        if (!subject.HasValue && !guided) _manualFocus = false;
+        bool auto = _spatialDetails != null && !Hanul.Client.Ui.UiFx.Still && !_manualFocus;
+        bool leavingDoor = _focusBlend <= 0 && _beforeSpeechZoom.HasValue && !guided;
+        float targetBlend = !subject.HasValue ? 0f : walking == null ? 1f : .68f;
+        _focusBlend = auto ? Mathf.MoveToward(_focusBlend, targetBlend, delta * (walking == null ? 3.5f : 1.65f)) : 0;
+        if (_focusBlend <= 0)
+        {
+            // Street and interior share the same saved player zoom. Never
+            // carry a close approach into the next room or override the wheel.
+            if (auto && (guided || leavingDoor) && (_beforeSpeechZoom ?? _zoom) == StreetZoom)
+            {
+                _beforeSpeechZoom ??= _zoom;
+                // Walking away or pausing clears the path immediately. Relax
+                // only the lens; leave the player free to turn on this frame.
+                float near = guided ? 1f - Mathf.SmoothStep(2 * Tile, 8 * Tile, StreetDistanceLeft()) : 0f;
+                _zoom = Mathf.Lerp(_zoom, StreetZoom * (1f + 0.25f * near), 1f - Mathf.Exp(-5f * delta));
+                if (guided || _zoom - StreetZoom > 0.003f) return StreetLook(delta, true);
+            }
+            if (_beforeSpeechZoom.HasValue) _zoom = _beforeSpeechZoom.Value;
+            _beforeSpeechZoom = null;
+            return StreetLook(delta, auto);
+        }
+
+        _streetLook = Vector2.Zero;
+        _beforeSpeechZoom ??= _zoom;
+        float ease = _focusBlend * _focusBlend * (3f - 2f * _focusBlend);
+        _zoom = Mathf.Min(2f, _beforeSpeechZoom.Value * (1f + 0.56f * ease));
+        if (subject is { } focus) _focusCentre = focus;
+        return _hero.Lerp(_focusCentre, 0.5f * ease);
+    }
+
+    private Npc? WatchCompanion => _joinedWatch && _walkingToPlaza && _walkPath.Count > 0 ? WatchSpeaker : null;
+
     private TownLayer? _spatialDetails;
     private readonly Dictionary<int, TownSpatialView.Building> _spatialBuildings = new();
     private readonly List<TownBillboard> _townBillboards = new();
@@ -83,33 +205,40 @@ public partial class TownView
         return nearest;
     }
 
-    private Npc? NpcAtView(Vector2 screen)
+    private Npc? NpcAtView(Vector2 screen, bool direct = false)
     {
+        if (StreetCaptionAt(screen)) return null;
         if (!SpatialActive)
         {
-            return NpcAt(ToWorld(screen));
+            if (_searchShift is { Person: var hand } && _workGear.TryGetValue(hand, out var gear)
+                && gear.Slot < 0 && ShowsWorkGear(hand) && BowlInk(gear, ToWorld(screen))
+                && FlatGearVisible(hand, ToWorld(screen), screen)) return hand;
+            if (_hostTrip is { Walker: var walker } && RoadBundleAt(walker, screen)) return walker;
+            if (FlatBowlOwner(screen) is { } walkerWithBowl) return walkerWithBowl;
+            if (FlatRiceOwner(screen) is { } carrier) return carrier;
+            if (direct) return null;
+            return TryPurseOwner(screen, out var owner) ? owner : NpcAt(ToWorld(screen));
         }
-        Npc? best = null;
-        float bestDistance = 13f * _zoom;
-        foreach (Npc npc in _npcs)
-        {
-            float distance = (ToView(npc.Position) - new Vector2(0f, 7f * _zoom)).DistanceTo(screen);
-            if (!npc.Indoors && distance < bestDistance)
-            {
-                best = npc;
-                bestDistance = distance;
-            }
-        }
-        return best;
+        if (_streetNpcSlots.Count == 0) return null;
+        int slot = _spatial!.StreetSpriteAt(screen, direct);
+        return _streetNpcSlots.TryGetValue(slot, out var npc) && !npc.Indoors && _npcs.Contains(npc)
+            && !_conversationCutaway.Contains(npc) ? npc : null;
     }
 
-    private IEnumerable<TownSpatialView.Prop> SpatialProps() => _placed
-        .Where(placed => placed.SpatialProp is not null && !placed.SpatialTree)
+    // Keep the gate landing clear of decorative canopies. Planted lots retain their own geometry.
+    private static bool GatePlanter(Placed tree, Vector2? landing)
+    {
+        const float radius = 2.5f * Tile;
+        return landing is { } gate && BillboardFeet(tree).DistanceSquaredTo(gate) < radius * radius;
+    }
+
+    private IEnumerable<TownSpatialView.Prop> SpatialProps(Vector2? landing) => _placed
+        .Where(placed => placed.SpatialProp is not null && (!placed.SpatialTree || GatePlanter(placed, landing)))
         .Select(placed =>
         {
             if (placed.Lot is not { } lot)
             {
-                return new TownSpatialView.Prop(placed.SpatialProp!, BillboardFeet(placed));
+                return new TownSpatialView.Prop(placed.SpatialTree ? "sq_planter" : placed.SpatialProp!, BillboardFeet(placed));
             }
             Rect2 bounds = SpatialLotBounds(lot);
             return new TownSpatialView.Prop(placed.SpatialProp!, new Vector2(bounds.GetCenter().X, bounds.End.Y - 2f), bounds);
@@ -122,7 +251,7 @@ public partial class TownView
         return new Rect2(lot.X * Tile, lot.Y * Tile, width * Tile, depth * Tile);
     }
 
-    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle)
+    private IReadOnlyList<TownSpatialView.Building> SpatialBuildings(string roofStyle, Vector2? landing)
     {
         _spatialBuildings.Clear();
         var buildings = new List<TownSpatialView.Building>();
@@ -130,6 +259,10 @@ public partial class TownView
         {
             if (placed.SpatialTree)
             {
+                if (GatePlanter(placed, landing))
+                {
+                    continue;
+                }
                 Vector2 feet = BillboardFeet(placed);
                 buildings.Add(new TownSpatialView.Building(new Rect2(feet, Vector2.Zero), StructureShape.Tree,
                     Hanul.Sim.Campaign.Facing.South, roofStyle));
@@ -196,7 +329,9 @@ public partial class TownView
         CampaignWorld world = _run!.World;
         Region region = world.RegionData(_region);
         TownStyleDef? style = world.Content.TownStyleOf(region.Culture);
-        view.Present(_plan!, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile"), SpatialProps(),
+        TownPlan plan = _plan!;
+        Vector2? landing = plan.Walled ? StartPoint() : null;
+        view.Present(plan, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile", landing), SpatialProps(landing),
             _groundArt?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
         view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
@@ -248,7 +383,8 @@ public partial class TownView
 
     private void UpdateSpatialTown(Vector2 offset, float hour, float delta)
     {
-        PlaceTownGuide();
+        if (_streetSpeaker == null) PlaceTownGuide();
+        else _townGuideButton?.Hide();
         if (_spatialDetails is not { } details)
         {
             return;
@@ -263,17 +399,22 @@ public partial class TownView
         if (active)
         {
             _spatial ??= CreateSpatialTown(details);
-            if (_townSpatialDirty)
+            bool layoutChanged = _townSpatialDirty;
+            if (layoutChanged)
             {
                 PresentSpatialTown(_spatial);
             }
+            UpdateLetterTable(_spatial, layoutChanged);
+            _spatial.ShowWardLights(_shownTestimony, _spatialBuildings, layoutChanged,
+                Daylight.IsNight(hour) && !GameOptions.LowGraphics, Building);
         }
         _spatial?.SetActive(active);
         _roomSpatial?.SetActive(roomActive);
         details.Visible = true;
         if (roomActive)
         {
-            DrawSpatialRoom(_roomSpatial!, hour);
+            ReleaseStreetFrame();
+            DrawSpatialRoom(_roomSpatial!, hour, delta);
             details.Position = offset;
             details.Scale = new Vector2(_zoom, _zoom);
             details.QueueRedraw();
@@ -284,7 +425,11 @@ public partial class TownView
             return;
         }
 
+        view.ShowFoodStall(_stall, _basket.Filled, _basket.Shortage, cargo: MarketDisplay,
+            raised: _watchTrail is { Report: { Won: true, Grain: > 0 } });
+        view.ExchangeFoodParcel(AtFoodStall ? _stall : null, _hero, _givingParcel, _parcelTime);
         view.SetTownSeason(_snowGround, _snow, _wetness, _puddles);
+        view.UpdateNightMarket(_hero, hour, _wetness, Building);
         view.SetTownSmokeHour(hour);
         view.UpdateTideStaff(_run!.World.Tide);
         string? season = SeasonOverride ?? _run?.World.CurrentSeason?.Id;
@@ -292,29 +437,302 @@ public partial class TownView
         view.SetRegionalBackdropSeason(season);
         Color tint = TownTint(hour) * _grade;
         float moon = TownSpatialView.OutdoorNightStrength(hour);
+        Vector2 walk = _walkPath.Count > 0 && !InnOpen ? _walkPath[0] - _hero : Vector2.Zero;
+        view.UpdateWayfinder(_hero, walk, moon, Building);
+        var entrance = _walkPath.Count == 0 ? _atDoor : NearGuidedDoor ? _pendingDoor : null;
+        if (!Building && entrance is { Lot: { } lot, Door: not null } && _spatialBuildings.TryGetValue(lot.Id, out var facade))
+            view.ShowSill(facade, VenueDoor(entrance), DoorOutward(entrance));
+        else
+            view.ShowSill(null);
         Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
         Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
         view.SetOutdoorNightAmbient(moon);
+        view.SetMarketMoon(moon);
         view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
-        if (view.BeginFrame(offset, _zoom, pavingTint, hour, delta, _wetness, stageOnIdle: _moving || Building))
+        if (IncomingGate is { } frame)
         {
-            StageSpatialStreet(view, tint, actorTint);
+            IncomingGate = null;
+            if (_watchCart is { } arriving) arriving.Roll += frame.WheelTravel;
+            view.ContinueThroughGate(_hero, frame);
+        }
+        float lens = FrameStreetConversation(view, delta);
+        // Look over the eaves gradually on a shared walk. Keep the lane
+        // visible as the two walkers turn to speak in the same place.
+        var partner = StreetPartner ?? WatchCompanion ?? _framedSpeaker;
+        float cover = 0f;
+        if (partner != null && !_manualFocus && !Building && !Ui.UiFx.Still)
+        {
+            Vector2 front = view.ReliefForeground;
+            Vector2 centre = _hero.Lerp(partner.Position, .5f);
+            foreach (var house in _spatialBuildings.Values)
+            {
+                if (house.Open) continue;
+                var obstruction = house.Bounds.Grow(6f);
+                for (int steps = 1; steps <= 4; steps++)
+                {
+                    if (!obstruction.HasPoint(centre + front * (steps * 10f))) continue;
+                    cover = Math.Max(cover, (5 - steps) * .25f);
+                    break;
+                }
+            }
+        }
+        view.LiftOverEaves(cover, delta);
+        StageWatchTrail(view);
+        view.ShowHouseTracks(VisibleHousePath(0), VisibleHousePath(1));
+        if (view.BeginFrame(offset, lens, pavingTint, hour, delta, _wetness, stageOnIdle: _moving || (_unloadingPack && _unpack < 1f) || WatchSpeaker is { Moving: true } || _searchShift is { Person.Moving: true } || _watchCart is { Resting: false } || Building || _fishVisit is { Carrying: true }))
+        {
+            StageNewsWing(view, delta);
+            StageSpatialStreet(view, tint, actorTint, moon);
         }
         details.Position = offset;
         details.Scale = new Vector2(_zoom, _zoom);
         details.QueueRedraw();
     }
 
-    private void StageSpatialStreet(TownSpatialView view, Color tint, Color actorTint)
+    private void StageSpatialStreet(TownSpatialView view, Color tint, Color actorTint, float moon)
     {
+        Vector2? subject = _fishVisit is { Carrying: true } dinner ? dinner.Cook!.Position
+            : _fishVisit is { Empty: false } table && table.Centre.DistanceTo(_hero) < 52f ? table.Centre
+            : _chatNpc?.Position ?? _lanternWalk?.Bearer.Position;
+        float radius = subject == _fishVisit?.Centre ? 38f : 22f;
+        bool standard = false;
+        Vector2? waitingTrader = null;
+        if (_framedSpeaker is { } speaker)
+        {
+            subject = speaker.Position;
+            radius = 25f;
+        }
+        else if (_errandWalk is { Leader.Indoors: false } errand && !Building)
+        {
+            // Keep the carrier's hand visible one bend ahead of the hero.
+            subject = errand.Leader.Position;
+            radius = 24f;
+        }
+        else if ((_companyDeparting || _companyEntering || (subject == null && _returnPost != null))
+            && _companySize > 0 && !Building)
+        {
+            // Anchor the cutaway to the bearer even when a narrow lane
+            // stretches the tail around a corner or out of the gate.
+            standard = true;
+            Vector2 bearer = _companyFile[0].Feet;
+            subject = bearer;
+            radius = Math.Min(48f, 41f + bearer.DistanceTo(_companyFile[_companySize - 1].Feet) * .25f);
+        }
+        else if (subject == null && !Building && WatchCompanion is { } watchLeader && MeasureFocus == null)
+        {
+            subject = watchLeader.Position.Lerp(_hero, .4f);
+            radius = Math.Min(54f, 31f + watchLeader.Position.DistanceTo(_hero) * .3f);
+        }
+        else if (subject == null && !Building && VisitedSill is { } bowl)
+        {
+            subject = OnPorch(_houseVisit) is { } owner ? bowl.Lerp(owner.Position, .5f) : bowl;
+            radius = 35f;
+        }
+        else if (subject == null && !Building && NearWatchTrace(out var paving))
+        {
+            // Keep the turn at the gate open when the last walker is
+            // already around the corner and the roof would hide the prints.
+            subject = paving;
+            radius = 34f;
+            // The last searcher walks towards the arch. The lamps are
+            // on its inner shoulder, often behind a different eave.
+            if (_watchTrail is { Report.Won: false, Depot: { } lamps } && lamps.DistanceTo(_hero) < 60f)
+            {
+                subject = lamps.Lerp(paving, .35f);
+                radius = Math.Min(54f, 31f + lamps.DistanceTo(paving) * .4f);
+            }
+        }
+        else if (MeasureFocus is { } rice)
+        {
+            subject = rice;
+            radius = 37f;
+        }
+        else if (WatchSpeaker is { } lead && (subject == null || _chatNpc == lead) && !AtFoodStall)
+        {
+            // Only roofs between camera and walkers clear. Centre the cutaway
+            // on the group so the trailing light is visible under the eaves.
+            subject = lead.Position.Lerp(_watchParty[^1].Position, 0.44f);
+            radius = Math.Clamp(lead.Position.DistanceTo(_watchParty[^1].Position) * 0.65f + 19f, 28f, 55f);
+        }
+        else if (_stall is { } counter && (AtFoodStall || _walkingToStall))
+        {
+            subject = counter;
+            radius = 28f;
+            var freight = (_unloader ?? _cartPorter) is { Indoors: false } porterAtStall ? porterAtStall.Position : _deliveryAt;
+            if (_personalLoad && freight is { } goods && counter.DistanceSquaredTo(goods) < 92 * 92)
+            {
+                subject = counter.Lerp(goods, .5f);
+                radius = Math.Min(60f, 22f + counter.DistanceTo(goods) * .5f);
+            }
+        }
+        else if (subject == null && !Building && _vanguard is { } guard && (OnSquareRoad || CanJoinSquareGuide || CanJoinTrader))
+        {
+            // Roof cuts depend on depth. A midpoint can be behind both
+            // eaves, so keep each waiting party in its own opening.
+            bool traderOnly = FollowingTrader || !OnSquareRoad && !CanJoinSquareGuide;
+            subject = traderOnly ? _secondTrader!.Feet : guard.Feet;
+            standard = !traderOnly && !IsMarketGuide;
+            radius = standard ? 44f : 27f;
+            if (!traderOnly && CanJoinTrader) waitingTrader = _secondTrader!.Feet;
+        }
+        else if (subject == null && ApproachingDoor)
+        {
+            // Open only foreground roofs. The standard crosses the arch
+            // first, then the sentries and threshold come into view.
+            float left = StreetDistanceLeft();
+            if (left <= 4 * Tile)
+            {
+                subject = _walkPath[^1];
+                radius = 34f * (1f - Mathf.SmoothStep(2 * Tile, 4 * Tile, left));
+            }
+            else if (_companySize > 0)
+            {
+                subject = _companyFile[0].Feet;
+                radius = 34f * Mathf.SmoothStep(4 * Tile, 6 * Tile, left);
+            }
+        }
+        else if (subject == null && HasDetour && _companySize > 0 && !Building)
+        {
+            // A pause at the arch should not drop the standard behind its roof.
+            subject = _companyFile[0].Feet;
+            radius = 34f;
+        }
+        if (subject == null && !Building && (_pendingNpc ?? _approachingLead?.Speaker) is { Indoors: false } onFoot)
+        {
+            subject = onFoot.Position;
+            radius = 22f;
+        }
+        if (subject == null && !Building && _searchShift is { Person: var searcher }
+            && searcher.Position.DistanceSquaredTo(_hero) < 86 * 86)
+        {
+            subject = searcher.Position;
+            radius = 26f;
+        }
+        if (_searchShift is { Working: false } returning && subject == returning.Person.Position)
+        {
+            // The pennant rises above the hat, including around a bend.
+            standard = true;
+            radius = Math.Max(radius, 31f);
+        }
+        var lunchStand = PrepareLunchTool();
+        // Let the foreground eave open over the nearest item by the sill.
+        if (subject == null && !Building)
+        {
+            float nearest = 46f * 46f;
+            if (lunchStand?.Feet is { } peg && peg.DistanceSquaredTo(_hero) < nearest)
+            {
+                nearest = peg.DistanceSquaredTo(_hero);
+                subject = peg;
+                radius = 24f;
+            }
+            foreach (var doorstep in _doorBowls)
+            {
+                if (doorstep is not { } sill) continue;
+                float distance = sill.DistanceSquaredTo(_hero);
+                if (distance >= nearest) continue;
+                nearest = distance;
+                subject = sill;
+                radius = 24f;
+            }
+        }
+        // Keep the hands clear of foreground roofs once the follow ends.
+        if (subject == null && !Building && _hostTrip is { Walker: var server }
+            && ServingBowls(server) && server.Position.DistanceSquaredTo(_hero) < 88 * 88)
+        {
+            subject = _passing == null ? server.Position : server.Position.Lerp(_passing.Walker.Position, .5f);
+            radius = 33f;
+        }
+        if (subject == null && !Building && _gateHost is { Indoors: false } host)
+            subject = host.Position;
+        if (subject == null && DeliveryFocus() is { } handoff)
+        {
+            subject = handoff;
+            radius = 33f;
+        }
+        // Match the invitation on screen. Once follow starts the errand
+        // walk above keeps the same shoulder clear around the next corner.
+        if (subject == null && !Building && CanHearCall && DepartingHost is { } departing)
+            subject = departing.Position;
+        if (subject == null && !Building && _caller is { Watch: null, Speaker.Indoors: false } call
+            && !_heardCall && CanHearCall && _npcs.Contains(call.Speaker))
+        {
+            subject = call.Speaker.Position;
+            radius = 20f;
+        }
+        if (subject == null && !Building && WaitingByGate is { } former)
+            subject = former.Position;
+        if (subject == null && !Building && NearbyGateWatch() is { } post)
+        {
+            subject = post;
+            radius = 41f;
+        }
+        if (!Building && _watchCart is { } convoy && subject is { } centre && _chatNpc == null
+            && (WatchCompanion != null || MeasureFocus != null || NearWatchTrace(out _)))
+        {
+            float span = centre.DistanceTo(convoy.Feet);
+            if (span < 92f)
+            {
+                subject = centre.Lerp(convoy.Feet, .42f);
+                radius = Math.Min(64f, Math.Max(radius, 24f + .58f * span));
+            }
+        }
+        Vector2? wagon = _watchCart is { } cart && cart.Feet.DistanceSquaredTo(_hero) < 100 * 100
+            ? cart.Feet : null;
+        view.RevealStreet(Building ? null : _hero, -PersonSpriteOffset.Y * PersonScale, subject, radius, standard, wagon, waitingTrader);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
+        _basketHits.Clear();
+        _purseHits.Clear();
+        _streetNpcSlots.Clear();
+        _stackSlot = -1;
+        Array.Fill(_sillSlots, -1);
+        _roadBundleSlot = -1;
+        _riceCarrierSlot = -1;
+        _warmBowls.Clear();
+        ClearWorkGear();
+        int partnerSlot = -1;
         view.BeginMarketLoads();
+        float warmth = 0f;
+        if (_shownTestimony is { } shift && !Building && view.MarketMoon > 0)
+        {
+            int missing = shift.Hands - shift.Diverted;
+            warmth = view.MarketMoon * (0.64f - 0.07f * missing);
+        }
 
+        if (!Building)
+            for (int i = 0; i < _doorBowls.Length; i++)
+                if (_doorBowls[i] is { } at && visible.HasPoint(at))
+                {
+                    var pottery = DoorBowlArt(i);
+                    view.ShowRiceMeasure(pottery, at, pottery.GetHeight() * .5f, 1f,
+                        HandLoadTint(ByLamplight(at, actorTint)), null, false, 1f);
+                    if (i == 2) _stackSlot = view.StreetSpriteCount - 1;
+                    else _sillSlots[i] = view.StreetSpriteCount - 1;
+                }
+
+        int residents = view.StreetSpriteCount;
+        if (lunchStand is { Feet: { } standAt, Art: var tool } && visible.HasPoint(standAt))
+        {
+            lunchStand.Slot = view.StreetSpriteCount;
+            view.ShowRiceMeasure(tool, standAt, tool.GetHeight() * .5f, 1f,
+                HandLoadTint(ByLamplight(standAt, actorTint)), null, false, 1f);
+        }
+        DrawShiftSign(view, null);
+        PrepareConversationCutaway(view);
+        view.HideSearchLeadGlow();
+        bool hostLit = false;
+        float lift = !Building && !SackOnShelf && _unloader is { } worker ? DeliveryLift(worker) : CartStreetLift;
+        TownSpatialView.DeliveryGrip? deliveryHand = null;
         foreach (Npc npc in _npcs)
         {
             if (!npc.Indoors && visible.HasPoint(npc.Position))
             {
+                if (npc != _framedSpeaker && CoversConversation(view, npc.Position)
+                    && npc.Role == NpcRole.Folk && !npc.PaidMarketStand.HasValue && OnOrdinaryRoute(npc))
+                {
+                    _conversationCutaway.Add(npc);
+                    continue;
+                }
                 if (npc.PaidMarketStand.HasValue)
                 {
                     Npc? partner = MarketCoworker(npc);
@@ -325,17 +743,151 @@ public partial class TownView
                     }
                 }
 
-                (bool left, bool rear) = npc.ProjectFacing(view.FieldDirection(npc.Heading));
+                // On a cross-screen exchange, show the face instead of
+                // inheriting the last stair or bend's rear walking frame.
+                Vector2 facing = view.FieldDirection(npc.Heading);
+                (bool left, bool rear) = npc == _framedSpeaker
+                    ? FacingAlong(facing, npc.FaceLeft, false) : npc.ProjectFacing(facing);
                 var (sheet, source) = SpatialStreetArt(npc, rear);
-                StageSpatialPerson(view, sheet, source, npc.Position, left, actorTint);
+                Color lit = ByLamplight(npc.Position, actorTint);
+                if (_framedSpeaker != null)
+                    lit = npc == _framedSpeaker ? lit.Lerp(new Color(1.18f, 1.04f, .89f), .47f * moon)
+                        : lit.Darkened(.25f);
+                if (_fishVisit is { Dining: true } meal && (npc == meal.Cook || npc == meal.Guest) && _run!.World.IsNight)
+                    lit = lit.Lerp(new Color("#ffe0bd"), 0.36f);
+                bool porter = InWatch(npc);
+                bool lanternGuide = _gateHost == null && _run!.World.IsNight
+                    && (_showingCart && npc == _unloader || _checkingShelf && npc == _cartPorter);
+                bool carriesLantern = (npc == _gateHost || lanternGuide) && !Building && !porter && sheet != null;
+                bool carrying = CarriesTablewareOrRice(npc);
+                if (porter || npc == _rice?.Neighbour || carrying || Collecting(npc) != null || npc == _searchShift?.Person)
+                    lit = lit.Lerp(new Color("#ffe1b4"), 0.35f * moon);
+                StageSpatialPerson(view, sheet, source, npc.Position, left, lit);
+                if (sheet != null)
+                {
+                    int slot = view.StreetSpriteCount - 1;
+                    _streetNpcSlots[slot] = npc;
+                    if ((StreetPartner ?? WatchCompanion) == npc) partnerSlot = slot;
+                }
+                if (npc == (_unloader ?? _cartPorter) && !SackOnShelf && lift > 0f && sheet != null)
+                {
+                    deliveryHand = new(npc.Position, left, npc.Walked, npc.Moving);
+                    continue;
+                }
+                if (sheet != null && HasBasket(npc)) StageBasket(view, npc, npc.Position, left, rear);
+                if (porter && sheet != null && HasWatchLoad(npc))
+                {
+                    // Pick visible lantern pixels with their owner, even on
+                    // the last displayed frame in low graphics mode.
+                    int lamp = view.StreetSpriteCount;
+                    view.ShowPorter(npc.Position, CarryGrain, npc == WatchSpeaker);
+                    if (!CarryGrain && view.StreetSpriteCount > lamp) _streetNpcSlots[lamp] = npc;
+                }
+                else if (carriesLantern)
+                {
+                    // Raise the light in the outside hand when facing the traveller.
+                    bool hand = npc.Position.DistanceSquaredTo(_hero) <= 23 * 23
+                        ? view.FieldDirection(npc.Position - _hero).X < 0 : left;
+                    if (lanternGuide && _showingCart && _deliveryAt is { } load)
+                        hand = view.FieldDirection(npc.Position - load).X < 0;
+                    view.ShowHostLantern(HostLantern, npc.Position, HostLanternOffset(npc, hand), hand);
+                    if (npc == _gateHost && _run!.ArrivedTogether(npc.Id, _region))
+                        FieldView.ShowTravelPack(view, this, npc.Position, hand);
+                    hostLit = true;
+                }
+                else if (sheet != null && !Building && !porter && CarriesRoadBundle(npc))
+                {
+                    // After the greeting the pack follows the walker's projected turn.
+                    FieldView.ShowTravelPack(view, this, npc.Position, left);
+                    _roadBundleSlot = view.StreetSpriteCount - 1;
+                    _streetNpcSlots[_roadBundleSlot] = npc;
+                }
+                else if (sheet != null && !Building && carrying)
+                    StageRiceCarrier(view, null, npc, left, rear, lit);
+                else if (sheet != null && !Building && HasWarmBowl(npc))
+                    StageWarmBowl(view, null, npc, left, rear, lit);
+                else if (sheet != null && !Building && ShowsWorkGear(npc))
+                    StageWorkGear(view, null, npc, left, rear, lit);
+                else if (sheet != null && StreetReceipt(npc) is { } pay)
+                {
+                    Vector2 hand = view.ShowCompanyPurse(_hero, npc.Position, pay, PayElapsed(npc));
+                    _purseHits.Add((npc, npc.Position, hand));
+                    if (hand.LengthSquared() <= 15 * 15) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
+                }
+                if (sheet != null && (porter || carriesLantern)) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
             }
         }
+        if (!hostLit) view.HideHostLantern();
+        view.ShowDelivery(Building ? null : _deliveryAt, DeliveryBand, TileCentre(_deliveryStand), lift, deliveryHand, opened: _sackOpened);
         view.EndMarketLoads();
+        StageFishSupper(view, actorTint);
+        if (!Building && _lanternWalk is { } walk && visible.HasPoint(walk.Bearer.Position))
+        {
+            Npc bearer = walk.Bearer;
+            var (left, rear) = bearer.ProjectFacing(view.FieldDirection(bearer.Heading));
+            var (sheet, source) = PersonArt(bearer.Culture, null, -1, rear, bearer.Moving, bearer.Walked,
+                trade: "watch", unit: walk.Report.GuardReturn!.Value.Unit);
+            StageSpatialPerson(view, sheet, source, bearer.Position, left, actorTint.Lerp(Colors.White, 0.38f * view.MarketMoon));
+        }
+        if (_watchCart is { Guard: var puller } && visible.HasPoint(puller.Position))
+            StageWatchGuard(view, ByLamplight(puller.Position, actorTint).Lerp(Colors.White, .38f * moon));
+        ShowRiceTransfer(view, null);
+        int escort = view.StreetSpriteCount;
+        int sentries = escort;
+        ClearTraderHit();
+        _bearerStart = _bearerEnd = 0;
+        // Carry the gate's warm night light through the street on the
+        // commander, standard and troops, leaving the town's grade intact.
+        if (_companyDeparting || _companyEntering) actorTint = actorTint.Lerp(new Color(1.13f, 1.04f, 0.97f), moon);
+        if (!Building)
+        {
+            Color companyLight = actorTint.Lerp(Colors.White, 0.4f * moon);
+            for (int i = 0; i < _companySize; ++i)
+            {
+                Vector2 feet = _companyFile[i].Feet;
+                if (!CoversConversation(view, feet))
+                {
+                    Color light = ByLamplight(feet, companyLight);
+                    DrawTownSoldier(i, view, null, _framedSpeaker == null ? light : light.Darkened(.32f));
+                }
+            }
+            sentries = view.StreetSpriteCount;
+            DrawStreetDuty(view, companyLight);
+            _bearerStart = view.StreetSpriteCount;
+            if (_vanguard is { } scout && visible.HasPoint(scout.Feet) && !CoversConversation(view, scout.Feet))
+                DrawVanguard(view, null, ByLamplight(scout.Feet, companyLight));
+            _bearerEnd = view.StreetSpriteCount;
+            if (_secondTrader is { } trader && visible.HasPoint(trader.Feet) && !CoversConversation(view, trader.Feet))
+                DrawSquareTrader(view, null, ByLamplight(trader.Feet, companyLight));
+            DrawMarketPack(view, null, actorTint);
+        }
+        else HideStreetFires(view);
+        int traveller = view.StreetSpriteCount;
         if (!Building && _run!.Hero is { } hero)
         {
-            AddSpatialHero(view, hero, actorTint);
+            // Lift the player silhouette separately from the background and townsfolk.
+            Color heroLight = actorTint.Lerp(Colors.White, 0.47f * moon);
+            AddSpatialHero(view, hero, ByLamplight(_hero, heroLight));
         }
+        else view.HideWorkBundle();
         view.EndFrame();
+        view.CaptureStreetSilhouettes(residents, escort, sentries, traveller, _companyPole, _shiftSignArt, partnerSlot);
+        view.ReserveWatchDepot();
+        view.ReserveWatchCart();
+        view.ReserveDelivery((_unloader ?? _cartPorter) is { Indoors: false } carrier ? carrier.Position : null);
+
+        // Street sprites are unlit billboards. Warm faces near the gate without adding a real-time light.
+        Color ByLamplight(Vector2 at, Color colour)
+        {
+            if (_gateHost is { } host && !Building && moon > 0)
+            {
+                float light = 1f - at.DistanceSquaredTo(host.Position) / (40 * 40);
+                if (light > 0) colour = colour.Lerp(new Color(1.21f, 1.02f, .82f), .72f * light * moon);
+            }
+            if (warmth == 0 || _meetingSite is not { } place) return colour;
+            float spill = 1f - at.DistanceSquaredTo(place) / (42 * 42);
+            return spill <= 0 ? colour : colour.Lerp(new Color(1.15f, .92f, .74f), warmth * spill * spill);
+        }
     }
 
     private void StageTownBillboards(TownSpatialView view, Rect2 visible, Color tint)
@@ -367,16 +919,17 @@ public partial class TownView
         Rect2 visible = _spatial!.VisibleGround(36f);
         foreach (Npc npc in _npcs)
         {
-            if (npc.Role == NpcRole.Watch && !npc.Indoors && visible.HasPoint(npc.Position))
+            if (npc != _gateHost && (npc.Role == NpcRole.Watch || npc.CarriesNewsLight) && !npc.Indoors && visible.HasPoint(npc.Position))
             {
                 DrawWatchLantern(canvas, npc);
             }
         }
 
-        PaintScheduleTalk(canvas);
+        if (_streetSpeaker != null) return;
+        if (StreetPartner == null && DeliveryFocus() == null) PaintScheduleTalk(canvas);
         if (_walkPath.Count > 0 && !InnOpen)
         {
-            float pulse = 3f + Mathf.Sin(_time * 6f) * 1.5f;
+            float pulse = Ui.UiFx.Still ? 3f : 3f + Mathf.Sin(_time * 6f) * 1.5f;
             canvas.DrawArc(VisualPoint(_walkPath[^1]), pulse, 0, Mathf.Tau, 12, new Color(Ui.UiPalette.GoldHi, 0.8f), 1f);
         }
     }
@@ -388,7 +941,7 @@ public partial class TownView
         bool moving = npc.Moving;
         int workPose = StreetMarketWorkPose(npc);
         int paletteSeed = npc.Id >= 0 ? npc.Id : npc.Serial;
-        string? trade = npc.CostumeTrade;
+        string? trade = StreetCostume(npc);
         if (_sprites is not { } sprites || (uint)npc.Look >= (uint)sprites.FolkLooks.Count || trade == "watch")
         {
             Character? person = npc.Id >= 0 && npc.Look < 0 ? _run!.World.CharacterById(npc.Id) : null;
@@ -399,7 +952,8 @@ public partial class TownView
         ref StreetArt? saved = ref (rear ? ref npc.RearStreetArt : ref npc.FrontStreetArt);
         if (saved is not { } art || !ReferenceEquals(art.Sprites, sprites) || art.Trade != trade)
         {
-            var (sheet, idle) = PersonArt(npc.Culture, null, npc.Look, rear, moving: false, 0f, trade, paletteSeed: paletteSeed);
+            var person = npc.Id >= 0 ? _run!.World.CharacterById(npc.Id) : null;
+            var (sheet, idle) = PersonArt(npc.Culture, person, npc.Look, rear, moving: false, 0f, trade, paletteSeed: paletteSeed);
             art = new StreetArt(sprites, trade, sheet, idle);
             saved = art;
         }
@@ -417,7 +971,11 @@ public partial class TownView
 
     private void AddSpatialHero(TownSpatialView view, Character hero, Color tint)
     {
-        (bool left, bool rear) = ProjectedFacing(view.FieldDirection(_heroHeading), _faceLeft, ref _heroScreenFacing);
+        _framedHero = _hero;
+        Vector2 facing = view.FieldDirection(_heroHeading);
+        (bool left, bool rear) = _framedSpeaker != null
+            ? FacingAlong(facing, _faceLeft, false) : ProjectedFacing(facing, _faceLeft, ref _heroScreenFacing);
+        StageTownSatchel(view, null, left);
         AddSpatialPerson(view, hero.Culture, _hero, left, _walked, _moving, tint, -1, hero, rear, markOcclusion: true);
     }
 
@@ -435,7 +993,8 @@ public partial class TownView
         {
             return;
         }
-        view.AddContact(feet, scale: PersonScale);
-        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, markOcclusion, pixelSize: PersonScale);
+        float scale = view.RoomView ? RoomPersonScale : PersonScale;
+        view.AddContact(feet, scale: scale);
+        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, markOcclusion, pixelSize: scale);
     }
 }

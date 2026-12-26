@@ -38,6 +38,8 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode specular_disabled;
 
+        uniform sampler2D lamp_map : filter_linear, repeat_disable;
+        uniform bool street_lit;
         uniform sampler2D paving : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform bool has_detail;
@@ -56,6 +58,10 @@ internal sealed partial class TownSpatialView
                 colour = town_turf(colour, p, detail_tile);
             }
             ALBEDO = colour * stone_light * ground_tint.rgb;
+            if (street_lit) {
+                float pool = texture(lamp_map, UV).r;
+                EMISSION = vec3(0.32, 0.149, 0.038) * pool * (0.37 + colour * stone_light);
+            }
             ROUGHNESS = 1.0;
         }
         """;
@@ -65,7 +71,7 @@ internal sealed partial class TownSpatialView
 
     private ShaderMaterial TownGroundMaterial(Texture2D texture, Terrain terrain)
     {
-        _townGround ??= new ShaderMaterial { Shader = new Shader { Code = TownGroundShader } };
+        _townGround ??= new ShaderMaterial { Shader = new Shader { Code = GroundArt.GroundSampling(TownGroundShader) } };
         _townGround.SetShaderParameter("paving", texture);
         Texture2D? detail = TerrainMaterialAtlas.GroundDetail(terrain) is { } tile ? MaterialTile(tile) : null;
         _townGround.SetShaderParameter("has_detail", detail is not null);

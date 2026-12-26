@@ -1,0 +1,205 @@
+using Godot;
+using Hanul.Sim.Campaign;
+
+namespace Hanul.Client.Campaign;
+
+public partial class TownView
+{
+    // Follow the actual resident's route. Replacing that route (a shift,
+    // a watch, a new appointment) also ends the invitation and the luggage.
+    private sealed record HostTrip(Npc Walker, List<Vector2I> Path, bool Packed, string? Venue,
+        bool Rice = false, bool Returning = false)
+    {
+        public float MealLeft { get; set; }
+        public float RetryAt { get; set; }
+        public (List<Vector2I> Path, string? Venue)? NextStop { get; set; }
+    }
+    private HostTrip? _trip;
+    private HostTrip? _hostTrip
+    {
+        get => _trip;
+        set
+        {
+            if (_trip != null) _trip.Walker.Dining = false;
+            ResetBowlLine(keepDelivered: true);
+            _riceRestRoute = null;
+            _trip = value;
+        }
+    }
+    private Npc? _afterMeeting;
+
+    private bool CarriesRice(Npc npc) => _hostTrip is { Rice: true } trip && npc == trip.Walker
+        && npc.Path == trip.Path && !npc.Indoors && !npc.PaidMarketShift && !SharedTableToday(npc);
+
+    private Npc? RiceWalker => _hostTrip is { Rice: true, Walker: var npc } && CarriesTablewareOrRice(npc) ? npc : null;
+
+    private void GreetHost(Npc npc)
+    {
+        if (npc == _gateHost) _hostPause = 1.4f;
+        // A distant right click opens actions without a street encounter.
+        if (npc.Id < 0 || npc.Position.DistanceTo(_hero) > ChatReach || !OpenHostLane(_hero, npc.Position)) return;
+        if (_rice is { } share && share.Neighbour == npc) share.Greeted = true;
+        else if (_hostTrip == null && _rice == null && !WatchHasPriority) _afterMeeting = npc;
+    }
+
+    private bool CarriesRoadBundle(Npc npc) => _hostTrip is { Packed: true } trip && trip.Walker == npc
+        && trip.Path == npc.Path && !npc.Indoors && !npc.PaidMarketShift;
+
+    private void FinishWelcome(Npc npc)
+    {
+        var goal = HostDestination(npc);
+        var from = TileOf(npc.Position);
+        var route = goal is { } stop ? FolkPath(from, stop) : null;
+        if (route == null && goal != null && _hostErrand is { } errand && errand != goal
+            && StallShoulder(errand) && !IsTownExit(errand) && FindNearbyDoor(TileCentre(errand)) == null)
+        {
+            route = FolkPath(from, errand);
+            _hostVenue = null;
+        }
+        bool wandering = goal == _hostErrand && _hostVenue == null;
+        ReleaseHost();
+        // A personal appointment comes first. If all we have is a random
+        // pre-welcome wander, give the resident a reason to cross the square.
+        if (_afterMeeting == npc)
+        {
+            _afterMeeting = null;
+            if ((route == null || wandering)
+                && TryLeaveMeeting(npc, rice: false)) return;
+        }
+        if (route == null || !CanGiveLocalLead(npc) || npc == _unloader) return;
+        // The conversation may have ended off-centre beside a wall.
+        if (!OpenHostLane(npc.Position, TileCentre(route[0]), true)) route.Insert(0, from);
+        StartHostTrip(npc, route, _hostVenue, rice: false);
+    }
+
+    private bool TryLeaveMeeting(Npc npc, bool rice)
+    {
+        if (_hostTrip != null && (!rice || _hostTrip.Path.Count != 0)
+            || _gateHost != null || _run == null
+            || ResidentStop(npc, rice) is not { } next) return false;
+        if (rice) ReleaseRice();
+        StartHostTrip(npc, next.Path, next.Venue, rice);
+        return true;
+    }
+
+    private void StartHostTrip(Npc npc, List<Vector2I> route, string? venue, bool rice, bool returning = false)
+    {
+        var run = _run!;
+        _hostTick = run.World.Tick;
+        npc.Path = route;
+        npc.Jitter = Vector2.Zero;
+        npc.Wait = IsTownExit(TileOf(npc.Position)) ? 0f : rice || returning ? 2.4f : 1.25f;
+        npc.FaceAlong(TileCentre(route[0]) - npc.Position);
+        _hostTrip = new(npc, route, !returning && !rice && run.ArrivedTogether(npc.Id, _region), venue, rice, returning);
+        run.LastHostStop = new(run.HeroId, Math.Max(-1, npc.Id), _region, run.World.Day, _signature, route[^1].X, route[^1].Y, venue);
+        if (rice) TraceRiceWalk(npc);
+    }
+
+    private void CheckHostTrip()
+    {
+        if (_afterMeeting is { } guest && _gateHost == null && !Chatting && AcceptsWorldInput && !Inside)
+        {
+            _afterMeeting = null;
+            if (!Building && _rice == null && !WatchHasPriority && _pendingNpc != guest)
+                TryLeaveMeeting(guest, rice: false);
+        }
+        if (_hostTrip is not { Walker: var npc } trip) return;
+        if (npc.Path != trip.Path || !OnOrdinaryRoute(npc) || npc.PaidMarketShift || npc.Indoors && !npc.Dining
+            || npc == _unloader || !_npcs.Contains(npc))
+        {
+            _hostTrip = null;
+            return;
+        }
+        if (_run!.World.Tick == _hostTick) return;
+        _hostTick = _run.World.Tick;
+        if (npc.Id < 0)
+        {
+            if (trip.Rice && (npc.Dining || CanWaitForVisitor(npc)) && FreeForLocalLead(npc)
+                && _run.RecentHost(_region) is { Person: -1 } stop && stop.Venue == trip.Venue
+                && _run.RecentRiceHandoff(_region) is { Receiver: -1 } receipt && receipt.Day == _run.World.Day) return;
+        }
+        else if ((!npc.Dining && !trip.Returning || SharedTableToday(npc))
+            && (!trip.Rice || _run.RecentRiceHandoff(_region) is { } grain
+                && grain.Receiver == npc.Id && grain.Day == _run.World.Day
+                && _run.RecentHost(_region)?.Person == npc.Id)
+            && FreeForLocalLead(npc) && _run.World.CharacterById(npc.Id) is { Follows: < 0 } host
+            && !_run.World.IsOfficer(host) && _run.World.MissionOf(npc.Id) == null) return;
+        npc.Path.Clear();
+        npc.Wait = 0;
+        _hostTrip = null;
+    }
+
+    private void RestAfterWalk(Npc npc)
+    {
+        npc.Wait = 18f;
+        if (_errandWalk?.Leader == npc) npc.FaceAlong(_hero - npc.Position);
+        else if (_hostTrip?.Venue is { } venue)
+            foreach (var place in _workplaces)
+                if (place.Venue == venue && TileCentre(place.Door).DistanceTo(npc.Position) <= Tile * 1.5f)
+                {
+                    npc.FaceAlong(TileCentre(place.Door) - npc.Position);
+                    break;
+                }
+    }
+
+    private void ResumeHostTrip(SavedHostStop visit)
+    {
+        var stop = new Vector2I(visit.X, visit.Y);
+        if (visit.Layout != _signature || _run is not { } run
+            || !StallShoulder(stop) || IsTownExit(stop)) return;
+        Npc? npc;
+        Placed? home = null;
+        if (visit.Person == -1)
+        {
+            // The id is a role, never a lookup key for a random townsfolk.
+            if (visit.Day != run.World.Day || _rice?.Neighbour is not { } porter
+                || !IsRicePorter(porter) || !CanWaitForVisitor(porter) || HasBasket(porter)) return;
+            npc = porter;
+        }
+        else
+        {
+            if (run.World.CharacterById(visit.Person) is not { } person
+                || run.World.IsOfficer(person) || run.World.MissionOf(visit.Person) != null) return;
+            npc = _npcs.Find(n => n.Id == visit.Person);
+            if (visit.Venue == null) home = FamilyDoor(person);
+        }
+        if (npc == null || !CanGiveLocalLead(npc) || npc == _unloader || !OnOrdinaryRoute(npc)) return;
+        var feet = TileCentre(stop);
+        if (!ClearPost(feet) || _hero.DistanceTo(feet) < 12f
+            || _npcs.Exists(n => n != npc && !n.Indoors && n.Position.DistanceTo(feet) < 12f)) return;
+        // Earlier saves can name the same person twice: a pre-battle
+        // street stop, then the handoff. Only restore rice at a doorstep.
+        bool rice = (_watchTrail is { Report.Won: true } || run.World.RallyAt(_region) is { Local: true, Won: true })
+            && run.RecentRiceHandoff(_region) is { } receipt
+            && receipt.Receiver == visit.Person && receipt.Day == visit.Day && visit.Day == run.World.Day
+            && _townDoors.Any(place => (visit.Venue != null ? place.Venue == visit.Venue : place == home)
+                && Doorsteps(place).Contains(stop));
+        if (_rice?.Neighbour == npc)
+        {
+            if (!rice || !_rice.Served) return;
+            ReleaseRice();
+        }
+        npc.Position = feet;
+        npc.Path.Clear();
+        npc.Jitter = Vector2.Zero;
+        _hostTick = _run!.World.Tick;
+        bool returning = visit.Venue != "tavern" && SharedTableToday(npc);
+        _hostTrip = new(npc, npc.Path, !returning && !rice && run.ArrivedTogether(npc.Id, _region), visit.Venue, rice, returning);
+        if (rice) TraceRiceWalk(npc);
+        RestAfterWalk(npc);
+        if (!returning && SharedTableToday(npc)) StartDinnerBreak(_hostTrip);
+    }
+
+    // Once the guide stops, a different resident can call out immediately.
+    // Reserve the guide's head and pack in screen space while choosing a slot.
+    private Rect2? HostAtRest => _hostTrip is { Walker: var npc, Path.Count: 0 } && (CarriesRoadBundle(npc) || CarriesTablewareOrRice(npc))
+        ? new Rect2(ToView(npc.Position) - new Vector2(18, 24) * _zoom, new Vector2(36, 27) * _zoom)
+        : null;
+
+    private Npc? DepartingHost => BowlCarrier ?? DepartingGuide;
+
+    private Npc? DepartingGuide => _hostTrip is { Walker: var npc, Path.Count: > 0 } trip
+        && npc.Path == trip.Path && npc.Position.DistanceSquaredTo(_hero) < 88 * 88
+        && CanFollowResident(npc) && new Rect2(6, 27, Width - 12, Height - 40).HasPoint(ToView(npc.Position))
+            ? npc : null;
+}

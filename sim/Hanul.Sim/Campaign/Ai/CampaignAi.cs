@@ -102,10 +102,28 @@ public sealed partial class CampaignAi
                 continue;
             }
 
+            // A battle on the road leaves the victor marching. Let the general decide
+            // before the old route carries the column through the pass.
+            PassCommand? pass = world.PassCommandFor(army.Id);
+            if (pass is { Order: PassOrder.Deciding } decision)
+            {
+                if (army.State != ArmyState.InBattle && world.FieldKitchenFor(decision.Commander) is null)
+                {
+                    commands.Add(new PassDecisionCommand
+                    {
+                        Tick = world.Tick, PlayerId = PlayerId, Sequence = _sequence++, ArmyId = army.Id, Battle = decision.Battle,
+                    });
+                }
+
+                continue;
+            }
+
             if (army.State != ArmyState.Idle || army.Node < 0)
                 continue;
 
-            int threat = Threat(world, army.Node);
+            int threat = pass is { Order: PassOrder.Hold } sentry && sentry.Region == army.Node
+                ? ThreatAtPass(world, sentry)
+                : Threat(world, army.Node);
             bool holdsCapital = army.Node == capital && world.Regions[capital].Owner == Faction;
             if (Outmatched(world, army, threat) && !(holdsCapital && !Overrun(army.Strength, threat)))
             {
@@ -125,6 +143,12 @@ public sealed partial class CampaignAi
                 continue;
             }
 
+            // A sentry stays at the gate until the town falls. The usual emergency
+            // retreat above and the search for provisions below can still supersede this.
+            bool hungry = army.Food < Fix64.FromInt(MinFoodDaysToAdvance) || army.Strength < CampaignWorld.MinCaptureStrength;
+            if (pass.HasValue && !hungry)
+                continue;
+
             if (threat == 0 && world.CanSettleNpcSpoils(army))
             {
                 commands.Add(new SettleNpcSpoilsCommand
@@ -135,7 +159,6 @@ public sealed partial class CampaignAi
             }
 
             bool home = world.Regions[army.Node].Owner == Faction;
-            bool hungry = army.Food < Fix64.FromInt(MinFoodDaysToAdvance) || army.Strength < CampaignWorld.MinCaptureStrength;
             if (threat == 0 && home && ShouldRecover(world, army))
             {
                 // Idle upkeep restores fatigue and morale at home. Immediate threats still take priority.
@@ -583,7 +606,8 @@ public sealed partial class CampaignAi
         {
             Army army = armies[i];
             if (army.Faction != Faction || !army.IsAlive || army.Militia || army.General < 0 || army.Node < 0 || army.Id == guard
-                || army.State != ArmyState.Idle || army.Strength < CampaignWorld.MinCaptureStrength || world.IsHero(army.General) || Outmatched(world, army, need))
+                || army.State != ArmyState.Idle || army.Strength < CampaignWorld.MinCaptureStrength || world.IsHero(army.General)
+                || world.PassCommandFor(army.Id).HasValue || Outmatched(world, army, need))
             {
                 continue;
             }
@@ -1107,7 +1131,7 @@ public sealed partial class CampaignAi
 
     private bool Resting(CampaignWorld world, Army army) =>
         army.Faction == Faction && army.IsAlive && !army.Militia && army.State == ArmyState.Idle && army.Node >= 0
-        && world.Regions[army.Node].Owner == Faction;
+        && world.Regions[army.Node].Owner == Faction && !world.PassCommandFor(army.Id).HasValue;
 
     /// <summary>
     /// An army is outmatched unless it brings a quarter again as many men as the enemy: the AI wants that margin
@@ -1197,7 +1221,8 @@ public sealed partial class CampaignAi
                 fit++;
             }
 
-            if (guard is null || army.Strength > guard.Strength)
+            // The victor still counts as a field force, but the pass keeps its commander away from the capital.
+            if ((guard is null || army.Strength > guard.Strength) && !world.PassCommandFor(army.Id).HasValue)
             {
                 guard = army;
             }
@@ -1488,6 +1513,29 @@ public sealed partial class CampaignAi
                 _threatBound[other.Path[^1]] += other.Strength;
             }
         }
+    }
+
+    // Count relief that can reach the gate before it falls. The ordinary threat table
+    // includes every army on an incoming road, even one still several days away.
+    private int ThreatAtPass(CampaignWorld world, PassCommand sentry)
+    {
+        int region = sentry.Region;
+        RegionState town = world.Regions[region];
+        int progress = town.CapturingFaction == Faction ? town.CaptureTicks : 0;
+        int deadline = Math.Min(sentry.Until, world.Tick + world.CaptureTicksRequired(region) - progress);
+        int total = 0;
+        IReadOnlyList<Army> armies = world.Armies;
+        for (int i = 0; i < armies.Count; i++)
+        {
+            Army other = armies[i];
+            if (!other.IsAlive || !world.HostileTo(other, Faction))
+                continue;
+            if (other.Node == region || (other.Node < 0 && other.EdgeTo == region
+                && world.ForecastMarch(other, []) is { } march && march.ArrivalTick <= deadline))
+                total += other.Strength;
+        }
+
+        return total;
     }
 
     private int HostileStrengthAt(CampaignWorld world, int region)

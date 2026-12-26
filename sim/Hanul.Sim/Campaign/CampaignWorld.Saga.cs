@@ -95,6 +95,7 @@ public sealed partial class CampaignWorld
     {
         SagaEntry entry = _sagaLog[entryIndex];
         SagaBeatDef beat = _beatDefs[entry.Beat];
+        if (KeeperWitnessOnly(entry)) return WitnessAtTheGate;
         return SagaRememberedPassage(entryIndex).Passage ?? beat.Text;
     }
 
@@ -171,6 +172,9 @@ public sealed partial class CampaignWorld
 
     private LoreDef[] _loreDefs = Array.Empty<LoreDef>();
     private SagaBeatDef[] _beatDefs = Array.Empty<SagaBeatDef>();
+    private readonly Dictionary<int, List<int>> _arrivalBeats = new();
+    // A march finishes before the day's stories and encounters. Keep its arrival provisional until both are settled.
+    private readonly List<(int Hero, int Region)> _sagaMarchArrivals = new();
     private int[][] _loreRegions = Array.Empty<int[]>();
     private int[] _lorePeople = Array.Empty<int>();
     private bool[] _worldBeats = Array.Empty<bool>();
@@ -658,6 +662,32 @@ public sealed partial class CampaignWorld
         }
 
         _worldBeats = new bool[_beatDefs.Length];
+        // Only unconditional discoveries run on arrival. Keep choices and dated stories on their usual schedule.
+        for (int b = 0; b < _beatDefs.Length; b++)
+        {
+            SagaBeatDef beat = _beatDefs[b];
+            if (beat.Scope != SagaScope.Hero || beat.Options.Count != 0 || beat.When.Reach.Count == 0
+                || beat.When != new SagaCondition { Reach = beat.When.Reach })
+            {
+                continue;
+            }
+
+            foreach (ContentId id in beat.When.Reach)
+            {
+                if (!_regionIndex.TryGetValue(id, out int r))
+                {
+                    continue;
+                }
+
+                if (!_arrivalBeats.TryGetValue(r, out List<int>? beats))
+                {
+                    beats = new List<int>();
+                    _arrivalBeats.Add(r, beats);
+                }
+                beats.Add(b);
+            }
+        }
+
         _loreRegions = new int[_loreDefs.Length][];
         _lorePeople = new int[_loreDefs.Length];
         for (int i = 0; i < _loreDefs.Length; i++)
@@ -801,6 +831,7 @@ public sealed partial class CampaignWorld
                         SagaKeeper? keeper = KeeperOf(HeroKeeperBase + _heroes[i]);
                         if (hero is { IsAlive: true } && keeper is not null && !keeper.Beats[b] && Fits(beat, hero.Culture)
                             && Meets(beat, ServiceOf(hero), hero, fallen, out int region)
+                            && (beat.When.Reach.Count == 0 || StandingForDailySaga(hero, b))
                             && CanStartSagaHardship(beat, b, region)
                             && TrySagaSubject(beat.When, hero, region, out int subject))
                         {
@@ -899,19 +930,54 @@ public sealed partial class CampaignWorld
         int court = ServiceOf(hero);
         for (int b = 0; b < _beatDefs.Length; b++)
         {
-            SagaBeatDef beat = _beatDefs[b];
-            if (matches(beat.When) && !BeatHappened(b, court, hero.Id)
-                && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
-                && Meets(beat, court, hero, 0, out int region) && region == meeting)
+            if (matches(_beatDefs[b].When))
             {
-                int keeper = HeroKeeperBase + hero.Id;
-                if (KeeperOf(keeper) is null)
-                {
-                    AddKeeper(NewKeeper(keeper, hero.Culture));
-                }
-                RecordSagaBeat(b, court, hero, storyRegion ?? meeting, subject);
+                RecordHeroBeatAt(b, hero, court, meeting, subject, storyRegion);
             }
         }
+    }
+
+    private void RecordHeroBeatAt(int b, Character hero, int court, int meeting, int subject = -1, int? storyRegion = null)
+    {
+        SagaBeatDef beat = _beatDefs[b];
+        if (!BeatHappened(b, court, hero.Id)
+            && Fits(beat, hero.Culture) && (beat.Chain is not { } chain || ChainPlays(chain))
+            && Meets(beat, court, hero, 0, out int region) && region == meeting)
+        {
+            int keeper = HeroKeeperBase + hero.Id;
+            if (KeeperOf(keeper) is null)
+            {
+                AddKeeper(NewKeeper(keeper, hero.Culture));
+            }
+            RecordSagaBeat(b, court, hero, storyRegion ?? meeting, subject);
+        }
+    }
+
+    private void RecordArrivalBeats(Character hero, int destination)
+    {
+        if (!_arrivalBeats.TryGetValue(destination, out List<int>? beats) || !AtRestForSaga(hero))
+        {
+            return;
+        }
+
+        int court = ServiceOf(hero);
+        foreach (int beat in beats)
+        {
+            RecordHeroBeatAt(beat, hero, court, destination);
+        }
+    }
+
+    private void SettleSagaMarchArrivals()
+    {
+        foreach ((int id, int region) in _sagaMarchArrivals)
+        {
+            if (IsHero(id) && CharacterById(id) is { } hero && ArmyById(hero.Army) is { State: ArmyState.Idle } army
+                && army.General == id && army.Node == region)
+            {
+                RecordArrivalBeats(hero, region);
+            }
+        }
+        _sagaMarchArrivals.Clear();
     }
 
     private int ReadyStoryActivity(Character hero, ContentId activity, out int subject)
@@ -1205,6 +1271,29 @@ public sealed partial class CampaignWorld
     private bool AtRestForSaga(Character? hero) =>
         hero is { IsAlive: true, TravelTo: < 0, HeldBy: < 0 } && !IsJailed(hero)
         && ArmyById(hero.Army) is not ({ IsAlive: true, Node: < 0 } or { IsAlive: true, State: ArmyState.InBattle });
+
+    // LocationOf uses the nearer end of a link. Even a real node can be a waypoint on a longer march.
+    private bool StandingForDailySaga(Character hero, int beat = -1)
+    {
+        if (!AtRestForSaga(hero))
+        {
+            return false;
+        }
+
+        if (hero.Follows >= 0)
+        {
+            return CharacterById(hero.Follows) is { Follows: < 0 } leader && StandingForDailySaga(leader, beat);
+        }
+
+        if (hero.Army < 0 || ArmyById(hero.Army) is not { IsAlive: true } army)
+        {
+            return true;
+        }
+
+        // On a midnight arrival only the discoveries await the encounter check. Dated choices still run today.
+        return army.State == ArmyState.Idle && (!_sagaMarchArrivals.Contains((hero.Id, army.Node))
+            || (beat >= 0 && !_arrivalBeats[army.Node].Contains(beat)));
+    }
 
     private bool Reaches(IReadOnlyList<ContentId> places, int f, Character? hero, ref int region)
     {
@@ -1659,8 +1748,9 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Whether the keeper has the experience an answer draws on.</summary>
-    public bool SagaChoiceKnown(SagaEntry entry, SagaOption option) => option.RequiresBeat is not { } required
-        || BeatHappened(BeatIndex(required), entry.Court, entry.Hero);
+    public bool SagaChoiceKnown(SagaEntry entry, SagaOption option) =>
+        !(option.JoinSubjectHouse && KeeperWitnessOnly(entry)) &&
+        (option.RequiresBeat is not { } required || BeatHappened(BeatIndex(required), entry.Court, entry.Hero));
 
     private bool DeliveredStoryQuest(int hero, ContentId quest, int destination) => _missions.Any(mission =>
         mission.State == MissionState.Done && mission.Quest == quest && mission.Assignee == hero && mission.Region == destination);
@@ -1993,6 +2083,7 @@ public sealed partial class CampaignWorld
             Learn(keeper, LoreIndex(chosen.Lore[i]), entry.Region);
         }
 
+        if (option == 0 && beat.Id == GateTestimony) ReadKeeperNotice(entry);
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.SagaChosen, entry.Region, -1, -1, entry.Court, entry.Hero, Amount: option, Value: entry.Beat));
     }
 
@@ -2241,7 +2332,30 @@ public sealed partial class CampaignWorld
                 return -1;
             }
 
-            return Array.BinarySearch(regions, heroAt) >= 0 || (people >= 0 && RegionPeoples(heroAt).Contains(people)) ? heroAt : -1;
+            if (people >= 0 && RegionPeoples(heroAt).Contains(people))
+            {
+                return heroAt;
+            }
+
+            if (Array.BinarySearch(regions, heroAt) < 0)
+            {
+                return -1;
+            }
+
+            // A site can also teach the very lore its discovery grants (e.g. a wild well).
+            if (_arrivalBeats.TryGetValue(heroAt, out List<int>? beats)
+                && CharacterById(key - HeroKeeperBase) is { } hero && !StandingForDailySaga(hero))
+            {
+                foreach (int b in beats)
+                {
+                    if (_beatDefs[b].Lore.Contains(def.Id))
+                    {
+                        return -1;
+                    }
+                }
+            }
+
+            return heroAt;
         }
 
         for (int i = 0; i < regions.Length; i++)

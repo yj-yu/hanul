@@ -1031,7 +1031,7 @@ public sealed partial class CampaignWorld
         }
 
         _cityDirty = true;
-        if (!_defecting)
+        if (!_defecting && !SparedThisCapture(region))
         {
             // Taken by force: the soldiers empty the stalls and the strongroom.
             for (int c = 0; c < city.Stock.Length; c++)

@@ -180,20 +180,22 @@ public sealed class UnitSprites
         return sheet;
     }
 
-    /// <summary>Index of a look for a townsperson of the given sex, picked steadily from a number such as their id.</summary>
+    // Road and town use the same roster. Resolve the four possible filters
+    // once per atlas, keeping the original order for existing characters.
+    private readonly Dictionary<(bool Female, bool Unisex), int[]> _folkChoices = new();
+
     public int FolkLookFor(bool female, int pick, bool includeUnisex = true)
     {
-        string wanted = female ? "female" : "male";
-        var fits = new List<int>();
-        for (int i = 0; i < FolkLooks.Count; i++)
+        if (!_folkChoices.TryGetValue((female, includeUnisex), out int[]? fits))
         {
-            if (FolkLooks[i].Sex == wanted || includeUnisex && FolkLooks[i].Sex == "any")
-            {
-                fits.Add(i);
-            }
+            string wanted = female ? "female" : "male";
+            fits = Enumerable.Range(0, FolkLooks.Count)
+                .Where(i => FolkLooks[i].Sex == wanted || includeUnisex && FolkLooks[i].Sex == "any")
+                .ToArray();
+            _folkChoices[(female, includeUnisex)] = fits;
         }
 
-        return fits.Count == 0 ? -1 : fits[(int)((uint)pick % (uint)fits.Count)];
+        return fits.Length == 0 ? -1 : fits[(int)((uint)pick % (uint)fits.Length)];
     }
 
     /// <summary>Selects a civilian palette row steadily across directions and poses.</summary>

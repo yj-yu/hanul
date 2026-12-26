@@ -338,6 +338,7 @@ public sealed class CampaignMapArt
         """;
 
     private readonly int[] _regionOfId;
+    internal int RegionForTexel(int id) => id > 0 && id <= _regionOfId.Length ? _regionOfId[id - 1] : -1;
     private readonly RoadCurve[] _roads;
     private Vector3? _terrainSeason;
     private (float Daylight, float CloudTops, float TexelPixels)? _terrainView;

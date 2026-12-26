@@ -31,7 +31,10 @@ public partial class BattleRelief
             if (pixel.a < 0.4) {
                 discard;
             }
-            ALBEDO = pixel.rgb * tint.rgb * mix(0.64, 1.0, tint.a);
+            // Keep the pixel contour. Sky light catches the shoulders, boots lose contrast in the ground bounce.
+            vec3 direct = pixel.rgb * tint.rgb * mix(0.64, 1.0, tint.a);
+            float boot = smoothstep(0.76, 1.0, UV.y);
+            ALBEDO = direct * (1.0 - 0.13 * boot) + vec3(0.015, 0.032, 0.038) * boot;
         }
         """;
 
@@ -133,7 +136,7 @@ public partial class BattleRelief
         }
     }
 
-    internal void AddTerrainTroop(Texture2D sheet, Rect2 region, Vector2 feet, bool faceRight, Color tint, float scale, bool fallen)
+    internal void AddTerrainTroop(Texture2D sheet, Rect2 region, Vector2 feet, bool faceRight, Color tint, float scale, bool fallen, bool vanguard = false)
     {
         float ground = HeightAt(feet);
         Basis camera = _camera.Basis;
@@ -145,11 +148,32 @@ public partial class BattleRelief
         }
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
             + camera.Y * (size * 0.5f - scale) + camera.Z * (fallen ? 0.14f : 0.34f);
+        if (vanguard && !fallen)
+        {
+            // Give the leader priority over the nearest ranks. Sliding the billboard along its
+            // viewing ray and scaling it equally keeps the exact same projected size and footing.
+            float bias = 2.5f * BattleScene.PixelsPerTile * _depthTowardCamera;
+            if (HasPerspective)
+            {
+                Vector3 ray = centre - _camera.Position;
+                float depth = -ray.Dot(camera.Z);
+                float ratio = 1f - Math.Min(0.32f, bias / Math.Max(1f, depth));
+                centre = _camera.Position + ray * ratio;
+                size *= ratio;
+            }
+            else
+            {
+                centre += camera.Z * bias;
+            }
+        }
+        tint *= _troopLight;
         TerrainTroopBatch batch = TerrainBatch(sheet, _terrainTroopShader ??= new Shader { Code = TroopShaderCode });
         batch.Add(camera.X * (faceRight ? size : -size), camera.Y * size, camera.Z, centre, tint, region);
     }
 
-    internal void AddTerrainFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint)
+    private Color _troopLight = Colors.White;
+
+    internal void AddTerrainFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint, bool alignToSlope = false)
     {
         float ground = HeightAt(feet);
         // At this distance the contact shadow is less than a framebuffer pixel.
@@ -162,8 +186,17 @@ public partial class BattleRelief
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
             + new Vector3(offset.X, 0.52f, offset.Y * _groundStretch);
         TerrainTroopBatch batch = TerrainBatch(texture, _terrainFootMarkShader ??= new Shader { Code = FootMarkShaderCode });
-        batch.Add(Vector3.Right * size.X, Vector3.Forward * (size.Y * _groundStretch), Vector3.Up,
-            centre, tint, new Rect2(Vector2.Zero, size));
+        Vector3 across = Vector3.Right * size.X;
+        Vector3 up = Vector3.Forward * (size.Y * _groundStretch);
+        if (alignToSlope && !NearSiegeWall(feet))
+        {
+            // Only the larger commander shadows need a tangent plane.
+            Vector3 lift = new(0f, 1f, _heightOffset * _groundStretch);
+            Vector2 right = _groundRight * (size.X * 0.5f), front = _groundDepth * (size.Y * 0.5f);
+            across += lift * (HeightAt(feet + right) - HeightAt(feet - right));
+            up += lift * (HeightAt(feet - front) - HeightAt(feet + front));
+        }
+        batch.Add(across, up, Vector3.Up, centre, tint, new Rect2(Vector2.Zero, size));
     }
 
     private float TerrainPixelsPerUnit(Vector2 feet, float height)
@@ -196,7 +229,7 @@ public partial class BattleRelief
         }
     }
 
-    private sealed class TerrainTroopBatch
+    private sealed partial class TerrainTroopBatch
     {
         private readonly MultiMesh _mesh;
         private readonly Vector2 _atlasSize;

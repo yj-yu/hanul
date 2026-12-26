@@ -47,6 +47,11 @@ public partial class FieldView
 
     private void DrawTownPiece(string name, Vector2 feet)
     {
+        if (name == "house_2" && _reachSite != ReachSite.None)
+        {
+            DrawFlatReach();
+            return;
+        }
         TownPiece piece = _town!.Get(name);
         Texture2D sheet = _town.Sheet;
         Rect2 source = piece.Source;
@@ -69,6 +74,7 @@ public partial class FieldView
 
     private bool DrawFlatTownLights(string name, Vector2 feet)
     {
+        if (name == "house_2" && _reachSite != ReachSite.None) return true;
         if (!_fieldArchitecture.TryGetValue(name, out var regional) || regional.Art.Lights.Count == 0)
         {
             return false;

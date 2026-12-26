@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Shared.Presentation;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -30,6 +31,15 @@ public sealed partial class ChronicleView : Panel
     private LineEdit? _filter;
     private Button? _routineButton;
     private Button? _searchAllTopics;
+    private Button? _sender;
+    private Button? _carer;
+    internal Func<(Character Sender, Character Carer)?>? FruitNames { get; set; }
+    private readonly record struct LogName(string Korean, string English)
+    {
+        public string Display => Loc.IsEnglish ? English : Korean;
+        public static LogName Of(Character person) => new(person.Name, NameRoman.Person(person));
+    }
+    private LogName[] _fruitNames = [];
     private Label? _searchCount;
     private ScrollContainer? _scroll;
     private ChronicleBook? _book;
@@ -59,6 +69,8 @@ public sealed partial class ChronicleView : Panel
         Label title = Widgets.Text(Loc.T("연대기"), TextStyle.Heading, new Vector2(Inset, 7), color: UiPalette.Cream);
         title.AddThemeFontSizeOverride("font_size", UiTheme.CampaignHeadingSize);
         AddChild(title);
+        _sender = NameSearch("FindFruitSender", 100, 0);
+        _carer = NameSearch("FindFruitCarer", 233, 1);
         var names = new List<string>(TabNames.Length);
         foreach (string name in TabNames)
         {
@@ -106,6 +118,46 @@ public sealed partial class ChronicleView : Panel
         AddChild(_searchCount);
 
         PanelChrome.MakeDraggable(this, "chronicle");
+    }
+
+    // Only search the chronicle the player has already received. No access to off-screen events or private memories.
+    private Button NameSearch(string key, float x, int index)
+    {
+        var button = Widgets.Button(string.Empty, new Vector2(x, 6), new Vector2(129, 18), small: true, padding: 3);
+        button.Name = key;
+        button.Visible = false;
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        button.Pressed += () =>
+        {
+            if (_filter is null || index >= _fruitNames.Length)
+                return;
+            var name = _fruitNames[index].Display;
+            _filter.Text = _filter.Text == name ? string.Empty : name;
+            _filter.ReleaseFocus();
+            SelectTopic(0);
+        };
+        AddChild(button);
+        return button;
+    }
+
+    private void RefreshFruitNames()
+    {
+        var people = FruitNames?.Invoke();
+        if (people == null && _fruitNames.Length == 0)
+            return;
+        LogName sender = people.HasValue ? LogName.Of(people.Value.Sender) : default;
+        LogName carer = people.HasValue ? LogName.Of(people.Value.Carer) : default;
+        if (_fruitNames.Length == 2 && _fruitNames[0] == sender && _fruitNames[1] == carer)
+            return;
+        if (_filter != null && Array.Exists(_fruitNames, name => name.Display == _filter.Text))
+            _filter.Text = string.Empty;
+        _fruitNames = people.HasValue ? [sender, carer] : [];
+        _sender!.Visible = _carer!.Visible = people.HasValue;
+        if (people.HasValue)
+        {
+            _sender.Text = _sender.TooltipText = Loc.F("옛 길벗  {0}", sender.Display);
+            _carer.Text = _carer.TooltipText = Loc.F("간병인  {0}", carer.Display);
+        }
     }
 
     /// <summary>Whether the panel is open.</summary>
@@ -186,6 +238,7 @@ public sealed partial class ChronicleView : Panel
         }
 
         PanelChrome.PaintTabs(_tabs, _tab);
+        RefreshFruitNames();
         _drawn = _book.Version;
         _entryRows.Clear();
         foreach (Node child in _rows.GetChildren())
@@ -254,6 +307,19 @@ public sealed partial class ChronicleView : Panel
     {
         fields.Clear();
         fields.Add(entry.Shown);
+        // Saved lines keep their original language, without person ids. Search both spellings.
+        if (entry.Tick < 0 && !query.IsEmpty)
+        {
+            foreach (var name in _fruitNames)
+            {
+                if ((name.Korean.Length > 0 && entry.Shown.Contains(name.Korean, StringComparison.Ordinal))
+                    || (name.English.Length > 0 && entry.Shown.Contains(name.English, StringComparison.OrdinalIgnoreCase)))
+                {
+                    fields.Add(name.Korean);
+                    fields.Add(name.English);
+                }
+            }
+        }
         if (_regionName?.Invoke(entry.Region) is { } region)
         {
             fields.Add(region);
@@ -330,11 +396,14 @@ public sealed partial class ChronicleView : Panel
         if (_regionName?.Invoke(region) is { } destination)
         {
             Button map = Widgets.Button(Loc.T("지도"), Vector2.Zero, new Vector2(34, 18), small: true, padding: 3);
+            map.CustomMinimumSize = new Vector2(34, 18);
             map.SizeFlagsVertical = SizeFlags.ShrinkBegin;
             map.MouseDefaultCursorShape = CursorShape.PointingHand;
             map.TooltipText = Loc.T("지도에서 보기") + "\n" + destination;
             map.Pressed += () => MapRequested?.Invoke(region);
             row.AddChild(map);
+            // The overlay scrollbar consumes the trailing edge of the row.
+            row.AddChild(new Control { CustomMinimumSize = new Vector2(4, 0), MouseFilter = MouseFilterEnum.Ignore });
         }
         return row;
     }

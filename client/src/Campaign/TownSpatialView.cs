@@ -12,6 +12,33 @@ internal sealed partial class TownSpatialView : Node2D
     internal static bool HasDisplay => DisplayServer.GetName() != "headless";
     internal static bool ExplorationEnabled => HasDisplay && !OS.GetCmdlineUserArgs().Contains("--flat-exploration");
 
+    // Measure the foreground on the sprite's own plane. The same ordered edge on
+    // every layer keeps overlapping eaves, branches and leaves from filling it in.
+    private const string StreetSightShader = """
+        #ifdef STREET_VIEW
+        uniform vec4 street_hero = vec4(0.0);
+        uniform vec4 street_guest = vec4(0.0);
+        uniform vec4 street_cart = vec4(0.0);
+        float street_cover(vec4 target, vec3 point, mat4 view, vec2 aspect) {
+            vec3 focus = (view * vec4(target.xyz, 1.0)).xyz;
+            if (target.w < 0.5 || focus.z > -1.0 || point.z <= focus.z + 0.08) return 0.0;
+            vec2 gap = point.xy * (focus.z / min(-0.1, point.z)) - focus.xy;
+            return 1.0 - smoothstep(target.w * 0.7, target.w, length(gap * aspect));
+        }
+
+        bool street_cut(vec3 point, mat4 view, vec2 pixel, vec2 aspect) {
+            if (street_hero.w <= 0.0) return false;
+            float cover = street_cover(street_hero, point, view, aspect);
+            if (street_guest.w > 0.0) cover = max(cover, street_cover(street_guest, point, view, aspect));
+            if (street_cart.w > 0.0) cover = max(cover, street_cover(street_cart, point, view, aspect));
+            if (cover <= 0.0) return false;
+            vec2 cell = mod(floor(pixel), vec2(2.0));
+            float edge = (mod(cell.x + cell.y, 2.0) * 2.0 + cell.y + 0.5) * 0.25;
+            return cover >= edge;
+        }
+        #endif
+        """;
+
     private const string WallShader = """
         shader_type spatial;
         render_mode diffuse_toon, specular_disabled;
@@ -39,6 +66,15 @@ internal sealed partial class TownSpatialView : Node2D
         uniform float roof_wetness;
         uniform bool quay_wall = false;
         uniform float quay_waterline;
+        #ifdef STREET_VIEW
+        uniform sampler2D lamp_map : filter_linear, repeat_disable;
+        uniform vec2 lamp_scale;
+        uniform bool terrace_roof;
+        varying vec2 terrace_coord;
+        varying vec2 terrace_extent;
+        uniform bool street_lit;
+        #endif
+        """ + "\n" + StreetSightShader + "\n" + """
         varying vec3 position_px;
         varying vec3 face;
         varying float roof_slope;
@@ -49,6 +85,10 @@ internal sealed partial class TownSpatialView : Node2D
             position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             face = abs(NORMAL);
             roof_slope = NORMAL.y;
+            #ifdef STREET_VIEW
+            terrace_extent = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
+            terrace_coord = VERTEX.xz * terrace_extent;
+            #endif
             if (vary_roof_pigment) {
                 vec2 lot = floor(MODEL_MATRIX[3].xz * 0.125 + vec2(0.5));
                 pigment_mix = fract(sin(dot(lot, vec2(59.31, 127.07))) * 12753.25);
@@ -68,6 +108,10 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         void fragment() {
+            #ifdef STREET_VIEW
+            if (!IN_SHADOW_PASS && position_px.y > 1.2
+                    && street_cut(VERTEX, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.0, 1.14))) discard;
+            #endif
             vec2 coord = face.y > 0.5 ? position_px.xz
                 : (face.x > 0.5 ? position_px.zy : position_px.xy);
             vec2 footprint = fwidth(coord);
@@ -151,6 +195,27 @@ internal sealed partial class TownSpatialView : Node2D
                 snow *= 1.0 - joint * (0.09 - powder * 0.07);
                 ALBEDO = mix(ALBEDO, snow, cover);
             }
+            #ifdef STREET_VIEW
+            if (roof_surface) {
+                // A broad sky key preserves the separation of pitched planes in
+                // ambient light. Work in world space so turning the camera is stable.
+                vec3 slope = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+                float sunward = clamp(dot(slope.xz, vec2(-1.1, -0.94)), -1.0, 1.0);
+                float eave_edge = smoothstep(0.0, 0.53, slope.y);
+                ALBEDO *= mix(0.57, 0.98 + 0.34 * sunward, eave_edge);
+                if (terrace_roof && slope.y > 0.96) {
+                    vec2 gap = terrace_extent * 0.5 - abs(terrace_coord);
+                    float inside = smoothstep(2.0, 7.0, min(gap.x, gap.y));
+                    ALBEDO *= mix(0.56, 1.02, inside);
+                }
+            }
+            if (street_lit) {
+                float pool = texture(lamp_map, position_px.xz * lamp_scale).r;
+                float falloff = 1.0 - smoothstep(7.0, 34.0, position_px.y);
+                float bounce = roof_surface ? 0.44 : 1.0;
+                EMISSION = vec3(0.37, 0.166, 0.043) * (0.36 + ALBEDO) * pool * falloff * bounce;
+            }
+            #endif
             ROUGHNESS = 0.94;
         }
         """;
@@ -337,18 +402,27 @@ internal sealed partial class TownSpatialView : Node2D
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
         _townCrests = null;
+        _townCrestFace = null;
+        _townCrestTexture = null;
+        _gatePaper = null;
         foreach (Node child in _fortifications.GetChildren())
         {
             _fortifications.RemoveChild(child);
             child.QueueFree();
         }
+        _wayfinder = null;
+        _fireflies = null;
+        _fireflyLight = null;
         _millRotors.Clear();
         ClearWaterMaterials();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
         _autumnCanopy.Clear();
         _windCanopy.Clear();
-        var shader = new Shader { Code = WallShader };
+        _streetSurfaces.Clear();
+        _streetTrees.Clear();
+        _streetSight = null;
+        var shader = new Shader { Code = "#define STREET_VIEW\n" + WallShader };
         TownColors? colors = style?.Colors;
         bool tideCourt = style?.Culture.Name == "haein_tidecourt";
         Color masonry = tideCourt ? MaterialColor("#788781")
@@ -394,7 +468,7 @@ internal sealed partial class TownSpatialView : Node2D
         ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
         PaintArchitecture(gateTimber, style?.Roof == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
-            point => NearTownWater(plan, tile, point));
+            point => NearTownWater(plan, tile, point), townLamps: true);
         AddTownProps(townProps, stone, gateTimber, style?.Culture.Name);
         // Fortifications and the sea steps share the town's salt-weathered masonry.
         Material fortCap = tideCourt ? RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile") : coping;
@@ -405,6 +479,60 @@ internal sealed partial class TownSpatialView : Node2D
         }
         AddTownSkirts(plan, tile, terrain, region);
         AddTownPerimeter(plan, tile, style, stone, gateTimber, fortCap);
+        _streetSurfaces.Add(stone);
+        _streetSurfaces.Add(gateTimber);
+        _streetSurfaces.AddRange(_seasonRoofs);
+        if (style?.Roof == "flat")
+        {
+            foreach (var surface in _seasonRoofs) surface.SetShaderParameter("terrace_roof", true);
+        }
+        BakeLampMap(townSize);
+    }
+
+    private readonly List<ShaderMaterial> _streetSurfaces = new();
+    private (Vector4 Hero, Vector4 Guest, Vector4 Cart)? _streetSight;
+
+    internal void RevealStreet(Vector2? hero, float spriteCentre, Vector2? guest, float guestRadius, bool standard,
+        Vector2? wagon, Vector2? waitingTrader = null)
+    {
+        // Sprite origins include bridge height. Raising the aim along the camera's
+        // up axis keeps both feet and head at the correct depth as the lens turns.
+        Vector3 up = _camera.GlobalTransform.Basis.Y;
+        Vector4 Focus(Vector2? feet, float radius, float height)
+        {
+            if (feet is not { } at) return Vector4.Zero;
+            Vector3 point = SpriteOrigin(at) + up * height;
+            return new Vector4(point.X, point.Y, point.Z, radius);
+        }
+        Vector4 person = Focus(hero, 23f, spriteCentre);
+        Vector4 other = Focus(guest, guestRadius, standard ? 16f : spriteCentre);
+        // Keep the rear wheel visible even after the lead walker has turned.
+        // Aim beyond the axle so the near post clears the whole load, without
+        // punching a hole in the stretch of wall behind the cart.
+        Vector4 cart = Focus(waitingTrader, 23f, spriteCentre);
+        if (hero.HasValue && wagon is { } axle)
+        {
+            Vector3 centre = GroundActorSpatial(axle, 9f) - _camera.GlobalTransform.Basis.Z * 11f;
+            cart = new(centre.X, centre.Y, centre.Z, 24f);
+        }
+        if (_streetSight == (person, other, cart)) return;
+        Vector4 walker = person, partner = other;
+        if (_streetSight?.Hero != person)
+        {
+            // Keep the wider destination cutaway on buildings. A moving path
+            // endpoint should never prune a tree ahead of the traveller.
+            foreach (var tree in _streetTrees) tree.SetShaderParameter("street_hero", person);
+            if (hero is { } at) walker.W = GateSight(at, person.W);
+        }
+        if (_streetSight?.Guest != other && guest is { } companion && other.W > 0)
+            partner.W = GateSight(companion, other.W);
+        foreach (var material in _streetSurfaces)
+        {
+            if (_streetSight?.Hero != person) material.SetShaderParameter("street_hero", walker);
+            if (_streetSight?.Guest != other) material.SetShaderParameter("street_guest", partner);
+            if (_streetSight?.Cart != cart) material.SetShaderParameter("street_cart", cart);
+        }
+        _streetSight = (person, other, cart);
     }
 
     private static Color MaterialColor(string hex)
@@ -526,6 +654,7 @@ internal sealed partial class TownSpatialView : Node2D
         {
             EndCameraDrag();
             _followReady = false;
+            EndRoomReturn();
             HideOutdoorRain();
         }
         _idleRenderElapsed = 0f;
@@ -677,7 +806,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
         if (markOcclusion)
         {
-            ShowOccludedHero(sheet, source, feet, offset, flip, pixelSize);
+            ShowOccludedHero(sheet, source, feet, offset, flip, pixelSize, tint);
         }
     }
 
@@ -739,7 +868,8 @@ internal sealed partial class TownSpatialView : Node2D
         Vector2 at = feet + Vector2.Right * scale;
         Vector3 position = field ? GroundActorSpatial(at, 0.42f)
             : Spatial(at, TryTownBridgeHeight(feet, out float bridge) ? bridge + 0.08f
-                : RoomView || EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
+                : RoomView ? RoomStepHeight(feet) + 0.12f
+                : EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);
         if (slot.Position != position)
         {
             slot.Node.Position = position;

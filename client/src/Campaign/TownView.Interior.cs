@@ -30,11 +30,17 @@ public partial class TownView
 
     private readonly record struct RoomPatron(Vector2 Feet, Vector2 Heading, int Look, int Dye, string? Trade);
 
+    private bool _steppingIn;
+    // Both “walk over” and “talk” belong to the same counter. Once in reach,
+    // clicking the raised caption should not start a walk behind the speaker.
+    private bool ShouldOfferRoomKeeper => Inside && !InnOpen && (NearKeeper || _fixture < 0 && !RoomExitInReach)
+        && !_moving && _walkPath.Count == 0 && AcceptsWorldInput;
+
     private bool Inside => _inside is not null;
 
     private static float RoomWidth => RoomCols * Tile;
 
-    private int RoomKeeperWorkPose(ContentId culture, string? venue) => VenueWorkPose(culture, venue, _nearKeeperFeet == _keeper);
+    private int RoomKeeperWorkPose(ContentId culture, string? venue) => VenueWorkPose(culture, venue, (_pendingKeeper ?? _nearKeeperFeet) == _keeper);
 
 
     private int VenueWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
@@ -63,13 +69,16 @@ public partial class TownView
     }
 
     private Vector2 RoomKeeperHeading(string? venue) =>
-        venue == "smithy" && !NearKeeper ? Vector2.Right : _hero - _keeper;
+        venue == "smithy" && !NearKeeper && _pendingKeeper == null ? Vector2.Right : _hero - _keeper;
+
+    private Vector2 RoomPatronHeading(RoomPatron patron) =>
+        (_pendingKeeper ?? _nearKeeperFeet) == patron.Feet ? _hero - patron.Feet : patron.Heading;
 
     private int RoomPatronWorkPose(ContentId culture, RoomPatron patron)
     {
         if (patron.Trade == "market" && culture.Name == "misttower")
         {
-            return VenueWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
+            return VenueWorkPose(culture, patron.Trade, close: _pendingKeeper == patron.Feet || KeeperInReach(patron.Feet), phase: 5f);
         }
 
         if (patron.Trade != RoomPractice || UiFx.Still || Hour is < 6f or >= 20f ||
@@ -85,22 +94,42 @@ public partial class TownView
 
     private static float RoomHeight => RoomWall + RoomRows * Tile;
 
-    private void EnterInterior(Placed venue)
+    private void EnterInterior(Placed venue, bool meetInstructor = false)
     {
+        RecheckMusterAtSill(venue);
+        BeginRoomLens();
+        TakeThreshold(venue);
         ForgetInteriorFloor();
         _inside = venue;
+        if (venue.Venue == "barracks") RememberGateDuty();
         _townActionCaption!.Hide();
         _streetHero = _hero;
-        _streetZoom = _zoom;
+        _streetZoom = _beforeSpeechZoom ?? _zoom;
         ClearWalk();
         _moving = false;
-        _hero = new Vector2(RoomWidth / 2f, RoomHeight - 6);
+        _hero = RoomExitPoint + Vector2.Down * (_spatialDetails == null ? -4f : TownSpatialView.LastRoomStep);
         _faceLeft = false;
-        _faceRear = false;
-        _heroHeading = Vector2.Down;
+        _faceRear = true;
+        _heroHeading = Vector2.Up;
+        _fixture = -1;
+        _fixtureFx.Clear();
         _heroScreenFacing = null;
         Furnish(venue.Venue ?? "tavern");
         Adorn(venue.Venue ?? "tavern");
+        PrepareShiftPartner();
+        ReceiveWorker(venue);
+        BeginTableWalk();
+        if (_innBreak is { } visit && VisitingInn(visit.Person, venue)) WelcomeRoomHand(visit.Person);
+        BeginHallEscort();
+        // A return from the road continues to the instructor on the same
+        // cancellable path as a click. Keep the usual landing if no path exists.
+        bool walking = meetInstructor ? WalkToRoomKeeper() : WalkToMarketLoad();
+        if (!walking)
+        {
+            Vector2 aisle = RoomExitPoint + new Vector2(venue.Venue == "tavern" ? 18f : 0f, -23f);
+            WalkInsideTo(aisle, null);
+            _steppingIn = _walkPath.Count > 0;
+        }
         _roomPresented = false;
         ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
@@ -108,6 +137,10 @@ public partial class TownView
 
     private void LeaveInterior()
     {
+        var lastStep = DoorFrame(TownActorAtlasSize * RoomPersonScale);
+        EndTableWalk();
+        _clerkLine = null;
+        ForgetRoomHands();
         ForgetInteriorFloor();
         if (_inside is { Door: { } door })
         {
@@ -118,11 +151,31 @@ public partial class TownView
             _hero = _streetHero;
         }
 
+        var outward = _inside == null ? Vector2.Down : DoorOutward(_inside);
+        if (_inside?.Venue == "barracks" && _outboundRoad?.Sortie is int id && TownCompany is { } army && army.Id == id)
+            StartStreetFile(army, outward);
+        _hallEscort = null;
+        _doorApproach = Vector2.Zero;
+        _crossingKey = HeldDirection();
+        if (_crossingKey.Dot(Vector2.Down) < .7f) _crossingKey = Vector2.Zero;
+        _crossingDirection = outward;
+        RememberMusterAtSill();
+        if (_inside?.Venue == "barracks") SendRelief();
+        _run?.StopMusterWait();
         _inside = null;
+        _musterForNews = null;
+        _barracksPost = null;
+        _roomPartner = null;
+        _soloLoad = null;
         _heroScreenFacing = null;
+        FaceHero(outward);
+        _townActionCaption!.Hide();
         ClearWalk();
         _moving = false;
+        if (BlockedAt(_hero)) _hero = TileCentre(NearestStreet(TileOf(_hero)));
         ZoomTo(_streetZoom);
+        if (lastStep is { } frame)
+            _spatial?.ReturnFromRoom(_hero, frame.Pixel, frame.Height / SpriteSize, _streetZoom == StreetZoom);
         GameAudio.Play("creak1", -14f, 120);
     }
 
@@ -254,7 +307,8 @@ public partial class TownView
                 Put(_sheets?.Piece("f_hanmoe_training_rack") is null ? "rack" : "hanmoe_training_rack", 34, 30);
                 Put("rack", 64, 30);
                 _keeper = new Vector2(mid, RoomWall + 40);
-                foreach (float x in new[] { 110f, 170f, 230f, 270f })
+                // Keep the approach to the instructor clear in both the wide and conversation views.
+                foreach (float x in new[] { 110f, 190f, 230f, 270f })
                 {
                     Put("dummy", x, 84);
                 }
@@ -291,9 +345,9 @@ public partial class TownView
                 Put("chest", mid - 40, 30);
                 Put("banner", mid + 34, 2, solid: false);
                 _keeper = new Vector2(mid, RoomWall + 56);
-                Put("table", 90, 100);
-                Sit(74, 102);
-                Sit(250, 90);
+                Put("table", 82, 115);
+                Sit(66, 117);
+                Sit(242, 115);
                 break;
             case "harbour":
                 Put("counter", 60, 40);
@@ -330,6 +384,10 @@ public partial class TownView
     {
         Vector2 keys = WalkDirection();
         Vector2 move = WalkStep(keys);
+        // With a slightly turned camera, a sideways key has a small
+        // outward component. Let the player cross the step without exiting.
+        if (keys != Vector2.Zero && _hero.Y >= RoomHeight && move.Y is > 0f and < .3f)
+            move = new Vector2(Mathf.Sign(move.X), 0f);
         _moving = move != Vector2.Zero;
         if (_moving)
         {
@@ -339,14 +397,22 @@ public partial class TownView
             if (_moving)
             {
                 FaceHero(step);
+                _benchGuest = null;
+                _shownMeal = null;
                 AdvanceTownStride(distance);
             }
         }
 
-        // Out of the door at the bottom of the room, back into the street.
-        if (_hero.Y > RoomHeight - 2 && Math.Abs(_hero.X - RoomWidth / 2f) < Tile)
+        // Entry starts on the last tread. Only an outward step can return
+        // to the street, even when an overlay pauses the walk on this frame.
+        float edge = RoomHeight + (_spatialDetails == null ? 0f : TownSpatialView.RoomStreetEdge);
+        if (move.Y > 0f && _hero.Y > edge - 2f && Math.Abs(_hero.X - RoomWidth / 2f) < Tile)
         {
+            var dispatch = _outboundRoad;
+            DoorTurn turn = _exitCrossing;
             LeaveInterior();
+            if (dispatch is { Guided: true }) BeginDeparture(dispatch);
+            else TurnOntoStreet(_crossingDirection, turn);
             return;
         }
 
@@ -360,25 +426,63 @@ public partial class TownView
         }
 
         FindFixture();
+        HandleMarketLoad(delta);
     }
 
     private void UpdateRoomActionCaption()
     {
-        if (InnOpen)
+        if (ShowShiftWalk() || ShowMissionWalk() || ShowBench()) return;
+        if (InnOpen || _steppingIn)
         {
             _townActionCaption!.Hide();
         }
+        else if (_pausedSortie is { Sortie: not null } paused)
+        {
+            ShowHaltedCompany(paused);
+        }
+        else if (_pendingKeeper.HasValue)
+        {
+            ShowKeeperWalk(_inside?.Venue, walking: true);
+        }
         else if (_nearKeeperFeet is { } counter)
         {
-            PlaceTownAction(Loc.T("대화"), ToView(counter) - new Vector2(0f, SpriteSize + 2f), keyed: true, below: false);
+            // Leave the keeper's reply legible. The talk key and pointer stay
+            // active at the visitor's feet until the speech bubble clears.
+            if (_callingHand != null || _clerkLine != null && _time < _clerkUntil)
+            {
+                PlaceTownAction(Loc.T("대화"), ToView(_hero) + Vector2.Down * 8f, keyed: true, below: true);
+                return;
+            }
+            var head = CameraView is { } room
+                ? room.ProjectRoomSpeech(counter, TownActorAtlasSize * RoomPersonScale)
+                : ToView(counter) - Vector2.Down * SpriteSize * _zoom;
+            PlaceTownAction(Loc.T("대화"), head - Vector2.Down * 2f, keyed: true, below: false);
         }
         else if (_fixture >= 0)
         {
             ShowTownAction(FixturePrompt(), ToView(_furniture[_fixture].Feet) - new Vector2(0f, 28f));
         }
-        else if (RoomExitInReach)
+        else if (RoomExitInReach && !_moving)
         {
-            PlaceTownAction(Loc.T("거리로 나가기"), ToView(RoomExitPoint) + new Vector2(0f, 3f), keyed: true, below: true);
+            Vector2 exit = ToView(RoomExitPoint);
+            if (CameraView is { } view)
+            {
+                exit = view.GroundToView(RoomExitPoint + Vector2.Down * TownSpatialView.RoomStreetEdge);
+                // At the bottom of a fixed view the caption would cover the feet.
+                if (exit.Y > Height - 34f) exit.X += exit.X > Width / 2 ? -62f : 62f;
+            }
+            PlaceTownAction(Loc.T("거리로 나가기"), exit + Vector2.Down * 4f, keyed: true, below: true);
+        }
+        else if (OfferedHand is { } hand)
+        {
+            ShowTownAction(RoomHandAction(hand), ToView(_hero) + Vector2.Down * 10f, below: true);
+        }
+        else if (ShouldOfferRoomKeeper)
+        {
+            string action = KeeperWalkAction(_inside?.Venue);
+            // Keep the bench and the workers' faces clear for direct clicks.
+            var anchor = _roomHands.Count == 0 ? _keeper : _hero;
+            PlaceTownAction(action, ToView(anchor) + Vector2.Down * 10f, keyed: true, below: true);
         }
         else
         {
@@ -394,6 +498,10 @@ public partial class TownView
         {
             return true;
         }
+
+        // Include the occupied stool in the same path and floor queries.
+        float stoolGap = 8f + clearance;
+        if (TableSeated && feet.DistanceSquaredTo(TableSeat) < stoolGap * stoolGap) return true;
 
         float keeperClearance = 6f + clearance;
         if (feet.DistanceSquaredTo(_keeper) < keeperClearance * keeperClearance
@@ -419,10 +527,25 @@ public partial class TownView
 
     private void InteractInside()
     {
+        if (OfferedHand is { } hand)
+        {
+            CallRoomHand(hand);
+            return;
+        }
+        if (_pendingKeeper.HasValue)
+        {
+            ClearWalk();
+            return;
+        }
+        if (_steppingIn || (!NearKeeper && _fixture < 0 && !RoomExitInReach))
+        {
+            WalkToRoomKeeper();
+            return;
+        }
         if (RoomExitInReach)
         {
             ClearWalk();
-            WalkInsideTo(RoomExitPoint, null);
+            WalkDownSteps();
             return;
         }
 
@@ -436,11 +559,12 @@ public partial class TownView
             return;
         }
 
-        if (!NearKeeper || _inside?.Venue is not { } venue)
+        if (_nearKeeperFeet is not { } feet || _inside?.Venue is not { } venue)
         {
             return;
         }
 
+        FaceHero(feet - _hero);
         if (venue == "tavern")
         {
             OpenInn();
@@ -488,6 +612,7 @@ public partial class TownView
             }
         }
 
+        PaintRoomFootsteps(canvas);
         var order = new List<(float Y, Action Draw)>();
         foreach (Furnishing thing in _furniture)
         {
@@ -513,6 +638,9 @@ public partial class TownView
         }
 
         QueueAdornments(canvas, props, order);
+        QueueShiftPartner(canvas, order);
+        QueueRoomHands(canvas, order);
+        MusterHall(null, Colors.White, canvas, order);
         ContentId culture = _run.World.RegionData(_region).Culture;
         int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
         string? trade = _inside!.Venue;
@@ -520,9 +648,12 @@ public partial class TownView
         bool keeperLeft = RoomKeeperHeading(trade).X < 0;
         order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: keeperLeft,
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
+        if (TableGuest != null)
+            order.Add((TableFeet.Y, () => StageTableGuest(null, canvas, Colors.White, SupperSetting())));
         foreach (RoomPatron patron in _patrons)
         {
-            (bool left, bool rear) = FacingAlong(patron.Heading, left: false, rear: false);
+            if (TableGuest != null && patron.Feet == GuestBench) continue;
+            (bool left, bool rear) = FacingAlong(RoomPatronHeading(patron), left: false, rear: false);
             order.Add((patron.Feet.Y, () => DrawPerson(canvas, culture, patron.Feet, left, 0, moving: false,
                 look: patron.Look, trade: patron.Trade, rear: rear, workPose: RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye)));
         }
@@ -530,7 +661,8 @@ public partial class TownView
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
+            if (TogetherAtBench) order.Add((_hero.Y + .1f, () => StageTableHero(null, canvas, Colors.White)));
+            else order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
         }
 
         order.Sort((a, b) => a.Y.CompareTo(b.Y));
@@ -545,13 +677,14 @@ public partial class TownView
         canvas.DrawRect(new Rect2(RoomWidth / 2f + Tile, RoomHeight - 2, RoomWidth / 2f - Tile, 6), band);
         canvas.DrawRect(new Rect2(-4, 0, 4, RoomHeight + 4), band);
         canvas.DrawRect(new Rect2(RoomWidth, 0, 4, RoomHeight + 4), band);
-        if (_nearKeeperFeet is { } counter)
+        if ((_pendingKeeper ?? _nearKeeperFeet) is { } counter)
         {
-            float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
+            float pulse = UiFx.Still ? 0.65f : 0.5f + 0.3f * Mathf.Sin(_time * 5f);
             canvas.DrawArc(counter - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
-
-
+        PaintShiftGreeting(canvas);
+        PaintKeeperSpeech(canvas);
+        DrawTableReply(canvas);
     }
 
     private void PaintInteriorGlow(Node2D canvas)
@@ -588,7 +721,7 @@ public partial class TownView
                     Vector2 projected = camera.ProjectHeight(feet, sprite.Height - light.Y);
                     p = (projected - canvas.Position) / _zoom + new Vector2(light.X - sprite.Width / 2f, 0f);
                 }
-                float r = (8f + light.Z * 7f) * (1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));
+                float r = (8f + light.Z * 7f) * (UiFx.Still ? 1f : 1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));
                 canvas.DrawTextureRect(_glowTexture, new Rect2(p - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.7f, 0.35f, 0.35f * strength));
             }
         }

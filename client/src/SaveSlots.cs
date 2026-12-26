@@ -15,7 +15,37 @@ public sealed record SaveSlotInfo(string Key, string Label, CampaignSaveHeader? 
 /// </summary>
 public static class SaveSlots
 {
-    public const string Dir = "user://saves";
+    // Sample worlds are read-only. Their subsequent quick, auto and manual saves
+    // use a separate list until the player returns to the title.
+    internal static bool LetterSession { get; set; }
+    internal static bool MoonSession { get; set; }
+    private static string _moonDir = "user://moonbird/saves";
+    public static string Dir => MoonSession ? _moonDir
+        : LetterSession ? "user://letters/saves" : "user://saves";
+    internal static string LetterKey(int index) => $"letter{index + 1}";
+    internal const int LetterCount = 8;
+    internal const int WatchCount = 8;
+    internal const int TestimonyStart = LetterCount + WatchCount;
+    internal const int TestimonyCount = 5;
+    private const int StoryCount = TestimonyStart + TestimonyCount;
+    internal static bool HasLetterStories => Enumerable.Range(0, LetterCount).Any(HasLetterStory);
+    internal static bool HasWatchStories => Enumerable.Range(LetterCount, WatchCount).Any(HasLetterStory);
+    internal static bool HasTestimonyStories => Enumerable.Range(TestimonyStart, TestimonyCount).Any(HasLetterStory);
+    internal static bool HasLetterStory(int index) => index >= 0 && index < StoryCount
+        && Godot.FileAccess.FileExists(StoryPath(index));
+
+    private static string StoryPath(int index)
+    {
+        string root = OS.HasFeature("editor") ? "user://stories" : OS.GetExecutablePath().GetBaseDir();
+        var (group, slot) = index switch
+        {
+            < 4 => ("Letters", index),
+            < LetterCount => ("After", index - 4),
+            < TestimonyStart => ("Watch", index - LetterCount),
+            _ => ("Testimony", index - TestimonyStart),
+        };
+        return $"{root}/{group}/Heavenspire/saves/{slot + 1}.hsav";
+    }
     public const string Auto = "auto";
     public const string Quick = "quick";
     public const int Manual = 4;
@@ -188,6 +218,54 @@ public static class SaveSlots
 
     public static byte[]? Read(string key)
     {
+        // The story launchers load immutable arrival saves, never the player's quick slot.
+        if (key is "moon-gate" or "moon-road" or "moon-tea" or "moon-altar" or "moon-choir" or "moon-hush"
+            or "moon-supper" or "moon-hand" or "moon-blue" or "moon-archive" or "moon-keeper" or "moon-ember" or "moon-swallow" or "moon-fork" or "moon-ford" or "moon-return" or "moon-salter" or "moon-knot" or "moon-carp"
+            or "moon-porters" or "moon-search" or "moon-column" or "moon-line" or "moon-host" or "moon-pursuit"
+            or "moon-watch" or "moon-open" or "moon-dawn" or "moon-chase" or "moon-trail" or "moon-parting" or "moon-tracks" or "moon-salute")
+        {
+            string root = OS.HasFeature("editor") ? "user://stories" : OS.GetExecutablePath().GetBaseDir();
+            string file = $"{root}/Moonbird/{key}.hsav";
+            if (!Godot.FileAccess.FileExists(file)) return null;
+            _moonDir = key switch
+            {
+                "moon-line" => "user://line/saves",
+                "moon-pursuit" => "user://pursuit/saves",
+                "moon-host" => "user://host/saves",
+                "moon-watch" => "user://watch/saves",
+                "moon-dawn" => "user://dawn/saves",
+                "moon-chase" => "user://chase/saves",
+                "moon-trail" => "user://trail/saves",
+                "moon-parting" => "user://parting/saves",
+                "moon-tracks" => "user://tracks/saves",
+                "moon-salute" => "user://salute/saves",
+                "moon-open" => "user://open/saves",
+                "moon-column" => "user://column/saves",
+                "moon-porters" => "user://porters/saves",
+                "moon-search" => "user://search/saves",
+                "moon-carp" => "user://carp/saves",
+                "moon-knot" => "user://knot/saves",
+                "moon-salter" => "user://salter/saves",
+                "moon-ford" or "moon-return" => "user://ford/saves",
+                "moon-fork" => "user://fork/saves",
+                "moon-swallow" => "user://swallow/saves",
+                "moon-ember" => "user://ember/saves",
+                "moon-keeper" => "user://keeper/saves",
+                "moon-archive" => "user://archive/saves",
+                "moon-supper" or "moon-hand" or "moon-blue" => "user://handprint/saves",
+                _ => "user://moonbird/saves"
+            };
+            MoonSession = true;
+            return Godot.FileAccess.GetFileAsBytes(file);
+        }
+        if (LetterSession && key.StartsWith("letter", StringComparison.Ordinal))
+        {
+            if (!int.TryParse(key.AsSpan(6), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out int slot) || slot < 1 || slot > StoryCount)
+                return null;
+            int index = slot - 1;
+            return HasLetterStory(index) ? Godot.FileAccess.GetFileAsBytes(StoryPath(index)) : null;
+        }
         string path = PathOf(key);
         return Godot.FileAccess.FileExists(path) ? Godot.FileAccess.GetFileAsBytes(path) : null;
     }

@@ -185,6 +185,11 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
+        if (!EstateView)
+        {
+            _streetHalos = furniture.TryGetValue((PropMesh.Pot, _lanternPaper), out var lamps)
+                ? LampHalos(lamps, _fortifications) : null;
+        }
         foreach (var (key, batch) in furniture)
         {
             Mesh mesh = key.Shape switch
@@ -229,6 +234,12 @@ internal sealed partial class TownSpatialView
             (dyed ? dyedCanopies : linenCanopies).Add(new Transform3D(Basis.Identity, Spatial(centre)));
             Box(centre + Vector2.Down * 4.15f, 11.62f, 15.0f, 0.62f, 0.85f, timber);
             Box(centre, 13.04f, 15.6f, 0.60f, 0.85f, timber);
+            if (!EstateView)
+            {
+                Vector2 lamp = centre + new Vector2(4.7f, 4.2f);
+                Pot(lamp, 9.8f, 2.2f, 2.9f, _lanternPaper);
+                Pot(lamp, 8.3f, 2.3f, 0.35f, timber);
+            }
             if (basket is not null && trade is ("sq_fruit" or "sq_fish" or "st_spices"))
             {
                 baskets.Add(CargoAt(centre + Vector2.Left * 3.4f, 5.7f, new Vector3(5.4f, 2f, 3.8f), -0.12f));

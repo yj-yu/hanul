@@ -8,6 +8,23 @@ public sealed record HaltOnWayCommand : SimCommand
     public bool Halt { get; init; } = true;
 }
 
+/// <summary>Time walked to this halt on the current leg, excluding stops and work.</summary>
+public readonly record struct RoadReturn(int Way, int Departure, int Home, int ReturnTicks);
+
+/// <summary>Leave this halt on foot for the place the hero set out from.</summary>
+public sealed record ReturnOnRoadCommand : SimCommand
+{
+    public required RoadReturn Return { get; init; }
+}
+
+/// <summary>Turn onto the high stones at the fork of this particular shore crossing.</summary>
+public sealed record TakeTideStonesCommand : SimCommand
+{
+    public required int From { get; init; }
+    public required int Region { get; init; }
+    public required int Departure { get; init; }
+}
+
 public enum RoadCampChoice { RestNow, RidePastBedtime, RestoreBedtime }
 
 /// <summary>A decision on the current departure, made while still on the road and awake.</summary>

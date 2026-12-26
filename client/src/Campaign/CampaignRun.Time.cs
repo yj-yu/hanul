@@ -15,6 +15,25 @@ public sealed partial class CampaignRun
     private RoadWakeLeg? _finishedRoadWake;
     private int _familyRoadWaitStoppedAt = -1;
 
+    // This is a wait at the counter, never a queued handover. At its end
+    // the army, commander and town may all be different.
+    private (int Hero, int Town, int Until)? _musterWait;
+
+    internal void WaitForMuster(int town, int until)
+    {
+        if (!CanWaitAtSettlement(town) || Sleeping || Autoplay || until <= World.Tick
+            || World.LifeOf(HeroId)?.BusyUntil != until || OngoingConversation(HeroId) < 0) return;
+        _musterWait = (HeroId, town, until);
+        Time.Resume();
+    }
+
+    internal void StopMusterWait()
+    {
+        if (_musterWait == null) return;
+        _musterWait = null;
+        Time.Pause();
+    }
+
     private readonly record struct RoadWakeLeg(int Hero, int From, int To, int Wake);
 
     internal bool WaitingForRoadWake => _roadWakeWait.HasValue;
@@ -251,12 +270,40 @@ public sealed partial class CampaignRun
         }
     }
 
+    // An optional reminder follows one phase only. It issues no orders and never fast-forwards past a battle.
+    private KitchenVisit? _watchReminder;
+
+    internal bool WatchingVisit(KitchenVisit visit) => _watchReminder == visit;
+
+    internal void ReturnToHall(KitchenVisit visit)
+    {
+        if (Time.Running || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || visit.Commander != HeroId || !World.OffersKitchenShelter(visit))
+            return;
+        March(visit.Army, World.RegionData(visit.From).Id);
+        _watchReminder = visit;
+        Time.Resume();
+    }
+
+    internal void ToggleVisitReminder(KitchenVisit visit)
+    {
+        if (World.KitchenVisitFor(HeroId) != visit || AwaitingBattle is not null || AutoResolvingBattle is not null)
+            return;
+        _watchReminder = WatchingVisit(visit) ? null : visit;
+        if (_watchReminder.HasValue)
+            Time.Resume();
+    }
+
     private bool AdvanceClockTick()
     {
         SavedFamilyVisit? family = FamilyVisitForRoadWait();
         if (StopObsoleteFamilyRoadWait(family))
             return false;
 
+        int departing = HeroMode ? World.LastPassCommand(HeroId)?.Exile ?? -1 : -1;
+        int freshBeforeStep = _fresh.Count;
+        int wardArmy = WardRoadArmy();
+        bool toKitchen = HeroMode && World.LetterFor(HeroId) is { } l && MarchingToKitchen(l);
         if (!StepOnce(wait: false))
         {
             if (_seasonalRoadWait is not null && (AwaitingBattle is not null || AutoResolvingBattle is not null))
@@ -282,6 +329,10 @@ public sealed partial class CampaignRun
         }
         CheckSeasonalRoadWait();
         CheckBanditDusk();
+        CheckFishFire();
+        if (_musterWait is { } roll && (World.Tick >= roll.Until || HeroId != roll.Hero
+            || !CanWaitAtSettlement(roll.Town) || Sleeping || Autoplay
+            || World.LifeOf(roll.Hero)?.BusyUntil != roll.Until)) StopMusterWait();
         if (_roadWakeWait is { } rest)
         {
             bool sameLeg = StillOnWakeLeg(rest);
@@ -295,6 +346,14 @@ public sealed partial class CampaignRun
             }
         }
         CheckTrainingWait();
+        CheckPassArrival(departing);
+        CheckHearthArrival();
+        CheckPayWatch();
+        CheckLetter(toKitchen, freshBeforeStep);
+        CheckWatch(freshBeforeStep);
+        CheckTestimony();
+        CheckWardRoad(freshBeforeStep);
+        CheckWardHome(wardArmy);
         return true;
     }
 

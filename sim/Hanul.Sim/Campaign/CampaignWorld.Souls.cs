@@ -2019,7 +2019,8 @@ public sealed partial class CampaignWorld
             RememberHouseDeed(a, b, 6);
         }
 
-        if (ab >= 75 && ba >= 75 && !a.IsSwornTo(b.Id) && a.Sworn.Count < 3 && b.Sworn.Count < 3 && !CourtingPair(a, b) && _soulRandom.NextInt(3) == 0)
+        if (ab >= 75 && ba >= 75 && !a.IsSwornTo(b.Id) && a.Sworn.Count < 3 && b.Sworn.Count < 3 && !CourtingPair(a, b)
+            && !AtSpouseVisit(a, b) && _soulRandom.NextInt(3) == 0)
         {
             SwearAmongThemselves(a, b, region);
             return;

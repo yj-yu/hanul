@@ -24,7 +24,7 @@ public partial class BattleRelief : Node2D
     private float _maxGroundHeight;
     private float _terrainHorizontalReach;
     private const float TerrainApronReach = 3.65f;
-    private const float ApronReliefLimit = 96f;
+    private const float ApronReliefLimit = 72f;
     internal float ReliefMargin => Mathf.Max(-_minGroundHeight, _maxGroundHeight);
 
     public override void _Ready()
@@ -62,6 +62,11 @@ public partial class BattleRelief : Node2D
     public void Present(Battlefield field, ShaderMaterial material)
     {
         _terrainLook = field.Terrain;
+        if (_grainCart is { } previous)
+        {
+            RemoveGroundedRoot(previous.Root.GetParent<Node3D>());
+            _grainCart = null;
+        }
         ResetTroopCover(field.Size);
         _terrain.Mesh = BuildMesh(field);
         _terrainHorizontalReach = field.Size * BattleScene.PixelsPerTile * TerrainApronReach;
@@ -81,6 +86,7 @@ public partial class BattleRelief : Node2D
         }
 
         _lighting = lighting;
+        _troopLight = Colors.White.Lerp(lighting.Sky.Lerp(lighting.Sun, lighting.Strength), 0.42f);
         SetProjectedSun(material, lighting.Direction);
         _sun.LightColor = lighting.Sun;
         _sun.LightEnergy = lighting.Strength;
@@ -93,6 +99,7 @@ public partial class BattleRelief : Node2D
         _environment.AmbientLightEnergy = 0.75f - 0.23f * lighting.Strength;
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
         material.SetShaderParameter("sun_strength", lighting.Strength);
+        material.SetShaderParameter("moonlight", lighting.Moonlight);
         RefreshTerrain();
     }
 
@@ -162,65 +169,54 @@ public partial class BattleRelief : Node2D
     {
         int stride = field.Size + 1;
         var heights = new float[stride * stride];
-        float[]? cliffs = field.HasCliffs ? new float[heights.Length] : null;
-        float slopeHeight = field.Terrain switch
+        // The simulation uses tile categories. The picture needs one surface through all of
+        // them: a cliff and a hill must not both contribute their full rise at the same vertex.
+        float hill = field.Terrain switch
         {
-            Terrain.Mountain => 20f,
-            Terrain.Hills => 12f,
-            _ => 6f,
+            Terrain.Mountain => 25f,
+            Terrain.Hills => 19f,
+            _ => 12f,
         };
+        bool highland = field.Terrain is Terrain.Hills or Terrain.Mountain || field.HasCliffs;
+        var stream = highland ? new bool[heights.Length] : null;
         for (int y = 0; y < stride; y++)
         {
             for (int x = 0; x < stride; x++)
             {
-                int hills = 0;
-                int water = 0;
-                int ford = 0;
+                float sum = 0f;
+                bool channel = false;
                 for (int dy = -1; dy <= 0; dy++)
                 {
                     for (int dx = -1; dx <= 0; dx++)
                     {
-                        int cellX = x + dx;
-                        int cellY = y + dy;
-                        if ((uint)cellX >= field.Size || (uint)cellY >= field.Size)
+                        Ground ground = field.At(Math.Clamp(x + dx, 0, field.Size - 1),
+                            Math.Clamp(y + dy, 0, field.Size - 1));
+                        sum += ground switch
                         {
-                            continue;
-                        }
-                        Ground ground = field.At(cellX, cellY);
-                        switch (ground)
-                        {
-                            case Ground.Hill:
-                                hills++;
-                                break;
-                            case Ground.Cliff:
-                                hills++;
-                                cliffs![y * stride + x] += 20f;
-                                break;
-                            case Ground.Water:
-                                water++;
-                                break;
-                            case Ground.Ford:
-                                ford++;
-                                break;
-                        }
+                            Ground.Hill => hill,
+                            Ground.Cliff => hill + 9f,
+                            _ => 0f,
+                        };
+                        channel |= ground is Ground.Water or Ground.Ford;
                     }
                 }
-                // A level river channel has shaped banks and shallower ramps where units cross.
-                heights[y * stride + x] = hills * slopeHeight - Math.Min(3, water) * 6f - ford * 1.7f;
+                int i = y * stride + x;
+                if (stream != null) stream[i] = channel;
+                heights[i] = channel ? -2.5f : sum * 0.25f;
             }
         }
-
-        if (field.Terrain is Terrain.Hills or Terrain.Mountain)
+        if (stream != null)
         {
-            SoftenRidges(heights, stride, field.Terrain == Terrain.Mountain);
-        }
-
-        if (cliffs is not null)
-        {
+            // Erode both shoulders first, then cut a level channel and limit the uphill
+            // grade. Feeding the river into the ridge filter used to lift the water itself.
+            var scratch = new float[heights.Length];
+            SoftenRidges(heights, scratch, stride);
+            SoftenRidges(heights, scratch, stride);
             for (int i = 0; i < heights.Length; i++)
             {
-                heights[i] += cliffs[i];
+                if (stream[i]) heights[i] = -2.5f;
             }
+            LimitGrade(heights, stride);
         }
 
         _minGroundHeight = 0f;
@@ -302,7 +298,7 @@ public partial class BattleRelief : Node2D
         float relief = field.Terrain switch
         {
             Terrain.Mountain => ApronReliefLimit,
-            Terrain.Hills => 72f,
+            Terrain.Hills => 54f,
             Terrain.Forest or Terrain.Jungle => 60f,
             Terrain.Coast => 47f,
             _ => 33f,
@@ -318,7 +314,7 @@ public partial class BattleRelief : Node2D
             int sideCount = fine ? size : farSide;
             int ring = fine ? first + band * nearCount : firstFar + (band - fullBands) * farCount;
             float spread = bands[band];
-            float heightBlend = Mathf.SmoothStep(0.04f, 0.64f, spread);
+            float heightBlend = Mathf.SmoothStep(0.0f, 0.20f, spread);
             float ridgeWeight = Mathf.SmoothStep(0.07f, 0.38f, spread) * (1f - Mathf.SmoothStep(0.85f, 1.38f, spread));
             float normalBlend = Mathf.SmoothStep(0f, 0.16f, spread);
             for (int i = 0; i < sideCount * 4; i++)
@@ -477,10 +473,24 @@ public partial class BattleRelief : Node2D
         Array.Resize(ref uv, count);
     }
 
-    private static void SoftenRidges(float[] heights, int stride, bool highland)
+    private static void LimitGrade(float[] heights, int stride)
     {
-        // A separable five-tap filter makes the slope climb across several tiles. Broad stone ribs break up flat crests.
-        var horizontal = new float[heights.Length];
+        // A separable distance transform. Each grid edge rises at most 3.6 per 16px,
+        // even where a blocked tile neighbours a ford. The mesh, feet and mouse
+        // picking all sample this same grid. No work is added to subsequent frames.
+        const float rise = BattleScene.PixelsPerTile * 0.225f;
+        for (int y = 0; y < stride; y++)
+        {
+            int start = y * stride, end = start + stride - 1;
+            for (int i = start + 1; i <= end; i++) heights[i] = Math.Min(heights[i], heights[i - 1] + rise);
+            for (int i = end - 1; i >= start; i--) heights[i] = Math.Min(heights[i], heights[i + 1] + rise);
+        }
+        for (int i = stride; i < heights.Length; i++) heights[i] = Math.Min(heights[i], heights[i - stride] + rise);
+        for (int i = heights.Length - stride - 1; i >= 0; i--) heights[i] = Math.Min(heights[i], heights[i + stride] + rise);
+    }
+
+    private static void SoftenRidges(float[] heights, float[] horizontal, int stride)
+    {
         const float weight = 1f / 9f;
         for (int y = 0; y < stride; y++)
         {
@@ -504,8 +514,7 @@ public partial class BattleRelief : Node2D
             {
                 float slope = (horizontal[north + x] + 2f * horizontal[above + x] + 3f * horizontal[row + x]
                     + 2f * horizontal[below + x] + horizontal[south + x]) * weight;
-                float rib = Mathf.Sin(x * 0.23f + y * 0.15f) * (highland ? 0.16f : 0.09f);
-                heights[row + x] = slope * (1f + rib);
+                heights[row + x] = slope;
             }
         }
     }

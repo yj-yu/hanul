@@ -19,7 +19,13 @@ public partial class BattleScene
     private Control BuildFieldAdvisorPicker()
     {
         var box = new VBoxContainer();
-        var picker = new OptionButton { Name = "FieldAdvisorPicker", ClipText = true };
+        var picker = new OptionButton { Name = "FieldAdvisorPicker", ClipText = true, FitToLongestItem = false };
+        picker.AddThemeFontOverride("font", PixelFont.Bold);
+        picker.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
+        picker.AddThemeColorOverride("font_color", UiPalette.Cream);
+        picker.AddThemeStyleboxOverride("normal", UiKit.Box("button", 2));
+        picker.AddThemeStyleboxOverride("hover", UiKit.Box("button_hover", 2));
+        picker.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed", 2));
         picker.ItemSelected += SelectFieldAdvisor;
         box.AddChild(picker);
         var report = Widgets.Button(Loc.T("부관 보고"), Vector2.Zero, Vector2.Zero, small: true);
@@ -39,9 +45,12 @@ public partial class BattleScene
         if (_fieldAdvisorPicker is not { } picker || _fieldAdvisorReport is not { } report)
             return;
         bool available = CampaignHandoff.Active && _aide is not null && CampaignHandoff.ArmyOnSide(LocalSide) is not null;
-        ((Control)picker.GetParent()).Visible = available;
+        var panel = (Control)picker.GetParent();
         if (!available)
+        {
+            panel.Hide();
             return;
+        }
 
         if (!ReferenceEquals(_advisorAide, _aide))
         {
@@ -65,6 +74,8 @@ public partial class BattleScene
             SelectFieldAdvisor(preferredRow);
         }
 
+        panel.Visible = picker.ItemCount > 1;
+        report.Visible = _fieldAdvisor != null;
         if (_aide!.LastAdvice is { } advice && _shownFieldAdvice != advice && _fieldAdvisor is { } person)
         {
             _shownFieldAdvice = advice;

@@ -36,7 +36,7 @@ public sealed partial class TownView
                 break;
             case "market":
                 Rug("rug_long", mid, 84);
-                Add("sacks", 30, 130);
+                Add("sacks", MarketPile.X, MarketPile.Y - RoomWall);
                 Add("kegs", RoomWidth - 30, 128);
                 OnWall("herbs", 100);
                 OnWall("herbs", RoomWidth - 100);

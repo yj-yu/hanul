@@ -795,7 +795,7 @@ public sealed partial class CampaignWorld
 
             case MissionKind.Courier:
             {
-                if (who is not null && LocationOf(who) == mission.Region && (!pilgrimReferral
+                if (who is not null && LastReachedRegion(who) == mission.Region && (!pilgrimReferral
                     || (Day <= mission.DueDay && LifeStateObstacle(who) is (null or "busy"))))
                 {
                     CompleteMission(mission, who);
@@ -847,7 +847,7 @@ public sealed partial class CampaignWorld
                     return;
                 }
 
-                if (who is not null && target.Post == CharacterPost.Companion && target.Follows == who.Id && LocationOf(who) == CapitalOf(f))
+                if (who is not null && target.Post == CharacterPost.Companion && target.Follows == who.Id && LastReachedRegion(who) == CapitalOf(f))
                 {
                     IntroduceToCourt(target, who, f);
                     CompleteMission(mission, who);

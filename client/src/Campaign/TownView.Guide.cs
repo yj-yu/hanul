@@ -10,6 +10,7 @@ public partial class TownView
     private const int TownGuidePageSize = DoorCard.MaxChoices - 2;
     private Button? _townGuideButton;
     private int _townGuidePage;
+    private bool _walkingToPlaza;
 
     internal bool CanOpenTownGuide => Active && !Inside && !Building && !InnOpen && !Chatting;
 
@@ -62,10 +63,12 @@ public partial class TownView
     {
         string title = Loc.T("마을 길잡이");
         var destinations = new List<DoorChoice>();
+        if (_run?.CurrentMissionTrail() is { } trail && trail.From == _region)
+            destinations.Add(ResumeMission(trail));
         if (_plan is { } plan)
         {
-            destinations.Add(new DoorChoice(Loc.T("마을 광장"), null,
-                () => WalkToGuidedPoint(new Vector2I(plan.CenterX, plan.CenterY))));
+            destinations.Add(new DoorChoice(Loc.T("마을 광장"), null, WalkToPlaza));
+            if (WatchCall() is { } watch) destinations.Add(watch);
 
             var east = new Vector2I(plan.Width - 2, -1);
             for (int y = 1; y < plan.Height - 1; y++)
@@ -121,16 +124,62 @@ public partial class TownView
         return TileCentre(new Vector2I(door.X, door.Y));
     }
 
+    // The view outside the walls describes a venue, not a particular lot.
+    // Prefer the same market stall as the street signs. If a door has been
+    // blocked or rebuilt, try another of its kind before going to the square.
+    private bool WalkInFromGate(string venue, bool meetKeeper)
+    {
+        if (!CanOpenTownGuide) return false;
+        foreach (Placed place in _townDoors)
+        {
+            if (place.Venue != venue || !TryGuidedDoor(place)) continue;
+            _meetInstructor = meetKeeper && venue is "yard" or "school";
+            return true;
+        }
+        return false;
+    }
+
     private void WalkToGuidedDoor(Placed venue)
     {
-        if (!CanOpenTownGuide || !_placed.Contains(venue))
+        if (!CanOpenTownGuide || !_placed.Contains(venue)) return;
+        bool keeper = (_pendingDoor == venue && _meetInstructor) || (_detour == venue && _detourKeeper);
+        bool sameDoor = _pendingDoor == venue || _detour == venue;
+        var post = sameDoor ? _barracksWalk : null;
+        int? speaker = sameDoor && _newsDoor == venue ? _newsSpeaker : null;
+        if (!TryGuidedDoor(venue, useFoodStall: speaker == null)) ReportGuideWalkFailure();
+        else
         {
-            return;
+            _barracksWalk = post;
+            if (speaker != null) { _newsDoor = venue; _newsSpeaker = speaker; }
+            _meetInstructor = keeper && _pendingDoor == venue;
         }
+    }
+
+    private bool TryGuidedDoor(Placed venue, bool useFoodStall = true)
+    {
         ClearWalk();
+        if (useFoodStall && venue == _stallHall && WalkToFoodStall()) return true;
+        if (!PlanDoorWalk(venue)) return false;
         _pendingDoor = venue;
-        WalkTo(VenueDoor(venue));
-        ReportGuideWalkFailure();
+        _walkingToPlaza = true;
+        LightStreetWalk();
+        if (venue.Venue == "barracks") CallGateGuide(venue);
+        return true;
+    }
+
+    private void WalkToPlaza()
+    {
+        if (_plan is not { } plan || !CanOpenTownGuide) return;
+        ClearWalk();
+        var centre = new Vector2I(plan.CenterX, plan.CenterY);
+        if (_blocked[Index(centre)]) centre = NearestStreet(centre);
+        if (TileOf(_hero) == centre) return;
+        var street = PathTo(TileOf(_hero), centre);
+        if (street.Count == 0 || street.Any(tile => _blocked[Index(tile)])) WalkTo(TileCentre(centre));
+        else foreach (var tile in street) _walkPath.Add(TileCentre(tile));
+        _walkingToPlaza = _walkPath.Count > 0;
+        if (_walkingToPlaza) LightStreetWalk();
+        if (!_walkingToPlaza && _run!.WalkThroughGate == null) ReportGuideWalkFailure();
     }
 
     private void WalkToGuidedPoint(Vector2I tile)

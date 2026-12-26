@@ -11,7 +11,7 @@ internal sealed partial class TownSpatialView
     private Shader? _siteStoneShader;
 
     internal Node3D? AddFieldSite(string piece, Vector2 feet, float width, Vector2 outward, uint seed,
-        bool oldTower = false, bool fujigamaLanternRoad = false, bool saltMirror = false)
+        bool oldTower = false, bool fujigamaLanternRoad = false, bool saltMirror = false, bool hermitage = false)
     {
         if (piece is not ("ruin" or "great_ruin" or "shrine" or "lair" or "village" or "wonder" or "shard" or "tomb" or "spring" or "relic"))
         {
@@ -76,6 +76,48 @@ internal sealed partial class TownSpatialView
 
         switch (piece)
         {
+            case "shrine" when hermitage:
+            {
+                // Face the path, keeping the porch visible from the opening field camera.
+                site.Rotation = Vector3.Up * (cameraYaw + Mathf.Clamp(yaw - cameraYaw, -0.57f, 0.57f));
+                site.Scale = Vector3.One * Mathf.Clamp(scale, 1f, 1.12f);
+                Box(0f, 1.45f, -11f, 30f, 3.6f, 18f, stone);
+                Box(0f, 3.55f, -11f, 30.5f, 0.9f, 18.4f, stoneTop);
+                for (int step = 0; step < 3; step++)
+                {
+                    float rise = 1.25f * (step + 1);
+                    Box(0f, rise / 2f, 2.6f - step * 1.8f, 11f - step, rise, 2f, stoneTop);
+                }
+
+                // An open central bay, with light through the two paper screens.
+                Box(0f, 4.5f, -11f, 26f, 1f, 16f, timber);
+                Box(0f, 11f, -18f, 23f, 12f, 1.2f, plaster);
+                Box(0f, 10.5f, -17f, 8f, 11f, 1f, dark);
+                Box(0f, 17f, -4.5f, 27f, 2f, 2.4f, timber);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Box(side * 11f, 11f, -11.5f, 1.2f, 12f, 13f, plaster);
+                    Box(side * 7.5f, 11f, -6f, 7.5f, 12f, 1f, plaster);
+                    Box(side * 7.5f, 11f, -5.2f, 6f, 6f, 0.7f, dark);
+                    Box(side * 7.5f, 11f, -4.7f, 4.5f, 4.5f, 0.5f, _lanternPaper);
+                    Box(side * 7.5f, 11f, -4.3f, 0.65f, 5f, 0.6f, timber);
+                    Box(side * 4f, 11f, -4.5f, 1.4f, 13f, 1.5f, timber);
+                    Box(side * 11.6f, 11f, -4.5f, 1.7f, 13f, 1.7f, timber);
+                    Box(side * 13.5f, 15f, -3f, 0.6f, 4f, 0.6f, dark);
+                    Box(side * 13.5f, 12.5f, -3f, 2.6f, 3.8f, 2.6f, _lanternPaper);
+                    Box(side * 13.5f, 10.5f, -3f, 2.7f, 0.7f, 2.7f, dark);
+                }
+
+                // The miniature shares the town's lifted eaves, glaze and seasonal roof treatment.
+                Material tile = RoofMaterial(_siteStoneShader!, new Color("#31545b"), "curved_tile");
+                Place(GateRoof(17.5f, tile), 0f, 3.7f, -11f, new Vector3(1f, 0.54f, 0.61f));
+                Box(0f, 27f, -11f, 35f, 1.4f, 1.7f, tile);
+                Box(15f, 2.6f, -17f, 8f, 6.8f, 8f, stone, -0.14f);
+                Box(15f, 6.1f, -17f, 8.4f, 1.1f, 8.1f, moss, -0.14f);
+                Box(18f, 1.4f, -12f, 5f, 3.6f, 6f, stoneTop, 0.21f);
+                break;
+            }
+
             case "shrine":
                 Box(0f, 0.7f, -7f, 24f, 2f, 20f, stone);
                 Box(0f, 2.3f, -7f, 19.5f, 1.3f, 15f, stoneTop);

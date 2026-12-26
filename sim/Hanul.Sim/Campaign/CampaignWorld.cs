@@ -463,6 +463,14 @@ public sealed partial class CampaignWorld : SimWorld
     public static bool MarchTurnsBack(Army army, IReadOnlyList<int> path) =>
         army.Node < 0 && path.Count > 0 && path[0] == army.EdgeFrom;
 
+    /// <summary>Whether the army can retrace the part of a permanent land link it has already covered.</summary>
+    public bool CanTurnMarchBack(Army army) =>
+        army is { IsAlive: true, State: ArmyState.Marching, Node: < 0, Militia: false, AtSea: false } && !IsDazed(army)
+        && (uint)army.EdgeFrom < (uint)RegionCount && (uint)army.EdgeTo < (uint)RegionCount
+        && !IsSea(army.EdgeFrom) && !IsSea(army.EdgeTo)
+        && Array.IndexOf(_links[army.EdgeTo], army.EdgeFrom) >= 0 && CanEnter(army, army.EdgeTo, army.EdgeFrom)
+        && army.Progress.Sign > 0 && army.Progress < LinkLength(army.EdgeFrom, army.EdgeTo);
+
     /// <summary>Whether a halted army can follow the exact route it had before a supply stop.</summary>
     public bool CanResumeMarch(Army army, IReadOnlyList<int> path) =>
         army is { Node: >= 0, State: ArmyState.Idle, IsAlive: true } && !army.Militia && !IsDazed(army)
@@ -737,8 +745,11 @@ public sealed partial class CampaignWorld : SimWorld
         PendingBattle battle = _battles[index];
         Army a = ArmyById(battle.ArmyA) ?? throw new InvalidOperationException($"Army {battle.ArmyA} vanished.");
         Army b = ArmyById(battle.ArmyB) ?? throw new InvalidOperationException($"Army {battle.ArmyB} vanished.");
+        if (_kitchens.Count != 0)
+            _kitchens.RemoveAll(k => k.Army == a.Id || k.Army == b.Id || k.Commander == a.General || k.Commander == b.General);
         int generalA = a.General;
         int generalB = b.General;
+        PledgeOffer? offer = outcome.Pledge is { } selected ? PledgeFor(battle, selected) : null;
         int fullA = a.FullStrength;
         int fullB = b.FullStrength;
         IReadOnlyList<int> survivorsA = TakeGarrisonSurvivors(battle, a, outcome.SurvivorsA);
@@ -749,6 +760,7 @@ public sealed partial class CampaignWorld : SimWorld
         int seasonedB = NewlySeasoned(b, survivorsB);
         ApplySurvivors(a, survivorsA);
         ApplySurvivors(b, survivorsB);
+        int returnees = outcome.Pledge?.Army == a.Id ? a.Strength : b.Strength;
         if (seasonedA > 0)
         {
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.Seasoned, battle.Region, a.Id, -1, a.Faction, generalA, Amount: seasonedA));
@@ -818,6 +830,10 @@ public sealed partial class CampaignWorld : SimWorld
         };
         _events.Add(new CampaignEvent(Tick, CampaignEventKind.BattleResolved, battle.Region, a.Id, b.Id, winner is null ? -1 : SideOf(winner),
             LandBattle: resolution));
+        if (offer is { } terms && outcome.Pledge is { } choice)
+        {
+            SettlePledge(choice, terms, battle.Region, returnees, winner?.Id == choice.Army);
+        }
         RecordBattleWoundBurden(a, generalA, battle.Region, resolution.WoundsA);
         RecordBattleWoundBurden(b, generalB, battle.Region, resolution.WoundsB);
         BattleOnWays(battle.Region);
@@ -829,6 +845,16 @@ public sealed partial class CampaignWorld : SimWorld
             LegendsAfterBattle(winner == a ? generalA : generalB, winner == a ? generalB : generalA, battle.Region);
             SpoilsAfterBattle(winner, loser, battle.Region);
             HauntAfterBattle(loser, battle.Region);
+        }
+
+        ReconcileKitchenBattle(a.Id, b.Id);
+        ResolvePassClash(battle, loser);
+        if (winner is not null && loser is not null && offer.HasValue && outcome.Pledge?.Army == loser.Id)
+            OfferPassCommand(battle, winner, loser, retreatTo);
+        if (offer is { } signed && outcome.Pledge is { } order)
+        {
+            bool left = order.Army == a.Id;
+            OpenKitchen(battle, signed, left ? a : b, left ? resolution.WoundsA : resolution.WoundsB);
         }
 
         if (winner is not null && loser is not null && loser.Outlaw && !loser.IsAlive)
@@ -1007,6 +1033,106 @@ public sealed partial class CampaignWorld : SimWorld
             hasher.Add(BanditRoadNoticeTag);
             hasher.Add(notices.WrittenMemory.Span);
         }
+        if (FieldKitchenBlock() is { } kitchen)
+        {
+            hasher.Add(FieldKitchenTag);
+            hasher.Add(kitchen.WrittenMemory.Span);
+        }
+        if (HomecomingBlock() is { } homecomings)
+        {
+            hasher.Add(HomecomingTag);
+            hasher.Add(homecomings.WrittenMemory.Span);
+        }
+        if (KitchenVisitBlock() is { } visits)
+        {
+            hasher.Add(KitchenVisitTag);
+            hasher.Add(visits.WrittenMemory.Span);
+        }
+        if (HearthBlock() is { } fires)
+        {
+            hasher.Add(HearthTag);
+            hasher.Add(fires.WrittenMemory.Span);
+        }
+        if (FruitBlock() is { } fruit)
+        {
+            hasher.Add(FruitTag);
+            hasher.Add(fruit.WrittenMemory.Span);
+        }
+        if (LetterBlock() is { } notes)
+        {
+            hasher.Add(LetterTag);
+            hasher.Add(notes.WrittenMemory.Span);
+        }
+        if (SpouseVisitBlock() is { } familyVisits)
+        {
+            hasher.Add(SpouseVisitTag);
+            hasher.Add(familyVisits.WrittenMemory.Span);
+        }
+        if (TestimonyBlock() is { } accounts)
+        {
+            hasher.Add(TestimonyTag);
+            hasher.Add(accounts.WrittenMemory.Span);
+        }
+        if (GrainHearthBlock() is { } pots)
+        {
+            hasher.Add(GrainHearthTag);
+            hasher.Add(pots.WrittenMemory.Span);
+        }
+        if (HeirSealBlock() is { } handprints)
+        {
+            hasher.Add(HeirSealTag);
+            hasher.Add(handprints.WrittenMemory.Span);
+        }
+        if (ArchiveMealBlock() is { } slips)
+        {
+            hasher.Add(ArchiveMealsTag);
+            hasher.Add(slips.WrittenMemory.Span);
+        }
+        if (EmberBlock() is { } embers)
+        {
+            hasher.Add(EmberTag);
+            hasher.Add(embers.WrittenMemory.Span);
+        }
+        if (SwallowBlock() is { } birds)
+        {
+            hasher.Add(SwallowTag);
+            hasher.Add(birds.WrittenMemory.Span);
+        }
+        if (FishRackBlock() is { } racks)
+        {
+            hasher.Add(FishRackTag);
+            hasher.Add(racks.WrittenMemory.Span);
+        }
+        if (FishSupperBlock() is { } suppers)
+        {
+            hasher.Add(FishSupperTag);
+            hasher.Add(suppers.WrittenMemory.Span);
+        }
+        if (RallyBlock(out uint rallyTag) is { } rallies)
+        {
+            hasher.Add(rallyTag);
+            hasher.Add(rallies.WrittenMemory.Span);
+        }
+        if (LocalWatchBlock() is { } patrols)
+        {
+            hasher.Add(LocalWatchTag);
+            hasher.Add(patrols.WrittenMemory.Span);
+        }
+        if (HearthWageBlock() is { } pay)
+        {
+            hasher.Add(HearthWageTag);
+            hasher.Add(pay.WrittenMemory.Span);
+        }
+        if (PassCommandBlock() is { } orders)
+        {
+            hasher.Add(PassCommandTag);
+            hasher.Add(orders.WrittenMemory.Span);
+            if (PassExileBlock() is { } exiles)
+            {
+                hasher.Add(PassExileTag);
+                hasher.Add(exiles.WrittenMemory.Span);
+            }
+        }
     }
 
     public override void Save(SimWriter writer)
@@ -1168,6 +1294,106 @@ public sealed partial class CampaignWorld : SimWorld
             writer.WriteUInt32(BanditRoadNoticeTag);
             writer.WriteBytes(notices.WrittenMemory.Span);
         }
+        if (FieldKitchenBlock() is { } kitchen)
+        {
+            writer.WriteUInt32(FieldKitchenTag);
+            writer.WriteBytes(kitchen.WrittenMemory.Span);
+        }
+        if (HomecomingBlock() is { } homecomings)
+        {
+            writer.WriteUInt32(HomecomingTag);
+            writer.WriteBytes(homecomings.WrittenMemory.Span);
+        }
+        if (KitchenVisitBlock() is { } visits)
+        {
+            writer.WriteUInt32(KitchenVisitTag);
+            writer.WriteBytes(visits.WrittenMemory.Span);
+        }
+        if (PassCommandBlock() is { } orders)
+        {
+            writer.WriteUInt32(PassCommandTag);
+            writer.WriteBytes(orders.WrittenMemory.Span);
+            if (PassExileBlock() is { } exiles)
+            {
+                writer.WriteUInt32(PassExileTag);
+                writer.WriteBytes(exiles.WrittenMemory.Span);
+            }
+        }
+        if (HearthBlock() is { } fires)
+        {
+            writer.WriteUInt32(HearthTag);
+            writer.WriteBytes(fires.WrittenMemory.Span);
+        }
+        if (HearthWageBlock() is { } pay)
+        {
+            writer.WriteUInt32(HearthWageTag);
+            writer.WriteBytes(pay.WrittenMemory.Span);
+        }
+        if (FruitBlock() is { } fruit)
+        {
+            writer.WriteUInt32(FruitTag);
+            writer.WriteBytes(fruit.WrittenMemory.Span);
+        }
+        if (LetterBlock() is { } notes)
+        {
+            writer.WriteUInt32(LetterTag);
+            writer.WriteBytes(notes.WrittenMemory.Span);
+        }
+        if (SpouseVisitBlock() is { } familyVisits)
+        {
+            writer.WriteUInt32(SpouseVisitTag);
+            writer.WriteBytes(familyVisits.WrittenMemory.Span);
+        }
+        if (TestimonyBlock() is { } accounts)
+        {
+            writer.WriteUInt32(TestimonyTag);
+            writer.WriteBytes(accounts.WrittenMemory.Span);
+        }
+        if (GrainHearthBlock() is { } pots)
+        {
+            writer.WriteUInt32(GrainHearthTag);
+            writer.WriteBytes(pots.WrittenMemory.Span);
+        }
+        if (HeirSealBlock() is { } handprints)
+        {
+            writer.WriteUInt32(HeirSealTag);
+            writer.WriteBytes(handprints.WrittenMemory.Span);
+        }
+        if (ArchiveMealBlock() is { } slips)
+        {
+            writer.WriteUInt32(ArchiveMealsTag);
+            writer.WriteBytes(slips.WrittenMemory.Span);
+        }
+        if (EmberBlock() is { } embers)
+        {
+            writer.WriteUInt32(EmberTag);
+            writer.WriteBytes(embers.WrittenMemory.Span);
+        }
+        if (SwallowBlock() is { } birds)
+        {
+            writer.WriteUInt32(SwallowTag);
+            writer.WriteBytes(birds.WrittenMemory.Span);
+        }
+        if (FishRackBlock() is { } racks)
+        {
+            writer.WriteUInt32(FishRackTag);
+            writer.WriteBytes(racks.WrittenMemory.Span);
+        }
+        if (FishSupperBlock() is { } suppers)
+        {
+            writer.WriteUInt32(FishSupperTag);
+            writer.WriteBytes(suppers.WrittenMemory.Span);
+        }
+        if (RallyBlock(out uint rallyTag) is { } rallies)
+        {
+            writer.WriteUInt32(rallyTag);
+            writer.WriteBytes(rallies.WrittenMemory.Span);
+        }
+        if (LocalWatchBlock() is { } patrols)
+        {
+            writer.WriteUInt32(LocalWatchTag);
+            writer.WriteBytes(patrols.WrittenMemory.Span);
+        }
     }
 
     public override void Load(SimReader reader)
@@ -1328,6 +1554,26 @@ public sealed partial class CampaignWorld : SimWorld
         LoadBanditClearances(reader);
         LoadRoadRestStoryLinks(reader);
         LoadBanditRoadNotices(reader);
+        LoadFieldKitchens(reader);
+        LoadHomecomings(reader);
+        LoadKitchenVisits(reader);
+        LoadPassCommands(reader);
+        LoadPassExiles(reader);
+        LoadHearths(reader);
+        LoadHearthWages(reader);
+        LoadFruit(reader);
+        LoadLetters(reader);
+        LoadSpouseVisits(reader);
+        LoadTestimonies(reader);
+        LoadGrainHearths(reader);
+        LoadHeirSeals(reader);
+        LoadArchiveMeals(reader);
+        LoadEmbers(reader);
+        LoadSwallows(reader);
+        LoadFishRacks(reader);
+        LoadFishSuppers(reader);
+        LoadRallies(reader);
+        LoadLocalWatches(reader);
         if (!reader.EndOfData)
         {
             throw new InvalidDataException("Unexpected campaign snapshot section.");
@@ -1342,6 +1588,27 @@ public sealed partial class CampaignWorld : SimWorld
     {
         switch (command)
         {
+            case StandWatchCommand watch:
+                StandWatch(watch);
+                break;
+            case AnswerTestimonyCommand answer:
+                AnswerTestimony(answer);
+                break;
+            case SendHearthLetterCommand letter:
+                SendHearthLetter(letter);
+                break;
+            case DecideLetterCommand seal:
+                DecideLetter(seal);
+                break;
+            case CarryHearthFruitCommand fruit:
+                CarryHearthFruit(fruit);
+                break;
+            case HearthCommand hearth:
+                VisitHearth(hearth);
+                break;
+            case PassDecisionCommand pass:
+                DecideAtPass(pass);
+                break;
             case ArmyMoveCommand move:
             {
                 Army? army = CommandedArmy(move.ArmyId, move.PlayerId);
@@ -1354,8 +1621,12 @@ public sealed partial class CampaignWorld : SimWorld
                 List<int>? path;
                 if (move.FixedPath is { } fixedPath)
                 {
-                    if (army.Node < 0 || fixedPath.Count == 0 || fixedPath[^1] != target || !CanResumeMarch(army, fixedPath))
+                    // From the far end the quickest route home can take a detour. Only an explicit one-leg return bypasses it.
+                    bool turnBack = move.Via is null && fixedPath.Count == 1 && target == army.EdgeFrom && CanTurnMarchBack(army);
+                    if (fixedPath.Count == 0 || fixedPath[^1] != target || (!turnBack && !CanResumeMarch(army, fixedPath)))
+                    {
                         return;
+                    }
                     path = fixedPath.ToList();
                 }
                 else if (move.Via is { } via)
@@ -1375,6 +1646,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                RecallPassCommand(army.Id);
                 _armyWithdrawals.Remove(army.Id);
                 army.Pursuing = -1;
                 army.Raiding = false;
@@ -1390,6 +1662,7 @@ public sealed partial class CampaignWorld : SimWorld
                         {
                             TechniquePractice = result.TechniquePractice,
                         TechniqueUses = result.TechniqueUses,
+                            Pledge = result.Pledge,
                             SevereWoundsA = result.SevereWoundsA,
                             SevereWoundsB = result.SevereWoundsB,
                         });
@@ -1402,6 +1675,10 @@ public sealed partial class CampaignWorld : SimWorld
                 SetReinforcementPriority(priority);
                 break;
 
+            case HomecomingCommand homecoming:
+                MusterHomecoming(homecoming);
+                break;
+
             case ArmyHaltCommand halt:
             {
                 Army? army = CommandedArmy(halt.ArmyId, halt.PlayerId);
@@ -1410,6 +1687,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                RecallPassCommand(army.Id);
                 _armyWithdrawals.Remove(army.Id);
                 army.Pursuing = -1;
                 army.Raiding = false;
@@ -1431,6 +1709,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                RecallPassCommand(army.Id);
                 _armyWithdrawals.Remove(army.Id);
                 army.Raiding = false;
                 army.Pursuing = quarry.Id;
@@ -1451,6 +1730,8 @@ public sealed partial class CampaignWorld : SimWorld
                 Army? army = CommandedArmy(handover.ArmyId, handover.PlayerId);
                 if (army is not null && !army.Militia && !army.Free)
                 {
+                    if (!handover.Delegated)
+                        RecallPassCommand(army.Id);
                     army.Delegated = handover.Delegated;
                 }
 
@@ -1466,6 +1747,7 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                RecallPassCommand(army.Id);
                 _armyWithdrawals.Remove(army.Id);
                 army.Pursuing = -1;
                 army.Path.Clear();
@@ -1486,6 +1768,8 @@ public sealed partial class CampaignWorld : SimWorld
                     return;
                 }
 
+                RecallPassCommand(army.Id);
+                RecallPassCommand(into.Id);
                 Merge(army, into);
                 break;
             }
@@ -1553,6 +1837,12 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case LeaveServiceCommand leave:
                 LeaveService(leave);
+                break;
+            case AcceptLetterCommand dispatch:
+                AcceptLetter(dispatch);
+                break;
+            case HandInLetterCommand delivery:
+                HandInLetter(delivery);
                 break;
             case TakeMissionCommand take:
                 TakeMission(take);
@@ -1711,6 +2001,12 @@ public sealed partial class CampaignWorld : SimWorld
             case HireCompanionCommand hireCompanion:
                 HireCompanion(hireCompanion);
                 break;
+            case RedeemCompanionCommand redeemCompanion:
+                RedeemCompanion(redeemCompanion);
+                break;
+            case AcceptCompanionRescueCommand rescue:
+                AcceptCompanionRescue(rescue);
+                break;
             case DismissCompanionCommand dismissCompanion:
                 DismissCompanion(dismissCompanion);
                 break;
@@ -1719,6 +2015,12 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case HaltOnWayCommand halt:
                 HaltOnWay(halt);
+                break;
+            case ReturnOnRoadCommand returnOnRoad:
+                ReturnOnRoad(returnOnRoad);
+                break;
+            case TakeTideStonesCommand stones:
+                TakeTideStones(stones);
                 break;
             case ChooseRoadCampCommand camp:
                 ChooseRoadCamp(camp);
@@ -1741,6 +2043,9 @@ public sealed partial class CampaignWorld : SimWorld
             case BuyMarketFoodCommand buyMarketFood:
                 BuyMarketFood(buyMarketFood);
                 break;
+            case ResolveRallyCommand rally:
+                ResolveRally(rally);
+                break;
             case SendFrontierReliefWagonCommand reliefWagon:
                 SendFrontierReliefWagon(reliefWagon);
                 break;
@@ -1755,6 +2060,9 @@ public sealed partial class CampaignWorld : SimWorld
                 break;
             case AcceptRoadFoodRepaymentCommand acceptRoadFood:
                 AcceptRoadFoodRepayment(acceptRoadFood);
+                break;
+            case AcceptGateGuideCommand gateGuide:
+                AcceptGateGuide(gateGuide);
                 break;
             case RestAtRoadStopCommand restAtStop:
                 RestAtRoadStop(restAtStop);
@@ -2063,6 +2371,36 @@ public sealed partial class CampaignWorld : SimWorld
             case MournFieldCommand mourn:
                 MournFieldCommanded(mourn);
                 break;
+            case CarryHeirSealCommand carrySeal:
+                RecordCityOrder(carrySeal, CarryHeirSeal(carrySeal));
+                break;
+            case ReceiveHeirRiceCommand receiveSeal:
+                RecordCityOrder(receiveSeal, ReceiveHeirRice(receiveSeal));
+                break;
+            case OpenKeeperGateCommand knock:
+                RecordCityOrder(knock, OpenKeeperGate(knock));
+                break;
+            case SendSwallowCommand sendBird:
+                RecordCityOrder(sendBird, SendSwallow(sendBird));
+                break;
+            case DryFishCommand dryFish:
+                RecordCityOrder(dryFish, DryFish(dryFish));
+                break;
+            case CollectFishCommand collectFish:
+                RecordCityOrder(collectFish, CollectFish(collectFish));
+                break;
+            case CookSideHearthCommand cook:
+                RecordCityOrder(cook, CookSideHearth(cook));
+                break;
+            case ArchiveMealCommand mealSlip:
+                RecordCityOrder(mealSlip, ShareArchiveMeal(mealSlip));
+                break;
+            case GuestGrainCommand grain:
+                RecordCityOrder(grain, TradeGuestGrain(grain));
+                break;
+            case FieldKitchenCommand kitchen:
+                ServeFieldKitchen(kitchen);
+                break;
             case DoKindnessCommand kindness:
                 DoKindnessCommanded(kindness);
                 break;
@@ -2114,6 +2452,7 @@ public sealed partial class CampaignWorld : SimWorld
 
     protected override void Step()
     {
+        int firstEvent = _events.Count;
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
@@ -2150,10 +2489,12 @@ public sealed partial class CampaignWorld : SimWorld
             }
         }
 
+        StepReliefShifts();
         if ((Tick + 1) % TicksPerDay == 0)
         {
             DailyUpkeep();
             HauntsDaily();
+            PruneHomecomings();
         }
 
         for (int r = 0; r < _regions.Length; r++)
@@ -2163,6 +2504,10 @@ public sealed partial class CampaignWorld : SimWorld
 
         DropLostBattles();
         DetectEncounters();
+        if (_sagaMarchArrivals.Count > 0)
+        {
+            SettleSagaMarchArrivals();
+        }
         UpdateCaptures();
         StepCampProvisions();
         TravellersStep();
@@ -2170,6 +2515,18 @@ public sealed partial class CampaignWorld : SimWorld
         SoulsStep();
         RevalidateReinforcementPriorities();
         ForgetAbandonedRoadLegs();
+        CloseDepartedKitchens();
+        StepKitchenVisits();
+        StepPassCommands();
+        StepHearthJourneys();
+        StepHearthFruit();
+        StepLetters();
+        StepSpouseVisits();
+        StepHearthRiders(firstEvent);
+        if (_swallows.Count > 0) StepSwallows(firstEvent);
+        if (_fishSuppers.Count > 0) StepFishSuppers();
+        if ((Tick + 1) % TicksPerDay == 0 && _letters.Count != 0)
+            HearReturningOfficers(firstEvent);
     }
 
     /// <summary>The army a command may move: a faction's own army for a faction player, the army a hero leads for a hero player.</summary>
@@ -2215,6 +2572,31 @@ public sealed partial class CampaignWorld : SimWorld
         _armies.Add(army);
     }
 
+    // A pursuit follows the column in front, even when retreat protection
+    // lets a faster army pass through it. Leave the lead company free to
+    // escape, turn or reach its town. A halt releases this pace immediately.
+    private static readonly Fix64 PursuitInterval = EncounterDistance * Fix64.FromFraction(3, 4);
+
+    private Fix64 PursuitStep(Army army, Fix64 step)
+    {
+        if (army.AtSea || ArmyById(army.Pursuing) is not
+            { Node: < 0, State: ArmyState.Marching, AtSea: false } leader
+            || army.EdgeFrom != leader.EdgeFrom || army.EdgeTo != leader.EdgeTo
+            || (army.GraceTicks == 0 && leader.GraceTicks == 0)
+            || leader.Progress < army.Progress)
+            return step;
+
+        // A loaded tie has no front file. Break a mutual pursuit by army
+        // id so two companies cannot both wait for the other to move.
+        if (leader.Progress == army.Progress && leader.Pursuing == army.Id && army.Id < leader.Id)
+            return step;
+
+        // Hold inside the ordinary engagement distance. Do not rewind a
+        // closer save, grant extra speed or bypass CanFight on either side.
+        var room = leader.Progress - army.Progress - PursuitInterval;
+        return Fix64.Min(step, Fix64.Max(Fix64.Zero, room));
+    }
+
     private void March(Army army)
     {
         if (army.Node >= 0)
@@ -2240,7 +2622,8 @@ public sealed partial class CampaignWorld : SimWorld
             army.Progress = Fix64.Zero;
         }
 
-        army.Progress += MarchPerTick(army, army.EdgeFrom, army.EdgeTo);
+        var step = MarchPerTick(army, army.EdgeFrom, army.EdgeTo);
+        army.Progress += army.Pursuing >= 0 ? PursuitStep(army, step) : step;
         if (army.Progress >= LinkLength(army.EdgeFrom, army.EdgeTo))
         {
             army.Node = army.EdgeTo;
@@ -2259,6 +2642,10 @@ public sealed partial class CampaignWorld : SimWorld
             if (army.Path.Count == 0)
             {
                 army.State = ArmyState.Idle;
+                if (IsHero(army.General) && !_sea[army.EdgeFrom] && !_sea[army.Node] && _arrivalBeats.ContainsKey(army.Node))
+                {
+                    _sagaMarchArrivals.Add((army.General, army.Node));
+                }
                 if (CharacterById(army.General) is { } rider && ExplorerOf(rider.Id) is { } explorer)
                 {
                     ConsiderCaptiveGuidance(rider, explorer, army.Node);
@@ -2324,9 +2711,10 @@ public sealed partial class CampaignWorld : SimWorld
         Character? captain = CharacterById(army.General);
         UnseatGeneral(army);
         int region = RegionOf(army);
+        int returned = region >= 0 ? army.Strength : 0;
         if (region >= 0)
         {
-            _regions[region].Recruits += army.Strength;
+            _regions[region].Recruits += returned;
         }
 
         army.Squads.Clear();
@@ -2334,7 +2722,7 @@ public sealed partial class CampaignWorld : SimWorld
         army.Path.Clear();
         army.Pursuing = -1;
         army.Raiding = false;
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, region, army.Id, -1, army.Faction));
+        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ArmyDisbanded, region, army.Id, -1, army.Faction, Amount: returned));
         ReleaseContract(army, captain);
     }
 
@@ -2353,6 +2741,7 @@ public sealed partial class CampaignWorld : SimWorld
                 _regions[i].Recruits = Math.Min(RecruitCap(i), _regions[i].Recruits + RecruitsPerDay(i) * HardshipRecruits(i) / 100 * MemoryRecruits(i) / 100);
             }
         }
+        MusterReliefShifts();
 
         for (int i = 0; i < _armies.Count; i++)
         {
@@ -2604,12 +2993,15 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             RegionState region = _regions[r];
-            if (region.CaptureTicks > 0 && HasInterruptedSiege(r, region.CapturingFaction))
+            // An army left behind by a treaty (including a hired band) is not an occupier.
+            // Clear stale progress even if a relief battle had suspended the siege.
+            if (region.CaptureTicks > 0 && MayOccupy(region.CapturingFaction, region.Owner)
+                && HasInterruptedSiege(r, region.CapturingFaction))
             {
                 continue;
             }
 
-            if (_factionsPresent.Count != 1 || _factionsPresent[0] == region.Owner)
+            if (_factionsPresent.Count != 1 || !MayOccupy(_factionsPresent[0], region.Owner))
             {
                 region.CapturingFaction = -1;
                 region.CaptureTicks = 0;
@@ -2629,6 +3021,7 @@ public sealed partial class CampaignWorld : SimWorld
                 continue;
             }
 
+            RecordHearthCapture(r, faction);
             OnRegionCaptured(r, faction);
             region.Owner = faction;
             region.CapturingFaction = -1;
@@ -2645,6 +3038,9 @@ public sealed partial class CampaignWorld : SimWorld
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionCaptured, r, -1, -1, faction));
         }
     }
+
+    private bool MayOccupy(int side, int owner) =>
+        side >= 0 && (owner < 0 || side != owner && AtWar(side, owner));
 
     private bool HasInterruptedSiege(int region, int faction)
     {

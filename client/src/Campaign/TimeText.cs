@@ -104,9 +104,28 @@ public static class TimeText
         _ => Loc.T("밤"),
     };
 
+    // The decision is saved for the entire leg. Stop advertising the high path
+    // once the paths meet, even when resuming a save beyond the junction.
+    internal static string? StonePath(CampaignWorld world, Character traveller) =>
+        world.OnTideStones(traveller) && world.RecordedRoadProgress(traveller) is int progress
+            && progress / 1000f < FieldView.TideFork.End
+            ? Loc.IsEnglish ? "Stepping stones" : "돌길"
+            : null;
+
+    // Town-to-town flats share the sea's clock but the traveller is on foot.
+    internal static string? ShoreStatus(CampaignWorld world, Character traveller)
+    {
+        if (!world.IsTidalCrossing(traveller)) return null;
+        if (world.WaitingForTide(traveller)) return Loc.IsEnglish ? "Tide delay" : "밀물 대기";
+        if (world.SeaRestUntil(traveller) != null) return Loc.IsEnglish ? "Resting ashore" : "갯길 휴식";
+        return StonePath(world, traveller) ?? (Loc.IsEnglish ? "Shore path" : "갯길");
+    }
+
     internal static string Sailing(CampaignWorld world, Character traveller)
     {
         int hours = world.TravelHoursLeft(traveller);
+        if (ShoreStatus(world, traveller) is { } crossing)
+            return $"{crossing} · {Loc.F("{0}시간 남음", hours)}";
         return world.SeaRestUntil(traveller) is not null
             ? Loc.F("선상 휴식 중, 항해 {0}시간 남음", hours)
             : Loc.F("항해 {0}시간 남음", hours);

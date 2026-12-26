@@ -15,6 +15,7 @@ internal sealed partial class TownSpatialView
         uniform bool needle_crown;
         varying vec3 canopy_position;
         varying float local_height;
+        """ + "\n" + StreetSightShader + """
 
         float grain(vec3 p) {
             return fract(sin(dot(p, vec3(23.47, 91.71, 159.39))) * 19672.82);
@@ -53,6 +54,7 @@ internal sealed partial class TownSpatialView
             float dust = smoothstep(0.21, 0.50, local_height + mass * 0.11) * leaf_snow;
             ALBEDO = mix(ALBEDO, vec3(0.46, 0.55, 0.65), dust * 0.72);
             ROUGHNESS = 1.0;
+        """ + "\n" + StreetTreeCut + "\n" + """
         }
         """;
 
@@ -107,8 +109,7 @@ internal sealed partial class TownSpatialView
 
     private ShaderMaterial FoliageMaterial(Color color, bool seasonal, bool autumn = false)
     {
-        _canopyShader ??= new Shader { Code = FoliageShader };
-        var material = new ShaderMaterial { Shader = _canopyShader };
+        var material = TreeMaterial(ref _canopyShader, FoliageShader);
         material.SetShaderParameter("foliage_color", color);
         TrackFoliageWind(material);
         if (autumn)

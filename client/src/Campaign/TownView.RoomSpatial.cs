@@ -6,14 +6,40 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
+    internal const float RoomPersonScale = 0.66f;
     private TownSpatialView? _roomSpatial;
     private Image? _roomFloorImage;
     private ImageTexture? _flatRoomFloor;
     private bool _roomPresented;
+    private TownSpatialView.RoomLens? _streetLens;
 
     private TownSpatialView? CameraView => !Active ? null : Inside
         ? _roomSpatial is { Visible: true } room ? room : null
         : SpatialActive ? _spatial : null;
+
+    // WalkStep can already be past the last visible tread on a slow frame.
+    // Sample the actor we actually drew, along the billboard's camera-up axis.
+    private Vector2 _framedHero;
+
+    private (Vector2 Pixel, float Height)? DoorFrame(float spriteSize)
+    {
+        if (UiFx.Still || CameraView is not { } view) return null;
+        Vector2 feet = view.GroundToView(_framedHero);
+        if (!new Rect2(0, 0, Width, Height).HasPoint(feet)) return null;
+        float height = view.ProjectRoomSpeech(_framedHero, 0f).Y - view.ProjectRoomSpeech(_framedHero, spriteSize).Y;
+        return height > 0f ? (feet, height) : null;
+    }
+
+    private void BeginRoomLens()
+    {
+        _streetLens = null;
+        if (DoorFrame(SpriteSize) is not { } frame) return;
+
+        // Keep the first few steps of the aisle in view, even at a very low tilt.
+        Vector2 feet = frame.Pixel.Clamp(new Vector2(72f, Height * .45f), new Vector2(Width - 72f, Height - 28f));
+        float size = Height * (TownActorAtlasSize * RoomPersonScale) / frame.Height;
+        _streetLens = new TownSpatialView.RoomLens(feet, size);
+    }
 
     private void PrepareSpatialRoom(TownLayer details)
     {
@@ -76,7 +102,10 @@ public partial class TownView
                     fixtures.Add(new TownSpatialView.RoomProp(adornment.Piece, adornment.Feet, art.Source.Size));
                 }
             }
-            _roomSpatial.PresentRoom(floor, wall, new Rect2(0, RoomWall, RoomWidth, RoomRows * Tile), fixtures, style, _inside?.Venue);
+            PrepareLanes(_roomSpatial);
+            _roomSpatial.PresentRoom(floor, wall, new Rect2(0, RoomWall, RoomWidth, RoomRows * Tile),
+                fixtures, style, _inside?.Venue, _keeper, _streetLens);
+            _streetLens = null;
             _roomPresented = true;
         }
         finally
@@ -123,6 +152,7 @@ public partial class TownView
         {
             PaintDeepgateStone(floor);
         }
+        if (venue == "barracks") PaintMusterRanks(floor);
         _roomFloorImage = floor;
         return floor;
     }
@@ -296,10 +326,29 @@ public partial class TownView
         return true;
     }
 
-    private void DrawSpatialRoom(TownSpatialView view, float hour)
+    private void DrawSpatialRoom(TownSpatialView view, float hour, float delta)
     {
-        view.BeginRoomFrame(hour);
+        Vector2? speaker = _counterCard is { Visible: true } ? _nearKeeperFeet : null;
+        if (speaker is { } listener) FaceHero(listener - _hero);
+        // The same two-person framing keeps both grips in view at the west wall.
+        // Never steer the camera on the steps, in reduced motion or over a counter.
+        Vector2? coworker = !UiFx.Still && _roomPartner is { Together: > 0f } worker ? worker.Feet : null;
+        var guest = RoomSpeakerFeet(_streetSpeaker);
+        view.BeginRoomFrame(hour, _hero, delta, UiFx.Still, speaker ?? coworker,
+            _windowHasPosts || _laneStall.HasValue || AtOurDoor != null,
+            guest ?? HandToFrame ?? CargoToFrame ?? (TogetherAtBench ? TableFeet : null),
+            guest.HasValue ? (new Vector2(288, 119) - Position) / Scale : null);
+        Span<(Vector2 At, Vector2 Ahead)> prints = stackalloc (Vector2, Vector2)[RoomPrintLimit];
+        view.ShowMarketPath();
+        int count = _exitCrossing.Steps == 0 && !_exitCrossing.Stall
+            ? RoomFootsteps(prints)
+            : view.CrossingPrints(prints, _exitCrossing.Steps, _exitCrossing.Stall);
+        view.ShowRoomFootsteps(prints[..count]);
         Color tint = Colors.White.Lerp(TownSpatialView.RoomCanvasTint(hour), 0.58f);
+        if (_laneStall.HasValue) RefreshStallStock();
+        view.ShowFoodStall(_laneStall, _basket.Filled, _basket.Shortage, cargo: MarketDisplay);
+        DrawWindowWatch(view, tint);
+        DrawWindowCrowd(view, tint);
         foreach (Furnishing piece in _furniture)
         {
             if (!TownSpatialView.HasRoomModel(piece.Piece) && _sheets?.Piece(piece.Piece) is { } art)
@@ -323,16 +372,31 @@ public partial class TownView
         (bool keeperLeft, bool keeperRear) = FacingAlong(view.FieldDirection(keeperHeading), keeperHeading.X < 0, false);
         AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, keeperRear, trade, workPose: workPose);
+        StageTableGuest(view, null, tint, SupperSetting());
         foreach (RoomPatron patron in _patrons)
         {
-            (bool left, bool rear) = FacingAlong(view.FieldDirection(patron.Heading), patron.Heading.X < 0, false);
+            if (TableGuest != null && patron.Feet == GuestBench) continue;
+            Vector2 heading = RoomPatronHeading(patron);
+            (bool left, bool rear) = FacingAlong(view.FieldDirection(heading), heading.X < 0, false);
             AddSpatialPerson(view, culture, patron.Feet, left, 0f, false, tint, patron.Look, null, rear,
                 trade: patron.Trade, workPose: RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye);
         }
+        StageRoomHands(view, tint);
+        StageShiftPartner(view, tint);
+        MusterHall(view, tint);
+        view.ExchangeFoodParcel(speaker, _hero, _counterGift, UiFx.Still ? 0 : _parcelUntil - _time);
         if (_run.Hero is { } hero)
         {
-            AddSpatialHero(view, hero, tint);
+            if (TogetherAtBench)
+            {
+                view.HideWorkBundle();
+                StageTableHero(view, null, tint);
+            }
+            else AddSpatialHero(view, hero, tint);
+            if (_soloLoad is { } load)
+                view.ShowRoomSack(_hero, load.Drop, load.Progress, _heroScreenFacing?.Left ?? _faceLeft, tint);
         }
+        else view.HideWorkBundle();
         view.EndFrame();
     }
 
@@ -340,12 +404,15 @@ public partial class TownView
     {
         var point = (ToView(_hero) - canvas.Position) / _zoom;
         canvas.DrawArc(point, 8f * PersonScale, 0f, Mathf.Tau, 18, new Color(UiPalette.GoldHi, 0.7f), 1f);
-        if (_nearKeeperFeet is { } counter)
+        if ((_pendingKeeper ?? _nearKeeperFeet) is { } counter)
         {
             Vector2 keeper = (ToView(counter) - canvas.Position) / _zoom;
-            float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
+            float pulse = UiFx.Still ? 0.65f : 0.5f + 0.3f * Mathf.Sin(_time * 5f);
             canvas.DrawArc(keeper, 8f * PersonScale, 0f, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
+        PaintShiftGreeting(canvas);
+        PaintKeeperSpeech(canvas);
+        DrawTableReply(canvas);
     }
 
     private int RoomLook(int x, int y, ulong salt)

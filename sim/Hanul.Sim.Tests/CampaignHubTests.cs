@@ -31,6 +31,29 @@ public sealed class CampaignHubTests
     };
 
     [Fact]
+    public void OpeningDoorPreviewsTheQueuedClaimButCannotIssueOrdersForAnUnclaimedHero()
+    {
+        var world = CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 7, Hanmoe, Cheonwon));
+        var ruler = world.RulerOf(1)!;
+        var army = FirstIdleArmy(world, ruler.Faction);
+        ruler.Region = army.Node;
+        var serve = new AgendaSlot(AgendaKind.Serve);
+        Assert.Equal("post", world.ActNowObstacle(ruler, serve, pendingClaim: true));
+        Assert.Null(world.TakeFieldObstacle(ruler, army, pendingClaim: true));
+        Assert.False(world.IsHero(ruler.Id));
+        Assert.Equal("self", world.ActNowObstacle(ruler, serve));
+        Assert.Equal("self", world.TakeFieldObstacle(ruler, army));
+        int previous = army.General;
+        world.Advance([new TakeFieldCommand
+        {
+            Tick = 0, PlayerId = CampaignWorld.HeroPlayerId(ruler.Id), Sequence = 0, ArmyId = army.Id,
+        }]);
+        Assert.Equal(previous, army.General);
+        Assert.Equal(-1, ruler.Army);
+        Assert.Equal("self", world.TakeFieldObstacle(ruler, army, pendingClaim: true));
+    }
+
+    [Fact]
     public void ServingFromTheOfficeDoorPaysMeritAtOnceAndKeepsTheHeroBusy()
     {
         (Simulation<CampaignWorld> simulation, Character hero, int sequence) = Start(401);

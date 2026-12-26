@@ -3,8 +3,10 @@ using Godot;
 namespace Hanul.Client.Campaign;
 
 /// <summary>A low alluvial terrace between the side channel and the ferry road.</summary>
-internal sealed class FieldTravelBank(Vector2 centre, Vector2 radii, Vector2[] road)
+internal sealed class FieldTravelBank(Vector2 centre, Vector2 radii, Vector2[] road, FieldFord? ford = null)
 {
+    internal bool IsFordWater(Vector2 at) => ford?.BankDistance(at) < 0f;
+
     internal static float ShoreY(Vector2 centre, Vector2 radii, float x)
     {
         float radial = Mathf.Clamp((x - centre.X) / radii.X, -1f, 1f);
@@ -40,6 +42,10 @@ internal sealed class FieldTravelBank(Vector2 centre, Vector2 radii, Vector2[] r
         float toe = 7.4f + 2.6f * Mathf.Sin(x * 0.044f + 0.7f);
         float crest = toe + 14f + lobe * 6f;
         float space = ends * Mathf.SmoothStep(24f, 50f, roadMargin);
+        if (ford is not null)
+        {
+            space *= Mathf.SmoothStep(14f, 60f, ford.BankDistance(at));
+        }
         float terrace = Mathf.SmoothStep(toe, crest, margin) * (1f - Mathf.SmoothStep(35f, 69f, margin));
         float face = Mathf.SmoothStep(toe, toe + 5f, margin)
             * (1f - Mathf.SmoothStep(crest + 1f, crest + 13f, margin));

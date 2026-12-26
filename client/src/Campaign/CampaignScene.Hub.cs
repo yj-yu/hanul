@@ -29,7 +29,7 @@ public partial class CampaignScene
         switch (venue)
         {
             case "market":
-                _townView.Card.Open(MarketCounterCard);
+                _townView.Card.Open(MarketCounterCard());
                 return true;
             case "harbour" when World.RegionData(_townView.Region).Port:
                 _harbourRoutePage = 0;
@@ -42,7 +42,7 @@ public partial class CampaignScene
                 _townView.Card.Open(BarracksCard);
                 return true;
             case "yard" or "school" when World.DojosAt(_townView.Region).Count > 0:
-                _townView.Card.Open(() => SchoolDoorCard(venue));
+                _townView.Card.Open(SchoolDoorCard(venue, hero));
                 return true;
             case "temple" when hero.Post != CharacterPost.Ruler && World.FaithOf(hero) is >= 0 and var faith
                 && World.PilgrimageSitesOf(faith).Contains(_townView.Region):
@@ -51,19 +51,6 @@ public partial class CampaignScene
             default:
                 return false;
         }
-    }
-
-    private (string, string, IReadOnlyList<DoorChoice>) SchoolDoorCard(string venue)
-    {
-        CampaignRun run = _run!;
-        int region = _townView!.Region;
-        Ability ability = venue == "yard" ? Ability.Valour : Ability.Wisdom;
-        return (LifeText.Venue(venue), Loc.F("{0}, 도장 {1}곳", run.RegionName(region), World.DojosAt(region).Count), new[]
-        {
-            new DoorChoice(Loc.T("도장 수련을 본다"), null, () => OpenDojos(ability), PeopleText.Ability(ability)),
-            new DoorChoice(Loc.T("이곳에서 할 일을 본다"), null, () => OpenActionMenu(venue: venue)),
-            new DoorChoice(Loc.T("물러난다"), null, () => { }),
-        });
     }
 
     private (string, string, IReadOnlyList<DoorChoice>) PilgrimShrineCard()
@@ -102,7 +89,7 @@ public partial class CampaignScene
             run.FactionName(owner), keeper, HeroScreen.StandingName(world.StandingOf(hero)), hero.Merit, hero.Silver, world.HourOfDay);
         var choices = new List<DoorChoice>();
         var serve = new AgendaSlot(AgendaKind.Serve);
-        string? why = world.ActNowObstacle(hero, serve);
+        string? why = world.ActNowObstacle(hero, serve, run.AwaitingInitialClaim);
         choices.Add(new DoorChoice(Loc.T("출사한다"), why is null ? null : HeroScreen.ObstacleText(why), () =>
         {
             run.ActNow(serve);
@@ -150,7 +137,8 @@ public partial class CampaignScene
             choices.Add(new DoorChoice(Loc.T("내 장원"), null, () => OpenManor(found: false)));
         }
 
-        choices.Add(new DoorChoice(Loc.T("물러난다"), null, () => { }));
+        AddWatchCall(choices);
+        _townView.OfferDispatch(choices, atOffice: true);
         return (Loc.F("{0} 관아", run.RegionName(region)), body, choices);
     }
 
@@ -165,6 +153,8 @@ public partial class CampaignScene
         List<Army> muster = court >= 0 ? world.MusterAt(region, court) : new List<Army>();
         int recruits = world.Regions[region].Recruits;
         string leads = world.ArmyById(hero.Army) is { IsAlive: true } mine ? Loc.F("지금 {0}을 이끈다", run.ArmyName(mine.Id)) : Loc.T("이끄는 군사가 없다");
+        if (hero.Army < 0 && _townView.MusterDestination is int goal)
+            leads = Loc.IsEnglish ? $"Road to {run.RegionName(goal)}" : $"{run.RegionName(goal)} 방면";
         string body = Loc.F("{0}의 군영, 머무는 군대 {1}, 모병할 장정 {2}명\n{3}", run.FactionName(owner), muster.Count, recruits, leads);
         var choices = new List<DoorChoice>
         {
@@ -173,10 +163,24 @@ public partial class CampaignScene
 
         if (world.ArmyById(hero.Army) is { IsAlive: true } led && led.General == hero.Id)
         {
+            if (led.Battles > 0 && led.Node == region && led.Faction == owner && led.State == ArmyState.Idle)
+            {
+                int minimum = CampaignWorld.MilitiaMinimum;
+                body = Loc.IsEnglish
+                    ? $"{run.ArmyName(led.Id)} · {muster.Count} here\n{recruits} locals · Militia needs {minimum}"
+                    : $"{run.ArmyName(led.Id)} · 주둔 {muster.Count}개 군\n마을 장정 {recruits}명 · 향병은 {minimum}명부터";
+                _townView.OfferHomecoming(choices, led);
+            }
             bool canReturn = led.Node == region && !led.Free && led.Faction == hero.Faction && led.State != ArmyState.InBattle;
             choices.Add(new DoorChoice(Loc.T("군을 돌려주고 군영에 머문다"), canReturn ? null : Loc.T("돌려줄 군대가 여기 없다"), () =>
             {
-                run.StandDown();
+                var before = run.DutyAt(region);
+                if (!run.TryStandDownNow(led.Id, region))
+                {
+                    run.Note(Loc.IsEnglish ? "Command could not be handed back." : "지휘권을 돌려주지 못했다.");
+                    return;
+                }
+                _townView.HandBackCompany(region, before, led);
                 run.Note(Loc.F("{0}을 군영에 돌려주었다", run.ArmyName(led.Id)));
             }));
         }
@@ -189,15 +193,37 @@ public partial class CampaignScene
                 continue;
             }
 
-            string? why = world.TakeFieldObstacle(hero, army);
+            string? why = world.TakeFieldObstacle(hero, army, run.AwaitingInitialClaim);
             string under = world.CharacterById(army.General) is { IsAlive: true } general ? Loc.F("장수 {0}", general.Shown()) : Loc.T("장수 없음");
             int id = army.Id;
-            choices.Add(new DoorChoice(Loc.F("출전: {0}", run.ArmyName(id)), why is null ? null : FieldObstacleText(why), () =>
+            // The barracks heading already names the court. Keep the same
+            // number and headcount visible here and on the gate and road.
+            string company = army.Free || army.Militia || army.Outlaw ? run.ArmyName(id)
+                : Loc.F("{0}({1}명)", Loc.F("{0}군", id + 1), army.Strength);
+            if (why == "busy" && world.IsBusy(hero) && world.LifeOf(hero.Id) is { } life)
             {
-                run.TakeField(id);
-                run.Note(Loc.F("{0}을 이끌고 출전한다, 지도에서 진군할 곳을 고른다", run.ArmyName(id)));
-                _pendingWarArmy = id;
-                OpenWarMap();
+                string duration = TimeText.Duration(life.BusyUntil - world.Tick);
+                if (hero.Army < 0 && hero.Post == CharacterPost.Ruler && !run.Sleeping && !run.Autoplay
+                    && army.State == ArmyState.Idle && !army.Militia && !army.Free && army.Faction == owner
+                    && owner == hero.Faction && run.OngoingConversation(hero.Id) >= 0)
+                {
+                    int until = life.BusyUntil;
+                    choices.Add(new DoorChoice(Loc.IsEnglish ? $"Wait {duration} · {company}"
+                        : $"{duration} 대기 · {company}", null, () => run.WaitForMuster(region, until),
+                        Loc.IsEnglish ? "Finish your visit. Press E to check command again." : "교류를 마친 뒤 E로 다시 군을 고른다."));
+                    continue;
+                }
+            }
+            string? block = why == null ? null : why == "busy" && world.IsBusy(hero)
+                ? LifeText.Obstacle("busy") : FieldObstacleText(why);
+            choices.Add(new DoorChoice(Loc.F("출전: {0}", company), block, () =>
+            {
+                if (!run.TryTakeFieldNow(id))
+                {
+                    run.Note(Loc.IsEnglish ? "The command could not be transferred." : "군을 인수하지 못했다.");
+                    return;
+                }
+                LeadOut(id);
             }, under));
         }
 
@@ -244,11 +270,40 @@ public partial class CampaignScene
             choices.Add(new DoorChoice(Loc.T("사람을 모은다"), null, () => HotkeyButtons.Press("hero.recruit"), Loc.T("내 무리를 꾸린다")));
         }
 
-        choices.Add(new DoorChoice(Loc.T("물러난다"), null, () => { }));
+        // A returning commander can take the remaining company back out
+        // without giving it up first. Keep levy and relief shortcuts stable.
+        if (choices.Count < DoorCard.MaxChoices && world.ArmyById(hero.Army) is { } companyHere
+            && CanLeadOut(companyHere))
+        {
+            choices.Add(choices[0]);
+            string destination = _townView.MusterDestination is int road
+                ? (Loc.IsEnglish ? $"the {run.RegionName(road)} road" : $"{run.RegionName(road)} 방면")
+                : (Loc.IsEnglish ? "the gate" : "성문");
+            choices[0] = new DoorChoice(Loc.IsEnglish
+                ? $"Lead {companyHere.Strength} to {destination}"
+                : $"{companyHere.Strength}명을 이끌고 {destination}으로", null, () =>
+            {
+                if (CanLeadOut(companyHere)) LeadOut(companyHere.Id);
+                else run.Note(Loc.T("선택한 부대는 지금 행군할 수 없습니다."));
+            });
+        }
+        AddWatchCall(choices);
         return (Loc.F("{0} 군영", run.RegionName(region)), body, choices);
-    }
 
-    private int _pendingWarArmy = -1;
+        bool CanLeadOut(Army army) => army is { IsAlive: true, AtSea: false, State: ArmyState.Idle,
+                Raiding: false, Pursuing: < 0, Path.Count: 0 }
+            && army.Node == region && army.General == hero.Id && hero.Army == army.Id
+            && run is { Autoplay: false, AwaitingBattle: null, AutoResolvingBattle: null }
+            && run.Commands(army) && !world.IsDazed(army) && run.PendingArmyManeuver(army.Id) == null;
+
+        void LeadOut(int id)
+        {
+            run.Time.Pause();
+            CancelMarchTarget();
+            SelectWarArmy();
+            _townView.LeadToGate(id);
+        }
+    }
 
     /// <summary>The war room: the town gives way to the map with the hero's army (or the court's first) picked for orders.</summary>
     private void OpenWarMap()
@@ -258,13 +313,18 @@ public partial class CampaignScene
             return;
         }
 
-        if (_townView is { Active: true })
-        {
-            _townView.Leave();
-        }
-
+        // Closing only the town resumes the field suspended at its gate. The
+        // war table needs the map underneath both, with the new command in view.
         _run.Time.Pause();
+        CancelMarchTarget();
+        int town = _townView!.Region;
+        OpenRoadMap(town);
         SelectWarArmy();
+        if (World.ArmyById(_selectedArmy) is { IsAlive: true, Node: >= 0 } led)
+        {
+            _zoom = Math.Max(_zoom, CommandMapZoom);
+            LookAtRegion(led.Node);
+        }
         _run.Note(Loc.T("작전 지도, 군대를 골라 오른쪽 클릭으로 진군, H 정지, R 약탈, Tab 다음 부대, Space 로 시간을 흘린다"));
     }
 
@@ -275,18 +335,14 @@ public partial class CampaignScene
             return;
         }
 
-        int want = _pendingWarArmy >= 0 ? _pendingWarArmy : _run.Hero?.Army ?? -1;
+        int want = _run.Hero?.Army ?? -1;
         if (World.ArmyById(want) is { } army && _run.Commands(army))
         {
             _selectedArmy = army.Id;
-            _pendingWarArmy = -1;
             return;
         }
 
-        if (_pendingWarArmy < 0)
-        {
-            SelectNextArmy();
-        }
+        SelectNextArmy();
     }
 
     private void OpenVenueScreen(string venue)

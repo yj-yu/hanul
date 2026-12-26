@@ -116,7 +116,7 @@ public sealed partial class CampaignWorld
     {
         if (!_lives.TryGetValue(person.Id, out LifeRecord? record))
         {
-            record = new LifeRecord(person.Id, SkillList.Count) { LastRegion = LocationOf(person) };
+            record = new LifeRecord(person.Id, SkillList.Count) { LastRegion = LastReachedRegion(person) };
             _lives.Add(person.Id, record);
         }
 
@@ -971,7 +971,7 @@ public sealed partial class CampaignWorld
             for (int a = record.Asked.Count - 1; a >= 0; a--)
             {
                 LifeAsked asked = record.Asked[a];
-                int askedDay = asked.Interaction == MarketShiftRegionKey ? asked.Day / TicksPerDay : asked.Day;
+                int askedDay = asked.Interaction is MarketShiftRegionKey or MarketSackOpenedKey ? asked.Day / TicksPerDay : asked.Day;
                 if (Day - askedDay > 60)
                 {
                     record.Asked.RemoveAt(a);
@@ -995,7 +995,7 @@ public sealed partial class CampaignWorld
             }
 
             LifeRecord record = Life(hero);
-            int where = LocationOf(hero);
+            int where = LastReachedRegion(hero);
             if (where == record.LastRegion)
             {
                 continue;

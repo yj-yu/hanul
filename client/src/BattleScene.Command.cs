@@ -107,6 +107,7 @@ public partial class BattleScene
         _commandModeAfterFall = false;
         _commandCam = Vector2.Zero;
         ClearBattleInspection();
+        _drawnStandards.Clear();
         _locatedCandidates = [];
         _locatedSquad = -1;
         _moveTargetSquads.Clear();
@@ -191,6 +192,12 @@ public partial class BattleScene
         })
         {
             Button plan = CommandButton(id, $"{Loc.T(tip)}, {Loc.T("고른 부대가 없으면 전군")}");
+            if (id == "battle.plan.regroup" && CampaignHandoff.Rally != null && CampaignHandoff.PlayerSide == 0)
+            {
+                plan.Text = Loc.IsEnglish ? "To wagon" : "수레 집결";
+                plan.TooltipText = (Loc.IsEnglish ? "Form a line at the wagon" : "수레 앞에 방어선을 짠다")
+                    + $", {Loc.T("고른 부대가 없으면 전군")}  [{Hotkeys.Caption(id)}]";
+            }
             // A plan given folds the list away again.
             plan.Pressed += () => SetPlansOpen(false);
             _generalPlans.AddChild(plan);
@@ -592,6 +599,8 @@ public partial class BattleScene
         {
             rows.AddChild(Widgets.KeyHints(hint));
         }
+        if (CanExtractFieldSquads)
+            rows.AddChild(Widgets.KeyHints(Loc.F("{0}:선택 편대 이탈, 전군 이탈 시 패배", Hotkeys.Caption("battle.extract"))));
         if (!_commanderWasDown)
             rows.AddChild(Widgets.KeyHints(Loc.T("Ctrl+P:기술 범위 미리보기")));
         rows.AddChild(Widgets.KeyHints(Loc.T("휠:확대와 축소|Shift+휠 드래그:카메라 이동")));
@@ -813,14 +822,14 @@ public partial class BattleScene
             return false;
         }
 
-        if (PointerIsSky(button.Position))
+        Vector2 at = PointerToCanvas(button.Position);
+        if (PointerIsSky(button.Position) && StandardUnder(at) is null)
         {
             _leftDragFrom = null;
             _rightDragFrom = null;
             return button.ButtonIndex is MouseButton.Left or MouseButton.Right;
         }
 
-        Vector2 at = PointerToCanvas(button.Position);
         if (button.ButtonIndex == MouseButton.Left)
         {
             if (button.Pressed)
@@ -1077,14 +1086,15 @@ public partial class BattleScene
             return;
 
         FixVec2? enemyAt = EnemyCentre();
-        if (enemyAt is null && !defensiveOpening)
+        bool wagon = id == "battle.plan.regroup" && World.GuardCart && LocalSide == 0;
+        if (enemyAt is null && !defensiveOpening && !wagon)
         {
             _lastOrder = Loc.T("적이 보이지 않는다");
             return;
         }
 
         List<PlanSquad> squads = own.Select(ToPlan).ToList();
-        FixVec2 home = BattlePlanner.Centre(squads);
+        FixVec2 home = wagon ? BattleWorld.CartPosition : BattlePlanner.Centre(squads);
         // With no foes in sight, face the opposing deployment edge without disclosing any hidden squad.
         FixVec2 enemy = enemyAt ?? home + (LocalSide == 0 ? FixVec2.UnitX : -FixVec2.UnitX);
         IReadOnlyList<FlankMarch> wings = Array.Empty<FlankMarch>();
@@ -1112,7 +1122,7 @@ public partial class BattleScene
             case "battle.plan.regroup":
             {
                 bool back = id == "battle.plan.regroup";
-                foreach (PlannedMove move in BattlePlanner.HoldLine(squads, home, enemy, Fix64.FromInt(back ? -12 : 3)))
+                foreach (PlannedMove move in BattlePlanner.HoldLine(squads, home, enemy, Fix64.FromInt(back && !wagon ? -12 : 3)))
                 {
                     if (GroupOf(World.Squads[move.Id]) == PlanGroup.Foot && World.Squads[move.Id].Formation != FormationKind.Line)
                     {
@@ -1122,7 +1132,8 @@ public partial class BattleScene
                     _queue.Set(move.Id, new[] { QueuedStep.MoveTo(move.Target), QueuedStep.FaceTo(move.Facing) });
                 }
 
-                name = back ? Loc.T("물러나 재정비!") : Loc.T("방어선을 쳐라!");
+                name = wagon ? (Loc.IsEnglish ? "Form up at the wagon!" : "수레 곁에 모여라!")
+                    : back ? Loc.T("물러나 재정비!") : Loc.T("방어선을 쳐라!");
                 break;
             }
 
@@ -1444,7 +1455,8 @@ public partial class BattleScene
 
         Vector2 cursor = GetViewport().GetMousePosition();
         if (!_commandMode || _panningBattle || Input.IsKeyPressed(Key.Alt) || _leftDragFrom is not null || _rightDragFrom is not null
-            || (!_shotOdds && (!GetViewportRect().HasPoint(cursor) || PointerIsSky(cursor))))
+            || (!_shotOdds && (!GetViewportRect().HasPoint(cursor)
+                || PointerIsSky(cursor) && StandardUnder(PointerToCanvas(cursor)) is null)))
         {
             _oddsCard.Show(null, Vector2.Zero);
             return;
@@ -1760,7 +1772,7 @@ public partial class BattleScene
         Vector2 mouse = PointerToCanvas(cursor);
         DrawTerrainInspectorPointer(px);
         if (!_panningBattle && _leftDragFrom is null && _rightDragFrom is null
-            && GetViewportRect().HasPoint(cursor) && !PointerIsSky(cursor))
+            && GetViewportRect().HasPoint(cursor) && (!PointerIsSky(cursor) || StandardUnder(mouse) != null))
         {
             if (ShouldDrawDirectGateHint(cursor, out Vector2 gateAt))
                 DrawClosedGateTarget(gateAt, px, direct: true);
@@ -2004,9 +2016,12 @@ public partial class BattleScene
         return found.Grow(6f).GrowSide(Side.Top, 10f);
     }
 
-    /// <summary>The squad (own or enemy) with a living soldier drawn nearest the point, within a short reach.</summary>
+    /// <summary>Pick a visible standard first, then the nearest living soldier within reach.</summary>
     private Squad? SquadUnder(Vector2 at, bool own)
     {
+        if (StandardUnder(at) is { } marked)
+            return (marked.Side == LocalSide) == own ? marked : null;
+
         float best = 9f * 9f / Mathf.Max(_zoom * _zoom, 0.36f);
         Vector2 feetAt = at + new Vector2(0, 4).Rotated(_viewYawRadians);
         int found = -1;
@@ -2041,6 +2056,8 @@ public partial class BattleScene
     // Hover only needs the soldiers already submitted for this frame. Clicks still use the authoritative pick.
     private Squad? DrawnSquadUnder(Vector2 at)
     {
+        if (StandardUnder(at) is { } marked) return marked;
+
         float reachSquared = 9f * 9f / Mathf.Max(_zoom * _zoom, 0.36f);
         float best = reachSquared;
         Vector2 feetAt = at + new Vector2(0, 4).Rotated(_viewYawRadians);

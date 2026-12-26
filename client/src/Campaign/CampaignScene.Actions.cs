@@ -12,6 +12,12 @@ public partial class CampaignScene
     {
         _actionMenu = new ActionMenu();
         layer.AddChild(_actionMenu);
+        if (_fieldView is { } field)
+            field.PersonMet += person =>
+            {
+                OpenActionMenu(person);
+                _actionMenu.SpeakOnRoad(field, person);
+            };
         _actionMenu.VisibilityChanged += () =>
         {
             bool open = _actionMenu.Visible;
@@ -47,7 +53,7 @@ public partial class CampaignScene
         _court?.Close();
         _realm?.Close();
         _town?.Close();
-        _actionMenu.Open(_run, person, venue, ask);
+        _actionMenu.Open(_run, person, venue, ask, offeredVerb == null && person >= 0 ? _townView : null);
         if (offeredVerb is not null)
         {
             _actionMenu.ShowOfferedVerb(offeredVerb);

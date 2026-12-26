@@ -429,6 +429,7 @@ public sealed partial class CampaignWorld
             Memory source = soul.Memories[i];
             if (source.Kind == sourceKind && source.Day < Day
                 && !soul.Memories.Skip(i + 1).Any(later => later.Kind == discussedKind
+                    && (later.Kind != MemoryKind.RoadFoodDiscussed || later.Value >= 0) // A giver's directions do not repay a meal.
                     && later.Other == source.Other
                     && (Day - later.Day < RoadAccountPairCooldownDays || (later.Value == source.Day && later.Region == source.Region))))
             {

@@ -117,6 +117,7 @@ public partial class ActionMenu : Control
                 Close();
             }
         };
+        _backdrop = dim;
         AddChild(dim);
 
         _contextPanel = Widgets.Panel("panel_title", new Vector2(16, 14), new Vector2(ContextWidth, 290));
@@ -186,6 +187,7 @@ public partial class ActionMenu : Control
         // The list on the right: recommendations, a group, or the answers to a typed wish.
         var side = Widgets.Panel("panel_title", new Vector2(340, 14), new Vector2(CardWidth + 16, 290));
         side.MouseFilter = MouseFilterEnum.Stop;
+        _choices = side;
         AddChild(side);
         _listTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(10, 6), new Vector2(CardWidth - 30, 16), UiPalette.GoldHi);
         _listTitle.ClipText = true;
@@ -235,9 +237,10 @@ public partial class ActionMenu : Control
     }
 
     /// <summary>Opens the menu on the actor alone, a person (id) or a town place.</summary>
-    public void Open(CampaignRun run, int person = -1, string? venue = null, string? ask = null)
+    public void Open(CampaignRun run, int person = -1, string? venue = null, string? ask = null, TownView? street = null)
     {
         ArgumentNullException.ThrowIfNull(run);
+        LeaveStreet();
         _orderRequest++;
         CloseHistory(restoreFocus: false);
         _run = run;
@@ -249,6 +252,11 @@ public partial class ActionMenu : Control
             return;
         }
 
+        if (street != null && ask == null && _context.Person is { } speaker
+            && _context.Actor.Id == run.HeroId && CurrentContact() == CampaignRun.PersonContact.Town
+            && street.BeginStreetConversation(speaker.Id))
+            _street = street;
+
         Visible = true;
         _recommendedButton!.Text = _context.Person is null ? Loc.T("지금 추천") : Loc.T("말 걸기");
         UpdateHistoryButton();
@@ -256,11 +264,13 @@ public partial class ActionMenu : Control
         _category = null;
         ResumeConversation();
         _said!.Hide();
+        _recalledNews = false;
         SetReply(Greeting());
         _input!.PlaceholderText = Placeholder();
         ShowSuggestions();
         _input!.Text = ask ?? string.Empty;
         ShowRecommended();
+        if (_recalledNews) OfferNewsWalk();
         if (!string.IsNullOrWhiteSpace(ask))
         {
             Ask(ask);
@@ -300,6 +310,7 @@ public partial class ActionMenu : Control
         CloseHistory(restoreFocus: false);
         _input?.ReleaseFocus();
         Visible = false;
+        LeaveStreet();
     }
 
     /// <summary>Keys while open (the wish box takes its own typing); returns true when the key was the menu's.</summary>
@@ -330,6 +341,9 @@ public partial class ActionMenu : Control
         {
             case Key.Escape:
                 Close();
+                return true;
+            case Key.G when _newsWalk is { Visible: true }:
+                if (!key.Echo) TakeNewsWalk();
                 return true;
             case Key.Slash:
                 FocusAsk();
@@ -380,7 +394,10 @@ public partial class ActionMenu : Control
 
     private void SetReply(string text)
     {
+        ClearNewsWalk();
         _reply!.Text = text;
+        _reply.Visible = _street?.ShowSpokenReply(text) != true;
+        _contextPanel!.AccessibilityDescription = _reply.Visible ? string.Empty : text;
         ClearReplyAction();
         _replyScroll!.ScrollVertical = 0;
     }
@@ -393,7 +410,20 @@ public partial class ActionMenu : Control
 
     public override void _Process(double delta)
     {
-        if (!Visible || _run is null || _context is null || _run.World.Tick == _optionsTick) return;
+        if (!Visible || _run is null || _context is null) return;
+        if (_street != null && !_street.AdvanceStreetConversation((float)delta))
+        {
+            Close();
+            return;
+        }
+        if (_road != null)
+        {
+            FollowRoadSpeaker();
+            if (!Visible) return;
+        }
+        if (_streetOrder != null) ResolveStreetOrder();
+        if (_street != null) FitStreetContext();
+        if (_run.World.Tick == _optionsTick) return;
         _refreshDelay -= delta;
         if (_refreshDelay > 0) return;
         _refreshDelay = 0.5;
@@ -423,8 +453,10 @@ public partial class ActionMenu : Control
         if (changedContact)
         {
             ResumeConversation();
-            SetReply(Greeting());
             _said!.Hide();
+            _recalledNews = false;
+            SetReply(Greeting());
+            if (_recalledNews) OfferNewsWalk();
             ShowSuggestions();
             _input!.PlaceholderText = Placeholder();
         }
@@ -478,10 +510,12 @@ public partial class ActionMenu : Control
         }
     }
 
-    private CampaignRun.PersonContact CurrentContact() =>
-        _run is { } run && _context?.Person is { } other
-            ? run.ContactWith(_context.Actor, other)
-            : CampaignRun.PersonContact.Away;
+    private CampaignRun.PersonContact CurrentContact()
+    {
+        if (_run is not { } run || _context?.Person is not { } other) return CampaignRun.PersonContact.Away;
+        return run.BesideGate(_context.Actor, other)
+            ? CampaignRun.PersonContact.Road : run.ContactWith(_context.Actor, other);
+    }
 
     private List<ActionOption> OfferedOptions(ActionContext context, CampaignRun.PersonContact contact) =>
         _run!.Advisor.Options(context).Where(o => o.Open && _run.CanOffer(o.Entry) && CanUseOption(context, contact, o)).ToList();
@@ -496,7 +530,7 @@ public partial class ActionMenu : Control
         Character? other = _context?.Person;
         _presence!.Visible = other is not null;
         bool canSpeak = other is null || contact != CampaignRun.PersonContact.Away;
-        _recommendedButton!.Visible = canSpeak;
+        _recommendedButton!.Visible = canSpeak && _road == null;
         _input!.Editable = canSpeak;
         _input.Visible = canSpeak;
         if (!canSpeak)
@@ -661,6 +695,8 @@ public partial class ActionMenu : Control
                     news.RegionName(rite.Region));
             }
 
+            if (_run?.CompanyGreeting(actor, other) is { } answer) return answer;
+
             int relation = other.RelationWith(actor.Id);
             if (_run is { } campaign && HasRecentReunion(campaign, actor, other))
             {
@@ -671,6 +707,9 @@ public partial class ActionMenu : Control
                     _ => Loc.T("“지난번에 뵌 분이군요. 오늘은 무슨 일로 오셨소?”"),
                 };
             }
+
+            if (_street != null && StreetGreeting() is { } localGreeting)
+                return localGreeting;
 
             return relation switch
             {
@@ -748,6 +787,22 @@ public partial class ActionMenu : Control
         if (_context.Person is not null)
         {
             picks = ActionAdvisor.ConversationStarters(_context, _options);
+            // Keep a free greeting selected. Never displace a personal request
+            // or arm a paid invitation when the player just opens a conversation.
+            if (_options.FirstOrDefault(o => o.Entry.Builtin?.Verb == "hire_companion") is { } invitation)
+            {
+                if (picks.Count == 0)
+                {
+                    picks.Add(invitation);
+                    selectFirst = false;
+                }
+                else if (picks[0].Entry.Key == "core:interaction/chat")
+                {
+                    int advice = picks.FindIndex(o => o.Entry.Key == "core:interaction/ask_advice");
+                    if (advice >= PageCapacity - 2 && picks.Count >= PageCapacity) picks.RemoveAt(advice);
+                    picks.Insert(1, invitation);
+                }
+            }
         }
         else
         {
@@ -922,6 +977,7 @@ public partial class ActionMenu : Control
 
         string line = LifeText.Said(_run, pick.Line, pick.Memory, other, me, _run.World.LocationOf(other));
         string speaker = other.Shown();
+        _street?.RespondInStreet(true);
         SetReply($"“{line}”");
         _run.RememberConversation(me.Id, other.Id, speaker, text, line);
         if (_conversationBeganAt < 0)
@@ -1006,6 +1062,7 @@ public partial class ActionMenu : Control
             chip.Pressed += () =>
             {
                 _orderRequest++;
+                _said!.Hide();
                 AnswerTopic(other, words, topic, Array.Empty<ActionMatch>());
             };
             _chips.AddChild(chip);
@@ -1092,7 +1149,7 @@ public partial class ActionMenu : Control
 
     private void ChangePage(int delta)
     {
-        ActionListPage next = ActionListPage.Create(_pageOptions.Count, Cards, _page.Index + delta);
+        ActionListPage next = ActionListPage.Create(_pageOptions.Count, PageCapacity, _page.Index + delta);
         if (next.Index != _page.Index)
         {
             RenderPage(next.Index);
@@ -1101,7 +1158,7 @@ public partial class ActionMenu : Control
 
     private void RenderPage(int index, bool selectFirst = true)
     {
-        _page = ActionListPage.Create(_pageOptions.Count, Cards, index);
+        _page = ActionListPage.Create(_pageOptions.Count, PageCapacity, index);
         VBoxContainer list = _list!;
         foreach (Node child in list.GetChildren())
         {
@@ -1137,6 +1194,7 @@ public partial class ActionMenu : Control
         _nextPage.TooltipText = _nextPage.Disabled ? "Page Down"
             : "Page Down, " + Loc.F("… 그 밖에 {0}가지", _pageOptions.Count - _page.Start - _page.Length);
         _pageLabel.Text = $"{_page.Index + 1} / {_page.Count}";
+        if (_street != null || _road != null) LayoutStreet();
         Select(_page.DefaultSelection(selectFirst));
     }
 
@@ -1168,6 +1226,8 @@ public partial class ActionMenu : Control
         bool recommended = advice is not null;
         string detail = option switch
         {
+            { Entry.Builtin.Verb: "hire_companion" } when _run is { } run && _context?.Person is { } guest
+                => CompanyTerms(run.World, _context.Actor, guest),
             _ when IsPersonalSupport(option.Entry) && _context?.Person is { } benefactor
                 && _run!.World.InteractionList[option.Entry.Index].Special == InteractionSpecial.AcceptFavorProvisions
                 => Loc.F("길양식 {0}끼", _run.World.FavorProvisionsFrom(_context.Actor, benefactor)),
@@ -1242,7 +1302,7 @@ public partial class ActionMenu : Control
             card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
                 || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PeaceMeal.HasValue || option.PilgrimAccount.HasValue
-                || option.Entry.Builtin?.Verb is "request_house_aid" or "propose" || IsPersonalSupport(option.Entry))
+                || option.Entry.Builtin?.Verb is "hire_companion" or "request_house_aid" or "propose" || IsPersonalSupport(option.Entry))
             {
                 card.TooltipText += "\n" + detail;
             }
@@ -1337,6 +1397,7 @@ public partial class ActionMenu : Control
             return;
         }
 
+        int submitted = _run.World.Tick;
         CampaignRun.ActionExecution result = _run.RunAction(option);
         if (result.Blocked)
         {
@@ -1368,6 +1429,11 @@ public partial class ActionMenu : Control
         }
 
         SetReply(result.Message);
+        if (_street != null && (option.Entry.Kind == ActionKind.Interaction || option.Entry.Builtin?.Verb == "hire_companion"))
+        {
+            _streetOrder = (submitted, option, _orderRequest);
+            ResolveStreetOrder();
+        }
         Reload();
         // Refresh the list, but never arm a different action just because the previous one succeeded.
         // A second confirmation must follow an explicit selection, just as after a blocked action.

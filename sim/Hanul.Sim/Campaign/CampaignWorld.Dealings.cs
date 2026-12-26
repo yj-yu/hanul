@@ -238,6 +238,9 @@ public sealed partial class CampaignWorld
             }
         }
 
+        // A rumour has its own note for the person being discussed. The
+        // exchange itself always belongs to the person we spoke with.
+        tally.Other = other.Id;
         Note(tally.Close(Tick, LifeNoteKind.Interaction, index, success, where, -1, record.Heat));
     }
 

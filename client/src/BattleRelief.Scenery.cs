@@ -14,6 +14,7 @@ public partial class BattleRelief
         BankStone, LowWall, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow, WillowTrunk, ConiferTrunk,
         CompactLeaf, CompactGold, CompactBlossoms, CompactPine, CompactFir, CompactWillow,
         FieldGrass, FieldFlowers, FieldDryGrass, FieldLilies, FieldShrub, FieldMushrooms,
+        BlueSlate, FrostSlate, Quartz, MountainPine,
     }
 
     private Node3D? _scenery;
@@ -29,6 +30,9 @@ public partial class BattleRelief
         // Keep scenery bounded in a grand battle and let the viewport cull chunks off-camera.
         const int chunk = 768;
         bool distantScenery = _groundStride >= 320;
+        // Use the lighter crowns on low graphics without thinning the woods
+        // or dropping contact shadows and troop cover on regular fields.
+        bool simpleCrowns = distantScenery || GameOptions.LowGraphics;
         float woodlandScale = field.Terrain == Terrain.Forest ? 1.34f : 1f;
         int modelBudget = distantScenery ? 1200 : 4200;
         int stride = Math.Max(1, (decor.Count + modelBudget - 1) / modelBudget);
@@ -44,6 +48,7 @@ public partial class BattleRelief
         float shadeLength = Mathf.Clamp(new Vector2(sunDirection.X, sunDirection.Z).Length() / sunDirection.Y, 0.4f, 2.4f);
         float shadeYaw = Mathf.Atan2(-shadeDirection.Y, shadeDirection.X);
         var batches = new Dictionary<(int X, int Y, Scenery Shape), List<GroundedTransform>>();
+        if (field.Terrain == Terrain.Mountain) AddHighland(decor, field, batches, chunk);
         decor.RemoveAll(piece =>
         {
             order++;
@@ -105,7 +110,7 @@ public partial class BattleRelief
                         : piece.Name == "cherry" ? Scenery.Blossoms : Scenery.Leaf;
                     Scenery bark = piece.Name == "birch" ? Scenery.Birch : Scenery.Trunk;
                     Place(bark, new Vector3(0f, height * 0.36f, 0f), new Vector3(2.1f, height * 0.75f, 2.1f));
-                    for (int i = 0; i < (distantScenery ? 2 : 4); i++)
+                    for (int i = 0; i < (simpleCrowns ? 2 : 4); i++)
                     {
                         float angle = turn + i * 2.4f;
                         Vector2 spread = Vector2.FromAngle(angle) * (i == 0 ? 1.2f : width * 0.39f);
@@ -215,7 +220,8 @@ public partial class BattleRelief
                     case "standing_stones":
                         float mass = piece.Name == "boulder" ? 1.5f : piece.Name == "scree" ? 0.76f : 1f;
                         float height = piece.Name == "standing_stones" ? 7.4f : 4.1f;
-                        Place(Scenery.BankStone, Vector3.Zero, new Vector3(7.2f, height, 6.2f) * (size * mass));
+                        Place(field.Terrain == Terrain.Mountain ? Scenery.BlueSlate : Scenery.BankStone,
+                            Vector3.Zero, new Vector3(7.2f, height, 6.2f) * (size * mass));
                         break;
                     case "mushrooms":
                         Place(Scenery.FieldMushrooms, Vector3.Zero, new Vector3(6.8f, 4.8f, 6.2f) * size);
@@ -303,7 +309,7 @@ public partial class BattleRelief
                 Vector3 fork = new(height * 0.09f, height * 0.68f, -height * 0.025f);
                 Branch(Scenery.WillowTrunk, Vector3.Down * 0.7f, bend, height * 0.092f);
                 Branch(Scenery.WillowTrunk, bend, fork, height * 0.074f);
-                int arms = distantScenery ? 3 : 5;
+                int arms = simpleCrowns ? 3 : 5;
                 for (int i = 0; i < arms; i++)
                 {
                     float yaw = i * 2.39996f;
@@ -313,14 +319,14 @@ public partial class BattleRelief
                     Branch(Scenery.WillowTrunk, fork, arch, height * 0.043f);
                     Branch(Scenery.WillowTrunk, arch, tip, height * 0.023f);
                     Place(Scenery.WillowCrown, arch.Lerp(tip, 0.38f), new Vector3(0.30f, 0.12f, 0.26f) * height, yaw);
-                    for (int j = 0; j < (distantScenery ? 2 : 3); j++)
+                    for (int j = 0; j < (simpleCrowns ? 2 : 3); j++)
                     {
                         float drop = height * (0.60f + (i + j) % 3 * 0.087f);
                         Vector3 at = arch.Lerp(tip, 0.28f + j * 0.28f) + Vector3.Up * height * 0.035f;
                         var orientation = new Basis(Vector3.Up, yaw + j * 1.15f) * new Basis(Vector3.Right, (j - 1) * 0.21f);
                         PlaceOriented(Scenery.WillowSpray, at, new Vector3(height * 0.34f, drop, height * 0.28f), orientation);
                     }
-                    if (!distantScenery)
+                    if (!simpleCrowns)
                     {
                         // Tip the same leaf spray across the crown to break up the rounded core from above.
                         var crown = new Basis(Vector3.Up, yaw + 0.34f) * new Basis(Vector3.Right, -0.88f);
@@ -338,8 +344,8 @@ public partial class BattleRelief
                 Branch(Scenery.ConiferTrunk, Vector3.Down * 0.6f, top, height * 0.081f);
                 Scenery core = snow ? Scenery.FrostedPine : Scenery.Pine;
                 Scenery bough = snow ? Scenery.FirBough : Scenery.PineBough;
-                int tiers = distantScenery ? 3 : 4;
-                int spokes = distantScenery ? 3 : 4;
+                int tiers = simpleCrowns ? 3 : 4;
+                int spokes = simpleCrowns ? 3 : 4;
                 for (int tier = 0; tier < tiers; tier++)
                 {
                     float t = tier / (float)(tiers - 1);
@@ -455,6 +461,7 @@ public partial class BattleRelief
         const float tile = BattleScene.PixelsPerTile;
         bool distant = field.Size >= 320;
         bool sea = field.Terrain == Terrain.Coast;
+        bool highland = field.Terrain == Terrain.Mountain;
         uint salt = unchecked((uint)field.Checksum);
         for (int y = 1; y < field.Size - 1; y++)
         {
@@ -506,10 +513,12 @@ public partial class BattleRelief
                 float height = marsh ? 2.5f + variation * 2.6f
                     : shelf ? 2.7f + variation * 3.2f : 4.1f + variation * 5.4f;
                 float width = (shelf ? 13f : marsh ? 8.4f : 10.3f) + variation * 6.8f;
+                if (highland) height *= 0.76f;
                 if (!marsh || chance % 3U != 0)
                 {
                     float skew = shelf ? 0.14f : (variation - 0.5f) * 0.48f;
-                    Place(Scenery.BankStone, Vector3.Up * (height * 0.23f),
+                    Place(highland ? Scenery.BlueSlate : Scenery.BankStone,
+                        Vector3.Up * (height * 0.23f),
                         new Vector3(width, height, shelf ? 11.2f : 7.6f), skew);
                     if (!distant && chance % 2U == 0)
                     {
@@ -518,9 +527,15 @@ public partial class BattleRelief
                     if (!distant && (shelf || chance % 5U == 0))
                     {
                         float side = variation < 0.5f ? -1f : 1f;
-                        Place(Scenery.Stone, new Vector3(side * width * 0.54f, 0.05f, 2.0f),
+                        Place(highland ? Scenery.BlueSlate : Scenery.Stone, new Vector3(side * width * 0.54f, 0.05f, 2.0f),
                             new Vector3(4.7f, 2.1f + variation, 3.3f), side * 0.39f);
                     }
+                }
+                if (highland)
+                {
+                    if (!distant && chance % 3U != 0)
+                        Place(Scenery.FieldGrass, new Vector3(-5f, 0f, -2.5f), new Vector3(12f, 5f, 9f), variation);
+                    continue;
                 }
                 if (!sea && !distant && chance % 3U == 0)
                 {
@@ -623,7 +638,9 @@ public partial class BattleRelief
                 float yaw = Mathf.Atan2(outward.X, outward.Y) + (variance - 0.5f) * 0.42f;
                 float drop = Mathf.Max(0f, root.Y - HeightAt(centre + outward * tile));
                 var basis = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, 0.12f + variance * 0.19f);
-                float height = 16f + 11f * variance + Mathf.Min(drop, 12f) * 0.40f;
+                float height = field.Terrain == Terrain.Mountain
+                    ? 9f + 6.5f * variance + Mathf.Min(drop, 12f) * 0.40f
+                    : 16f + 11f * variance + Mathf.Min(drop, 12f) * 0.40f;
                 Transform3D transform = new(basis.ScaledLocal(new Vector3(22f + 9f * variance, height, 15f + 6f * variance)),
                     root + Vector3.Up * (height * 0.08f));
                 instances.Add(new GroundedTransform(transform, root.Y));
@@ -674,6 +691,7 @@ public partial class BattleRelief
         Scenery.CompactPine => CompactBoughs(ConiferSpray(snow: false), drape: false),
         Scenery.CompactFir => CompactBoughs(ConiferSpray(snow: true), drape: false),
         Scenery.CompactWillow => CompactBoughs(WillowLeafSpray(), drape: true),
+        Scenery.BlueSlate or Scenery.FrostSlate or Scenery.Quartz or Scenery.MountainPine => HighlandShape(shape),
         Scenery.Stone => BattlefieldRock("slate", "#767d76"),
         Scenery.Boulder => BattlefieldRock("boulder", "#858276"),
         Scenery.Crag => StoneSlab("#abb1a4", 0.28f, 0.56f, fill: 0.14f),
@@ -686,7 +704,7 @@ public partial class BattleRelief
         Scenery.Stump => GroundProp("kaykit-stump", "#72543e"),
         Scenery.Reed => new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 5, Material = Paint("#827c43") },
         Scenery.Cactus => new CylinderMesh { Height = 1f, TopRadius = 0.42f, BottomRadius = 0.5f, RadialSegments = 6, Material = Paint("#63734d") },
-        Scenery.FieldGrass => GroundSprigs(new Color("#7d9256"), flower: false),
+        Scenery.FieldGrass => GroundSprigs(new Color(_terrainLook == Terrain.Mountain ? "#59866f" : "#7d9256"), flower: false),
         Scenery.FieldFlowers => GroundSprigs(new Color("#798752"), flower: true),
         Scenery.FieldDryGrass => GroundSprigs(new Color("#a49b68"), flower: false),
         Scenery.FieldLilies => LilyLeaves(),

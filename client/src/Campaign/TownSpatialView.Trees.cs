@@ -5,6 +5,50 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    // Keep foliage tight to the upright figure. This is an opaque cutout, so
+    // the original lit sprite, its feet and the paving behind it stay visible.
+    private const string StreetTreeCut = """
+        #ifdef STREET_VIEW
+        if (!IN_SHADOW_PASS && street_cut(VERTEX, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.85, 1.35))) discard;
+        #endif
+        """;
+
+    private const string StreetBarkShader = """
+        shader_type spatial;
+        render_mode cull_disabled, diffuse_toon, specular_disabled;
+        uniform sampler2D bark : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform vec2 bark_scale;
+        """ + "\n" + StreetSightShader + "\n" + """
+        void fragment() {
+            ALBEDO = texture(bark, UV * bark_scale).rgb;
+            ROUGHNESS = 1.0;
+        """ + "\n" + StreetTreeCut + "\n" + """
+        }
+        """;
+
+    private readonly List<ShaderMaterial> _streetTrees = new();
+    private Shader? _streetBarkShader;
+
+    private ShaderMaterial TreeMaterial(ref Shader? shader, string code)
+    {
+        // Field, estate and battle trees keep their original shader paths.
+        shader ??= new Shader { Code = _townGround is null ? code : "#define STREET_VIEW\n" + code };
+        var material = new ShaderMaterial { Shader = shader };
+        if (_townGround is not null) _streetTrees.Add(material);
+        return material;
+    }
+
+    private Material? BranchMaterial(TreeBark kind)
+    {
+        var shared = TreeBarkMaterials.Of(kind);
+        if (_townGround is null || shared is null) return shared;
+        // The bark atlas is shared with battles. Keep the moving sight line local to this town.
+        var material = TreeMaterial(ref _streetBarkShader, StreetBarkShader);
+        material.SetShaderParameter("bark", shared.AlbedoTexture);
+        material.SetShaderParameter("bark_scale", new Vector2(shared.Uv1Scale.X, shared.Uv1Scale.Y));
+        return material;
+    }
+
     private void AddBroadleafTrees(IEnumerable<(Vector2 Feet, float Height, uint Seed)> trees, Material bark, bool onField, Func<Vector2, float>? heightAt = null)
     {
         bool forest = onField && _fieldBiome == Terrain.Forest;
@@ -78,8 +122,9 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
+        if (limbs.Count == 0) return;
         var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6,
-            Material = TreeBarkMaterials.Of(TreeBark.Broadleaf) ?? bark };
+            Material = BranchMaterial(TreeBark.Broadleaf) ?? bark };
         if (forest)
         {
             branch.Rings = 0;

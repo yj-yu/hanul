@@ -10,7 +10,7 @@ internal sealed partial class TownSpatialView
 
         uniform float amount;
         varying vec4 scene_modulate;
-        """ + "\n" + PaintedPixelSampling + """
+        """ + "\n" + PostFx.MoonlitPalette + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             scene_modulate = COLOR;
@@ -40,11 +40,30 @@ internal sealed partial class TownSpatialView
             grade += vec3(-0.005, 0.004, 0.010) * cool;
             // Roll off the strongest lit highlights while keeping paper and mist distinct.
             grade *= 1.0 - shoulder * smoothstep(0.38, 0.83, value) * 0.10;
+            if (moonlight > 0.0) {
+                grade = moonlit(grade);
+            }
             COLOR = vec4(mix(ink, grade, amount), scene.a);
         }
         """;
 
     private static readonly Lazy<Shader> SharedWorldGrade = new(() => new Shader { Code = WorldColourGrade });
+
+    internal float MarketMoon { get; private set; }
+
+    internal void SetMarketMoon(float strength)
+    {
+        float light = GameOptions.LowGraphics ? 0f : strength;
+        if (light == MarketMoon)
+        {
+            return;
+        }
+        MarketMoon = light;
+        foreach (ShaderMaterial water in _animatedWater)
+        {
+            water.SetShaderParameter("market_moon", light);
+        }
+    }
 
     private void ApplyWorldColourGrade()
     {

@@ -4,7 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private static readonly Color MoonAmbient = new("#e6e8ef");
+    private static readonly Color MoonAmbient = new("#c8ddfa");
     private Color _dayAmbient;
     private float _dayAmbientEnergy;
     private float _nightStrength;
@@ -12,14 +12,14 @@ internal sealed partial class TownSpatialView
     internal static float OutdoorNightStrength(float hour)
     {
         float overnight = hour < 12f ? hour + 24f : hour;
-        return Mathf.SmoothStep(20.5f, 21.5f, overnight) * (1f - Mathf.SmoothStep(27.9f, 29f, overnight));
+        return Mathf.SmoothStep(19.25f, 20.75f, overnight) * (1f - Mathf.SmoothStep(27.9f, 29.25f, overnight));
     }
 
     internal static Color OutdoorGroundMoonlight(Color original, float strength) =>
-        new(original.R + 0.115f * strength, original.G + 0.104f * strength, original.B + 0.010f * strength, original.A);
+        new(original.R + 0.068f * strength, original.G + 0.116f * strength, original.B + 0.062f * strength, original.A);
 
     internal static Color OutdoorActorMoonlight(Color original, float strength) =>
-        new(original.R + 0.191f * strength, original.G + 0.166f * strength, original.B + 0.038f * strength, original.A);
+        new(original.R + 0.276f * strength, original.G + 0.232f * strength, original.B + 0.092f * strength, original.A);
 
     internal void SetOutdoorNightAmbient(float strength)
     {
@@ -34,7 +34,10 @@ internal sealed partial class TownSpatialView
             _dayAmbientEnergy = outdoor.AmbientLightEnergy;
         }
         _nightStrength = strength;
+        // Field and town share the same canvas pass. Apply the night palette here
+        // even on a road without market lights, before the HUD is composited.
+        ((ShaderMaterial)Material).SetShaderParameter("moonlight", strength);
         outdoor.AmbientLightColor = _dayAmbient.Lerp(MoonAmbient, strength);
-        outdoor.AmbientLightEnergy = _dayAmbientEnergy + 0.067f * strength;
+        outdoor.AmbientLightEnergy = _dayAmbientEnergy + 0.105f * strength;
     }
 }

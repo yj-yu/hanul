@@ -5,6 +5,13 @@ using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
+// Only the world map projects fixed-size settlement pennants from model space.
+// Army standards already have their own screen-space anchor.
+internal interface IMapStandards
+{
+    Vector2 TownStandardOffset { get; }
+}
+
 /// <summary>
 /// Banners and their charges: every realm gets a charge (tiger, crane, dragon ... from the painted masks of
 /// tools/heraldry/charges.py) its culture favours, no two realms of a culture alike; a banner is woven in code (field in
@@ -430,8 +437,13 @@ public sealed class Heraldry
     /// mirrored.
     /// </summary>
     public static void DrawFlying(CanvasItem canvas, Texture2D banner, Vector2 hoist, float time, float lift, bool toLeft,
-        float alpha = 1f, Color? lightTint = null)
+        float alpha = 1f, Color? lightTint = null, bool mobile = false)
     {
+        if (canvas is IMapStandards map)
+        {
+            if (!mobile) hoist += map.TownStandardOffset;
+            if (Ui.UiFx.Still) time = 0;
+        }
         int w = banner.GetWidth();
         int h = banner.GetHeight();
         Color tint = lightTint ?? Colors.White;
@@ -447,8 +459,9 @@ public sealed class Heraldry
     }
 
     /// <summary>A two-tone wooden pole standing on <paramref name="foot"/> with a gilt spear finial.</summary>
-    public static void DrawPole(CanvasItem canvas, Vector2 foot, int height, float alpha = 1f)
+    public static void DrawPole(CanvasItem canvas, Vector2 foot, int height, float alpha = 1f, bool mobile = false)
     {
+        if (!mobile && canvas is IMapStandards map) foot += map.TownStandardOffset;
         canvas.DrawRect(new Rect2(foot.X - 1, foot.Y - height, 2, height), new Color(Ink, alpha));
         canvas.DrawRect(new Rect2(foot.X, foot.Y - height + 1, 1, height - 1), new Color(Wood, alpha));
         canvas.DrawRect(new Rect2(foot.X - 1, foot.Y - height - 1, 3, 1), new Color(Gilt, alpha));

@@ -9,6 +9,20 @@ namespace Hanul.Client;
 /// </summary>
 public static class PostFx
 {
+    // Both outdoor passes work in Compatibility's display colour space, before HUD composition.
+    // Keep the brightest lantern cores and the black sprite outlines out of the blue shadows.
+    internal const string MoonlitPalette = """
+        uniform float moonlight = 0.0;
+        vec3 moonlit(vec3 ink) {
+            float luma = dot(ink, vec3(0.25, 0.62, 0.13));
+            float flame = smoothstep(0.04, 0.29, ink.r - ink.b) * smoothstep(0.32, 0.65, ink.r);
+            float shade = smoothstep(0.012, 0.18, luma) * (1.0 - smoothstep(0.39, 0.81, luma));
+            vec3 cool = ink * vec3(0.77, 0.97, 1.10) + vec3(0.005, 0.024, 0.091) * shade;
+            vec3 gold = ink * vec3(1.14, 1.07, 0.90);
+            return mix(ink, mix(cool, gold, flame), moonlight);
+        }
+        """;
+
     private const string ShaderCode = """
         shader_type canvas_item;
         uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
@@ -21,6 +35,7 @@ public static class PostFx
         uniform float tilt : hint_range(0.0, 1.0) = 0.0;
         uniform bool battle_depth = false;
         uniform bool battle_crowd = false;
+        """ + "\n" + MoonlitPalette + """
 
         void fragment() {
             vec3 c = texture(screen_tex, SCREEN_UV).rgb;
@@ -66,6 +81,9 @@ public static class PostFx
             c = mix(vec3(l), c, saturation);
             c = (c - 0.5) * contrast + 0.5;
             c *= warm;
+            if (battle_depth && moonlight > 0.0) {
+                c = moonlit(c);
+            }
             vec2 d = SCREEN_UV - vec2(0.5);
             float v = smoothstep(0.30, 0.95, length(d) * 1.25);
             c *= 1.0 - vignette * v;

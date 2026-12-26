@@ -64,6 +64,12 @@ public partial class FieldView
         Vector2 flank = away.Orthogonal();
         ReadOnlySpan<Vector2> candidates = stackalloc Vector2[]
         {
+            // Keep the end of the quilt clear of the fire ring, even on a
+            // diagonal bank. Retain the tighter pitches for narrow dry ground.
+            flank * 21f,
+            -flank * 21f,
+            away * 10f + flank * 18f,
+            away * 10f - flank * 18f,
             flank * 14f,
             -flank * 14f,
             away * 9f + flank * 12f,
@@ -108,6 +114,33 @@ public partial class FieldView
         _sleepCamp is { Bedding: { } feet } camp && ReferenceEquals(camp.World, world) && camp.Way == _way
         && world.Tick < camp.Wake && InView(feet, 32f) ? feet : null;
 
+    // The simulation still holds the travelled distance at the road. The
+    // occupied mat replaces the standing figure only while the rider sleeps.
+    private bool SleepingByFire(CampaignWorld world) =>
+        _way >= 0 && MarchArmy == null && RoadBeddingAt(world).HasValue;
+
+    private bool CampPress(InputEventMouseButton click)
+    {
+        if (!CanUseRoadControls || _run is not { Hero: { } hero } run
+            || run.World.RoadRestUntil(hero) == null) return false;
+
+        // A ground click during sleep must not become a halt order at dawn.
+        if (!click.DoubleClick && (TrailFireAt(run.World) is { } fire && Hit(fire, 4f, 7f)
+            || RoadBeddingAt(run.World) is { } bed && Hit(bed, 2f, 10f)))
+        {
+            if (run.WaitingForRoadWake) run.ToggleRoadWakePause();
+            else run.WaitForRoadWake();
+        }
+        return true;
+
+        bool Hit(Vector2 feet, float height, float span)
+        {
+            Vector2 centre = RackPoint(feet, height);
+            float radius = Math.Max(10f, centre.DistanceTo(RackPoint(feet + Vector2.Right * span, height)));
+            return click.Position.DistanceSquaredTo(centre) <= radius * radius;
+        }
+    }
+
     private void DrawFlatRoadBedding(Vector2 coordinate)
     {
         if (!_beddingSpriteLoaded)
@@ -123,6 +156,12 @@ public partial class FieldView
         {
             DrawTextureRect(bedding, new Rect2(coordinate - new Vector2(15.5f, 14f), new Vector2(31f, 22.4f)), false);
         }
+        // The fallback keeps the same left pillow, hair and folded red quilt.
+        Vector2 start = coordinate.Round();
+        DrawRect(new Rect2(start + new Vector2(-9, -6), new Vector2(7, 6)), new Color("#272039"));
+        DrawRect(new Rect2(start + new Vector2(-7, -3), new Vector2(5, 3)), new Color("#dfa47e"));
+        DrawRect(new Rect2(start + new Vector2(-3, -4), new Vector2(11, 6)), new Color("#98414b"));
+        DrawRect(new Rect2(start + new Vector2(-2, -4), new Vector2(2, 6)), new Color("#f2bc72"));
     }
 
     private Vector2? MealFireAt(CampaignWorld world) =>

@@ -144,7 +144,11 @@ public static class Loc
             return;
         }
 
-        string csv = Godot.FileAccess.GetFileAsString(TablePath);
+        // The watch is a separate catalogue so its phrases never replace rows in the base game.
+        using var stream = typeof(Loc).Assembly.GetManifestResourceStream("Hanul.Client.watch.csv");
+        using var catalogue = stream == null ? null : new StreamReader(stream, Encoding.UTF8);
+        string csv = Godot.FileAccess.GetFileAsString(TablePath) + "\n"
+            + (catalogue?.ReadToEnd() ?? Godot.FileAccess.GetFileAsString("res://assets/i18n/watch.csv"));
         var translation = new Translation { Locale = English };
         // Godot falls back to English for a locale it has no table for, and auto-translates label text, so Korean
         // play needs its own (identity) table or every key would come out in English.

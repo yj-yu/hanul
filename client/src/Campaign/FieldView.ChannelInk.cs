@@ -146,7 +146,7 @@ public partial class FieldView
         var seedHead = new Color("#bb975a");
         foreach (Vector2 feet in TownSpatialView.WetlandReedFeet(centre, radii, WayWidth))
         {
-            if (NearRoad(feet, 20f))
+            if (NearRoad(feet, 20f) || _ford?.BankDistance(feet) < 6f)
             {
                 continue;
             }

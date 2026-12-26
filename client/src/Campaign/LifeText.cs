@@ -87,6 +87,7 @@ public static class LifeText
         "state" => Loc.T("지금 처지로는 할 수 없다"),
         "storyActivity" => Loc.T("지금 맡은 이야기 작업이 없다"),
         "jailed" => Loc.T("옥에 갇혀 있다"),
+        "army" => Loc.IsEnglish ? "On army duty" : "군 복무 중이다",
         "travel" => Loc.T("길을 가는 중이다"),
         "place" => Loc.T("고을에 있지 않다"),
         "encounter" => Loc.T("눈앞의 일부터"),

@@ -1,0 +1,144 @@
+using Godot;
+using Hanul.Client.Ui;
+using Hanul.Sim.Campaign.People;
+
+namespace Hanul.Client.Campaign;
+
+public partial class FieldView
+{
+    private int _gateHostTick = -1;
+    private Character? _waitingHost;
+    private Vector2? _waitingFeet, _hostVerge;
+
+    // Resolve this after the watch and muster have claimed their ground.
+    // The former companion stays here when the hero walks away. A named
+    // guide or searcher already on the road cannot also stand at the gate.
+    private void StageGateGuests(TownSpatialView? view, Color tint, List<(float Y, Action Draw)>? order)
+    {
+        // Membership and silver change on world steps. Recheck on input too.
+        var rescue = InCustody ? _rescueTick == _run!.World.Tick ? _rescue : FindRescuer() : null;
+        _rescueTick = InCustody ? _run!.World.Tick : -1;
+        if (_rescue != rescue)
+        {
+            _stranded = null;
+            _rescue = rescue;
+        }
+        int id = rescue?.Person ?? (_hasTown && !OnWay && !_sea && !Peek && MarchArmy == null && !OnGateMarch
+            ? _run!.StrandedAt(_region) : -1);
+        if (id < 0
+            || _gateGuide is { Visible: true } guide && guide.Person.Id == id
+            || _searchLead?.Id == id)
+            _stranded = null;
+        else if (_stranded?.Person.Id != id)
+        {
+            _stranded = null;
+            if (rescue is { } offer && _run!.World.CharacterById(id) is { } friend)
+                _stranded = RescueWalk(friend, offer.Price > 0);
+            else if (_run!.World.CharacterById(id) is { } person && WaitingVerge(stranded: true) is { } goal)
+            {
+                Vector2 start = _partingFoot is { } old && old.Person == id
+                    && old.Feet.DistanceSquaredTo(goal) < 90 * 90 && Walkable(old.Feet)
+                    && CanWalkStraight(old.Feet, goal) ? old.Feet : goal;
+                _stranded = new GateWalker(person, start, goal, start);
+            }
+        }
+        if (_stranded is { Moving: true } guest)
+        {
+            Vector2 feet = rescue != null && !UiFx.Still
+                ? guest.Start.MoveToward(guest.Goal, 32f * (_time - _rescueSince))
+                : !UiFx.Still && _fieldPaySince is { } since
+                ? guest.Start.MoveToward(guest.Goal, HeroSpeed * (_time - since)) : guest.Goal;
+            _stranded = guest with { Feet = feet };
+        }
+        StageWaitingHost(view, tint, order);
+    }
+
+    // Both grids resolve this person independently. Walking out, changing
+    // allegiance or reassigning someone before entering leaves no reservation.
+    private void StageWaitingHost(TownSpatialView? view, Color tint, List<(float Y, Action Draw)>? order)
+    {
+        _waitingFeet = null;
+        view?.HideHostLantern();
+        if (_run is not { } run || !_hasTown || _sea || OnWay || OnGateMarch || Peek || _guide != null
+            || SortieProgress != null || _hero.DistanceSquaredTo(_gate) > 120 * 120 || !InView(_gate, 84f)) return;
+
+        var world = run.World;
+        if (_gateHostTick != world.Tick)
+        {
+            _gateHostTick = world.Tick;
+            int id = run.GateHostAt(_region);
+            _waitingHost = id < 0 ? null : world.CharacterById(id);
+            _hostVerge = _waitingHost == null ? null : WaitingVerge();
+        }
+        if (_waitingHost is not { } person || _gateGuide?.Person == person || _stranded?.Person == person
+            || _searchLead?.Id == person.Id || run.OnSearchShift(_region, person.Id)
+            || _traveller?.Id == person.Id || _hostVerge is not { } feet) return;
+
+        var heading = FieldScreenDirection(_gate + Vector2.Down * 26 - feet);
+        bool left = heading.X < 0;
+        var pose = new RoadPose(heading, left, heading.Y < -.1f, 0, false);
+        var (sheet, frame) = RoadWalkerArt(world, person, pose);
+        if (sheet == null) return;
+        var offset = new Vector2(left ? -8 : 8, -12);
+        bool fellow = run.ArrivedTogether(person.Id, _region);
+        _waitingFeet = feet;
+        if (view != null)
+        {
+            view.AddContact(feet, field: true, scale: PersonScale);
+            view.AddSprite(sheet, frame, feet, PersonSpriteOffset, ColumnLight(tint), left, pixelSize: PersonScale);
+            view.ShowHostLantern(TownView.HostLantern, feet, offset, left);
+            if (fellow) ShowTravelPack(view, this, feet, left);
+        }
+        else order!.Add((feet.Y, () =>
+        {
+            DrawRoadWalker(world, person, pose, feet - _camera);
+            TownView.DrawFlatHostLantern(this, feet - _camera, offset, left);
+            if (fellow) ShowTravelPack(null, this, feet - _camera, left);
+        }));
+    }
+
+    private Vector2? WaitingVerge(bool stranded = false)
+    {
+        // The far side of the muster must stay clear of both sentries, the
+        // fish rack and the route to the drill ground. A verge may sit
+        // inside a road's clearance margin on the bend into town.
+        ReadOnlySpan<int> rows = stranded ? [31, 50, 16] : [48, 23];
+        foreach (int y in rows)
+        for (int i = 0; i < 8; i++)
+        {
+            int x = (stranded ? 54 : 48) + 14 * (i / 2);
+            var feet = _gate + new Vector2(i % 2 == 0 ? x : -x, y);
+            if (!Walkable(feet) || IsWater(feet) || _rackFeet is { } rack &&
+                (rack.DistanceSquaredTo(feet) < 27 * 27 || (rack + new Vector2(19, 7)).DistanceSquaredTo(feet) < 21 * 21
+                || (rack + new Vector2(6, 20)).DistanceSquaredTo(feet) < 19 * 19)
+                || _posts.Any(p => p?.Fire?.DistanceSquaredTo(feet) < 16 * 16)
+                || _townLights.Exists(p => p.Feet.DistanceSquaredTo(feet) < 14 * 14)
+                || _sites.Exists(p => p.Feet.DistanceSquaredTo(feet) < 24 * 24)
+                || _decor.Exists(p => p.Feet.DistanceSquaredTo(feet) < 11 * 11)
+                || GateCompany != null && _musterFeet.Exists(p => p.DistanceSquaredTo(feet) < 17 * 17)
+                || !stranded && _stranded?.Goal.DistanceSquaredTo(feet) < 20 * 20
+                || CrowdsCompanions(feet)
+                || stranded && !CanWalkStraight(_gate + Vector2.Down * 18, feet))
+                continue;
+            return feet;
+        }
+        return null;
+    }
+
+    private bool CrowdsCompanions(Vector2 feet)
+    {
+        foreach (var (slot, _, _) in _companyFile)
+            if (_followerMotion[slot].Index < 0 && _joiningFeet[slot].Goal.DistanceSquaredTo(feet) < 14 * 14)
+                return true;
+        return false;
+    }
+
+    private bool ClickWaitingHost(Vector2 click)
+    {
+        if (_waitingFeet is not { } feet || !TownWalkAllowed || _onTownRoad
+            || RackPoint(feet, 10).DistanceSquaredTo(click) > 14 * 14) return false;
+        if (_nearGate) CrossTownGate(_region, square: true, venue: null);
+        else WalkToTownGate(square: true);
+        return true;
+    }
+}

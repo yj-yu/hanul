@@ -84,7 +84,7 @@ public partial class PeoplePanel : Control
 
     public void Open(CampaignRun run) => Open(run, prepare: null);
 
-    public bool OpenRelations(CampaignRun run, int person, Action returnToRecord)
+    public bool OpenRelations(CampaignRun run, int person, Action? returnToRecord = null)
     {
         if (run.World.CharacterById(person) is null)
         {
@@ -795,6 +795,8 @@ public partial class PeoplePanel : Control
             if (_run.Hero is { } hero)
             {
                 AddPilgrimSupport(world, hero, person);
+                if (SoulText.PledgeGreeting(_run, person.Id, hero.Id) is { } pledge)
+                    Add("    “" + pledge + "”", UiPalette.GoldHi, wrap: true);
                 AddSiblingReunion(world, hero, person);
             }
 
@@ -931,6 +933,15 @@ public partial class PeoplePanel : Control
         }
 
         _rows!.AddChild(head);
+        if (self is not null && world.RememberedPledge(focus.Id, self.Id) is { } oath)
+        {
+            int days = CampaignWorld.PledgeDays - (world.Day - oath.Day);
+            string place = _run!.RegionName(oath.Region);
+            if (world.PledgeSurveyor(self.Id, oath.Region)?.Id == focus.Id)
+                Add(Loc.F("{0}의 귀환병 약도 제공 가능, 최대 {1}일 남음", place, days), UiPalette.Jade, wrap: true);
+            if (SoulText.PledgeGreeting(_run, focus.Id, self.Id) is { } words)
+                Add($"“{words}”", UiPalette.GoldHi, wrap: true);
+        }
         string aim = SoulText.Aim(_run!, focus);
         if (aim.Length > 0)
         {

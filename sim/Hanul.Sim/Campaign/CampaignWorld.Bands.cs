@@ -261,7 +261,8 @@ public sealed partial class CampaignWorld
         Army? band = null;
         if (person.Post == CharacterPost.Drifter)
         {
-            if (IsWorkingMarketShift(person))
+            // Region still refers to the departure town while the traveller is away.
+            if (person.TravelTo >= 0 || IsWorkingMarketShift(person))
             {
                 return "busy";
             }

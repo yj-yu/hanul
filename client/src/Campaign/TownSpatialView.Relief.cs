@@ -22,6 +22,7 @@ internal sealed partial class TownSpatialView
     // The terrain builder and inverse pointer rays still sample their original surface directly.
     private Vector3 GroundActorSpatial(Vector2 at, float above = 0f)
     {
+        if (RoomView) return Spatial(at, above + RoomStepHeight(at));
         if (_fieldRelief is null)
         {
             return GroundSpatial(at, above);

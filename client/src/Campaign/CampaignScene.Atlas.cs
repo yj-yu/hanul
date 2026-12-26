@@ -1,0 +1,275 @@
+using Godot;
+using Hanul.Client.Ui;
+
+namespace Hanul.Client.Campaign;
+
+public partial class CampaignScene
+{
+    private bool _atlasActive;
+
+    private sealed partial class MapLayer
+    {
+        private Atlas? _atlas;
+
+        public override void _Process(double delta)
+        {
+            _scene._run?.StepGateClashes((float)delta);
+            // The overland scene keeps the map node alive. Do no terrain work
+            // until the player opens it, and stop both targets when it closes.
+            if (!IsVisibleInTree())
+            {
+                _atlas?.Sleep();
+                return;
+            }
+            _scene.ResolveMarchMarkers();
+            if (_atlas == null && _scene._art is { Terrain: { } terrain } art &&
+                TownSpatialView.ExplorationEnabled && terrain.GetShaderParameter("data").AsGodotObject() is ImageTexture data)
+            {
+                using Image heights = data.GetImage();
+                _atlas = new Atlas(_scene, art, heights);
+            }
+            _scene._atlasActive = _atlas != null;
+            _atlas?.Frame((float)delta);
+        }
+    }
+
+    // The old painter still supplies the changing season, moving water,
+    // borders and fog. Its visible crop becomes the albedo of one heightfield.
+    // Labels, banners and orders keep their original logical pixel coordinates.
+    private sealed partial class Atlas
+    {
+        private const int Margin = 20;
+        private const float Tilt = 48f;
+        private static readonly float Rise = Mathf.Sin(Mathf.DegToRad(Tilt));
+        private readonly CampaignScene _scene;
+        private readonly SubViewport _view = new() { OwnWorld3D = true, TransparentBg = true, GuiDisableInput = true };
+        private readonly SubViewport _paint = new() { Disable3D = true, GuiDisableInput = true };
+        private readonly Camera3D _eye = new() { Projection = Camera3D.ProjectionType.Orthogonal, Far = 1800f };
+        private readonly Node3D _land = new();
+        private readonly Sprite2D _base, _border;
+        private readonly ShaderMaterial _material;
+        private readonly ShaderMaterial _lane;
+        private readonly ShaderMaterial _shadow;
+        private readonly Dictionary<(bool Seat, bool Port, bool Night, bool Fortified), Mesh> _models = new();
+        private readonly List<(int Region, MeshInstance3D Model, bool Seat, bool Port)> _settlements = new();
+        private readonly List<(int From, int To, MeshInstance3D Model)> _lanes = new();
+        private bool? _night, _autumn;
+        private bool _undergrowth;
+        private readonly List<(MultiMesh Instances, bool Pine)> _woods = new();
+        private Vector2 _centre;
+        private float _zoom, _idle;
+        private bool _asleep = true;
+        private long _tick = -1;
+        private readonly bool[] _known;
+
+        // Screen pixels per model unit, shared with the garrison layout.
+        // Keep a gap between neighbours at 8x, then reveal the upper eaves.
+        internal static float TownScale(float unit) =>
+            Mathf.Clamp(unit * 1.25f, .32f, 1.16f + .66f * Mathf.SmoothStep(.75f, 3.65f, unit));
+
+        internal Atlas(CampaignScene scene, CampaignMapArt art, Image heights)
+        {
+            _scene = scene;
+            _view.Size = (Vector2I)MapFrame.Size;
+            _paint.Size = _view.Size + Vector2I.One * (2 * Margin);
+            _view.AddChild(_paint);
+            _base = new Sprite2D { Centered = false, Texture = art.Picture, Material = art.Terrain };
+            _border = new Sprite2D { Centered = false, Texture = art.Ids, Material = art.Overlay,
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+            _paint.AddChild(_base);
+            _paint.AddChild(_border);
+            _view.AddChild(_eye);
+            _view.AddChild(_land);
+            scene._map!.AddChild(_view);
+            _eye.Current = true;
+            _eye.RotationDegrees = new Vector3(-Tilt, 0, 0);
+            _material = new ShaderMaterial { Shader = new Shader { Code = LandShader } };
+            _material.SetShaderParameter("ink", _paint.GetTexture());
+            _material.SetShaderParameter("extent", (Vector2)_paint.Size);
+            _lane = new ShaderMaterial { Shader = new Shader { Code = LaneShader } };
+            _shadow = new ShaderMaterial { Shader = new Shader { Code = ShadowShader } };
+            var surface = new Sprite2D
+            {
+                Centered = false, Texture = _view.GetTexture(), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            };
+            var clip = scene._clip!;
+            clip.AddChild(surface);
+            clip.MoveChild(surface, scene._map.GetIndex());
+            scene._picture!.Hide();
+            scene._territory!.Hide();
+
+            LayOutLand(art, heights);
+            _known = new bool[scene._regionPixels.Length];
+            for (int r = 0; r < scene._regionPixels.Length; r++)
+            {
+                var data = scene.World.RegionData(r);
+                if (data.IsSea) continue;
+                var town = new MeshInstance3D { Position = At(scene._regionPixels[r]) };
+                float yaw = (Scatter((uint)r) % 17 + 10) * (r % 2 == 0 ? 1f : -1f);
+                town.RotationDegrees = new Vector3(0, yaw, 0);
+                _land.AddChild(town);
+                _settlements.Add((r, town, data.Capital || scene._seats.Contains(r), data.Port));
+            }
+        }
+
+        internal void Sleep()
+        {
+            if (_asleep) return;
+            _asleep = true;
+            _view.RenderTargetUpdateMode = _paint.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        }
+
+        internal void Frame(float seconds)
+        {
+            float zoom = _scene._zoom;
+            float unit = _scene._fitScale * zoom;
+            Vector2 centre = _scene._camera;
+            bool resized = zoom != _zoom;
+            bool moved = _asleep || centre != _centre || resized;
+            bool watchChanged = PlaceGateWatch();
+            bool night = Daylight.IsNight(_scene.MapHour);
+            bool autumn = _scene._seasonAutumn > .5f;
+            var tick = _scene.World.Tick;
+            _idle += seconds;
+            if (!watchChanged && !moved && tick == _tick && _night == night && _autumn == autumn &&
+                _idle < (GameOptions.LowGraphics ? .16f : .045f)) return;
+            _idle = 0;
+            _view.RenderTargetUpdateMode = _paint.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            if (moved)
+            {
+                var original = _scene._picture!;
+                _base.Position = _border.Position = original.Position + Vector2.One * Margin;
+                _base.Scale = _border.Scale = original.Scale;
+                _base.TextureFilter = original.TextureFilter;
+                _eye.Size = MapFrame.Size.Y / zoom;
+                // Zoom in towards the façades. Compensate only the ground
+                // plane so the eaves and hills show real depth parallax.
+                float tilt = UiFx.Still ? Tilt : 54f - 15f * Mathf.SmoothStep(.5f, 4f, zoom);
+                float stretch = Rise / Mathf.Sin(Mathf.DegToRad(tilt));
+                _eye.RotationDegrees = new Vector3(-tilt, 0f, 0f);
+                // Keep even the highest peak inside the padded texture crop.
+                float reliefScale = Mathf.Min(1f, 4f / zoom);
+                _land.Scale = new Vector3(1f, reliefScale, stretch);
+                _eye.Position = At(centre) * _land.Scale + _eye.Basis.Z * 800f;
+                _material.SetShaderParameter("centre", centre);
+                _material.SetShaderParameter("zoom", zoom);
+            }
+            SetGateTransform(zoom, unit, watchChanged || moved);
+            float moonlight = 1f - Mathf.SmoothStep(.5f, .99f, Daylight.Tint(_scene.MapHour).G);
+            _material.SetShaderParameter("night", moonlight);
+            _lane.SetShaderParameter("night", moonlight);
+            if (resized)
+            {
+                // The mesh spans the whole levelled shoulder. Contract just
+                // its transverse offsets, preserving every bend and junction.
+                float width = Math.Min(4.2f, 1.75f + .59f * unit);
+                float shoulderWidth = 2f * Shoulder * Math.Min(1f, _scene._fitScale) * zoom;
+                _lane.SetShaderParameter("breadth", Math.Min(1f, width / shoulderWidth));
+            }
+            bool discovery = false;
+            if (_asleep || tick != _tick)
+                for (int r = 0; r < _known.Length; r++)
+                {
+                    bool known = _scene.MapKnowsRegion(r);
+                    discovery |= known != _known[r];
+                    _known[r] = known;
+                }
+            if (_scene._life != null) _scene._life.KnownRegions = _known;
+            if (_scene._marks != null) _scene._marks.KnownRegions = _known;
+            if (discovery) _scene._regionProjection = default;
+            if (moved || _night != night || discovery || _tick / Hanul.Sim.Campaign.CampaignWorld.TicksPerDay != _scene.World.Day)
+            {
+                float size = TownScale(unit) / zoom;
+                foreach (var (r, model, seat, port) in _settlements)
+                {
+                    model.Visible = _known[r] && (unit >= .29f || seat);
+                    if (!model.Visible) continue;
+                    bool fortified = _scene.World.WallsOf(r) >= Hanul.Sim.Campaign.CampaignBattles.TownSiegeWalls;
+                    var key = (seat, port, night, fortified);
+                    if (!_models.TryGetValue(key, out Mesh? mesh))
+                        _models.Add(key, mesh = BuildTown(seat, port, night, fortified));
+                    if (model.Mesh != mesh) model.Mesh = mesh;
+                    model.Scale = new Vector3(size, size / _land.Scale.Y, size);
+                }
+                foreach (var (a, b, model) in _lanes)
+                    model.Visible = unit >= .45f && _known[a] && _known[b];
+            }
+            bool undergrowth = !GameOptions.LowGraphics && _groveCell * zoom >= 8f;
+            if (_autumn != autumn || _night != night || _undergrowth != undergrowth)
+                foreach (var (instances, pine) in _woods)
+                    instances.Mesh = AtlasWoods.Build(pine, autumn, night, undergrowth);
+            if (_asleep || discovery || resized) ShowKnownGroves(zoom);
+            _tick = tick;
+            _asleep = false;
+            _centre = centre;
+            _zoom = zoom;
+            _night = night;
+            _autumn = autumn;
+            _undergrowth = undergrowth;
+        }
+
+        // With z expanded by 1/sin(tilt), the orthographic image of any
+        // zero-height point is exactly Screen(fit), including during pan/zoom.
+        private static Vector3 At(Vector2 fit, float height = 0f) => new(fit.X, height, fit.Y / Rise);
+
+        // Each cached silhouette gets a single apron beneath its stone base.
+        // It shares the town's depth, discovery mask and orientation and never
+        // touches the rest of the map when the town is out of view.
+        private Mesh BuildTown(bool seat, bool port, bool night, bool fortified)
+        {
+            Mesh town = AtlasTown.Build(seat, port, night, fortified);
+            if (GameOptions.LowGraphics || town is not ArrayMesh mesh) return town;
+            float x = seat ? 20 : 16, z = seat ? 15 : 12;
+            using var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Mesh.ArrayType.Max);
+            arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[]
+            {
+                new(-x, .04f, 1 - z), new(x, .04f, 1 - z), new(x, .04f, 1 + z), new(-x, .04f, 1 + z)
+            };
+            arrays[(int)Mesh.ArrayType.TexUV] = new Vector2[] { new(-1, -1), new(1, -1), new(1, 1), new(-1, 1) };
+            arrays[(int)Mesh.ArrayType.Index] = new[] { 0, 1, 2, 2, 3, 0 };
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+            mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, _shadow);
+            return mesh;
+        }
+
+        private const string ShadowShader = """
+            shader_type spatial;
+            render_mode unshaded, cull_disabled;
+            void fragment() {
+                vec2 edge = abs(UV);
+                float rim = length(max(edge - vec2(.46), vec2(0.0)));
+                ALBEDO = vec3(.048, .058, .12);
+                ALPHA = .58 * (1.0 - smoothstep(.14, .52, rim));
+            }
+            """;
+
+        private const string LandShader = """
+            shader_type spatial;
+            render_mode unshaded, cull_disabled;
+            uniform sampler2D ink : source_color, filter_nearest, repeat_disable;
+            uniform vec2 centre;
+            uniform vec2 extent;
+            uniform float zoom;
+            uniform float night;
+            varying vec3 hill;
+            void vertex() {
+                hill = VERTEX;
+                UV = vec2(.5) + (UV - centre) * zoom / extent;
+            }
+            void fragment() {
+                vec3 paint = texture(ink, UV).rgb;
+                // Shade the original grade. The camera compresses vertical
+                // displacement at high magnification to stay inside the crop.
+                vec3 n = normalize(cross(dFdx(hill), dFdy(hill)));
+                if (n.y < 0.0) n = -n;
+                float slope = dot(n, vec3(-.59, .68, -.44)) - .68;
+                float contrast = mix(.73, .39, smoothstep(8.0, 32.0, zoom));
+                float light = clamp(1.035 + slope * contrast, .68, 1.26);
+                float grey = dot(paint, vec3(.25, .59, .16));
+                vec3 moon = mix(paint, vec3(grey), .28) * vec3(.72, .91, 1.12) + vec3(.018, .034, .061);
+                ALBEDO = mix(paint, moon, night) * light;
+            }
+            """;
+    }
+}

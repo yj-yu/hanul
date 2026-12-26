@@ -297,7 +297,7 @@ public sealed partial class CampaignWorld
             }
 
             Explorer explorer = ExplorerFor(hero);
-            int where = LocationOf(hero);
+            int where = LastReachedRegion(hero);
             if (explorer.DelveSite >= 0 && (where != _sites[explorer.DelveSite].Region || LifeStateObstacle(hero) is "self" or "state" or "jailed"))
             {
                 EndDelve(hero, explorer, DelveOutcome.CarriedOut, keepHaul: false);
@@ -385,6 +385,7 @@ public sealed partial class CampaignWorld
 
         if (explorer.Regions[to] != RegionKnowledge.Visited)
         {
+            RecallOldGateBranch(hero, explorer, from, to);
             explorer.Regions[to] = RegionKnowledge.Visited;
             if (from >= 0)
             {

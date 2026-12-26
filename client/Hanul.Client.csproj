@@ -12,6 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Keep the field translation catalogue in step with the client in incremental builds. -->
+    <EmbeddedResource Include="assets/i18n/watch.csv" LogicalName="Hanul.Client.watch.csv" />
     <ProjectReference Include="../sim/Hanul.Sim/Hanul.Sim.csproj" />
     <ProjectReference Include="../shared/Hanul.Shared/Hanul.Shared.csproj" />
     <ProjectReference Include="../shared/Hanul.Sense/Hanul.Sense.csproj" />

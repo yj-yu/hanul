@@ -15,12 +15,16 @@ public sealed record LodgeCommand : SimCommand
 }
 
 /// <summary>The hero sits down to a proper meal at the tavern: hunger gone, a little of the day's weight with it.</summary>
-public sealed record DineCommand : SimCommand;
+public sealed record DineCommand : SimCommand
+{
+    public TableMeal? Table { get; init; }
+}
 
 /// <summary>The hero buys meals of road food for the saddlebag at the town they stand in, to eat on the way between towns.</summary>
 public sealed record PackCommand : SimCommand
 {
     public int Meals { get; init; } = 1;
+    public MarketSackMeal? Sack { get; init; }
 }
 
 /// <summary>The hero buys a house in the town they stand in: a free bed there from now on, in place of any home they had.</summary>

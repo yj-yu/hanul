@@ -78,6 +78,18 @@ public sealed partial class CampaignRun
         }
     }
 
+    internal bool TradeAtRack(FishRack shown, bool collecting)
+    {
+        if (!HeroMode || !CanActAtTea || Hero is not { } hero || _campWait != null
+            || (collecting ? World.FishRackOf(hero.Id) != shown || World.FishRackPickup(hero) == 0
+                           : World.FishRackFor(hero) != shown)) return false;
+        Hanul.Sim.Core.SimCommand order = collecting
+            ? new CollectFishCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Rack = shown }
+            : new DryFishCommand { Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = shown };
+        _simulation.Submit(order);
+        return StepOnce() && World.CityOrderApplied(order);
+    }
+
     /// <summary>The hero deals with a traveller on the same way.</summary>
     public void GreetRoadRider(RoadGreeting greeting)
     {
@@ -181,6 +193,18 @@ public sealed partial class CampaignRun
         {
             Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Reunion = reunion, AskAboutWell = askAboutWell,
         });
+    }
+
+    internal bool TakeGateDirections(GateGuide offer)
+    {
+        if (AwaitingBattle is not null || AutoResolvingBattle is not null || Hero is not { } hero
+            || World.GateGuideFor(hero) != offer) return false;
+        _simulation.Submit(new AcceptGateGuideCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer,
+        });
+        if (!Time.Running) StepOnce(wait: false);
+        return true;
     }
 
     internal bool TryTellRoadFoodReunion(RoadFoodReunion reunion)

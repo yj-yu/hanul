@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using Hanul.Client.Story;
+using Hanul.Client.Ui;
 using Hanul.Shared.Time;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
@@ -16,9 +17,40 @@ public partial class CampaignScene
     private void BuildStory(CanvasLayer layer)
     {
         CampaignRun run = _run!;
+        // Loading a job should reveal both towns. Never reframe on a subsequent
+        // pan, a Home key reset or a view explicitly requested at launch.
+        if (run.CurrentMissionTrail() is { } letter && !Array.Exists(OS.GetCmdlineUserArgs(),
+            a => a.StartsWith("--zoom=") || a.StartsWith("--map-") || a.StartsWith("--look=")))
+            Ready += () => FrameLocalAtlas(letter.From);
+
+        if (run.ReturnFromRally)
+        {
+            run.ReturnFromRally = false;
+            _enterTown = false;
+            _enterFields = true;
+        }
+        if (_fieldView != null) _fieldView.RallyRequested = offer =>
+        {
+            if (SceneFade.Busy || CampaignHandoff.Active || run.Hero is not { } hero
+                || run.World.QuoteRally(hero) != offer) return;
+            run.Time.Pause();
+            if (run.AwaitingInitialClaim) run.StepOnce(wait: false);
+            if (run.AwaitingBattle != null || run.World.QuoteRally(hero) != offer) return;
+            Autosave();
+            if (CampaignHandoff.OpenRally(run, offer)) SceneFade.Go(GetTree(), Main.BattleScenePath);
+        };
         _loreToast = new LoreToast();
         layer.AddChild(_loreToast);
         _loreToast.Opened += lore => OpenCodex(lore);
+
+        _roadTale = new RoadTale
+        {
+            CanRead = CanReadOnRoad,
+            Wide = () => _explorationFocused,
+            OnMarch = () => ArmyRoad.Current(run).HasValue,
+        };
+        layer.AddChild(_roadTale);
+        _roadTale.Read += OpenChronicleBeat;
 
         _codex = new CodexPanel();
         layer.AddChild(_codex);
@@ -26,6 +58,7 @@ public partial class CampaignScene
         _codex.VisitLocated += OpenRoadMap;
         _codex.AnswerRequested += OpenPendingSaga;
 
+        if (_fieldView != null) _fieldView.OpenHeirLetter = OpenPendingSaga;
         _sagaCard = new SagaCard();
         layer.AddChild(_sagaCard);
         _sagaCard.Closed += ResumeAfterStory;
@@ -68,6 +101,87 @@ public partial class CampaignScene
 
         PauseForStory();
         _prologue.Play(panels, from, World.StrifeBase);
+        // Only an ordinary fresh start reaches StartPrologue without an explicit replay.
+        // Ready runs after the scene has selected its startup view and queued the first
+        // month's sheet, before the tutorial can count a sheet hidden by the prologue.
+        if (_prologueFrom < 0 && !_enterFields && !_openHeroScreen && !_heroPlan && !_actFlag)
+            Ready += PrepareOpeningWalk;
+    }
+
+    // _Ready consumes the handoff. Remember only an explicit pick from the roster,
+    // so quick starts, saved games and a newly created traveller keep their own entrances.
+    private int _openingResident = -1;
+
+    public override void _EnterTree()
+    {
+        _openingResident = CampaignHandoff.HeroPick;
+    }
+
+    private void PrepareOpeningWalk()
+    {
+        Ready -= PrepareOpeningWalk;
+        if (_prologue is not { Playing: true } || _fieldView is not { Active: false }
+            || _run is not { HeroMode: true, Autoplay: false, AwaitingBattle: null,
+                Hero: { Follows: < 0 } hero } run
+            || World.Tick != 0 || !run.Time.PlayerPaused || run.StationaryTownOf(hero) < 0
+            || _menu is { IsOpen: true } || _loadingReplacement)
+            return;
+
+        if (_openingResident == hero.Id)
+        {
+            // A garrison commander may already have an army selected. Only walk
+            // where the idle garrison and the person really are, never on campaign.
+            if (_townView == null || (_selectedArmy >= 0 && _selectedArmy != hero.Army)
+                || World.LocationOf(hero) != run.StationaryTownOf(hero)) return;
+        }
+        else if (run.RulesCourt || hero.Army >= 0 || _selectedArmy >= 0) return;
+
+        // A launch targeting a particular panel, map camera or guided exercise owns its view.
+        foreach (string arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg == "--hero-setup") continue;
+            if (arg is "--first-steps" or "--fight" || arg.StartsWith("--hero-", StringComparison.Ordinal)
+                || arg.StartsWith("--map-", StringComparison.Ordinal) || arg.StartsWith("--look=", StringComparison.Ordinal)
+                || arg.StartsWith("--zoom=", StringComparison.Ordinal))
+                return;
+        }
+
+        _deferredOpeningMonth = _monthPending;
+        _monthPending = false;
+        _prologue.Finished += OpenFirstGate;
+    }
+
+    private bool _deferredOpeningMonth;
+
+    private void OpenFirstGate()
+    {
+        _prologue!.Finished -= OpenFirstGate;
+        if (!ExploringLocally && !CampaignOverlayOpen && _run is { AwaitingBattle: null, Hero: { } hero } run)
+        {
+            if (_openingResident != hero.Id)
+                EnterMapFields(-1);
+            else if (run.StationaryTownOf(hero) is >= 0 and var home && World.LocationOf(hero) == home)
+            {
+                EnterTown();
+                if (_townView is { Active: true } town && town.Region == home)
+                    town.BeginFirstWalk();
+            }
+
+            // Fit the first atlas to the streets the player has just left.
+            // Use the same zoom steps as the wheel, once, before any manual pan.
+            if (ExploringLocally) FrameLocalAtlas(World.LocationOf(hero));
+        }
+        // Do not lose the original plan if an event superseded the walk.
+        if (!ExploringLocally) _monthPending |= _deferredOpeningMonth;
+    }
+
+    private void FrameLocalAtlas(int at)
+    {
+        if (_zoom != MinZoom || _fitScale <= 0 || (uint)at >= _regionPixels.Length) return;
+        while (_fitScale * _zoom < 0.95f && _zoom * ZoomStep <= MaxZoom)
+            _zoom *= ZoomStep;
+        _camera = _regionPixels[at];
+        ClampCamera();
     }
 
     private void ToggleCodex()
@@ -83,7 +197,8 @@ public partial class CampaignScene
             return;
         }
 
-        OpenCodex(-1);
+        if (_roadTale is { Visible: true } tale && CanReadOnRoad()) tale.ReadNow();
+        else OpenCodex(-1);
     }
 
     private void OpenCodex(int lore)
@@ -205,6 +320,26 @@ public partial class CampaignScene
                     run.SagaShown = i;
                     break;
                 }
+            }
+        }
+
+        // Daily upkeep writes the beat before midnight increments Day.
+        // The unread cursor already excludes old saves and past entries.
+        // Never advance past a decision, a promise or a replay request.
+        if (!_showSaga && _roadTale != null && run.SagaShown < World.SagaLog.Count && CanReadOnRoad())
+        {
+            while (run.SagaShown < World.SagaLog.Count)
+            {
+                var entry = World.SagaLog[run.SagaShown];
+                if (run.Concerns(entry))
+                {
+                    var beat = World.SagaBeats[entry.Beat];
+                    if (entry.Day < World.Day - 1 || beat.Options.Count != 0 || beat.Quest != null
+                        || beat.PromisedVisit || beat.StartsHardship != null || beat.RevealLandmark != null)
+                        break;
+                    _roadTale.Tell(run, run.SagaShown);
+                }
+                run.SagaShown++;
             }
         }
 

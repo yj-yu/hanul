@@ -53,7 +53,8 @@ public sealed partial class CampaignWorld
         // A drifter of the road rides where they like; so does a played hero at court who holds no town (to join the
         // court's armies or call on its towns), since nobody else moves them.
         bool free = (person.Post == CharacterPost.Drifter && person.Faction < 0)
-            || (person.Post == CharacterPost.Courtier && person.Governs < 0 && IsHero(person.Id));
+            || (person.Post == CharacterPost.Courtier && person.Governs < 0 && IsHero(person.Id))
+            || IsVisitingRider(person) || IsHearthRider(person) || IsSwallowRider(person);
         return person.IsAlive && free && person.Army < 0 && person.Follows < 0 && person.HeldBy < 0
             && person.Region >= 0 && person.Region < _regions.Length && person.IsAdultAt(Day, DaysPerYear) && !IsJailed(person);
     }
@@ -115,7 +116,7 @@ public sealed partial class CampaignWorld
             return "busy";
         }
 
-        if (person.TravelTo >= 0 && (WayfarerOf(person.Id) is { Held: true } || ReturningFromBandits(person)))
+        if (person.TravelTo >= 0 && (WayfarerOf(person.Id) is { Held: true } || IsReturningOnRoad(person)))
         {
             return "travel";
         }
@@ -256,7 +257,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>What the rider would pay now for an adjacent destination, before any events en route.</summary>
-    public RoadDepartureQuote? QuoteRoadDeparture(Character hero, int destination, bool cliffPath = false)
+    public RoadDepartureQuote? QuoteRoadDeparture(Character hero, int destination, bool cliffPath = false, bool initialClaim = false)
     {
         if (TravelObstacle(hero, destination) is not null || destination == hero.Region ||
             (cliffPath && !CanTakeCliffPath(hero, destination)))
@@ -265,12 +266,15 @@ public sealed partial class CampaignWorld
         }
 
         int ticks = RideTicksAt(hero, hero.Region, destination, Tick, cliffPath, out FestivalDef? marking);
-        return RoadDepartureCosts(hero, destination, ticks, marking);
+        return RoadDepartureCosts(hero, destination, ticks, marking, initialClaim);
     }
 
-    private RoadDepartureQuote RoadDepartureCosts(Character hero, int destination, int ticks, FestivalDef? marking)
+    private RoadDepartureQuote RoadDepartureCosts(Character hero, int destination, int ticks, FestivalDef? marking, bool initialClaim = false)
     {
-        (int bought, int given, SagaRoadMeal? meal) = RationsToPack(hero, DailyOf(hero.Id), ticks);
+        // At the prologue the player's claim precedes travel in the very first
+        // tick. Preview those needs without creating any simulated state.
+        var daily = DailyOf(hero.Id) ?? (initialClaim && Tick == 0 ? new DailyRecord(hero.Id) : null);
+        (int bought, int given, SagaRoadMeal? meal) = RationsToPack(hero, daily, ticks);
         int rationSilver = bought * MealPrice;
         int way = WayBetween(hero.Region, destination);
         int gateSilver = PayableHeroToll(hero, way, destination, hero.Silver - rationSilver);
@@ -299,6 +303,19 @@ public sealed partial class CampaignWorld
             || hunt.Destination != command.Region || QuoteBanditHunt(hero, hunt.Way) != hunt))
             return;
 
+        if (command.FoxRoad is { } fox && (command.CliffPath || command.ReliefEscort.HasValue || command.BanditHunt.HasValue
+            || QuoteFoxRoad(hero, command.Region) != fox))
+            return;
+
+        if (command.Fellow is { } fellow && (!IsHero(hero.Id) || command.CliffPath || command.ReliefEscort.HasValue
+            || command.BanditHunt.HasValue || command.FoxRoad.HasValue || hero.TravelTo >= 0
+            || command.Region != fellow.To || GateTravellerFor(hero) != fellow || !GateTravellerReady(fellow)))
+            return;
+
+        if (command.MarketGuide && (!IsHero(hero.Id) || hero.TravelTo >= 0 || command.ReliefEscort.HasValue
+            || command.BanditHunt.HasValue || command.FoxRoad.HasValue || command.Fellow.HasValue))
+            return;
+
         if (hero.TravelTo >= 0)
             ReleaseReliefEscort(hero);
 
@@ -313,6 +330,7 @@ public sealed partial class CampaignWorld
         if (command.AbandonTraining && _courses.FindIndex(course => course.Hero == hero.Id && course.Region == hero.Region) is >= 0 and var course)
             AbandonCourse(course, DojoIndexOf(_courses[course].Dojo), hero.Faction);
 
+        if (command.MarketGuide) LeaveWatchToTown(hero, command.Region);
         hero.TravelTo = command.Region;
         if (WayfarerOf(hero.Id) is { } wayfarer)
         {
@@ -321,15 +339,23 @@ public sealed partial class CampaignWorld
             wayfarer.CampAt = -1;
         }
 
-        int travel = command.ReliefEscort?.Road.TravelTicks
+        int travel = command.FoxRoad?.Road.TravelTicks ?? command.ReliefEscort?.Road.TravelTicks
             ?? RideTicksAt(hero, hero.Region, command.Region, Tick, command.CliffPath);
         hero.ArriveTick = Tick + travel;
         if (IsHero(hero.Id) || command.CliffPath)
         {
             _roadDepartures[hero.Id] = new RoadLeg(hero.Region, command.Region, Tick, hero.ArriveTick - Tick, -1,
-                CliffPath: command.CliffPath);
+                CliffPath: command.CliffPath)
+            {
+                FoxRoad = command.FoxRoad.HasValue,
+                MarketGood = command.MarketGuide ? MarketPackGood(hero.Region, command.Region) : -1,
+            };
         }
+        if (command.Fellow is { } partner) SetOutTogether(partner, hero);
+        // Price the journey with the rider's original pack. The offered meal is not automatically replaced.
         PackRations(hero, hero.ArriveTick - Tick);
+        if (command.FoxRoad.HasValue)
+            DailyOf(hero.Id)!.Rations--;
         HeroPaysToll(hero);
         WayDangers(hero, command.CliffPath);
         if (command.ReliefEscort is { } departure && PasserById(departure.Wagon) is { } wagon)
@@ -354,6 +380,7 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void TravellersStep()
     {
+        if (_localPatrols.Count != 0) ResolveLocalWatches();
         int next = 0;
         while (next < _travellers.Count)
         {
@@ -413,7 +440,7 @@ public sealed partial class CampaignWorld
             }
         }
 
-        if (resting || wayfarer is { Halted: true })
+        if (resting || wayfarer is { Halted: true } || TideHoldsTraveller(person))
         {
             // A stopped rider gains no distance; an ambush further along the road waits too.
             RecordRoadHalt(person.Id);
@@ -434,7 +461,8 @@ public sealed partial class CampaignWorld
             {
                 return;
             }
-            bool retreat = ReturningFromBandits(person);
+            bool retreat = IsReturningOnRoad(person);
+            bool landArrival = !retreat && IsHero(person.Id) && !IsAfloat(person);
             if (_roadDepartures.Count > 0)
             {
                 RecordRoadArrival(person, to);
@@ -469,6 +497,10 @@ public sealed partial class CampaignWorld
             NoteInnArrival(person, to);
             NoteRefugeeReturn(person, to);
             NoteMarketHomecoming(person, to, from);
+            if (landArrival)
+            {
+                RecordArrivalBeats(person, to);
+            }
         }
     }
 }

@@ -109,6 +109,7 @@ public sealed partial class TownView
             choices.Insert(0, new DoorChoice(Loc.T("이 고을의 임무판을 본다"), null, () => VenueEntered?.Invoke("missions")));
         }
 
+        OfferDispatch(choices, atOffice: false);
         return (Loc.F("{0} 방(榜)", run.RegionName(_region)), string.Join("\n", lines), choices);
     }
 

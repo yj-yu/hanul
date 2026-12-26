@@ -6,8 +6,25 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private readonly List<Vector2> _gateSteps = new();
+
+    // Clear a step of pavement on either side of a walker under the arch.
+    // Measure from each open tile so wide and off-centre crossings work too.
+    private float GateSight(Vector2 feet, float radius)
+    {
+        const float near = TownGround.Tile, far = 3 * TownGround.Tile;
+        if (radius >= 34f) return radius;
+        float distance = far * far;
+        foreach (Vector2 step in _gateSteps)
+            distance = Mathf.Min(distance, feet.DistanceSquaredTo(step));
+        if (distance >= far * far) return radius;
+        // Preserve fades on a destination coming into focus.
+        return Mathf.Lerp(Mathf.Min(34f, radius * 1.5f), radius, Mathf.SmoothStep(near, far, Mathf.Sqrt(distance)));
+    }
+
     private void AddTownPerimeter(TownPlan plan, int tile, TownStyleDef? style, Material stone, Material timber, Material cap)
     {
+        _gateSteps.Clear();
         string tradition = style?.Wall ?? "stone";
         bool fenced = tradition is "hedge" or "thorn" or "palisade" or "reed" or "wagon";
         bool foliage = tradition is "hedge" or "thorn";
@@ -16,6 +33,7 @@ internal sealed partial class TownSpatialView
         var walls = new List<Vector3>();
         var towers = new List<Vector3>();
         var caps = new List<Vector3>();
+        var watchPosts = new List<Vector2>();
         var posts = new List<Transform3D>();
         var rails = new List<Transform3D>();
         var hedgeBase = new List<Transform3D>();
@@ -25,6 +43,8 @@ internal sealed partial class TownSpatialView
             for (int x = 0; x < plan.Width; x++)
             {
                 TownTile kind = plan[x, y];
+                if (kind == TownTile.Gate)
+                    _gateSteps.Add(new Vector2(x + .5f, y + .5f) * tile);
                 if (kind == TownTile.Gate && (x == 0 || plan[x - 1, y] != TownTile.Gate))
                 {
                     int width = 1;
@@ -50,10 +70,19 @@ internal sealed partial class TownSpatialView
                     continue;
                 }
 
-                bool tall = kind == TownTile.Tower;
+                // As in LayWall, north-south walls frame the road with paired
+                // towers. Use the existing wall cells, never the walkable gap.
+                bool north = SideGate(x, y - 1), south = SideGate(x, y + 1);
+                bool tall = kind == TownTile.Tower || north || south;
                 Vector2 point = new Vector2(x + 0.5f, y + 0.5f) * tile;
                 if (!fenced || tall)
                 {
+                    // The tower mesh overhangs a wall tile by one unit.
+                    if (north != south)
+                    {
+                        point.Y += (north ? 1f : -1f) / DepthScale;
+                        watchPosts.Add(point);
+                    }
                     (tall ? towers : walls).Add(Spatial(point, tall ? 9.5f : 6.5f));
                     caps.Add(Spatial(point, tall ? 20f : 14f));
                     continue;
@@ -75,6 +104,33 @@ internal sealed partial class TownSpatialView
         AddMasonry(new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone }, walls);
         AddMasonry(new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone }, towers);
         AddMasonry(new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = cap }, caps);
+        // Side gates are seen along the road. Split the lookout in two
+        // so a player can still pick the paving between the towers.
+        if (watchPosts.Count > 0)
+        {
+            var postsAt = new List<Vector3>();
+            var beamsAt = new List<Vector3>();
+            Mesh roof = GateRoof(12f, cap, curved: style?.Roof == "curved_tile");
+            foreach (Vector2 foot in watchPosts)
+            {
+                foreach (int sign in new[] { -1, 1 })
+                {
+                    Vector2 row = foot + Vector2.Down * (sign * 7f / DepthScale);
+                    postsAt.Add(Spatial(row + Vector2.Left * 6f, 25f));
+                    postsAt.Add(Spatial(row + Vector2.Right * 6f, 25f));
+                    beamsAt.Add(Spatial(row, 29.5f));
+                }
+                GatePiece(foot, 25f, new Vector3(6f, 7f, 6f), _lanternPaper);
+                _fortifications.AddChild(new MeshInstance3D
+                {
+                    Mesh = roof,
+                    Position = Spatial(foot, 14.5f),
+                    Scale = new Vector3(1f, .56f, .67f),
+                });
+            }
+            AddMasonry(new BoxMesh { Size = new Vector3(2.4f, 9f, 2.4f), Material = timber }, postsAt);
+            AddMasonry(new BoxMesh { Size = new Vector3(20f, 2f, 3f), Material = timber }, beamsAt);
+        }
         if (fenced)
         {
             AddFieldInstances(new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f,
@@ -91,6 +147,8 @@ internal sealed partial class TownSpatialView
             && plan[x, y] is (TownTile.Wall or TownTile.Tower);
         bool IsBoundary(int x, int y) => IsWall(x, y) || x >= 0 && y >= 0 && x < plan.Width && y < plan.Height
             && plan[x, y] == TownTile.Gate;
+        bool SideGate(int x, int y) => plan.InBounds(x, y) && plan[x, y] == TownTile.Gate
+            && !IsBoundary(x - 1, y) && !IsBoundary(x + 1, y);
 
         void AddFenceSpan(Vector2 point, Vector2 axis)
         {
@@ -140,7 +198,7 @@ internal sealed partial class TownSpatialView
 
     private void AddWagonGate(Vector2 entry, float clearSpan, Material timber, string? accent)
     {
-        Material cloth = FieldMaterial(MaterialColor(accent ?? "#98563f"));
+        Material cloth = StreetFitting(MaterialColor(accent ?? "#98563f"));
         foreach (float side in new[] { -1f, 1f })
         {
             Vector2 post = entry + Vector2.Right * ((clearSpan * 0.5f + 2.1f) * side);

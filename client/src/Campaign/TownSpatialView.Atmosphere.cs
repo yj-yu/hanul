@@ -207,10 +207,12 @@ internal sealed partial class TownSpatialView
         float sunrise = Mathf.SmoothStep(4.5f, 6f, hour) * (1f - Mathf.SmoothStep(6f, 8.4f, hour));
         float sunset = Mathf.SmoothStep(15.75f, 18f, hour) * (1f - Mathf.SmoothStep(18f, 20.5f, hour));
         float warmth = Mathf.Max(sunrise, sunset) * (1f - rainCover * 0.57f);
-        _sun.LightColor = new Color("#8198c4").Lerp(new Color("#fff0d6"), day)
+        // Leave headroom on plaster and paving before the viewport clips a colour channel.
+        // The low, warm light still belongs to dawn and sunset.
+        _sun.LightColor = new Color("#91acd7").Lerp(new Color("#fff5e6"), day)
             .Lerp(new Color("#efac77"), warmth * 0.62f)
             .Lerp(new Color("#b2c7df"), rainCover * 0.27f);
-        _sun.LightEnergy = (Mathf.Lerp(0.28f, 0.54f, day) + warmth * 0.045f) * (1f - rainCover * 0.29f);
+        _sun.LightEnergy = (Mathf.Lerp(0.31f, 0.43f, day) + warmth * 0.065f) * (1f - rainCover * 0.29f);
         _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
         float solarArc = Mathf.Clamp((hour - 5f) / 14f, 0f, 1f);
         float azimuth = Mathf.Lerp(-111f, 49f, solarArc);
@@ -519,8 +521,8 @@ internal sealed partial class TownSpatialView
 
         _fogRange = range;
         // Rain softens the far slopes while the start of the fog remains beyond the adventurer.
-        environment.FogDepthBegin = Mathf.Max(0f, _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 238f : 145f, 32f, _seaMist));
-        environment.FogDepthEnd = _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 580f : 520f, 350f, _seaMist) - rainCover * 100f;
+        environment.FogDepthBegin = Mathf.Max(0f, _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 206f : 72f, 32f, _seaMist));
+        environment.FogDepthEnd = _fogAnchor + Mathf.Lerp(_mountainBackdrop ? 565f : 418f, 350f, _seaMist) - rainCover * 100f;
     }
 
     internal void SetSeaMist(float strength)

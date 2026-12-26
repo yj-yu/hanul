@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Godot;
 using Hanul.Client.Story;
+using Hanul.Client.Campaign;
 using Hanul.Client.Ui;
 using Hanul.Sim.Content;
 
@@ -62,6 +63,8 @@ public partial class TitleScene : Node2D
     {
         Continue,
         NewCampaign,
+        Maenaru,
+        Letters,
         Load,
         Skirmish,
         GreatBattle,
@@ -133,30 +136,20 @@ public partial class TitleScene : Node2D
         AddChild(layer);
 
         bool showIntro = (_screenshotPath is null || _forceIntro) && !_introPlayed && !_reopenSettings;
-        ImageTexture? art = KeyArt.Load(KeyArt.Title) ?? KeyArt.Load(ArtRoot + "title_keyart_960.png");
-        if (art is not null)
+        if (TownSpatialView.ExplorationEnabled)
         {
-            var picture = new TextureRect
+            JourneyVista.Attach(layer, setup: false).Visit(null);
+        }
+        else if ((KeyArt.Load(KeyArt.Title) ?? KeyArt.Load(ArtRoot + "title_keyart_960.png")) is { } art)
+        {
+            layer.AddChild(new TextureRect
             {
-                Texture = art,
-                Position = Vector2.Zero,
-                Size = new Vector2(Width, Height),
+                Texture = art, Size = new Vector2(Width, Height),
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 TextureFilter = CanvasItem.TextureFilterEnum.Linear,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
-                PivotOffset = new Vector2(Width / 2f, Height / 2f),
-            };
-            layer.AddChild(picture);
-            if (!UiFx.Still && !GameOptions.LowGraphics)
-            {
-                picture.CreateTween().TweenProperty(picture, "scale", Vector2.One * 1.035f, 38.0)
-                    .SetTrans(Tween.TransitionType.Sine);
-            }
-        }
-        else
-        {
-            layer.AddChild(new ColorRect { Color = new Color("#1b1b24"), Size = new Vector2(Width, Height) });
+            });
         }
 
         // Soft gradients instead of a hard band: the bottom and the left darken so the logo and the menu read.
@@ -173,6 +166,8 @@ public partial class TitleScene : Node2D
         _logo = logo;
 
         // With a save on disk the first entry carries on the latest war; the load list sits under the new game.
+        SaveSlots.LetterSession = false;
+        SaveSlots.MoonSession = false;
         _latest = SaveSlots.Latest();
         _entries.Clear();
         if (_latest is not null)
@@ -186,6 +181,13 @@ public partial class TitleScene : Node2D
             _entries.Add((Loc.T("불러오기"), "scroll", Entry.Load));
         }
 
+        _entries.Add((Loc.T("매나루의 군령장"), "seal", Entry.Maenaru));
+        if (SaveSlots.HasTestimonyStories)
+            _entries.Add((Loc.T("다섯 자리"), "scroll", Entry.Letters));
+        else if (SaveSlots.HasWatchStories)
+            _entries.Add((Loc.T("두 집의 당번"), "scroll", Entry.Letters));
+        else if (SaveSlots.HasLetterStories)
+            _entries.Add((Loc.T("나루를 건넌 안부"), "scroll", Entry.Letters));
         _entries.Add((Loc.T("소규모 전투"), "sword", Entry.Skirmish));
         _entries.Add((Loc.T("대군 전투"), "men", Entry.GreatBattle));
         if (Story.AgeBook.Annals.Ages.Count > 0)
@@ -196,12 +198,14 @@ public partial class TitleScene : Node2D
         _entries.Add((Loc.T("세계관"), "book", Entry.World));
         _entries.Add((Loc.T("설정"), "star", Entry.Settings));
         _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
-        const int entrySpacing = 33;
+        int entrySpacing = _entries.Count > 10 ? 27 : _entries.Count > 9 ? 30 : 33;
         int top = Height - 61 - (_entries.Count - 1) * entrySpacing;
         for (int i = 0; i < _entries.Count; i++)
         {
             int index = i;
             Button button = Widgets.Button(_entries[i].Label, new Vector2(Width - 176, top + i * entrySpacing), new Vector2(150, 22), primary: i == 0, icon: _entries[i].Icon);
+            if (_entries[i].Action == Entry.Letters)
+                button.Name = "LetterStories";
             button.Alignment = HorizontalAlignment.Left;
             button.MouseEntered += () => Select(index);
             button.Pressed += () => Activate(index);
@@ -335,6 +339,7 @@ public partial class TitleScene : Node2D
                 Campaign.CampaignHandoff.Scenario = start.Scenario;
                 Campaign.CampaignHandoff.Seed = start.Seed;
                 Campaign.CampaignHandoff.HeroCulture = start.Culture is null ? null : ContentId.Parse(start.Culture);
+                Campaign.CampaignHandoff.HeroOrigin = start.HeroOrigin;
                 Leave(Main.HeroSetupScenePath);
                 return;
             }
@@ -561,6 +566,13 @@ public partial class TitleScene : Node2D
             return;
         }
 
+        if (_letterPicker != null)
+        {
+            PickLetterKey(key.Keycode);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (_achievements is { Visible: true } deedsCard)
         {
             deedsCard.HandleKey(key.Keycode);
@@ -650,9 +662,9 @@ public partial class TitleScene : Node2D
         string name = Loc.T("천추");
         int size = 56;
         float width = PixelFont.Title.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
-        if (width > 280)
+        if (width > 165)
         {
-            size = (int)(size * 280 / width);
+            size = (int)(size * 165 / width);
         }
 
         Label shadow = Widgets.Text(name, TextStyle.Title, new Vector2(0, 3), color: new Color(UiPalette.Void, 0.7f));
@@ -672,16 +684,17 @@ public partial class TitleScene : Node2D
         // The name in the other script, spaced out like an engraving.
         var spaced = new FontVariation { BaseFont = PixelFont.Title, SpacingGlyph = 3 };
         Label other = Widgets.Text(Loc.IsEnglish ? "천추" : "HEAVENSPIRE", TextStyle.Title, new Vector2(3, size + 10), color: UiPalette.Gold);
+        other.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         other.AddThemeFontOverride("font", spaced);
         other.AddThemeFontSizeOverride("font_size", 11);
         other.AddThemeConstantOverride("outline_size", 1);
         logo.AddChild(other);
 
         float ruleY = size + 30;
-        var rule = new Control { Position = new Vector2(2, ruleY), Size = new Vector2(200, 3), MouseFilter = Control.MouseFilterEnum.Ignore, Name = "Rule" };
-        rule.AddChild(new ColorRect { Size = new Vector2(200, 1), Color = UiPalette.Gold, MouseFilter = Control.MouseFilterEnum.Ignore });
-        rule.AddChild(new ColorRect { Position = new Vector2(0, 1), Size = new Vector2(200, 1), Color = new Color(UiPalette.GoldLo, 0.7f), MouseFilter = Control.MouseFilterEnum.Ignore });
-        rule.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(201, -4), MouseFilter = Control.MouseFilterEnum.Ignore });
+        var rule = new Control { Position = new Vector2(2, ruleY), Size = new Vector2(151, 3), MouseFilter = Control.MouseFilterEnum.Ignore, Name = "Rule" };
+        rule.AddChild(new ColorRect { Size = new Vector2(151, 1), Color = UiPalette.Gold, MouseFilter = Control.MouseFilterEnum.Ignore });
+        rule.AddChild(new ColorRect { Position = new Vector2(0, 1), Size = new Vector2(151, 1), Color = new Color(UiPalette.GoldLo, 0.7f), MouseFilter = Control.MouseFilterEnum.Ignore });
+        rule.AddChild(new TextureRect { Texture = UiKit.Icon("seal"), Position = new Vector2(152, -4), MouseFilter = Control.MouseFilterEnum.Ignore });
         logo.AddChild(rule);
         if (Demo.Active)
         {
@@ -900,6 +913,17 @@ void fragment() {
                 break;
             case Entry.Load:
                 _menu?.Open(toLoad: true);
+                break;
+            case Entry.Letters:
+                OpenLetterPicker();
+                break;
+            case Entry.Maenaru:
+                GameAudio.Play("bookOpen", -6f, 100);
+                Campaign.CampaignHandoff.Abandon();
+                Campaign.CampaignHandoff.Run = null;
+                Campaign.CampaignHandoff.ClearHeroChoice();
+                GameStart.Pending = new GameStart(GameStart.Kind.Hero, "border", null, "core:culture/cheonwon", 7) { Maenaru = true };
+                Leave(Main.CampaignScenePath);
                 break;
             case Entry.Skirmish:
                 GameAudio.Play("drawKnife1", -6f, 100);

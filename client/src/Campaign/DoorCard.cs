@@ -86,6 +86,7 @@ public sealed partial class DoorCard : Panel
 
         close.TooltipText = Loc.T("↑↓ 고르기, Enter/숫자 하기, Esc 닫기");
         AddChild(close);
+        if (CounterTop != null) PrepareCounter();
         Visible = false;
     }
 
@@ -99,7 +100,7 @@ public sealed partial class DoorCard : Panel
         _noticeLeft = 0;
         Visible = true;
         Refresh();
-        UiFx.PopIn(this);
+        if (CounterTop == null) UiFx.PopIn(this);
         GameAudio.Play("bookOpen", -8f, 100);
     }
 
@@ -236,6 +237,7 @@ public sealed partial class DoorCard : Panel
         string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
         row.Text = $"{mark}{index + 1}  {choice.Label}{(SelectedHintHeight > 0 ? string.Empty : reason)}";
         row.TooltipText = choice.Label + reason;
+        if (CounterTop != null) HighlightCounterRow(row, index == _selected);
     }
 
     private void UpdateSelectedHint()
@@ -245,6 +247,7 @@ public sealed partial class DoorCard : Panel
         DoorChoice? choice = _choices.Count == 0 ? null : _choices[_selected];
         _selectedHint.Text = choice?.Blocked ?? choice?.Hint ?? string.Empty;
         _selectedHint.TooltipText = _selectedHint.Text;
+        if (CounterTop != null) UpdateCounterHint(choice);
     }
 
     private void Refresh()
@@ -262,6 +265,11 @@ public sealed partial class DoorCard : Panel
         _title.TooltipText = title;
         _body!.Text = body;
         _body.TooltipText = body;
+        if (CounterTop != null)
+        {
+            LayoutCounter(CounterTop());
+            return;
+        }
         float rowTop = BodyTop;
         _well!.Visible = _body.Visible = !string.IsNullOrWhiteSpace(body);
         if (_body.Visible)

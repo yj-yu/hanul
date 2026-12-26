@@ -11,7 +11,7 @@ internal sealed partial class TownSpatialView
         uniform sampler2D spray : source_color, filter_linear_mipmap, repeat_disable;
         uniform float leaf_snow;
         uniform float wind_motion = 1.0;
-        """ + "\n" + PaintedPixelSampling + """
+        """ + "\n" + StreetSightShader + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             vec2 base = MODEL_MATRIX[3].xz;
@@ -32,6 +32,7 @@ internal sealed partial class TownSpatialView
             ALPHA = leaves.a;
             ALPHA_SCISSOR_THRESHOLD = 0.40;
             ROUGHNESS = 1.0;
+        """ + "\n" + StreetTreeCut + "\n" + """
         }
         """;
 
@@ -111,7 +112,7 @@ internal sealed partial class TownSpatialView
         }
 
         var branchMesh = new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f, RadialSegments = 6,
-            Material = TreeBarkMaterials.Of(TreeBark.Willow) ?? FieldMaterial(new Color("#63523e")) };
+            Material = BranchMaterial(TreeBark.Willow) ?? FieldMaterial(new Color("#63523e")) };
         AddFieldInstances(branchMesh, wood);
         ArrayMesh crownMesh = CanopyVolume(FoliageMaterial(new Color("#4e6138"), seasonal: !onField));
         if (AddFieldInstances(crownMesh, crowns) is { } crownBatch && hasPaintedLeaves)
@@ -135,8 +136,7 @@ internal sealed partial class TownSpatialView
                 continue;
             }
 
-            _willowShader ??= new Shader { Code = WillowLeavesShader };
-            var material = new ShaderMaterial { Shader = _willowShader };
+            var material = TreeMaterial(ref _willowShader, WillowLeavesShader);
             material.SetShaderParameter("spray", textures[i]);
             TrackFoliageWind(material);
             if (!onField)

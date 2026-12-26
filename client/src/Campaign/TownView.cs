@@ -23,6 +23,7 @@ public partial class TownView : Node2D
     public const int Height = 234;
     private const float HeaderHeight = 17f;
     private const int Tile = TownGround.Tile;
+    private const float StreetZoom = 1.25f;
     private const float HeroSpeed = 52f;
     private const float NpcSpeed = 16f;
     private const float PersonScale = UnitSprites.PersonDisplayScale;
@@ -69,12 +70,13 @@ public partial class TownView : Node2D
     private bool _atGate;
     private readonly List<Vector2> _walkPath = new();
     private Placed? _pendingDoor;
+    private bool _meetInstructor;
     private Npc? _pendingNpc;
     private bool _pendingGate;
     private Vector2? _pendingKeeper;
     private bool _pendingBoard;
     private float _stuck;
-    private DoorCard? _card;
+    private DoorCard? _card, _counterCard;
     private Npc? _nearNpc;
     private Label? _footer;
     private ColorRect? _footerBand;
@@ -104,11 +106,13 @@ public partial class TownView : Node2D
     public event Action? Left;
 
     public bool Active { get; private set; }
+    private bool _arrivalPending;
 
-    public bool InnOpen => _inn is { Visible: true } || _card is { Visible: true };
+    public bool InnOpen => _inn is { Visible: true } || _card is { Visible: true } || _counterCard is { Visible: true };
 
     /// <summary>The card a door opens (office, barracks…); the scene fills it with <see cref="DoorCard.Open"/>.</summary>
-    public DoorCard Card => _card!;
+    public DoorCard Card => _counterCard is { Visible: true } || (Inside && NearKeeper && CameraView != null)
+        ? _counterCard! : _card!;
 
     public int Region => _region;
 
@@ -118,7 +122,7 @@ public partial class TownView : Node2D
     internal bool CanAdjustCamera => AcceptsWorldInput && CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
     internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? CameraView : null;
     internal static Vector2 CameraZoomLimits => new(0.5f, 2f);
-    internal float CameraZoom => _zoom;
+    internal float CameraZoom => _beforeSpeechZoom ?? _zoom;
 
     internal void ResetViewCamera()
     {
@@ -129,7 +133,7 @@ public partial class TownView : Node2D
         camera.ResetCamera();
         if (!Inside)
         {
-            ZoomTo(1f);
+            ZoomTo(_spatialDetails == null ? 1f : StreetZoom);
         }
     }
 
@@ -165,6 +169,13 @@ public partial class TownView : Node2D
         _card = new DoorCard();
         AddChild(_card);
         _card.Position = new Vector2(Width / 2f - 160, 4);
+        _counterCard = new DoorCard
+        {
+            Name = "AtCounter", CardWidth = 232, SelectedHintHeight = 26,
+            CounterTop = () => CaptionClock?.CaptionBoundsIn(this).End.Y ?? 0f,
+        };
+        AddChild(_counterCard);
+        _counterCard.VisibilityChanged += ResetKeeperSpeech;
         Visible = false;
         TreeExiting += StopTrackingResidents;
         TreeExiting += ReleaseTownSignText;
@@ -173,50 +184,194 @@ public partial class TownView : Node2D
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, int region)
     {
+        IncomingGate = null;
+        EndTableWalk();
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _sprites = sprites;
         _region = region;
-        _rng = new Random(unchecked((int)(run.World.Seed * 31 + (ulong)region * 7919)));
+        _rng = StreetRandom(run, region);
         ContentId culture = run.World.RegionData(region).Culture;
         _sheets = TownSheets.For(culture.Name) ?? TownSheets.For("cheonwon");
         LoadAmbience();
         _plan = null;
+        _run?.StopMusterWait();
         _inside = null;
+        _musterForNews = null;
+        _barracksPost = null;
+        _musterAtSill = null;
+        _doorApproach = _crossingKey = Vector2.Zero;
+        ResetStallQueue();
+        _shiftWalk = null;
+        _innBreak = null;
+        _joinLunch = false;
+        _searchShift = null;
+        _workVisits.Clear();
         _npcs.Clear();
+        _purseHits.Clear();
+        _flatRiceCarrier = null;
+        _warmBowls.Clear();
+        ClearWorkGear();
+        _doorTargets.Clear();
+        DismissWatch();
+        ResetRoadTalk();
         Refresh(force: true);
-        _hero = StartPoint();
+        // A guided arrival starts at the first paving stone inside the gate.
+        // Leave the usual meeting point and non-guided company spacing intact.
+        bool arrival = run.WalkThroughGate == region;
+        _streetMeeting = null;
+        // Speakers with an appointment have already arranged a meeting at the gate.
+        if (arrival && run.WalkToVenue == null && (LocalTestimony(run) != null
+            || LocalVisit(run) != null || PassGuestHere() != null)) arrival = false;
+        ClearSquareGuide();
+        _hero = arrival ? StartPoint(inset: 1) : CompanyArrival(StartPoint());
+        BeginTownCompany(arrival);
         _faceLeft = false;
         _faceRear = false;
         _heroHeading = Vector2.Down;
         _heroScreenFacing = null;
         _walked = 0;
         _moving = false;
+        // A field crossing can run after this view's process turn. If the
+        // normal frame hasn't drawn us by the end of the tick, show the
+        // starting stone without stepping the walk or any of the residents.
+        _arrivalPending = true;
+        Callable.From(PresentArrival).CallDeferred();
         Active = true;
         Visible = true;
         _inn!.Visible = false;
         _card!.Visible = false;
+        _counterCard!.Visible = false;
         ClearWalk();
         CloseBuilder();
-        ZoomTo(1f);
+        ZoomTo(_spatialDetails == null ? 1f : StreetZoom);
         _sparks.Clear();
         _moodDay = run.World.Day;
         (_festival, _festivalEve) = FestivalFor(run.World, _region, _moodDay);
         LayGarlands();
-        PeopleIntoStreets();
+        int searcher = run.ReturnedSearcher(region);
+        int host = arrival && run.WalkToVenue == null && searcher == -1 ? run.GateHostAt(region) : -1;
+        var returning = run.RecentHost(region);
+        if (searcher >= 0 && returning?.Person == searcher) returning = null;
+        Vector2? reserved = returning?.Layout == _signature ? TileCentre(new Vector2I(returning.X, returning.Y)) : null;
+        PeopleIntoStreets(returning?.Person ?? host, reserved, searcher);
+        RestoreInnLunch(run);
+        RestoreShiftWalk(run);
+        RefreshHearthNeighbour(run);
         TrackResidents(run);
         AddWatch();
+        MeetLantern(run);
+        PrepareFishSupper(run, entering: true);
+        bool firstShift = searcher != -1 && !run.OnSearchShift(region, searcher);
+        if (searcher != -1) BeginSearchShift(run, searcher);
+        else AssembleWatch(run);
+        _deliveryFocusUntil = 0f;
+        _rejoining = null;
+        RefreshDelivery(entering: true);
+        // A walk through the gate continues on this resident's street. An
+        // explicit appointment or a later visit never starts a new follow.
+        if (arrival && firstShift && _searchShift is { Person: var hand } && run.WalkToVenue == null
+            && run.WalkToContactId == null && run.ReturnToPost == null && TryFollowResident(hand))
+            arrival = false;
+        // A delivery may already be around the bend on a second visit.
+        // Keep the choice at the gate, without overriding appointments.
+        if (arrival && run.WalkToVenue == null && run.WalkToContactId == null && run.ReturnToPost == null
+            && !LocalDelivery && WatchInvitation() != null) arrival = false;
+        if (run.ReturningWithWatch is { Won: true } watch && watch.Offer.Town == region
+            && WatchReport == watch && WalkWithPorters())
+        {
+            _heardCall = true;
+            JoinWatch();
+        }
+        // Keep appointments, the returning watch and explicit orders ahead of a
+        // tip. Only an ordinary walk to the square can become a personal visit.
+        bool visiting = arrival && run.WalkToVenue == null && run.ReturnToPost == null
+            && run.WalkToContactId is int contact && WalkToContact(contact);
+        // Leave a lone, unhurried arrival within speaking distance of the
+        // person who stayed behind. Never interrupt an appointed walk.
+        if (arrival && host < 0 && run.WalkToVenue == null && run.ReturnToPost == null && run.WalkToContactId == null
+            && WatchSpeaker == null && _lanternWalk == null && _fishVisit == null && _hearthNeighbour == null
+            && !IsTownExit(TileOf(_hero)) && WaitingByGate != null) arrival = false;
+        if (arrival && !visiting)
+        {
+            if (run.WalkToVenue is not { } venue || !WalkInFromGate(venue, run.WalkToKeeper))
+            {
+                if (host >= 0 || run.WalkToVenue != null || run.WalkToContactId != null
+                    || run.ReturnToPost != null || !WalkBackToLoad()) WalkToPlaza();
+                _askAtGate = _walkingToPlaza && run.WalkToVenue == null && run.ReturnToPost == null
+                    && run.WalkToContactId is int sought && run.NewsArrival?.News?.Rumor.Other == sought;
+            }
+            else if (venue == "barracks" && _pendingDoor?.Venue == venue) _barracksWalk = run.ReturnToPost;
+            if (_watchCart is { Resting: true } parked && _walkingToPlaza && _pendingDoor == null)
+            {
+                PassParkedCart(parked);
+                LightStreetWalk();
+            }
+            if (_walkingToStall) _marketReturn = run.ReturnToPost;
+            if (_walkingToStall && run.WalkToVenue == "market" && run.ReturnToPost == null
+                && _streetWalk is { Length: > 1 } lane && run.TrackedMarketRoad is { } market && market.To == region)
+            {
+                MeetMarketBuyer(lane, market.From);
+            }
+        }
+        _returnPost = arrival && run.WalkToVenue == null && run.ReturnToPost is { Sortie: not null } post
+            && OpenPost(post) ? post : null;
+        if (arrival && !visiting && run.WalkToVenue == null) BeginGateWalk(host);
+        if (returning != null && !visiting) ResumeHostTrip(returning);
+        RestoreBowlRound(returning);
+        RestoreSearchWork(run);
+        // A completed search shift is already at work on a later visit.
+        // Resume only after the original stop, occupant and dishes passed
+        // their checks. Otherwise the outdoor wait expires into a random walk.
+        if (_hostTrip is { Walker: var returningWorker } && run.FinishedSearchHand(region, returningWorker.Id)
+            && WorkStop(returningWorker) is { } workplace)
+            BeginWorkVisit(workplace, returningWorker, resumed: true);
         AnimalsIntoStreets();
         SetBuilderFooter(string.Empty);
         GameAudio.Play("open_001", -10f, 150);
     }
 
+    private void PresentArrival()
+    {
+        if (!_arrivalPending || !Active || _plan is null) return;
+        _arrivalPending = false;
+        if (!Inside)
+        {
+            if (_walkPath.Count > 0) FaceHero(_walkPath[0] - _hero);
+            UpdateTownCompany();
+            if (!Building && _spatialDetails != null)
+                _camera = StreetFocus(0f) - new Vector2(Width, Height) / (2f * _zoom);
+        }
+        PresentTownFrame(0);
+    }
+
     public void Leave()
     {
+        RecordShiftWalk();
+        _shiftWalk = null;
+        EndTableWalk();
+        ResetHallCargo();
+        _returnPost = null;
+        _arrivalPending = false;
+        ReleaseHost();
+        _hostTrip = null;
+        ResetBowlLine();
+        _afterMeeting = null;
+        ClearWalk();
+        DismissWatch();
+        ResetRoadTalk();
+        EndFishSupper();
         StopTrackingResidents();
+        _lanternWalk = null;
         EndChat();
         _hoverNpc = null;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+        _run?.StopMusterWait();
         _inside = null;
+        _musterForNews = null;
+        _barracksPost = null;
+        _musterAtSill = null;
+        _roomPartner = null;
+        ForgetRoomHands();
         Active = false;
         Visible = false;
         _townActionCaption!.Hide();
@@ -224,6 +379,7 @@ public partial class TownView : Node2D
         _roomSpatial?.SetActive(false);
         _inn!.Visible = false;
         _card!.Visible = false;
+        _counterCard!.Visible = false;
         CloseBuilder();
         Left?.Invoke();
     }
@@ -245,6 +401,14 @@ public partial class TownView : Node2D
             return false;
         }
 
+        // Holding the talk key must not also buy something or confirm a lesson.
+        if (Inside && NearKeeper && InnOpen && key.Echo && key.Keycode is not (Key.Up or Key.Down or Key.W or Key.S))
+            return true;
+
+        if (_counterCard is { Visible: true } counter)
+        {
+            return counter.HandleKey(key);
+        }
         if (_card is { Visible: true } card)
         {
             return card.HandleKey(key);
@@ -261,8 +425,29 @@ public partial class TownView : Node2D
             return HandleBuilderKey(key);
         }
 
+        if (!Inside && (HouseTrackKey(key) || StreetPartnerKey(key) || StallKey(key) || RoadTalkKey(key))) return true;
         if (!Inside && Chatting && HandleChatKey(key))
         {
+            return true;
+        }
+
+        if (!Inside && !Chatting && TableInput(key)) return true;
+
+        if (!Inside && key.Keycode == Key.E && key.ShiftPressed && BesideLantern)
+        {
+            FollowLantern();
+            return true;
+        }
+
+        if (!Inside && !Chatting && key is { Keycode: Key.E, ShiftPressed: true } && FishAction() != null)
+        {
+            if (!key.Echo) VisitFishSupper();
+            return true;
+        }
+
+        if (key is { Keycode: Key.E, ShiftPressed: true } && BesideOurCart)
+        {
+            if (!key.Echo) VisitLoad();
             return true;
         }
 
@@ -275,7 +460,7 @@ public partial class TownView : Node2D
         {
             if (!Inside && key.Keycode == Key.Home)
             {
-                ZoomTo(1f);
+                ZoomTo(_spatialDetails == null ? 1f : StreetZoom);
             }
             return true;
         }
@@ -284,15 +469,29 @@ public partial class TownView : Node2D
         {
             return false;
         }
+        if (key.Keycode == Key.Escape && SortieArmy != null)
+        {
+            if (!key.Echo) SortieMap?.Invoke();
+            return true;
+        }
         if (Inside)
         {
+            if (HandleShiftKey(key)) return true;
             switch (key.Keycode)
             {
                 case Key.Escape:
                     LeaveInterior();
                     return true;
                 case Key.E or Key.Enter or Key.KpEnter:
-                    InteractInside();
+                    if (key.Echo) return true;
+                    if (_outboundRoad?.Sortie != null) PauseVenueWalk();
+                    else if (_outboundRoad is { Guided: true }) ClearWalk();
+                    else if (_pausedSortie is { Sortie: not null } paused)
+                    {
+                        if (key.Keycode == Key.E) WalkToRoomKeeper();
+                        else BeginDeparture(paused);
+                    }
+                    else if (!BenchAction(key.Keycode != Key.E)) InteractInside();
                     return true;
                 default:
                     return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right or Key.B;
@@ -303,7 +502,7 @@ public partial class TownView : Node2D
         if (CanAdjustCamera && key.Pressed && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed
             && key.Keycode is Key.Pageup or Key.Pagedown)
         {
-            ZoomTo(_zoom * (key.Keycode == Key.Pageup ? 1.25f : 0.8f));
+            ZoomTo(CameraZoom * (key.Keycode == Key.Pageup ? 1.25f : 0.8f));
             return true;
         }
 
@@ -313,9 +512,21 @@ public partial class TownView : Node2D
                 Leave();
                 return true;
             case Key.E or Key.Enter or Key.KpEnter:
-                Interact();
+                if (!key.Echo) ActivateStreetAction(enter: key.Keycode != Key.E);
                 return true;
             case Key.B:
+                if (key.Echo || OnSquareRoad) return true;
+                if (CanJoinTrader && (key.CtrlPressed || !CanJoinSquareGuide)
+                    && !key.ShiftPressed && !key.AltPressed && !key.MetaPressed)
+                {
+                    JoinSquareGuide(trader: true);
+                    return true;
+                }
+                if (CanJoinSquareGuide && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed && !key.ShiftPressed)
+                {
+                    JoinSquareGuide();
+                    return true;
+                }
                 OpenBuilder();
                 return true;
             default:
@@ -363,15 +574,24 @@ public partial class TownView : Node2D
         Vector2 pointer = GetGlobalTransformWithCanvas().AffineInverse() * mouse.Position;
         bool inView = new Rect2(0, 13, Width, Height - 13).HasPoint(pointer);
 
+        // The previous scene's remaining events cannot pick a street
+        // until it has a projection. Keyboard cancellation still works.
+        if (_arrivalPending)
+        {
+            if (inView && mouse is InputEventMouseButton { Pressed: true }) GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (@event is InputEventMouseMotion)
         {
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
             Vector2 localPoint = pointer;
             _hoverNpc = inView && !Inside ? NpcAtView(localPoint) : null;
-            bool live = inView && (Inside
-                ? RoomExitAtPointer(localPoint, ToWorld(localPoint)) || KeeperAtPointer(localPoint) is not null
-                : _hoverNpc is not null || VenueAtView(localPoint) is not null
-                    || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint));
+            bool live = inView && (AtSpeech(localPoint) || CanVisitLoad(localPoint) || BasketAt(localPoint) != null || HaltCaptionAt(localPoint) || KeeperWalkCaptionAt(localPoint) || StreetActionAt(localPoint) || OnSill(localPoint) || (Inside
+                ? TablePointer(localPoint, click: false) || AtHallOrder(localPoint) || RoomExitAtPointer(localPoint, ToWorld(localPoint)) || KeeperOfferAtPointer(localPoint) || KeeperAtPointer(localPoint) is not null
+                    || RoomHandAt(localPoint) != null || (_roomPartner is { } partner && OverKeeper(localPoint, partner.Feet))
+                : TradeChoiceAt(localPoint) || WatchBearerAt(localPoint) || RoadTalkHit(localPoint) || HouseTrackAt(localPoint) >= 0 || WatchTraceAt(localPoint) || AtFoodStall && (HitsWatchSite(localPoint) || HitsLocalCartAtStall(localPoint)) || GatePostAt(localPoint) >= 0 || SignedDoorAt(localPoint) != null || AtStandard(localPoint) || AtDetourMark(localPoint) || HitsStall(localPoint) || FishAtPointer(localPoint) || PointsToLantern(localPoint) || _hoverNpc is not null || VenueAtView(localPoint) is not null
+                    || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint)));
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
@@ -385,7 +605,7 @@ public partial class TownView : Node2D
         // The wheel draws back to see the whole town and its fields, or leans in close.
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel && inView && !Inside && _card is not { Visible: true })
         {
-            ZoomTo(_zoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.25f : 0.8f));
+            ZoomTo(CameraZoom * (wheel.ButtonIndex == MouseButton.WheelUp ? 1.25f : 0.8f));
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -401,14 +621,104 @@ public partial class TownView : Node2D
             return;
         }
 
+        if (click.ButtonIndex == MouseButton.Left && TradeChoiceAt(local))
+        {
+            GetViewport().SetInputAsHandled();
+            JoinSquareGuide(trader: true);
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Left && WatchBearerAt(local))
+        {
+            GetViewport().SetInputAsHandled();
+            JoinSquareGuide();
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Left && AtSpeech(local))
+        {
+            GetViewport().SetInputAsHandled();
+            Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+            AdvanceChat();
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Left && HaltCaptionAt(local))
+        {
+            GetViewport().SetInputAsHandled();
+            if (_pausedContact is int person && !OnLocalAction(local)) ResumeContact(person);
+            else if (_pausedContact != null) InteractOnStreet();
+            else if (_pausedSortie is not { } paused) StopGateWalk();
+            else if (!OnLocalAction(local)) BeginDeparture(paused);
+            else if (Inside) WalkToRoomKeeper();
+            else if (OfferingOfficer) ReturnToOfficer();
+            else InteractOnStreet();
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Left && KeeperWalkCaptionAt(local))
+        {
+            GetViewport().SetInputAsHandled();
+            if (Inside) ClearWalk();
+            else ConfirmDoorWalk();
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Left && StreetActionAt(local))
+        {
+            GetViewport().SetInputAsHandled();
+            ActivateStreetAction(enter: OfferingGuestDoor && !OnLocalAction(local));
+            return;
+        }
+
+        if (click.ButtonIndex == MouseButton.Left && TablePointer(local, click: true))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
+        // A workmate has the same identity indoors and out. Don't let a
+        // nearby worker intercept the counter caption or the way back out.
+        if (Inside && _roomPartner is { } coworker && OverKeeper(local, coworker.Feet)
+            && !KeeperOfferAtPointer(local) && !RoomExitAtPointer(local, ToWorld(local)))
+        {
+            ClearWalk();
+            GetViewport().SetInputAsHandled();
+            Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+            PersonMet?.Invoke(coworker.Person.Id);
+            return;
+        }
+
+        if (!Inside && !Chatting && click.ButtonIndex == MouseButton.Left && _hostTrip is { Walker: var walker }
+            && (RoadBundleAt(walker, local) || RiceCarrierAt(walker, local)) && TryFollowResident(walker))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (!Chatting && click.ButtonIndex == MouseButton.Left && (WalkToLunchTool(local) || FollowBowlAt(local) || FollowWorkGearAt(local)))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (TryJoinErrand(local, click.ButtonIndex == MouseButton.Right || click.ShiftPressed))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (click.ButtonIndex == MouseButton.Right)
         {
             // Right-click on a person opens what you can do with them at once, without walking over first.
             if (!Inside && NpcAtView(local) is { Id: >= 0 } near && ResidentStillHere(near))
             {
+                if (WalkingToContact || StreetPartner != null) ClearWalk();
                 GetViewport().SetInputAsHandled();
                 Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+                if (_chatNpc is { Id: >= 0 })
+                    EndChat();
+                if (_lastVisitor != near) _lastVisitor = null;
                 GameAudio.Play("select_001", -12f, 150);
+                GreetHost(near);
                 PersonMet?.Invoke(near.Id);
             }
 
@@ -419,44 +729,103 @@ public partial class TownView : Node2D
         Vector2 at = ToWorld(local);
         if (Inside)
         {
-            WalkToRoomClick(local, at);
+            if (ShiftCompanion != null && TownActionBounds()?.HasPoint(local) == true) { ClearWalk(); return; }
+            if (AtHallOrder(local))
+            {
+                if (_pausedSortie is { } paused) BeginDeparture(paused);
+                else if (_outboundRoad?.Sortie != null) PauseVenueWalk();
+                else WalkToRoomKeeper();
+            }
+            else if (CanVisitLoad(local) && !KeeperOfferAtPointer(local) && !RoomExitAtPointer(local, at)) VisitLoad();
+            else if (RoomHandAt(local) is { } hand) CallRoomHand(hand);
+            else WalkToRoomClick(local, at);
             return;
         }
 
+        // A door sign is painted over the paving. A route mark behind it
+        // must not send the company marching instead of visiting the door.
+        if (SignedDoorAt(local) is { } sign)
+        {
+            if (AtFoodStall && sign == _stallHall) WalkIntoMarketHall(allowRoad: false);
+            else if (sign != _pendingDoor || !ConfirmDoorWalk(toggle: false)) WalkToGuidedDoor(sign);
+            return;
+        }
+        if (AtFoodStall && !HitsStall(local) && (HitsLocalCartAtStall(local) || LocalDelivery && HitsWatchSite(local)
+            && WatchSpeaker is { } speaker && _hero.DistanceTo(speaker.Position) <= ChatReach) && WatchInvitation() is { } localWatch)
+        {
+            ClearWalk();
+            HearRoadTalk(localWatch);
+            return;
+        }
+        if (AtFoodStall && !HitsStall(local) && HitsWatchSite(local))
+        {
+            WalkIntoMarketHall(allowRoad: false);
+            return;
+        }
+        if (SpatialActive && WatchTraceAvailable && HitsWatchCart(local)) { FollowWatchTrace(); return; }
+        if (ResumeSortie(local) || ClickRoadTalk(local) || MeetGateHost(local)) return;
+        if (ClickStandard(local)) return;
+        // Doorways and the counter can project across a walker. Visible
+        // ink in front wins. A near miss still belongs to the scenery.
+        Npc? direct = NpcAtView(local, direct: true);
+        if (_cartPorter is { Indoors: false } carrier && (direct == carrier || CartLift > 0f && CameraView?.HitsCarriedSack(local) == true))
+        {
+            WalkIntoMarketHall(allowRoad: false);
+            return;
+        }
+        if (direct == null && ClickStall(local)) return;
+        if (CanVisitLoad(local)) { VisitLoad(); return; }
+        if (ResumeAtMark(local) || AskGatePost(local)) return;
+        int house = direct == null ? HouseTrackAt(local) : -1;
+        if (house >= 0) { WalkHouseTrack(house); return; }
+        if (direct == null && WatchTraceAt(local)) { FollowWatchTrace(); return; }
+        if ((OnSill(local) || (NearGuidedDoor && NpcAtView(local) == null && VenueAtView(local) == _pendingDoor))
+            && ConfirmDoorWalk(toggle: false)) return;
+        var destination = StreetDestination;
+        var sortie = StreetSortie;
         ClearWalk();
+        if (ClickTable(local) || (PointsToLantern(local) && FollowLantern())) return;
 
-        if (VenueAtView(local) is { Door: { } door } placed)
+        if (FishAtPointer(local))
+        {
+            VisitFishSupper();
+            return;
+        }
+
+        if (direct == null && VenueAtView(local) is { Door: { } door } placed)
         {
             _pendingDoor = placed;
             WalkTo(TileCentre(door));
             return;
         }
 
-        if (_tideStaff is { } staff && TideStaffAtPointer(local))
+        if (direct == null && _tideStaff is { } staff && TideStaffAtPointer(local))
         {
             _pendingTideStaff = true;
             WalkTo(staff.Approach);
             return;
         }
 
-        if (SpotAt(at) is { } spotAt)
+        if (direct == null && SpotAt(at) is { } spotAt)
         {
             _pendingSpot = spotAt;
             WalkTo(SpotPoint(spotAt));
             return;
         }
 
-        if (_board is { } boardAt && new Rect2(boardAt - new Vector2(10, 22), new Vector2(20, 24)).HasPoint(at))
+        if (direct == null && _board is { } boardAt && new Rect2(boardAt - new Vector2(10, 22), new Vector2(20, 24)).HasPoint(at))
         {
             _pendingBoard = true;
             WalkTo(boardAt + new Vector2(0, 6));
             return;
         }
 
-        if (NpcAtView(local) is { } npc)
+        if ((direct ?? NpcAtView(local)) is { } npc)
         {
-            _pendingNpc = npc;
-            WalkTo(npc.Position + new Vector2(npc.Position.X < _hero.X ? 10 : -10, 1));
+            if (click.ShiftPressed && TryFollowResident(npc)) return;
+            ApproachResident(npc);
+            (_detour, _detourKeeper) = destination;
+            _pausedSortie = sortie;
             return;
         }
 
@@ -467,8 +836,12 @@ public partial class TownView : Node2D
         }
 
         Vector2I tile = TileOf(at);
-        _pendingGate = IsTownExit(tile);
-        WalkTo(at);
+        // A gate in the middle of a local road is also a place to stand.
+        // Aim for the open lane, not the post. E or the field prompt still
+        // leaves town. A destination past the arch needs no confirmation.
+        bool passage = IsGatePassage(tile);
+        _pendingGate = !passage && IsTownExit(tile);
+        WalkTo(passage ? TileCentre(tile) : at);
     }
 
     /// <summary>The named person under a point of the town, the nearest one when several stand close.</summary>
@@ -492,8 +865,40 @@ public partial class TownView : Node2D
 
     private void ClearWalk()
     {
+        // Starting another line with the same walker cancels a route, not the meeting.
+        if (_lastVisitor != _chatNpc) _lastVisitor = null;
+        _walkingToBench = null;
+        _houseWalk = _houseVisit = -1;
+        _errandWalk = null;
+        _restPartner = null;
+        _joinLunch = false;
+        _doorWorker = null;
+        _steppingIn = false;
+        _exitCrossing = default;
+        _walkingWithGuard = false;
+        _joinedWatch = false;
+        _atMeasure = false;
+        ForgetDetour();
+        ClearStreetWalk();
+        ResetFirstWalk();
+        _marketReturn = null;
+        _carryingToHall = false;
+        _walkingToStall = _serving = _offerShown = false;
+        _newsDoor = null;
+        _barracksWalk = null;
+        _newsSpeaker = null;
+        _contactCaption = null;
+        _pausedContact = null;
+        _askAtGate = false;
+        _outboundRoad = _pausedSortie = null;
+        _approachingLead = null;
+        _walkingToPlaza = false;
+        _returningToLoad = null;
+        _followingFish = false;
         _walkPath.Clear();
         _pendingDoor = null;
+        _meetInstructor = false;
+        _meetOnArrival = false;
         _pendingNpc = null;
         _pendingGate = false;
         _pendingKeeper = null;
@@ -507,6 +912,11 @@ public partial class TownView : Node2D
     /// <summary>Lays a walk to the point over open tiles, so the hero goes round houses rather than into them.</summary>
     private void WalkTo(Vector2 goal)
     {
+        if (!TraceWalk(goal, _walkPath)) ClearWalk();
+    }
+
+    private bool TraceWalk(Vector2 goal, List<Vector2> steps)
+    {
         TownPlan plan = _plan!;
         Vector2I from = TileOf(_hero);
         Vector2I to = TileOf(goal);
@@ -516,73 +926,50 @@ public partial class TownView : Node2D
             goal = TileCentre(to);
         }
 
-        var came = new int[plan.Tiles.Length];
-        Array.Fill(came, -1);
-        int start = Index(from);
-        int end = to.Y * plan.Width + to.X;
-        var queue = new Queue<int>();
-        queue.Enqueue(start);
-        came[start] = start;
-        while (queue.Count > 0)
-        {
-            int i = queue.Dequeue();
-            if (i == end)
-            {
-                break;
-            }
+        var route = PathTo(from, to, streetsOnly: false);
+        if (route.Count == 0 && from != to) return false;
 
-            int x = i % plan.Width;
-            int y = i / plan.Width;
-            foreach ((int dx, int dy) in Steps)
-            {
-                int nx = x + dx;
-                int ny = y + dy;
-                int n = ny * plan.Width + nx;
-                if (plan.InBounds(nx, ny) && came[n] < 0 && !_blocked[n])
-                {
-                    came[n] = i;
-                    queue.Enqueue(n);
-                }
-            }
-        }
-
-        if (came[end] < 0)
-        {
-            ClearWalk();
-            return;
-        }
-
-        var tiles = new List<Vector2>();
-        for (int i = end; i != start; i = came[i])
-        {
-            tiles.Add(TileCentre(new Vector2I(i % plan.Width, i / plan.Width)));
-        }
-
-        tiles.Reverse();
-        if (tiles.Count > 0)
-        {
-            tiles.RemoveAt(tiles.Count - 1);
-        }
-
-        _walkPath.AddRange(tiles);
-        _walkPath.Add(goal);
+        for (int i = 0; i + 1 < route.Count; i++)
+            steps.Add(TileCentre(route[i]));
+        steps.Add(goal);
+        return true;
     }
 
     /// <summary>Performs the chosen interaction if the clicked destination is still available.</summary>
     private void Arrive()
     {
-        Placed? door = _pendingDoor;
+        if (!CheckContactWalk()) return;
+        int house = _houseWalk;
+        if (house >= 0 && _doorBowls[house] is { } bowl)
+            FaceHero((OnPorch(house)?.Position ?? bowl) - _hero);
+        var back = _marketReturn;
+        bool stall = _walkingToStall;
+        bool receiving = _joinedWatch && _rice != null;
+        var outbound = _outboundRoad is { Guided: true } trip && !CanContinue(trip)
+            ? null : _outboundRoad;
+        LocalLead? meeting = _approachingLead;
+        Placed? door = _firstWalkCaption is null ? _pendingDoor : null;
+        var worker = _doorWorker;
+        var post = door?.Venue == "barracks" ? _barracksWalk : null;
+        int? lead = door is { Venue: "barracks" } && door == _newsDoor ? _newsSpeaker : null;
+        bool meetInstructor = _meetInstructor || (_meetOnArrival && door != null);
+        if (_returningToLoad is { Indoors: false } porter && _npcs.Contains(porter))
+            FaceHero(porter.Position - _hero);
         Npc? npc = _pendingNpc;
         bool gate = _pendingGate;
+        var bench = _walkingToBench;
         Vector2? keeper = _pendingKeeper;
         bool board = _pendingBoard;
         bool tideStaff = _pendingTideStaff;
         TownSpot? spot = _pendingSpot;
         Vector2? cityWorkSite = _pendingCityWorkSite;
-        ClearWalk();
+        if (_followingFish && _fishVisit is { } visit) FaceHero(visit.Centre - _hero);
+        if (npc != null && HasDetour) PauseVenueWalk();
+        else ClearWalk();
         if (Inside)
         {
-            if (keeper is { } counter && KeeperInReach(counter))
+            if (bench != null) SitAcross(bench);
+            else if (keeper is { } counter && KeeperInReach(counter))
             {
                 _nearKeeperFeet = counter;
                 TalkToKeeper();
@@ -591,13 +978,34 @@ public partial class TownView : Node2D
             return;
         }
 
+        _houseVisit = house;
         UpdatePrompts();
+        if (stall) { _marketReturn = back; FaceFoodStall(receiving); return; }
+        if (outbound != null) { ReachOutboundGate(outbound); return; }
+        if (meeting != null) { HearRoadTalk(meeting); return; }
         if (cityWorkSite is { } site && _cityWorkSite == site && OpenNearbyCityWork())
             return;
 
-        if ((door is not null && _atDoor == door) || (npc is not null && _nearNpc == npc) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot) || (tideStaff && _atTideStaff))
+        // Do not let a nearer passer-by or a door intercept a deliberate
+        // click. Keep the gate host's longer invitation range intact.
+        if (npc is { Indoors: false } && _npcs.Contains(npc)
+            && (_nearNpc == npc || npc.Position.DistanceSquaredTo(_hero) < 14 * 14 || WithinMeetingGap(npc)))
         {
-            Interact();
+            InteractOnStreet(npc);
+            _lastVisitor = npc;
+            return;
+        }
+
+        if ((door is not null && _atDoor == door) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot) || (tideStaff && _atTideStaff))
+        {
+            if (worker != null && !AtPost(worker, door)) return;
+            Interact(meetInstructor);
+            if (worker != null && _inside == door) WelcomeRoomHand(worker);
+            if (_inside == door && (lead.HasValue || post != null))
+            {
+                _musterForNews = lead;
+                _barracksPost = post;
+            }
         }
     }
 
@@ -606,13 +1014,17 @@ public partial class TownView : Node2D
     {
         if (keys != Vector2.Zero)
         {
-            ClearWalk();
+            if (!Inside && (_walkingToPlaza || _pendingNpc != null && HasDetour)) PauseVenueWalk();
+            else if (Inside || !HasDetour) ClearWalk();
+            else ClearStreetWalk();
             return keys;
         }
 
+        FinishHouseWalk();
         while (_walkPath.Count > 0 && _walkPath[0].DistanceTo(_hero) < 2f)
         {
             _walkPath.RemoveAt(0);
+            FinishHouseWalk();
             if (_walkPath.Count == 0)
             {
                 Arrive();
@@ -634,7 +1046,8 @@ public partial class TownView : Node2D
         _stuck = _hero.DistanceTo(before) < 0.05f ? _stuck + delta : 0;
         if (_stuck > 0.6f)
         {
-            ClearWalk();
+            if (_pendingNpc != null && HasDetour) PauseVenueWalk();
+            else ClearWalk();
         }
     }
 
@@ -644,6 +1057,11 @@ public partial class TownView : Node2D
         {
             return;
         }
+        if (_run.HeroInCustody)
+        {
+            Leave();
+            return;
+        }
 
         _time += (float)delta;
         if ((_recheck -= delta) <= 0)
@@ -651,17 +1069,42 @@ public partial class TownView : Node2D
             _recheck = 0.3;
             Refresh(force: false);
             RefreshResidents();
+            RefreshDelivery();
+            RefreshHearthNeighbour(_run);
         }
 
         // A blocked movement frame must show idle, even if the last frame was walking.
         // Keep the click route intact so it can resume after the overlay closes.
         _moving = false;
         bool canWalk = !InnOpen && AcceptsWorldInput;
+        if (canWalk && !Building && !Chatting)
+        {
+            TickHallCargo((float)delta);
+            StepWorkVisit((float)delta);
+            StepInnBreak((float)delta);
+            StepDinnerBreak((float)delta);
+            StepBowlLine((float)delta);
+            UpdateHousePaths();
+        }
+        if (_pausedSortie is { } trip && !CanContinue(trip)) ClearWalk();
+        if (_returnPost is { } post && !CanContinue(post)) _returnPost = null;
         if (Inside)
         {
-            if (canWalk)
+            MoveShiftPartner((float)delta);
+            if (canWalk) MoveInside((float)delta);
+            if (Inside)
             {
-                MoveInside((float)delta);
+                StepHallEscort((float)delta);
+                if (canWalk)
+                {
+                    StepStreetOutside((float)delta);
+                    StepTableWalk((float)delta);
+                }
+                // A relief that already left the hall can finish lighting
+                // both baskets while we are back inside. Never step twice
+                // on a frame that crosses the threshold.
+                if (_patrols[0] is { Relief: true } || _patrols[1] is { Relief: true })
+                    StepGatePatrol((float)delta);
             }
         }
         else if (Building)
@@ -676,14 +1119,23 @@ public partial class TownView : Node2D
                 return;
             }
 
-            Vector2 want = _hero - new Vector2(Width, Height) / (2f * _zoom);
-            _camera = SpatialActive ? want : _camera.Lerp(want, Mathf.Clamp((float)delta * 6f, 0f, 1f));
+            // Arriving at a door can already have placed us on the room floor.
+            if (!Inside)
+            {
+                Vector2 want = StreetFocus((float)delta) - new Vector2(Width, Height) / (2f * _zoom);
+                _camera = _spatialDetails != null ? want : _camera.Lerp(want, Mathf.Clamp((float)delta * 6f, 0f, 1f));
+            }
         }
 
         if (!Inside)
         {
             ClampCamera();
+            PrepareFishSupper(_run, entering: false);
+            UpdateFoodStall((float)delta);
             MoveNpcs((float)delta);
+            WalkLantern((float)delta);
+            UpdateTownCompany();
+            StepGatePatrol((float)delta);
             MoveAnimals((float)delta);
             UpdateTalk((float)delta);
             UpdateSpots((float)delta);
@@ -708,6 +1160,13 @@ public partial class TownView : Node2D
             SetBuilderFooter(string.Empty);
         }
 
+        RecordShiftWalk();
+        _arrivalPending = false;
+        PresentTownFrame(delta);
+    }
+
+    private void PresentTownFrame(double delta)
+    {
         float hour = Hour;
         _world!.Modulate = Inside ? TownSpatialView.RoomCanvasTint(hour) : TownTint(hour) * _grade;
         var at = new Vector2(Mathf.Round(-_camera.X * _zoom), Mathf.Round(-_camera.Y * _zoom));
@@ -716,6 +1175,13 @@ public partial class TownView : Node2D
         _glow!.Position = at;
         _glow.Scale = _world.Scale;
         UpdateSeasonGround(delta);
+        if (Inside)
+        {
+            RefreshRoomHands();
+            UpdateHandFocus();
+        }
+        UpdateSquareGuide((float)delta);
+        UpdateSquareGuards();
         UpdateSpatialTown(at, hour, (float)delta);
         if (Inside)
         {
@@ -724,8 +1190,10 @@ public partial class TownView : Node2D
         else
         {
             UpdatePrompts();
+            if (delta > 0) UpdateRoadTalk((float)delta);
+            KeepStreetActionClear();
         }
-        UpdateMood(delta);
+        if (delta > 0) UpdateMood(delta);
         UpdateTownHeader();
         if (_world.Visible)
         {
@@ -865,26 +1333,16 @@ public partial class TownView : Node2D
             return;
         }
 
+        DismissWatch();
+        ReleaseHost();
+        _hostTrip = null;
+        ResetBowlLine();
+        _afterMeeting = null;
         _plan = plan;
         _signature = signature;
         _defs = world.StructureList;
         NoteGrowth(plan, entering: force);
-        _occupancy = plan.Occupancy(_defs);
-        _blocked = new bool[plan.Tiles.Length];
-        _street = new bool[plan.Tiles.Length];
-        for (int i = 0; i < plan.Tiles.Length; i++)
-        {
-            TownTile tile = plan.Tiles[i];
-            _street[i] = TownPlan.IsStreet(tile);
-            _blocked[i] = tile is TownTile.Wall or TownTile.Tower or TownTile.Water;
-            if (_occupancy[i] != 0 && plan.LotById(_occupancy[i] - 1) is { } lot && _defs[lot.Structure].Shape is not StructureShape.Field)
-            {
-                _blocked[i] = true;
-            }
-        }
-
-        LayOut();
-        RefreshHomeDoor(layoutChanged: true);
+        LayoutStreets(plan);
         _garlandsFor = null;
         PlaceBoard();
         PlaceSpots();
@@ -895,14 +1353,16 @@ public partial class TownView : Node2D
         string terrain = data.Terrain.ToString().ToLowerInvariant();
         TownStyleDef? style = world.Content.TownStyleOf(data.Culture);
         ulong groundSeed = world.Seed * 31 + (ulong)_region;
-        _ground = Autumnal(TownGround.Compose(plan, _sheets, _groundArt, terrain, groundSeed, _occupancy,
-            TownGround.HasSoftStreets(style?.Street)), groundSeed);
+        RefreshGround(plan, terrain, groundSeed, TownGround.HasSoftStreets(style?.Street));
         UpdateCityWorkYard(plan, reset: true);
         UpdateReliefCargo(plan, layoutChanged: true);
         UpdateFloodPools(plan, layoutChanged: true);
+        PlaceFoodStall();
+        LayInnerPosts();
+        ResetGatePatrol();
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
-        if (Active && BlockedAt(_hero))
+        if (Active && !Inside && BlockedAt(_hero))
         {
             _hero = TileCentre(NearestStreet(TileOf(_hero)));
         }
@@ -918,12 +1378,18 @@ public partial class TownView : Node2D
 
         if (!force)
         {
+            // A new building can change the walk to work. Keep the current
+            // feet and find a way round it without restaging the gate.
+            if (_searchShift is { Working: false, Person: var hand } && hand.AfterWorkRoute == hand.Path
+                && _run is { } run && run.OnSearchShift(_region, _searchShift.Key))
+                BeginSearchShift(run, _searchShift.Key, rebuilding: true);
             RebindWalkToDoor();
         }
     }
 
     private void RebindWalkToDoor()
     {
+        ForgetDetour();
         if (_pendingDoor is not { Lot: { } lot } previous || _walkPath.Count == 0)
         {
             return;
@@ -941,8 +1407,14 @@ public partial class TownView : Node2D
         _pendingDoor = replacement;
         if (door != previous.Door || _walkPath.Exists(BlockedAt))
         {
+            _meetOnArrival = false;
             _walkPath.Clear();
-            WalkTo(TileCentre(door));
+            if (_walkingToPlaza)
+            {
+                if (PlanDoorWalk(replacement)) LightStreetWalk();
+                else ClearWalk();
+            }
+            else WalkTo(TileCentre(door));
         }
     }
 
@@ -965,7 +1437,27 @@ public partial class TownView : Node2D
         return h;
     }
 
-    private void LayOut()
+    private void LayoutStreets(TownPlan plan, bool rosterOnly = false)
+    {
+        _occupancy = plan.Occupancy(_defs);
+        _blocked = new bool[plan.Tiles.Length];
+        _street = new bool[plan.Tiles.Length];
+        for (int i = 0; i < plan.Tiles.Length; i++)
+        {
+            TownTile tile = plan.Tiles[i];
+            _street[i] = TownPlan.IsStreet(tile);
+            _blocked[i] = tile is TownTile.Wall or TownTile.Tower or TownTile.Water;
+            if (_occupancy[i] != 0 && plan.LotById(_occupancy[i] - 1) is { } lot && _defs[lot.Structure].Shape is not StructureShape.Field)
+            {
+                _blocked[i] = true;
+            }
+        }
+
+        LayOut(rosterOnly);
+        RefreshHomeDoor(layoutChanged: true);
+    }
+
+    private void LayOut(bool rosterOnly)
     {
         _placed.Clear();
         _gateFlags.Clear();
@@ -1007,7 +1499,7 @@ public partial class TownView : Node2D
                 Door = def.Decor ? null : TownPlan.DoorTile(lot.X, lot.Y, w, h, lot.Facing),
                 Name = def.Venue is { } venue ? LifeText.Venue(venue) : null,
             });
-            if (def.Venue is "office" or "barracks" && Ridge(sprite) is { } ridge)
+            if (!rosterOnly && def.Venue is "office" or "barracks" && Ridge(sprite) is { } ridge)
             {
                 // The seat of the holder flies their banner from the ridge, over the street side.
                 Vector2 top = new Vector2(Mathf.Round(x), (lot.Y + h) * Tile - sprite.Feet) + ridge;
@@ -1195,7 +1687,7 @@ public partial class TownView : Node2D
         }
     }
 
-    private Vector2 StartPoint()
+    private Vector2 StartPoint(int inset = 2)
     {
         TownPlan plan = _plan!;
         int bestX = -1;
@@ -1227,7 +1719,7 @@ public partial class TownView : Node2D
         }
 
         // A step inside the gate, toward the square.
-        for (int step = 0; step < 2 && bestY > 0 && TownPlan.IsStreet(plan[bestX, bestY - 1]); step++)
+        for (int step = 0; step < inset && bestY > 0 && TownPlan.IsStreet(plan[bestX, bestY - 1]); step++)
         {
             bestY--;
         }
@@ -1275,6 +1767,13 @@ public partial class TownView : Node2D
     /// <summary>Centers the street on the hero or fits the room within the playable viewport.</summary>
     public void ZoomTo(float zoom)
     {
+        _spatial?.EndRoomReturn();
+        _focusBlend = 0;
+        _manualFocus = Active && !Inside && (AtFoodStall || Chatting || ApproachingDoor || _gateHost != null
+            || _hostTrip is { Walker: var neighbour } && WithinMeetingGap(neighbour)
+            || !_arrivalPending && (_returningToLoad != null || DeliveryFocus() != null || StreetPartner != null || WatchCompanion != null));
+        _streetLook = Vector2.Zero;
+        _beforeSpeechZoom = null;
         _zoom = Mathf.Clamp(zoom, CameraZoomLimits.X, CameraZoomLimits.Y);
         if (Inside)
         {
@@ -1293,7 +1792,7 @@ public partial class TownView : Node2D
 
     private void ClampCamera()
     {
-        if (_plan is null || SpatialActive)
+        if (_plan is null || _spatialDetails != null)
         {
             return;
         }
@@ -1319,6 +1818,8 @@ public partial class TownView : Node2D
     private Vector2 WalkDirection()
     {
         Vector2 direction = HeldDirection();
+        var crossing = ThroughDoor(direction);
+        if (crossing != Vector2.Zero) return crossing;
         if (direction != Vector2.Zero && CameraView is { } camera)
         {
             Vector2 centre = camera.GroundToView(_hero);
@@ -1354,19 +1855,44 @@ public partial class TownView : Node2D
     private void MoveHero(float delta)
     {
         Vector2 keys = WalkDirection();
-        Vector2 move = WalkStep(keys);
+        // Pushing towards a selected door on its final tile confirms the
+        // crossing. Any other heading still takes over on this frame.
+        if (keys != Vector2.Zero && FinishingDoorApproach(keys)) keys = Vector2.Zero;
         _moving = false;
+        float pace = keys == Vector2.Zero && _errandWalk is { } errand ? ErrandPace(errand) : HeroSpeed;
+        if (pace <= 0f) return;
+        Vector2 move = WalkStep(keys);
         if (move == Vector2.Zero)
         {
+            ShowDetour();
             return;
         }
 
-        float speed = HeroSpeed * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
+        float speed = pace * (_street[Index(TileOf(_hero))] ? 1f : 0.8f);
+        if (_checkingShelf && _pendingDoor == _stallHall && _cartPorter is { Indoors: false })
+            speed = Math.Min(speed, HeroSpeed * .89f);
+        else if (_outboundRoad?.Sortie != null) speed = SortiePace(speed);
+        else if (_walkingToPlaza && !_run!.Time.Running)
+        {
+            // Keep the march brisk on long streets. Take the last few steps
+            // at walking pace so the player can still turn aside at the door.
+            if (ApproachingDoor || _returningToLoad != null)
+                speed *= Mathf.Lerp(.76f, 1.28f, Mathf.SmoothStep(18f, 85f, StreetDistanceLeft()));
+            else speed *= 1.28f;
+        }
+        if (_joinedWatch) speed = WatchPace(speed);
+        if (_followingFish && _fishVisit is { Carrying: true } walk)
+        {
+            float gap = _hero.DistanceTo(walk.Cook!.Position);
+            if (gap < 13f) return;
+            speed = Math.Min(speed, 41f);
+        }
         Vector2 travelled = WalkOnTownFloor(move, speed, delta, heldDirection: keys != Vector2.Zero, inside: false);
         float distance = travelled.Length();
         _moving = distance > 0.001f;
         if (_moving)
         {
+            _lastVisitor = null;
             FaceHero(travelled);
             AdvanceTownStride(distance);
         }
@@ -1434,14 +1960,46 @@ public partial class TownView : Node2D
         || BlockedAt(feet + new Vector2(-3, 0)) || BlockedAt(feet + new Vector2(3, 0));
 
     /// <summary>Puts the people who stand in the region and a crowd of townsfolk into the streets.</summary>
-    private void PeopleIntoStreets()
+    private void PeopleIntoStreets(int host, Vector2? reserved, int searcher)
     {
+        ResetStallQueue();
+        _shiftWalk = null;
+        _innBreak = null;
+        _joinLunch = false;
         _npcs.Clear();
+        _barks.Clear();
         CampaignWorld world = _run!.World;
-        int count = AddRoadAcquaintances(_run);
+        int count = PlaceStreetPair(_run, entering: true);
+        PlaceStreetCompanions();
+        if (searcher >= 0 && !_npcs.Exists(n => n.Id == searcher)
+            && world.CharacterById(searcher) is { } hand && CanShowResident(hand))
+        {
+            AddNamedResident(hand);
+            count++;
+        }
+        count += AddRoadAcquaintances(_run);
+        if (count < ResidentSlots && PassGuestHere() is { } visitor && !_npcs.Exists(n => n.Id == visitor.Person.Id))
+        {
+            AddNamedResident(visitor.Person);
+            count++;
+        }
+        if (count < ResidentSlots && AddHomecomingResident(_run, volunteer: true))
+            count++;
         count += AddSagaResidents(ResidentSlots - count);
+        if (count < ResidentSlots && AddHomecomingResident(_run, volunteer: false))
+            count++;
+        if (count < ResidentSlots && AddKitchenGuest(_run))
+            count++;
         if (_marketDoor.HasValue)
         {
+            if (count < ResidentSlots && _run.HeroMode && _run.Hero is { } hero
+                && DeliveryAtCart(world, hero) is { } last
+                && world.CharacterById(last.Partner) is { } partner && CanShowResident(partner)
+                && !_npcs.Exists(n => n.Id == partner.Id))
+            {
+                AddNamedResident(partner);
+                count++;
+            }
             foreach (Character person in world.People)
             {
                 if (count >= ResidentSlots)
@@ -1456,6 +2014,15 @@ public partial class TownView : Node2D
                 }
             }
         }
+        // Keep room for the local meeting the party, after all scheduled work and visits.
+        if (host >= 0 && count < ResidentSlots && !_npcs.Exists(n => n.Id == host)
+            && world.CharacterById(host) is { } greeter && CanShowResident(greeter))
+        {
+            AddNamedResident(greeter);
+            count++;
+        }
+        count += PlaceStranded(_run, entering: true);
+        if (count < ResidentSlots && InviteMarketHand(world)) count++;
         foreach (Character person in world.People)
         {
             if (count >= ResidentSlots)
@@ -1472,24 +2039,38 @@ public partial class TownView : Node2D
             count++;
         }
 
-        // Townsfolk nobody can talk to, so the streets are never empty: more of them in a bigger town.
+        // Keep resident identities separate from the varying number of
+        // visitors. The usual nine local slots still come before the crowd.
         if (_sprites is { FolkLooks.Count: > 0 } sprites)
         {
-            int crowd = 8 + world.TownTier(_region) * 7 + Math.Min(world.RealmOf(_region).Development, 6);
+            int crowd = LocalCrowd(world.TownTier(_region), world.RealmOf(_region).Development);
             ContentId culture = world.RegionData(_region).Culture;
             List<Vector2I> homes = HomeDoors();
+            var remembered = ReturningHouseholds(crowd, homes, sprites.FolkLooks.Count);
             for (int i = 0; i < crowd; i++)
             {
-                var folk = new Npc(-1, culture, _rng.Next(sprites.FolkLooks.Count)) { Position = SpacedStreetSpawn(near: i < crowd / 2), Wait = (float)_rng.NextDouble() * 3f };
+                // Always consume the original draws, including work and home.
+                // Restoring a neighbour must not move everyone after them.
+                int look = _rng.Next(sprites.FolkLooks.Count);
+                var bearer = remembered?[i];
+                var folk = new Npc(-1, culture, bearer?.Look ?? look)
+                {
+                    Householder = true,
+                    Serial = bearer?.Serial ?? ResidentSlots + i,
+                    Position = SpacedStreetSpawn(near: i < crowd / 2, reserved),
+                    Wait = (float)_rng.NextDouble() * 3f,
+                };
                 if (homes.Count > 0)
                 {
                     folk.Home = homes[_rng.Next(homes.Count)];
                 }
 
                 AssignWork(folk);
-
+                if (IsGatePassage(TileOf(folk.Position))) folk.Wait = 0f;
+                if (bearer != null) RestoreHousehold(folk, bearer);
                 _npcs.Add(folk);
             }
+            SettleLegacyHomes(homes);
         }
     }
 
@@ -1508,7 +2089,7 @@ public partial class TownView : Node2D
     }
 
     /// <summary>Keep the entrance crowd readable without changing how homes, trades or routes are picked.</summary>
-    private Vector2 SpacedStreetSpawn(bool near)
+    private Vector2 SpacedStreetSpawn(bool near, Vector2? reserved = null)
     {
         Vector2 at = RandomStreetPoint(near);
         if (OpenAt(at))
@@ -1541,7 +2122,10 @@ public partial class TownView : Node2D
         bool OpenAt(Vector2 point)
         {
             const float minimumGapSquared = Tile * Tile;
-            if (point.DistanceSquaredTo(_hero) < minimumGapSquared)
+            // Seed the crowd around the remembered visitor's place.
+            if (reserved?.DistanceSquaredTo(point) < minimumGapSquared
+                || point.DistanceSquaredTo(_hero) < minimumGapSquared
+                || _streetMeeting is { } pair && point.DistanceSquaredTo(TileCentre(pair.Lane)) < 36f * 36f)
             {
                 return false;
             }
@@ -1561,7 +2145,7 @@ public partial class TownView : Node2D
     private Vector2 RandomStreetPoint(bool near = false)
     {
         TownPlan plan = _plan!;
-        Vector2I around = TileOf(_hero);
+        Vector2I around = TileOf(Inside ? _streetHero : _hero);
         for (int tries = 0; tries < 200; tries++)
         {
             int x = near ? around.X + _rng.Next(-14, 15) : _rng.Next(plan.Width);
@@ -1575,8 +2159,8 @@ public partial class TownView : Node2D
         return TileCentre(new Vector2I(plan.CenterX, plan.CenterY));
     }
 
-    /// <summary>The street tiles from one tile to another, walking streets only (empty when there is no way).</summary>
-    private List<Vector2I> PathTo(Vector2I from, Vector2I to)
+    /// <summary>Path between tiles, by street unless open yards are allowed. Empty when there is no way.</summary>
+    private List<Vector2I> PathTo(Vector2I from, Vector2I to, bool streetsOnly = true, int avoid = -1, bool local = false)
     {
         TownPlan plan = _plan!;
         var path = new List<Vector2I>();
@@ -1618,7 +2202,8 @@ public partial class TownView : Node2D
                 }
 
                 int n = ny * plan.Width + nx;
-                if (came[n] < 0 && (_street[n] || n == goal))
+                if (n != avoid && came[n] < 0 && (streetsOnly ? _street[n] || n == goal : !_blocked[n])
+                    && (!local || IsLocalStep(new Vector2I(nx, ny))))
                 {
                     came[n] = i;
                     queue.Enqueue(n);
@@ -1644,11 +2229,35 @@ public partial class TownView : Node2D
 
     private void MoveNpcs(float delta)
     {
+        UpdateWatch(delta);
+        CheckGateHost();
+        _streetCompanions.Clear();
         bool dark = Daylight.IsNight(Hour);
         foreach (Npc npc in _npcs)
         {
             npc.SaidFor -= delta;
             npc.Moving = false;
+            if (npc.InWorkshop || npc.Dining || StepCartPorter(npc, delta)) continue;
+            if (npc == _pendingNpc && CanWaitForVisitor(npc))
+            {
+                npc.FaceAlong(_hero - npc.Position);
+                continue;
+            }
+            if (npc == _gateHost) { LeadGateWalk(npc, delta); continue; }
+            if (WalkWithWatch(npc) || WalkToMeasure(npc, delta)) continue;
+            if (WalkToTable(npc, delta)) continue;
+            if (_streetMeeting is not null && WalkToMeeting(npc, delta))
+                continue;
+            if (npc == _hearthNeighbour && (_streetMeeting?.Pair.Account != null || WaitingForIntroduction(npc)))
+                continue;
+            if (WalkFishSupper(npc, delta)) continue;
+            if (StepDelivery(npc, delta) || MeetAtStall(npc, delta) || StepOrdinaryFolk(npc, delta, dark)) continue;
+            if (StepSearchShift(npc, delta) || WalkToGate(npc, delta)) continue;
+            if (JoinsStreetWalk(npc))
+            {
+                _streetCompanions.Add(npc);
+                continue;
+            }
             if (KeepAtWork(npc, delta))
             {
                 continue;
@@ -1702,10 +2311,32 @@ public partial class TownView : Node2D
                 }
             }
 
+            if (_approachingLead?.Speaker == npc && !npc.Homeward && !npc.Indoors)
+            {
+                npc.FaceAlong(_hero - npc.Position);
+                continue;
+            }
             if (npc.Wait > 0)
             {
                 npc.Wait -= delta;
                 continue;
+            }
+
+            npc.NewsAtHand = false;
+            if (npc.OnNewsRoute && npc.Position.DistanceSquaredTo(_hero) < 83f * 83f)
+                CallFromPass(npc);
+            // Let the visitor stop within E range, but never follow a moving player.
+            if (npc.OnNewsRoute && (npc.Path.Count == 0 || npc.Position.DistanceSquaredTo(_hero) < 12f * 12f))
+            {
+                npc.OnNewsRoute = false;
+                if (npc.Talked == 0 && npc.Position.DistanceSquaredTo(_hero) < 12f * 12f)
+                {
+                    npc.Path.Clear();
+                    npc.FaceAlong(_hero - npc.Position);
+                    npc.Wait = 4f;
+                    npc.NewsAtHand = true;
+                    continue;
+                }
             }
 
             if (npc.Path.Count == 0)
@@ -1722,6 +2353,13 @@ public partial class TownView : Node2D
                     continue;
                 }
 
+                if (npc.BringingNews && !Inside && !Building && !InnOpen && AcceptsWorldInput && BringWatchNews(npc))
+                    continue;
+
+                // Keep the measure by the door until the day or the
+                // resident's duties change. CheckHostTrip owns that release.
+                if (CarriesTablewareOrRice(npc)) continue;
+
                 if (StartStint(npc))
                 {
                     continue;
@@ -1736,8 +2374,12 @@ public partial class TownView : Node2D
                 continue;
             }
 
-            WalkNpcRoute(npc, NpcSpeed * (npc.Id < 0 ? 1f : 0.8f) * delta);
+            float pace = npc.OnNewsRoute ? 1.8f : npc.Id < 0 ? 1f : 0.8f;
+            if (npc == _hostTrip?.Walker && (!AcceptsWorldInput || _chatNpc == npc)) continue;
+            WalkNpcRoute(npc, NpcSpeed * pace * delta);
+            if (npc == _hostTrip?.Walker && npc.Path.Count == 0) RestAfterWalk(npc);
         }
+        WalkStreetCompanions(delta);
     }
 
     private static void WalkNpcRoute(Npc npc, float distance)
@@ -1800,6 +2442,7 @@ public partial class TownView : Node2D
 
         Vector2I here = TileOf(_hero);
         _atDoor = FindNearbyDoor(_hero);
+        if (_musterAtSill is { } last && _atDoor != last.Door) _musterAtSill = null;
 
         _atBoard = _atDoor is null && _board is { } board && board.DistanceTo(_hero) < 14f;
         _atGate = _atDoor is null && !_atBoard && IsTownExit(here);
@@ -1816,13 +2459,19 @@ public partial class TownView : Node2D
             float best = 14f;
             foreach (Npc npc in _npcs)
             {
-                if (npc.Indoors)
+                if (npc.Indoors || npc == _cartPorter)
                 {
                     continue;
                 }
 
                 // A named person is worth stepping past a passer-by for.
-                float d = npc.Position.DistanceTo(_hero) + (npc.Id < 0 ? 4f : 0f);
+                float d = npc.Position.DistanceTo(_hero) + (npc.Id < 0 && npc != _hearthNeighbour ? 4f : 0f);
+                if (npc.Talked == 0 && (d < 14f && WaitingToSpeak(npc)
+                    || npc == _gateHost && d < 22f && OpenHostLane(_hero, npc.Position)))
+                {
+                    _nearNpc = npc;
+                    break;
+                }
                 if (d < best)
                 {
                     best = d;
@@ -1852,13 +2501,144 @@ public partial class TownView : Node2D
                 text = workNotice;
             }
         }
-        if (InnOpen || Chatting)
+        // E can resume a deliberately chosen conversation from the same spot.
+        // Doors, nearby work and people already within normal reach have priority.
+        if (_lastVisitor is { } met)
+        {
+            if (!WithinMeetingGap(met) || !_npcs.Contains(met) || (met.Id >= 0 && !ResidentStillHere(met)))
+                _lastVisitor = null;
+            else if (text is null && _nearNpc is null)
+                _nearNpc = met;
+        }
+        // The guest may stop on the far side of the inn step. Use normal
+        // speaking range only across open paving, after closer actions.
+        if (text is null && _nearNpc == null && _hostTrip is { Walker: var guest } && TavernWith(guest) != null)
+            _nearNpc = guest;
+        if (text is null && VisitedSill != null && _houseWalk < 0
+            && OnPorch(_houseVisit) is { } neighbour && neighbour.Position.DistanceTo(_hero) < ChatReach
+            && OpenHostLane(_hero, neighbour.Position))
+            _nearNpc = neighbour;
+        if (text is null && _nearNpc == null) _nearNpc = WaitingByGate;
+        if (text is null && _personalLoad && (_nearNpc == null || _nearNpc.Id < 0 && !WaitingToSpeak(_nearNpc))
+            && (_unloader ?? NearbyDeliveryPartner()) is { Talked: 0 } porter
+            && (WithinMeetingGap(porter) || _showingCart && BesideOurCart
+                && _hero.DistanceTo(porter.Position) <= ChatReach && OpenHostLane(_hero, porter.Position)))
+            _nearNpc = porter;
+        if (ShowFirstWalk() || ShowMissionWalk()) return;
+        if (CrossingWithBasket)
+        {
+            ShowTownAction(Loc.IsEnglish ? "E Stop" : "E 멈춤", ToView(_hero) + Vector2.Down * 10f, below: true);
+            return;
+        }
+        if (WorkTrail is { } onDuty)
+        {
+            string nameAtWork = FolkName(onDuty);
+            string venue = LifeText.Venue(onDuty.Trade!);
+            ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  {nameAtWork} → {venue}" : $"E 멈춤  ·  {nameAtWork} → {venue}",
+                ToView(_hero) + Vector2.Down * 10f, below: true);
+            return;
+        }
+        if (StreetPartner is { } walker)
+        {
+            if (_errandWalk == null && WorkDoorWith(walker) != null)
+            {
+                _nearNpc = walker;
+                UpdateNpcActionCaption();
+                return;
+            }
+            string walkerName = walker.Id >= 0 ? _run!.PersonName(walker.Id) : FolkName(walker);
+            string call = Loc.IsEnglish ? $"E Call {walkerName}" : $"E {walkerName} 부르기";
+            ShowTownAction(WalkingAfterWork(walker) ? $"{call} → {AfterWorkPlace(walker)}" : call,
+                ToView(_hero) + Vector2.Down * 10f, below: true);
+            return;
+        }
+        if (LunchDoor != null)
+        {
+            ShowTownAction(Loc.IsEnglish ? "E Enter the inn" : "E 주막 들어가기",
+                ToView(_hero) + Vector2.Down * 10f, below: true);
+            return;
+        }
+        if (_contactCaption is { } caption && CanOpenTownGuide)
+        {
+            ShowTownAction(caption, ToView(_hero) + Vector2.Down * 9f, below: true);
+            return;
+        }
+        if (_carryingToHall && _walkingToPlaza && _walkPath.Count > 0 && CanOpenTownGuide)
+        {
+            ShowTownAction(Loc.IsEnglish ? "E Stop · Carry sacks inside" : "E 멈춤 · 안으로 짐 나르기",
+                ToView(_hero) + Vector2.Down * 10f, below: true);
+            return;
+        }
+        if (NearGuidedDoor && !_meetInstructor)
+        {
+            ShowKeeperWalk(_pendingDoor?.Venue, _meetOnArrival);
+            return;
+        }
+        if (_joinedWatch && CarryGrain && _walkingToPlaza && _walkPath.Count > 0 && !InnOpen)
+        {
+            ShowTownAction(Loc.IsEnglish ? "E Stop  ·  Bring grain to market" : "E 멈춤  ·  장터로 쌀 나르기",
+                ToView(_hero) + Vector2.Down * 10f, below: true);
+            return;
+        }
+        if (_walkingToPlaza && _walkPath.Count > 0 && CanOpenTownGuide &&
+            (_walkingToStall ? _stallHall : _pendingDoor) is { } target && TownDoorName(target) is { } name)
+        {
+            ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  {name}" : $"E 멈춤  ·  {name}",
+                ToView(_hero) + Vector2.Down * 10f, below: true);
+            return;
+        }
+        if (InnOpen || Chatting || _walkingToPlaza || _followingFish || _lanternWalk?.Table?.Stage == TableStage.Story
+            || (_walkingWithGuard && _atDoor?.Venue != "tavern"))
         {
             _townActionCaption!.Hide();
         }
+        else if (AtFoodStall) ShowFoodOffer();
+        else if (TableHint(text) is { } supper)
+        {
+            ShowTownAction(supper, ToView(_hero) + Vector2.Down * 9f, true);
+        }
+        else if (BesideLantern)
+        {
+            string help = "Shift+E  " + Loc.T("등불 따라 주막까지");
+            if (text is not null) help = text + "    " + help;
+            ShowTownAction(help, ToView(_hero) + Vector2.Down * 7f, true);
+        }
+        else if (FishAction() is { } action)
+        {
+            ShowTownAction(text == null ? action : text + "    " + action, ToView(_hero) + Vector2.Down * 9f, true);
+        }
+        else if (BesideOurCart)
+        {
+            if (text == null && _nearNpc is { } nearby)
+            {
+                if (_npcActionStamp != (nearby, _run!.World.Tick, Loc.Language, nearby.PaidMarketShift))
+                    UpdateNpcActionCaption();
+                text = "E " + _npcActionText;
+            }
+            string actionKey = Loc.IsEnglish ? "Shift+E  Check sacks" : "Shift+E  짐 보러 가기";
+            ShowTownAction(text == null ? actionKey : text + "    " + actionKey, ToView(_hero) + Vector2.Down * 9f, true);
+        }
+        else if (workNotice == null && (AtRestWithPost ||
+            ((_pausedSortie != null || _pausedContact != null) && !_moving && CanOpenTownGuide && _pendingNpc == null)))
+        {
+            if (text == null && _nearNpc is { } npc)
+            {
+                if (_npcActionStamp != (npc, _run!.World.Tick, Loc.Language, npc.PaidMarketShift))
+                    UpdateNpcActionCaption();
+                text = "E " + _npcActionText;
+            }
+            if (_pausedContact is int person)
+            {
+                string contactName = _run!.PersonName(person);
+                ShowRoadChoice(text, Loc.IsEnglish ? $"Meet {contactName}" : $"{contactName} 만나러 가기");
+            }
+            else if (_pausedSortie != null) ShowHaltedCompany(_pausedSortie, text);
+            else ShowPostActions(text);
+        }
+        else if (ShowShiftWalk(text)) return;
         else if (text is not null)
         {
-            bool below = workNotice is not null;
+            bool below = workNotice is not null || _lanternWalk is { Stage: WalkStage.Home or WalkStage.Leading };
             ShowTownAction(text, ToView(_hero) + new Vector2(0f, below ? 4f : -(SpriteSize + 2f)), below);
         }
         else
@@ -1878,7 +2658,7 @@ public partial class TownView : Node2D
             || (!plan.Walled && (at.X <= 1 || at.Y <= 1 || at.Y >= plan.Height - 2))));
     }
 
-    private void Interact()
+    private void Interact(bool meetInstructor = false)
     {
         if (_atDoor is { } door)
         {
@@ -1888,7 +2668,7 @@ public partial class TownView : Node2D
             }
             else
             {
-                EnterInterior(door);
+                EnterInterior(door, meetInstructor);
             }
         }
         else if (_atBoard)
@@ -1908,18 +2688,42 @@ public partial class TownView : Node2D
             GameAudio.Play("creak1", -12f, 150);
             VenueEntered?.Invoke("wilds");
         }
-        else if (_nearNpc is { Id: < 0 } folk)
+        else if (_nearNpc is { } resident)
         {
-            StartChat(folk);
+            SpeakToResident(resident);
         }
-        else if (_nearNpc is { } npc && ResidentStillHere(npc))
-        {
-            GameAudio.Play("select_001", -12f, 150);
-            PersonMet?.Invoke(npc.Id);
-        }
-        else if (_nearNpc is null && NearbyReliefCargo() is null)
+        else if (NearbyReliefCargo() is null)
         {
             OpenNearbyCityWork();
+        }
+    }
+
+    private void SpeakToResident(Npc npc)
+    {
+        if (_lastVisitor != npc) _lastVisitor = null;
+        if (npc.Id < 0)
+        {
+            if (_rice is { Served: true } measure && measure.Neighbour == npc) measure.Greeted = true;
+            if (npc != _hearthNeighbour)
+            {
+                StartChat(npc, PorchGreeting(npc) ?? AfterWorkGreeting(npc));
+                InviteToLunch(npc);
+            }
+            else if (HearthNeighbourGreeting() is { } line)
+                StartChat(npc, line);
+        }
+        else if (ResidentStillHere(npc))
+        {
+            GreetHost(npc);
+            if ((PassGreeting(npc) ?? FirstHomecomingGreeting(npc) ?? SearchShiftGreeting(npc) ?? DeliveryGreeting(npc)) is { } greeting)
+            {
+                StartChat(npc, greeting);
+                return;
+            }
+            if (_chatNpc is { Id: >= 0 })
+                EndChat();
+            GameAudio.Play("select_001", -12f, 150);
+            PersonMet?.Invoke(npc.Id);
         }
     }
 
@@ -2107,6 +2911,30 @@ public partial class TownView : Node2D
         }
 
         PaintCastShadows(canvas, order);
+        _purseHits.Clear();
+        _flatRiceCarrier = null;
+        _warmBowls.Clear();
+        ClearWorkGear();
+        DrawFlatWatchTrail(canvas);
+        DrawFlatHouseTracks(canvas);
+        DrawFlatStreetWalk(canvas);
+        if (!Building)
+            for (int i = 0; i < _doorBowls.Length; ++i)
+                if (_doorBowls[i] is { } feet && view.HasPoint(feet)) order.Add((feet.Y, 12, i));
+        OrderLunchTool(order, view);
+        OrderFishSupper(order);
+        ClearTraderHit();
+        if (!Building) OrderTownCompany(order);
+        if (!Building) OrderSquareGuards(order);
+        if (!Building && _secondTrader is { } trader) order.Add((trader.Feet.Y, 17, 0));
+        if (!Building && _vanguard is { } scout) order.Add((scout.Feet.Y, 11, 0));
+        if (_stall is { } booth) order.Add((booth.Y, 9, 0));
+        if (!Building && _watchCart is { } convoy)
+        {
+            order.Add((convoy.Feet.Y, 14, 0));
+            order.Add((convoy.Guard.Position.Y, 15, 0));
+        }
+        if (!Building && _lanternWalk is { } returning) order.Add((returning.Bearer.Position.Y, 6, 0));
         for (int i = 0; i < _npcs.Count; i++)
         {
             Npc npc = _npcs[i];
@@ -2161,19 +2989,81 @@ public partial class TownView : Node2D
 
                     DrawPerson(canvas, n.Culture, n.Position, n.FaceLeft, n.Walked, n.Moving,
                         look: n.Look, person: n.Id >= 0 && n.Look < 0 ? _run!.World.CharacterById(n.Id) : null,
-                        trade: n.CostumeTrade, rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
+                        trade: StreetCostume(n), rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
                         paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
-                    if (n.Role == NpcRole.Watch)
+                    if (HasWatchLoad(n)) DrawFlatLoad(canvas, n);
+                    else if (!Building && (n == _gateHost || CarriesRoadBundle(n))) DrawFlatHostGear(canvas, n);
+                    else if (!Building && CarriesTablewareOrRice(n))
+                        StageRiceCarrier(null, canvas, n, n.FaceLeft, n.FaceRear, Colors.White);
+                    else if (!Building && HasWarmBowl(n))
+                        StageWarmBowl(null, canvas, n, n.FaceLeft, n.FaceRear, Colors.White);
+                    else if (!Building && ShowsWorkGear(n))
+                        StageWorkGear(null, canvas, n, n.FaceLeft, n.FaceRear, Colors.White);
+                    else if (StreetReceipt(n) is { } pay)
+                    {
+                        CompanyPurse.Draw(canvas, _hero, n.Position, pay, PayElapsed(n));
+                        _purseHits.Add((n, n.Position, CompanyPurse.Hand(_hero, n.Position, pay, PayElapsed(n)) - n.Position));
+                    }
+                    else if (n.Role == NpcRole.Watch || n.CarriesNewsLight)
                     {
                         DrawWatchLantern(canvas, n);
                     }
+                    if (_rice is { } share && WatchSpeaker is { } lead
+                        && n == (lead.Position.Y >= share.Neighbour.Position.Y ? lead : share.Neighbour))
+                        ShowRiceTransfer(null, canvas);
 
+                    break;
+                case 13:
+                    PaintLunchTool(canvas);
+                    break;
+                case 12:
+                    if (_doorBowls[index] is { } position)
+                    {
+                        var pottery = DoorBowlArt(index);
+                        canvas.DrawTexture(pottery, position - new Vector2(pottery.GetWidth() / 2, pottery.GetHeight()));
+                    }
+                    break;
+                case 17:
+                    DrawSquareTrader(null, canvas, Colors.White);
+                    break;
+                case 16:
+                    DrawFlatSquareGuard(canvas, index);
+                    break;
+                case 11:
+                    DrawVanguard(null, canvas, Colors.White);
+                    break;
+                case 10:
+                    DrawTownSoldier(index, null, canvas, Colors.White);
+                    break;
+                case 9:
+                    DrawFlatStall(canvas);
+                    DrawMarketPack(null, canvas, Colors.White);
+                    DrawShiftSign(null, canvas);
+                    break;
+                case 7:
+                case 8:
+                    PaintFishSupper(canvas, kind, index);
                     break;
                 case 3:
                     DrawCritter(canvas, _critters[index]);
                     break;
                 case 4:
                     DrawBoard(canvas);
+                    break;
+                case 14:
+                    var wagon = TownSpatialView.RallyCartTexture(1, _watchCart!.Aboard);
+                    canvas.DrawTextureRect(wagon, FlatCartBounds(_watchCart, wagon), false);
+                    break;
+                case 15:
+                    var guard = _watchCart!.Guard;
+                    DrawPerson(canvas, guard.Culture, guard.Position, guard.FaceLeft, guard.Walked, guard.Moving,
+                        trade: "watch", rear: guard.FaceRear, unit: _watchCart.Unit);
+                    if (_watchCart.Carrying) DrawFlatLoad(canvas, guard);
+                    break;
+                case 6:
+                    Npc bearer = _lanternWalk!.Bearer;
+                    DrawPerson(canvas, bearer.Culture, bearer.Position, bearer.FaceLeft, bearer.Walked, bearer.Moving,
+                        trade: "watch", rear: bearer.FaceRear, unit: _lanternWalk.Report.GuardReturn!.Value.Unit);
                     break;
                 case 5:
                     var flag = _gateFlags[index];
@@ -2280,14 +3170,14 @@ public partial class TownView : Node2D
     }
 
     private (ImageTexture? Sheet, Rect2 Source) PersonArt(ContentId culture, Character? person, int look,
-        bool rear, bool moving, float walked, string? trade = null, int workPose = -1, int? paletteSeed = null)
+        bool rear, bool moving, float walked, string? trade = null, int workPose = -1, int? paletteSeed = null, ContentId? unit = null)
     {
         if (_sprites is not { } sprites)
         {
             return default;
         }
 
-        if (trade == "watch" && _watchUnit is { } guard && sprites.ForDirectionalUnit(guard, rear) is { } guardSheet)
+        if (trade == "watch" && (unit ?? _watchUnit) is { } guard && sprites.ForDirectionalUnit(guard, rear) is { } guardSheet)
         {
             int frame = moving ? UnitSprites.WalkFrame(walked, directional: true) : 0;
             return (guardSheet, sprites.FrameRect(frame, guardSheet, paletteSeed ?? 0));
@@ -2325,13 +3215,14 @@ public partial class TownView : Node2D
     }
 
     private void DrawPerson(Node2D canvas, ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving,
-        bool ring = false, int look = -1, Character? person = null, string? trade = null, bool? rear = null, int workPose = -1, int? paletteSeed = null)
+        bool ring = false, int look = -1, Character? person = null, string? trade = null, bool? rear = null, int workPose = -1, int? paletteSeed = null, ContentId? unit = null)
     {
-        var (sheet, src) = PersonArt(culture, person, look, rear ?? (person is not null && _faceRear), moving, walked, trade, workPose, paletteSeed);
+        var (sheet, src) = PersonArt(culture, person, look, rear ?? (person is not null && _faceRear), moving, walked, trade, workPose, paletteSeed, unit);
         WorldContactShadow.Draw(canvas, feet, PersonScale);
         if (ring)
         {
             canvas.DrawArc(feet - new Vector2(0, 1), 7f * PersonScale, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
+            if (person == _run?.Hero) StageTownSatchel(null, canvas, faceLeft);
         }
 
         if (sheet is null || _sprites is null)
@@ -2431,6 +3322,7 @@ public partial class TownView : Node2D
     /// <summary>The names of the venues hung over their doors.</summary>
     private void PaintSigns(Node2D canvas, Rect2 view, Rect2? actionCaption)
     {
+        _doorTargets.Clear();
         Rid item = canvas.GetCanvasItem();
         foreach (Placed placed in _townDoors)
         {
@@ -2448,6 +3340,7 @@ public partial class TownView : Node2D
             {
                 continue;
             }
+            _doorTargets.Add((new Rect2(at * canvas.Scale + canvas.Position, size * canvas.Scale), placed));
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.08f, 0.06f, 0.1f, 0.72f));
             canvas.DrawRect(new Rect2(at, new Vector2(width, 11)), new Color(0.95f, 0.78f, 0.35f, 0.6f), false, 1f);
             caption.Line.Draw(item, at + new Vector2(4f, 9f - caption.Ascent), UiPalette.Cream);
@@ -2559,7 +3452,7 @@ public partial class TownView : Node2D
             Look = look;
         }
 
-        /// <summary>The person's id, or -1 for a townsperson nobody can talk to.</summary>
+        /// <summary>The person's id, or -1 for a local walker.</summary>
         public int Id { get; }
 
         /// <summary>Row in the culture's folk sheet, or -1 to walk in the general's sheet.</summary>
@@ -2608,8 +3501,9 @@ public partial class TownView : Node2D
 
         public bool Homeward { get; set; }
 
-        /// <summary>Order the walker was made in, which seeds a townsperson's name.</summary>
-        public int Serial { get; } = _serials++;
+        /// <summary>Town-local name and palette seed for residents. Visitors use creation order.</summary>
+        public int Serial { get; init; } = _serials++;
+        public bool Householder { get; init; }
 
         /// <summary>A townsperson's given name, made the first time anyone asks.</summary>
         public string? Name { get; set; }
@@ -2617,11 +3511,25 @@ public partial class TownView : Node2D
         /// <summary>How many times the hero has stopped them to talk.</summary>
         public int Talked { get; set; }
 
+        public CompanionPay? Pay { get; set; }
+        public float? PaySince { get; set; }
+
+        public bool BringingNews { get; set; }
+        public bool OnNewsRoute { get; set; }
+        public bool NewsAtHand { get; set; }
+        public bool CarriesNewsLight => Talked == 0 && (OnNewsRoute || NewsAtHand);
+
         /// <summary>What the walker is out for: an ordinary townsperson, the night watch, or a festival reveller.</summary>
         public NpcRole Role { get; init; }
 
         /// <summary>Inside for the night: neither drawn nor walking until dawn.</summary>
-        public bool Indoors { get; set; }
+        private bool _indoors;
+        public bool Dining { get; set; }
+        public bool InWorkshop { get; set; }
+        public bool Indoors { get => _indoors || Dining || InWorkshop; set => _indoors = value; }
+
+        public BasketTrip? Trip { get; set; }
+        public int LastShopDay { get; set; } = -1;
 
         public Vector2I? Work { get; set; }
 
@@ -2640,6 +3548,13 @@ public partial class TownView : Node2D
         public bool PaidMarketShift => PaidMarketDoor.HasValue;
 
         public float Stint { get; set; }
+        public float StintLength { get; set; }
+        public bool LeavingWork { get; set; }
+        public List<Vector2I>? AfterWorkRoute { get; set; }
+        public string? AfterWorkVenue { get; set; }
+        public int WorkPost { get; set; }
+        public bool WorkRouteChecked { get; set; }
+        public int OpeningDay { get; set; } = -1;
 
         public string? Said { get; set; }
 

@@ -197,6 +197,23 @@ public sealed class CampaignCompanionTests
         int expensiveSilver = expensive.Silver;
         int sharedSilver = shared.Silver;
         StepDays(simulation, 1);
+        var reports = world.DailyPay.Where(p => p.Hero == hero.Id).ToArray();
+        Assert.Collection(reports,
+            paid =>
+            {
+                Assert.Equal(steward.Id, paid.Person);
+                Assert.Equal(cheapWage, paid.Wage);
+                Assert.True(paid.Paid && !paid.Left && paid.Fits(world, hero.Id));
+            },
+            missed =>
+            {
+                Assert.Equal(expensive.Id, missed.Person);
+                Assert.Equal(highWage, missed.Wage);
+                Assert.False(missed.Paid);
+                Assert.Equal(expensive.Post == CharacterPost.Drifter, missed.Left);
+                Assert.True(missed.Fits(world, hero.Id));
+                Assert.False(missed.Fits(world, shared.Id));
+            });
         Assert.Equal(CampaignWorld.DrifterWage, hero.Silver);
         Assert.Equal(stewardSilver + 1, steward.Silver);
         Assert.Equal(expensiveSilver, expensive.Silver);

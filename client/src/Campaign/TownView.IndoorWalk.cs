@@ -9,6 +9,46 @@ public partial class TownView
     private const float RoomShortcutClearance = 3f;
     private const float KeeperReach = 26f;
 
+    internal const int RoomPrintLimit = 32;
+
+    // Walk the smoothed route backwards so the alternating prints stay put
+    // while the hero takes each bend. The veranda is below floor level.
+    private int RoomFootsteps(Span<(Vector2 At, Vector2 Ahead)> prints)
+    {
+        if (!_pendingKeeper.HasValue && _walkingToBench == null) return 0;
+        float offset = 1f;
+        int count = 0;
+        for (int i = _walkPath.Count - 1; i >= 0; i--)
+        {
+            Vector2 end = _walkPath[i];
+            Vector2 start = i > 0 ? _walkPath[i - 1] : _hero;
+            float length = end.DistanceTo(start);
+            if (length < .01f) continue;
+            Vector2 ahead = (end - start) / length;
+            for (; offset < length; offset += 8f)
+            {
+                if (i == 0 && length - offset < 6f) return count;
+                Vector2 at = end - ahead * offset + ahead.Orthogonal() * (count % 2 == 0 ? 1.55f : -1.55f);
+                if (at.Y > RoomHeight - 2f) continue;
+                prints[count++] = (at, ahead);
+                if (count == prints.Length) return count;
+            }
+            offset -= length;
+        }
+        return count;
+    }
+
+    private void PaintRoomFootsteps(Node2D canvas)
+    {
+        Span<(Vector2 At, Vector2 Ahead)> prints = stackalloc (Vector2, Vector2)[RoomPrintLimit];
+        int count = RoomFootsteps(prints);
+        for (int i = 0; i < count; i++)
+        {
+            var (at, ahead) = prints[i];
+            canvas.DrawLine(at - ahead * 2f, at + ahead * 2f, new Color("#ffdc89"), 2f);
+        }
+    }
+
     private bool KeeperInReach(Vector2 at) => _hero.DistanceSquaredTo(at) < KeeperReach * KeeperReach;
 
     private Vector2? KeeperAtPointer(Vector2 pointer)
@@ -22,10 +62,12 @@ public partial class TownView
 
     private bool OverKeeper(Vector2 pointer, Vector2 at)
     {
-        Vector2 size = Vector2.One * SpriteSize;
-        Vector2 offset = PersonSpriteOffset * PersonScale;
+        var room = CameraView;
+        float scale = room is null ? PersonScale : RoomPersonScale;
+        Vector2 size = Vector2.One * (TownActorAtlasSize * scale);
+        Vector2 offset = PersonSpriteOffset * scale;
         Vector2 pixel;
-        if (CameraView is { } room)
+        if (room is not null)
         {
             if (!room.TrySpritePixel(pointer, at, size, offset, out pixel, out _))
             {
@@ -36,21 +78,57 @@ public partial class TownView
         {
             pixel = ToWorld(pointer) - at + size * 0.5f - offset;
         }
-        return pixel.X >= 9f * PersonScale && pixel.X <= 31f * PersonScale
-            && pixel.Y >= 4f * PersonScale && pixel.Y <= SpriteSize;
+        return pixel.X >= 9f * scale && pixel.X <= 31f * scale
+            && pixel.Y >= 4f * scale && pixel.Y <= size.Y;
     }
 
     private static Vector2 RoomExitPoint => new(RoomWidth / 2f, RoomHeight);
 
-    private bool RoomExitInReach => !NearKeeper && _fixture < 0 && _hero.DistanceSquaredTo(RoomExitPoint) <= Tile * Tile;
+    private bool RoomExitInReach => !_steppingIn && !NearKeeper && _fixture < 0
+        && (_hero.Y >= RoomHeight || _hero.DistanceSquaredTo(RoomExitPoint) <= Tile * Tile);
 
     private bool RoomExitAtPointer(Vector2 pointer, Vector2 ground) =>
-        (Math.Abs(ground.X - RoomExitPoint.X) < Tile && ground.Y >= RoomHeight - 5f && ground.Y <= RoomHeight + 2f)
-        || (RoomExitInReach && TownActionBounds() is { } caption && caption.HasPoint(pointer));
+        RoomExitAtPointer(pointer, ground, out _);
+
+    private bool RoomExitAtPointer(Vector2 pointer, Vector2 ground, out DoorTurn turn)
+    {
+        turn = default;
+        if (RoomExitInReach && TownActionBounds() is { } caption && caption.HasPoint(pointer)) return true;
+        Vector2 offset = ground - RoomExitPoint;
+        if (CameraView is not { } room)
+            return offset.Y is >= -5f and <= 2f && Math.Abs(offset.X) < Tile;
+
+        if (TryWindowResident(pointer, out var person) && TryMarketPoint(person.Position, out var feet))
+        {
+            turn = new DoorTurn(room.LaneStepAt(feet.X - RoomExitPoint.X), Resident: person);
+            return true;
+        }
+        if (_laneStall is { } stall && (room.HitsFoodStall(pointer) || room.AtMarketLanding(pointer)))
+        {
+            turn = new DoorTurn(room.LaneStepAt(stall.X - RoomExitPoint.X), Stall: true);
+            return true;
+        }
+        if (room.TryWindowWatchPoint(pointer, out var post))
+        {
+            turn = new DoorTurn(room.LaneStepAt(post.X - RoomExitPoint.X));
+            return true;
+        }
+        if (offset.Y < -5f || !room.OnRoomSteps(pointer, out float side)) return false;
+        turn = new DoorTurn(room.LaneStepAt(side));
+        return true;
+    }
+
+    private bool KeeperOfferAtPointer(Vector2 pointer) =>
+        ShouldOfferRoomKeeper && TownActionBounds() is { } caption && caption.HasPoint(pointer);
 
     private void WalkToRoomClick(Vector2 pointer, Vector2 ground)
     {
-        bool exit = RoomExitAtPointer(pointer, ground);
+        if (KeeperOfferAtPointer(pointer))
+        {
+            WalkToRoomKeeper();
+            return;
+        }
+        bool exit = RoomExitAtPointer(pointer, ground, out DoorTurn turn);
         Vector2? keeper = exit ? null : KeeperAtPointer(pointer);
         var floor = new Rect2(0f, RoomWall, RoomWidth, RoomHeight - RoomWall);
         if (keeper is null && !exit && !floor.HasPoint(ground))
@@ -59,16 +137,32 @@ public partial class TownView
         }
 
         ClearWalk();
-        WalkInsideTo(exit ? RoomExitPoint : ground, keeper);
+        if (exit)
+        {
+            if (WalkDownSteps()) _exitCrossing = turn;
+        }
+        else WalkInsideTo(ground, keeper);
     }
 
-    private void WalkInsideTo(Vector2 goal, Vector2? keeper)
+    private bool WalkToRoomKeeper()
     {
+        ClearWalk();
+        // Search once for both counters. A nearby counter behind a row of tables
+        // can be a longer walk than the other one. A direct click still names just one.
+        return WalkInsideTo(_keeper, _keeper, _secondKeeper);
+    }
+
+    private bool WalkInsideTo(Vector2 goal, Vector2? keeper, Vector2? alternative = null)
+    {
+        if (alternative is { } second && KeeperInReach(second))
+        {
+            keeper = second;
+        }
         if (keeper is { } counter && KeeperInReach(counter))
         {
             _nearKeeperFeet = counter;
             TalkToKeeper();
-            return;
+            return true;
         }
         if (keeper is null)
         {
@@ -77,7 +171,7 @@ public partial class TownView
             if (RoomSegmentOpen(_hero, goal))
             {
                 _walkPath.Add(goal);
-                return;
+                return true;
             }
         }
 
@@ -87,7 +181,9 @@ public partial class TownView
         Array.Fill(previous, -1);
         var frontier = new Queue<int>();
         int startX = Mathf.RoundToInt(_hero.X / RoomPathStep);
-        int startY = Mathf.RoundToInt((_hero.Y - RoomWall) / RoomPathStep);
+        // From the steps, seed the search at the sill, still checking
+        // the full segment from the actual feet through the doorway.
+        int startY = Math.Min(rows - 1, Mathf.RoundToInt((_hero.Y - RoomWall) / RoomPathStep));
         for (int y = Math.Max(0, startY - 1); y <= Math.Min(rows - 1, startY + 1); y++)
         {
             for (int x = Math.Max(0, startX - 1); x <= Math.Min(columns - 1, startX + 1); x++)
@@ -109,8 +205,17 @@ public partial class TownView
         {
             Vector2 at = At(i % columns, i / columns);
             float gap = at.DistanceSquaredTo(keeper ?? goal);
-            if (keeper is not null && gap < (KeeperReach - 2f) * (KeeperReach - 2f))
+            // WalkStep consumes waypoints within two pixels. Leave that much
+            // margin so Arrive can still reach the counter on the last step.
+            const float talkRadiusSquared = (KeeperReach - 2f) * (KeeperReach - 2f);
+            if (keeper is not null && gap < talkRadiusSquared)
             {
+                nearest = i;
+                break;
+            }
+            if (alternative is { } other && at.DistanceSquaredTo(other) < talkRadiusSquared)
+            {
+                keeper = other;
                 nearest = i;
                 break;
             }
@@ -145,7 +250,7 @@ public partial class TownView
 
         if (nearest < 0)
         {
-            return;
+            return false;
         }
         for (int i = nearest; i >= 0; i = previous[i])
         {
@@ -158,6 +263,7 @@ public partial class TownView
         }
         SmoothRoomPath();
         _pendingKeeper = keeper;
+        return true;
 
         static Vector2 At(int x, int y) => new(x * RoomPathStep, RoomWall + y * RoomPathStep);
     }

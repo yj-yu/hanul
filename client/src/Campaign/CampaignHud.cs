@@ -24,6 +24,7 @@ public sealed partial class CampaignHud : Control
     private const int LogLines = 2;
     private const int HeadingLineHeight = 14;
     private const int PromptInset = 12;
+    internal Func<bool?>? ContactCardSide { get; set; }
     private const int PromptWidth = 300;
     private const int PromptHeight = 104;
     private const int FieldPromptHeight = 146;
@@ -39,6 +40,7 @@ public sealed partial class CampaignHud : Control
     private const int LogRowHeight = 12;
     private const int PortraitSize = 34;
     internal const int PortraitLeft = ViewWidth - 44;
+    private const int NextUpLeft = PortraitLeft - 6 - 92;
     internal static readonly Rect2 TravelNoticeDock = new(InfoX, InfoY + InfoHeight + 11, InfoWidth, 20);
 
     private readonly HBoxContainer _bar = new() { Position = new Vector2(6, 5), MouseFilter = MouseFilterEnum.Ignore };
@@ -51,7 +53,7 @@ public sealed partial class CampaignHud : Control
     private ColorRect? _infoHeaderRule;
     private int _infoTitleExtra;
     private float _infoBodyHeight;
-    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, bool LocalActions, bool FollowAction, bool SupplyAction, bool WithdrawAction)? _infoLayout;
+    private (int TitleExtra, bool HasSubtitle, int Stats, float BodyHeight, int LocalRows, bool FollowAction, bool SupplyAction, bool WithdrawAction)? _infoLayout;
     private Label? _infoBody;
     private ScrollContainer? _infoScroll;
     private ColorRect? _infoFooterRule;
@@ -134,6 +136,7 @@ public sealed partial class CampaignHud : Control
         Size = new Vector2(ViewWidth, ViewHeight);
         AddChild(_bar);
         _bar.AddThemeConstantOverride("separation", 4);
+        _bar.Size = new Vector2(NextUpLeft - _bar.Position.X - 6, 0);
 
         Panel info = Widgets.Panel("campaign_plate", new Vector2(InfoX, InfoY), new Vector2(InfoWidth, InfoHeight), 0.97f);
         AddChild(info);
@@ -269,7 +272,7 @@ public sealed partial class CampaignHud : Control
         AddChild(_dock);
         _dock.Build(choose, scopes);
 
-        NextUp = new NextUp { Position = new Vector2(ViewWidth - 44 - 6 - 92, 8) };
+        NextUp = new NextUp { Position = new Vector2(NextUpLeft, 8) };
         AddChild(NextUp);
 
         _helpSheet = Widgets.Panel("panel_title", new Vector2(70, 70), new Vector2(500, 120));
@@ -417,6 +420,14 @@ public sealed partial class CampaignHud : Control
             };
             _bar.AddChild(box);
             chip = (box, (Label)row.GetChild(1), (TextureRect)row.GetChild(0));
+            // Keep the crown and zoom visible beside Next Up even with a long English rank.
+            if (key == "standing")
+            {
+                box.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                chip.Text.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                chip.Text.ClipText = true;
+                chip.Text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            }
             _chips[key] = chip;
             UiFx.PopIn(box);
         }
@@ -428,6 +439,8 @@ public sealed partial class CampaignHud : Control
         }
 
         UiKit.SetIcon(chip.Icon, icon);
+        if (key == "standing")
+            tooltip ??= text;
         if (tooltip is not null)
         {
             chip.Chip.MouseFilter = MouseFilterEnum.Pass;
@@ -495,7 +508,7 @@ public sealed partial class CampaignHud : Control
 
     /// <summary>Fills the info card: a title, a muted subtitle, up to four icon stats and free text below.</summary>
     public void Info(string title, string subtitle, IReadOnlyList<(string Icon, string Value)> stats,
-        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction, bool supplyAction, bool withdrawAction)
+        string body, (int Army, int Traveller, int Region) subject, bool localActions, string? followAction, bool supplyAction, bool withdrawAction, bool held)
     {
         ArgumentNullException.ThrowIfNull(stats);
         if (_infoTitle!.Text != title)
@@ -554,10 +567,11 @@ public sealed partial class CampaignHud : Control
 
         bool follow = followAction is not null;
         int mapRows = (follow ? 1 : 0) + (supplyAction ? 1 : 0);
-        int rows = localActions ? 2 : mapRows + (withdrawAction ? 1 : 0);
+        int localRows = !localActions ? 0 : held ? 1 : 2;
+        int rows = localActions ? localRows : mapRows + (withdrawAction ? 1 : 0);
         float footer = rows == 0 ? 7f : 6f + rows * 19f;
         float bodyHeight = Mathf.Min(_infoBodyHeight, InfoHeight - top - footer);
-        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localActions, follow, supplyAction, withdrawAction);
+        var layout = (_infoTitleExtra, hasSubtitle, stats.Count, bodyHeight, localRows, follow, supplyAction, withdrawAction);
         if (_infoLayout != layout)
         {
             _infoLayout = layout;
@@ -574,6 +588,7 @@ public sealed partial class CampaignHud : Control
             _infoFooterRule.Visible = rows > 0;
             _localActions!.Position = new Vector2(8, height - footer + 4f);
             _localActions.Visible = localActions;
+            _localActions.GetChild<Button>(0).Visible = localRows == 2;
             _followAction!.Position = _localActions.Position;
             _followAction.Visible = follow;
             _supplyAction!.Position = _localActions.Position + new Vector2(0, follow ? 19 : 0);
@@ -682,33 +697,42 @@ public sealed partial class CampaignHud : Control
     /// <summary>Shows or hides the encounter card.</summary>
     internal void Prompt(string? text, CampaignSiegeBrief? siege = null, WarSpirit? openingSpirit = null,
         CampaignFieldSurvey? survey = null, IReadOnlyList<GeneralSkill>? techniques = null,
-        bool techniqueOption = false, bool confirmAuto = false, bool resolvingAuto = false, bool? cardOnLeft = null)
+        bool techniqueOption = false, bool confirmAuto = false, bool resolvingAuto = false, bool? cardOnLeft = null,
+        CampaignPledgeBrief? pledge = null)
     {
         bool show = text is not null;
+        // Prompt runs before the exploration dock refreshes on a battle tick.
+        bool? roadCardLeft = show ? ContactCardSide?.Invoke() : null;
+        if (!show)
+            pledge = null;
         bool beganConfirming = confirmAuto && !_promptConfirmingAuto;
         if (!ReferenceEquals(_shownSiegeBrief, siege) || !ReferenceEquals(_shownFieldSurvey, survey)
             || !ReferenceEquals(_shownOpeningSpirit, openingSpirit) || !ReferenceEquals(_shownTechniques, techniques)
-            || _shownTechniqueOption != techniqueOption || _promptLanguage != Loc.Language
+            || _shownTechniqueOption != techniqueOption || _shownPledge != pledge || _promptLanguage != Loc.Language
             || _promptConfirmingAuto != confirmAuto || _promptResolvingAuto != resolvingAuto)
         {
+            _shownPledge = pledge;
             UpdateEncounterBrief(siege, openingSpirit, survey, techniques, techniqueOption, confirmAuto, resolvingAuto);
         }
 
         if (show)
         {
             Panel prompt = _prompt!;
-            float x = cardOnLeft switch
+            float x = (roadCardLeft ?? cardOnLeft) switch
             {
                 true => PromptInset,
                 false => ViewWidth - PromptInset - prompt.Size.X,
                 null => (ViewWidth - prompt.Size.X) / 2f,
             };
-            prompt.Position = new Vector2(x, prompt.Position.Y);
+            // Leave the route and the clock readable above the encounter.
+            float y = roadCardLeft.HasValue ? Math.Min(96f, ViewHeight - 32f - prompt.Size.Y) : prompt.Position.Y;
+            prompt.Position = new Vector2(x, Math.Max(4f, y));
         }
 
         if (!show || beganConfirming || resolvingAuto)
             _deploymentCard?.Close();
         _promptShade!.Visible = show;
+        if (show) _promptShade.Color = new Color(UiPalette.Void, roadCardLeft.HasValue ? .08f : .33f);
         if (show && !_prompt!.Visible)
         {
             _prompt.Visible = true;
@@ -725,6 +749,7 @@ public sealed partial class CampaignHud : Control
             bool choosing = !confirmAuto && !resolvingAuto;
             _promptFight!.Visible = choosing;
             _promptTechniqueSwap!.Visible = choosing && techniqueOption;
+            _promptPledge!.Visible = choosing && pledge.HasValue;
             _promptDefensiveFight!.Visible = choosing && openingSpirit is not null && siege is null;
             _promptCancel!.Visible = confirmAuto && !resolvingAuto;
             _promptAuto!.Visible = !resolvingAuto;
@@ -933,7 +958,8 @@ public sealed partial class CampaignHud : Control
         _promptConfirmingAuto = confirmAuto;
         _promptResolvingAuto = resolvingAuto;
         bool showAutoReview = confirmAuto || resolvingAuto;
-        int width = showSiege || showSurvey || techniqueOption ? SiegePromptWidth : PromptWidth;
+        bool hasOrders = techniqueOption || _shownPledge.HasValue;
+        int width = showSiege || showSurvey || hasOrders ? SiegePromptWidth : PromptWidth;
         int baseHeight = showSiege ? SiegePromptHeight : showSurvey ? SurveyPromptHeight : showOpening ? FieldPromptHeight : PromptHeight;
         if (showAutoReview && showOpening)
         {
@@ -941,14 +967,16 @@ public sealed partial class CampaignHud : Control
             baseHeight -= PromptAutoReviewHeight;
         }
         int height = baseHeight + (techniques is { Count: > 0 } ? PromptTechniqueHeight : 0)
-            + (showAutoReview ? PromptAutoReviewHeight : techniqueOption ? PromptTechniqueChoiceHeight : 0);
+            + (showAutoReview ? PromptAutoReviewHeight : hasOrders ? PromptTechniqueChoiceHeight : 0);
         PresentEncounterTechniques(techniques, width, baseHeight - 31);
         if (techniqueOption)
         {
             _promptTechniqueSwap!.Position = new Vector2(12, height - 58);
-            _promptTechniqueSwap.Size = new Vector2(width - 24, 20);
+            _promptTechniqueSwap.Size = new Vector2(_shownPledge.HasValue ? width / 2f - 14 : width - 24, 20);
             _promptTechniqueSwap.Text = Loc.T("출전 기술 고르기") + "  " + Hotkeys.Caption("call.technique");
         }
+        if (_shownPledge is { } pledge)
+            PresentPledge(pledge, width, height, techniqueOption);
         _prompt!.Position = new Vector2(_prompt.Position.X, Math.Max(4f, (ViewHeight - height) / 2f - 20));
         _prompt.Size = new Vector2(width, height);
         _promptText!.Size = new Vector2(width - 24, 36);
@@ -982,6 +1010,8 @@ public sealed partial class CampaignHud : Control
             _promptAutoProgress.Size = new Vector2(width - 24, 6);
         }
         _promptTitle!.Text = siege is null ? Loc.T("조우!") : siege.Attacking ? Loc.T("공성 공격") : Loc.T("공성 방어");
+        if (showAutoReview && _shownPledge is { Selected: not BattlePledge.None } signed)
+            _promptTitle.Text += "   " + PledgeName(signed.Selected);
         _promptMap!.Visible = showSiege || showSurvey;
         _promptMap.Size = showSurvey ? Vector2.One * CampaignFieldSurvey.MapSize : new Vector2(CampaignSiegeBrief.MapWidth, CampaignSiegeBrief.MapHeight);
         _promptSurvey!.Visible = showSiege || showSurvey;
@@ -1025,7 +1055,7 @@ public sealed partial class CampaignHud : Control
         else if (showSurvey)
         {
             _promptSurvey.Text = string.Join("\n",
-                Loc.T("지역 주민이 전한 야전 약도"),
+                survey!.Surveyor is { } name ? Loc.F("{0}의 귀환병 약도", name) : Loc.T("지역 주민이 전한 야전 약도"),
                 Loc.F("{0}, 은혜 {1}", CampaignScene.TerrainName(survey!.Field.Terrain), survey.Gratitude),
                 Loc.T("아군은 약도의 왼쪽에서 출전한다"));
             _promptMapLegend.Text = survey.Field.IsFlat
@@ -1165,6 +1195,12 @@ public sealed partial class CampaignHud : Control
         _promptTechniqueSwap.ClipText = true;
         _promptTechniqueSwap.Hide();
         _prompt.AddChild(_promptTechniqueSwap);
+        _promptPledge = Widgets.Button(string.Empty, Vector2.Zero, new Vector2(PromptWidth - 24, 20), icon: "seal", small: true);
+        _promptPledge.Name = "EncounterPledge";
+        _promptPledge.Pressed += OpenPledge;
+        _promptPledge.ClipText = true;
+        _promptPledge.Hide();
+        _prompt.AddChild(_promptPledge);
         _promptFight = Widgets.Button(string.Empty, new Vector2(12, PromptHeight - 32),
             new Vector2(PromptWidth / 2f - 14, 22), primary: true, icon: "sword");
         _promptFight.Pressed += () => FightPressed?.Invoke();

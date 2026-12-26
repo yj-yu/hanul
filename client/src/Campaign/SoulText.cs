@@ -8,6 +8,53 @@ namespace Hanul.Client.Campaign;
 /// <summary>Words for people's own minds: their aims, memories, bonds and opinions, and the talk and rumours of the roads.</summary>
 public static class SoulText
 {
+    internal static string PledgeAppeal(CampaignRun run, PledgeOffer offer, bool refuses)
+    {
+        if (run.World.CharacterById(offer.Witness) is not { } witness)
+            return Loc.T("병사들이 장수의 한마디를 기다립니다.");
+        if (refuses)
+            return Loc.T("“지난번에도 제가 도장을 찍었지요. 이번엔 사람부터 살려 오세요.”");
+        if (run.World.RememberedPledge(witness.Id, offer.Commander) is { Kind: MemoryKind.WitnessedBattlePledgeKept } memory)
+            return Loc.F("“{0}에서 하신 말씀, 지키셨지요. 이번에도 믿겠습니다.”", run.RegionName(memory.Region));
+        AiPersonality nature = run.World.PersonalityOf(witness);
+        return nature.Boldness > nature.Compassion && !witness.HasTrait(CharacterTrait.Kind)
+            ? Loc.T("“여기서 물러서면 다음은 우리 집입니다. 이긴다고 써 주세요.”")
+            : Loc.T("“출정할 때 이름을 하나씩 적었어요. 돌아올 때도 제가 셀 겁니다.”");
+    }
+
+    internal static string? PledgeGreeting(CampaignRun run, int speaker, int listener)
+    {
+        if (run.World.RememberedPledge(speaker, listener) is not { } memory)
+            return null;
+        string where = run.RegionName(memory.Region);
+        bool kept = memory.Kind == MemoryKind.WitnessedBattlePledgeKept;
+        // Two oaths can fall on the same day. Only a meal after the latest one belongs to its story.
+        if (run.World.SoulOf(speaker) is { } soul)
+        {
+            for (int i = soul.Memories.Count - 1; i >= 0 && soul.Memories[i] != memory; i--)
+            {
+                Memory meal = soul.Memories[i];
+                if (meal.Other != listener || meal.Region != memory.Region)
+                    continue;
+                if (meal.Kind == MemoryKind.WitnessedKitchenWounded)
+                    return kept
+                        ? Loc.F("{0}에서 다친 병사가 죽 한 술을 뜨고는 어머니도 꼭 이렇게 끓이셨다더군요.", where)
+                        : Loc.F("약속을 어긴 일도, {0}에서 다친 이들에게 죽을 끓여 주신 일도 기억해요.", where);
+                if (meal.Kind == MemoryKind.WitnessedKitchenVillage)
+                    return kept
+                        ? Loc.F("{0}에서 군량을 나누시던 날, 집집마다 밥 짓는 연기가 올랐지요.", where)
+                        : Loc.F("약속을 어기신 건 아직 서운해요. 그래도 그날 {0} 사람들 밥은 챙겨 주셨지요.", where);
+            }
+        }
+        return (kept, (BattlePledge)memory.Value) switch
+        {
+            (true, BattlePledge.Homecoming) => Loc.F("돌아오는 길이 길었지요. {0}에서 돌아온 병사들이 집집마다 문을 두드리던 소리가 아직도 들려요.", where),
+            (false, BattlePledge.Homecoming) => Loc.F("{0}에서 안 돌아온 이름들, 제가 아직도 갖고 있어요. 다음엔 누구 말을 믿어야 하죠?", where),
+            (true, _) => Loc.F("{0}에서 이겼다는 소식에 제가 제일 먼저 종을 쳤어요. 제 도장이 찍힌 군령장이었잖아요.", where),
+            _ => Loc.F("{0}에서 이기겠다고 하셨을 때, 그 말을 사람들에게 전한 건 저였어요.", where),
+        };
+    }
+
     public static string MarketReliefGreeting(Memory memory, int listener) => (memory.Kind, memory.Other == listener) switch
     {
         (MemoryKind.WitnessedSponsoredRelief, true) => Loc.T("보내 주신 수레가 들어오고 나서야 장터에 곡식 사러 나온 사람이 다시 보였어요. 잊지 않고 있습니다."),
@@ -286,6 +333,9 @@ public static class SoulText
             MemoryKind.NamedByRumourInvestigator => Loc.F("{0} 내 이름을 공개하며 소문을 바로잡았다", PeopleText.Subject(other)),
             MemoryKind.RumourAftermathDiscussed => Loc.F("{0}에서 {1} 지난 소문 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.MetOnRoad => Loc.F("이동 중 {1} 인사를 나눴다, {0}", run.WayName(memory.Value, memory.Region), PeopleText.With(other)),
+            MemoryKind.SetOutTogether => Loc.IsEnglish
+                ? $"Set out from {where} with {other} toward {run.RegionName(memory.Value)}."
+                : $"{where}에서 {PeopleText.With(other)} 함께 {run.RegionName(memory.Value)} 쪽으로 길을 나섰다.",
             MemoryKind.Met => Loc.F("{0}에서 {1} 이야기를 나눴다", where, PeopleText.With(other)),
             MemoryKind.Befriended => Loc.F("{0} 벗이 되었다", PeopleText.With(other)),
             MemoryKind.MarriedUnderHousePeace => Loc.F("{0} 혼인했다. 두 가문이 화해한 곳은 {1}이었다.", PeopleText.With(other), where),
@@ -367,6 +417,28 @@ public static class SoulText
             MemoryKind.SpoilsKeptAuthority => Loc.F("{0}에서 {1} 몫으로 남긴 전리품에 쓸 데가 있다고 보았다", where, other),
             MemoryKind.SpoilsSpentTooFreely => Loc.F("{0}에서 {1}의 전리품 분배가 너무 후했다고 여겼다", where, other),
             MemoryKind.SpoilsKeptTooMuch => Loc.F("{0}에서 {1}의 전리품 몫이 지나쳤다고 여겼다", where, other),
+            MemoryKind.BattlePledgeKept => memory.Value == (int)BattlePledge.Homecoming
+                ? Loc.F("{0}에서 병사들을 살려 데려오겠다는 약속을 지켰다", where) : Loc.F("{0}에서 승리하겠다는 군령을 지켰다", where),
+            MemoryKind.BattlePledgeBroken => memory.Value == (int)BattlePledge.Homecoming
+                ? Loc.F("{0}에서 병사들을 살려 데려오겠다는 약속을 어겼다", where) : Loc.F("{0}에서 장담한 승리를 거두지 못했다", where),
+            MemoryKind.WitnessedBattlePledgeKept => Loc.F("{0}에서 {1} 군령을 지키는 모습을 보았다", where, PeopleText.Subject(other)),
+            MemoryKind.WitnessedBattlePledgeBroken => Loc.F("{0}에서 {1} 군령을 어기는 모습을 보았다", where, PeopleText.Subject(other)),
+            MemoryKind.KitchenRecipient => Loc.F("{0}에서 {1}의 가족으로서 {2} 나눈 군량을 받았다",
+                where, run.PersonName(memory.Value), PeopleText.Subject(other)),
+            MemoryKind.KitchenWatchKept => Loc.F("{0}에서 군량을 나눈 {1}의 부상병을 {2}에서 한 시간 돌봤다",
+                where, other, run.RegionName(memory.Value)),
+            MemoryKind.KitchenWatchReceived => Loc.F("{0}에서 군량을 나눈 뒤 {1}에서 {2} 우리 부상병 곁을 지켜 주었다",
+                where, run.RegionName(memory.Value), PeopleText.Subject(other)),
+            MemoryKind.FieldKitchenWounded => Loc.F("{0}에서 군량으로 죽을 끓여 중상병 {1}명을 돌봤다", where, memory.Value),
+            MemoryKind.FieldKitchenVillage => Loc.F("{0} 주민들에게 군량 {1}인분을 나눴다", where, memory.Value),
+            MemoryKind.WitnessedKitchenWounded => Loc.F("{0}에서 {1} 중상병 {2}명에게 죽을 끓여 주는 모습을 보았다", where, PeopleText.Subject(other), memory.Value),
+            MemoryKind.WitnessedKitchenVillage => Loc.F("{0}에서 {1} 주민들에게 군량 {2}인분을 나눠 주는 모습을 보았다", where, PeopleText.Subject(other), memory.Value),
+            MemoryKind.RescuedByCompanion => Loc.IsEnglish
+                ? $"At {where}, {other} paid {memory.Value} silver to free me."
+                : $"{where}에서 {PeopleText.Subject(other)} 몸값 {memory.Value}푼을 내고 나를 구했다",
+            MemoryKind.RescuedLeader => Loc.IsEnglish
+                ? $"At {where}, I paid {memory.Value} silver to free {other}."
+                : $"{where}에서 몸값 {memory.Value}푼을 내고 {PeopleText.Object(other)} 구했다",
             MemoryKind.FoughtBeside => memory.Value == 1 ? Loc.F("{0}에서 {1} 나란히 싸워 이겼다", where, PeopleText.With(other)) : Loc.F("{0}에서 {1} 함께 싸웠으나 졌다", where, PeopleText.With(other)),
             MemoryKind.RodeWith => Loc.F("{0} 함께 전장으로 나섰다", PeopleText.With(other)),
             MemoryKind.Mourned => Loc.F("{0} 잃고 슬퍼했다", PeopleText.Object(other)),

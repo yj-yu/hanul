@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 
@@ -21,6 +22,12 @@ public partial class BattleScene
                 Terrain.Forest or Terrain.Jungle => (10f, 40f),
                 _ => (8f, 37f),
             };
+
+        // A small travelling column needs depth across the ranks. Keep
+        // mass battles, fortifications and convoy missions in tactical view.
+        if (CampaignHandoff.Battle != null && !world.IsSiege && !world.Field.IsFlat
+            && !world.GuardCart && world.Soldiers.Length <= 1500 && world.FieldSize < BattleSetup.GrandFieldSize)
+            _defaultBattlePitch -= 12f;
 
         _battleHorizon?.SetLandscape(world.Field.Terrain);
         _viewYaw = _viewYawTarget = _defaultBattleYaw;
