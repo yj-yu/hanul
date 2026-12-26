@@ -123,9 +123,15 @@ internal sealed partial class TownSpatialView
         return material;
     }
 
-    private static ArrayMesh CanopyVolume(Material material)
+    private static ArrayMesh CanopyVolume(Material material, bool underLeaves = false)
     {
-        using var source = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 12, Rings = 5 };
+        // The broadleaf sprays carry the fine silhouette. Keep a solid,
+        // shadow-casting lobe inside each tuft even at the lowest setting.
+        bool compact = underLeaves && GameOptions.LowGraphics;
+        using var source = new SphereMesh
+        {
+            Radius = .5f, Height = 1f, RadialSegments = compact ? 8 : 12, Rings = compact ? 3 : 5
+        };
         Godot.Collections.Array data = source.GetMeshArrays();
         Vector3[] vertices = data[(int)Mesh.ArrayType.Vertex].AsVector3Array();
         for (int i = 0; i < vertices.Length; i++)

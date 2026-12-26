@@ -14,7 +14,9 @@ internal sealed partial class TownSpatialView
         RefreshFieldPicture();
     }
 
-    internal void ShowWorkBundle(Vector2 feet, int fold, bool home, bool carried, bool left, float lift, float scale = 1f)
+    internal static float BundleHip(bool left) => left ? 6f : -6f;
+
+    internal void ShowWorkBundle(Vector2 feet, int fold, bool home, bool carried, float hip, float lift, float scale = 1f)
     {
         if (_workBundle == null)
         {
@@ -27,7 +29,7 @@ internal sealed partial class TownSpatialView
             var camera = _camera.GlobalTransform.Basis;
             // Behind the walking sprite, clear of the sword at the hip.
             // Match its scale at the gate and indoors without growing the mesh cache.
-            var grip = SpriteOrigin(feet) + scale * (camera.X * (left ? 6 : -6)
+            var grip = SpriteOrigin(feet) + scale * (camera.X * hip
                 + camera.Y * (5.6f + lift) - camera.Z * 3.8f);
             pose = new(camera.Scaled(Vector3.One * (.78f * scale)) * new Basis(Vector3.Right, .25f), grip);
         }
@@ -45,9 +47,9 @@ internal sealed partial class TownSpatialView
     }
 
     internal static void DrawFlatWorkBundle(CanvasItem canvas, Vector2 foot, int fold, bool home,
-        bool carried, bool left, float lift)
+        bool carried, float hip, float lift)
     {
-        if (carried) foot += new Vector2(left ? 6 : -6, -6 - lift);
+        if (carried) foot += new Vector2(hip, -6 - lift);
         else canvas.DrawRect(new Rect2(foot - new Vector2(7, 1), new Vector2(14, 3)), new Color("#140f2588"));
         int tall = 4 + fold * 2;
         int half = 7 - fold;

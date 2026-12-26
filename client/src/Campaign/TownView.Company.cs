@@ -91,7 +91,7 @@ public partial class TownView
         int depth = arrival ? 2 * Tile + 4 : 4 * Tile;
         for (int distance = 3; distance <= depth; distance += 3)
         {
-            Vector2 at = _hero + Vector2.Down * distance;
+            Vector2 at = _hero - (Vector2)EntryDirection * distance;
             var tile = TileOf(at);
             if (!CompanyLane(at) || !TownPlan.IsStreet(_plan![tile.X, tile.Y])) break;
             _companySteps.Add(at);

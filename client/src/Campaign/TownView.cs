@@ -43,7 +43,7 @@ public partial class TownView : Node2D
     private CampaignRun? _run;
     private UnitSprites? _sprites;
     private TownSheets? _sheets;
-    private static GroundArt? _groundArt;
+    private static GroundArt? GroundAtlas => GroundArt.Campaign;
     private ImageTexture? _ground;
     private TownPlan? _plan;
     private IReadOnlyList<StructureDef> _defs = Array.Empty<StructureDef>();
@@ -130,7 +130,7 @@ public partial class TownView : Node2D
         {
             return;
         }
-        camera.ResetCamera();
+        camera.ResetCamera(fromInput: true);
         if (!Inside)
         {
             ZoomTo(_spatialDetails == null ? 1f : StreetZoom);
@@ -179,12 +179,14 @@ public partial class TownView : Node2D
         Visible = false;
         TreeExiting += StopTrackingResidents;
         TreeExiting += ReleaseTownSignText;
+        TreeExiting += CancelGroundPreparation;
     }
 
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, int region)
     {
         IncomingGate = null;
+        _roadGate = null;
         EndTableWalk();
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _sprites = sprites;
@@ -215,7 +217,7 @@ public partial class TownView : Node2D
         DismissWatch();
         ResetRoadTalk();
         Refresh(force: true);
-        // A guided arrival starts at the first paving stone inside the gate.
+        // On a complete approach the first step lands before the lintel.
         // Leave the usual meeting point and non-guided company spacing intact.
         bool arrival = run.WalkThroughGate == region;
         _streetMeeting = null;
@@ -223,11 +225,12 @@ public partial class TownView : Node2D
         if (arrival && run.WalkToVenue == null && (LocalTestimony(run) != null
             || LocalVisit(run) != null || PassGuestHere() != null)) arrival = false;
         ClearSquareGuide();
-        _hero = arrival ? StartPoint(inset: 1) : CompanyArrival(StartPoint());
+        if (arrival) _roadGate = _landGate;
+        _hero = arrival ? RoadLanding(inset: _roadGate.HasValue ? -1 : 1) : CompanyArrival(StartPoint());
         BeginTownCompany(arrival);
         _faceLeft = false;
         _faceRear = false;
-        _heroHeading = Vector2.Down;
+        _heroHeading = _roadGate is { } entrance ? entrance.Inward : Vector2.Down;
         _heroScreenFacing = null;
         _walked = 0;
         _moving = false;
@@ -1023,6 +1026,10 @@ public partial class TownView : Node2D
         FinishHouseWalk();
         while (_walkPath.Count > 0 && _walkPath[0].DistanceTo(_hero) < 2f)
         {
+            // A follower shares the resident's bends. Keep an intermediate
+            // stone until the feet have reached it, even on a fast display.
+            if (!Inside && FollowingResident && _walkPath.Count > 1
+                && !_hero.IsEqualApprox(_walkPath[0])) break;
             _walkPath.RemoveAt(0);
             FinishHouseWalk();
             if (_walkPath.Count == 0)
@@ -1347,7 +1354,6 @@ public partial class TownView : Node2D
         PlaceBoard();
         PlaceSpots();
         _townSpatialDirty = true;
-        _groundArt ??= GroundArt.Load();
         Region data = world.RegionData(_region);
         PlaceTideStaff(plan, data);
         string terrain = data.Terrain.ToString().ToLowerInvariant();
@@ -1360,6 +1366,10 @@ public partial class TownView : Node2D
         PlaceFoodStall();
         LayInnerPosts();
         ResetGatePatrol();
+        // Keep sunlight on the same side of the approach even when a saved
+        // walk resumes inside town. Re-evaluate the crossing on a new plan.
+        _landGate = LandGate();
+        if (_roadGate.HasValue) _roadGate = _landGate;
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
         if (Active && !Inside && BlockedAt(_hero))
@@ -1887,8 +1897,9 @@ public partial class TownView : Node2D
             if (gap < 13f) return;
             speed = Math.Min(speed, 41f);
         }
-        Vector2 travelled = WalkOnTownFloor(move, speed, delta, heldDirection: keys != Vector2.Zero, inside: false);
+        Vector2 travelled = WalkOnTownFloor(move, speed, delta, keys != Vector2.Zero, false, out float previousLegs);
         float distance = travelled.Length();
+        distance += previousLegs;
         _moving = distance > 0.001f;
         if (_moving)
         {
@@ -1915,11 +1926,22 @@ public partial class TownView : Node2D
 
     private int Index(Vector2I t) => _plan!.InBounds(t.X, t.Y) ? t.Y * _plan.Width + t.X : 0;
 
+    private bool FollowingResident => _errandWalk is { Following: true, StoppedAt: null };
+
+    private static float ResidentWalkTime(float delta) => Math.Min(delta, 1f / 6f);
+
     private Vector2 WalkOnTownFloor(Vector2 move, float speed, float delta, bool heldDirection, bool inside)
+        => WalkOnTownFloor(move, speed, delta, heldDirection, inside, out _);
+
+    private Vector2 WalkOnTownFloor(Vector2 move, float speed, float delta, bool heldDirection, bool inside,
+        out float previousLegs)
     {
+        previousLegs = 0f;
         Vector2 before = _hero;
+        Vector2 legStart = _hero;
+        bool follow = !inside && !heldDirection && FollowingResident;
         speed *= _run!.Time.LocalWalkMultiplier;
-        float timeLeft = Math.Min(delta, 0.1f);
+        float timeLeft = follow ? ResidentWalkTime(delta) : Math.Min(delta, 0.1f);
         float targetLeft = move.Length();
         Vector2 direction = move / targetLeft;
 
@@ -1927,6 +1949,7 @@ public partial class TownView : Node2D
         while (timeLeft > 0f && (heldDirection || targetLeft > 0f))
         {
             float stepTime = Math.Min(timeLeft, 4f / speed);
+            if (follow) stepTime = Math.Min(stepTime, 1f / 30f);
             float distance = TownWalkDistance.Step(speed, stepTime, targetLeft, heldDirection);
             Vector2 step = direction * distance;
             Vector2 previous = _hero;
@@ -1948,11 +1971,22 @@ public partial class TownView : Node2D
             }
 
             targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);
-            timeLeft -= stepTime;
+            timeLeft -= follow && targetLeft == 0f ? distance / speed : stepTime;
+
+            // Only consume intermediate stones, never the final interaction.
+            // A blocked axis may have left us short of the intended corner.
+            if (!follow || targetLeft > 0f || timeLeft <= 0f || _walkPath.Count < 2
+                || !_hero.IsEqualApprox(_walkPath[0])) continue;
+            _walkPath.RemoveAt(0);
+            previousLegs += legStart.DistanceTo(_hero);
+            legStart = _hero;
+            move = _walkPath[0] - _hero;
+            targetLeft = move.Length();
+            direction = move.Normalized();
         }
 
         CheckStuck(before, delta);
-        return _hero - before;
+        return _hero - legStart;
     }
 
     private bool HeroBlocked(Vector2 feet) =>
@@ -2706,7 +2740,7 @@ public partial class TownView : Node2D
             if (_rice is { Served: true } measure && measure.Neighbour == npc) measure.Greeted = true;
             if (npc != _hearthNeighbour)
             {
-                StartChat(npc, PorchGreeting(npc) ?? AfterWorkGreeting(npc));
+                StartChat(npc, PorchGreeting(npc) ?? SearchShiftGreeting(npc) ?? AfterWorkGreeting(npc));
                 InviteToLunch(npc);
             }
             else if (HearthNeighbourGreeting() is { } line)

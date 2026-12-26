@@ -9,13 +9,18 @@ internal sealed partial class TownSpatialView
     private const float Deck = -0.25f;
     private const float Canal = -7.6f;
 
-    private static ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial,
+    // Deck and rim have stable surface indices for snow. A quay, distant
+    // harbour or channel has its own bounds, so the renderer can cull it
+    // without dropping the adjoining road or forcing the sea into every view.
+    private const int TownRimLayer = 1;
+
+    private ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial,
         Material? horizonWater, Terrain terrain, int region,
         bool stonePaving)
     {
-        var surface = new SurfaceTool();
-        var banks = new SurfaceTool();
-        var waterSurface = new SurfaceTool();
+        using var surface = new SurfaceTool();
+        using var banks = new SurfaceTool();
+        using var waterSurface = new SurfaceTool();
         waterSurface.Begin(Mesh.PrimitiveType.Triangles);
         waterSurface.SetMaterial(waterMaterial);
         surface.Begin(Mesh.PrimitiveType.Triangles);
@@ -104,15 +109,18 @@ internal sealed partial class TownSpatialView
 
         surface.SetMaterial(ground);
         ArrayMesh mesh = surface.Commit();
-        if (hasBanks)
-        {
-            banks.Commit(mesh);
-        }
+        var shores = new Node3D();
+        _fortifications.AddChild(shores);
+        if (hasBanks) shores.AddChild(new MeshInstance3D { Mesh = banks.Commit() });
         if (hasWater)
         {
-            waterSurface.Commit(mesh);
+            shores.AddChild(new MeshInstance3D
+            {
+                Mesh = waterSurface.Commit(),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
         }
-        AddOutskirts(mesh, plan, tile, outskirts, waterMaterial, horizonWater, terrain, region);
+        AddOutskirts(mesh, shores, plan, tile, outskirts, waterMaterial, horizonWater, terrain, region);
         return mesh;
 
         bool ChannelTile(int x, int y) => plan[x, y] is TownTile.Water or TownTile.Bridge;
@@ -158,7 +166,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static void AddOutskirts(ArrayMesh mesh, TownPlan plan, int tile, Material material, Material water,
+    private static void AddOutskirts(ArrayMesh mesh, Node3D shores, TownPlan plan, int tile, Material material, Material water,
         Material? horizonWater, Terrain terrain, int region)
     {
         // A decorative margin fills the corners of the oblique view, without adding walkable tiles.
@@ -167,7 +175,7 @@ internal sealed partial class TownSpatialView
         float width = size.X;
         float height = size.Y;
         const float textureSpan = 64f;
-        var rim = new SurfaceTool();
+        using var rim = new SurfaceTool();
         rim.Begin(Mesh.PrimitiveType.Triangles);
         rim.SetMaterial(material);
         if (!ChannelStrip(north: true))
@@ -180,7 +188,7 @@ internal sealed partial class TownSpatialView
             float east = HarbourShore(plan, plan.Width - 1, tile);
             GroundStrip(-margin, 0f, 0f, west, (x, y) => new Vector2(x, y * HarbourShoreAt(x, 0f, west, region) / west));
             GroundStrip(width, 0f, width + margin, east, (x, y) => new Vector2(x, y * HarbourShoreAt(x, width, east, region) / east));
-            AddHarbourOutskirts(mesh, size, margin, water, horizonWater, west, east, terrain, region);
+            AddHarbourOutskirts(shores, size, margin, water, horizonWater, west, east, terrain, region);
         }
         else
         {
@@ -206,7 +214,9 @@ internal sealed partial class TownSpatialView
                 x + (x + margin) / (channel.Left + margin) * (channel.Banks(y).X - channel.Left), y));
             GroundStrip(channel.Right, top, width + margin, bottom, (x, y) => new Vector2(
                 x + (width + margin - x) / (width + margin - channel.Right) * (channel.Banks(y).Y - channel.Right), y));
-            AddChannelOutskirts(mesh, channel, top, bottom, size, water, terrain, region);
+            var river = new ArrayMesh();
+            AddChannelOutskirts(river, channel, top, bottom, size, water, terrain, region);
+            shores.AddChild(new MeshInstance3D { Mesh = river });
             return true;
         }
 

@@ -194,7 +194,7 @@ public partial class FieldView : Control
     {
         if (CanAdjustCamera)
         {
-            _spatial!.ResetCamera();
+            _spatial!.ResetCamera(fromInput: true);
         }
     }
 
@@ -363,7 +363,7 @@ public partial class FieldView : Control
         _chaseOffer = null;
         _sortieCompany = null;
         _shoreDepartureCard?.Close();
-        _ground ??= GroundArt.Load();
+        _ground ??= GroundArt.Campaign;
         _town ??= TownArt.Load();
         _art ??= SiteSheet.Load();
         if (run.Hero is not { } hero)
@@ -869,14 +869,11 @@ public partial class FieldView : Control
             {
                 return;
             }
-            foreach (FieldSite site in _sites)
+            if (PointedSite(at, click.Position) is { } site)
             {
-                if (site.Shown(_run, Peek) && HitFieldSite(site, at, click.Position))
-                {
-                    WalkToFieldPoint(site.Feet + new Vector2(0, 6),
-                        IsRumoured(site) ? null : () => OpenCard(site), approach: true);
-                    return;
-                }
+                WalkToFieldPoint(site.Feet + new Vector2(0, 6),
+                    IsRumoured(site) ? null : () => OpenCard(site), approach: true);
+                return;
             }
 
             foreach (Exit exit in _exits)
@@ -1611,18 +1608,20 @@ public partial class FieldView : Control
             ring.Add("smithy");
         }
 
-        // Back row, the heart in the middle; front row either side of the gate.
-        Add(heart, _townAt + new Vector2(0, -24));
-        Add(ring[0], _townAt + new Vector2(-62, -18));
-        Add(ring[1], _townAt + new Vector2(62, -16));
-        Add(ring[3], _townAt + new Vector2(-48, 18));
-        Add(ring[4], _townAt + new Vector2(52, 20));
+        // Recess the square beyond the gatehouse. Keep the central street
+        // clear of eaves, with a view from the gate to both public doors.
+        // The colliders, entrance lights and street turn stay at the wall.
+        Add(heart, _townAt + new Vector2(0, -28));
+        Add(ring[0], _townAt + new Vector2(-54, -31));
+        Add(ring[1], _townAt + new Vector2(54, -31));
+        Add(ring[3], _townAt + new Vector2(-77, 2));
+        Add(ring[4], _townAt + new Vector2(77, 2));
         if (ring.Count > 5)
         {
-            Add(ring[5], _townAt + new Vector2(-96, 10));
+            Add(ring[5], _townAt + new Vector2(-96, -33));
         }
 
-        Add(ring[2], _townAt + new Vector2(96, 4));
+        Add(ring[2], _townAt + new Vector2(96, -33));
         Add("gate", _gate + new Vector2(0, 2));
         _townPieces.Sort(static (a, b) => a.Position.Y.CompareTo(b.Position.Y));
         _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y - 70, 248, 92));
@@ -2205,7 +2204,7 @@ public partial class FieldView : Control
         else if (text == null && CanTakeTownRoad) text = SuggestedWalk() ?? SearchHomePrompt() ?? Loc.T("E 마을 광장까지 걷기");
         text = SearchLeadAction() ?? TravellerAction() ?? text;
         text = StandardAction(BondAction(text));
-        int? catchPrice = _bond == null && _terms == null && CanSellAtGate ? _run.World.CatchWorth(_run.Hero!) : null;
+        int? catchPrice = _bond == null && _terms == null && !_onTownRoad && CanSellAtGate ? _run.World.CatchWorth(_run.Hero!) : null;
         SetFieldAction(OnContact || InteractionOpen || travelling || _teaBirds.Count > 0 || _vein != null || _grain != null || _sealScene != null || AtPotWithLetter || _archive != null ? null : text, catchPrice);
     }
 

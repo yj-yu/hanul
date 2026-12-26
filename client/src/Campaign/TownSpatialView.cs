@@ -39,6 +39,10 @@ internal sealed partial class TownSpatialView : Node2D
         #endif
         """;
 
+    // Keep a single set of compiled surface programs across journeys, returns
+    // and rebuilt campaign scenes. Materials and their uniforms stay local.
+    private static readonly Lazy<Shader> StreetWalls = new(() => new Shader { Code = "#define STREET_VIEW\n" + WallShader });
+
     private const string WallShader = """
         shader_type spatial;
         render_mode diffuse_toon, specular_disabled;
@@ -383,11 +387,63 @@ internal sealed partial class TownSpatialView : Node2D
 
     private Vector2 ProjectToView(Vector3 world) => _camera.UnprojectPosition(world) / _renderDensity;
 
+    // Only retain the street already owned by this viewport. The ground texture
+    // is replaced when the painted plan, occupancy, season or terrain changes.
+    // Props/buildings can also change without repainting it (e.g. gate plants).
+    private sealed record BuiltStreet(Texture2D Ground, Texture2D? Rim, TownStyleDef? Style, Color Lantern,
+        int Region, Terrain Terrain, int Tile, bool Compact, Building[] Buildings, Prop[] Props,
+        ArrayMesh Shape, Node[] Walls, int Surfaces);
+    private BuiltStreet? _builtStreet;
+
     internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, IEnumerable<Prop> props,
         Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region)
     {
         _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
+        Prop[] townProps = props.ToArray();
+        var previous = _builtStreet;
+        _builtStreet = null;
+        // Reset transient props (people's loads, banners, guide, flood,
+        // snow) exactly as on first arrival, even when the masonry survives.
+        _townCrests = null;
+        _townCrestFace = null;
+        _townCrestTexture = null;
+        _wayfinder = null;
+        _fireflies = null;
+        _fireflyLight = null;
+        _streetSight = null;
+        _streetPickLayout = null;
+        var children = _fortifications.GetChildren();
+        bool reuse = previous != null && previous.Region == region && previous.Tile == tile
+            && previous.Terrain == terrain && previous.Compact == GameOptions.LowGraphics
+            && ReferenceEquals(previous.Ground, texture) && ReferenceEquals(previous.Rim, outskirts)
+            && ReferenceEquals(previous.Style, style) && previous.Lantern == lantern
+            && previous.Props.AsSpan().SequenceEqual(townProps) && previous.Buildings.SequenceEqual(buildings)
+            && previous.Surfaces <= _streetSurfaces.Count && previous.Walls.Length <= children.Count;
+        if (reuse)
+        {
+            for (int i = 0; i < previous!.Walls.Length; i++)
+            {
+                if (children[i] == previous.Walls[i] && !children[i].IsQueuedForDeletion()) continue;
+                reuse = false;
+                break;
+            }
+        }
+        for (int i = reuse ? previous!.Walls.Length : 0; i < children.Count; i++)
+        {
+            var child = children[i];
+            _fortifications.RemoveChild(child);
+            child.QueueFree();
+        }
+        if (reuse && previous != null)
+        {
+            _streetSurfaces.RemoveRange(previous.Surfaces, _streetSurfaces.Count - previous.Surfaces);
+            PrepareTownSeasons(previous.Shape);
+            _builtStreet = previous;
+            return;
+        }
+        _streetBatches.Clear();
+        _streetBatchPose = null;
         bool openHarbour = HasOpenHarbour(plan);
         Vector2 townSize = new(plan.Width * tile, plan.Height * tile);
         // Open town harbours continue beyond the southern row of the plan.
@@ -401,18 +457,7 @@ internal sealed partial class TownSpatialView : Node2D
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
-        _townCrests = null;
-        _townCrestFace = null;
-        _townCrestTexture = null;
         _gatePaper = null;
-        foreach (Node child in _fortifications.GetChildren())
-        {
-            _fortifications.RemoveChild(child);
-            child.QueueFree();
-        }
-        _wayfinder = null;
-        _fireflies = null;
-        _fireflyLight = null;
         _millRotors.Clear();
         ClearWaterMaterials();
         _seasonRoofs.Clear();
@@ -421,8 +466,7 @@ internal sealed partial class TownSpatialView : Node2D
         _windCanopy.Clear();
         _streetSurfaces.Clear();
         _streetTrees.Clear();
-        _streetSight = null;
-        var shader = new Shader { Code = "#define STREET_VIEW\n" + WallShader };
+        var shader = StreetWalls.Value;
         TownColors? colors = style?.Colors;
         bool tideCourt = style?.Culture.Name == "haein_tidecourt";
         Color masonry = tideCourt ? MaterialColor("#788781")
@@ -450,13 +494,13 @@ internal sealed partial class TownSpatialView : Node2D
         quayStone.SetShaderParameter("quay_waterline", Canal);
         ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, quayStone, outskirtsMaterial, water, horizonWater, terrain, region,
             stonePaving);
+        AddTownGateVerges(terrainMesh, plan, tile, terrain, stonePaving, buildings, townProps);
         Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
         if (terrain is Terrain.Forest or Terrain.Jungle)
         {
             roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
         }
         Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
-        Prop[] townProps = props.ToArray();
         bool plantedEdges = terrain is not (Terrain.Desert or Terrain.Steppe);
         List<StreetPlantSite> streetPlants = AddStreetDetails(terrainMesh, plan, tile, masonry, trim,
             MaterialColor(colors?.Accent ?? "#956b46"), style?.Street, plantedEdges);
@@ -486,11 +530,14 @@ internal sealed partial class TownSpatialView : Node2D
         {
             foreach (var surface in _seasonRoofs) surface.SetShaderParameter("terrace_roof", true);
         }
-        BakeLampMap(townSize);
+        BakeLampMap(townSize, plan, tile, buildings);
+        _builtStreet = new(texture, outskirts, style, lantern, region, terrain, tile, GameOptions.LowGraphics,
+            buildings.ToArray(), townProps, terrainMesh, _fortifications.GetChildren().ToArray(), _streetSurfaces.Count);
     }
 
     private readonly List<ShaderMaterial> _streetSurfaces = new();
     private (Vector4 Hero, Vector4 Guest, Vector4 Cart)? _streetSight;
+    private Vector4 _wallHero, _wallGuest;
 
     internal void RevealStreet(Vector2? hero, float spriteCentre, Vector2? guest, float guestRadius, bool standard,
         Vector2? wagon, Vector2? waitingTrader = null)
@@ -516,20 +563,24 @@ internal sealed partial class TownSpatialView : Node2D
             cart = new(centre.X, centre.Y, centre.Z, 24f);
         }
         if (_streetSight == (person, other, cart)) return;
-        Vector4 walker = person, partner = other;
         if (_streetSight?.Hero != person)
         {
             // Keep the wider destination cutaway on buildings. A moving path
             // endpoint should never prune a tree ahead of the traveller.
             foreach (var tree in _streetTrees) tree.SetShaderParameter("street_hero", person);
-            if (hero is { } at) walker.W = GateSight(at, person.W);
+            _wallHero = person;
+            if (hero is { } at) _wallHero.W = GateSight(at, person.W);
         }
-        if (_streetSight?.Guest != other && guest is { } companion && other.W > 0)
-            partner.W = GateSight(companion, other.W);
+        if (_streetSight?.Guest != other)
+        {
+            _wallGuest = other;
+            if (guest is { } companion && other.W > 0) _wallGuest.W = GateSight(companion, other.W);
+        }
         foreach (var material in _streetSurfaces)
         {
-            if (_streetSight?.Hero != person) material.SetShaderParameter("street_hero", walker);
-            if (_streetSight?.Guest != other) material.SetShaderParameter("street_guest", partner);
+            bool gallery = _sideGateSurfaces.Contains(material);
+            if (_streetSight?.Hero != person) material.SetShaderParameter("street_hero", gallery ? SideGateSight(person) : _wallHero);
+            if (_streetSight?.Guest != other) material.SetShaderParameter("street_guest", gallery ? SideGateSight(other) : _wallGuest);
             if (_streetSight?.Cart != cart) material.SetShaderParameter("street_cart", cart);
         }
         _streetSight = (person, other, cart);
@@ -653,6 +704,7 @@ internal sealed partial class TownSpatialView : Node2D
         if (!active)
         {
             EndCameraDrag();
+            _gateTurn = null;
             _followReady = false;
             EndRoomReturn();
             HideOutdoorRain();
@@ -662,16 +714,23 @@ internal sealed partial class TownSpatialView : Node2D
     }
 
     internal bool BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness,
-        bool stageOnIdle)
+        bool movingSubject, bool stageOnIdle = false)
     {
         SpinTownMills(delta);
         Vector2 centre = (new Vector2(TownView.Width, TownView.Height) / 2f - offset) / zoom;
-        bool stageActors = ScheduleOutdoorRender(delta, TrackCamera(centre, zoom, delta)) || stageOnIdle;
+        // Camera and character motion are independent at the edge of
+        // the map. Only reuse the previous image when both are at rest.
+        bool cameraMoving = TrackCamera(centre, zoom, delta);
+        bool stageActors = ScheduleOutdoorRender(delta, cameraMoving || movingSubject) || stageOnIdle;
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour, wetness);
+        FrameStreetBatches();
         UpdateOutdoorRain(wetness);
         // The atlas already contains painted highlights. Keep enough headroom for the sun and post grade.
-        Color groundTint = night ? tint.Lerp(TownNightFloorTint, 0.18f) : tint.Darkened(0.18f);
+        // Let the last daylight wash out of the road continuously. The
+        // street lamps can switch on without a second jump in paving colour.
+        Color groundTint = tint.Darkened(0.18f * _lastDaylight).Lerp(TownNightFloorTint, 0.18f * _nightStrength);
+        groundTint = groundTint.Lerp(new Color(0.94f, 0.945f, 0.99f), _grazingLight * 0.26f);
         SetTownGroundTint(groundTint.Darkened(Mathf.Max(0f, _townWetness) * 0.20f));
         if (_fieldTiledMaterials.Count > 0 && tint != _fieldDaylight)
         {

@@ -173,6 +173,22 @@ public partial class TownView
             }
         }
 
+        // Crossing alongside the lantern bearer, take the diagonal over
+        // the open paving. An axis-first step can face back out of the
+        // arch. Never shorten the resident's route or a shared segment.
+        if (_arrivalPending && _searchShift?.Person == npc && _walkPath.Count >= 2
+            && CanJoinDiagonally(here, TileOf(_walkPath[1])))
+            _walkPath.RemoveAt(0);
+
+        bool CanJoinDiagonally(Vector2I from, Vector2I to)
+        {
+            Vector2I reach = to - from;
+            return Math.Abs(reach.X) == 1 && Math.Abs(reach.Y) == 1
+                && reach.X * EntryDirection.X + reach.Y * EntryDirection.Y == 1
+                && IsLocalStep(new Vector2I(to.X, from.Y)) && IsLocalStep(new Vector2I(from.X, to.Y))
+                && OpenHostLane(_hero, TileCentre(to), stayInside: true);
+        }
+
         // The walker can hug a wall more closely than the hero's collision
         // footprint. Use the centres for the hero, including at each turn.
         for (int i = join; i < route.Count; i++)

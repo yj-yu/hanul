@@ -1,101 +1,145 @@
 using Godot;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    // The same land as FieldView.LayTown, including the 48-unit walkable notch.
-    // Build on the level town pad. Only the elevated lintel crosses the lane.
-    private void AddTiledGateTown(Vector2 town, Vector2 entrance, Material stone, Material timber, Material roof)
+    // LayTown leaves a 48-unit notch. In town the actual gate tiles set the
+    // clear span, including their depth stretch when the door faces east/west.
+    private const float FieldGateSpan = 48f;
+    private static Vector3 FieldGateFront(Vector2 entrance) => Spatial(entrance + Vector2.Up * 5f);
+    private static Vector3 GatePierSize(int tile) => new(tile * DepthScale + 2f, 19f, tile + 2f);
+    private static Vector3 GateCopingSize(int tile) => new(tile * DepthScale + 1f, 2f, tile + 1f);
+    private static readonly Vector2 GateShieldSize = new(13f, 16f);
+
+    // A local frame runs X along the wall, Z towards the approaching walker.
+    // Share the same joinery and roof profile across the two coordinate systems.
+    private sealed class Gatehouse
+    {
+        public readonly List<Transform3D> Wood = new();
+        public readonly List<Transform3D> Lamps = new();
+        public readonly List<Transform3D> Roofs = new();
+
+        public void Lantern(Transform3D frame, float across, float reach, List<Vector3>? lights = null)
+        {
+            Vector3 lamp = new(across, 16f, reach);
+            lights?.Add(frame * lamp);
+            Place(Lamps, frame, lamp, new(4f, 6f, 4f));
+            Place(Wood, frame, new(across, 19.5f, reach), new(6f, 1.7f, 6f));
+            Place(Wood, frame, new(across, 12.7f, reach), new(5f, 1.4f, 5f));
+        }
+
+        public void TiledArch(Transform3D frame, float span)
+        {
+            // Span both piers with the same two lintels. The upper hall has
+            // five bays on a broad road and three over a narrow side street.
+            Place(Wood, frame, new(0, 22f, 0), new(span + 16f, 5f, 32f));
+            Roof(frame, 25f, span + 24f, 41f, 12f);
+            float gallery = Mathf.Min(41f, span * .625f + 11f);
+            // Return the cladding into the lower roof. Under the side walls
+            // the curved slope falls to 27.6, well below the gallery floor.
+            Hall(frame, 32f, 46f, gallery, 21f, span >= FieldGateSpan ? 5 : 3, Lamps, skirt: 5f);
+            Roof(frame, 46f, gallery + 15f, 32f, 13f);
+        }
+
+        public void WatchPost(Transform3D frame, List<Transform3D> windows)
+        {
+            Hall(frame, 18f, 28f, 20f, 16f, 3, windows);
+            Roof(frame, 28f, 31f, 28f, 11f);
+        }
+
+        private void Roof(Transform3D frame, float eave, float span, float depth, float rise)
+        {
+            // The moulded cap on the mesh adds two units above the plain ridge.
+            float slope = rise / (GateRidge + 2f - 27f);
+            Place(Roofs, frame, new(0, eave - 27f * slope, 0), new(span / 60f, slope, depth / 38f));
+            // Keep the top of the fascia under the valley of the upswept tiles.
+            Place(Wood, frame, new(0, eave - 1.5f, 0), new(span - 6f, 2.5f, depth - 5f));
+        }
+
+        private void Hall(Transform3D frame, float floor, float eave, float span, float depth,
+            int bays, List<Transform3D> paper, float skirt = 0f)
+        {
+            float mid = (floor + eave) * .5f;
+            float pitch = span / bays;
+            Place(Wood, frame, new(0, mid - skirt * .5f, 0), new(span, eave - floor + skirt, depth));
+            for (int i = 0; i < bays; i++)
+            {
+                float x = (i + .5f) * pitch - span * .5f;
+                Place(paper, frame, new(x, mid, 0), new(pitch - 2.2f, 5.5f, depth + .8f));
+                Place(Wood, frame, new(x, mid, 0), new(.82f, 5.8f, depth + 1.6f));
+            }
+            // The end light is the first one seen when looking along the ridge.
+            Place(paper, frame, new(0, mid, 0), new(span + 1.1f, 5.5f, depth * .6f));
+            Place(Wood, frame, new(0, mid, 0), new(span + 2f, 6f, 1.1f));
+            Place(Wood, frame, new(0, mid, 0), new(span + 1.7f, .72f, depth + 1.9f));
+            Place(Wood, frame, new(0, mid - 3.6f, 0), new(span + 2f, 1.7f, depth + 3f));
+        }
+
+        internal static void Place(List<Transform3D> batch, Transform3D frame, Vector3 local, Vector3 size) =>
+            batch.Add(new Transform3D(frame.Basis.ScaledLocal(size), frame * local));
+    }
+
+    private ShaderMaterial GateTiles(Material source, TownStyleDef style, bool turned)
+    {
+        var tiles = (ShaderMaterial)source.Duplicate();
+        Color pigment = RoofPigment(MaterialColor(style.Colors.Roof), RoofFamily.Tile);
+        tiles.SetShaderParameter("base_color", pigment.Lightened(.18f));
+        // The grid is world-aligned, so rotate its pitch along with the roof.
+        tiles.SetShaderParameter("pitch", turned ? new Vector2(6.2f, 3.4f) : new Vector2(3.4f, 6.2f));
+        tiles.SetShaderParameter("roof_joint_shade", .59f);
+        _seasonRoofs.Add(tiles);
+        return tiles;
+    }
+
+    private void AddTiledGateTown(Vector2 town, Vector2 entrance, TownStyleDef style, Material stone, Material timber, Material roof)
     {
         var masonry = new List<Transform3D>();
-        var lacquer = new List<Transform3D>();
-        var tiles = new List<Transform3D>();
-        var lamps = new List<Transform3D>();
+        var caps = new List<Transform3D>();
         var windows = new List<Transform3D>();
-        var ridges = new List<Transform3D>();
+        var gate = new Gatehouse();
+        var pierSize = GatePierSize(TownGround.Tile);
+        var coping = GateCopingSize(TownGround.Tile);
+        var front = new Transform3D(Basis.Identity, FieldGateFront(entrance));
+        gate.TiledArch(front, FieldGateSpan);
 
-        // A low courtyard and enclosing wall behind the houses. The rear run
-        // stays low enough to see into the town from the reverse camera.
+        // The courtyard and rear wall stay low so that houses are visible from behind.
         Vector2 rear = town + Vector2.Up * 65f;
-        ApproachPiece(masonry, town + Vector2.Up * 24f, -1.25f, new(244f, 4f, 90f * DepthScale));
+        // Stone plinths under the buildings, exposed ground on the lane.
+        ApproachPiece(masonry, town + Vector2.Up * 46f, -1.25f, new(239f, 4f, 38f * DepthScale));
         ApproachPiece(masonry, rear, 4f, new(242f, 12f, 8f));
-        ApproachPiece(tiles, rear, 10.6f, new(244f, 2f, 11f));
-        foreach (int side in new[] { -1, 1 })
+        ApproachPiece(caps, rear, 10.6f, new(244f, 2f, 11f));
+        for (int side = -1; side <= 1; side += 2)
         {
+            ApproachPiece(masonry, town + new Vector2(77f * side, -10f), -1.25f, new(46f, 4f, 31f * DepthScale));
             Vector2 wing = town + new Vector2(120f * side, -20f);
             ApproachPiece(masonry, wing, 4.8f, new(8f, 13f, 90f * DepthScale));
-            ApproachPiece(tiles, wing, 12f, new(10f, 2f, 91f * DepthScale));
+            ApproachPiece(caps, wing, 12f, new(10f, 2f, 91f * DepthScale));
 
-            Vector2 wall = town + new Vector2(70f * side, 29f);
-            ApproachPiece(masonry, wall, 1f, new(92f, 6f, 17f));
-            ApproachPiece(masonry, wall, 8.3f, new(91f, 10f, 13f));
-            ApproachPiece(tiles, wall, 13.8f, new(92f, 2f, 15f));
-            for (int i = 0; i < 5; i++)
-            {
-                var pier = wall + Vector2.Right * (i - 2) * 18f;
-                ApproachPiece(masonry, pier, 7.5f, new(5f, 15f, 16f));
-                ApproachPiece(tiles, pier, 15.5f, new(7f, 2f, 18f));
-            }
+            // One straight wall and one shield pier on each side of the passage.
+            float pier = side * (FieldGateSpan + pierSize.X) * .5f;
+            Gatehouse.Place(masonry, front, new(pier, pierSize.Y * .5f, 0), pierSize);
+            Gatehouse.Place(caps, front, new(pier, pierSize.Y + 1f, 0), coping);
+            gate.Lantern(front, side * (FieldGateSpan * .5f + 3.5f), pierSize.Z * .5f + 2.4f);
+            Vector2 wall = town + new Vector2(81f * side, 29f);
+            ApproachPiece(masonry, wall, 6.5f, new(70f, 13f, 16f));
+            ApproachPiece(caps, wall, 14f, new(70f, 2f, 17f));
 
-            // The two small watch galleries turn the wall into the hillside.
             Vector2 corner = town + new Vector2(113f * side, 27f);
             ApproachPiece(masonry, corner, 8f, new(21f, 20f, 24f));
-            LanternHall(corner, 18f, 20f, 16f, 10f);
-            TiledRoof(corner, 28f, 31f, 28f, 11f);
-
-            Vector2 foot = town + new Vector2(29f * side, 29f);
-            ApproachPiece(masonry, foot, 7f, new(10f, 18f, 19f));
-            ApproachPiece(lacquer, foot, 20f, new(6f, 10f, 16f));
-            // A second pair of posts just inside the town backs the outer eaves.
-            ApproachPiece(lacquer, town + new Vector2(18f * side, 19f), 12f, new(5f, 24f, 6f));
-            Vector2 lamp = entrance + new Vector2(side * 14f, 2f);
-            ApproachPiece(lacquer, lamp, 20f, new(6f, 2f, 5f));
-            ApproachPiece(lamps, lamp, 16f, new(4f, 6f, 4f));
-            ApproachPiece(lacquer, lamp, 12.5f, new(5f, 1.5f, 5f));
+            gate.WatchPost(new Transform3D(Basis.Identity, Spatial(corner)), windows);
         }
 
-        Vector2 arch = town + Vector2.Down * 25f;
-        ApproachPiece(lacquer, arch, 22.5f, new(64f, 5f, 32f));
-        TiledRoof(arch, 25f, 72f, 41f, 12f);
-        LanternHall(arch, 32f, 41f, 21f, 14f);
-        TiledRoof(arch, 46f, 56f, 32f, 13f);
-
-        AddFieldInstances(new BoxMesh { Material = stone }, masonry);
-        AddFieldInstances(new BoxMesh { Material = timber }, lacquer);
-        AddFieldInstances(new BoxMesh { Material = roof }, tiles);
-        AddFieldInstances(new BoxMesh { Material = _lanternPaper }, lamps, castShadows: false);
+        // Match the street masonry without tinting the courtyard's houses.
+        var wallStone = (ShaderMaterial)stone.Duplicate();
+        wallStone.SetShaderParameter("base_color", new Color("#8a7180").Lerp(MaterialColor(style.Colors.Wall), .72f));
+        var tiles = GateTiles(roof, style, turned: false);
+        AddFieldInstances(new BoxMesh { Material = wallStone }, masonry);
+        AddFieldInstances(new BoxMesh { Material = timber }, gate.Wood);
+        AddFieldInstances(new BoxMesh { Material = roof }, caps);
+        AddFieldInstances(new BoxMesh { Material = _lanternPaper }, gate.Lamps, castShadows: false);
         AddFieldInstances(new BoxMesh { Material = TownWindowPaper(true) }, windows, castShadows: false);
-        AddFieldInstances(GateRoof(30f, roof), ridges);
-
-        void TiledRoof(Vector2 at, float eave, float width, float depth, float rise)
-        {
-            float pitch = rise / (GateRidge - 27f);
-            ApproachPiece(ridges, at, eave - 27f * pitch, new(width / 60f, pitch, depth / 38f));
-            ApproachPiece(tiles, at, eave + rise, new(width - 2f, 2.4f, 3.6f));
-            ApproachPiece(lacquer, at, eave - 1f, new(width - 6f, 2.5f, depth - 5f));
-        }
-
-        void LanternHall(Vector2 at, float floor, float span, float depth, float height)
-        {
-            ApproachPiece(lacquer, at, floor + height * 0.5f, new(span, height, depth));
-            foreach (int side in new[] { -1, 1 })
-            {
-                var front = at + Vector2.Down * (side * depth * 0.5f / DepthScale);
-                int panes = span > 30f ? 5 : 3;
-                float step = span / panes;
-                for (int i = 0; i < panes; i++)
-                {
-                    var pane = front + Vector2.Right * (step * (i + 0.5f) - span * 0.5f);
-                    // The gate watch keeps a lamp burning after the homes go dark.
-                    bool watch = panes == 5 && i == 2;
-                    ApproachPiece(watch ? lamps : windows, pane, floor + height * 0.49f, new(step - 2f, 5.6f, 1.3f));
-                }
-                ApproachPiece(lacquer, front, floor + 2f, new(span + 2f, 1.8f, 3.5f));
-                var end = at + Vector2.Right * (side * span * 0.5f);
-                ApproachPiece(windows, end, floor + height * 0.49f, new(1.3f, 5.6f, depth * 0.60f));
-                ApproachPiece(lacquer, end, floor + height * 0.49f, new(2f, 6f, 2f));
-            }
-        }
+        AddFieldInstances(GateRoof(30f, tiles, ridgeCap: true), gate.Roofs);
     }
 }

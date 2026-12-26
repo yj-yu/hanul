@@ -63,6 +63,10 @@ public partial class TownView
         // This is the same gate that a traveller uses when following a resident's directions.
         // Walk both groups on the same road, reversing it for the lantern search.
         var entry = TileOf(_hero);
+        // If the player is one step outside, muster just inside the arch.
+        // Reversing the approach from outside would walk through it twice.
+        if (_roadGate is { } road && entry == road.Arch - road.Inward)
+            entry = road.Arch + road.Inward;
         var counter = _stall.HasValue ? TileOf(_stallStep) : market;
         var street = ClearRoute(entry, counter);
         if (street.Count < 3) return;
@@ -269,6 +273,10 @@ public partial class TownView
         // bends as the walkers, even where cutting across a yard would be shorter.
         Vector2 goal = _walkPath[^1];
         var from = TileOf(_hero);
+        // Already beside the arch on the outer road. Keep the final step to
+        // the sign instead of walking past it to catch the outbound leader.
+        if (!trail.Report.Won && _roadGate is { } road && from == road.Arch - road.Inward
+            && TileOf(goal) == road.Arch) return;
         // A search walks towards the gate. If we are already on its road,
         // let the lanterns fall in behind instead of doubling back through them.
         int passed = lead.Path.IndexOf(from);

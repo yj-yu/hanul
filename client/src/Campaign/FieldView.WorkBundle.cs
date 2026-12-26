@@ -64,7 +64,7 @@ public partial class FieldView
     {
         if (WorkBundlePose() is { } bag)
             view.ShowWorkBundle(bag.Feet, bag.Fold, bag.Home, bag.Carried,
-                _fieldSpriteFacings[0].Facing?.Left ?? _faceLeft, bag.Lift, FieldActorScale / PersonScale);
+                TownSpatialView.BundleHip(_fieldSpriteFacings[0].Facing?.Left ?? _faceLeft), bag.Lift, FieldActorScale / PersonScale);
         else view.HideWorkBundle();
     }
 
@@ -72,6 +72,7 @@ public partial class FieldView
     {
         if (SpatialActive || WorkBundlePose() is not { } bag) return;
         order.Add((FieldDepth(bag.Feet) + (bag.Carried ? .05f : 0f), () =>
-            TownSpatialView.DrawFlatWorkBundle(this, bag.Feet - _camera, bag.Fold, bag.Home, bag.Carried, _faceLeft, bag.Lift)));
+            TownSpatialView.DrawFlatWorkBundle(this, bag.Feet - _camera, bag.Fold, bag.Home, bag.Carried,
+                TownSpatialView.BundleHip(_faceLeft), bag.Lift)));
     }
 }

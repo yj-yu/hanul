@@ -13,6 +13,9 @@ public partial class TownView
         public bool Working;
         public bool GreetedAtWork;
         public Placed? Entering;
+        public float? WaitBeforeChat;
+        public float? LampCentre;
+        public float LampTime;
     }
 
     private SearchShift? _searchShift;
@@ -48,6 +51,9 @@ public partial class TownView
                 var feet = new Vector2(walk.X16, walk.Y16);
                 npc.Position = IsLocalStep(TileOf(feet)) ? feet : TileCentre(NearestStreet(TileOf(feet)));
             }
+            else if (_roadGate is { } gate && _arrivalPending
+                && !_npcs.Exists(n => n != npc && !n.Indoors && TileOf(n.Position) == gate.Arch))
+                npc.Position = TileCentre(gate.Arch);
             else if (PartingLane(npc) is { } lane) npc.Position = TileCentre(lane);
             else return;
         }
@@ -72,11 +78,16 @@ public partial class TownView
             return;
         }
         var turn = TileOf(npc.Position);
+        // The door route can include the gate we are already standing on.
+        // Face the first actual stride before the first frame is drawn.
+        if (route.Count > 1 && npc.Position == TileCentre(route[0])) route.RemoveAt(0);
         Vector2 stride = TileCentre(route[0]) - npc.Position;
         if (stride.X != 0 && stride.Y != 0) route.Insert(0, turn);
         _searchShift = new(npc, route[^1], id);
         StartAfterWorkRoute(npc, route, venue);
-        if (saved.HasValue) npc.Wait = 0;
+        // The bearer is already walking in from the road. Only someone
+        // waiting inside town turns back to greet us before setting out.
+        if (saved.HasValue || _arrivalPending && _roadGate?.Arch == turn) npc.Wait = 0;
         else npc.FaceAlong(_hero - npc.Position);
         RecordSearchStep(run, _searchShift);
     }
@@ -104,6 +115,15 @@ public partial class TownView
         // their next turn and hand load intact until they are free again.
         if (!AcceptsWorldInput || Building || InnOpen || npc == _chatNpc || npc == _streetSpeaker
             || !shift.Working && run.ReturnedSearcher(_region) != shift.Key) return true;
+        // EndChat gives passers-by a short pause. This worker still owes
+        // the visitor the rest of the stop and the choice to enter together.
+        if (shift.WaitBeforeChat is { } remaining)
+        {
+            shift.WaitBeforeChat = null;
+            npc.Wait = remaining;
+            if (_lastVisitor == npc && _walkPath.Count == 0 && WorkDoorWith(npc) != null)
+                _restPartner = npc;
+        }
         // A visitor who caught up can watch the resident work before asking
         // about the road. Keep the tool and the greeting for that first call.
         if (shift.Working && shift.Entering == null && !shift.GreetedAtWork && !Inside && run.SearchWatchFinished(_region)
@@ -116,7 +136,7 @@ public partial class TownView
         }
 
         Vector2 before = npc.Position.Round();
-        WalkNpcRoute(npc, SearchWalkSpeed * Math.Min(delta, .1f));
+        WalkNpcRoute(npc, SearchWalkSpeed * ResidentWalkTime(delta));
         if (npc.Path.Count != 0)
         {
             if (npc.Position.Round() != before) RecordSearchStep(run, shift);
@@ -150,9 +170,19 @@ public partial class TownView
         return _leftSearchLamp = ImageTexture.CreateFromImage(art);
     }
 
+    // Turning back to the traveller moves the sleeve inwards. Keep the
+    // staff in the same outside hand on both sides of the gate.
+    internal static Vector2 SearchLampGrip(bool turned)
+    {
+        var offset = TownSpatialView.PorterOffset(grain: false, lead: true);
+        if (turned) offset.X -= 4f;
+        return offset;
+    }
+
     private void StageSearchGear(TownSpatialView? view, Node2D? flat, SearchShift shift, bool left, Color lit, Vector2? window)
     {
         var npc = shift.Person;
+        bool facingLeft = left;
         // Keep the light and the staff outside the pair even as the street
         // camera eases into the conversation or the walker turns to listen.
         if (window == null && (npc == _chatNpc || npc == _streetSpeaker
@@ -162,8 +192,24 @@ public partial class TownView
                 : npc.Position.X < _hero.X;
         }
 
-        var offset = TownSpatialView.PorterOffset(grain: false, lead: true);
+        var offset = SearchLampGrip(!shift.Working && facingLeft != left);
         if (left) offset.X = -offset.X;
+        // The cage sits off centre on the pole. Move the light itself
+        // through the turn, then mirror the grip around that same point.
+        const float cage = 2.5f;
+        bool passing = false;
+        if (!shift.Working && !window.HasValue && !UiFx.Still)
+        {
+            float centre = offset.X + (left ? -cage : cage);
+            if (shift.LampCentre is { } old)
+                centre = Mathf.MoveToward(old, centre, Math.Min(5.25f, (_time - shift.LampTime) * 52.5f));
+            shift.LampCentre = centre;
+            shift.LampTime = _time;
+            passing = Math.Abs(centre) < 3f;
+            left = centre < 0f;
+            offset.X = centre + (left ? cage : -cage);
+        }
+        else shift.LampCentre = null;
         if (shift.Working)
         {
             offset.Y = -10f;
@@ -175,7 +221,7 @@ public partial class TownView
 
         if (!shift.Working && !window.HasValue && !GameOptions.LowGraphics)
         {
-            var flame = offset + new Vector2(left ? -2.5f : 2.5f, 4f);
+            var flame = offset + new Vector2(left ? -cage : cage, 4f);
             float night = TownSpatialView.OutdoorNightStrength(Hour);
             if (view != null) view.ShowSearchLeadGlow(npc.Position, flame, night);
             else if (flat != null)
@@ -184,12 +230,13 @@ public partial class TownView
         }
         var art = shift.Working ? WorkGearArt(npc.AfterWorkVenue, left) : SearchLampArt(left);
         _workGear[npc] = DrawHeldBowl(view, flat, npc, window ?? npc.Position, offset.X, -offset.Y, art,
-            false, shift.Working ? lit : Colors.White, window.HasValue);
+            passing, shift.Working ? lit : Colors.White, window.HasValue);
     }
 
     private string? SearchShiftGreeting(Npc npc)
     {
         if (_searchShift is not { } shift || shift.Person != npc) return null;
+        if (shift.Working && shift.Entering == null) shift.WaitBeforeChat ??= npc.Wait;
         if (shift.Working ? shift.GreetedAtWork : npc.Talked != 0) return null;
         if (!shift.Working) return Loc.IsEnglish
             ? $"Back to the {AfterWorkPlace(npc)} for me. I'll put the lantern away there."

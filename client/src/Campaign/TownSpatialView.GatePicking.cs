@@ -27,7 +27,7 @@ internal sealed partial class TownSpatialView
         }
         if (buildings.Count > 0 && buildings[0].RoofStyle == "curved_tile")
         {
-            Vector3 porch = Spatial(gate + Vector2.Up * 9f);
+            Vector3 porch = FieldGateFront(gate);
             Add(porch, "gate", 0, 37, 72, 41);
             Add(porch, "gate", 37, 59, 56, 32);
             foreach (float side in new[] { -1f, 1f })
@@ -43,32 +43,12 @@ internal sealed partial class TownSpatialView
                 new Vector3(width, top - bottom, depth)), name));
     }
 
-    internal string? GateRoofAt(Vector2 point)
+    internal string? GateRoofAt(FieldPickRay ray, ref float distance)
     {
-        Vector2 pixel = point * _renderDensity;
-        Vector3 eye = _camera.ProjectRayOrigin(pixel);
-        Vector3 direction = _camera.ProjectRayNormal(pixel);
-        float nearest = _camera.Far;
         string? target = null;
         foreach (var (box, name) in _gateRoofs)
         {
-            float start = 0, end = nearest;
-            for (int i = 0; i < 3; i++)
-            {
-                float d = direction[i];
-                if (Mathf.Abs(d) < 0.000001f)
-                {
-                    if (eye[i] < box.Position[i] || eye[i] > box.End[i]) end = -1;
-                    continue;
-                }
-                float a = (box.Position[i] - eye[i]) / d;
-                float b = (box.End[i] - eye[i]) / d;
-                start = Math.Max(start, Math.Min(a, b));
-                end = Math.Min(end, Math.Max(a, b));
-            }
-            if (start > end) continue;
-            nearest = start;
-            target = name;
+            if (ray.Nearer(box, ref distance)) target = name;
         }
         return target;
     }

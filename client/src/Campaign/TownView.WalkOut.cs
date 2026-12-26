@@ -168,7 +168,7 @@ public partial class TownView
     {
         // Trace the main approach in reverse. Unwalled villages and expanded
         // towns also have open streets ending at the edge of the plan.
-        Vector2I entrance = TileOf(StartPoint());
+        Vector2I entrance = _roadGate?.Arch ?? TileOf(StartPoint());
         var plan = _plan!;
         var exits = new List<Vector2I>();
         for (int i = 0; i < _street.Length; i++)

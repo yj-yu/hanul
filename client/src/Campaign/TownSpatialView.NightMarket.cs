@@ -89,23 +89,28 @@ internal sealed partial class TownSpatialView
         """;
 
     private MeshInstance3D? _wayfinder;
+    private PlaneMesh? _wayfinderShape;
     private ShaderMaterial? _wayfinderPaint;
     private Vector2 _wayfinderBearing;
     private float _wayfinderNight;
 
     private MeshInstance3D CreateWayfinder()
     {
-        _wayfinderPaint = new ShaderMaterial { Shader = new Shader { Code = WayfinderShader } };
-        _wayfinderBearing = Vector2.Zero;
-        _wayfinderNight = 0f;
-        var ring = new MeshInstance3D
+        // A rebuilt street owns a new node. Keep this view's paint and its
+        // cached bearing and light together for the next walk.
+        if (_wayfinderShape is null)
         {
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Mesh = new PlaneMesh
+            _wayfinderPaint = new ShaderMaterial { Shader = new Shader { Code = WayfinderShader } };
+            _wayfinderShape = new PlaneMesh
             {
                 Size = Vector2.One * 30f,
                 Material = _wayfinderPaint,
-            },
+            };
+        }
+        var ring = new MeshInstance3D
+        {
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Mesh = _wayfinderShape,
         };
         _fortifications.AddChild(ring);
         return ring;

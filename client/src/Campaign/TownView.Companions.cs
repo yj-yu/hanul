@@ -15,7 +15,7 @@ public partial class TownView
     // people we came to see, including the person who declined our offer.
     private void PlaceStreetCompanions()
     {
-        _streetHeading = Vector2.Up;
+        _streetHeading = EntryDirection;
         _parted = null;
         if (_run is not { Hero: { IsAlive: true } } run) return;
         int slot = 0;
@@ -74,7 +74,7 @@ public partial class TownView
     private Vector2I? PartingLane(Npc? walker)
     {
         var plan = _plan!;
-        var landing = StartPoint(inset: 1);
+        var landing = RoadLanding(inset: 1);
         var entry = TileOf(landing);
         var front = TownSpatialView.DefaultReliefForeground;
         bool[]? inside = plan.Walled ? plan.Inside() : null;

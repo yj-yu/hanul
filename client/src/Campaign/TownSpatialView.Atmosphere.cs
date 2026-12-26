@@ -166,7 +166,7 @@ internal sealed partial class TownSpatialView
         float sinceRise = Mathf.PosMod(moon.QuarterHour * 0.25f - 6f
             - day * (12f / CampaignWorld.SpringTideDays), 24f);
         float altitude = Mathf.DegToRad(Mathf.Sin(sinceRise * Mathf.Pi / 12f) * 15f);
-        float bearing = Mathf.DegToRad(-88f + sinceRise * 15f);
+        float bearing = Mathf.DegToRad(-88f + sinceRise * 15f + _streetNorth);
         var direction = new Vector3(-Mathf.Sin(bearing) * Mathf.Cos(altitude),
             Mathf.Sin(altitude), -Mathf.Cos(bearing) * Mathf.Cos(altitude));
 
@@ -174,6 +174,18 @@ internal sealed partial class TownSpatialView
         float terminator = -Mathf.Cos(phase);
         _skyArt.SetShaderParameter("moon_terminator", new Vector2(Mathf.Sin(phase), terminator));
         SetCoastalMoon(direction, (1f + terminator) * 0.5f);
+    }
+
+    private float _streetNorth;
+    private float _grazingLight;
+
+    internal void SetStreetNorth(float degrees)
+    {
+        if (_streetNorth == degrees) return;
+        _streetNorth = degrees;
+        _skyMoon = null;
+        _lastLightHour = -1f;
+        _atmosphereLight = (-1f, -1f);
     }
 
     private void SetOutdoorLight(float hour, float wetness = 0f)
@@ -209,13 +221,28 @@ internal sealed partial class TownSpatialView
         float warmth = Mathf.Max(sunrise, sunset) * (1f - rainCover * 0.57f);
         // Leave headroom on plaster and paving before the viewport clips a colour channel.
         // The low, warm light still belongs to dawn and sunset.
+        _grazingLight = warmth;
         _sun.LightColor = new Color("#91acd7").Lerp(new Color("#fff5e6"), day)
-            .Lerp(new Color("#efac77"), warmth * 0.62f)
+            .Lerp(new Color("#ffc583"), Mathf.Sqrt(warmth) * 0.88f)
             .Lerp(new Color("#b2c7df"), rainCover * 0.27f);
-        _sun.LightEnergy = (Mathf.Lerp(0.31f, 0.43f, day) + warmth * 0.065f) * (1f - rainCover * 0.29f);
-        _sun.ShadowEnabled = day > 0.16f || warmth > 0.22f;
+        _sun.LightEnergy = (Mathf.Lerp(0.31f, 0.43f, day) + warmth * 0.21f) * (1f - rainCover * 0.29f);
+        float direct = Mathf.SmoothStep(0.12f, 0.54f, Mathf.Max(day, warmth));
+        _sun.ShadowEnabled = direct > 0f || !GameOptions.LowGraphics;
+        _sun.ShadowOpacity = Mathf.Lerp(GameOptions.LowGraphics ? 0f : 0.34f, 1f, direct)
+            * (1f - 0.42f * rainCover);
+        if (_outdoorEnvironment is { } sky)
+        {
+            // Skylight falls on the shaded side of a wall. Keep the keyed
+            // light amber and the eaves cool without tinting lanterns or UI.
+            sky.AmbientLightColor = new Color("#e1e7f5").Lerp(new Color("#bcd8ff"), warmth)
+                .Lerp(MoonAmbient, _nightStrength);
+            sky.AmbientLightEnergy = 0.57f + _nightStrength * 0.105f + warmth * 0.075f;
+        }
         float solarArc = Mathf.Clamp((hour - 5f) / 14f, 0f, 1f);
-        float azimuth = Mathf.Lerp(-111f, 49f, solarArc);
+        // Follow the opposite arc at night so the key never flips at midnight.
+        float azimuth = _streetNorth + (hour is >= 5f and <= 19f
+            ? Mathf.Lerp(-111f, 49f, solarArc)
+            : 49f + Mathf.PosMod(hour - 19f, 24f) * 20f);
         // Keep morning and evening light low even after the town has become bright enough to cast shadows.
         float solarAltitude = Mathf.Lerp(8f, 54f, Mathf.Sin(solarArc * Mathf.Pi));
         float altitude = Mathf.Lerp(20f, solarAltitude, Mathf.SmoothStep(0f, 0.60f, day));
@@ -441,7 +468,7 @@ internal sealed partial class TownSpatialView
         // while the opacity curve still uses Godot's original degree value.
         float pitch = _appliedCameraOrbit?.Radians.X ?? _camera.Rotation.X;
         float focus = _followFocus.X + _followFocus.Z * 0.4f;
-        var frame = (Distance: distance, HalfSlope: halfSlope, Pitch: pitch, Focus: focus, Yaw: _orbitYaw);
+        var frame = (Distance: distance, HalfSlope: halfSlope, Pitch: pitch, Focus: focus, Yaw: _orbitYaw + GateTurnOffset().X);
         var previous = _ridgeFrame;
         if (previous == frame || _ridge is not { Visible: true } ridge)
         {
@@ -486,11 +513,11 @@ internal sealed partial class TownSpatialView
                 art.SetShaderParameter("opacity", opacity);
             }
         }
-        if (previous?.Yaw != _orbitYaw)
+        if (previous?.Yaw != frame.Yaw)
         {
-            _ridgeYawParallax = Mathf.Sin(Mathf.DegToRad(_orbitYaw)) * 0.058f;
+            _ridgeYawParallax = Mathf.Sin(Mathf.DegToRad(frame.Yaw)) * 0.058f;
         }
-        if (previous?.Focus != focus || previous?.Yaw != _orbitYaw)
+        if (previous?.Focus != focus || previous?.Yaw != frame.Yaw)
         {
             float parallax = Mathf.Sin(focus * 0.0021f) * 0.045f + _ridgeYawParallax;
             float spare = 1f - span;

@@ -166,7 +166,7 @@ public partial class FieldView
             groundTint = groundTint.Lerp(new Color(value, value, value), 0.55f);
         }
         // Keep boat steering and position-dependent UI current even when the viewport reuses its last frame.
-        bool stageOnIdle = _sea || rebuilt || visualStateChanged;
+        bool moving = _moving || rebuilt || visualStateChanged;
         // Let distance from the gate drive the view. Taking a single step, opening
         // a sheet or pausing the guide must not zoom the whole landscape in and out.
         float lens = !OnWay && _hasTown && !_sea && !Peek && _gateGuide == null && _exits.Count > 0
@@ -238,6 +238,11 @@ public partial class FieldView
         }
         else if (together > 0f && entry == 0f)
             _spatial.SetScreenAnchor(_hero, new Vector2(Width * .5f, Height * .56f), together);
+        else if (entry == 0f && WalkingSearchHome && _spatial.CanGuideGate)
+        {
+            float door = 1f - Mathf.SmoothStep(13f, 124f, _hero.DistanceTo(_gate));
+            _spatial.SetScreenAnchor(_hero, new Vector2(Width * .51f, Height * .57f), door, arch: true);
+        }
         else
             _spatial.SetScreenAnchor(_hero, _gateScreenFoot, entry);
         lens = Mathf.Lerp(lens, Mathf.Max(lens, 1.68f), entry);
@@ -320,7 +325,7 @@ public partial class FieldView
             if (!OnWay && _hero.DistanceSquaredTo(_gate) < Reach * Reach)
                 _spatial.ContinueThroughGate(_hero, frame);
         }
-        if (!_spatial.BeginFrame(offset, lens, groundTint, clock.Hour, delta, rain, stageOnIdle))
+        if (!_spatial.BeginFrame(offset, lens, groundTint, clock.Hour, delta, rain, moving, stageOnIdle: _sea))
         {
             return;
         }
@@ -547,6 +552,9 @@ public partial class FieldView
         }
         else
         {
+            var style = _hasTown ? world.Content.TownStyleOf(world.RegionData(_region).Culture) : null;
+            var paving = spatial.AddGatePaving(_gate, _gateApproach, style,
+                point => !IsWater(point) && TerrainRoadDistanceSquared(point) >= 14f * 14f && Walkable(point));
             for (int i = 0; i < _roads.Count; i++)
             {
                 bool highway = _roadIsHighway[i];
@@ -554,17 +562,17 @@ public partial class FieldView
                 Exit exit = _exits[i];
                 Vector2 beyond = FieldRelief.ContinueRoad(road[^1], road[^2]);
                 bool extend = !exit.ToSea && (_seas.Count == 0 || Shore(road[^1], beyond, bayOnly: true) == beyond);
-                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, extend);
+                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, extend, gatePaving: paving);
             }
             if (_hasTown)
             {
-                if (_roads.Count > 1)
+                if (_roads.Count > 1 && paving is null)
                 {
                     spatial.AddFieldGateApron(_gate);
                 }
                 if (_reachSite != ReachSite.None)
                     spatial.ShowReachSite(_townAt, _gate, (int)_reachSite, _reachAwake);
-                spatial.AddFieldTown(_townPieces, _townAt, _gate, world.Content.TownStyleOf(world.RegionData(_region).Culture));
+                spatial.AddFieldTown(_townPieces, _townAt, _gate, style);
                 foreach (var light in _townLights) spatial.AddGateLight(light.Feet, light.Inward, light.Gate);
             }
         }
@@ -750,21 +758,44 @@ public partial class FieldView
         }
     }
 
-    private bool HitFieldSite(FieldSite site, Vector2 ground, Vector2 screen)
+    private (string? Roof, FieldSite? Site) PointedFieldModel(Vector2 point)
     {
-        if (!SpatialActive)
+        var ray = _spatial!.FieldRayAt(point);
+        float distance = ray.Far;
+        string? roof = TownWalkAllowed ? _spatial.GateRoofAt(ray, ref distance) : null;
+        FieldSite? nearest = null;
+        foreach (FieldSite site in _sites)
         {
-            return site.Hit.Grow(4f).HasPoint(ground);
+            if (site.Shown(_run!, Peek) && _spatialLandmarkBounds.TryGetValue(site.Id, out var box)
+                && box is { } solid && ray.Nearer(solid, ref distance))
+                nearest = site;
+        }
+        return nearest != null ? (null, nearest) : (roof, null);
+    }
+
+    private FieldSite? PointedSite(Vector2 ground, Vector2 screen)
+    {
+        if (_sites.Count == 0) return null;
+        if (SpatialActive)
+        {
+            var (roof, site) = PointedFieldModel(screen);
+            if (site != null || roof != null) return site;
         }
 
-        if (_spatialLandmarkBounds.TryGetValue(site.Id, out Aabb? bounds) && bounds is { } volume
-            && _spatial!.HitsSiteVolume(screen, volume))
+        // Preserve the larger touch target in empty space and the original
+        // flat map, without letting the rectangle reach through a building.
+        foreach (FieldSite candidate in _sites)
         {
-            return true;
+            if (!candidate.Shown(_run!, Peek)) continue;
+            if (!SpatialActive)
+            {
+                if (candidate.Hit.Grow(4f).HasPoint(ground)) return candidate;
+            }
+            else if (_spatial!.TryProjectFieldGround(candidate.Feet, out Vector2 feet)
+                && new Rect2(feet + candidate.Hit.Position - candidate.Feet, candidate.Hit.Size).Grow(4f).HasPoint(screen))
+                return candidate;
         }
-
-        return _spatial!.TryProjectFieldGround(site.Feet, out Vector2 feet)
-            && new Rect2(feet + site.Hit.Position - site.Feet, site.Hit.Size).Grow(4f).HasPoint(screen);
+        return null;
     }
 
     private Vector2 SiteFacingRoad(Vector2 feet)

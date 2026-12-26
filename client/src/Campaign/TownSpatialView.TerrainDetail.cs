@@ -16,7 +16,7 @@ internal sealed partial class TownSpatialView
         uniform bool has_detail;
         uniform vec4 outskirts_tint : source_color = vec4(1.0);
         uniform vec4 town_tint : source_color = vec4(1.0);
-        """ + "\n" + TownGroundTone + "\n" + PaintedPixelSampling + """
+        """ + "\n" + GroundBrushSampling + "\n" + TownGroundTone + "\n" + PaintedPixelSampling + """
 
         void fragment() {
             vec2 p = UV * 64.0;
@@ -25,12 +25,14 @@ internal sealed partial class TownSpatialView
             vec2 ground_size = vec2(textureSize(ground_tile, 0));
             vec2 ground_uv = painted_texels(UV * ground_size, dx * ground_size, dy * ground_size) / ground_size;
             vec3 land = textureGrad(ground_tile, ground_uv, dx, dy).rgb;
+            vec3 detail = vec3(0.0);
             if (has_detail) {
                 float coverage = sin(p.x * 0.041 + sin(p.y * 0.047))
                     * sin(p.y * 0.031 - sin(p.x * 0.022));
-                float mix_amount = mix(0.22, 0.53, smoothstep(-0.6, 0.6, coverage));
-                vec2 mirrored = abs(fract((p + vec2(52.0, 37.0)) / 178.0) * 2.0 - 1.0);
-                vec3 detail = texture(detail_tile, mirrored).rgb;
+                float mix_amount = mix(0.26, 0.49, smoothstep(-0.6, 0.6, coverage));
+                // Continue the same clumps across the seam, including the reflected strip.
+                vec2 texel = painted_texels(p, dx * 64.0, dy * 64.0);
+                detail = ground_brush(detail_tile, texel, dx * 64.0, dy * 64.0, 96.0);
                 land = mix(land, detail, COLOR.r * mix_amount);
             }
 
@@ -51,7 +53,7 @@ internal sealed partial class TownSpatialView
                 vec3 border = town_ground_tone(textureGrad(town_paving, paint / town_size,
                     dx * 64.0 / town_size, dy * 64.0 / town_size).rgb);
                 if (has_detail) {
-                    border = town_turf(border, source, detail_tile);
+                    border = town_turf(border, p, detail);
                 }
                 border *= town_tint.rgb;
                 float drift = 7.0 * sin(p.x * 0.064 + p.y * 0.052);
@@ -75,7 +77,7 @@ internal sealed partial class TownSpatialView
             return _outskirtsMaterial;
         }
 
-        _outskirtsShader ??= new Shader { Code = OutskirtsShader };
+        _outskirtsShader ??= new Shader { Code = GroundArt.GroundSampling(OutskirtsShader) };
         _outskirtsDetail = new ShaderMaterial { Shader = _outskirtsShader };
         _outskirtsDetail.SetShaderParameter("ground_tile", original);
         _outskirtsDetail.SetShaderParameter("town_paving", paving);

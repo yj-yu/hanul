@@ -33,7 +33,7 @@ public partial class FieldView
         if (!TownWalkAllowed || _postcardFrame || _townPieces.Count == 0 || _spatialDirty && SpatialActive
             || point.Y < FieldHeaderHeight || _captionClockBounds.HasPoint(point)
             || PointedSign(point) != null || FieldActionOverlaps(new Rect2(point, Vector2.One))) return null;
-        if (SpatialActive) return _spatial!.GateRoofAt(point);
+        if (SpatialActive) return PointedFieldModel(point).Roof;
         for (int i = _townPieces.Count - 1; i >= 0; i--)
         {
             var (feet, piece) = _townPieces[i];

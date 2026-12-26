@@ -223,7 +223,8 @@ public sealed class UnitSprites
     internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false, bool preserveArmMotion = false)
     {
         int poses = directional ? 8 : 4;
-        if (image.GetWidth() < (poses + 1) * size || image.GetHeight() % size != 0)
+        int stripWidth = (poses + 1) * size;
+        if (image.GetWidth() < stripWidth || image.GetHeight() % size != 0)
         {
             return;
         }
@@ -238,8 +239,17 @@ public sealed class UnitSprites
         bool checkConnection = anchorIdle || preserveArmMotion;
         byte[]? idleMask = checkConnection ? new byte[size * size] : null;
         byte[]? walkMask = checkConnection ? new byte[size * size] : null;
+        bool rgba = image.GetFormat() == Image.Format.Rgba8;
+        int firstLine = checkConnection ? 0 : start;
+        int lines = checkConnection ? size : end - start + 1;
         for (int row = 0; row < image.GetHeight(); row += size)
         {
+            // Read only this palette's walking poses. The anchor stays fixed and each pose is tested before its blit.
+            using Image? strip = rgba ? image.GetRegion(new Rect2I(0, row + firstLine, stripWidth, lines)) : null;
+            byte[]? pixels = strip?.GetData();
+            bool Opaque(int x, int y) => pixels is null ? image.GetPixel(x, row + y).A > 0.5f
+                : pixels[((y - firstLine) * stripWidth + x) * 4 + 3] >= 128;
+
             // Pick the row where the moving silhouette joins the fixed layer most cleanly.
             int seam = start;
             int lowestCost = int.MaxValue;
@@ -250,8 +260,8 @@ public sealed class UnitSprites
                 {
                     for (int x = 0; x < size; x++)
                     {
-                        bool anchor = image.GetPixel(anchorPose * size + x, row + y).A > 0.5f;
-                        bool boot = image.GetPixel(pose * size + x, row + y).A > 0.5f;
+                        bool anchor = Opaque(anchorPose * size + x, y);
+                        bool boot = Opaque(pose * size + x, y);
                         cost += anchor == boot ? 0 : 2;
                     }
                 }
@@ -267,14 +277,14 @@ public sealed class UnitSprites
             using Image layer = image.GetRegion(upper);
             if (idleMask is not null)
             {
-                ReadMask(anchorPose * size, row, idleMask);
+                ReadMask(anchorPose * size, idleMask);
             }
             for (int pose = firstPose; pose <= poses; pose++)
             {
                 int left = pose * size;
                 if (idleMask is not null && walkMask is not null)
                 {
-                    ReadMask(left, row, walkMask);
+                    ReadMask(left, walkMask);
                     if (!WalkPose.KeepsUpperBodyConnected(idleMask, walkMask, size, seam))
                     {
                         // The painted shoulder moved in this pose. Keep the connected artwork together.
@@ -283,15 +293,15 @@ public sealed class UnitSprites
                 }
                 image.BlitRect(layer, new Rect2I(0, 0, size, seam), new Vector2I(left, row));
             }
-        }
 
-        void ReadMask(int left, int top, Span<byte> mask)
-        {
-            for (int y = 0; y < size; y++)
+            void ReadMask(int left, Span<byte> mask)
             {
-                for (int x = 0; x < size; x++)
+                for (int y = 0; y < size; y++)
                 {
-                    mask[y * size + x] = image.GetPixel(left + x, top + y).A > 0.5f ? (byte)1 : (byte)0;
+                    for (int x = 0; x < size; x++)
+                    {
+                        mask[y * size + x] = Opaque(left + x, y) ? (byte)1 : (byte)0;
+                    }
                 }
             }
         }

@@ -58,15 +58,19 @@ public partial class FieldView
             working = working && lampLeft != left
                 && !SearchHit(boots, actor.Feet, new Vector2(20, 16), new Vector2(left ? -9 : 9, -6));
         }
-        var lamp = TownSpatialView.PorterOffset(grain: false, lead: true);
+        bool turned = false;
+        float lift = 0f;
         if (!OnWay && _searchLead is { Homeward: true } greeting)
         {
             // Offer the light in the outside hand, leaving both faces
             // clear in projection even when the player orbits the road.
-            if (greeting.Walked == 0)
+            bool crossing = WalkingSearchHome && actor.Feet.DistanceSquaredTo(_gate) < 39 * 39;
+            if (greeting.Walked == 0 || crossing)
                 lampLeft = FieldPoint(actor.Feet, -_camera).X < FieldPoint(hero, -_camera).X;
-            lamp += new Vector2(1.5f, -6f) * greeting.Lift;
+            turned = crossing && lampLeft != left;
+            lift = greeting.Lift;
         }
+        var lamp = TownView.SearchLampGrip(turned) + new Vector2(1.5f, -6f) * lift;
         if (lampLeft) lamp.X = -lamp.X;
         if (moving && !GameOptions.LowGraphics) lamp.Y += .65f * Mathf.Sin(actor.Walked * Mathf.Tau / 24f);
         return new SearchFigure(actor.Id, actor.Feet, sheet, frame, left, rear, lampLeft, lamp, working,

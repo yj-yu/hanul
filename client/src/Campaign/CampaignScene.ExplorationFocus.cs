@@ -116,6 +116,8 @@ public partial class CampaignScene
     {
         Ready -= OpenLocalAtlas;
         bool opening = _run!.TakeOpeningMap();
+        bool resume = _resumeOnRoad;
+        _resumeOnRoad = false;
         if (_screenshotPath != null || _fieldsPeek || _pingOnStart >= 0 || _prologueFrom >= 0
             || Array.Exists(OS.GetCmdlineUserArgs(), a => a.StartsWith("--zoom=", StringComparison.Ordinal)
                 || a.StartsWith("--look=", StringComparison.Ordinal) || a.StartsWith("--select=", StringComparison.Ordinal)))
@@ -129,8 +131,14 @@ public partial class CampaignScene
             _waitingForMapPointer = _localAtlas.Value.From >= 0;
             // Load already paused the clock. Keep the underlying atlas framed
             // for V, without stealing explicit scene requests or a battle return.
-            if (_resumeOnRoad && !_enterTown && !_enterFields && _selectedArmy < 0
-                && _run.PendingArmyManeuver() == null) ShowPersonalRoad();
+            if (resume && !_enterTown && !_enterFields && _selectedArmy < 0
+                && _run.PendingArmyManeuver() == null)
+            {
+                // A settings page opened on load pauses the tree before Ready.
+                // Leave this one return pending until the menu releases input.
+                if (_menu is { IsOpen: true }) _resumeOnRoad = true;
+                else ShowPersonalRoad();
+            }
         }
     }
 
@@ -357,9 +365,47 @@ public partial class CampaignScene
             ShowPersonalRoad();
     }
 
+    private int _approachingTown = -1;
+    private bool _groundRequested;
+
+    // Draw the paving while the traveller is on the last stretch of road.
+    // Allow a frame for a new destination to settle. Town entry itself owns
+    // the plan, the actor roster and the clock, including a direct map entry.
+    private void PrepareTownApproach()
+    {
+        if (_townView is not { } town) return;
+        int next = -1;
+        if (_fieldView is { Active: true, Visible: true, Peek: false } && !town.Active
+            && _run is { HeroMode: true, Autoplay: false, AwaitingBattle: null,
+                Hero: { IsAlive: true, Army: < 0 } hero } && !_run.HeroInCustody)
+        {
+            if (hero.TravelTo < 0)
+                next = World.LocationOf(hero);
+            else if (hero.ArriveTick - World.Tick <= CampaignWorld.TicksPerHour && !World.IsHalted(hero))
+                next = hero.TravelTo;
+        }
+
+        if (next != _approachingTown)
+        {
+            if (_groundRequested) town.CancelGroundPreparation();
+            _approachingTown = next;
+            _groundRequested = false;
+        }
+        else if (next >= 0 && !_groundRequested)
+        {
+            _groundRequested = town.PrepareGround(_run!, next);
+        }
+    }
+
     private void UpdateExplorationFocus()
     {
+        if (_resumeOnRoad && _menu is not { IsOpen: true })
+        {
+            _resumeOnRoad = false;
+            if (_selectedArmy < 0 && _run?.PendingArmyManeuver() == null) ShowPersonalRoad();
+        }
         FollowWorkHome();
+        PrepareTownApproach();
         bool available = CanFocusExploration;
         bool overlayOpen = CampaignOverlayOpen;
         UpdateExplorationDock(available, overlayOpen);

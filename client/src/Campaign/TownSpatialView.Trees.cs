@@ -28,11 +28,18 @@ internal sealed partial class TownSpatialView
 
     private readonly List<ShaderMaterial> _streetTrees = new();
     private Shader? _streetBarkShader;
+    private static readonly Dictionary<string, Shader> TreePrograms = new(StringComparer.Ordinal);
 
     private ShaderMaterial TreeMaterial(ref Shader? shader, string code)
     {
-        // Field, estate and battle trees keep their original shader paths.
-        shader ??= new Shader { Code = _townGround is null ? code : "#define STREET_VIEW\n" + code };
+        // The cutout is dormant until this material receives street_hero.
+        // Only the program is shared, never a tree's season or line of sight.
+        if (shader is null)
+        {
+            string source = EstateView || RoomView || PreviewSize != Vector2I.Zero ? code : "#define STREET_VIEW\n" + code;
+            if (!TreePrograms.TryGetValue(source, out shader))
+                TreePrograms.Add(source, shader = new Shader { Code = source });
+        }
         var material = new ShaderMaterial { Shader = shader };
         if (_townGround is not null) _streetTrees.Add(material);
         return material;
@@ -123,20 +130,10 @@ internal sealed partial class TownSpatialView
             }
         }
         if (limbs.Count == 0) return;
-        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6,
+        // Each bend already starts a new limb. The straight taper between joints needs no extra rings.
+        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6, Rings = 0,
             Material = BranchMaterial(TreeBark.Broadleaf) ?? bark };
-        if (forest)
-        {
-            branch.Rings = 0;
-        }
-        if (!onField && limbs.Count >= 256)
-        {
-            AddFieldSections(branch, limbs);
-        }
-        else
-        {
-            AddFieldInstances(branch, limbs);
-        }
+        AddFieldSections(branch, limbs, splitDepth: true, splitAt: 128);
         AddCanopyBatches(Foliage("#3e5938", "#486042"), shade);
         AddCanopyBatches(Foliage(atlas is null ? "#6e8348" : "#5d7442", "#70854a"), sun);
         AddCanopyBatches(Foliage("#a36e39", "#96783f"), warm);
@@ -158,19 +155,11 @@ internal sealed partial class TownSpatialView
         Mesh Foliage(string hex, string forestHex)
         {
             Material material = FoliageMaterial(new Color(forest ? forestHex : hex), seasonal: !onField, autumn: true);
-            return forest ? ForestCrownMesh(material) : CanopyVolume(material);
+            return forest ? ForestCrownMesh(material) : CanopyVolume(material, underLeaves: atlas is not null);
         }
     }
 
-    private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns)
-    {
-        if (crowns.Count < 256)
-        {
-            AddFieldInstances(mesh, crowns);
-            return;
-        }
-
-        // The leaf shader bends the local vertices in the wind.
-        AddFieldSections(mesh, crowns, boundsPadding: 4f);
-    }
+    // Crowns have more triangles per instance than limbs. Allow for the leaf shader's wind bend.
+    private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns) =>
+        AddFieldSections(mesh, crowns, boundsPadding: 4f, splitDepth: true, splitAt: 64);
 }

@@ -10,7 +10,7 @@ internal sealed partial class TownSpatialView
     {
         if (style?.Roof == "curved_tile")
         {
-            AddTiledGateTown(centre, entrance, stone, timber, roof);
+            AddTiledGateTown(centre, entrance, style, stone, timber, roof);
             return;
         }
         string wall = style?.Wall ?? "stone";
@@ -126,6 +126,8 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private static float DomeRise(string? roofStyle) => roofStyle == "shell" ? 7.2f : 9.3f;
+
     private void AddMasonryApproach(Vector2 centre, Vector2 entrance, string wall, string? roofStyle,
         Material stone, Material timber, Material roof)
     {
@@ -163,7 +165,7 @@ internal sealed partial class TownSpatialView
                     RadialSegments = 16, Rings = 6, Material = roof,
                 },
                 Position = Spatial(entrance, 29.7f),
-                Scale = new Vector3(18.2f, roofStyle == "shell" ? 7.2f : 9.3f, 7.1f),
+                Scale = new Vector3(18.2f, DomeRise(roofStyle), 7.1f),
             });
         }
         else

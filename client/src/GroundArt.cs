@@ -359,6 +359,10 @@ public sealed class GroundArt
     /// <summary>The decoration sheet; <see cref="Decoration.Source"/> cuts one piece out of it.</summary>
     public ImageTexture Decor { get; }
 
+    // Field and street use the same read-only atlas and per-terrain tile cache.
+    private static readonly Lazy<GroundArt?> CampaignArt = new(Load);
+    internal static GroundArt? Campaign => CampaignArt.Value;
+
     public static GroundArt? Load()
     {
         string json = Godot.FileAccess.GetFileAsString(Root + "ground.json");

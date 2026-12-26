@@ -23,7 +23,7 @@ public partial class TownView
 
     private (Vector2 Pixel, float Height)? DoorFrame(float spriteSize)
     {
-        if (UiFx.Still || CameraView is not { } view) return null;
+        if (TownSpatialView.SteadyCamera || CameraView is not { } view) return null;
         Vector2 feet = view.GroundToView(_framedHero);
         if (!new Rect2(0, 0, Width, Height).HasPoint(feet)) return null;
         float height = view.ProjectRoomSpeech(_framedHero, 0f).Y - view.ProjectRoomSpeech(_framedHero, spriteSize).Y;
@@ -332,9 +332,9 @@ public partial class TownView
         if (speaker is { } listener) FaceHero(listener - _hero);
         // The same two-person framing keeps both grips in view at the west wall.
         // Never steer the camera on the steps, in reduced motion or over a counter.
-        Vector2? coworker = !UiFx.Still && _roomPartner is { Together: > 0f } worker ? worker.Feet : null;
+        Vector2? coworker = !TownSpatialView.SteadyCamera && _roomPartner is { Together: > 0f } worker ? worker.Feet : null;
         var guest = RoomSpeakerFeet(_streetSpeaker);
-        view.BeginRoomFrame(hour, _hero, delta, UiFx.Still, speaker ?? coworker,
+        view.BeginRoomFrame(hour, _hero, delta, TownSpatialView.SteadyCamera, speaker ?? coworker,
             _windowHasPosts || _laneStall.HasValue || AtOurDoor != null,
             guest ?? HandToFrame ?? CargoToFrame ?? (TogetherAtBench ? TableFeet : null),
             guest.HasValue ? (new Vector2(288, 119) - Position) / Scale : null);

@@ -97,7 +97,7 @@ public partial class TownView
         bool guided = ApproachingDoor || _houseWalk >= 0 || _walkPath.Count > 0
             && (_returningToLoad != null || _gateHost != null && _firstWalkCaption != null);
         if (!subject.HasValue && !guided) _manualFocus = false;
-        bool auto = _spatialDetails != null && !Hanul.Client.Ui.UiFx.Still && !_manualFocus;
+        bool auto = _spatialDetails != null && !TownSpatialView.SteadyCamera && !_manualFocus;
         bool leavingDoor = _focusBlend <= 0 && _beforeSpeechZoom.HasValue && !guided;
         float targetBlend = !subject.HasValue ? 0f : walking == null ? 1f : .68f;
         _focusBlend = auto ? Mathf.MoveToward(_focusBlend, targetBlend, delta * (walking == null ? 3.5f : 1.65f)) : 0;
@@ -330,9 +330,9 @@ public partial class TownView
         Region region = world.RegionData(_region);
         TownStyleDef? style = world.Content.TownStyleOf(region.Culture);
         TownPlan plan = _plan!;
-        Vector2? landing = plan.Walled ? StartPoint() : null;
+        Vector2? landing = plan.Walled ? RoadLanding(2) : null;
         view.Present(plan, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile", landing), SpatialProps(landing),
-            _groundArt?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
+            GroundAtlas?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
         view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
@@ -435,7 +435,8 @@ public partial class TownView
         string? season = SeasonOverride ?? _run?.World.CurrentSeason?.Id;
         view.UpdateAutumnLeaves(season);
         view.SetRegionalBackdropSeason(season);
-        Color tint = TownTint(hour) * _grade;
+        view.SetStreetNorth(-90f * (_landGate?.Inward.X ?? 0));
+        Color tint = Daylight.Tint(hour) * _grade;
         float moon = TownSpatialView.OutdoorNightStrength(hour);
         Vector2 walk = _walkPath.Count > 0 && !InnOpen ? _walkPath[0] - _hero : Vector2.Zero;
         view.UpdateWayfinder(_hero, walk, moon, Building);
@@ -445,7 +446,8 @@ public partial class TownView
         else
             view.ShowSill(null);
         Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
-        Color actorTint = TownSpatialView.OutdoorActorMoonlight(tint, moon);
+        Color nightInk = tint.Lerp(tint * new Color(0.86f, 0.88f, 1f), moon);
+        Color actorTint = TownSpatialView.OutdoorActorMoonlight(nightInk, moon);
         view.SetOutdoorNightAmbient(moon);
         view.SetMarketMoon(moon);
         view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
@@ -453,14 +455,14 @@ public partial class TownView
         {
             IncomingGate = null;
             if (_watchCart is { } arriving) arriving.Roll += frame.WheelTravel;
-            view.ContinueThroughGate(_hero, frame);
+            view.ContinueThroughGate(_hero, AlignEntrance(frame));
         }
         float lens = FrameStreetConversation(view, delta);
         // Look over the eaves gradually on a shared walk. Keep the lane
         // visible as the two walkers turn to speak in the same place.
         var partner = StreetPartner ?? WatchCompanion ?? _framedSpeaker;
         float cover = 0f;
-        if (partner != null && !_manualFocus && !Building && !Ui.UiFx.Still)
+        if (partner != null && !_manualFocus && !Building && !TownSpatialView.SteadyCamera)
         {
             Vector2 front = view.ReliefForeground;
             Vector2 centre = _hero.Lerp(partner.Position, .5f);
@@ -479,7 +481,10 @@ public partial class TownView
         view.LiftOverEaves(cover, delta);
         StageWatchTrail(view);
         view.ShowHouseTracks(VisibleHousePath(0), VisibleHousePath(1));
-        if (view.BeginFrame(offset, lens, pavingTint, hour, delta, _wetness, stageOnIdle: _moving || (_unloadingPack && _unpack < 1f) || WatchSpeaker is { Moving: true } || _searchShift is { Person.Moving: true } || _watchCart is { Resting: false } || Building || _fishVisit is { Carrying: true }))
+        bool moving = _moving || partner is { Moving: true } || (_unloadingPack && _unpack < 1f)
+            || WatchSpeaker is { Moving: true } || _searchShift is { Person.Moving: true }
+            || _watchCart is { Resting: false } || _fishVisit is { Carrying: true };
+        if (view.BeginFrame(offset, lens, pavingTint, hour, delta, _wetness, moving, stageOnIdle: Building))
         {
             StageNewsWing(view, delta);
             StageSpatialStreet(view, tint, actorTint, moon);
@@ -491,6 +496,7 @@ public partial class TownView
 
     private void StageSpatialStreet(TownSpatialView view, Color tint, Color actorTint, float moon)
     {
+        view.SetSideGateOwner(_run!.World, _run.World.Regions[_region].Owner);
         Vector2? subject = _fishVisit is { Carrying: true } dinner ? dinner.Cook!.Position
             : _fishVisit is { Empty: false } table && table.Centre.DistanceTo(_hero) < 52f ? table.Centre
             : _chatNpc?.Position ?? _lanternWalk?.Bearer.Position;

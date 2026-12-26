@@ -22,6 +22,12 @@ public static class TownGround
     private static readonly Color HarbourShallow = new("#478777");
     private static readonly Color HarbourDeep = new("#193e51");
     private static readonly Color HarbourFoam = new("#a5beb0");
+    private static readonly Color Fallback = new("#6f9a4e");
+    private static readonly Color FallbackPaving = new("#9a886e");
+
+    internal readonly record struct PaintedGround(byte[] Pixels, bool Green);
+    private sealed record Palette(RgbaPixels? Base, RgbaPixels? Painted, RgbaPixels? Water, RgbaPixels Sheet,
+        Rect2I[] Street, Rect2I[] Plaza, Rect2I[] Lane, bool HasSheets, bool Harbour, bool Green);
 
     internal static bool HasSoftStreets(string? street) => street is "red_earth" or "moss" or "dirt" or "sand" or "snow";
 
@@ -29,24 +35,43 @@ public static class TownGround
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(occupancy);
-        using Image? baseImage = Rgba(ground?.Tile(terrain)?.GetImage());
-        RgbaPixels? baseTile = baseImage is null ? null : new RgbaPixels(baseImage);
+        var palette = ReadPalette(sheets, ground, terrain);
+        return Finish(plan, sheets, seed, occupancy, Paint(plan, palette, seed, softStreets, CancellationToken.None));
+    }
+
+    // Read all Godot resources on the caller's thread. Only a private plan and managed pixels leave it.
+    internal static Task<PaintedGround> Prepare(TownPlan snapshot, TownSheets? sheets, GroundArt? ground,
+        string terrain, ulong seed, bool softStreets, CancellationToken stop)
+    {
+        var palette = ReadPalette(sheets, ground, terrain);
+        return Task.Run(() => Paint(snapshot, palette, seed, softStreets, stop), stop);
+    }
+
+    private static Palette ReadPalette(TownSheets? sheets, GroundArt? ground, string terrain)
+    {
         Image? paintedImage = sheets is null ? null : PaintedFloor(sheets.Culture);
         RgbaPixels? painted = paintedImage is null ? null : new RgbaPixels(paintedImage);
-        int pw = painted?.Height ?? 0;
-        byte[]? harbourDepth = sheets?.Culture == "haein_tidecourt" ? HarbourDepth(plan) : null;
-        using Image? waterImage = harbourDepth is null ? Rgba(ground?.Tile("water")?.GetImage()) : null;
+        using Image? baseImage = painted is null ? Rgba(ground?.Tile(terrain)?.GetImage()) : null;
+        RgbaPixels? baseTile = baseImage is null ? null : new RgbaPixels(baseImage);
+        bool harbour = sheets?.Culture == "haein_tidecourt";
+        using Image? waterImage = harbour ? null : Rgba(ground?.Tile("water")?.GetImage());
         RgbaPixels? waterTile = waterImage is null ? null : new RgbaPixels(waterImage);
         RgbaPixels sheetPixels = painted is null && sheets is not null ? new RgbaPixels(sheets.PaintedImage) : default;
-        int width = plan.Width * Tile;
-        int height = plan.Height * Tile;
         bool green = painted is null && terrain is "plain" or "river" or "forest" or "hills" or "jungle" or "coast" or "marsh";
-        var pixels = GC.AllocateUninitializedArray<byte>(width * height * 4);
-        var fallback = new Color("#6f9a4e");
-        var fallbackPaving = new Color("#9a886e");
         Rect2I[] street = sheets is null ? [] : Sources(sheets, "street");
         Rect2I[] plaza = sheets is null ? [] : Sources(sheets, "plaza");
         Rect2I[] lane = sheets is null ? [] : Sources(sheets, "lane");
+        return new Palette(baseTile, painted, waterTile, sheetPixels, street, plaza, lane, sheets is not null, harbour, green);
+    }
+
+    private static PaintedGround Paint(TownPlan plan, Palette palette, ulong seed, bool softStreets, CancellationToken stop)
+    {
+        var (baseTile, painted, waterTile, sheetPixels, street, plaza, lane, hasSheets, harbour, green) = palette;
+        int pw = painted?.Height ?? 0;
+        byte[]? harbourDepth = harbour ? HarbourDepth(plan) : null;
+        int width = plan.Width * Tile;
+        int height = plan.Height * Tile;
+        var pixels = GC.AllocateUninitializedArray<byte>(width * height * 4);
         bool[]? inside = plan.Walled ? plan.Inside() : null;
         OpenEdge[] verges = new OpenEdge[plan.Width * plan.Height];
         for (int ty = 0; ty < plan.Height; ty++)
@@ -55,19 +80,25 @@ public static class TownGround
             {
                 if (plan[tx, ty] is TownTile.Road or TownTile.Plaza or TownTile.Lane or TownTile.Gate)
                 {
-                    verges[ty * plan.Width + tx] = AdjacentOpenEdges(plan, tx, ty);
+                    MarkVergeEdges(plan, verges, tx, ty);
                 }
             }
         }
-        // Paint independent rows from managed pixel buffers. The plan remains
-        // read-only until the join. Image creation, bridge compositing, seeded
-        // scatter and the texture upload all stay on the rendering thread.
-        int workers = Math.Min(4, System.Environment.ProcessorCount);
+        // Spare the running field scene the parallel burst. A direct entry still uses up to four workers.
+        int workers = stop.CanBeCanceled ? 1 : Math.Min(4, System.Environment.ProcessorCount);
         if (workers > 1 && pixels.Length >= 512 * 1024)
-            System.Threading.Tasks.Parallel.For(0, height,
-                new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = workers }, PaintRow);
+        {
+            Parallel.For(0, height, new ParallelOptions { MaxDegreeOfParallelism = workers }, PaintRow);
+        }
         else
-            for (int y = 0; y < height; y++) PaintRow(y);
+        {
+            for (int y = 0; y < height; y++)
+            {
+                stop.ThrowIfCancellationRequested();
+                PaintRow(y);
+            }
+        }
+        return new PaintedGround(pixels, green);
 
         void PaintRow(int y)
         {
@@ -77,9 +108,10 @@ public static class TownGround
                 int ty = y / Tile;
                 TownTile tile = plan[tx, ty];
                 Color c = painted is { } floor ? floor.At(3 * pw + x % pw, y % pw)
-                    : baseTile is { } tilePixels ? tilePixels.Repeat(x, y) : fallback;
+                    : baseTile is { } tilePixels ? tilePixels.Repeat(x, y) : Fallback;
                 float n = Noise(x / 26f, y / 22f, seed);
-                float step = MathF.Floor((n - 0.5f) * 3f + Bayer(x, y)) / 3f;
+                float grain = Bayer(x, y);
+                float step = MathF.Floor((n - 0.5f) * 3f + grain) / 3f;
                 c = step >= 0 ? c.Lightened(step * 0.08f) : c.Darkened(-step * 0.1f);
                 Rect2I[]? paving = tile switch
                 {
@@ -101,9 +133,9 @@ public static class TownGround
                         c = harbourDepth is null ? Foam : c.Lerp(HarbourFoam, 0.64f + 0.2f * n);
                     }
                 }
-                else if (sheets is null && paving is not null)
+                else if (!hasSheets && paving is not null)
                 {
-                    c = c.Lerp(fallbackPaving, 0.68f);
+                    c = c.Lerp(FallbackPaving, 0.68f);
                 }
                 else if (paving is { Length: > 0 })
                 {
@@ -134,19 +166,20 @@ public static class TownGround
                                 // Long scallops break the tile outline. Small pigment breaks keep the shoulder legible up close.
                                 float scallop = Noise(x / 17f, y / 19f, seed + 341);
                                 float fringe = 2.2f + scallop * 4.1f + n * 1.1f;
-                                float coverage = Mathf.SmoothStep(0.4f + scallop, fringe, kerb + 0.48f + Bayer(x, y) * 0.45f);
+                                float coverage = Mathf.SmoothStep(0.4f + scallop, fringe, kerb + 0.48f + grain * 0.45f);
                                 p = c.Lerp(p, coverage);
                             }
                             c = p;
                         }
                         else if (kerb == 0)
                         {
-                            // A dressed stone kerb: a dark edge, a lit top, a joint every few stones.
-                            c = (x + y) % 7 == 0 ? p.Darkened(0.45f) : p.Darkened(0.32f);
+                            // Let the ground show between the worn outer stones.
+                            Color lip = p.Darkened((x + y) % 7 == 0 ? 0.38f : 0.21f);
+                            c = c.Lerp(lip, 0.57f + 0.28f * n);
                         }
                         else if (kerb == 1)
                         {
-                            c = (x + y) % 7 == 0 ? p.Darkened(0.3f) : p.Lightened(0.22f);
+                            c = (x + y) % 7 == 0 ? p.Darkened(0.24f) : p.Lightened(0.06f + 0.105f * n);
                         }
                         else
                         {
@@ -156,7 +189,7 @@ public static class TownGround
                         // Worn tracks down the middle of the main roads: cart ruts outside, a smoother lane of stone inside.
                         if (tile == TownTile.Road && Rut(plan, tx, ty, lx, ly))
                         {
-                            c = country ? c.Darkened(0.16f + 0.06f * Bayer(x, y)) : c.Lightened(0.05f);
+                            c = country ? c.Darkened(0.16f + 0.06f * grain) : c.Lightened(0.05f);
                         }
                     }
                 }
@@ -164,10 +197,23 @@ public static class TownGround
                 {
                     c = c.Darkened(0.25f);
                 }
-                else if (!softStreets && Open(tile) && BesidePaving(plan, inside, tx, ty, x % Tile, y % Tile))
+                else if (Open(tile) && verges[ty * plan.Width + tx] != 0)
                 {
-                    // The kerb casts a thin shadow on the verge beside it.
-                    c = c.Darkened(0.18f);
+                    int lx = x % Tile;
+                    int ly = y % Tile;
+                    int distance = KerbDistance(verges[ty * plan.Width + tx], lx, ly);
+                    if (distance < 6)
+                    {
+                        // Carry the lane's packed earth into the yard with the
+                        // same grain as the ground, even at a turn in the road.
+                        Color dust = painted is { } art ? art.At(2 * pw + x % pw, y % pw) : FallbackPaving;
+                        float wear = 1f - Mathf.SmoothStep(0f, 3f + 3f * n, distance + grain * 0.76f);
+                        c = c.Lerp(dust, wear * (0.30f + 0.16f * n));
+                        if (!softStreets && BesidePaving(plan, inside, tx, ty, lx, ly))
+                        {
+                            c = c.Darkened(0.12f);
+                        }
+                    }
                 }
 
                 int offset = (y * width + x) * 4;
@@ -178,7 +224,12 @@ public static class TownGround
             }
         }
 
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
+    }
+
+    // Bridge blending, ordered scatter, mipmaps and upload always run on the rendering thread.
+    internal static ImageTexture Finish(TownPlan plan, TownSheets? sheets, ulong seed, int[] occupancy, PaintedGround painted)
+    {
+        using Image image = Image.CreateFromData(plan.Width * Tile, plan.Height * Tile, false, Image.Format.Rgba8, painted.Pixels);
 
         // Bridges laid over the water.
         if (sheets is not null && sheets.Piece("bridge") is { } bridge)
@@ -197,7 +248,7 @@ public static class TownGround
             }
         }
 
-        Strew(image, plan, occupancy, seed, green);
+        Strew(image, plan, occupancy, seed, painted.Green);
         image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
     }
@@ -260,6 +311,17 @@ public static class TownGround
 
     private static readonly Dictionary<string, Image?> Floors = new();
 
+    // The field gate uses the same street pigments as the first band of the town atlas.
+    internal static Color[]? GateStoneColours(string culture)
+    {
+        if (PaintedFloor(culture) is not { } image) return null;
+        int span = image.GetHeight();
+        var colours = new Color[24];
+        for (int i = 0; i < colours.Length; i++)
+            colours[i] = image.GetPixel((i * 37 + 7) % span, (i * 17 + 9) % span);
+        return colours;
+    }
+
     /// <summary>The culture's painted floor strip (street, square, lane, open ground), or null when it has none.</summary>
     private static Image? PaintedFloor(string culture)
     {
@@ -293,14 +355,21 @@ public static class TownGround
         East = 8,
     }
 
-    private static OpenEdge AdjacentOpenEdges(TownPlan plan, int x, int y)
+    // Mark both faces of each street/yard boundary before any paint worker starts.
+    private static void MarkVergeEdges(TownPlan plan, OpenEdge[] verges, int x, int y)
     {
-        OpenEdge edges = 0;
-        if (y > 0 && Open(plan[x, y - 1])) edges |= OpenEdge.North;
-        if (y < plan.Height - 1 && Open(plan[x, y + 1])) edges |= OpenEdge.South;
-        if (x > 0 && Open(plan[x - 1, y])) edges |= OpenEdge.West;
-        if (x < plan.Width - 1 && Open(plan[x + 1, y])) edges |= OpenEdge.East;
-        return edges;
+        int index = y * plan.Width + x;
+        if (y > 0) Pair(index - plan.Width, OpenEdge.North, OpenEdge.South);
+        if (y < plan.Height - 1) Pair(index + plan.Width, OpenEdge.South, OpenEdge.North);
+        if (x > 0) Pair(index - 1, OpenEdge.West, OpenEdge.East);
+        if (x < plan.Width - 1) Pair(index + 1, OpenEdge.East, OpenEdge.West);
+
+        void Pair(int neighbour, OpenEdge side, OpenEdge opposite)
+        {
+            if (!Open(plan.Tiles[neighbour])) return;
+            verges[index] |= side;
+            verges[neighbour] |= opposite;
+        }
     }
 
     /// <summary>Distance to a verge shared with open ground, or 99 if the tile has none.</summary>

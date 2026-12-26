@@ -40,7 +40,8 @@ internal sealed partial class TownSpatialView
         RoadProfile[7], new(0.64f, 0.68f, 0.56f, 0f, 0.06f), RoadProfile[10],
     };
 
-    internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true, float span = 0f)
+    internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true,
+        float span = 0f, (Vector2 Gate, float Reach)? gatePaving = null)
     {
         FieldRelief? relief = _fieldRelief is { MountainPass: true } pass ? pass : null;
         bool shoreTrail = way && relief is null && _fieldBiome == Terrain.Coast;
@@ -126,6 +127,9 @@ internal sealed partial class TownSpatialView
             float wander = 0.6f * Mathf.Sin(at.X * 0.16f + at.Y * 0.11f);
             float left = widthVariation * Mathf.Sin(at.X * 0.12f + at.Y * 0.19f);
             float right = widthVariation * Mathf.Sin(at.X * 0.16f - at.Y * 0.12f + 1.4f);
+            // Set the packed earth below the paving, even where two branches meet.
+            float bed = gatePaving is { } apron ? Mathf.Lerp(0.20f, 1f,
+                Mathf.SmoothStep(apron.Reach, apron.Reach + 15f, at.DistanceTo(apron.Gate))) : 1f;
             for (int col = 0; col < columns; col++)
             {
                 RoadCrossSection sample = profile[col];
@@ -134,7 +138,7 @@ internal sealed partial class TownSpatialView
                 float fringe = side < 0f ? left : right;
                 Vector2 point = at + across * (side * (half + 3.5f + fringe * feather) + wander);
                 float crown = sample.Elevation - sample.Rut * wheel * 0.20f;
-                row[col] = Spatial(point, 0.43f + clearance + crown + (relief?.Height(point) ?? 0f));
+                row[col] = Spatial(point, (0.43f + clearance + crown) * bed + (relief?.Height(point) ?? 0f));
             }
 
             for (int col = 0; col < columns; col++)

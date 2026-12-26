@@ -53,7 +53,7 @@ internal sealed partial class TownSpatialView
         varying float basalt_cover;
 
         varying vec2 ground_px;
-        """ + "\n" + PaintedPixelSampling + """
+        """ + "\n" + GroundBrushSampling + "\n" + PaintedPixelSampling + """
 
         void vertex() {
             ground_px = UV;
@@ -111,22 +111,20 @@ internal sealed partial class TownSpatialView
                     ground_dx / base_size, ground_dy / base_size).rgb * terrain_grade.rgb;
             }
             if (ground_detail) {
-                float detail_span = coastal_scrub ? 142.0 : 192.0;
-                vec2 mirrored = abs(fract((ground_px + vec2(77.0, 34.0)) / detail_span) * 2.0 - 1.0);
                 float patches = sin(at.x * 0.039 + sin(at.y * 0.054))
                     * sin(at.y * 0.029 - cos(at.x * 0.032));
                 float cover = mix(0.14, 0.45, smoothstep(-0.65, 0.60, patches));
-                vec3 detail = texture(detail_tile, mirrored).rgb * terrain_grade.rgb;
+                vec3 detail = ground_brush(detail_tile, painted_px, ground_dx, ground_dy,
+                    coastal_scrub ? 71.0 : 96.0) * terrain_grade.rgb;
                 // The same ground detail as on the regional side. Explicit
                 // gradients keep the mip stable across the two boundaries.
                 vec2 reach = vec2(from_mix, to_mix);
                 float country = 1.0 - max(from_mix, to_mix);
-                vec2 local_uv = abs(fract((ground_px + vec2(77.0, 34.0)) / 192.0) * 2.0 - 1.0);
                 vec3 local_detail = detail;
                 if (from_mix * end_detail.x > 0.0) {
-                    local_detail = textureGrad(left_detail, local_uv, ground_dx / 96.0, ground_dy / 96.0).rgb * from_grade.rgb;
+                    local_detail = ground_brush(left_detail, painted_px, ground_dx, ground_dy, 96.0) * from_grade.rgb;
                 } else if (to_mix * end_detail.y > 0.0) {
-                    local_detail = textureGrad(right_detail, local_uv, ground_dx / 96.0, ground_dy / 96.0).rgb * to_grade.rgb;
+                    local_detail = ground_brush(right_detail, painted_px, ground_dx, ground_dy, 96.0) * to_grade.rgb;
                 }
                 color = mix(color, local_detail, cover * dot(reach, end_detail));
                 if (!coastal_scrub) {
@@ -155,13 +153,15 @@ internal sealed partial class TownSpatialView
                     color = mix(color, grass, along * (0.21 + 0.72 * meadow));
                 }
                 if (coastal_scrub) {
-                    // Sheltered sand carries salt-tolerant grass. Exposed rock and open flats stay pale.
+                    // A thin mat of dry blades continues over the low sand.
+                    // Reserve the deeper green for sheltered, higher ground.
                     float height = smoothstep(0.10, 10.0, altitude);
                     float shelter = height * (1.0 - smoothstep(0.075, 0.48, rock_slope));
                     float joints = dot(detail, vec3(0.10, 0.81, 0.09));
                     float growth = smoothstep(-0.30, 0.71, patches + shelter * 0.56 + joints * 0.66);
-                    vec3 scrub = detail * vec3(1.17, 1.42, 1.23);
-                    float scrub_weight = growth * (0.14 + height * 0.13 + shelter * 0.68) * country;
+                    vec3 scrub = detail * vec3(1.34, 1.29, 1.16);
+                    float scrub_weight = (0.10 + 0.14 * shelter + growth * (0.27 + 0.28 * shelter))
+                        * smoothstep(-3.0, 1.0, altitude) * country;
                     vec3 sand = mix(color, coastal_sand_mid.rgb, country * 0.31);
                     color = mix(sand, scrub, scrub_weight);
                 }
@@ -316,9 +316,9 @@ internal sealed partial class TownSpatialView
         """;
 
     private readonly List<ShaderMaterial> _fieldTiledMaterials = new();
-    private Shader? _fieldShader;
-    private Shader? _fieldRoadShader;
-    private Shader? _softShoreRoadShader;
+    private static readonly Lazy<Shader> FieldFloor = new(() => new Shader { Code = GroundArt.GroundSampling(FieldGroundShader) });
+    private static readonly Lazy<Shader> FieldRoad = new(() => new Shader { Code = RoadShaderHeader + GroundArt.GroundSampling(FieldRoadShader) });
+    private static readonly Lazy<Shader> ShoreRoad = new(() => new Shader { Code = RoadShaderHeader + "#define SOFT_SHORE\n" + GroundArt.GroundSampling(FieldRoadShader) });
     private Shader? _strandShader;
     private ShaderMaterial? _shoreBand;
     private int _shoreTide = -1;
@@ -412,7 +412,7 @@ internal sealed partial class TownSpatialView
             if (biome == Terrain.Coast)
             {
                 ground.SetShaderParameter("coastal_scrub", true);
-                ground.SetShaderParameter("coastal_sand_mid", new Color("#7d6242"));
+                ground.SetShaderParameter("coastal_sand_mid", new Color("#847658"));
             }
         }
         if (relief is not null)
@@ -507,6 +507,7 @@ internal sealed partial class TownSpatialView
         varying vec2 ground_px;
         varying vec2 path_uv;
         varying vec4 road_grade;
+        """ + "\n" + PaintedPixelSampling + """
 
         float hash(vec2 at) {
             return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
@@ -521,6 +522,8 @@ internal sealed partial class TownSpatialView
         void fragment() {
             vec2 at = floor(ground_px);
             float footprint = length(fwidth(ground_px));
+            float grain = 1.0 - smoothstep(1.0, 3.8, footprint);
+            float grit = hash(at);
             // Mesh alpha carries the regional cross-section weight. The two
             // ends taper to zero before the midpoint, also on a reversed march.
             bool far_end = road_span > 0.0 && ground_px.x > road_span * 0.5;
@@ -559,19 +562,20 @@ internal sealed partial class TownSpatialView
                 float edge = cover - 0.45 + edge_roughness * (0.13 * clumps
                     + 0.065 * sprigs * (1.0 - smoothstep(0.65, 2.8, footprint)));
                 float pixel = max(0.022, fwidth(edge) * 0.64);
-                vec2 phase = mod(floor(FRAGCOORD.xy), 2.0);
-                float threshold = (0.5 + 2.0 * abs(phase.x - phase.y) + phase.y) * 0.25;
+                // Grit moves with the road. A distant edge should not glitter.
+                float threshold = 0.5 + (grit - 0.5) * grain * 0.86;
                 if (smoothstep(-pixel, pixel, edge) < threshold) {
                     discard;
                 }
             } else if (feathered && !graded_road && cover < 0.995) {
-                float grit = mix(hash(floor(at * 0.56)), hash(floor(at * 0.23)), 0.32);
-                if (grit + 0.11 > smoothstep(0.03, 0.93, cover)) {
+                float fleck = mix(hash(floor(at * 0.56)), hash(floor(at * 0.23)), 0.32);
+                if (fleck + 0.11 > smoothstep(0.03, 0.93, cover)) {
                     discard;
                 }
             }
             #endif
-            float pebble = hash(at) > 0.982 ? 1.24 : 1.0;
+            float pebble = grit > 0.982 ? 1.19 : 1.0;
+            vec2 art_px = local_verge ? painted_texels(ground_px, px_dx, px_dy) : ground_px;
             float dust;
             float worn;
             vec3 color = pigment.rgb;
@@ -579,14 +583,14 @@ internal sealed partial class TownSpatialView
                 float drift = 0.94 + 0.06 * sin(ground_px.x * 0.071 + ground_px.y * 0.11);
                 color = mix(verge_pigment.rgb, color, road_grade.g * drift);
                 color = mix(color, rut_pigment.rgb, road_grade.b * drift);
-                dust = 0.96 + 0.031 * sin(ground_px.x * 0.64 + ground_px.y * 0.79);
+                dust = 0.92 + 0.08 * grit + 0.031 * sin(ground_px.x * 0.64 + ground_px.y * 0.79);
                 worn = drift;
             } else {
                 dust = 0.86 + 0.18 * hash(floor(at / 3.0));
                 worn = 0.94 + 0.06 * sin(at.x * 0.13 + at.y * 0.32);
             }
             if (texture_mix > 0.0 && town < 1.0) {
-                vec3 painted = textureGrad(road_tile, ground_px / 106.0, px_dx / 106.0, px_dy / 106.0).rgb;
+                vec3 painted = textureGrad(road_tile, art_px / 106.0, px_dx / 106.0, px_dy / 106.0).rgb;
                 color = mix(color, painted, texture_mix);
             }
             if (town > 0.0) {
@@ -596,8 +600,8 @@ internal sealed partial class TownSpatialView
                 vec3 tint = mix(lip, earth, road_grade.g * worn);
                 tint = mix(tint, rut, road_grade.b * worn);
                 vec3 art = far_end
-                    ? textureGrad(far_town_tile, ground_px / 106.0, px_dx / 106.0, px_dy / 106.0).rgb
-                    : textureGrad(town_tile, ground_px / 106.0, px_dx / 106.0, px_dy / 106.0).rgb;
+                    ? textureGrad(far_town_tile, art_px / 106.0, px_dx / 106.0, px_dy / 106.0).rgb
+                    : textureGrad(town_tile, art_px / 106.0, px_dx / 106.0, px_dy / 106.0).rgb;
                 color = mix(color, mix(tint, art, 0.32), town);
             }
             if (paving_condition > 0) {
@@ -613,7 +617,6 @@ internal sealed partial class TownSpatialView
                     color = mix(color, slabs, centre * 0.86);
                 }
             }
-            float grain = 1.0 - smoothstep(1.0, 3.8, footprint);
             vec3 road_color = color * mix(0.95, dust * pebble, grain) * worn;
             float local_weight = road_span > 0.0 ? town : 1.0;
             if (local_verge && local_weight > 0.0) {
@@ -630,18 +633,25 @@ internal sealed partial class TownSpatialView
                     float track = abs(across - (0.38 + wear * 0.028));
                     float rim = 1.0 - smoothstep(0.052, 0.105 + width, track);
                     float groove = 1.0 - smoothstep(0.021, 0.05 + width, track);
-                    float strength = smoothstep(0.005, 0.31, road_grade.b) * (1.0 - smoothstep(0.12, 0.31, width));
-                    road_color *= 1.0 + (0.28 * rim - 0.55 * groove) * strength;
+                    float visible = 1.0 - smoothstep(0.12, 0.31, width);
+                    float strength = smoothstep(0.005, 0.21, road_grade.b) * visible;
+                    road_color *= 1.0 + (0.26 * rim - 0.59 * groove) * strength;
+                    if (paving_condition == 0) {
+                        // The unworn strip between the wheels takes on the verge colour.
+                        float middle = (1.0 - smoothstep(0.05, 0.28, across)) * visible;
+                        float growth = middle * smoothstep(-0.65, 0.58, wear);
+                        road_color *= mix(vec3(1.0), vec3(0.71, 0.92, 0.76), growth);
+                    }
                 }
 
                 // Keep the worn centre legible while the surrounding ground breaks up the shoulder.
                 float packed = graded_road ? road_grade.g : cover;
-                float shoulder = 1.0 - smoothstep(0.31, 0.88, packed + wear * 0.12);
+                float shoulder = 1.0 - smoothstep(0.33, 0.94, packed + wear * 0.17);
                 if (shoulder > 0.0) {
                     vec2 texel = 1.0 / (far_end ? far_verge_size : verge_size);
                     vec3 verge = far_end
-                        ? textureGrad(far_verge_tile, ground_px * texel, px_dx * texel, px_dy * texel).rgb * far_verge_grade.rgb
-                        : textureGrad(verge_tile, ground_px * texel, px_dx * texel, px_dy * texel).rgb * verge_grade.rgb;
+                        ? textureGrad(far_verge_tile, art_px * texel, px_dx * texel, px_dy * texel).rgb * far_verge_grade.rgb
+                        : textureGrad(verge_tile, art_px * texel, px_dx * texel, px_dy * texel).rgb * verge_grade.rgb;
                     road_color = mix(road_color, verge * daylight.rgb, shoulder * 0.91);
                 }
                 road_color = mix(bare, road_color, local_weight);
@@ -655,8 +665,7 @@ internal sealed partial class TownSpatialView
     {
         // The shader variant confines the blended pass to the coastal track.
         Shader shader = softShore
-            ? _softShoreRoadShader ??= new Shader { Code = RoadShaderHeader + "#define SOFT_SHORE\n" + GroundArt.GroundSampling(FieldRoadShader) }
-            : _fieldRoadShader ??= new Shader { Code = RoadShaderHeader + GroundArt.GroundSampling(FieldRoadShader) };
+            ? ShoreRoad.Value : FieldRoad.Value;
         var material = new ShaderMaterial { Shader = shader };
         material.SetShaderParameter("pigment", new Color(color));
         material.SetShaderParameter("feathered", feathered);
@@ -1003,7 +1012,7 @@ internal sealed partial class TownSpatialView
 
     internal void AddFieldTown(IReadOnlyList<(Vector2 Position, string Piece)> pieces, Vector2 town, Vector2 gate, TownStyleDef? style)
     {
-        var shader = new Shader { Code = WallShader };
+        var shader = StreetWalls.Value;
         // Match the street's light and lacquer. Lime plaster belongs on houses,
         // while the wall facing the road needs a darker, weathered stone footing.
         Color lantern = new(style?.Ambience?.Light ?? "#ffb860");
@@ -1248,14 +1257,28 @@ internal sealed partial class TownSpatialView
     }
 
     private void AddFieldSections(Mesh mesh, IReadOnlyList<Transform3D> instances, bool castShadows = true,
-        float boundsPadding = 0f)
+        float boundsPadding = 0f, bool splitDepth = false, int splitAt = 1)
     {
-        // A MultiMesh is culled as one object. Keep the bounds local along the field's long axis.
+        if (instances.Count == 0) return;
+        if (_townGround is not null && splitDepth && instances.Count >= 48 && _builtStreet is null)
+        {
+            AddStreetBatch(mesh, instances, castShadows, boundsPadding);
+            return;
+        }
+        if (instances.Count < splitAt)
+        {
+            AddSection(instances);
+            return;
+        }
+
+        // The renderer culls a whole MultiMesh at once. Roadside strips only need X,
+        // while groves and crops may spread across both sides of the camera.
         const float sectionWidth = 384f;
-        var sections = new Dictionary<int, List<Transform3D>>();
+        var sections = new Dictionary<Vector2I, List<Transform3D>>();
         foreach (Transform3D transform in instances)
         {
-            int section = Mathf.FloorToInt(transform.Origin.X / sectionWidth);
+            var section = new Vector2I(Mathf.FloorToInt(transform.Origin.X / sectionWidth),
+                splitDepth ? Mathf.FloorToInt(transform.Origin.Z / sectionWidth) : 0);
             if (!sections.TryGetValue(section, out List<Transform3D>? local))
             {
                 sections.Add(section, local = new List<Transform3D>());
@@ -1265,6 +1288,12 @@ internal sealed partial class TownSpatialView
 
         foreach (List<Transform3D> local in sections.Values)
         {
+            AddSection(local);
+        }
+
+        void AddSection(IReadOnlyList<Transform3D> local)
+        {
+            // Use the full transformed meshes, including overhang across cell boundaries.
             MultiMesh batch = AddFieldInstances(mesh, local, castShadows: castShadows)!.Multimesh;
             if (boundsPadding > 0f)
             {
@@ -1320,8 +1349,7 @@ internal sealed partial class TownSpatialView
         {
             return FieldMaterial(fallback);
         }
-        _fieldShader ??= new Shader { Code = GroundArt.GroundSampling(FieldGroundShader) };
-        var mat = new ShaderMaterial { Shader = _fieldShader };
+        var mat = new ShaderMaterial { Shader = FieldFloor.Value };
         mat.SetShaderParameter("base_tile", tile);
         mat.SetShaderParameter("terrain_grade", grade ?? Colors.White);
         mat.SetShaderParameter("from_grade", fromGrade ?? Colors.White);

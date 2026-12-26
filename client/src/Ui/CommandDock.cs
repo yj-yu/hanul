@@ -365,7 +365,10 @@ public sealed partial class CommandDock : HBoxContainer
     private static void ApplyRowSkin(Button button, bool tab)
     {
         StyleBox old = button.GetThemeStylebox("normal");
-        int[] margins = { UiTheme.Space3, 0, (int)old.ContentMarginRight + UiTheme.Space1, 0 };
+        // Leave room for First steps when all seven English tabs are visible.
+        // Size the buttons themselves so their hit areas and menus follow the labels.
+        int inset = tab && Loc.IsEnglish ? UiTheme.Space1 : 0;
+        int[] margins = { UiTheme.Space3 - inset, 0, (int)old.ContentMarginRight + UiTheme.Space1 - inset, 0 };
         button.AddThemeFontOverride("font", tab ? PixelFont.Bold : PixelFont.Large);
         button.AddThemeFontSizeOverride("font_size", tab ? UiTheme.CommandTabSize : UiTheme.CommandTextSize);
         Add("normal", Colors.Transparent);

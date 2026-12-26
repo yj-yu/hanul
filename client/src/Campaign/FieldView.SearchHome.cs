@@ -51,7 +51,7 @@ public partial class FieldView
         float step = _localRouteTravelled * 1.55f;
         _searchGreetingGap = Math.Max(0f, _searchGreetingGap - _localRouteTravelled * .5f);
         if (step > 0 && (_guide == null || WalkingSearchHome) && _rallyWalk == null
-            && SearchHomeGoal() is { } goal)
+            && SearchHomeGoal(feet) is { } goal)
         {
             if (CanWalkStraight(feet, goal))
             {
@@ -72,7 +72,7 @@ public partial class FieldView
         return new(id, feet, heading, walked, stride > .01f, Homeward: true, Lift: SearchGreeting(walked));
     }
 
-    private Vector2? SearchHomeGoal()
+    private Vector2? SearchHomeGoal(Vector2? from = null)
     {
         float left = 36f + _searchGreetingGap;
         Vector2 foot = _hero;
@@ -99,6 +99,20 @@ public partial class FieldView
         // wall otherwise puts the lifted pennant inside the gate lantern.
         if (foot.DistanceSquaredTo(_gate) < 39 * 39)
         {
+            // Keep leading up to the opening when a rack pushes a lamp
+            // onto the shoulder. Stay in front of the pillars and check
+            // the bearer's own line of travel as well as the road.
+            if (WalkingSearchHome && from is { } start)
+            {
+                ReadOnlySpan<Vector2> shoulders = [new(28, 12), new(-16, 8), new(-28, 12)];
+                foreach (var offset in shoulders)
+                {
+                    var shoulder = _gate + offset;
+                    if (!NearGatePost(shoulder) && !CrowdsEscort(shoulder) && Free(shoulder)
+                        && ClearEntry(start, shoulder))
+                        return shoulder;
+                }
+            }
             ReadOnlySpan<Vector2> offsets = [new(-29, 36), new(29, 36), new(-31, 10), new(31, 10)];
             foreach (var offset in offsets)
             {
@@ -121,5 +135,29 @@ public partial class FieldView
         bool Free(Vector2 point) => !IsWater(point) && !CrowdsColumn(point) && CanWalkStraight(foot, point)
             && !_townLights.Exists(lamp => lamp.Feet.DistanceSquaredTo(point) < 13 * 13)
             && !_decor.Exists(item => item.Feet.DistanceSquaredTo(point) < 12 * 12);
+    }
+
+    private bool ClearEntry(Vector2 start, Vector2 end)
+    {
+        if (start == end) return true;
+        var lane = end - start;
+        float length = lane.LengthSquared();
+        if (!CanWalkStraight(start, end) || Near(_hero, 14)
+            || ReturningPorterFeet is { } porter && Near(porter, 13)) return false;
+        for (int i = 0; i < _escortCount; i++)
+            if (Near(_escort[i].Feet, 11)) return false;
+        foreach (var lamp in _townLights)
+            if (Near(lamp.Feet, 10)) return false;
+        foreach (var item in _decor)
+            if (Near(item.Feet, 10)) return false;
+        foreach (var post in _watchFeet)
+            if (post is { } feet && Near(feet, 11)) return false;
+        return true;
+
+        bool Near(Vector2 at, float gap)
+        {
+            float t = Mathf.Clamp((at - start).Dot(lane) / length, 0f, 1f);
+            return (start + lane * t).DistanceSquaredTo(at) < gap * gap;
+        }
     }
 }

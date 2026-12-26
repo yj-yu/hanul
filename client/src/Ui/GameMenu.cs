@@ -321,6 +321,9 @@ public sealed partial class GameMenu : CanvasLayer
                     _ => Loc.T("높게"),
                 }, step => GameOptions.Graphics = (GameOptions.GraphicsMode)Wrap((int)GameOptions.Graphics + step, 3));
                 AddOption(Loc.T("화면 흔들림"), () => GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔"), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
+                AddOption(Loc.IsEnglish ? "Reduce camera motion" : "카메라 동작 줄이기",
+                    () => GameOptions.ReduceCameraMotion ? Loc.T("켬") : Loc.T("끔"),
+                    _ => GameOptions.ReduceCameraMotion = !GameOptions.ReduceCameraMotion);
                 AddOption(Loc.T("자동 저장"), () => GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
                 AddOption(Loc.T("전체 음량"), () => Meter(GameOptions.MasterVolume), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
                 AddOption(Loc.T("음악"), () => Meter(GameOptions.MusicVolume), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));

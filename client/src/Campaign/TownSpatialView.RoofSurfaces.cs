@@ -10,7 +10,23 @@ internal sealed partial class TownSpatialView
         float JointWidth, float JointShade, bool Stagger = false);
 
     private static readonly Dictionary<RoofFamily, ImageTexture> RoofTextures = new();
-    private static readonly Lazy<Image?> RoofSheet = new(() => AtmosphereImage("roof-materials-2x2.jpg")?.GetImage());
+    private static readonly Lazy<Image?> RoofSheet = new(LoadRoofSheet);
+
+    // The sheet is only a source for GetRegion. Upload just the roof tiles we use.
+    private static Image? LoadRoofSheet()
+    {
+        const string path = "res://assets/travel-vistas/roof-materials-2x2.jpg";
+        if (Godot.FileAccess.FileExists(path))
+        {
+            var image = new Image();
+            if (image.LoadJpgFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok)
+            {
+                return image;
+            }
+            image.Dispose();
+        }
+        return ResourceLoader.Exists(path) ? ResourceLoader.Load<Texture2D>(path)?.GetImage() : null;
+    }
 
     private static RoofSurface SurfaceForRoof(string? style) => style switch
     {

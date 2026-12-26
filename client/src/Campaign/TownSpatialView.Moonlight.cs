@@ -5,8 +5,6 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private static readonly Color MoonAmbient = new("#c8ddfa");
-    private Color _dayAmbient;
-    private float _dayAmbientEnergy;
     private float _nightStrength;
 
     internal static float OutdoorNightStrength(float hour)
@@ -23,21 +21,15 @@ internal sealed partial class TownSpatialView
 
     internal void SetOutdoorNightAmbient(float strength)
     {
-        if (_nightStrength == strength || _outdoorEnvironment is not { } outdoor)
+        if (_nightStrength == strength || _outdoorEnvironment is null)
         {
             return;
         }
 
-        if (_nightStrength == 0f)
-        {
-            _dayAmbient = outdoor.AmbientLightColor;
-            _dayAmbientEnergy = outdoor.AmbientLightEnergy;
-        }
+        _lastLightHour = -1f;
         _nightStrength = strength;
         // Field and town share the same canvas pass. Apply the night palette here
         // even on a road without market lights, before the HUD is composited.
         ((ShaderMaterial)Material).SetShaderParameter("moonlight", strength);
-        outdoor.AmbientLightColor = _dayAmbient.Lerp(MoonAmbient, strength);
-        outdoor.AmbientLightEnergy = _dayAmbientEnergy + 0.105f * strength;
     }
 }

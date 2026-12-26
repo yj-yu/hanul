@@ -81,10 +81,10 @@ public partial class TownView
         }
 
         var target = (new Vector2(320f, 158f) - Position) / Scale;
-        float ease = UiFx.Still ? 1f : Mathf.SmoothStep(0f, 1f, _speakerBlend);
+        float ease = TownSpatialView.SteadyCamera ? 1f : Mathf.SmoothStep(0f, 1f, _speakerBlend);
         view.SetScreenAnchor(middle, _speakerStart.Lerp(target, ease), 1f);
         _speakerBlend = Mathf.Min(1f, _speakerBlend + delta * 3.5f);
-        return !UiFx.Still && !_manualFocus && CameraZoom == StreetZoom
+        return !TownSpatialView.SteadyCamera && !_manualFocus && CameraZoom == StreetZoom
             ? Mathf.Lerp(_speakerStartZoom, _speakerZoom, ease) : _zoom;
     }
 
@@ -182,6 +182,6 @@ internal sealed partial class TownSpatialView
     internal void ReleaseStreetSpeaker()
     {
         SetScreenAnchor(default, default, 0f);
-        if (UiFx.Still) _followReady = false;
+        if (SteadyCamera) _followReady = false;
     }
 }

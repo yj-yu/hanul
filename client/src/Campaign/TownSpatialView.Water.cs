@@ -230,7 +230,7 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private Shader? _waterShader;
+    private static readonly Lazy<Shader> SharedWater = new(() => new Shader { Code = WaterShaderHeader + WaterShader });
     private Shader? _harbourWaterShader;
     private readonly List<ShaderMaterial> _fieldCoastalOptics = new();
     private readonly List<ShaderMaterial> _animatedWater = new();
@@ -333,7 +333,7 @@ internal sealed partial class TownSpatialView
             {
                 Code = WaterShaderHeader + "#define HARBOUR_HORIZON\n" + WaterShader,
             }
-            : _waterShader ??= new Shader { Code = WaterShaderHeader + WaterShader };
+            : SharedWater.Value;
         var material = new ShaderMaterial { Shader = shader };
         if (harbourHorizon)
         {

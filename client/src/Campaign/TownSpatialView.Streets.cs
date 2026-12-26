@@ -33,6 +33,22 @@ internal sealed partial class TownSpatialView
                 }
 
                 Vector2 centre = new Vector2(x + 0.5f, y + 0.5f) * tile;
+                // The two courses at an east-west crossing belong to the paving.
+                // Stay within the gate cells and leave the walking plane unchanged.
+                if (stonePaving && kind == TownTile.Gate && x > 0 && x + 1 < plan.Width
+                    && plan[x - 1, y] is TownTile.Road or TownTile.Lane
+                    && plan[x + 1, y] is TownTile.Road or TownTile.Lane)
+                {
+                    for (int face = -1; face <= 1; face += 2)
+                    for (int half = -1; half <= 1; half += 2)
+                    {
+                        Vector2 sill = centre + new Vector2(face * (tile * .5f - 1.8f), half * tile * .25f);
+                        Color colour = stone.Darkened(face == half ? .19f : .28f);
+                        Strip(sill, Vector2.Down, tile * .5f - .28f, 3.2f, Deck + .12f, colour);
+                        Strip(sill + Vector2.Right * (face * 1.2f), Vector2.Down, tile * .5f - .28f, .6f,
+                            Deck + .16f, colour.Lightened(.18f));
+                    }
+                }
                 foreach (Vector2I normal in neighbours)
                 {
                     int nx = x + normal.X;
