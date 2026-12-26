@@ -11,7 +11,8 @@ internal sealed partial class TownSpatialView
         public Rect2 Bed => Lot is { } lot ? lot.Grow(-2.9f) : new Rect2(Feet + new Vector2(-13f, -24f), new Vector2(26f, 21f));
     }
 
-    private void AddTownProps(IEnumerable<Prop> props, Material stone, Material structure, string? culture = null)
+    private void AddTownProps(IEnumerable<Prop> props, Material stone, Material structure, string? culture = null,
+        Node3D? gateStalls = null)
     {
         Material timber = WeatheredTimber() ?? structure;
         Material iron = FieldMaterial(new Color("#454646"));
@@ -21,7 +22,7 @@ internal sealed partial class TownSpatialView
         Material linen = FieldMaterial(new Color("#bf9c64"));
         Material leaves = FieldMaterial(new Color("#626e37"));
         Material soil = FieldMaterial(new Color("#6e5036"));
-        Material riceWater = WaterMaterial(new Color("#657c50"));
+        Material? riceWater = null;
         var furniture = new Dictionary<(PropMesh Shape, Material Material), List<Transform3D>>();
         var fields = new List<Prop>();
         var linenCanopies = new List<Transform3D>();
@@ -29,9 +30,11 @@ internal sealed partial class TownSpatialView
         var crates = new List<Transform3D>();
         var baskets = new List<Transform3D>();
         var barrels = new List<Transform3D>();
-        ArrayMesh? crate = PropMeshes.Load("kaykit-market-crate", FieldMaterial(new Color("#85664d")));
-        ArrayMesh? basket = PropMeshes.Load("kaykit-market-basket", FieldMaterial(new Color("#99754d")));
-        ArrayMesh? cask = PropMeshes.Load("kaykit-market-barrel", FieldMaterial(new Color("#71543f")));
+        // The survey only carries roofed wayside stands. Do not load the
+        // market's cargo or register unused water in the outdoor scene.
+        ArrayMesh? crate = gateStalls != null ? null : PropMeshes.Load("kaykit-market-crate", FieldMaterial(new Color("#85664d")));
+        ArrayMesh? basket = gateStalls != null ? null : PropMeshes.Load("kaykit-market-basket", FieldMaterial(new Color("#99754d")));
+        ArrayMesh? cask = gateStalls != null ? null : PropMeshes.Load("kaykit-market-barrel", FieldMaterial(new Color("#71543f")));
         var ceramic = new[] { glaze, terracotta, linen };
         (string plainCloth, string dyedCloth, string clothTrim) = culture switch
         {
@@ -86,7 +89,7 @@ internal sealed partial class TownSpatialView
             {
                 bool well = name.Contains("well");
                 Pot(at, 1.55f, 11f, 3.1f, stone);
-                Pot(at, 3.2f, 8.8f, 0.35f, riceWater);
+                Pot(at, 3.2f, 8.8f, 0.35f, riceWater ??= WaterMaterial(new Color("#657c50")));
                 if (well)
                 {
                     for (int side = -1; side <= 1; side += 2)
@@ -191,8 +194,10 @@ internal sealed partial class TownSpatialView
         }
         if (!EstateView)
         {
-            _streetHalos = furniture.TryGetValue((PropMesh.Pot, _lanternPaper), out var lamps)
-                ? LampHalos(lamps, _fortifications) : null;
+            var halos = furniture.TryGetValue((PropMesh.Pot, _lanternPaper), out var lamps)
+                ? LampHalos(lamps, gateStalls ?? _fortifications) : null;
+            if (gateStalls == null) _streetHalos = halos;
+            else _gateStallHalos = halos;
         }
         foreach (var (key, batch) in furniture)
         {
@@ -202,11 +207,11 @@ internal sealed partial class TownSpatialView
                 PropMesh.Cluster => new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4, Material = key.Material },
                 _ => new BoxMesh { Size = Vector3.One, Material = key.Material },
             };
-            AddFieldInstances(mesh, batch);
+            AddFieldInstances(mesh, batch, gateStalls);
         }
         if (linenCanopies.Count != 0)
         {
-            AddFieldInstances(StallAwning(new Color(plainCloth), new Color(clothTrim)), linenCanopies);
+            AddFieldInstances(StallAwning(new Color(plainCloth), new Color(clothTrim)), linenCanopies, gateStalls);
         }
         if (dyedCanopies.Count != 0)
         {

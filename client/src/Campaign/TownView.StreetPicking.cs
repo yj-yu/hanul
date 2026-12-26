@@ -101,6 +101,7 @@ internal sealed partial class TownSpatialView
 
     private bool StreetMeshInFront(Transform3D camera, Vector3 ray, Vector2 pixel, float reach)
     {
+        if (HitsGateLight(new FieldPickRay(camera.Origin, ray, CameraFar), reach)) return true;
         // HitsFoodStall uses a unit ray and subtracts the near distance.
         if (HitsFoodStall(pixel / _renderDensity, reach * ray.Length() + CameraNear)) return true;
         if (_streetSurfaces.Count == 0) return false;

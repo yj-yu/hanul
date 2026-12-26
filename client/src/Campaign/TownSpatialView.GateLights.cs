@@ -7,7 +7,10 @@ internal sealed partial class TownSpatialView
     private readonly List<Transform3D> _gateLights = new();
     private Node3D? _gateLightBatch;
     private Node3D? _gateLightGlow;
+    private MultiMeshInstance3D? _gateStallHalos;
     private ArrayMesh? _gateLantern;
+    private TriangleMesh? _gateLanternShape;
+    private ForkRim? _gateLightRim;
     private StandardMaterial3D? _gateSilk;
     private StandardMaterial3D? _gateHalo;
     private StandardMaterial3D? _gateSpill;
@@ -17,9 +20,48 @@ internal sealed partial class TownSpatialView
     // All posts in a field share the same frame, lantern paper and two light passes.
     internal void AddGateLight(Vector2 at, Vector2 toward, bool gate)
     {
+        // A measured entrance has already placed its two piers' lights.
+        // The original field list still owns the flat map and walking lanes.
+        if (gate && SurveyedSideGate != null) return;
+        PlantGateLight(GroundSpatial(at), toward, gate);
+    }
+
+    private void PlantGateLight(Vector3 baseAt, Vector2 toward, bool gate)
+    {
         var facing = new Basis(Vector3.Up, TravelYaw(toward));
         float scale = gate ? 1.18f : 1f;
-        _gateLights.Add(new Transform3D(facing.ScaledLocal(Vector3.One * scale), GroundSpatial(at)));
+        _gateLights.Add(new Transform3D(facing.ScaledLocal(Vector3.One * scale), baseAt));
+    }
+
+    // The measured route belongs to this visit. Keep these lamps out
+    // of the permanent masonry so a direct map visit can omit them.
+    internal void ShowGatePosts(GateSurvey? survey)
+    {
+        ResetGateLights();
+        if (survey == null || _builtStreet is not { } street) return;
+        var rim = new ForkRim(survey, street);
+        foreach (var (feet, inward, gate) in survey.GatePosts)
+        {
+            Vector2 half = new(5f, 5f / DepthScale);
+            Rect2 shoe = new(feet - half, 2f * half);
+            if (!rim.Clear(shoe) || street.Props.Any(prop => prop.IsCrop && shoe.Intersects(prop.Bed))) continue;
+            float height = rim.Height(feet);
+            // Stay on the near bank. Beyond it the field and town can have
+            // entirely different slopes, even at corresponding coordinates.
+            if (Mathf.Abs(height - Deck) > 3f || !Seated(shoe, height)) continue;
+            PlantGateLight(Spatial(feet, height - Deck), inward, gate);
+            if (height != Deck) _gateLightRim = rim;
+        }
+
+        bool Seated(Rect2 shoe, float y)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = shoe.Position + new Vector2(i % 2, i / 2) * shoe.Size;
+                if (Mathf.Abs(rim.Height(corner) - y) > .95f) return false;
+            }
+            return true;
+        }
     }
 
     internal void ResetGateLights()
@@ -31,12 +73,47 @@ internal sealed partial class TownSpatialView
         }
         _gateLightBatch = null;
         _gateLightGlow = null;
+        _gateStallHalos = null;
+        _gateLightRim = null;
         _gateLights.Clear();
         _gateDusk = -1f;
     }
 
-    internal void SetGateLights(float night)
+    // Test only the opaque model. The large additive pools must never
+    // take a road click or hide a person from the street's pointer ray.
+    internal bool HitsGateLight(FieldPickRay ray, float reach)
     {
+        if (RoomView || _gateLantern == null || _gateLightBatch is not { } batch
+            || !GodotObject.IsInstanceValid(batch) || !batch.IsVisibleInTree()) return false;
+        var bounds = _gateLantern.GetAabb();
+        var start = ray.Origin + ray.Direction * CameraNear;
+        var end = ray.Origin + ray.Direction * reach;
+        foreach (Transform3D post in _gateLights)
+        {
+            Transform3D local = post.AffineInverse();
+            Vector3 a = local * start, b = local * end;
+            if (!bounds.IntersectsSegment(a, b)) continue;
+            _gateLanternShape ??= _gateLantern.GenerateTriangleMesh();
+            using var hit = _gateLanternShape.IntersectSegment(a, b);
+            if (hit.Count != 0) return true;
+        }
+        return false;
+    }
+
+    internal void SetGateLights(float night, float hour)
+    {
+        // Field stalls share the street's lamp material and clock without
+        // starting a night market or creating any additional light sources.
+        if (_gateStallHalos is { } halos)
+        {
+            bool lit = !GameOptions.LowGraphics && Daylight.IsNight(hour);
+            if (halos.Visible != lit) halos.Visible = lit;
+            if (lit && _lampStill != Ui.UiFx.Still)
+            {
+                _lampStill = Ui.UiFx.Still;
+                _lampHalo!.SetShaderParameter("motion", Ui.UiFx.Still ? 0f : 1f);
+            }
+        }
         if (_gateLights.Count == 0) return;
         if (_gateLightBatch == null) BuildGateLights();
         night = Mathf.Clamp(night, 0f, 1f);
@@ -80,7 +157,8 @@ internal sealed partial class TownSpatialView
         // plane through the hill. Use the same height samples as the character.
         void GroundPool(Vector3 origin, float radius)
         {
-            int n = _fieldRelief == null ? 1 : 6;
+            var rim = origin.Y == 0f ? null : _gateLightRim;
+            int n = _fieldRelief == null && rim == null ? 1 : 6;
             // Above the 0.86-unit road crown, plus the mountain trail's clearance.
             float lift = _fieldRelief is { MountainPass: true } ? 1.85f : 1.05f;
             for (int row = 0; row < n; row++)
@@ -98,7 +176,8 @@ internal sealed partial class TownSpatialView
                 Vector2 uv = new Vector2(x, y) / n;
                 Vector2 p = new Vector2(origin.X, origin.Z) + (uv * 2f - Vector2.One) * radius;
                 pools.SetUV(uv);
-                pools.AddVertex(GroundSpatial(new Vector2(p.X, p.Y / DepthScale), lift));
+                Vector2 at = new(p.X, p.Y / DepthScale);
+                pools.AddVertex(rim == null ? GroundSpatial(at, lift) : Spatial(at, rim.Height(at) - Deck + lift));
             }
         }
 

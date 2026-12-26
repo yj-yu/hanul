@@ -88,6 +88,7 @@ internal sealed partial class TownSpatialView
         }
         """;
 
+    private static readonly Lazy<Shader> SharedWayfinder = new(() => new Shader { Code = WayfinderShader });
     private MeshInstance3D? _wayfinder;
     private PlaneMesh? _wayfinderShape;
     private ShaderMaterial? _wayfinderPaint;
@@ -100,7 +101,7 @@ internal sealed partial class TownSpatialView
         // cached bearing and light together for the next walk.
         if (_wayfinderShape is null)
         {
-            _wayfinderPaint = new ShaderMaterial { Shader = new Shader { Code = WayfinderShader } };
+            _wayfinderPaint = new ShaderMaterial { Shader = SharedWayfinder.Value };
             _wayfinderShape = new PlaneMesh
             {
                 Size = Vector2.One * 30f,
@@ -116,7 +117,7 @@ internal sealed partial class TownSpatialView
         return ring;
     }
 
-    internal void UpdateWayfinder(Vector2 hero, Vector2 walk, float moon, bool building)
+    internal void UpdateWayfinder(Vector2 hero, Vector2 walk, float moon, bool building, bool field = false)
     {
         if (building)
         {
@@ -125,7 +126,11 @@ internal sealed partial class TownSpatialView
         }
         _wayfinder ??= CreateWayfinder();
         _wayfinder.Show();
-        _wayfinder.Position = GroundActorSpatial(hero, 0.21f);
+        // Sit just above the crown of the road. On a slope the back half
+        // must follow the same rise as the traveller, including a bridge.
+        Basis basis = field ? SlopeFrame(hero, 5f)
+            : RoomView ? Basis.Identity.Scaled(Vector3.One * .80f) : Basis.Identity;
+        _wayfinder.Transform = new Transform3D(basis, GroundActorSpatial(hero, field ? 1.05f : .21f));
         Vector3 step = Spatial(walk);
         Vector2 bearing = new Vector2(step.X, step.Z).Normalized();
         if (!_wayfinderBearing.IsEqualApprox(bearing))

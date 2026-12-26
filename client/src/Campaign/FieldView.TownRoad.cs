@@ -175,6 +175,18 @@ public partial class FieldView
     private bool ClickTownLight(Vector2 point)
     {
         if (!TownWalkAllowed) return false;
+        if (SpatialActive && _spatial is { } view)
+        {
+            var ray = view.FieldRayAt(point);
+            float reach = ray.Far;
+            view.GateRoofAt(ray, ref reach);
+            foreach (var site in _sites)
+                if (site.Shown(_run!, Peek) && _spatialLandmarkBounds.TryGetValue(site.Id, out var box)
+                    && box is { } solid) ray.Nearer(solid, ref reach);
+            if (!view.HitsGateLight(ray, reach)) return false;
+            if (!_onTownRoad) WalkToTownGate(square: true);
+            return true;
+        }
         foreach (var post in _townLights)
         {
             if (!InView(post.Feet, 20)) continue;

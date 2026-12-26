@@ -142,7 +142,7 @@ public partial class FieldView
 
         ref readonly var clock = ref FieldClock(world);
         _spatial.SetOutdoorNightAmbient(clock.Moon);
-        _spatial.SetGateLights(clock.Moon);
+        _spatial.SetGateLights(clock.Moon, clock.Hour);
         if (way == null && _hasTown) _spatial.SetFieldGateOwner(world, world.Regions[_region].Owner);
         var ribbon = OnGateMarch ? (ShowOutwardPath ? _gatePath : null) : LitRoad;
         if (WorkReturnActive)
@@ -328,6 +328,7 @@ public partial class FieldView
             if (!OnWay && _hero.DistanceSquaredTo(_gate) < Reach * Reach)
                 _spatial.ContinueThroughGate(_hero, frame);
         }
+        _spatial.TrackQuietGate(_hero);
         if (!_spatial.BeginFrame(offset, lens, groundTint, clock.Hour, delta, rain, moving, stageOnIdle: _sea))
         {
             return;
@@ -343,6 +344,12 @@ public partial class FieldView
             _spatial.RevealStreet(FieldCommanderPose.Feet, -PersonSpriteOffset.Y * PersonScale, guest, 22f, false, null);
         }
         StageFieldActors(_spatial, world, clock.ActorTint, delta);
+        var footmark = FieldCommanderPose;
+        bool hideMark = _sea || _run?.Hero is not { } leader || !_stagedFieldActors.Contains(leader.Id)
+            || HasCaptiveCord(leader);
+        Vector2 nextStep = _walkTo is { } next && !ReturningOrder ? next - footmark.Feet
+            : footmark.Moving ? footmark.Heading : Vector2.Zero;
+        _spatial.UpdateWayfinder(footmark.Feet, nextStep, clock.Moon, hideMark, field: true);
         StageWorkBundle(_spatial);
         _spatial.EndGateSack();
         StageFieldBeasts(_spatial, world, clock.Tint);
@@ -574,7 +581,8 @@ public partial class FieldView
                 Exit exit = _exits[i];
                 Vector2 beyond = FieldRelief.ContinueRoad(road[^1], road[^2]);
                 bool extend = !exit.ToSea && (_seas.Count == 0 || Shore(road[^1], beyond, bayOnly: true) == beyond);
-                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, extend, gatePaving: paving);
+                spatial.AddFieldRoad(road, highway ? 11f : 6f, highway, false, extend, gatePaving: paving,
+                    gateWater: IsWater);
             }
             if (_hasTown)
             {
@@ -584,6 +592,7 @@ public partial class FieldView
                 }
                 if (_reachSite != ReachSite.None)
                     spatial.ShowReachSite(_townAt, _gate, (int)_reachSite, _reachAwake);
+                if (spatial.SurveyedGate is { } survey) PlaceGateFurniture(survey);
                 spatial.AddFieldTown(_townPieces, _townAt, _gate, style);
                 foreach (var light in _townLights) spatial.AddGateLight(light.Feet, light.Inward, light.Gate);
             }
@@ -645,6 +654,7 @@ public partial class FieldView
             if (_ford?.HidesLanding(at) == true || _tideFork?.NearStones(at, 22f) == true) return false;
             foreach (var light in _townLights)
                 if (at.DistanceSquaredTo(light.Feet) < 16f * 16f) return false;
+            if (spatial.SurveyedGate is { } entrance && entrance.NearGatePost(entrance.ToTown(at), 13f)) return false;
             if (campClearing is { } clearing)
             {
                 Vector2 fromCamp = at - clearing;

@@ -104,6 +104,7 @@ internal sealed partial class TownSpatialView
         var coping = GateCopingSize(TownGround.Tile);
         var survey = SurveyedSideGate;
         if (survey != null) AddApproachCrops(survey, stone, timber, style.Culture.Name == "cheonwon");
+        if (survey != null) AddApproachFurniture(survey, stone, timber, style.Culture.Name);
         float span = survey?.Span ?? FieldGateSpan;
         var front = new Transform3D(Basis.Identity, survey == null ? FieldGateFront(entrance) : Spatial(survey.Front));
         gate.TiledArch(front, span);

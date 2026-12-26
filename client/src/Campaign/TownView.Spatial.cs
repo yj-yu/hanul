@@ -233,17 +233,40 @@ public partial class TownView
         return landing is { } gate && BillboardFeet(tree).DistanceSquaredTo(gate) < radius * radius;
     }
 
-    private IEnumerable<TownSpatialView.Prop> SpatialProps(Vector2? landing) => _placed
-        .Where(placed => placed.SpatialProp is not null && (!placed.SpatialTree || GatePlanter(placed, landing)))
-        .Select(placed =>
+    private IEnumerable<TownSpatialView.Prop> SpatialProps(Vector2? landing)
+    {
+        foreach (var placed in _placed)
         {
-            if (placed.Lot is not { } lot)
+            if (placed.SpatialProp is not { } name || placed.SpatialTree && !GatePlanter(placed, landing))
+                continue;
+            var prop = new TownSpatialView.Prop(placed.SpatialTree ? "sq_planter" : name, BillboardFeet(placed));
+            if (placed.Lot is { } lot)
             {
-                return new TownSpatialView.Prop(placed.SpatialTree ? "sq_planter" : placed.SpatialProp!, BillboardFeet(placed));
+                Rect2 bounds = SpatialLotBounds(lot);
+                prop = new(name, new Vector2(bounds.GetCenter().X, bounds.End.Y - 2f), bounds);
             }
-            Rect2 bounds = SpatialLotBounds(lot);
-            return new TownSpatialView.Prop(placed.SpatialProp!, new Vector2(bounds.GetCenter().X, bounds.End.Y - 2f), bounds);
-        });
+            if (_streetSurvey is { } approach)
+            {
+                // Reuse the measured bed, including the seed determined by
+                // its new corners. A missing patch was entirely on the road.
+                if (prop.IsCrop && approach.RoadsideBeds != null
+                    && approach.RoadsideBeds.TryGetValue(prop, out var bed))
+                {
+                    if (bed.HasValue) yield return bed.Value;
+                    continue;
+                }
+                if (placed.Lot == null && approach.ApproachesGate(prop.Feet)
+                    && name is "ok_shrine" or "ok_field_hut" or "sq_pergola")
+                {
+                    if (!approach.HasGateFurniture(prop)) continue;
+                }
+                else if (placed.Lot == null && (approach.Fork.Overlaps(prop.Feet, prop.IsCrop ? 21f : 9f)
+                    || approach.NearGatePost(prop.Feet, 12f)))
+                    continue;
+            }
+            yield return prop;
+        }
+    }
 
     private Rect2 SpatialLotBounds(Hanul.Sim.Campaign.TownLot lot)
     {
@@ -265,6 +288,8 @@ public partial class TownView
                     continue;
                 }
                 Vector2 feet = BillboardFeet(placed);
+                if (_streetSurvey is { } approach
+                    && (approach.Fork.Overlaps(feet, 11f) || approach.NearGatePost(feet, 12f))) continue;
                 buildings.Add(new TownSpatialView.Building(new Rect2(feet, Vector2.Zero), StructureShape.Tree,
                     Hanul.Sim.Campaign.Facing.South, roofStyle));
                 continue;
@@ -333,13 +358,16 @@ public partial class TownView
         TownPlan plan = _plan!;
         Vector2? landing = plan.Walled ? RoadLanding(2) : null;
         view.Present(plan, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile", landing), SpatialProps(landing),
-            GroundAtlas?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region);
+            GroundAtlas?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region,
+            _streetSurvey);
+        view.ShowGateFork(_streetSurvey);
         return style;
     }
 
     private void PresentSpatialTown(TownSpatialView view)
     {
         var style = PresentStreetGeometry(view);
+        view.ShowGatePosts(_streetSurvey);
         view.ShowTownFloodPools(_floodPools);
         view.PresentTownChimneys(SpatialChimneys());
         view.PresentTideStaff(_tideStaff?.Foot);
@@ -451,6 +479,7 @@ public partial class TownView
         view.SetStreetNorth(-90f * (_landGate?.Inward.X ?? 0));
         Color tint = Daylight.Tint(hour) * _grade;
         float moon = TownSpatialView.OutdoorNightStrength(hour);
+        view.SetGateLights(moon, hour);
         Vector2 walk = _walkPath.Count > 0 && !InnOpen ? _walkPath[0] - _hero : Vector2.Zero;
         view.UpdateWayfinder(_hero, walk, moon, Building);
         var entrance = _walkPath.Count == 0 ? _atDoor : NearGuidedDoor ? _pendingDoor : null;

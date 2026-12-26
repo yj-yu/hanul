@@ -53,7 +53,7 @@ internal sealed partial class TownSpatialView
         varying float basalt_cover;
 
         varying vec2 ground_px;
-        """ + "\n" + GroundBrushSampling + "\n" + PaintedPixelSampling + "\n" + TownGroundTone + "\n" + GateGroundSampling + """
+        """ + "\n" + GroundBrushSampling + "\n" + PaintedPixelSampling + "\n" + TownGroundTone + "\n" + VergeSampling + "\n" + GateGroundSampling + """
 
         void vertex() {
             ground_px = UV;
@@ -115,9 +115,8 @@ internal sealed partial class TownSpatialView
                     ground_dx / base_size, ground_dy / base_size).rgb * terrain_grade.rgb;
             }
             if (ground_detail && gate.a < 1.0) {
-                float patches = sin(at.x * 0.039 + sin(at.y * 0.054))
-                    * sin(at.y * 0.029 - cos(at.x * 0.032));
-                float cover = mix(0.14, 0.45, smoothstep(-0.65, 0.60, patches));
+                float patches = field_patches(at);
+                float cover = field_coverage(patches);
                 vec3 detail = ground_brush(detail_tile, painted_px, ground_dx, ground_dy,
                     coastal_scrub ? 71.0 : 96.0) * terrain_grade.rgb;
                 // The same ground detail as on the regional side. Explicit
@@ -161,13 +160,7 @@ internal sealed partial class TownSpatialView
                     // Reserve the deeper green for sheltered, higher ground.
                     float height = smoothstep(0.10, 10.0, altitude);
                     float shelter = height * (1.0 - smoothstep(0.075, 0.48, rock_slope));
-                    float joints = dot(detail, vec3(0.10, 0.81, 0.09));
-                    float growth = smoothstep(-0.30, 0.71, patches + shelter * 0.56 + joints * 0.66);
-                    vec3 scrub = detail * vec3(1.34, 1.29, 1.16);
-                    float scrub_weight = (0.10 + 0.14 * shelter + growth * (0.27 + 0.28 * shelter))
-                        * smoothstep(-3.0, 1.0, altitude) * country;
-                    vec3 sand = mix(color, coastal_sand_mid.rgb, country * 0.31);
-                    color = mix(sand, scrub, scrub_weight);
+                    color = coastal_mat(color, detail, coastal_sand_mid.rgb, patches, shelter, altitude, country);
                 }
                 float alpine = (alpine_ground ? country : 0.0) + dot(reach, end_alpine);
                 if (alpine > 0.0) {
@@ -354,6 +347,7 @@ internal sealed partial class TownSpatialView
     {
         _reachSite = null;
         _fieldGateArms = null;
+        _wayfinder = null;
         _gatePaper = null;
         _lampMapLit = null;
         _streetSight = null;

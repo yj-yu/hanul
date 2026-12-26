@@ -9,6 +9,7 @@ public partial class FieldView
 
     private void CancelFieldWalk()
     {
+        _walkingFromGate = false;
         _crossingPorters = false;
         if (_rallyWalk != null) { _rallyWalk = null; _rallyCart = null; }
         _followingSwallow = false;

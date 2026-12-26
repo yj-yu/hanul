@@ -142,6 +142,13 @@ internal sealed partial class TownSpatialView
 
     private void ConfigureFieldCamera(Vector2 bearing, Vector2 shore, bool travelWay)
     {
+        // A held threshold belongs to the previous terrain. A fresh
+        // departure, if any, is installed after this field is surveyed.
+        if (_gateTurn.HasValue)
+        {
+            _gateTurn = null;
+            EndRoomReturn();
+        }
         _marchYaw = _marchTilt = _bankBlend = 0f;
         float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
         // Keep the gate oblique, but leave the four regional exits in
@@ -295,8 +302,13 @@ internal sealed partial class TownSpatialView
         var feet = _anchorFeet;
         var pixel = _anchorPixel;
         float weight = _anchorWeight;
-        if (weight == 0f && _gateTurn is { Quiet: { } hold })
+        if (weight == 0f && _gateTurn is { Quiet: { } hold } held)
+        {
             (pixel, feet, weight) = hold;
+            // In reduced motion, only walking changes the framing. The
+            // player's zoom multiplier stays independent of the gate.
+            if (held.QuietZoom is float scale) commandedZoom = Mathf.Lerp(zoom, scale, weight) * _fieldZoom;
+        }
         if (_fromRoom is { } step)
         {
             if (weight > 0f || SteadyCamera || _orbitDragging || step.Age >= .55f)

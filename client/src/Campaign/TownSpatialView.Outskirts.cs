@@ -42,7 +42,7 @@ internal sealed partial class TownSpatialView
         return height + inland * fade * (12f + 37f * swell * swell);
     }
 
-    private void AddTownSkirts(TownPlan plan, int tile, Terrain terrain, int region)
+    private void AddTownSkirts(TownPlan plan, int tile, Terrain terrain, int region, GateSurvey? approach)
     {
         var size = new Vector2(plan.Width * tile, plan.Height * tile);
         Material bark = FieldMaterial(new Color("#5e4e38"));
@@ -84,6 +84,15 @@ internal sealed partial class TownSpatialView
                     2 => new Vector2(offset, size.Y + outer),
                     _ => new Vector2(-outer, offset),
                 };
+
+                // Give the entire fan of roads a common verge. Preserve the
+                // same tree and stone seeds, and move them to the far bank
+                // of the approach instead of growing a trunk on a junction.
+                if (!horizontal && approach != null && (side == 1 ? -1 : 1) == approach.Inward.X)
+                {
+                    if (approach.Fork.Overlaps(at, 26f) || approach.NearGatePost(at, 14f))
+                        at.X -= approach.Inward.X * (164f - outer);
+                }
 
                 if (harbour && side is 1 or 3
                     && at.Y > HarbourShoreAt(at.X, side == 1 ? size.X : 0f, side == 1 ? eastShore : westShore, region) - 7f)

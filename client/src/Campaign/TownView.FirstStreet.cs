@@ -93,7 +93,8 @@ public partial class TownView
         var layout = new TownView
         {
             _run = run, _region = region, _plan = stamp.Plan, _sheets = stamp.Sheets,
-            _defs = world.StructureList, _ground = _ground,
+            _defs = world.StructureList, _ground = _ground, _signature = stamp.Signature,
+            StreetApproach = StreetApproach,
         };
         try
         {
@@ -101,6 +102,7 @@ public partial class TownView
             layout.LayoutStreetTiles(stamp.Plan);
             layout.LayOut(rosterOnly: true);
             layout._roadGate = layout.LandGate();
+            layout.ResolveStreetSurvey();
             var view = _spatial ??= AttachSpatialTown(details);
             layout.PresentStreetGeometry(view);
             layout.FrameFirstStreet(view);

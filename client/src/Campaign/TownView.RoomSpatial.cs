@@ -385,6 +385,8 @@ public partial class TownView
         StageShiftPartner(view, tint);
         MusterHall(view, tint);
         view.ExchangeFoodParcel(speaker, _hero, _counterGift, UiFx.Still ? 0 : _parcelUntil - _time);
+        view.UpdateWayfinder(_hero, Vector2.Zero, TownSpatialView.OutdoorNightStrength(hour),
+            _run.Hero == null || TogetherAtBench);
         if (_run.Hero is { } hero)
         {
             if (TogetherAtBench)
@@ -402,8 +404,6 @@ public partial class TownView
 
     private void PaintSpatialRoomDetails(Node2D canvas)
     {
-        var point = (ToView(_hero) - canvas.Position) / _zoom;
-        canvas.DrawArc(point, 8f * PersonScale, 0f, Mathf.Tau, 18, new Color(UiPalette.GoldHi, 0.7f), 1f);
         if ((_pendingKeeper ?? _nearKeeperFeet) is { } counter)
         {
             Vector2 keeper = (ToView(counter) - canvas.Position) / _zoom;

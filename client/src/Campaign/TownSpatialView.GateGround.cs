@@ -9,17 +9,20 @@ internal sealed partial class TownSpatialView
     // Borrow the former's clamped sampler so the field needs no extra texture unit.
     private const string GateGroundSampling = """
         uniform vec4 gate_limits = vec4(0.0);
+        uniform vec4 gate_frontage = vec4(0.0);
         uniform vec4 gate_centres;
         uniform vec4 gate_axes;
 
         vec4 gate_pavement(vec2 field, vec2 dx, vec2 dy) {
             vec2 offset = field - gate_centres.xy;
             vec4 margin = gate_limits + vec4(offset, -offset);
-            if (any(lessThanEqual(margin, vec4(0.0)))) return vec4(0.0);
             float inside = min(margin.y, min(margin.x, margin.z));
             float weight = smoothstep(0.0, 23.0, inside) * smoothstep(0.0, 12.0, margin.w);
-            // Leave only the lane and its shoulders outside the wall.
-            weight *= 1.0 - smoothstep(1.0, 14.0, offset.y) * smoothstep(34.0, 62.0, abs(offset.x));
+            // The doors and the fork can meet different canals. Clip the
+            // dry frontage independently, without narrowing the street.
+            vec4 verge = gate_frontage + vec4(offset, -offset);
+            weight = max(weight, smoothstep(0.0, 8.0, verge.y)
+                * smoothstep(0.0, 44.0, min(verge.x, verge.z)) * smoothstep(0.0, 28.0, verge.w));
             weight *= 1.0 - smoothstep(0.05, 0.65, abs(altitude));
             if (weight <= 0.0) {
                 return vec4(0.0);
@@ -31,11 +34,15 @@ internal sealed partial class TownSpatialView
             vec2 p = gate_centres.zw + axes * offset;
             vec2 sx = axes * dx;
             vec2 sy = axes * dy;
-            vec2 pixel = painted_texels(p, sx, sy);
             vec2 size = vec2(textureSize(left_detail, 0));
+            vec2 edge = clamp(p, vec2(0.0), size);
+            vec2 beyond = p - edge;
+            weight *= town_edge_weight(p, beyond);
+            if (weight <= 0.0) return vec4(0.0);
+            vec2 pixel = painted_texels(town_edge_source(edge, beyond, size), sx, sy);
             vec3 stone = town_ground_tone(textureGrad(left_detail, pixel / size, sx / size, sy / size).rgb);
             if (ground_detail) {
-                stone = town_turf(stone, p, ground_brush(detail_tile, pixel, sx, sy, 96.0));
+                stone = town_turf(stone, p, ground_brush(detail_tile, painted_texels(p, sx, sy), sx, sy, 96.0));
             }
             return vec4(stone, weight);
         }
@@ -63,24 +70,31 @@ internal sealed partial class TownSpatialView
         ground.SetShaderParameter("gate_axes", new Vector4(across.X, across.Y, along.X, along.Y));
         ground.SetShaderParameter("left_detail", painted);
         ground.SetShaderParameter("gate_limits", DryGateLimits(survey));
+        ground.SetShaderParameter("gate_frontage", DryGateLimits(survey, frontage: true));
     }
 
     // Only inspect the local tiles when a new painting is bound. The ground
     // texture includes painted canals and bridges which have no field deck.
-    private static Vector4 DryGateLimits(GateSurvey survey)
+    private static Vector4 DryGateLimits(GateSurvey survey, bool frontage = false)
     {
         const int tile = TownGround.Tile;
         Vector2 front = survey.Front;
         // Stay inside the town's footprint and end a step short of the first fork.
         Vector2 shift = survey.FieldFoot - front;
-        float left = 114f - shift.X, right = 114f + shift.X;
-        float inner = 112f - shift.Y, outer = 16f + shift.Y;
+        float span = frontage ? 194f : 114f;
+        float left = span - shift.X, right = span + shift.X;
+        float inner = frontage ? 0f : 112f - shift.Y;
+        float outer = (frontage ? 116f : 16f) + shift.Y;
         Vector2 a = survey.ToTown(front - new Vector2(left, inner)) / tile;
         Vector2 b = survey.ToTown(front + new Vector2(right, outer)) / tile;
         Vector2 half = (survey.ToField(survey.Centre + Vector2.One * (tile * .5f)) - front).Abs();
         for (int y = Mathf.FloorToInt(Mathf.Min(a.Y, b.Y)); y <= Mathf.Max(a.Y, b.Y); y++)
         for (int x = Mathf.FloorToInt(Mathf.Min(a.X, b.X)); x <= Mathf.Max(a.X, b.X); x++)
         {
+            // Beyond the side of the plan the town shader mirrors only the
+            // nearest 17 pixels. Inspect the full strip up to that edge.
+            if (frontage && survey.Inward.X != 0 && (x < 0 || x >= survey.Plan.Width)
+                && (uint)y < (uint)survey.Plan.Height) continue;
             if (survey.Plan.InBounds(x, y) && survey.Plan[x, y] is not (TownTile.Water or TownTile.Bridge))
                 continue;
             Vector2 offset = survey.ToField(new Vector2(x + .5f, y + .5f) * tile) - front;

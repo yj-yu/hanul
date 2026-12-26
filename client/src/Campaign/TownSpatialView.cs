@@ -401,11 +401,11 @@ internal sealed partial class TownSpatialView : Node2D
     // Props/buildings can also change without repainting it (e.g. gate plants).
     private sealed record BuiltStreet(Texture2D Ground, Texture2D? Rim, TownStyleDef? Style, Color Lantern,
         int Region, Terrain Terrain, int Tile, bool Compact, Building[] Buildings, Prop[] Props,
-        ArrayMesh Shape, Node[] Walls, int Surfaces);
+        ArrayMesh Shape, Node[] Walls, int Surfaces, Vector2I? Entrance);
     private BuiltStreet? _builtStreet;
 
     internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, IEnumerable<Prop> props,
-        Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region)
+        Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region, GateSurvey? approach = null)
     {
         _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
@@ -423,7 +423,7 @@ internal sealed partial class TownSpatialView : Node2D
         _streetSight = null;
         _streetPickLayout = null;
         var children = _fortifications.GetChildren();
-        bool reuse = previous != null && previous.Region == region && previous.Tile == tile
+        bool reuse = previous != null && previous.Region == region && previous.Tile == tile && previous.Entrance == approach?.Arch
             && previous.Terrain == terrain && previous.Compact == GameOptions.LowGraphics
             && ReferenceEquals(previous.Ground, texture) && ReferenceEquals(previous.Rim, outskirts)
             && ReferenceEquals(previous.Style, style) && previous.Lantern == lantern
@@ -462,7 +462,7 @@ internal sealed partial class TownSpatialView : Node2D
         Vector2 harbourLand = openHarbour
             ? new Vector2(HarbourShore(plan, 0, tile), HarbourShore(plan, plan.Width - 1, tile)) - Vector2.One * (tile * 0.5f)
             : Vector2.Zero;
-        Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain, harbourLand);
+        Material outskirtsMaterial = OutskirtsMaterial(outskirts, texture, terrain, harbourLand, approach);
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
@@ -530,7 +530,7 @@ internal sealed partial class TownSpatialView : Node2D
         {
             AddHarbourReefs(townSize, region);
         }
-        AddTownSkirts(plan, tile, terrain, region);
+        AddTownSkirts(plan, tile, terrain, region, approach);
         AddPerimeterWithGateFittings(plan, tile, style, stone, gateTimber, fortCap);
         _streetSurfaces.Add(stone);
         _streetSurfaces.Add(gateTimber);
@@ -541,7 +541,8 @@ internal sealed partial class TownSpatialView : Node2D
         }
         BakeLampMap(townSize, plan, tile, buildings);
         _builtStreet = new(texture, outskirts, style, lantern, region, terrain, tile, GameOptions.LowGraphics,
-            buildings.ToArray(), townProps, terrainMesh, _fortifications.GetChildren().ToArray(), _streetSurfaces.Count);
+            buildings.ToArray(), townProps, terrainMesh, _fortifications.GetChildren().ToArray(), _streetSurfaces.Count,
+            approach?.Arch);
     }
 
     private readonly List<ShaderMaterial> _streetSurfaces = new();

@@ -227,7 +227,9 @@ public partial class TownView : Node2D
             || LocalVisit(run) != null || PassGuestHere() != null)) arrival = false;
         ClearSquareGuide();
         if (arrival) _roadGate = _landGate;
+        ResolveStreetSurvey();
         _hero = arrival ? RoadLanding(inset: _roadGate.HasValue ? -1 : 1) : CompanyArrival(StartPoint());
+        _distanceFromLanding = 0f;
         BeginTownCompany(arrival);
         _faceLeft = false;
         _faceRear = false;
@@ -348,7 +350,9 @@ public partial class TownView : Node2D
         PresentTownFrame(0);
     }
 
-    public void Leave()
+    public void Leave() => LeaveStreet(escape: false);
+
+    private void LeaveStreet(bool escape)
     {
         CancelFirstStreet();
         RecordShiftWalk();
@@ -371,6 +375,7 @@ public partial class TownView : Node2D
         _hoverNpc = null;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
         _run?.StopMusterWait();
+        LeavingGate = StreetDeparture(escape);
         _inside = null;
         _musterForNews = null;
         _barracksPost = null;
@@ -386,7 +391,12 @@ public partial class TownView : Node2D
         _card!.Visible = false;
         _counterCard!.Visible = false;
         CloseBuilder();
-        Left?.Invoke();
+        try { Left?.Invoke(); }
+        finally
+        {
+            LeavingGate = null;
+            _streetSurvey = null;
+        }
     }
 
     private void SetBuilderFooter(string text)
@@ -514,7 +524,13 @@ public partial class TownView : Node2D
         switch (key.Keycode)
         {
             case Key.Escape:
-                Leave();
+                if (key.Echo) return true;
+                if (_gateCrossing != null)
+                {
+                    ClearWalk();
+                    return true;
+                }
+                LeaveStreet(escape: true);
                 return true;
             case Key.E or Key.Enter or Key.KpEnter:
                 if (!key.Echo) ActivateStreetAction(enter: key.Keycode != Key.E);
@@ -596,7 +612,7 @@ public partial class TownView : Node2D
                 ? TablePointer(localPoint, click: false) || AtHallOrder(localPoint) || RoomExitAtPointer(localPoint, ToWorld(localPoint)) || KeeperOfferAtPointer(localPoint) || KeeperAtPointer(localPoint) is not null
                     || RoomHandAt(localPoint) != null || (_roomPartner is { } partner && OverKeeper(localPoint, partner.Feet))
                 : TradeChoiceAt(localPoint) || WatchBearerAt(localPoint) || RoadTalkHit(localPoint) || HouseTrackAt(localPoint) >= 0 || WatchTraceAt(localPoint) || AtFoodStall && (HitsWatchSite(localPoint) || HitsLocalCartAtStall(localPoint)) || GatePostAt(localPoint) >= 0 || SignedDoorAt(localPoint) != null || AtStandard(localPoint) || AtDetourMark(localPoint) || HitsStall(localPoint) || FishAtPointer(localPoint) || PointsToLantern(localPoint) || _hoverNpc is not null || VenueAtView(localPoint) is not null
-                    || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint)));
+                    || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint) || PickRoadBeyondGate(localPoint) != null));
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
         }
@@ -840,6 +856,8 @@ public partial class TownView : Node2D
             return;
         }
 
+        if (PickRoadBeyondGate(local) is { } road && StartGateCrossing(road)) return;
+
         Vector2I tile = TileOf(at);
         // A gate in the middle of a local road is also a place to stand.
         // Aim for the open lane, not the post. E or the field prompt still
@@ -906,6 +924,7 @@ public partial class TownView : Node2D
         _meetOnArrival = false;
         _pendingNpc = null;
         _pendingGate = false;
+        _gateCrossing = null;
         _pendingKeeper = null;
         _pendingBoard = false;
         _pendingTideStaff = false;
@@ -962,6 +981,7 @@ public partial class TownView : Node2D
             FaceHero(porter.Position - _hero);
         Npc? npc = _pendingNpc;
         bool gate = _pendingGate;
+        var crossing = _gateCrossing;
         var bench = _walkingToBench;
         Vector2? keeper = _pendingKeeper;
         bool board = _pendingBoard;
@@ -985,6 +1005,7 @@ public partial class TownView : Node2D
 
         _houseVisit = house;
         UpdatePrompts();
+        if (crossing is { } walk) { FinishGateCrossing(walk); return; }
         if (stall) { _marketReturn = back; FaceFoodStall(receiving); return; }
         if (outbound != null) { ReachOutboundGate(outbound); return; }
         if (meeting != null) { HearRoadTalk(meeting); return; }
@@ -1371,7 +1392,11 @@ public partial class TownView : Node2D
         // Keep sunlight on the same side of the approach even when a saved
         // walk resumes inside town. Re-evaluate the crossing on a new plan.
         _landGate = LandGate();
-        if (_roadGate.HasValue) _roadGate = _landGate;
+        if (_roadGate.HasValue)
+        {
+            _roadGate = _landGate;
+            ResolveStreetSurvey();
+        }
 
         // Anyone now standing inside a wall or a house steps out to the nearest street.
         if (Active && !Inside && BlockedAt(_hero))
@@ -1925,6 +1950,7 @@ public partial class TownView : Node2D
     // Streets and rooms share the field's distance-driven gait and quiet contact policy.
     private void AdvanceTownStride(float distance)
     {
+        _distanceFromLanding += distance;
         if (FieldStepCadence.Advance(ref _walked, distance, onLand: true))
         {
             GameAudio.PlayOneOf("footstep0", 4, -28f, 180, 0.06f, first: 0);

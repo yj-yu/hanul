@@ -41,7 +41,7 @@ internal sealed partial class TownSpatialView
     };
 
     internal void AddFieldRoad(IReadOnlyList<Vector2> points, float width, bool highway, bool way, bool extend = true,
-        float span = 0f, (Vector2 Gate, float Reach)? gatePaving = null)
+        float span = 0f, (Vector2 Gate, float Reach)? gatePaving = null, Func<Vector2, bool>? gateWater = null)
     {
         FieldRelief? relief = _fieldRelief is { MountainPass: true } pass ? pass : null;
         bool shoreTrail = way && relief is null && _fieldBiome == Terrain.Coast;
@@ -79,6 +79,10 @@ internal sealed partial class TownSpatialView
         RoadCrossSection[] profile = GameOptions.LowGraphics && relief is null ? LightRoadProfile : RoadProfile;
         int columns = profile.Length;
         var row = new Vector3[columns];
+        // The regional path already includes the common approach on just one branch.
+        // Keep its near end while the profile and both texture coordinates are in hand.
+        var survey = !way && relief == null && gateWater != null ? _fieldSurvey : null;
+        var branch = survey == null ? null : new GateFork.Branch(highway, columns);
         float distance = 0f;
         float wildVariation = woodedTrail ? 2.7f : 1.8f;
         for (int i = 0; i < samples.Count; i++)
@@ -141,6 +145,7 @@ internal sealed partial class TownSpatialView
                 row[col] = Spatial(point, (0.43f + clearance + crown) * bed + (relief?.Height(point) ?? 0f));
             }
 
+            if (branch != null && !KeepForkRow(survey!, branch, row, gateWater!)) branch = null;
             for (int col = 0; col < columns; col++)
             {
                 RoadCrossSection sample = profile[col];
@@ -149,53 +154,24 @@ internal sealed partial class TownSpatialView
                 float earth = sample.Earth - (side == 0f ? growth : weathering);
                 // The reduced mesh spreads wear over a wider strip at the same wheel spacing.
                 float rut = sample.Rut * wheel * (profile == LightRoadProfile ? 0.62f : 1f);
-                surface.SetColor(new Color(Mathf.Clamp(sample.Cover - weathering, 0f, 1f) * cover,
-                    Mathf.Clamp(earth, 0f, 1f), rut, town));
-                surface.SetUV2(new Vector2(distance, side));
-
+                var grade = new Color(Mathf.Clamp(sample.Cover - weathering, 0f, 1f) * cover,
+                    Mathf.Clamp(earth, 0f, 1f), rut, town);
+                var path = new Vector2(distance, side);
+                var uv = new Vector2(row[col].X, row[col].Z / DepthScale);
                 Vector3 cross = row[Math.Min(col + 1, columns - 1)] - row[Math.Max(0, col - 1)];
                 Vector3 normal = tangent.Cross(cross);
-                surface.SetNormal(Mathf.IsZeroApprox(normal.Y) ? Vector3.Up : (normal * MathF.Sign(normal.Y)).Normalized());
-                surface.SetUV(new Vector2(row[col].X, row[col].Z / DepthScale));
+                normal = Mathf.IsZeroApprox(normal.Y) ? Vector3.Up : (normal * MathF.Sign(normal.Y)).Normalized();
+                surface.SetColor(grade);
+                surface.SetUV2(path);
+                surface.SetNormal(normal);
+                surface.SetUV(uv);
                 surface.AddVertex(row[col]);
+                branch?.Vertices.Add(new(survey!.ToTown(uv), row[col].Y, normal, uv, path, grade));
             }
         }
-        for (int i = 0; i < samples.Count - 1; i++)
-        {
-            for (int col = 0; col < columns - 1; col++)
-            {
-                int index = i * columns + col;
-                surface.AddIndex(index);
-                surface.AddIndex(index + 1);
-                surface.AddIndex(index + columns);
-                surface.AddIndex(index + 1);
-                surface.AddIndex(index + columns + 1);
-                surface.AddIndex(index + columns);
-            }
-        }
+        RoadIndices(surface, 0, columns, samples.Count);
 
-        var (verge, earthTone, track) = RegionalRoadPalette(_fieldBiome, highway);
-        if (relief is not null)
-        {
-            // Weathered slate should read with the ledge, even when the ground atlas is warm.
-            (verge, earthTone, track) = ("#68646b", "#817b78", "#716966");
-        }
-        if (shoreTrail)
-        {
-            // Windblown sand softens the shoulders. The packed track holds darker shingle underfoot.
-            (verge, earthTone, track) = ("#9a8d74", "#877c66", "#6f6958");
-        }
-        TerrainMaterial tile = shoreTrail ? TerrainMaterial.CoastalShingle : TerrainMaterialAtlas.Palette(_fieldBiome).Road;
-        float tileWeight = shoreTrail ? 0.27f : woodedTrail ? 0.33f : relief is null ? 0.32f
-            : _fieldBiome == Terrain.Coast ? 0.34f : 0.18f;
-        var paint = RoadMaterial(earthTone, tile, tileWeight, softShore: shoreTrail);
-        if (relief == null && !shoreTrail)
-        {
-            paint.SetShaderParameter("edge_roughness", woodedTrail ? 1.45f : 1.24f);
-        }
-        paint.SetShaderParameter("graded_road", true);
-        paint.SetShaderParameter("verge_pigment", new Color(verge));
-        paint.SetShaderParameter("rut_pigment", new Color(track));
+        var paint = GradedRoad(_fieldBiome, highway, relief != null, shoreTrail);
         if (_roadEnds is { } banks)
         {
             BindRoadEnd(paint, banks.Left, highway, "");
@@ -216,6 +192,51 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private static void RoadIndices(SurfaceTool surface, int first, int columns, int rows)
+    {
+        for (int i = 0; i < rows - 1; i++)
+        {
+            for (int col = 0; col < columns - 1; col++)
+            {
+                int index = first + i * columns + col;
+                surface.AddIndex(index);
+                surface.AddIndex(index + 1);
+                surface.AddIndex(index + columns);
+                surface.AddIndex(index + 1);
+                surface.AddIndex(index + columns + 1);
+                surface.AddIndex(index + columns);
+            }
+        }
+    }
+
+    private ShaderMaterial GradedRoad(Terrain biome, bool highway, bool pass = false, bool shoreTrail = false)
+    {
+        bool woodedTrail = !highway && !pass && biome is (Terrain.Forest or Terrain.Jungle);
+        var (verge, earthTone, track) = RegionalRoadPalette(biome, highway);
+        if (pass)
+        {
+            // Weathered slate should read with the ledge, even when the ground atlas is warm.
+            (verge, earthTone, track) = ("#68646b", "#817b78", "#716966");
+        }
+        if (shoreTrail)
+        {
+            // Windblown sand softens the shoulders. The packed track holds darker shingle underfoot.
+            (verge, earthTone, track) = ("#9a8d74", "#877c66", "#6f6958");
+        }
+        TerrainMaterial tile = shoreTrail ? TerrainMaterial.CoastalShingle : TerrainMaterialAtlas.Palette(biome).Road;
+        float tileWeight = shoreTrail ? 0.27f : woodedTrail ? 0.33f : !pass ? 0.32f
+            : biome == Terrain.Coast ? 0.34f : 0.18f;
+        var paint = RoadMaterial(earthTone, tile, tileWeight, softShore: shoreTrail);
+        if (!pass && !shoreTrail)
+        {
+            paint.SetShaderParameter("edge_roughness", woodedTrail ? 1.45f : 1.24f);
+        }
+        paint.SetShaderParameter("graded_road", true);
+        paint.SetShaderParameter("verge_pigment", new Color(verge));
+        paint.SetShaderParameter("rut_pigment", new Color(track));
+        return paint;
+    }
+
     private static void BindRoadEnd(ShaderMaterial paint, RoadEnd end, bool highway, string prefix)
     {
         var (verge, earth, rut) = RegionalRoadPalette(end.Biome, highway);
@@ -228,16 +249,19 @@ internal sealed partial class TownSpatialView
         paint.SetShaderParameter(prefix + "town_rut", new Color(rut));
     }
 
-    private void BindRegionalRoadVerge(ShaderMaterial paint)
+    private void BindRegionalRoadVerge(ShaderMaterial paint) =>
+        BindRegionalRoadVerge(paint, _regionalRoadVerge, _fieldBiome);
+
+    private void BindRegionalRoadVerge(ShaderMaterial paint, Texture2D? verge, Terrain biome)
     {
-        if (_regionalRoadVerge is not { } verge)
+        if (verge == null)
         {
             return;
         }
 
         paint.SetShaderParameter("verge_tile", verge);
         paint.SetShaderParameter("verge_size", verge.GetSize());
-        paint.SetShaderParameter("verge_grade", FieldGroundGrade(_fieldBiome));
+        paint.SetShaderParameter("verge_grade", FieldGroundGrade(biome));
         paint.SetShaderParameter("local_verge", true);
         _fieldTiledMaterials.Add(paint);
     }

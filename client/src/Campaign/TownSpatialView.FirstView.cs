@@ -30,7 +30,9 @@ internal sealed partial class TownSpatialView
     // shadow passes without hiding a parent carrying other visible meshes.
     internal void BeginFirstView()
     {
-        EndFirstView();
+        // The caller may have just prepared the temporary walkers. They
+        // belong to the new view even before Collect has recorded its layers.
+        if (_firstView != null) EndFirstView();
         if (Visible || !HasDisplay || !IsNodeReady() ||
             _viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Disabled) return;
 
@@ -147,7 +149,11 @@ internal sealed partial class TownSpatialView
 
     internal void EndFirstView()
     {
-        if (_firstView is not { } view) return;
+        if (_firstView is not { } view)
+        {
+            EndFirstActors();
+            return;
+        }
         _firstView = null;
         TreeExiting -= EndFirstView;
         VisibilityChanged -= EndFirstView;

@@ -50,7 +50,8 @@ internal sealed partial class TownSpatialView
         int rows = Mathf.CeilToInt((reach - start) / (cobble ? 3.1f : 4.3f));
         float step = (reach - start) / rows;
         var earth = new Color(RegionalRoadPalette(_fieldBiome, highway: true).Surface);
-        int inner = style.Roof == "curved_tile" && SurveyedSideGate == null ? Mathf.FloorToInt(52f / step) : 0;
+        var survey = SurveyedSideGate;
+        int inner = style.Roof == "curved_tile" && survey == null ? Mathf.FloorToInt(52f / step) : 0;
         for (int row = -inner; row < rows; row++)
         {
             float y = start + row * step;
@@ -96,6 +97,7 @@ internal sealed partial class TownSpatialView
 
         void Strip(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float back, float front, Color colour)
         {
+            if (survey != null) KeepGateStone(survey, a, b, c, d, back, front, colour);
             stones.SetColor(colour);
             FieldVertex(stones, a, back, _fieldRelief);
             FieldVertex(stones, b, back, _fieldRelief);

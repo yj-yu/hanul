@@ -675,6 +675,12 @@ public partial class FieldView : Control
         switch (key.Keycode)
         {
             case Key.Escape:
+                if (key.Echo) return true;
+                if (_walkingFromGate)
+                {
+                    CancelFieldWalk();
+                    return true;
+                }
                 Leave();
                 return true;
             case Key.E or Key.Enter or Key.KpEnter:
@@ -1857,6 +1863,10 @@ public partial class FieldView : Control
         {
             if (!travelling && _way < 0)
             {
+                // A click across the gate has already walked on this frame.
+                // Establish its field view on the landing before spending
+                // another stride, especially at double speed on a slow frame.
+                if (IncomingGate?.Exit != null && UseSpatial && !_spatialDirty) return;
                 WalkLocalFieldRoute(delta);
                 return;
             }
@@ -2150,6 +2160,7 @@ public partial class FieldView : Control
 
     private void Arrived()
     {
+        _walkingFromGate = false;
         if (ArrivedOnWay())
         {
             return;
@@ -3658,18 +3669,18 @@ public partial class FieldView : Control
 
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null, bool? rear = null)
     {
-        WorldContactShadow.Draw(this, feet, PersonScale);
+        // Staged walkers already have depth-tested soles and a compass.
+        // Keep the bound traveller's half mark clear of the cord.
+        bool staged = SpatialActive && !_sea && person is not null && _stagedFieldActors.Contains(person.Id);
+        if (staged && !(ring && HasCaptiveCord(person))) return;
+        if (!staged) WorldContactShadow.Draw(this, feet, PersonScale);
         if (ring)
         {
             // In the spatial pass the back of the ring would run across the bound wrists.
             DrawArc(feet - new Vector2(0, 1), 7f, 0, HasCaptiveCord(person) ? Mathf.Pi : Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         }
 
-        // The spatial pass already resolved facing and drew the actor. Keep the canvas marks in depth order.
-        if (SpatialActive && !_sea && person is not null && _stagedFieldActors.Contains(person.Id))
-        {
-            return;
-        }
+        if (staged) return;
 
         var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving, rear);
         if (sheet is null || _sprites is null)

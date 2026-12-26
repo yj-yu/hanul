@@ -215,6 +215,8 @@ public partial class CampaignScene
 
         _hudView!.ContactCardSide = () => _fieldView is { OnContact: true } field ? field.ContactCardLeft : null;
         _townView!.SortieMap = OpenWarMap;
+        _townView.StreetApproach = _fieldView!.LandingFor;
+        _townView.GateField = _fieldView;
         _townView.FollowTownRoad = tip =>
         {
             if (tip.From == tip.To && tip.News == null && tip.Sortie is int company)
@@ -242,6 +244,10 @@ public partial class CampaignScene
         // The opening town can also exit directly to the atlas.
         _townView.Left += () =>
         {
+            // Esc and walking off the street resume the suspended field.
+            // Guided departures above reopen it and supply their own frame.
+            if (_clickedMapRoad == null && _fieldView is { Active: true } field && _townView.LeavingGate is { } frame)
+                field.ResumeAtGate(frame);
             if (!ExploringLocally && _localAtlas is { From: >= 0 }) _waitingForMapPointer = true;
         };
         // Return from the road to the column the player just saw.
@@ -392,7 +398,7 @@ public partial class CampaignScene
     }
 
     private int _approachingTown = -1;
-    private bool _groundRequested, _approachReady;
+    private bool _groundRequested, _approachReady, _approachFailed;
     private int _approachTick = -1;
     private (TownPlan Plan, ulong Signature, string? Season)? _gateStamp;
 
@@ -416,32 +422,45 @@ public partial class CampaignScene
         // A new owner may have rebuilt the settlement while we were still
         // outside. Check only on simulation steps and destination changes.
         if (next >= 0 && World.IsSea(next)) next = -1;
-        bool changed = next != _approachingTown;
-        if (changed || next >= 0 && _approachTick != World.Tick)
+        try
         {
-            _approachTick = World.Tick;
-            (TownPlan Plan, ulong Signature, string? Season)? stamp =
-                next < 0 ? null : TownView.GateStamp(World, next);
-            if (!changed && _gateStamp is { } old && stamp is { } current
-                && (old.Plan != current.Plan || old.Signature != current.Signature))
-                _fieldView?.RefreshGate();
-            changed |= _gateStamp != stamp;
-            _gateStamp = stamp;
-        }
-        if (changed)
-        {
-            if (_groundRequested) town.CancelGroundPreparation();
-            _approachingTown = next;
-            _groundRequested = _approachReady = false;
-        }
-        else if (next >= 0 && !_groundRequested)
-        {
-            _groundRequested = town.PrepareGround(_run!, next);
-        }
-        else if (next >= 0)
-        {
+            bool changed = next != _approachingTown;
+            if (changed || next >= 0 && _approachTick != World.Tick)
+            {
+                _approachTick = World.Tick;
+                (TownPlan Plan, ulong Signature, string? Season)? stamp =
+                    next < 0 ? null : TownView.GateStamp(World, next);
+                bool rebuild = !changed && _gateStamp is { } old && stamp is { } current
+                    && (old.Plan != current.Plan || old.Signature != current.Signature);
+                changed |= _gateStamp != stamp;
+                _gateStamp = stamp;
+                if (rebuild) _fieldView?.RefreshGate();
+            }
+            if (changed)
+            {
+                if (_groundRequested) town.CancelGroundPreparation();
+                _approachingTown = next;
+                _groundRequested = _approachReady = _approachFailed = false;
+                return;
+            }
+            if (next < 0 || _approachFailed) return;
+            if (!_groundRequested)
+            {
+                _groundRequested = town.PrepareGround(_run!, next);
+                return;
+            }
             if (!_approachReady) _approachReady = town.WarmApproach(_run!, next);
             _fieldView?.ShareGateFloor(town, World);
+        }
+        catch (Exception failure) when (failure is not OutOfMemoryException)
+        {
+            // An optional offscreen pass must not block movement or retry
+            // on every frame. A new destination or plan can prepare again.
+            _approachingTown = next;
+            _groundRequested = _approachReady = false;
+            _approachFailed = true;
+            town.CancelGroundPreparation();
+            GD.PushWarning($"Could not prepare the approach to town: {failure}");
         }
     }
 

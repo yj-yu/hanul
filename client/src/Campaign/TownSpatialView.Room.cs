@@ -45,6 +45,7 @@ internal sealed partial class TownSpatialView
         _roomEntry = entry;
         _entryProgress = 0f;
         _entryRate = 0.9f;
+        _wayfinder = null;
 
         foreach (Node child in _fortifications.GetChildren())
         {
