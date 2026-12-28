@@ -10,8 +10,8 @@ public partial class TownView
     // midnight when the booking itself may already have expired.
     private (int Hero, int Wake)? _settled;
     private string _wakingAt = string.Empty;
-    private bool RestingInTown => _run is { Sleeping: true, Hero: { TravelTo: < 0, Army: < 0 } hero }
-        && hero.Region == _region && !Building;
+    private bool RestingInTown => !Building && _run?.SleepingInTown(_region) == true;
+    internal bool CanReadAtRest => Active && Visible && RestingInTown && !Chatting && !InnOpen;
 
     private Vector2? RoomQuilt => InsideHome ? _keeper
         : _inside?.Venue == "tavern" && (_settled.HasValue || _run is { Hero: { } hero } run
@@ -60,6 +60,9 @@ public partial class TownView
         if (Inside && _inside != shelter) LeaveInterior(bedtime: true);
         if (shelter != null && !Inside)
         {
+            // When the first frame is indoors, the next street frame belongs
+            // to the bedroom door at dawn, not to last night's town gate.
+            IncomingGate = null;
             EnterInterior(shelter);
             _streetLens = null;
             ClearWalk();

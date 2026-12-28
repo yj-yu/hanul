@@ -138,6 +138,7 @@ public sealed class CampaignSagaTests
         Simulation<CampaignWorld> simulation = Border(13);
         CampaignWorld world = simulation.World;
         Character hero = world.People.First(p => p.IsAlive && p.Post == CharacterPost.Drifter && p.Region >= 0 && p.IsAdultAt(world.Day, world.DaysPerYear));
+        int origin = hero.Region;
         simulation.Submit(new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id });
         StepDays(simulation, 2);
         int first = world.BeatIndex(ContentId.Parse("core:saga/h01_first_road"));
@@ -156,6 +157,42 @@ public sealed class CampaignSagaTests
         Assert.Equal(hero.Id, entry.Hero);
         Assert.Equal(baramjae, entry.Region);
         Assert.True(hero.Fame >= fame + world.SagaBeats[well].Fame - 3, "the great well gives renown");
+
+        Assert.NotEqual(origin, baramjae);
+        LocalizedText opening = FirstRoadAt(world, hero.Id, origin);
+        Assert.DoesNotContain("뱃사람", opening.Ko);
+        Assert.DoesNotContain("sailors", opening.En);
+    }
+
+    [Fact]
+    public void TheFirstDaysSailorsRemainInTheJournalAfterLanding()
+    {
+        var world = CampaignWorld.Create(CampaignSetup.FromScenario(Content.Value, CampaignSetup.DefaultScenario, 4));
+        Character hero = world.People.First(world.MayTravel);
+        int sea = world.RegionIndexOf(ContentId.Parse("core:region/sea_blue_dawn_sea"));
+        hero.Region = sea;
+        // Run just the daily story check at the end of day one.
+        typeof(SimWorld).GetProperty(nameof(SimWorld.Tick))!.SetValue(world, 2 * CampaignWorld.TicksPerDay - 1);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = 0, CharacterId = hero.Id }]);
+        hero.Region = world.LinksOf(sea).First(r => !world.IsSea(r));
+        LocalizedText opening = FirstRoadAt(world, hero.Id, sea);
+        Assert.Contains("뱃사람", opening.Ko);
+        Assert.Contains("sailors", opening.En);
+    }
+
+    private static LocalizedText FirstRoadAt(CampaignWorld world, int hero, int origin)
+    {
+        int beat = world.BeatIndex(ContentId.Parse("core:saga/h01_first_road"));
+        int index = Enumerable.Range(0, world.SagaLog.Count).Single(i => world.SagaLog[i].Beat == beat && world.SagaLog[i].Hero == hero);
+        Assert.Equal(origin, world.SagaLog[index].Region);
+        LocalizedText text = world.SagaNarration(index);
+        Assert.Contains("{region}", text.Ko);
+        Assert.Contains("{region}", text.En);
+        Assert.Contains("길벗", text.Ko);
+        Assert.Contains("Gilbeot", text.En);
+        Assert.DoesNotContain("주막에서", text.Ko);
+        Assert.DoesNotContain("at an inn", text.En);
+        return text;
     }
 
     [Fact]

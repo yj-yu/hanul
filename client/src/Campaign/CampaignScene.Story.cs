@@ -48,7 +48,7 @@ public partial class CampaignScene
         {
             CanRead = CanReadOnRoad,
             Wide = () => _explorationFocused,
-            OnMarch = () => ArmyRoad.Current(run).HasValue,
+            ShowPassage = () => _townView is { CanReadAtRest: true } || ArmyRoad.Current(run).HasValue,
         };
         layer.AddChild(_roadTale);
         _roadTale.Read += OpenChronicleBeat;

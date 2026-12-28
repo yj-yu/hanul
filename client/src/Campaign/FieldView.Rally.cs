@@ -308,7 +308,7 @@ public partial class FieldView
             _onTownRoad = false;
             _townLook = Vector2.Zero;
             _crossingPorters = false;
-            CrossWithPorters(report);
+            if (!EnterForNight(report.Offer.Town)) CrossWithPorters(report);
         }, approach: true)) return;
 
         _onTownRoad = _crossingPorters = true;

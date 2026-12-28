@@ -46,9 +46,11 @@ public partial class FieldView
         _guideGreeting = null;
     }
 
-    private bool GuideInput => LocalFieldHero is { TravelTo: < 0 } && _run is { Sleeping: false }
+    private bool FieldApproachClear => LocalFieldHero is { TravelTo: < 0 }
         && _archive == null && _grain == null && _vein == null && _sealScene == null
         && !AtPotWithLetter && _teaBirds.Count == 0;
+
+    private bool GuideInput => FieldApproachClear && _run is { Sleeping: false };
 
     private bool AtGuideKnot => _gateGuide is { Planted: true } g && GuideInput && !_walkingWithGuide
         && _hero.DistanceSquaredTo(g.Post) <= 30f * 30f;

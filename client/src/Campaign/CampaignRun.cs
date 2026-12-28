@@ -379,6 +379,9 @@ public sealed partial class CampaignRun
     /// <summary>Whether the played hero is asleep (the map then hurries through the night).</summary>
     public bool Sleeping => HeroMode && Hero is { } hero && World.IsAsleep(hero);
 
+    internal bool SleepingInTown(int region) => HeroMode && Hero is { TravelTo: < 0, Army: < 0 } hero
+        && hero.Region == region && World.IsAsleep(hero);
+
     public ulong LastHash => _simulation.LastHash;
 
     /// <summary>The chronicle, folded: repeats counted, routine news marked.</summary>

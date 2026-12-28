@@ -22,8 +22,18 @@ public partial class FieldView
     private bool _onTownRoad;
     private Vector2 _townLook;
 
-    private bool TownWalkAllowed => !OnWay && _hasTown && !_sea && !Peek && !InteractionOpen
-        && GuideInput && AcceptsWorldInput && LocalFieldHero is { TravelTo: < 0 };
+    private bool OnTownGround => !OnWay && _hasTown && !_sea && !Peek;
+    private bool TownWalkAllowed => OnTownGround && GuideInput;
+
+    // Bedtime can fall between a requested walk and its last step. Finish the
+    // crossing without starting a visit, handing in a letter or claiming a cart.
+    private bool EnterForNight(int region)
+    {
+        if (_region != region || !OnTownGround || _hero.DistanceSquaredTo(_gate) >= Reach * Reach
+            || _run?.SleepingInTown(region) != true || !FieldApproachClear) return false;
+        TownEntered?.Invoke();
+        return true;
+    }
 
     // The ordinary E action remains local to a road. It never replaces a nearer door,
     // settlement, exit, travelling companion or gathering interaction.
@@ -79,6 +89,7 @@ public partial class FieldView
             _onTownRoad = false;
             _townLook = Vector2.Zero;
             _seeking = null;
+            if (EnterForNight(region)) return;
             // Cancelling the walk drops this callback. Only the town entered
             // on this step can see which roof or lantern the traveller chose.
             GateDestinationLot = lot;

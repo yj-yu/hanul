@@ -96,8 +96,24 @@ public sealed partial class CampaignWorld
         SagaEntry entry = _sagaLog[entryIndex];
         SagaBeatDef beat = _beatDefs[entry.Beat];
         if (KeeperWitnessOnly(entry)) return WitnessAtTheGate;
+        // The first day records a region, not a night at an inn. Tell the
+        // rumour from that shore even when the journal is read years later.
+        if (beat.Id.Value == "core:saga/h01_first_road")
+            return (uint)entry.Region < (uint)RegionCount && IsSea(entry.Region) ? NewsBySea : NewsByRoad;
         return SagaRememberedPassage(entryIndex).Passage ?? beat.Text;
     }
+
+    private static readonly LocalizedText NewsByRoad = new()
+    {
+        Ko = "{region}에 긴 길의 소문이 돌았다. “칠 년 흉년 끝에 쌀이 온대. 고개에 맥짐승이 나타나 길벗 연합이 호위꾼을 찾는다지.”",
+        En = "Word reached {region} from the Long Road. “Rice at last, after seven lean years! A vein-beast holds the pass. The Gilbeot League needs guards.”",
+    };
+
+    private static readonly LocalizedText NewsBySea = new()
+    {
+        Ko = "{region}의 뱃사람들이 긴 길의 소식을 전했다. “산길에 맥짐승이 나와 쌀을 배로 돌린대. 길벗 연합이 노잡이를 구한다더군.”",
+        En = "On the waters of {region}, sailors passed on news from the Long Road. “A vein-beast holds the pass. The rice goes by sea. Gilbeot needs rowers.”",
+    };
 
     /// <summary>The settled entries whose choices shaped this passage or satisfied its choice conditions.</summary>
     public IEnumerable<int> SagaChoiceSources(int entryIndex)

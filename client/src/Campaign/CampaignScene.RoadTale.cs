@@ -15,7 +15,7 @@ public partial class CampaignScene
         _run is { HeroMode: true, Autoplay: false, AwaitingBattle: null, Hero.IsAlive: true }
         && !_focusGuideOpen && !CampaignOverlayOpen
         && (_fieldView is { Active: true, Visible: true, InteractionOpen: false, OnContact: false }
-            || _townView is { CanOpenTownGuide: true });
+            || _townView is { CanOpenTownGuide: true } or { CanReadAtRest: true });
 }
 
 // The upper margin next to the existing lore notice stays outside the
@@ -24,7 +24,7 @@ public partial class CampaignScene
 internal sealed partial class RoadTale : Control
 {
     internal Func<bool>? CanRead;
-    internal Func<bool>? OnMarch;
+    internal Func<bool>? ShowPassage;
     internal Func<bool>? Wide;
     internal event Action<int>? Read;
     private readonly Queue<int> _pending = new();
@@ -34,7 +34,7 @@ internal sealed partial class RoadTale : Control
     private Panel? _caption;
     private int _current = -1;
     private double _left;
-    private bool _marching;
+    private bool _showingPassage;
     private string _title = "";
 
     public override void _Ready()
@@ -99,7 +99,7 @@ internal sealed partial class RoadTale : Control
                 SagaScope.Court => run.FactionName(entry.Court),
                 _ => run.PersonName(entry.Hero),
             };
-            _marching = false;
+            _showingPassage = false;
             _title = $"{who}    {beat.Names.Local()}";
             _heading!.Text = _title;
             string body = run.SagaText(_current);
@@ -116,14 +116,14 @@ internal sealed partial class RoadTale : Control
         bool wide = Wide?.Invoke() == true;
         _heading!.Position = wide ? new Vector2(240, 17) : new Vector2(12, 271);
         _caption!.Position = new Vector2(wide ? 110 : 48, (wide ? 292 : 232) - _caption.Size.Y);
-        bool marching = OnMarch?.Invoke() == true;
-        if (marching != _marching)
+        bool passage = ShowPassage?.Invoke() == true;
+        if (passage != _showingPassage)
         {
             string key = Hotkeys.Caption("map.codex") + "   ";
-            _heading!.Text = marching ? key + _title : _title;
-            _marching = marching;
+            _heading!.Text = passage ? key + _title : _title;
+            _showingPassage = passage;
         }
-        _caption!.Visible = marching && _caption.Size.Y <= 66;
+        _caption!.Visible = passage && _caption.Size.Y <= 66;
         Show();
         if (!_heading!.IsHovered()) _left -= delta;
     }
