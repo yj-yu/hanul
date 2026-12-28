@@ -28,7 +28,7 @@ public partial class TownView
         if (sheet is null) return;
         if (_run!.World.IsNight) tint = tint.Lerp(new Color("#ffe0bd"), 0.36f);
         view.AddContact(feet, scale: scale);
-        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, pixelSize: scale);
+        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, pixelSize: scale, light: view.PersonLight(feet));
     }
 
     private void PaintSupperChild(Node2D canvas, Character child, Vector2 feet, bool left)

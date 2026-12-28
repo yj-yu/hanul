@@ -442,7 +442,7 @@ public static class FaceArt
             var taken = new Dictionary<(string, Sex), int>();
             foreach (Character c in world.People.OrderBy(c => c.Id))
             {
-                if (c.Father >= 0 || c.Mother >= 0 || world.IsHero(c.Id))
+                if (c.Father >= 0 || c.Mother >= 0 || c.Id == world.CreatedHero || world.IsHero(c.Id))
                 {
                     continue;
                 }

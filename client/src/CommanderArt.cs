@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Godot;
 using Hanul.Shared.Faces;
@@ -30,6 +31,8 @@ public sealed partial class CommanderArt
     private readonly Dictionary<string, ImageTexture> _cache = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture?> _directionalTravel = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Culture, bool Female), (ImageTexture? Front, ImageTexture? Rear)> _peacefulTravel = new();
+    private readonly ConditionalWeakTable<Character, PersonalTravel> _personalTravel = new();
+    private sealed record PersonalTravel(int Age, (ImageTexture? Front, ImageTexture? Rear) Pair);
     private readonly Dictionary<string, ImageTexture?> _directionalBattle = new(StringComparer.Ordinal);
     private readonly int[] _male = { 0 };
     private readonly int[] _female = { 0 };
@@ -231,16 +234,23 @@ public sealed partial class CommanderArt
             return null;
         }
 
-        bool female = person.Sex == Sex.Female;
-        var key = (person.Culture.Value, female);
-        if (!_peacefulTravel.TryGetValue(key, out var pair))
+        (ImageTexture? Front, ImageTexture? Rear) pair;
+        var key = (person.Culture.Value, person.Sex == Sex.Female);
+        // As in PortraitArt.StoryHero, only the created hero wears the chosen bank portrait.
+        // A new save can reuse both the atlas and a character id, but never the Character object.
+        if (person.Id == world.CreatedHero && person.Culture.Value == "core:culture/amanagi" && _frameSize == 40)
         {
-            // Resolve once per culture/body, not per walking frame. Both headings must use the same outfit.
-            pair = TravellerIdlePolicy.ResolvePeacefulTravel(_frameSize,
-                heading => DirectionalSheet(_directionalTravel, "directional40/story_", DirectionalKey(person, heading), 9),
-                heading => DirectionalSheet(_directionalTravel, "directional40/folk_",
-                    $"{person.Culture.Name}_commoner_{(female ? "female" : "male")}_{(heading ? "rear" : "front")}", 20),
-                sheet => sheet.GetHeight());
+            int age = person.AgeAt(world.Day, world.DaysPerYear);
+            if (!_personalTravel.TryGetValue(person, out var travel) || travel.Age != age)
+            {
+                travel = new PersonalTravel(age, TravelPair(person, FaceArt.LookOf(world, person)));
+                _personalTravel.AddOrUpdate(person, travel);
+            }
+            pair = travel.Pair;
+        }
+        else if (!_peacefulTravel.TryGetValue(key, out pair))
+        {
+            pair = TravelPair(person, null);
             _peacefulTravel[key] = pair;
         }
 
@@ -248,6 +258,13 @@ public sealed partial class CommanderArt
         return (rear ? pair.Rear : pair.Front)
             ?? DirectionalCommander(world, person, rear, allowLegacy: false, requirePair: true);
     }
+
+    private (ImageTexture? Front, ImageTexture? Rear) TravelPair(Character person, PortraitLook? portrait) =>
+        TravellerIdlePolicy.ResolvePeacefulTravel(_frameSize,
+            heading => DirectionalSheet(_directionalTravel, "directional40/story_", DirectionalKey(person, heading), 9, portrait),
+            heading => DirectionalSheet(_directionalTravel, "directional40/folk_",
+                $"{person.Culture.Name}_commoner_{(person.Sex == Sex.Female ? "female" : "male")}_{(heading ? "rear" : "front")}", 20),
+            sheet => sheet.GetHeight());
 
     public ImageTexture? DirectionalCommander(CampaignWorld world, Character person, bool rear, bool allowLegacy = true, bool requirePair = false)
     {
@@ -268,7 +285,7 @@ public sealed partial class CommanderArt
             return TravellerIdlePolicy.HasMatchingRows(_frameSize, sheet.GetHeight(), opposite?.GetHeight() ?? 0) ? sheet : null;
         }
 
-        if (!world.IsHero(person.Id) && FaceArt.PaintedRank(world, person) < 0)
+        if (person.Id != world.CreatedHero && !world.IsHero(person.Id) && FaceArt.PaintedRank(world, person) < 0)
         {
             int age = person.AgeAt(world.Day, world.DaysPerYear);
             string band = FaceBank.AgeBand(age) == "young" ? "_young" : "_mature";
@@ -287,15 +304,17 @@ public sealed partial class CommanderArt
             : person.Looks.Shown(LookGene.Hair) + 3 * person.Looks.Shown(LookGene.Face) + person.Looks.Hidden(LookGene.Trinket);
 
     private static bool HasAuthoredTravel(CampaignWorld world, Character person) =>
-        world.IsHero(person.Id) || FaceArt.PaintedRank(world, person) == 0;
+        person.Id == world.CreatedHero || world.IsHero(person.Id) || FaceArt.PaintedRank(world, person) == 0;
 
     private static string DirectionalKey(Character person, bool rear, string ageSuffix = "") =>
         $"{person.Culture.Name}_{(person.Sex == Sex.Female ? "f" : "m")}{ageSuffix}_{(rear ? "rear" : "front")}";
 
-    private ImageTexture? DirectionalSheet(Dictionary<string, ImageTexture?> cache, string prefix, string key, int frames)
+    private ImageTexture? DirectionalSheet(Dictionary<string, ImageTexture?> cache, string prefix, string key, int frames,
+        PortraitLook? portrait = null)
     {
         string path = UnitSprites.Root + $"{prefix}{key}.png";
-        if (!cache.TryGetValue(path, out ImageTexture? texture))
+        ImageTexture? texture = null;
+        if (portrait != null || !cache.TryGetValue(path, out texture))
         {
             using var image = new Image();
             if (Godot.FileAccess.FileExists(path) &&
@@ -310,13 +329,17 @@ public sealed partial class CommanderArt
                 }
                 // Anchor the traveller's head while keeping the authored sleeve and robe motion.
                 UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true, preserveArmMotion: authoredTravel);
+                if (authoredTravel && portrait != null && image.GetHeight() == _frameSize)
+                {
+                    DressAmanagiTraveller(image, portrait, key);
+                }
                 texture = ImageTexture.CreateFromImage(image);
                 if (authoredTravel)
                 {
                     RegisterTravellerIdle(image, texture, key);
                 }
             }
-            cache[path] = texture;
+            if (portrait == null) cache[path] = texture;
         }
 
         return texture;

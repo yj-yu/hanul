@@ -970,8 +970,8 @@ internal sealed partial class TownSpatialView : Node2D
     private Vector3 SpriteOrigin(Vector2 feet) => GroundActorSpatial(feet, _fieldRelief is null ? 0.15f : 0.75f);
 
     internal void AddSprite(Texture2D sheet, Rect2 source, Vector2 feet, Vector2 offset, Color tint, bool flip = false,
-        bool markOcclusion = false, float pixelSize = 1f) =>
-        AddBillboard(sheet, source, SpriteOrigin(feet), offset, tint, flip, markOcclusion, pixelSize);
+        bool markOcclusion = false, float pixelSize = 1f, Vector4? light = null) =>
+        AddBillboard(sheet, source, SpriteOrigin(feet), offset, tint, flip, markOcclusion, pixelSize, light);
 
     internal bool TrySpritePixel(Vector2 pointer, Vector2 feet, Vector2 size, Vector2 offset, out Vector2 pixel, out float depth)
     {
@@ -1003,7 +1003,7 @@ internal sealed partial class TownSpatialView : Node2D
             markOcclusion, pixelSize: UnitSprites.PersonDisplayScale);
 
     private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip,
-        bool markOcclusion, float pixelSize = 1f)
+        bool markOcclusion, float pixelSize = 1f, Vector4? light = null)
     {
         int index = _used++;
         bool wasHidden = index >= _visibleBillboards && index < _billboards.Count;
@@ -1023,6 +1023,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
         BillboardSlot slot = _billboards[index];
         Sprite3D drawn = slot.Sprite;
+        if (light.HasValue || slot.Dressed) DressBillboard(slot, sheet, tint, light);
         // Compare the last values here to avoid native reads and unchanged writes on every staged actor.
         if (slot.PixelSize != pixelSize)
         {
@@ -1054,7 +1055,9 @@ internal sealed partial class TownSpatialView : Node2D
             drawn.FlipH = flip;
             slot.Flip = flip;
         }
-        if (slot.Tint != tint)
+        // The costume shader supplies its own dye. Modulate rebuilds the
+        // Sprite3D mesh, so keep that cache solely for the next plain prop.
+        if (!slot.Dressed && slot.Tint != tint)
         {
             drawn.Modulate = tint;
             slot.Tint = tint;
@@ -1078,12 +1081,17 @@ internal sealed partial class TownSpatialView : Node2D
         public Vector3 Feet;
         public bool Flip;
         public Color Tint = Colors.White;
+        public ShaderMaterial? Costume;
+        public Color CostumeTint;
+        public Vector4 Light;
+        public bool Dressed;
 
         public float PixelSize = 1f;
     }
 
     private void BeginActorFrame()
     {
+        _shoulderStep = Vector2.Zero;
         _used = 0;
         _contactsUsed = 0;
         _heroSilhouetteUsed = false;

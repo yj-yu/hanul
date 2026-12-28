@@ -7,6 +7,16 @@ internal sealed partial class TownSpatialView
     private static Shader? _floorLightShader;
     private ShaderMaterial? _floorLight;
     private float _supperGlow;
+    private Vector3 _supperLight;
+
+    // The preview may reuse the floor after diners have already left.
+    private void ClearSharedTableLight()
+    {
+        if (_supperGlow == 0f) return;
+        _supperGlow = 0f;
+        _supperLight = Vector3.Zero;
+        _floorLight?.SetShaderParameter("supper", Vector3.Zero);
+    }
 
     // Only change the uniform while two diners sit down or leave. The scale
     // and centre are in floor UVs, so the light stays put as the room turns.
@@ -16,8 +26,8 @@ internal sealed partial class TownSpatialView
         if (_floorLight is null || _supperGlow == goal) return;
         _supperGlow = SteadyCamera ? goal : Mathf.MoveToward(_supperGlow, goal, delta * 2.8f);
         Vector2 centre = (seats - _roomBounds.Position) / _roomBounds.Size;
-        _floorLight.SetShaderParameter("supper", new Vector3(centre.X, centre.Y,
-            .32f * Mathf.SmoothStep(0f, 1f, _supperGlow)));
+        _supperLight = new Vector3(centre.X, centre.Y, .32f * Mathf.SmoothStep(0f, 1f, _supperGlow));
+        _floorLight.SetShaderParameter("supper", _supperLight);
     }
 
     // Keep the window and lamps in local floor space even under a camera orbit.
@@ -25,6 +35,7 @@ internal sealed partial class TownSpatialView
     private ShaderMaterial LitRoomFloor(Image floor, Rect2 bounds, IReadOnlyList<RoomProp> fixtures, Vector2 keeper)
     {
         _supperGlow = 0f;
+        _supperLight = Vector3.Zero;
         // Only this room owns the plane. Reuse the same pooled contact mesh for
         // walking, conversation and sitting without changing street or field feet.
         _contactMesh.Size = new Vector2(22f, 8.5f * DepthScale);
@@ -174,6 +185,7 @@ internal sealed partial class TownSpatialView
         ProjectRoomWindows(material, bounds);
         material.SetShaderParameter("boards", ImageTexture.CreateFromImage(floor));
         material.SetShaderParameter("pools", ImageTexture.CreateFromImage(lightMap));
+        _actorLightGrid = new(map, width, height, 3, bounds);
         return material;
 
         // A long beam and a soft round lamp use the same falloff. Clip the

@@ -426,6 +426,7 @@ public partial class TownView
         Vector2? goal = _settled.HasValue || SquareWalk != SquareStop.None ? null : _pendingKeeper ?? _nearKeeperFeet;
         view.ShowRoomFootsteps(prints[..count], goal, goal.HasValue && goal == RoomQuilt);
         Color tint = Colors.White.Lerp(TownSpatialView.RoomCanvasTint(hour), 0.58f);
+        view.LightSharedTable(TogetherAtBench, (GuestBench + TableSeat) * .5f, delta);
         ShowSquareThroughDoor(view);
         DrawWindowWatch(view, view.BeyondDoor.People);
         DrawWindowCrowd(view, view.BeyondDoor.People);
@@ -454,7 +455,6 @@ public partial class TownView
         if (InsideHome) StageHousehold(view, tint);
         else AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, keeperRear, trade, workPose: workPose);
-        view.LightSharedTable(TogetherAtBench, (GuestBench + TableSeat) * .5f, delta);
         StageTableGuest(view, null, tint, SupperSetting());
         foreach (RoomPatron patron in _patrons)
         {

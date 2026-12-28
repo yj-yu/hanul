@@ -200,6 +200,7 @@ internal sealed partial class TownSpatialView
     internal void UpdateNightMarket(Vector2 hero, float hour, float wetness, bool building)
     {
         bool lit = Daylight.IsNight(hour);
+        _streetMoon = OutdoorNightStrength(hour);
         LightStreets(lit);
         lit &= !GameOptions.LowGraphics;
         if (_streetHalos is { } street && street.Visible != lit)

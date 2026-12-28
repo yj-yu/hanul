@@ -59,6 +59,9 @@ internal sealed partial class TownSpatialView
             surface.SetShaderParameter("lamp_map", map);
             surface.SetShaderParameter("lamp_scale", Vector2.One / span);
         }
+        // Feet are in town XY. The same DepthScale multiplies both Z and
+        // the baked map's span, so it cancels when converting to UVs.
+        _actorLightGrid = new(pixels, width, height, 2, new Rect2(Vector2.Zero, size));
         _lampMapLit = null;
 
         void Footing(Rect2 bounds, float falloff)

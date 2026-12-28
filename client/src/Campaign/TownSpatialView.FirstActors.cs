@@ -41,7 +41,7 @@ internal sealed partial class TownSpatialView
         if (fresh) _staticRoomChildren = _fortifications.GetChildCount();
         AddContact(feet, scale: TownView.RoomPersonScale);
         AddSprite(sheet, street._heroSilhouetteFrame, feet, street._heroSilhouetteOffset, Colors.White,
-            street._heroSilhouetteFlipped, markOcclusion: true, pixelSize: TownView.RoomPersonScale);
+            street._heroSilhouetteFlipped, markOcclusion: true, pixelSize: TownView.RoomPersonScale, light: PersonLight(feet));
         if (street._workBundle is { Visible: true, Mesh: ArrayMesh bag })
             PlaceWorkBundle(bag, new Transform3D(Basis.Identity, GroundActorSpatial(feet, 6f)));
     }

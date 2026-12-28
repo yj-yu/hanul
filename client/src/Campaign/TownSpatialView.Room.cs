@@ -64,6 +64,7 @@ internal sealed partial class TownSpatialView
         // Keep the shell and its reusable slots. Clear the previous visit's
         // bedding and props before rebuilding from the live state.
         TrimStreetWalls(_staticRoomChildren);
+        ClearSharedTableLight();
         if (!AttachedToField(_wayfinder)) _wayfinder = null;
         ResetRoomLens(entry);
     }

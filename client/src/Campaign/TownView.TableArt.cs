@@ -141,6 +141,7 @@ public partial class TownView
     {
         float forward = heading.Normalized().X;
         var layers = view?.SeatLayers() ?? default;
+        Vector4 light = view?.PersonLight(feet) ?? default;
         if (view != null) view.AddContact(feet + view.RiceGroundRight * (forward * 3f * RoomPersonScale), scale: RoomPersonScale);
         else if (flat != null) WorldContactShadow.Draw(flat, feet + Vector2.Right * (forward * 3f * PersonScale), PersonScale);
         foreach (var (start, height, top, advance) in SeatedRows)
@@ -148,7 +149,7 @@ public partial class TownView
             Vector2 offset = new(Mathf.Round(forward * advance), top + height * .5f);
             var slice = new Rect2(source.Position + Vector2.Down * start, new Vector2(source.Size.X, height));
             if (view != null)
-                view.AddSeatRow(sheet, slice, feet, offset, tint, left, start == 0 ? layers.Body : layers.Legs);
+                view.AddSeatRow(sheet, slice, feet, offset, tint, left, start == 0 ? layers.Body : layers.Legs, light);
             else if (flat != null)
             {
                 Vector2 size = slice.Size * PersonScale;
@@ -297,9 +298,9 @@ internal sealed partial class TownSpatialView
     }
 
     internal void AddSeatRow(ImageTexture sheet, Rect2 source, Vector2 feet, Vector2 offset,
-        Color tint, bool left, Vector3 layer) =>
+        Color tint, bool left, Vector3 layer, Vector4 light) =>
         AddBillboard(sheet, source, SpriteOrigin(feet) + layer, offset, tint, left, markOcclusion: false,
-            pixelSize: TownView.RoomPersonScale);
+            pixelSize: TownView.RoomPersonScale, light: light);
 
     // Restrict picking to the sprites actually presented. A bowl can
     // pass behind a sleeve, and either seat can be behind the table.
