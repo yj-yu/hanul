@@ -29,6 +29,7 @@ public partial class TitleScene : Node2D
     private int _selected;
     private ColorRect? _fade;
     private bool _leaving;
+    private readonly OpeningWalkCode.DailyWindow _dayCode = new();
     private double _blink;
     private Control? _settings;
     private Control? _logo;
@@ -514,6 +515,7 @@ public partial class TitleScene : Node2D
         }
 
         _leaving = true;
+        _dayCode.Stop();
         GameAudio.FadeOutMusic(0.5f);
         if (scenePath == Main.HeroSetupScenePath && _newGame?.HomeView is { } home)
         {
@@ -531,8 +533,14 @@ public partial class TitleScene : Node2D
         tween.TweenCallback(Callable.From(() => GetTree().ChangeSceneToFile(scenePath)));
     }
 
+    public override void _ExitTree() => _dayCode.Stop();
+
     public override void _Process(double delta)
     {
+        if (_dayCode.Pending)
+            _dayCode.Update(delta, ContentPaths.SelectionReady && !_leaving && _screenshotPath == null
+                && _menu is not { IsOpen: true } && _newGame is not { Visible: true } && !Input.IsAnythingPressed());
+
         // A hero's origin covers the title. No hidden 3D pass behind it.
         if (_dawn != null) _dawn.Visible = _newGame?.HomeView == null;
         if (_glint is not null && _intro is null)
@@ -917,6 +925,7 @@ void fragment() {
             return;
         }
 
+        _dayCode.Stop();
         Select(index);
         if (index < _buttons.Count)
         {

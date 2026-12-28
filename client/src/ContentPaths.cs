@@ -12,6 +12,7 @@ public static class ContentPaths
     // A title visit and its setup screens share one set of rules. Parse the JSON
     // alongside the opening vista. Resolve and all Godot objects stay on the main thread.
     private static Task<ContentDatabase>? _selection;
+    internal static bool SelectionReady => _selection is { IsCompletedSuccessfully: true };
 
     internal static void PrepareSelection()
     {
