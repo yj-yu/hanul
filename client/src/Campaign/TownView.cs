@@ -608,6 +608,13 @@ public partial class TownView : Control
                 OpenBuilder();
                 return true;
             default:
+                if (_waitingOutside != null && key.Pressed && !key.Echo && AcceptsWorldInput)
+                {
+                    Key physical = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
+                    if (physical is Key.W or Key.A or Key.S or Key.D
+                        || physical is Key.Left or Key.Right or Key.Up or Key.Down && GetViewport().GuiGetFocusOwner() is not HSlider)
+                        StopWaitingOutside(offerAgain: true);
+                }
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
     }

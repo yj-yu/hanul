@@ -34,6 +34,7 @@ public sealed partial class TimeBar : Control
     private Label? _status;
     private WorldClock? _clock;
     private double _progress;
+    private double? _appointment;
     private int _seenStops;
     private float _flash;
     private int _hover = -1;
@@ -108,11 +109,12 @@ public sealed partial class TimeBar : Control
 
     /// <summary>Shows a changed clock or date, or advances an active notification pulse.</summary>
     public void Show(WorldClock clock, WorldDate date, double dayProgress, string era, string stopLine, string localWait, bool sleeping,
-        bool fightingElsewhere, bool storyShowing, float delta)
+        bool fightingElsewhere, bool storyShowing, float delta, double? appointment = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
         _progress = dayProgress;
+        _appointment = appointment;
         Set(_year, TimeText.YearName(date));
         Set(_dayPart, TimeText.DayPart(date.Hour));
         string day = TimeText.DayName(date);
@@ -145,6 +147,7 @@ public sealed partial class TimeBar : Control
             int level = clock.ActiveLevel;
             status = sleeping && level > clock.Level ? Loc.T("잠든 사이 밤이 간다")
                 : fightingElsewhere ? Loc.T("먼 곳의 전투를 치르는 중")
+                : appointment.HasValue ? localWait
                 : clock.Lag > 0.34 ? Loc.T("기기가 시간을 따라가는 중")
                 : localWait.Length > 0 ? localWait
                 : TimeText.LevelName(level);
@@ -210,6 +213,14 @@ public sealed partial class TimeBar : Control
         var track = new Rect2(Edge, 28, BarWidth - 2 * Edge, 1);
         DrawTextureRect(_daylightTrack!, track, tile: false);
         var now = new Vector2(track.Position.X + (float)(track.Size.X * _progress), track.Position.Y + 0.5f);
+        if (_appointment is { } stop)
+        {
+            // The existing day track measures civil time. Keep both the
+            // target and the moving sun legible even with motion reduced.
+            float end = track.Position.X + (float)(track.Size.X * stop);
+            DrawRect(new Rect2(now.X, track.Position.Y, Mathf.Max(0, end - now.X), 1), UiPalette.GoldHi);
+            DrawRect(new Rect2(end - 1, track.Position.Y - 1.5f, 2, 4), UiPalette.GoldHi);
+        }
         DrawCircle(now, 1.6f, UiPalette.Cream, antialiased: true);
 
         DrawStyleBox(_speedTray!, new Rect2(Edge, ButtonY, BarWidth - 2 * Edge, ButtonHeight));

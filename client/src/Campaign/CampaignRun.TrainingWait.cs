@@ -14,6 +14,7 @@ public sealed partial class CampaignRun
 
     internal bool WaitingForTraining => _trainingWait is not null;
     internal ActivityDef? WaitingForPractice => _practiceWait is { } wait ? World.ActivityList[wait.Lesson] : null;
+    internal int? PracticeStartsAt => _practiceWait?.Until;
 
     internal PracticeAppointment? ReadyPractice =>
         _readyPractice is { } ready && Hero is { } hero && SamePracticeTown(ready, hero)

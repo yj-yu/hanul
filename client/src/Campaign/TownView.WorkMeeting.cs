@@ -8,6 +8,14 @@ public partial class TownView
 {
     private SavedSharedBreak? _waitingOutside;
 
+    // A direction may already be held when the player accepts. The parent
+    // advances time before the child's normal movement pass.
+    internal void CheckHeldDirectionBeforeWait()
+    {
+        if (_waitingOutside != null && CanOpenTownGuide && HeldDirection() != Vector2.Zero)
+            StopWaitingOutside(offerAgain: true);
+    }
+
     private static string WaitForName(string name, int tick)
     {
         int hour = tick % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour;

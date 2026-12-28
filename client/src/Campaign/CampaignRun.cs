@@ -580,7 +580,11 @@ public sealed partial class CampaignRun
         Time.Floor = _musterWait != null || _tideWait is not null || _seasonalRoadWait is not null || WaitingForTraining ? WorldClock.Levels
             : Sleeping || WaitingForPractice is not null || WaitingForPorter != null ? WorldClock.SleepLevel : 0;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
-        long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
+        // While explicitly waiting for a worker, let the clock use up to
+        // one fifth of a slow frame. Retain the usual slice on fast displays
+        // and check for arrivals, battles and other interruptions every tick.
+        double slice = WaitingForPorter == null ? FrameBudgetMs : Math.Clamp(delta * 200.0, FrameBudgetMs, 30.0);
+        long budget = (long)(slice * System.Diagnostics.Stopwatch.Frequency / 1000.0);
         Time.Advance(delta, AdvanceClockTick, () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
         if (World.Tick > fromTick)
         {

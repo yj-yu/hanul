@@ -1002,6 +1002,8 @@ public partial class CampaignScene : Node2D
                 && !_run.FightingElsewhere && _run.AwaitingBattle == null && _run.AutoResolvingBattle == null
                 && !SceneFade.Busy && !CampaignHandoff.Active && !_dragging && !Input.IsAnythingPressed());
         int beforeUpdate = World.Tick;
+        if (_run.WaitingForPorter != null && !CampaignOverlayOpen && _run.AwaitingBattle == null)
+            _townView?.CheckHeldDirectionBeforeWait();
         _run.Update(delta);
         if (_run.MarketLandingSince(beforeUpdate) is >= 0 and var landing
             && _selectedArmy < 0 && MapWalkOrigin() == landing)

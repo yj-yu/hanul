@@ -10,7 +10,7 @@ public partial class CampaignScene
     private readonly record struct ClockFrame(CampaignRun Run, int Tick, string Language, int Faction, int CultureAge,
         int Level, int ActiveLevel, bool PlayerPaused, ClockHold Holds, AutoPauseKind LastStop, int Stops,
         CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited, bool StoryShowing,
-        bool StopCardAvailable, bool MapVisible, int? MarketDelivery, bool WaitingForPractice, bool TownWalk);
+        bool StopCardAvailable, bool MapVisible, int? MarketDelivery, bool WaitingForPractice, int? Until, bool TownWalk);
 
     private ClockFrame? _shownClock;
 
@@ -65,7 +65,7 @@ public partial class CampaignScene
         var frame = new ClockFrame(run, world.Tick, Loc.Language, faction, age, clock.Level, activeLevel,
             clock.PlayerPaused, clock.Holds, clock.LastStop, clock.Stops, run.StoppedBy, sleeping,
             run.FightingElsewhere, clock.Lag > 0.34, StoryShowing(), stopCardAvailable, mapVisible, delivery?.Passer,
-            waitingForPractice, clock.TownWalk);
+            waitingForPractice, run.WaitingForPorter?.MeetingTick ?? run.PracticeStartsAt, clock.TownWalk);
         if (_shownClock == frame && !_timeBar.NeedsRefresh)
         {
             return;
@@ -76,8 +76,16 @@ public partial class CampaignScene
         string reason = run.StopLine(date);
         string waiting = waitingForPractice ? Loc.T("수련 전 대기")
             : delivery is { } tracked ? Loc.F("{0} 입고 대기", world.CommodityList[tracked.Commodity].Names.Local()) : string.Empty;
+        double? appointment = null;
+        if (frame.Until is int until && until > frame.Tick && until / CampaignWorld.TicksPerDay == date.Day)
+        {
+            var target = WorldDate.Of(world, until);
+            appointment = target.DayProgress(CampaignWorld.TicksPerDay);
+            string at = TimeText.HourName(target);
+            waiting = waitingForPractice ? Loc.F("수련 {0}", at) : Loc.F("퇴근 {0}", at);
+        }
         _timeBar.Show(clock, date, date.DayProgress(CampaignWorld.TicksPerDay), EraLine(run, date, faction, age),
-            reason, waiting, frame.Sleeping, frame.FightingElsewhere, frame.StoryShowing, delta);
+            reason, waiting, frame.Sleeping, frame.FightingElsewhere, frame.StoryShowing, delta, appointment);
 
         string action = string.Empty;
         Action? follow = null;

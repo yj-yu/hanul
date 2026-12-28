@@ -1400,13 +1400,26 @@ public sealed partial class CampaignAi
     {
         int best = -1;
         Fix64 bestCost = Fix64.MaxValue;
-        MarchTable table = MarchTable(world, army);
+        // On sea maps CanEnterTerrain requires a known destination for every
+        // edge, even inland. A court with no known target needs no route search.
+        MarchTable? table = null;
         for (int r = 0; r < world.RegionCount; r++)
         {
+            if (r == army.Node || world.HasSea && !world.Knows(army.Faction, r))
+            {
+                continue;
+            }
+
             int owner = world.Regions[r].Owner;
             bool unclaimed = world.HasSea && owner < 0 && !world.IsSea(r);
             bool matches = friendly ? owner == Faction : (owner >= 0 && world.Hostile(owner, Faction)) || unclaimed;
-            if (!matches || r == army.Node || !table.Reaches(r))
+            if (!matches)
+            {
+                continue;
+            }
+
+            table ??= MarchTable(world, army);
+            if (!table.Reaches(r))
             {
                 continue;
             }
