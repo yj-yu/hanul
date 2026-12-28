@@ -277,12 +277,16 @@ public sealed partial class CampaignWorld
             }
 
             int here = RegionOf(army);
-            if (here < 0 || OfficerCount(army) >= MaxOfficers)
+            if (here < 0)
             {
                 continue;
             }
 
-            for (int i = 0; i < _people.Count && OfficerCount(army) < MaxOfficers; i++)
+            // Only a successful volunteer changes this company's roster during
+            // the pass. Keep the same candidate and roll order without counting
+            // every living officer again for each person in the world.
+            int vacancies = MaxOfficers - OfficerCount(army);
+            for (int i = 0; i < _people.Count && vacancies > 0; i++)
             {
                 Character person = _people[i];
                 if (person.Faction != army.Faction || person.Region < 0 || Hops(person.Region, here) is < 0 or > VolunteerReach
@@ -297,6 +301,7 @@ public sealed partial class CampaignWorld
                 if (_soulRandom.NextInt(100) < odds)
                 {
                     JoinAsOfficer(army, person, general, called: false);
+                    vacancies--;
                 }
             }
         }

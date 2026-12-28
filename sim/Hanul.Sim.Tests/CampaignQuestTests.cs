@@ -307,6 +307,41 @@ public sealed class CampaignQuestTests
     }
 
     [Fact]
+    public void CourtsPostingIntroductionsOnTheSameDayNeverSeekTheSameDrifterTwice()
+    {
+        // With only their capitals, courts have nowhere to send a courier or escort.
+        // Both drifters qualify for every public introduction (scholar, swordsman and talent).
+        ContentDatabase content = Content.Value;
+        Region[] seats = content.Regions.Where(r => r.Capital).ToArray();
+        var courts = seats.Select(r => new FactionSetup(r.Culture, content.GetCulture(r.Culture).Names)).ToArray();
+        var setup = new CampaignSetup(content, 177, courts, [], seats, drifters: 2) { Wars = "none" };
+        CampaignWorld world = CampaignWorld.Create(setup);
+        Character[] drifters = world.People.Where(p => p.Post == CharacterPost.Drifter).ToArray();
+        Assert.Equal(2, drifters.Length);
+        foreach (Character person in drifters)
+        {
+            person.TraitA = CharacterTrait.Loyal;
+            person.TraitB = CharacterTrait.Brave;
+            person.Set(Ability.Wisdom, 90);
+            person.Set(Ability.Valour, 90);
+        }
+
+        for (int tick = 0; tick < CampaignWorld.TicksPerDay; tick++)
+        {
+            world.Advance([]);
+        }
+
+        Mission[] posted = world.Missions.Where(m => m.Kind == MissionKind.Introduce).ToArray();
+        Assert.Equal(2, posted.Length);
+        Assert.NotEqual(posted[0].Faction, posted[1].Faction);
+        Assert.Equal(drifters.Select(p => p.Id).Order(), posted.Select(m => m.TargetCharacter).Order());
+        Assert.Equal(posted.Select(m => (m.Faction, m.TargetCharacter)), world.Events
+            .Where(e => e.Kind == CampaignEventKind.MissionPosted && e.Value == (int)MissionKind.Introduce)
+            .Select(e => (e.Faction, e.CharacterB)));
+        WorldInvariants.Check(world, world.Day);
+    }
+
+    [Fact]
     public void AnIntroductionBringsADrifterToCourtAsACompanionWhomTheCourtTakesIn()
     {
         for (ulong seed = 460; seed < 472; seed++)

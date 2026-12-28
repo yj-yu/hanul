@@ -73,15 +73,8 @@ public sealed partial class CampaignWorld
     /// <summary>Whether a story plays in this world.</summary>
     public bool ChainPlays(ContentId chain)
     {
-        for (int i = 0; i < _chainDefs.Length; i++)
-        {
-            if (_chainDefs[i].Id == chain)
-            {
-                return !_chainOff[i];
-            }
-        }
-
-        return true;
+        int i = SagaIndex(_chainDefs, chain, static d => d.Id);
+        return i < 0 || !_chainOff[i];
     }
 
     /// <summary>Beats waiting for an answer, oldest first.</summary>
@@ -526,26 +519,33 @@ public sealed partial class CampaignWorld
         return keeper is not null && keeper.Beats[beat];
     }
 
-    public int LoreIndex(ContentId id)
+    public int LoreIndex(ContentId id) => SagaIndex(_loreDefs, id, static d => d.Id);
+
+    public int BeatIndex(ContentId id) => SagaIndex(_beatDefs, id, static d => d.Id);
+
+    // InitSaga copies all three tables in ContentDatabase's unique ContentId
+    // order. A prerequisite lookup can use that order without changing the
+    // sequence in which beats and their effects are evaluated.
+    private static int SagaIndex<T>(T[] defs, ContentId id, Func<T, ContentId> key)
     {
-        for (int i = 0; i < _loreDefs.Length; i++)
+        int lo = 0;
+        int hi = defs.Length - 1;
+        while (lo <= hi)
         {
-            if (_loreDefs[i].Id == id)
+            int mid = lo + ((hi - lo) >> 1);
+            int order = key(defs[mid]).CompareTo(id);
+            if (order == 0)
             {
-                return i;
+                return mid;
             }
-        }
 
-        return -1;
-    }
-
-    public int BeatIndex(ContentId id)
-    {
-        for (int i = 0; i < _beatDefs.Length; i++)
-        {
-            if (_beatDefs[i].Id == id)
+            if (order < 0)
             {
-                return i;
+                lo = mid + 1;
+            }
+            else
+            {
+                hi = mid - 1;
             }
         }
 
@@ -2277,6 +2277,9 @@ public sealed partial class CampaignWorld
     /// <summary>Courts find the lore of the regions they hold and of the peoples living there; heroes, of where they stand.</summary>
     private void DiscoverLore()
     {
+        // Learn only sets a lore flag and appends an event. Reuse the same
+        // ascending list of holdings for every tale of this court today.
+        Span<int> holdings = _regions.Length <= 512 ? stackalloc int[_regions.Length] : new int[_regions.Length];
         for (int k = 0; k < _keepers.Count; k++)
         {
             SagaKeeper keeper = _keepers[k];
@@ -2286,7 +2289,25 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            int count = 0;
+            if (hero is null)
+            {
+                for (int r = 0; r < _regions.Length; r++)
+                {
+                    if (_regions[r].Owner == keeper.Key)
+                    {
+                        holdings[count++] = r;
+                    }
+                }
+
+                if (count == 0)
+                {
+                    continue;
+                }
+            }
+
             int at = hero is not null ? LocationOf(hero) : -1;
+            int faith = hero is not null ? FaithOf(hero) : FaithOfFaction(keeper.Key);
             for (int i = 0; i < _loreDefs.Length; i++)
             {
                 if (keeper.Lore[i])
@@ -2294,7 +2315,7 @@ public sealed partial class CampaignWorld
                     continue;
                 }
 
-                int found = FoundAt(i, keeper.Key, at);
+                int found = FoundAt(i, keeper.Key, at, faith, holdings[..count]);
                 if (found >= 0)
                 {
                     Learn(keeper, i, found);
@@ -2308,12 +2329,11 @@ public sealed partial class CampaignWorld
         faith >= 0 && lore.FaithFamilies.Count > 0 && lore.FaithFamilies.Contains(_faithDefs[faith].Family);
 
     /// <summary>The region where the court or hero finds the lore today, or -1.</summary>
-    private int FoundAt(int lore, int key, int heroAt)
+    private int FoundAt(int lore, int key, int heroAt, int ownFaith, ReadOnlySpan<int> holdings)
     {
         int[] regions = _loreRegions[lore];
         int people = _lorePeople[lore];
         LoreDef def = _loreDefs[lore];
-        int ownFaith = key >= HeroKeeperBase ? (CharacterById(key - HeroKeeperBase) is { } person ? FaithOf(person) : -1) : FaithOfFaction(key);
         if (def.FaithFamilies.Count > 0 && !TellsOwnFaith(def, ownFaith))
         {
             // Other believers' tales are heard by living among them: a hero where they stand, a court in the regions it rules.
@@ -2326,9 +2346,9 @@ public sealed partial class CampaignWorld
             }
             else
             {
-                for (int r = 0; r < _regions.Length; r++)
+                foreach (int r in holdings)
                 {
-                    if (_regions[r].Owner == key && TellsOwnFaith(def, FaithOfRegion(r)))
+                    if (TellsOwnFaith(def, FaithOfRegion(r)))
                     {
                         return r;
                     }
@@ -2384,9 +2404,9 @@ public sealed partial class CampaignWorld
 
         if (people >= 0)
         {
-            for (int r = 0; r < _regions.Length; r++)
+            foreach (int r in holdings)
             {
-                if (_regions[r].Owner == key && RegionPeoples(r).Contains(people))
+                if (RegionPeoples(r).Contains(people))
                 {
                     return r;
                 }

@@ -892,10 +892,13 @@ public sealed partial class CampaignWorld
     /// <summary>Once a day, after the roads: courts post their errands, every errand is judged, and years of service count.</summary>
     private void ServiceDaily()
     {
+        // The courts only post during this pass. Judging can change people's
+        // posts and equipment, so follow-ups must find their own candidates.
+        var introductions = new List<int>?[QuestDefs.Count];
         for (int f = 0; f < _factions.Length; f++)
         {
             PostMissions(f);
-            PostQuests(f);
+            PostQuests(f, introductions);
             PostReliefDelivery(f);
         }
 

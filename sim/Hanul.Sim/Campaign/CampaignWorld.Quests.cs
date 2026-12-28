@@ -112,8 +112,8 @@ public sealed partial class CampaignWorld
         return candidates.Count == 0 ? -1 : candidates[Random.NextInt(candidates.Count)];
     }
 
-    /// <summary>A grown drifter of the road with what the quest asks for, whom no court is after yet; -1 when there is none.</summary>
-    private int QuestTarget(QuestDef def)
+    /// <summary>Unclaimed adult drifters who meet this quest's requirements, in the order used for the draw.</summary>
+    private List<int> IntroductionCandidates(QuestDef def)
     {
         Ability? wanted = AbilityNamed(def.Ability);
         var candidates = new List<int>();
@@ -133,14 +133,14 @@ public sealed partial class CampaignWorld
             }
         }
 
-        return candidates.Count == 0 ? -1 : candidates[Random.NextInt(candidates.Count)];
+        return candidates;
     }
 
     /// <summary>
     /// Once a day per court, after its own errands: when the board has room and the dice say so, one quest of the content
     /// the court can post today (a destination of its own, or a person worth seeking), picked by weight.
     /// </summary>
-    private void PostQuests(int f)
+    private void PostQuests(int f, List<int>?[] introductions)
     {
         IReadOnlyList<QuestDef> defs = QuestDefs;
         if (RulerOf(f) is null || defs.Count == 0 || QuestsOnBoard(f) >= MaxOpenQuests || Random.NextInt(QuestOdds) != 0)
@@ -152,10 +152,20 @@ public sealed partial class CampaignWorld
         int total = 0;
         for (int i = 0; i < defs.Count; i++)
         {
-            if (!defs[i].SequelOnly && !defs[i].Story && CourtMayPost(f, defs[i]) && TryFitQuest(f, defs[i], out int region, out int target))
+            QuestDef def = defs[i];
+            if (def.SequelOnly || def.Story || !CourtMayPost(f, def))
             {
-                fits.Add((defs[i], region, target));
-                total += Math.Max(1, defs[i].Weight);
+                continue;
+            }
+
+            // The same definition sees the same people in every court.
+            // Each court still draws its own target before rolling the weights.
+            List<int>? candidates = def.Kind == QuestKind.Introduce
+                ? (introductions[i] ??= IntroductionCandidates(def)) : null;
+            if (TryFitQuest(f, def, out int region, out int target, candidates))
+            {
+                fits.Add((def, region, target));
+                total += Math.Max(1, def.Weight);
             }
         }
 
@@ -172,18 +182,25 @@ public sealed partial class CampaignWorld
             if (roll < 0)
             {
                 Post(def, f, region, target);
+                if (target >= 0)
+                {
+                    // Only the winning introduction reserves a person. Remove
+                    // them from every list without changing the remaining order.
+                    foreach (var candidates in introductions) candidates?.Remove(target);
+                }
                 return;
             }
         }
     }
 
     /// <summary>Finds what the quest needs to be posted by the court today: a destination of the court's, or a person worth seeking (and where they are).</summary>
-    private bool TryFitQuest(int f, QuestDef def, out int region, out int target)
+    private bool TryFitQuest(int f, QuestDef def, out int region, out int target, List<int>? candidates = null)
     {
         target = -1;
         if (def.Kind == QuestKind.Introduce)
         {
-            target = QuestTarget(def);
+            candidates ??= IntroductionCandidates(def);
+            target = candidates.Count == 0 ? -1 : candidates[Random.NextInt(candidates.Count)];
             region = target < 0 ? -1 : LocationOf(_people[target]);
         }
         else
