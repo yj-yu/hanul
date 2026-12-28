@@ -14,8 +14,8 @@ public partial class FieldView
     private RallyOffer? _rallyOffer, _rallyWalk;
     private RallyReport? _rallyReport;
     private (RallyOffer Offer, Vector2 Stop)? _waitingCart;
-    private bool BesideWaitingCart => _waitingCart is { } wait && _rallyOffer == wait.Offer
-        && _hero.DistanceSquaredTo(wait.Stop) <= 64f * 64f && _rallyCart != null;
+    private bool _rejoiningCart;
+    private bool WaitingForEscort => _waitingCart is { } wait && _rallyOffer == wait.Offer && _rallyCart != null;
     private Vector2? _rallyCart;
     private const float CartGap = 76f;
     private const float FlagGap = 26f;
@@ -41,8 +41,32 @@ public partial class FieldView
             || _run?.RecentRiceHandoff(_region)?.Day == report.Offer.Day ? 0
         : report.Grain - (ReturningPorterFeet.HasValue ? 1 : 0);
     private bool CanMeetCart => _rallyCart is { } post && TownWalkAllowed && !_moving && _walkTo == null
-        && (_rallyWalk == null ? BesideWaitingCart || _hero.DistanceSquaredTo(_gate) < 110f * 110f
+        && (_rallyWalk == null ? WaitingForEscort || _hero.DistanceSquaredTo(_gate) < 110f * 110f
             || _rallyReport is { Local: true } && _hero.DistanceSquaredTo(post) < 48f * 48f : RallyReady);
+
+    // Stop the file, not the assignment. The leader may leave the head of
+    // the column and walk all the way back past the cart and its standard.
+    private void HaltRallyWalk()
+    {
+        if (_rallyWalk is { } offer && _onTownRoad && _walkTo != null && _rallyCart != null)
+        {
+            CaptureRallyTrail();
+            _waitingCart = (offer, _hero);
+            _rallyWalk = null;
+            _rallyHit = default;
+        }
+        CancelFieldWalk();
+    }
+
+    private void ForgetWaitingCart()
+    {
+        if (_waitingCart == null) return;
+        if (_rejoiningCart) CancelFieldWalk();
+        _waitingCart = null;
+        _rallyCart = null;
+        _rallyHit = default;
+        ClearCartColumn();
+    }
 
     private bool UpdateRally(CampaignWorld world)
     {
@@ -52,7 +76,7 @@ public partial class FieldView
         {
             _rallyCart = null;
             _rallyWalk = null;
-            _waitingCart = null;
+            ForgetWaitingCart();
             _rallyStamp = null;
             ClearCartColumn();
             ClearReturningPorter();
@@ -67,7 +91,7 @@ public partial class FieldView
             {
                 _rallyWalk = null;
                 _rallyCart = null;
-                _waitingCart = null;
+                ForgetWaitingCart();
                 _rallyHit = default;
                 ClearCartColumn();
                 ClearReturningPorter();
@@ -93,13 +117,9 @@ public partial class FieldView
                 _rallyOffer = null;
             if (_rallyWalk != _rallyOffer && _rallyWalk != null) CancelFieldWalk();
         }
-        // Esc stops a column where it is. Leaving the group, losing the
-        // offer or taking a different guide releases the stop.
-        if (_waitingCart != null && (!BesideWaitingCart || _gateGuide != null))
-        {
-            _waitingCart = null;
-            _rallyCart = null;
-        }
+        // Distance alone never disbands a column on this field. A new offer,
+        // a different guide or leaving the field ends that particular watch.
+        if (_waitingCart != null && (!WaitingForEscort || _gateGuide != null)) ForgetWaitingCart();
         if (_rallyWalk == null && _waitingCart == null)
         {
             if ((_rallyOffer == null || _gateGuide != null) && _rallyReport == null)
@@ -107,7 +127,7 @@ public partial class FieldView
             else if (_rallyCart == null || before._rallyWalk != null || _rallyCart.Value.DistanceTo(_gate) > 122f)
                 PlaceRallyCart();
         }
-        else if (_rallyWalk != null)
+        else if (_rallyWalk != null && !_rallyHalt.HasValue)
         {
             // The cart rolls from its parking spot to the first footprint while
             // the column opens up. Thereafter it follows the actual turns.
@@ -129,7 +149,7 @@ public partial class FieldView
         float remaining = gap - _cartProgress;
         Vector2 point;
         if (remaining <= 0f || _cartApproach.Length == 0)
-            point = FieldFollowerMotion.Sample(_hero, _trail, gap,
+            point = FieldFollowerMotion.Sample(_hero, RallyTrail, gap,
                 static (a,b) => a.DistanceTo(b), static (a,b,t) => a.Lerp(b,t)).Feet;
         else if (remaining > CartGap)
             point = _parkedFlag.Lerp(_cartApproach[^1], _cartProgress / FlagGap);
@@ -218,10 +238,31 @@ public partial class FieldView
         // A new order from the square supersedes yesterday's local watch,
         // but simply passing the gate leaves the homecoming visible.
         bool replace = _rallyReport is { Local: true } old && old.Offer.Day < offer.Day;
-        if (_rallyOffer != offer && !replace || !BesideWaitingCart && _hero.DistanceSquaredTo(_gate) >= 110f * 110f)
+        if (_rallyOffer != offer && !replace || !WaitingForEscort && _hero.DistanceSquaredTo(_gate) >= 110f * 110f)
             return false;
         int index = _exits.FindIndex(e => e.Region == offer.To);
-        if (index < 0 || index >= _roads.Count || !WalkAlongLane(BranchLane(index))) return false;
+        if (index < 0 || index >= _roads.Count) return false;
+        if (_waitingCart is { } waiting && !AtFileHead(waiting.Stop))
+        {
+            // Return on foot using the ordinary bridge and collision checks.
+            // A second interruption cancels only this approach. Revalidate
+            // the post on arrival, and leave the battle itself to the player.
+            if (!WalkToFieldPoint(waiting.Stop, () =>
+            {
+                _onTownRoad = _rejoiningCart = false;
+                _townLook = Vector2.Zero;
+                if (_waitingCart == waiting && AtFileHead(waiting.Stop)
+                    && !SceneFade.Busy) BeginRallyWalk(offer);
+            })) return false;
+            run.Time.Pause();
+            _onTownRoad = _rejoiningCart = true;
+            _rallyHit = default;
+            LightPlannedWalk();
+            return true;
+        }
+        // The path follower treats the last hundredth of a step as arrived.
+        if (_waitingCart is { } post) _hero = post.Stop;
+        if (!WalkAlongLane(BranchLane(index))) return false;
         if (replace)
         {
             _rallyReport = null;
@@ -230,8 +271,13 @@ public partial class FieldView
             _searchVolunteer = -1;
             PlaceRallyCart();
         }
-        if (_waitingCart?.Stop != _hero) PlanCartApproach();
+        if (_waitingCart == null || !RallyTrailMatchesStop)
+        {
+            ClearRallyTrail();
+            PlanCartApproach();
+        }
         _waitingCart = null;
+        _rallyHit = default;
         run.Time.Pause();
         _guide = null;
         _rallyWalk = offer;
@@ -241,6 +287,8 @@ public partial class FieldView
         GameAudio.Play("bong_001", -7f, 180);
         return true;
     }
+
+    private bool AtFileHead(Vector2 stop) => _hero.DistanceSquaredTo(stop) < .0001f;
 
     private void EnterWithPorters(RallyReport report)
     {
@@ -290,17 +338,11 @@ public partial class FieldView
     private bool RallyKey(InputEventKey key)
     {
         if (!key.Pressed || key.ShiftPressed || key.MetaPressed || key.CtrlPressed || key.AltPressed) return false;
-        if (key.Keycode == Key.Escape && _rallyWalk != null && TownWalkAllowed)
+        if ((_rallyWalk != null || _rejoiningCart) && TownWalkAllowed
+            && (key.Keycode == Key.Escape || _onTownRoad && _walkTo != null
+                && key.Keycode is Key.E or Key.Enter or Key.KpEnter))
         {
-            if (!key.Echo)
-            {
-                if (_onTownRoad && _walkTo != null && _rallyCart != null)
-                {
-                    _waitingCart = (_rallyWalk.Value, _hero);
-                    _rallyWalk = null;
-                }
-                CancelFieldWalk();
-            }
+            if (!key.Echo) HaltRallyWalk();
             return true;
         }
         if (key.Keycode != Key.B && !(key.Keycode == Key.E && RallyReady)) return false;
@@ -317,6 +359,19 @@ public partial class FieldView
 
     private Rect2 FlatRallyBounds(Vector2 feet, Vector2 size, Vector2 offset) =>
         new((feet - _camera + offset - size * .5f).Round(), size);
+
+    private bool CoversEscort(Rect2 box, Vector2 cart)
+    {
+        bool Covers(Vector2 foot, float halfWidth, float height)
+        {
+            var mark = FieldPoint(foot, -_camera);
+            return box.Intersects(new Rect2(mark.X - halfWidth, mark.Y - height, 2f * halfWidth, height + 4f));
+        }
+        if (Covers(cart, 27f, 28f) || Covers(_rallyFlag, 13f, 32f)) return true;
+        for (int i = 0; i < _escortCount; ++i)
+            if (Covers(_escort[i].Feet, 11f, 22f)) return true;
+        return false;
+    }
 
     private bool ClickRally(Vector2 at)
     {
@@ -353,6 +408,8 @@ public partial class FieldView
             return true;
         }
         if (!_rallyHit.HasPoint(at) && !HitCart() && !HitFlag()
+            && !(WaitingForEscort && (SpatialActive ? _spatial!.HitsFieldParty(at, _watchFirstSlot, _watchEndSlot)
+                : HitsFlatEscort(at)))
             && !(porters != null && HitsReturningPorter(at))) return false;
         if (porters is { } report) EnterWithPorters(report);
         else MeetRally();
@@ -431,7 +488,9 @@ public partial class FieldView
             var to = run.RegionName(q.To);
             line = RallyReady
                 ? en ? $"B/E  Guard for 30s · {q.Guards} locals   ·   Esc  Stand down" : $"B/E  {q.Guards}명과 30초 방어   ·   Esc  물러서기"
-                : BesideWaitingCart ? en ? $"B  Resume escort  ·  {to}" : $"B  호위 계속  ·  {to} 방면"
+                : _waitingCart is { } wait ? !AtFileHead(wait.Stop)
+                    ? en ? $"B  Rejoin escort  ·  {to}" : $"B  호위대에 합류  ·  {to} 방면"
+                    : en ? $"B  Resume escort  ·  {to}" : $"B  호위 계속  ·  {to} 방면"
                 : en ? $"B  Guard the grain cart  ·  {to} road" : $"B  구휼 수레 호위  ·  {to} 방면";
         }
         else return;
@@ -443,7 +502,7 @@ public partial class FieldView
         Vector2 centre = at + Vector2.Down * 18;
         float half = PixelFont.Small.GetStringSize(line, fontSize: PixelFont.SmallSize).X / 2f + 9;
         Rect2 box = new(centre - new Vector2(half, 12), new Vector2(half * 2, 24));
-        if (RallyReady || BesideWaitingCart || box.End.Y > Height - 12 || box.Position.Y < FieldHeaderHeight + 4
+        if (RallyReady || WaitingForEscort || box.End.Y > Height - 12 || box.Position.Y < FieldHeaderHeight + 4
             || _captionClockBounds.Intersects(box) || FieldActionOverlaps(box) || SwallowOverlaps(box)
             || _marketBody.HasArea() && box.Intersects(_marketBody)
             || box.Grow(14).HasPoint(FieldPoint(_hero,-_camera))

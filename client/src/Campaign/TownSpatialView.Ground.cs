@@ -16,7 +16,7 @@ internal sealed partial class TownSpatialView
 
     private ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial,
         Material? horizonWater, Terrain terrain, int region,
-        bool stonePaving)
+        bool stonePaving, GateSurvey? approach)
     {
         using var surface = new SurfaceTool();
         using var banks = new SurfaceTool();
@@ -120,7 +120,7 @@ internal sealed partial class TownSpatialView
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             });
         }
-        AddOutskirts(mesh, shores, plan, tile, outskirts, waterMaterial, horizonWater, terrain, region);
+        AddOutskirts(mesh, shores, plan, tile, outskirts, waterMaterial, horizonWater, terrain, region, approach);
         return mesh;
 
         bool ChannelTile(int x, int y) => plan[x, y] is TownTile.Water or TownTile.Bridge;
@@ -167,13 +167,15 @@ internal sealed partial class TownSpatialView
     }
 
     private static void AddOutskirts(ArrayMesh mesh, Node3D shores, TownPlan plan, int tile, Material material, Material water,
-        Material? horizonWater, Terrain terrain, int region)
+        Material? horizonWater, Terrain terrain, int region, GateSurvey? approach)
     {
         // A decorative margin fills the corners of the oblique view, without adding walkable tiles.
         const float margin = 700f;
         Vector2 size = new(plan.Width * tile, plan.Height * tile);
         float width = size.X;
         float height = size.Y;
+        float west = horizonWater == null ? height : HarbourShore(plan, 0, tile);
+        float east = horizonWater == null ? height : HarbourShore(plan, plan.Width - 1, tile);
         const float textureSpan = 64f;
         using var rim = new SurfaceTool();
         rim.Begin(Mesh.PrimitiveType.Triangles);
@@ -184,8 +186,6 @@ internal sealed partial class TownSpatialView
         }
         if (horizonWater is not null)
         {
-            float west = HarbourShore(plan, 0, tile);
-            float east = HarbourShore(plan, plan.Width - 1, tile);
             GroundStrip(-margin, 0f, 0f, west, (x, y) => new Vector2(x, y * HarbourShoreAt(x, 0f, west, region) / west));
             GroundStrip(width, 0f, width + margin, east, (x, y) => new Vector2(x, y * HarbourShoreAt(x, width, east, region) / east));
             AddHarbourOutskirts(shores, size, margin, water, horizonWater, west, east, terrain, region);
@@ -253,7 +253,7 @@ internal sealed partial class TownSpatialView
             float outside = at.DistanceTo(at.Clamp(Vector2.Zero, size));
             rim.SetColor(new Color(Mathf.SmoothStep(3f, 123f, outside), 0f, 0f));
             rim.SetUV(at / textureSpan);
-            rim.AddVertex(Spatial(at, OutskirtsHeight(at, size, terrain, region)));
+            rim.AddVertex(Spatial(at, ApproachHeight(at, size, terrain, region, approach, at.X < 0f ? west : east)));
         }
     }
 }

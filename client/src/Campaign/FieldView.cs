@@ -303,6 +303,7 @@ public partial class FieldView : Control
             _pressedTerms = _terms;
             _pressedInCustody = _showingCustody;
             _pressedRescue = _shownRescue;
+            _pressedHalt = EscortHaltAction;
         };
         _fieldActionButton.Pressed += ActivateFieldAction;
         _fieldActionCaption.AddChild(_fieldActionButton);
@@ -350,6 +351,7 @@ public partial class FieldView : Control
     public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null)
     {
         ArgumentNullException.ThrowIfNull(run);
+        ForgetWaitingCart();
         IncomingGate = null;
         bool sameRun = ReferenceEquals(_run, run);
         if (!sameRun)
@@ -513,6 +515,7 @@ public partial class FieldView : Control
         Active = false;
         Visible = false;
         _spatial?.SetActive(false);
+        ForgetWaitingCart();
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
@@ -531,6 +534,7 @@ public partial class FieldView : Control
         _run?.StopBanditDusk();
         Visible = false;
         _spatial?.SetActive(false);
+        ForgetWaitingCart();
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
@@ -871,7 +875,7 @@ public partial class FieldView : Control
             }
             if (OnWay && ClickSearchWalker(click.Position)) return;
             if (WorkReturnActive) CancelWorkReturn();
-            CancelFieldWalk();
+            InterruptFieldWalk();
             if (_way >= 0)
             {
                 WayClick(at, click.Position);
@@ -923,6 +927,9 @@ public partial class FieldView : Control
         var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
         _time += (float)delta;
         CampaignWorld world = _run.World;
+        if (_waitingCart != null && (_rallyStamp is not { } owner || owner.World != world
+            || owner.Hero != hero.Id || owner.Town != _region))
+            ForgetWaitingCart();
         bool held = InCustody;
         if (held)
         {
@@ -1225,6 +1232,7 @@ public partial class FieldView : Control
 
     private void LayOut(int region)
     {
+        ForgetWaitingCart();
         ResetSortie();
         _spatialDirty = true;
         _fieldHaunt = null;
@@ -1548,6 +1556,7 @@ public partial class FieldView : Control
 
     private void ClearGateApproach()
     {
+        _onBypass = null;
         ReleaseTraveller();
         _searchLead = null;
         _searchLabel = null;
@@ -1615,19 +1624,23 @@ public partial class FieldView : Control
             return direct;
         }
 
-        // Route around the same footprint that blocks walking. Keep the gate approach and the map-facing exit.
-        Vector2 start = direct[0];
-        Vector2 end = direct[^1];
+        return AroundTown(direct[0], direct[^1], 148f);
+    }
+
+    // Keep the gate approach and the map-facing exit. Once the real ward is
+    // measured, the same bend can follow a longer run of the outer wall.
+    private Vector2[] AroundTown(Vector2 start, Vector2 end, float reach)
+    {
         float side = end.X < _townAt.X ? -1f : 1f;
-        float outside = _townAt.X + 148f * side;
+        float outside = _townAt.X + reach * side;
         var approach = new List<Vector2> { start, start + new Vector2(0f, 22f), new(outside, start.Y + 22f) };
-        if (end.Y < _townAt.Y - 83f && Math.Abs(end.X - _townAt.X) < 148f)
+        if (end.Y < _townAt.Y - 83f && Math.Abs(end.X - _townAt.X) < reach)
         {
             approach.Add(new Vector2(outside, _townAt.Y - 96f));
         }
         approach.Add(end);
 
-        var trail = new Curve2D { BakeInterval = 8f };
+        using var trail = new Curve2D { BakeInterval = 8f };
         trail.AddPoint(start);
         for (int i = 1; i < approach.Count - 1; i++)
         {
@@ -1857,7 +1870,7 @@ public partial class FieldView : Control
             {
                 move = _spatial!.FieldWalkDirection(_hero, move);
             }
-            CancelFieldWalk();
+            InterruptFieldWalk();
         }
         else if (_walkTo.HasValue)
         {
@@ -1895,6 +1908,7 @@ public partial class FieldView : Control
         Vector2 from = _hero;
         float distance = speed * delta;
         Vector2 next = _walkTo is { } destination ? _hero.MoveToward(destination, distance) : _hero + move * distance;
+        if (manualLocal) next = PassHaltedCart(from, next);
         if (travelling || CanWalkStraight(_hero, next))
         {
             _hero = next;
@@ -1989,24 +2003,30 @@ public partial class FieldView : Control
     private void RecordLocalFieldLeg(Vector2 from, Vector2 to, bool corner)
     {
         CrossMoonStone(from, to);
+        RecordRallyLeg(from, to, corner);
         Vector2 movement = to - from;
         if (movement.LengthSquared() > 0.000001f)
         {
             FaceTravel(movement);
         }
 
-        if (_trail.Count == 0)
+        RecordFieldTrailLeg(_trail, from, to, corner);
+    }
+
+    private static void RecordFieldTrailLeg(List<Vector2> trail, Vector2 from, Vector2 to, bool corner)
+    {
+        if (trail.Count == 0)
         {
-            _trail.Add(from);
+            trail.Add(from);
         }
         // Keep reached corners even when closer than the normal six-pixel sample spacing.
-        float spacing = _trail[0].DistanceSquaredTo(to);
+        float spacing = trail[0].DistanceSquaredTo(to);
         if (spacing > 36f || (corner && spacing > 0.000001f))
         {
-            _trail.Insert(0, to);
-            if (_trail.Count > 40)
+            trail.Insert(0, to);
+            if (trail.Count > 40)
             {
-                _trail.RemoveAt(_trail.Count - 1);
+                trail.RemoveAt(trail.Count - 1);
             }
         }
     }
@@ -2254,6 +2274,10 @@ public partial class FieldView : Control
             text = Loc.IsEnglish ? "E Stop  ·  Bring grain to market" : "E 멈춤  ·  장터로 쌀 나르기";
         else if (_onTownRoad && _seeking is int id)
             text = Loc.IsEnglish ? $"E Stop  ·  {_run.PersonName(id)}" : $"E 멈춤  ·  {_run.PersonName(id)}";
+        else if (_rejoiningCart)
+            text = Loc.IsEnglish ? "E Stop  ·  Rejoin escort" : "E 멈춤  ·  호위대에 합류";
+        else if (_onTownRoad && _rallyWalk != null)
+            text = Loc.IsEnglish ? "E Halt escort" : "E 호위대 멈추기";
         else if (_onTownRoad || RallyReady) text = null;
         else if (text == null && CanTakeTownRoad) text = SuggestedWalk() ?? SearchHomePrompt() ?? Loc.T("E 마을 광장까지 걷기");
         text = SearchLeadAction() ?? TravellerAction() ?? text;
@@ -2350,11 +2374,15 @@ public partial class FieldView : Control
     }
 
     private Terms? _pressedTerms;
+    private RallyOffer? _pressedHalt;
+    private RallyOffer? EscortHaltAction => _onTownRoad ? (_rejoiningCart ? _waitingCart?.Offer : _rallyWalk) : null;
 
     private void ActivateFieldAction()
     {
         var offer = _pressedTerms;
         _pressedTerms = null;
+        // A held stop button must never become an order to fight on release.
+        if (_pressedHalt != EscortHaltAction) return;
         if (offer != _terms || _pressedInCustody != InCustody || _pressedRescue != _shownRescue) return;
         if (AcceptsWorldInput && Active && Visible && !InteractionOpen && !_postcardFrame
             && _fieldActionCaption is { Visible: true } && _fieldActionCommand is { } command)
@@ -2400,7 +2428,12 @@ public partial class FieldView : Control
                 below = Mathf.Max(below, mark.Y + 9f);
         }
         bool clearGuide = _nearGate && _gateGuide is { Planted: false };
-        float y = !clearGuide && below <= bottom ? below : feet.Y - PersonSize - size.Y - 3f;
+        float above = feet.Y - PersonSize - size.Y - 3f;
+        // On the return leg the walker passes right across the cart. Leave
+        // its load, banner and guards visible and directly clickable.
+        bool clearEscort = above >= header && (_rallyWalk != null || _waitingCart != null)
+            && ColumnCartFeet is { } cart && CoversEscort(new Rect2(feet.X - size.X * .5f, below, size.X, size.Y), cart);
+        float y = !clearGuide && !clearEscort && below <= bottom ? below : above;
         var position = new Vector2(
             Mathf.Clamp(Mathf.Round(feet.X - size.X / 2f), 4f, Width - size.X - 4f),
             Mathf.Clamp(Mathf.Round(y), header, bottom));

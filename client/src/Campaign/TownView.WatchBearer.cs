@@ -56,13 +56,14 @@ public partial class TownView
         }
         else
         {
-            // Match the first guard's unit, palette row and stride on the road.
+            // While the cart is in the same scene, the guide is a different
+            // recruit from the one at its shafts. Keep the original flat file.
             if (_watchVanguard is not { } front) return;
             var directional = sprites.ForDirectionalUnit(front.Id, rear);
             sheet = directional ?? sprites.ForUnit(front.Id);
             if (sheet == null) return;
             int pose = moving && !UiFx.Still ? UnitSprites.WalkFrame(distance, directional != null) : 0;
-            frame = sprites.FrameRect(pose, sheet, 0);
+            frame = sprites.FrameRect(pose, sheet, view != null && GateEscortStaged ? 1 : 0);
 
             // Hold the outer shoulder through small changes of camera angle.
             float gap = ToView(feet).X - ToView(_hero).X;

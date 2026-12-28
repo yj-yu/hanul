@@ -151,7 +151,9 @@ public partial class TownView
             if (view.BeginFrame(offset, StreetZoom, sun.Paving, hour, 0f, 0f, false)) view.EndFrame();
         }
         finally { view.SetActive(false); }
-        view.PrepareFirstActors(centre, FirstPlazaLane(centre), hour, moon, SpatialChimneys());
+        var hall = _placed.Find(p => p.Venue == "market" && p.Door.HasValue);
+        Vector2? market = hall != null && world.CityAt(_region) != null ? VenueDoor(hall) : null;
+        view.PrepareFirstActors(centre, FirstPlazaLane(centre), hour, moon, SpatialChimneys(), market);
     }
 
     private void CancelFirstStreet(bool entering = false)

@@ -50,7 +50,9 @@ public partial class FieldView
     {
         if (OpeningShown || Departure(run, sprites) == null) return true;
         if (_openingStep == DepartureStep.Ready) return _spatial!.DrawFirstViewSlice();
-        DrawOpeningLandscape(0f, oneStep: true);
+        // The first view is wider than the gate choice. Include the roofline
+        // and the far road in the hidden render, at the player's motion setting.
+        DrawOpeningLandscape(OpeningPose(0), oneStep: true);
         if (_openingStep == DepartureStep.Ready)
         {
             _spatial!.SetActive(false);
@@ -171,7 +173,8 @@ public partial class FieldView
     {
         // A skip can go directly from the wide shot to the field. Neither
         // an interrupted shot nor a stale run may own the player's zoom.
-        if (OpeningShown && _openingPose != 0f) _spatial?.SetOpeningCamera(0f);
+        // Skipping before the first landscape also leaves a prepared wide lens.
+        if (_openingPose != 0f) _spatial?.SetOpeningCamera(0f);
         _openingShot = -1;
         _openingSeconds = _openingPose = 0f;
     }

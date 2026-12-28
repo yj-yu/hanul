@@ -16,7 +16,7 @@ internal sealed partial class TownSpatialView
     }
 
     private sealed record StreetBatch(MultiMesh Batch, bool Casts, List<StreetCell> Cells, float[] All,
-        float[] Visible, IReadOnlyList<Transform3D>? Pieces);
+        float[] Visible, int Stride, IReadOnlyList<Transform3D>? Pieces);
 
     private void AddStreetBatch(Mesh mesh, IReadOnlyList<Transform3D> instances, bool casts, float wind, bool pickable = false)
     {
@@ -47,17 +47,26 @@ internal sealed partial class TownSpatialView
             groups.Add(new StreetCell(bounds.GetCenter(), bounds.Size * 0.5f, start, cell.Count));
             start += cell.Count;
         }
+        CommitStreetBatch(mesh, casts, groups, all, sorted, pickable ? instances : null);
+    }
+
+    private void CommitStreetBatch(Mesh mesh, bool casts, List<StreetCell> groups, Aabb bounds,
+        float[] data, IReadOnlyList<Transform3D>? pieces, bool custom = false)
+    {
+        int stride = custom ? FoliageStride : 12;
         var batch = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh,
-            InstanceCount = instances.Count, CustomAabb = all, VisibleInstanceCount = 0,
+            UseCustomData = custom, InstanceCount = data.Length / stride,
+            CustomAabb = bounds, VisibleInstanceCount = 0,
         };
         _fortifications.AddChild(new MultiMeshInstance3D
         {
             Multimesh = batch,
             CastShadow = casts ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
         });
-        _streetBatches.Add(new StreetBatch(batch, casts, groups, sorted, new float[sorted.Length], pickable ? instances : null));
+        _streetBatches.Add(new StreetBatch(batch, casts, groups, data, new float[data.Length], stride, pieces));
+        _streetBatchPose = null;
     }
 
     private void FrameStreetBatches()
@@ -100,7 +109,7 @@ internal sealed partial class TownSpatialView
             foreach (var cell in group.Cells)
             {
                 if (!cell.Visible) continue;
-                Array.Copy(group.All, cell.Start * 12, group.Visible, count * 12, cell.Count * 12);
+                Array.Copy(group.All, cell.Start * group.Stride, group.Visible, count * group.Stride, cell.Count * group.Stride);
                 count += cell.Count;
             }
             if (count > 0) group.Batch.Buffer = group.Visible;

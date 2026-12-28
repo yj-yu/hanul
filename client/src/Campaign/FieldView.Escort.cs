@@ -14,6 +14,7 @@ public partial class FieldView
         public Vector2 Feet, Heading;
         public FieldFollowerMotion.Gait Gait;
         public bool Left, Rear;
+        public (bool Left, bool Rear) StreetFacing;
     }
 
     private readonly EscortGuard[] _escort = new EscortGuard[4];
@@ -23,6 +24,21 @@ public partial class FieldView
 
     private bool UpdateEscort()
     {
+        if (_waitingCart != null || _rallyWalk != null && _rallyHalt.HasValue)
+        {
+            // Keep the file that reached the bend until it actually takes
+            // another step. A passing companion must not displace a guard
+            // while the traveller is coming back to the head of the file.
+            bool stopped = false;
+            for (int i = 0; i < _escortCount; i++)
+            {
+                ref var guard = ref _escort[i];
+                if (guard.Gait.Moving && guard.Gait.Person is { } role)
+                    stopped |= guard.Gait.Update(role, guard.Feet.X, guard.Feet.Y);
+            }
+            return stopped;
+        }
+
         int before = _escortCount;
         _escortCount = 0;
         if (ColumnCartFeet is not { } cart || _rallyCart is not { } post || _run is not { } run || _sprites == null
@@ -50,12 +66,12 @@ public partial class FieldView
                 heading = ColumnCartHeading;
                 feet = cart + heading * CartShaft;
             }
-            else if ((_rallyWalk != null || _waitingCart?.Stop == _hero) && _trail.Count > 0)
+            else if (_rallyWalk != null && RallyTrail.Count > 0)
             {
                 float gap = i switch { 0 => 24f, 1 => CartGap + 42f, 2 => 42f, _ => CartGap + 62f };
-                var sample = FieldFollowerMotion.Sample(_hero, _trail, gap,
+                var sample = FieldFollowerMotion.Sample(_hero, RallyTrail, gap,
                     static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
-                heading = FollowerHeading(sample.Index).Normalized();
+                heading = RallyHeading(sample.Index).Normalized();
                 if (heading.IsZeroApprox()) heading = _fieldHeading;
                 var spread = heading.Orthogonal() * (i is 0 or 3 ? 11f : -11f);
                 // Single file on ledges and narrow decks. Leave room for the
@@ -93,27 +109,36 @@ public partial class FieldView
         return false;
     }
 
-    private (ImageTexture Sheet, Rect2 Frame, bool Left)? EscortArt(int slot)
+    private (ImageTexture Sheet, Rect2 Frame, bool Left)? EscortArt(int slot, Vector2? streetDirection = null)
     {
         ref var guard = ref _escort[slot];
         if (_sprites == null || guard.Gait.Person is not { } index || _escortFront == null) return null;
-        var direction = FieldScreenDirection(guard.Heading);
-        (guard.Left, guard.Rear) = ProjectedSpriteFacing.Resolve(direction.X, direction.Y, guard.Left, guard.Rear);
+        var direction = streetDirection ?? FieldScreenDirection(guard.Heading);
+        // Enter on the last field pose. A near-axial turn in the town lens
+        // must not change the remembered shoulder when the field resumes.
+        var (left, rear) = streetDirection.HasValue ? guard.StreetFacing : (guard.Left, guard.Rear);
+        guard.StreetFacing = ProjectedSpriteFacing.Resolve(direction.X, direction.Y, left, rear);
+        if (!streetDirection.HasValue) (guard.Left, guard.Rear) = guard.StreetFacing;
         var unit = index == 1 ? _escortSupport ?? _escortFront : _escortFront;
-        var directional = _sprites.ForDirectionalUnit(unit.Id, guard.Rear);
+        var directional = _sprites.ForDirectionalUnit(unit.Id, guard.StreetFacing.Rear);
         var sheet = directional ?? _sprites.ForUnit(unit.Id);
         if (sheet == null) return null;
-        int pose = guard.Gait.Moving && !UiFx.Still
+        int pose = !streetDirection.HasValue && guard.Gait.Moving && !UiFx.Still
             ? UnitSprites.WalkFrame(guard.Gait.Phase, directional != null, phaseOffset: index) : 0;
-        return (sheet, _sprites.FrameRect(pose, sheet, index), guard.Left);
+        return (sheet, _sprites.FrameRect(pose, sheet, index), guard.StreetFacing.Left);
     }
 
-    private void StageEscort(TownSpatialView view, Color tint)
+    private static Color EscortLight(Color tint)
     {
         // A little warm reflected light from the lanterns keeps dark coats
         // legible at night without changing the ambient daylight palette.
         float night = Mathf.Clamp((1f - tint.G) * 2f, 0f, 1f);
-        tint = tint.Lerp(new Color(1.12f, 1.03f, .93f), .48f * night);
+        return tint.Lerp(new Color(1.12f, 1.03f, .93f), .48f * night);
+    }
+
+    private void StageEscort(TownSpatialView view, Color tint)
+    {
+        tint = EscortLight(tint);
         for (int i = 0; i < _escortCount; i++)
         {
             if (EscortArt(i) is not { } art) continue;

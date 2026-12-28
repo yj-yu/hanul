@@ -68,7 +68,6 @@ internal sealed partial class TownSpatialView
             dye.SetShaderParameter("street_guest", _wallGuest);
             dye.SetShaderParameter("street_cart", sight.Cart);
         }
-        _streetSurfaces.Add(dye);
         return dye;
     }
 
@@ -151,8 +150,13 @@ internal sealed partial class TownSpatialView
         return StreetCutaway(camera, ray, pixel).Wall;
     }
 
+    private ArrayMesh? _coveredMarketFrame;
+
     private ArrayMesh MarketFrame(bool raised)
     {
+        // The closed awning belongs to this view's lantern material. The
+        // street preview and the first visit can share the same carpentry.
+        if (!raised && _coveredMarketFrame != null) return _coveredMarketFrame;
         float lift = raised ? MarketLift : 0f;
         using var stand = FieldSurface();
         using var lamp = FieldSurface();
@@ -204,6 +208,7 @@ internal sealed partial class TownSpatialView
         lamp.GenerateNormals();
         lamp.SetMaterial(_lanternPaper);
         lamp.Commit(mesh);
+        if (!raised) _coveredMarketFrame = mesh;
         return mesh;
     }
 
@@ -212,6 +217,7 @@ internal sealed partial class TownSpatialView
         // Keep a moving counter out of the static building pick index.
         // The inn's orthographic view already has its own light and sight lines.
         ShaderMaterial? dye = RoomView ? null : MarketDye();
+        if (dye != null) _streetSurfaces.Add(dye);
         var root = new MeshInstance3D
         {
             Name = "FoodMarket",

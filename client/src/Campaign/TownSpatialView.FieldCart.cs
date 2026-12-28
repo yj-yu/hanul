@@ -78,19 +78,22 @@ internal sealed partial class TownSpatialView
             ? wreck.Hit(camera.Origin, ray, -camera.Basis.Z, CameraNear, far)
             : null;
 
-    private Transform3D FieldCartPose(Vector2 at, Basis axes)
+    private Vector3 CartGround(Vector2 at, ForkRim? rim, float above = 0f) =>
+        rim == null ? GroundActorSpatial(at, above) : Spatial(at, rim.Height(at) + above);
+
+    private Transform3D FieldCartPose(Vector2 at, Basis axes, ForkRim? rim = null)
     {
         // The axle sits between the two contact patches. Sample the bed
         // fore and aft for pitch, independently of the puller's footing.
         Vector2 track = GroundOffset(axes.Z) * WatchWheelOffset;
         Vector2 along = GroundOffset(axes.X) * WatchWheelOffset;
-        float left = GroundActorSpatial(at - track).Y;
-        float right = GroundActorSpatial(at + track).Y;
-        float rise = GroundActorSpatial(at + along).Y - GroundActorSpatial(at - along).Y;
+        float left = CartGround(at - track, rim).Y;
+        float right = CartGround(at + track, rim).Y;
+        float rise = CartGround(at + along, rim).Y - CartGround(at - along, rim).Y;
         float pitch = Grade(2f * rise, WatchWheelOffset);
         float bank = Grade(2f * (left - right) * Mathf.Cos(pitch), WatchWheelOffset);
         var slope = axes * new Basis(Vector3.Back, pitch) * new Basis(Vector3.Right, bank);
-        var centre = GroundActorSpatial(at);
+        var centre = CartGround(at, rim);
         // Keep the axle clear of a raised centre line on a narrow bridge.
         centre.Y = Mathf.Max((left + right) * .5f, centre.Y - WatchWheelRadius * .5f);
         return new(slope, centre);

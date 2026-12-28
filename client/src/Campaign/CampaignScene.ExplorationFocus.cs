@@ -53,7 +53,6 @@ public partial class CampaignScene
     private Button? _guideButton;
     private Button? _explorationControlsButton;
     private Panel? _explorationControlsDock;
-    private ColorRect? _explorationBackdrop;
     private FirstSteps? _heroGuide;
     private FirstSteps? _realmGuide;
     private bool _focusGuideOpen;
@@ -61,18 +60,26 @@ public partial class CampaignScene
     private bool CanFocusExploration => _fieldView is { OnContact: true } || _run is { AwaitingBattle: null }
         && (_townView is { Active: true } || _fieldView is { Active: true, Visible: true });
 
-    private void BuildExplorationBackdrop()
+    private void DrawExplorationBorder()
     {
-        Rect2 bounds = MapFrame.Grow(4);
-        _explorationBackdrop = new ColorRect
-        {
-            Position = bounds.Position,
-            Size = bounds.Size,
-            Color = Backdrop,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Visible = false,
-        };
-        AddChild(_explorationBackdrop);
+        // Both exploration views cover the same opaque rectangle. Keep a
+        // one-pixel overlap for the snapped edge at fractional panel scales.
+        float left = ExplorationPosition.X + 1f;
+        float top = ExplorationPosition.Y + 1f;
+        float bottom = Mathf.Floor(ExplorationPosition.Y + ExplorationWidth * TownView.Height / TownView.Width) - 1f;
+        DrawRect(new Rect2(0, 0, ViewWidth, top), Backdrop);
+        DrawRect(new Rect2(0, bottom, ViewWidth, ViewHeight - bottom), Backdrop);
+        DrawRect(new Rect2(0, top, left, bottom - top), Backdrop);
+        DrawRect(new Rect2(ViewWidth - left, top, left, bottom - top), Backdrop);
+    }
+
+    // A last step can leave the street after the parent has already placed
+    // this frame. Reveal the atlas now, unless the road took over at the gate.
+    private void RevealMapAfterWalk()
+    {
+        if (_openingWalk || ExploringLocally) return;
+        _clip?.Show();
+        if (_explorationFocused) PlaceExplorationViews(false);
     }
 
     private (Vector2 Centre, float Zoom, int From, int To)? _localAtlas;
@@ -271,11 +278,13 @@ public partial class CampaignScene
             // Guided departures above reopen it and supply their own frame.
             if (_clickedMapRoad == null && _fieldView is { Active: true } field && _townView.LeavingGate is { } frame)
                 field.ResumeAtGate(frame);
+            RevealMapAfterWalk();
             if (!ExploringLocally && _localAtlas is { From: >= 0 }) _waitingForMapPointer = true;
         };
         // Return from the road to the column the player just saw.
         _fieldView!.Left += () =>
         {
+            RevealMapAfterWalk();
             if (!_localAtlas.HasValue || _fieldView.Peek) return;
             FramePlayerRoad();
             _waitingForMapPointer = _localAtlas.Value.From >= 0;
@@ -521,7 +530,7 @@ public partial class CampaignScene
     private void PlaceExplorationViews(bool focused)
     {
         _explorationFocused = focused;
-        _explorationBackdrop!.Visible = focused;
+        QueueRedraw();
         Vector2 viewPosition = focused ? ExplorationPosition : MapFrame.Position;
         if (_townView is { } town)
         {

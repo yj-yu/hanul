@@ -9,27 +9,36 @@ internal sealed partial class TownSpatialView
     private const string PaintedPixelSampling = GroundArt.PaintedPixelSampling;
 
     private const string FieldGroundShader = """
-        shader_type spatial;
         render_mode specular_disabled, cull_disabled;
         uniform sampler2D base_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-        uniform sampler2D from_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-        uniform sampler2D to_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+        // The gate also samples the town pavement through left_detail.
+        uniform sampler2D left_detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec2 base_size;
-        uniform vec2 from_size;
-        uniform vec2 to_size;
         uniform vec4 daylight : source_color;
         uniform vec4 terrain_grade : source_color = vec4(1.0);
+        uniform bool ground_detail;
+        uniform bool coastal_scrub;
+        uniform vec4 coastal_sand_mid : source_color;
+        uniform int ground_season;
+        varying vec2 season_terrain;
+        varying float rock_slope;
+        varying float altitude;
+        #ifdef REGIONAL_FLOOR
+        const bool relief = true;
+        #else
+        uniform sampler2D from_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D to_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform vec2 from_size;
+        uniform vec2 to_size;
         uniform vec4 from_grade : source_color = vec4(1.0);
         uniform vec4 to_grade : source_color = vec4(1.0);
         uniform float span;
         uniform bool approach;
         uniform vec2 approach_extent = vec2(52.0, 265.0);
-        uniform sampler2D left_detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform sampler2D right_detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec2 end_detail;
         uniform vec2 end_alpine;
-        uniform bool ground_detail;
         uniform bool relief;
         uniform bool mountain_pass;
         uniform bool carved_banks;
@@ -37,13 +46,7 @@ internal sealed partial class TownSpatialView
         uniform bool foothill_way;
         uniform bool river_way;
         uniform bool alpine_ground;
-        uniform bool coastal_scrub;
-        uniform vec4 coastal_sand_mid : source_color;
-        uniform int ground_season;
-        varying vec2 season_terrain;
-        varying float rock_slope;
         varying float floodplain;
-        varying float altitude;
         varying vec3 rock_position;
         varying vec3 rock_normal;
         uniform sampler2D cliff_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -51,6 +54,7 @@ internal sealed partial class TownSpatialView
         uniform bool volcanic_ground;
         uniform sampler2D basalt_tile : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
         varying float basalt_cover;
+        #endif
 
         varying vec2 ground_px;
         """ + "\n" + GroundBrushSampling + "\n" + PaintedPixelSampling + "\n" + TownGroundTone + "\n" + VergeSampling + "\n" + GateGroundSampling + """
@@ -58,12 +62,14 @@ internal sealed partial class TownSpatialView
         void vertex() {
             ground_px = UV;
             rock_slope = 1.0 - max(0.0, NORMAL.y);
-            floodplain = COLOR.r;
-            basalt_cover = COLOR.a;
             season_terrain = COLOR.gb;
             altitude = VERTEX.y;
+            #ifndef REGIONAL_FLOOR
+            floodplain = COLOR.r;
+            basalt_cover = COLOR.a;
             rock_position = VERTEX;
             rock_normal = NORMAL;
+            #endif
         }
 
         void fragment() {
@@ -76,6 +82,7 @@ internal sealed partial class TownSpatialView
                 gate = gate_pavement(ground_px, ground_dx, ground_dy);
             }
             vec3 color = gate.rgb;
+            #ifndef REGIONAL_FLOOR
             float from_mix = 0.0;
             float to_mix = 0.0;
             if (approach) {
@@ -110,7 +117,9 @@ internal sealed partial class TownSpatialView
                         color = mix(color, destination, to_mix);
                     }
                 }
-            } else if (gate.a < 1.0) {
+            } else
+            #endif
+            if (gate.a < 1.0) {
                 color = textureGrad(base_tile, painted_px / base_size,
                     ground_dx / base_size, ground_dy / base_size).rgb * terrain_grade.rgb;
             }
@@ -119,6 +128,9 @@ internal sealed partial class TownSpatialView
                 float cover = field_coverage(patches);
                 vec3 detail = ground_brush(detail_tile, painted_px, ground_dx, ground_dy,
                     coastal_scrub ? 71.0 : 96.0) * terrain_grade.rgb;
+                #ifdef REGIONAL_FLOOR
+                float country = 1.0;
+                #else
                 // The same ground detail as on the regional side. Explicit
                 // gradients keep the mip stable across the two boundaries.
                 vec2 reach = vec2(from_mix, to_mix);
@@ -130,9 +142,11 @@ internal sealed partial class TownSpatialView
                     local_detail = ground_brush(right_detail, painted_px, ground_dx, ground_dy, 96.0) * to_grade.rgb;
                 }
                 color = mix(color, local_detail, cover * dot(reach, end_detail));
+                #endif
                 if (!coastal_scrub) {
                     color = mix(color, detail, cover * country);
                 }
+                #ifndef REGIONAL_FLOOR
                 if (foothill_way) {
                     float slope = smoothstep(0.10, 0.49, rock_slope);
                     float bands = sin(at.x * 0.048 + cos(at.y * 0.067) * 1.14)
@@ -155,6 +169,7 @@ internal sealed partial class TownSpatialView
                     float along = 0.83 * country;
                     color = mix(color, grass, along * (0.21 + 0.72 * meadow));
                 }
+                #endif
                 if (coastal_scrub) {
                     // A thin mat of dry blades continues over the low sand.
                     // Reserve the deeper green for sheltered, higher ground.
@@ -162,6 +177,7 @@ internal sealed partial class TownSpatialView
                     float shelter = height * (1.0 - smoothstep(0.075, 0.48, rock_slope));
                     color = coastal_mat(color, detail, coastal_sand_mid.rgb, patches, shelter, altitude, country);
                 }
+                #ifndef REGIONAL_FLOOR
                 float alpine = (alpine_ground ? country : 0.0) + dot(reach, end_alpine);
                 if (alpine > 0.0) {
                     float bed = sin(at.x * 0.067 + at.y * 0.039 + sin(at.y * 0.091) * 0.89);
@@ -173,11 +189,13 @@ internal sealed partial class TownSpatialView
                     color = mix(color, lichen, moss_cover * 0.82 * alpine);
                     color *= mix(1.0, 0.96 + 0.082 * bed + 0.035 * pieces, alpine);
                 }
+                #endif
             }
             if (relief) {
                 float broad = 0.5 + 0.5 * sin(at.x * 0.019 + sin(at.y * 0.024) * 1.5);
                 color *= mix(0.83, 1.08, broad);
             }
+            #ifndef REGIONAL_FLOOR
             if (mountain_pass) {
                 float strata = sin((altitude + 6.0 * sin(at.x * 0.037) + 2.2 * sin(at.x * 0.16)) * 0.21);
                 float broken = sin(at.x * 0.055 + at.y * 0.028) * sin(at.x * 0.019 - at.y * 0.079);
@@ -252,6 +270,7 @@ internal sealed partial class TownSpatialView
                 float exposed = basalt_cover * (0.80 + face * 0.20);
                 color = mix(color, ash, exposed);
             }
+            #endif
             if (gate.a > 0.0) {
                 color = mix(color, gate.rgb, gate.a);
             }
@@ -316,7 +335,14 @@ internal sealed partial class TownSpatialView
         """;
 
     private readonly List<ShaderMaterial> _fieldTiledMaterials = new();
-    private static readonly Lazy<Shader> FieldFloor = new(() => new Shader { Code = GroundArt.GroundSampling(FieldGroundShader) });
+    private static readonly Lazy<Shader> FieldFloor = new(() => MakeFieldFloor(regional: false));
+    private static readonly Lazy<Shader> RegionalFloor = new(() => MakeFieldFloor(regional: true));
+
+    private static Shader MakeFieldFloor(bool regional) => new()
+    {
+        Code = "shader_type spatial;\n" + (regional ? "#define REGIONAL_FLOOR\n" : "")
+            + GroundArt.GroundSampling(FieldGroundShader),
+    };
     private static readonly Lazy<Shader> FieldRoad = new(() => new Shader { Code = RoadShaderHeader + GroundArt.GroundSampling(FieldRoadShader) });
     private static readonly Lazy<Shader> ShoreRoad = new(() => new Shader { Code = RoadShaderHeader + "#define SOFT_SHORE\n" + GroundArt.GroundSampling(FieldRoadShader) });
     private Shader? _strandShader;
@@ -405,19 +431,26 @@ internal sealed partial class TownSpatialView
         // The oblique camera sees beyond the walkable bounds at an entrance. Carry the terrain and route over those edges.
         Vector2 corner = new(-370f, -370f);
         Vector2 opposite = size - corner;
+        // A region has no neighbouring biome to blend in. Keep the full program
+        // on travel legs and anywhere the relief contributes a special surface.
+        bool atGate = !sea && fromBiome is null && toBiome is null && from is null && to is null;
+        bool regional = atGate && biome is not (Terrain.Mountain or Terrain.River)
+            && relief is { MountainPass: false, River: null, ForestBank: null, TravelBank: null, VolcanicRidge: null };
         Material material = sea ? WaterMaterial(new Color("#306f82"), coastalOptics: true) : TiledFieldMaterial(terrain,
-            new Color("#6a894e"), from, to, size.X, FieldGroundGrade(biome),
+            new Color("#6a894e"), regional, from, to, size.X, FieldGroundGrade(biome),
             fromBiome is { } origin ? FieldGroundGrade(origin) : null,
             toBiome is { } destination ? FieldGroundGrade(destination) : null);
-        _gateTerrain = !sea && fromBiome is null && toBiome is null && from is null && to is null
-            ? material as ShaderMaterial : null;
+        _gateTerrain = atGate ? material as ShaderMaterial : null;
         if (!sea && material is ShaderMaterial ground
             && TerrainMaterialAtlas.GroundDetail(biome) is { } detail && MaterialTile(detail) is { } groundDetail)
         {
             ground.SetShaderParameter("detail_tile", groundDetail);
             ground.SetShaderParameter("ground_detail", true);
-            ground.SetShaderParameter("foothill_way", biome == Terrain.Hills && fromBiome.HasValue);
-            ground.SetShaderParameter("alpine_ground", biome == Terrain.Mountain);
+            if (!regional)
+            {
+                ground.SetShaderParameter("foothill_way", biome == Terrain.Hills && fromBiome.HasValue);
+                ground.SetShaderParameter("alpine_ground", biome == Terrain.Mountain);
+            }
             if (biome == Terrain.Coast)
             {
                 ground.SetShaderParameter("coastal_scrub", true);
@@ -426,7 +459,7 @@ internal sealed partial class TownSpatialView
         }
         if (relief is not null)
         {
-            if (material is ShaderMaterial shader)
+            if (!regional && material is ShaderMaterial shader)
             {
                 shader.SetShaderParameter("relief", true);
                 // Cliffs and carved riverbanks have their own fixed profiles.
@@ -446,10 +479,6 @@ internal sealed partial class TownSpatialView
                         return 1f;
                     }
                 }
-                if (relief.HasSeasonalGround)
-                {
-                    _fieldSeasonMaterial = shader;
-                }
                 shader.SetShaderParameter("mountain_pass", relief.MountainPass);
                 shader.SetShaderParameter("carved_banks", relief.River is not null);
                 shader.SetShaderParameter("river_way", relief.TravelBank is not null);
@@ -467,6 +496,8 @@ internal sealed partial class TownSpatialView
                     shader.SetShaderParameter("painted_cliff", true);
                 }
             }
+            // An approach can introduce a seasonal biome at either end.
+            if (relief.HasSeasonalGround) _fieldSeasonMaterial = material as ShaderMaterial;
             PresentFieldRelief(corner, opposite, size, material, relief);
         }
         else
@@ -1090,7 +1121,7 @@ internal sealed partial class TownSpatialView
         var cacti = new List<Transform3D>();
         foreach (GroundArt.Decoration piece in pieces)
         {
-            if (!HasFieldMesh(piece))
+            if (!HasFieldMesh(piece) || OverlapsEdgeTree(piece.Feet))
             {
                 continue;
             }
@@ -1176,7 +1207,9 @@ internal sealed partial class TownSpatialView
         AddBroadleafTrees(trees, FieldMaterial(new Color("#665041")), onField: true);
         if (rocks.Count > 0)
         {
-            AddFieldInstances(CliffRock(mineral), rocks);
+            var stone = CliffRock(mineral);
+            AddFieldInstances(stone, rocks);
+            KeepGateRocks(stone, rocks);
         }
         if (cacti.Count > 0)
         {
@@ -1356,25 +1389,28 @@ internal sealed partial class TownSpatialView
         buffer[offset + 11] = origin.Z;
     }
 
-    private Material TiledFieldMaterial(Texture2D? tile, Color fallback, Texture2D? from = null,
+    private Material TiledFieldMaterial(Texture2D? tile, Color fallback, bool regional, Texture2D? from = null,
         Texture2D? to = null, float span = 0f, Color? grade = null, Color? fromGrade = null, Color? toGrade = null)
     {
         if (tile is null)
         {
             return FieldMaterial(fallback);
         }
-        var mat = new ShaderMaterial { Shader = FieldFloor.Value };
+        var mat = new ShaderMaterial { Shader = (regional ? RegionalFloor : FieldFloor).Value };
         mat.SetShaderParameter("base_tile", tile);
         mat.SetShaderParameter("terrain_grade", grade ?? Colors.White);
-        mat.SetShaderParameter("from_grade", fromGrade ?? Colors.White);
-        mat.SetShaderParameter("to_grade", toGrade ?? Colors.White);
         mat.SetShaderParameter("base_size", tile.GetSize());
-        mat.SetShaderParameter("from_tile", from ?? tile);
-        mat.SetShaderParameter("from_size", (from ?? tile).GetSize());
-        mat.SetShaderParameter("to_tile", to ?? tile);
-        mat.SetShaderParameter("to_size", (to ?? tile).GetSize());
-        mat.SetShaderParameter("span", span);
-        mat.SetShaderParameter("approach", from is not null || to is not null);
+        if (!regional)
+        {
+            mat.SetShaderParameter("from_grade", fromGrade ?? Colors.White);
+            mat.SetShaderParameter("to_grade", toGrade ?? Colors.White);
+            mat.SetShaderParameter("from_tile", from ?? tile);
+            mat.SetShaderParameter("from_size", (from ?? tile).GetSize());
+            mat.SetShaderParameter("to_tile", to ?? tile);
+            mat.SetShaderParameter("to_size", (to ?? tile).GetSize());
+            mat.SetShaderParameter("span", span);
+            mat.SetShaderParameter("approach", from is not null || to is not null);
+        }
 
         _fieldTiledMaterials.Add(mat);
         return mat;

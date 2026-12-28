@@ -56,9 +56,9 @@ internal sealed partial class TownSpatialView
         bool foliage = tradition is "hedge" or "thorn";
         bool shortWall = foliage || tradition == "wagon";
         bool thinReed = tradition == "reed";
-        var walls = new List<Vector3>();
-        var towers = new List<Vector3>();
-        var caps = new List<Vector3>();
+        var walls = new List<Transform3D>();
+        var towers = new List<Transform3D>();
+        var caps = new List<Transform3D>();
         var watchPosts = new List<Vector2>();
         var sideGates = new List<(Vector2 Centre, float Span)>();
         var posts = new List<Transform3D>();
@@ -115,8 +115,8 @@ internal sealed partial class TownSpatialView
                         else watchPosts.Add(point);
                     }
                     float height = tall ? pier.Y : curtain.Y;
-                    (tall ? towers : walls).Add(Spatial(point, height * .5f));
-                    caps.Add(Spatial(point, height + coping.Y * .5f));
+                    (tall ? towers : walls).Add(Upright(point, height * .5f));
+                    caps.Add(Upright(point, height + coping.Y * .5f));
                     continue;
                 }
 
@@ -141,17 +141,17 @@ internal sealed partial class TownSpatialView
         // Like the open wagon and wreck approaches outside, leave the sky clear between posts.
         if (watchPosts.Count > 0)
         {
-            var postsAt = new List<Vector3>();
-            var beamsAt = new List<Vector3>();
+            var postsAt = new List<Transform3D>();
+            var beamsAt = new List<Transform3D>();
             Mesh roof = GateRoof(12f, cap, curved: style?.Roof == "curved_tile");
             foreach (Vector2 foot in watchPosts)
             {
                 foreach (int sign in new[] { -1, 1 })
                 {
                     Vector2 row = foot + Vector2.Down * (sign * 7f / DepthScale);
-                    postsAt.Add(Spatial(row + Vector2.Left * 6f, 25f));
-                    postsAt.Add(Spatial(row + Vector2.Right * 6f, 25f));
-                    beamsAt.Add(Spatial(row, 29.5f));
+                    postsAt.Add(Upright(row + Vector2.Left * 6f, 25f));
+                    postsAt.Add(Upright(row + Vector2.Right * 6f, 25f));
+                    beamsAt.Add(Upright(row, 29.5f));
                 }
                 GatePiece(foot, 25f, new Vector3(6f, 7f, 6f), _lanternPaper);
                 _fortifications.AddChild(new MeshInstance3D
@@ -166,9 +166,9 @@ internal sealed partial class TownSpatialView
         }
         if (fenced)
         {
-            AddFieldInstances(new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f,
+            AddMasonry(new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f,
                 RadialSegments = 5, Material = timber }, posts);
-            AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
+            AddMasonry(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
             if (foliage)
             {
                 bool thorn = tradition == "thorn";
@@ -176,6 +176,7 @@ internal sealed partial class TownSpatialView
             }
         }
 
+        static Transform3D Upright(Vector2 point, float height) => new(Basis.Identity, Spatial(point, height));
         bool IsWall(int x, int y) => x >= 0 && y >= 0 && x < plan.Width && y < plan.Height
             && plan[x, y] is (TownTile.Wall or TownTile.Tower);
         bool IsBoundary(int x, int y) => IsWall(x, y) || x >= 0 && y >= 0 && x < plan.Width && y < plan.Height

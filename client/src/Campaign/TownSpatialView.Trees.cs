@@ -68,13 +68,16 @@ internal sealed partial class TownSpatialView
         foreach ((Vector2 feet, float height, uint seed) in trees)
         {
             Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet, heightAt?.Invoke(feet) ?? 0f);
-            if (forest)
+            float turn = onField && _fieldSurvey is { } gate && gate.GroveSites.ContainsKey(seed)
+                ? gate.Inward.X * Mathf.Pi * .5f : 0f;
+            if (forest && turn == 0f)
             {
                 AddForestBroadleaf(root, height, seed, atlas is not null, Branch, shade, sun, warm, sprays);
                 continue;
             }
 
-            float phase = seed % 93 * 0.073f;
+            // A positive yaw moves +X towards -Z, opposite to the planar branch angles.
+            float phase = seed % 93 * 0.073f - turn;
             Vector2 lean = Vector2.FromAngle(phase) * (height * (0.045f + seed % 5 * 0.013f));
             bool narrow = seed % 6 == 1;
             bool spreading = seed % 6 is 2 or 4;
@@ -96,7 +99,7 @@ internal sealed partial class TownSpatialView
                 {
                     float yaw = theta + (i % 2 == 0 ? 0.65f : -0.58f);
                     float slope = (i & 1) == 0 ? 0.38f : -0.31f;
-                    var spread = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, slope);
+                    var spread = new Basis(Vector3.Up, yaw + 2f * turn) * new Basis(Vector3.Right, slope);
                     var transform = spread.ScaledLocal(new Vector3(height * (spreading ? 1.01f : 0.87f),
                         height * (narrow ? 0.67f : 0.62f), height * 0.67f));
                     Vector3 radial = new(Mathf.Cos(theta), 0f, Mathf.Sin(theta));
@@ -118,7 +121,7 @@ internal sealed partial class TownSpatialView
                     {
                         radius *= twig == 0 ? 0.72f : 0.63f;
                     }
-                    var crown = new Basis(Vector3.Up, theta).ScaledLocal(new Vector3(radius * (spreading ? 1.72f : 1.37f),
+                    var crown = new Basis(Vector3.Up, theta + 2f * turn).ScaledLocal(new Vector3(radius * (spreading ? 1.72f : 1.37f),
                         radius * (narrow ? 1.66f : spreading ? 0.73f : 1.08f), radius * 1.36f));
                     band.Add(new Transform3D(crown, centre));
                     if (twig == 1 && i % 2 == 0)
@@ -160,6 +163,12 @@ internal sealed partial class TownSpatialView
     }
 
     // Crowns have more triangles per instance than limbs. Allow for the leaf shader's wind bend.
-    private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns) =>
-        AddFieldSections(mesh, crowns, boundsPadding: 4f, splitDepth: true, splitAt: 64);
+    private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns)
+    {
+        // A side of the town can contain only a few trees yet span the whole street.
+        if (_townGround != null && _builtStreet == null && crowns.Count >= 12)
+            AddStreetBatch(mesh, crowns, casts: true, wind: 4f);
+        else
+            AddFieldSections(mesh, crowns, boundsPadding: 4f, splitDepth: true, splitAt: 64);
+    }
 }

@@ -192,14 +192,29 @@ internal sealed partial class TownSpatialView
             _seasonCanopy.Add(material);
         }
 
+        Mesh mesh = buildMesh(material);
+        if (seasonal && _townGround != null && _builtStreet == null && sprays.Count >= 12)
+        {
+            AddStreetSprays(mesh, sprays);
+            return;
+        }
+
         var instances = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseCustomData = true,
-            Mesh = buildMesh(material),
+            Mesh = mesh,
             InstanceCount = sprays.Count,
         };
-        UploadFoliageInstances(instances, sprays);
+        if (sprays.Count < 64)
+        {
+            for (int i = 0; i < sprays.Count; i++)
+            {
+                instances.SetInstanceTransform(i, sprays[i].Placement);
+                instances.SetInstanceCustomData(i, sprays[i].Variants);
+            }
+        }
+        else instances.Buffer = FoliageBuffer(sprays);
         _fortifications.AddChild(new MultiMeshInstance3D
         {
             Multimesh = instances,
@@ -208,33 +223,52 @@ internal sealed partial class TownSpatialView
         });
     }
 
-    private static void UploadFoliageInstances(MultiMesh instances,
-        IReadOnlyList<(Transform3D Placement, Color Variants)> sprays)
+    // The atlas cell and leaf colour must move with the same three transform rows.
+    private const int FoliageStride = 16;
+    private static float[] FoliageBuffer(IReadOnlyList<(Transform3D Placement, Color Variants)> sprays)
     {
-        if (sprays.Count < 64)
-        {
-            for (int i = 0; i < sprays.Count; i++)
-            {
-                instances.SetInstanceTransform(i, sprays[i].Placement);
-                instances.SetInstanceCustomData(i, sprays[i].Variants);
-            }
-            return;
-        }
-
-        // Each instance has a 12-float transform followed by four custom-data channels.
-        const int instanceSize = 16;
-        var buffer = new float[sprays.Count * instanceSize];
+        var buffer = new float[sprays.Count * FoliageStride];
         for (int i = 0; i < sprays.Count; i++)
         {
             (Transform3D placement, Color variants) = sprays[i];
-            int offset = i * instanceSize;
+            int offset = i * FoliageStride;
             WriteFieldTransform(buffer, offset, placement);
             buffer[offset + 12] = variants.R;
             buffer[offset + 13] = variants.G;
             buffer[offset + 14] = variants.B;
             buffer[offset + 15] = variants.A;
         }
-        instances.Buffer = buffer;
+        return buffer;
+    }
+
+    private void AddStreetSprays(Mesh mesh, IReadOnlyList<(Transform3D Placement, Color Variants)> sprays)
+    {
+        // Each tree already writes adjacent sprays. Keep their exact draw order
+        // (including overlapping cutouts) and skip entire off-screen runs.
+        Aabb shape = mesh.GetAabb();
+        Aabb all = sprays[0].Placement * shape;
+        var groups = new List<StreetCell>();
+        for (int start = 0; start < sprays.Count;)
+        {
+            Transform3D first = sprays[start].Placement;
+            Aabb bounds = first * shape;
+            int end = start + 1;
+            while (end < sprays.Count)
+            {
+                Transform3D next = sprays[end].Placement;
+                Vector3 gap = next.Origin - first.Origin;
+                if (Mathf.Abs(gap.X) > 56f || Mathf.Abs(gap.Z) > 56f) break;
+                bounds = bounds.Merge(next * shape);
+                end++;
+            }
+            // The shader moves leaf tips. Include the same margin in the
+            // per-run test and in Godot's bound on the entire MultiMesh.
+            bounds = bounds.Grow(5f);
+            all = all.Merge(bounds);
+            groups.Add(new StreetCell(bounds.GetCenter(), bounds.Size * .5f, start, end - start));
+            start = end;
+        }
+        CommitStreetBatch(mesh, false, groups, all, FoliageBuffer(sprays), null, custom: true);
     }
 
     private static ArrayMesh BroadleafSprayMesh(Material material)

@@ -239,14 +239,18 @@ public partial class FieldView
             if (ReturningOrder) FrameOrderReturn(ref lens, gate);
             else _spatial.SetScreenAnchor(_hero, new Vector2(Width * .5f, Height * .61f), gate);
         }
-        else if (entry == 0f && _rallyWalk is { } patrol && ColumnCartFeet is { } axle
+        else if (entry == 0f && (_rallyWalk ?? _waitingCart?.Offer) is { } patrol && ColumnCartFeet is { } axle
             && !OnWay && !Peek && !OnContact && _gateGuide == null && !TownSpatialView.SteadyCamera)
         {
             // On the last stretch reveal the escort on the same side as the
             // first battle frame. The road and axle stay under the pointer
             // while waiting for orders. No timer runs at the meeting point.
             var exit = _exits.Find(e => e.Region == patrol.To);
-            float weight = exit == null ? 0f : 1f - Mathf.SmoothStep(8f, 220f, _hero.DistanceTo(exit.Point));
+            // A halt at the last bend keeps the same lens. Ease back to the
+            // walker only as they actually leave the front of the file.
+            var front = _waitingCart?.Stop ?? _hero;
+            float weight = exit == null ? 0f : (1f - Mathf.SmoothStep(8f, 220f, front.DistanceTo(exit.Point)))
+                * (1f - Mathf.SmoothStep(0f, 105f, _hero.DistanceTo(front)));
             lens = Mathf.Lerp(lens, 1.66f, weight);
             _spatial.SetScreenAnchor(axle, new Vector2(Width * .31f, Height * .49f), weight);
         }
@@ -688,7 +692,7 @@ public partial class FieldView
 
         bool ClearForDecoration(Vector2 at)
         {
-            if (courtyard?.HasPoint(at) == true || frontage?.HasPoint(at) == true) return false;
+            if (courtyard?.HasPoint(at) == true || frontage?.HasPoint(at) == true || _onBypass?.Contains(at) == true) return false;
             if (_roadWreckFoot is { } wreck && at.DistanceSquaredTo(wreck) < 28f * 28f) return false;
             if (_ford?.HidesLanding(at) == true || _tideFork?.NearStones(at, 22f) == true) return false;
             foreach (var light in _townLights)
@@ -782,10 +786,12 @@ public partial class FieldView
                 && !_nodes.Exists(node => node.Feet.DistanceSquaredTo(at) < 31f * 31f)
                 && !decor.Any(piece => piece.Feet.DistanceSquaredTo(at) < 14f * 14f), meadow);
         }
+        if (spatial.HasScaledGate)
+            spatial.PlanGateGrove(biome, _region, decor, meadow, at => ClearGatePlanting(at) && ClearForDecoration(at));
         spatial.AddFieldNature(decor, biome, towardShore, meadow, at => NearRoad(at, 39f));
         spatial.AddFieldUnderstory(decor, onWay ? [_wayRoad] : _roads,
             at => Walkable(at) && !IsWater(at) && !NearRoad(at, 11f) && ClearForDecoration(at));
-        spatial.AddTerrainDetails(biome, _decor, courtyard, frontage);
+        spatial.AddTerrainDetails(biome, _decor, courtyard, frontage, _onBypass);
     }
 
     private void DressFieldExit(TownSpatialView view, Exit exit, Vector2 outward)
@@ -1101,7 +1107,7 @@ public partial class FieldView
             {
                 break;
             }
-            if (piece.Feet.X <= left || piece.Feet.X >= right)
+            if (piece.Feet.X <= left || piece.Feet.X >= right || _onBypass?.Contains(piece.Feet) == true)
             {
                 continue;
             }

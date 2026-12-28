@@ -1000,9 +1000,9 @@ public partial class TownView
         // Carry the gate's warm night light through the street on the
         // commander, standard and troops, leaving the town's grade intact.
         if (_companyDeparting || _companyEntering) actorTint = actorTint.Lerp(new Color(1.13f, 1.04f, 0.97f), moon);
+        Color companyLight = actorTint.Lerp(Colors.White, 0.4f * moon);
         if (!Building)
         {
-            Color companyLight = actorTint.Lerp(Colors.White, 0.4f * moon);
             for (int i = 0; i < _companySize; ++i)
             {
                 Vector2 feet = _companyFile[i].Feet;
@@ -1014,6 +1014,11 @@ public partial class TownView
             }
             sentries = view.StreetSpriteCount;
             DrawStreetDuty(view, companyLight);
+        }
+        else HideStreetFires(view);
+        StageGateCart(view);
+        if (!Building)
+        {
             _bearerStart = view.StreetSpriteCount;
             if (_vanguard is { } scout && visible.HasPoint(scout.Feet) && !CoversConversation(view, scout.Feet))
                 DrawVanguard(view, null, ByLamplight(scout.Feet, companyLight));
@@ -1022,7 +1027,6 @@ public partial class TownView
                 DrawSquareTrader(view, null, ByLamplight(trader.Feet, companyLight));
             DrawMarketPack(view, null, actorTint);
         }
-        else HideStreetFires(view);
         int traveller = view.StreetSpriteCount;
         if (!Building && !_settled.HasValue && _run!.Hero is { } hero)
         {

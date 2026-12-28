@@ -11,6 +11,7 @@ internal sealed partial record GateSurvey
     internal List<TownSpatialView.Prop> CourtFurniture { get; } = new();
     internal IReadOnlyList<TownSpatialView.Prop> GateStands { get; private set; } = [];
     internal IReadOnlyList<(Vector2 Feet, Vector2 Inward, bool Gate)> GatePosts { get; set; } = [];
+    internal Dictionary<Vector2, Vector2>? RoadLampSeats { get; set; }
 
     internal bool NearGatePost(Vector2 townPoint, float radius)
     {
@@ -58,15 +59,26 @@ public partial class FieldView
         survey.FitGateStands(FlatPlotCell);
         var posts = new List<(Vector2 Feet, Vector2 Inward, bool Gate)>(6);
         survey.GatePosts = posts;
+        survey.RoadLampSeats = null;
         // Preserve each roadside marker's actual shoulder and the direction
         // of the gilt pointer. A quarter turn in the stretched grid changes
         // both components, even on a nearly straight path.
         foreach (var light in _townLights)
         {
-            if (light.Gate) continue;
+            if (light.Gate || light.Feet.Y < survey.Front.Y + 6f) continue;
             Vector2 at = survey.ToTown(light.Feet);
-            if (survey.ApproachesGate(at) && Clear(light.Feet, at, false))
-                posts.Add((at, survey.ToTown(light.Feet + light.Inward) - at, false));
+            // Further out, follow the surveyed road instead of a fixed depth
+            // from the arch. Its 22-unit shoulder spans at most 22 * sqrt(2)
+            // in the turned grid. Never import a lone lamp across a river.
+            if (!survey.ApproachesGate(at) && !survey.Fork.Overlaps(at, 32f)) continue;
+            Vector2 facing = survey.ToTown(light.Feet + light.Inward) - at;
+            if (!Clear(light.Feet, at, false))
+            {
+                if (!SeatBesideLane(light.Feet, at, out Vector2 seat)) continue;
+                (survey.RoadLampSeats ??= new())[light.Feet] = seat;
+                at = survey.ToTown(seat);
+            }
+            posts.Add((at, facing, false));
         }
 
         // The gatehouse projects 20.5 units from the wall. Keep the 7.2
@@ -97,6 +109,30 @@ public partial class FieldView
             }
         }
 
+        // The marker itself must already stand on open soil. If just its
+        // plinth overhangs the lane, seat it on the same shoulder in both
+        // views. Keep the original road markers for travel and walking.
+        bool SeatBesideLane(Vector2 feet, Vector2 at, out Vector2 seat)
+        {
+            seat = default;
+            const int tile = TownGround.Tile;
+            int x = Mathf.FloorToInt(at.X / tile), y = Mathf.FloorToInt(at.Y / tile);
+            int side = survey.Inward.X;
+            var plan = survey.Plan;
+            if (!plan.InBounds(x, y) || plan[x, y] != TownTile.Open || !plan.InBounds(x + side, y)
+                || plan[x + side, y] != TownTile.Lane) return false;
+            float edge = (side > 0 ? x + 1 : x) * tile;
+            float room = (edge - at.X) * side;
+            if (room >= 5f) return false;
+            seat = feet + Vector2.Down * ((5.125f - room) / TownSpatialView.DepthScale);
+            foreach (var site in _sites)
+                if (site.Feet.DistanceSquaredTo(seat) < 39 * 39) return false;
+            foreach (var exit in _exits)
+                if (exit.Point.DistanceSquaredTo(seat) < 55 * 55) return false;
+            return !(_rackFeet is { } rack && rack.DistanceSquaredTo(seat) < 25 * 25)
+                && Clear(seat, survey.ToTown(seat), false);
+        }
+
         bool Clear(Vector2 feet, Vector2 at, bool gate)
         {
             const int tile = TownGround.Tile;
@@ -107,9 +143,9 @@ public partial class FieldView
             Rect2 shoe = new(at - half, 2f * half);
             if (survey.Occupancy.Length != plan.Tiles.Length || survey.Fork.Overlaps(at, 5f)
                 || shoe.Position.Y < 0 || shoe.End.Y >= plan.Height * tile) return false;
-            // Only roadside lights can continue onto the first strip of
-            // dry bank. The street checks the actual triangles on arrival.
-            float margin = gate ? 0f : 36f;
+            // Only roadside lights can continue over the surveyed bank.
+            // Keep the entire pool of light on measured triangles, too.
+            float margin = gate ? 0f : TownSpatialView.RoadLampReach;
             if (shoe.Position.X < -margin || shoe.End.X > plan.Width * tile + margin) return false;
             for (int y = (int)(shoe.Position.Y / tile); y <= (int)(shoe.End.Y / tile); ++y)
             for (int x = Math.Max(0, (int)(shoe.Position.X / tile)); x < plan.Width && x <= (int)(shoe.End.X / tile); ++x)
@@ -132,6 +168,8 @@ public partial class FieldView
 
 internal sealed partial class TownSpatialView
 {
+    internal const float RoadLampReach = ForkRimReach - GatePoolRadius;
+
     private readonly List<Aabb> _gateFurnitureBoxes = new();
     private Node3D? _gateFurniture;
 

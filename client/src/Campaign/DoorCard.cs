@@ -19,6 +19,8 @@ public sealed partial class DoorCard : Panel
     private const float RowHeight = 17f;
     private const float BodyTop = 25f;
     internal float BodyMaxHeight { get; init; } = 42f;
+    // A card that moves as it grows has more room than its current Y suggests.
+    internal float? AvailableHeight { get; init; }
 
     private readonly List<Button> _rows = new();
     private Label? _title;
@@ -328,7 +330,8 @@ public sealed partial class DoorCard : Panel
         if (_notice.Visible)
         {
             float noticeHeight = height + _notice.Size.Y;
-            if (_body.Visible && GetParent() is Control { ClipContents: true } host && Position.Y + noticeHeight > host.Size.Y)
+            if (_body.Visible && GetParent() is Control { ClipContents: true } host
+                && noticeHeight > (AvailableHeight ?? host.Size.Y - Position.Y))
             {
                 _body.Visible = false;
                 _notice.Position = _body.Position;

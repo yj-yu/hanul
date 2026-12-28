@@ -48,7 +48,7 @@ internal sealed partial class TownSpatialView
     // The street uses a different occlusion shader from the field. Submit it
     // and the street-only effects to the same material slices as the walls.
     internal void PrepareFirstActors(Vector2 feet, Vector2[]? lane, float hour, float moon,
-        IReadOnlyList<Chimney> chimneys)
+        IReadOnlyList<Chimney> chimneys, Vector2? market)
     {
         if (Visible || !HasDisplay || !IsNodeReady() || _firstView != null || _firstStreetPieces != null
             || _viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Disabled
@@ -64,6 +64,18 @@ internal sealed partial class TownSpatialView
             if (lane != null) ShowRoadRibbon(lane, 0f, streetProgress: 0f);
             PresentTownChimneys(chimneys);
             SetTownSmokeHour(hour);
+            // Compile the cloth and lamp with the actual shuttered counter.
+            // Leave the stall tile, inventory and pick targets to the visit.
+            if (market is { } door)
+            {
+                _fortifications.AddChild(new MeshInstance3D
+                {
+                    Mesh = MarketFrame(raised: false),
+                    MaterialOverride = MarketDye(),
+                    Position = GroundActorSpatial(door),
+                    ExtraCullMargin = door.DistanceTo(feet),
+                });
+            }
             // The player can turn at the arch and see a yard that the
             // initial camera missed. Submit just one real training floor.
             if (_yardShader != null)
@@ -90,7 +102,8 @@ internal sealed partial class TownSpatialView
                 if (_fortifications.GetChild(i) is not GeometryInstance3D piece) continue;
                 pieces.Add(piece);
                 // A kitchen can be outside the gate camera's narrow frustum.
-                if (piece is MeshInstance3D { Mesh: ArrayMesh } && piece != _roadRibbon && chimneys.Count > 0)
+                if (piece is MeshInstance3D { Mesh: ArrayMesh mesh } && mesh != _coveredMarketFrame
+                    && piece != _roadRibbon && chimneys.Count > 0)
                     piece.ExtraCullMargin += Spatial(chimneys[0].Feet - feet).Length();
             }
             if (!ready) EndFirstActors();

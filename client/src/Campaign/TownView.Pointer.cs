@@ -144,7 +144,9 @@ public partial class TownView
                     || WatchTraceAt(point) || AtFoodStall && (HitsWatchSite(point) || HitsLocalCartAtStall(point))
                     || GatePostAt(point) >= 0 || AtStandard(point) || AtDetourMark(point) || HitsStall(point)
                     || FishAtPointer(point) || PointsToLantern(point) || TideStaffAtPointer(point)
-                    || CityWorkAtPointer(point) || PickRoadBeyondGate(point) != null);
+                    || CityWorkAtPointer(point)
+                    || _streetSurvey is { } gate && GateCartAt(point) && CanTakeGateRally(gate)
+                    || PickRoadBeyondGate(point) != null);
         TownCursor(live);
     }
 }
@@ -166,13 +168,14 @@ internal sealed partial class TownSpatialView
 
     // With the same projection, static decorations cannot become a new
     // occluder. Only inspect the moving tail of the rendered sprite list.
-    internal (int Slot, float Depth) PointerInk(in PointerSample sample, int first)
+    internal (int Slot, float Depth) PointerInk(in PointerSample sample, int first) =>
+        PointerInk(sample.Eye, sample.Ray, sample.Pose.Basis, first, _visibleBillboards);
+
+    private (int Slot, float Depth) PointerInk(Vector3 eye, Vector3 ray, Basis axes, int first, int end)
     {
-        Vector3 eye = sample.Eye, ray = sample.Ray;
-        Basis axes = sample.Pose.Basis;
         int front = -1;
         float nearest = CameraFar;
-        for (int i = first; i < _visibleBillboards; ++i)
+        for (int i = first; i < end; ++i)
         {
             var sprite = _billboards[i];
             float depth = (eye - sprite.Feet).Dot(axes.Z);

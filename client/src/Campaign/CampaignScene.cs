@@ -776,7 +776,6 @@ public partial class CampaignScene : Node2D
         }
         _marksTick = World.Tick;
         BuildMapLayer();
-        BuildExplorationBackdrop();
         BuildTownView();
         BuildFieldView();
         PostFx.Attach(this, vignette: 0.30f, bloom: 0.3f, tilt: 0.45f);
@@ -2167,6 +2166,11 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (_explorationFocused)
+        {
+            DrawExplorationBorder();
+            return;
+        }
         DrawRect(new Rect2(0, 0, ViewWidth, ViewHeight), Backdrop);
         UiKit.Box("panel").Draw(GetCanvasItem(), MapFrame.Grow(3));
         DrawRect(MapFrame, _art is not null ? Sea : World.CurrentSeason?.Tint is { } tint ? new Color(tint) : MapFill);

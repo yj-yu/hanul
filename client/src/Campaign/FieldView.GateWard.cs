@@ -17,6 +17,22 @@ internal sealed partial record GateSurvey
 
     internal float RequestedDepth { get; set; }
 
+    // Both the bypass and the masonry stop at the first missing wall cell.
+    internal float StraightWall(int side)
+    {
+        float pitch = TownGround.Tile * TownSpatialView.DepthScale;
+        float limit = Mathf.Ceil(GateWard.Size.X / pitch) * pitch + 4f;
+        float width = Span * .5f;
+        while (width + pitch <= limit)
+        {
+            var mid = Front + Vector2.Right * (side * (width + pitch * .5f));
+            int y = Mathf.FloorToInt(ToTown(mid).Y / TownGround.Tile);
+            if (!Plan.InBounds(Arch.X, y) || Plan[Arch.X, y] is not (TownTile.Wall or TownTile.Tower)) break;
+            width += pitch;
+        }
+        return width;
+    }
+
     internal float MeasureFirstStreet()
     {
         float front = Front.Y;
@@ -45,11 +61,15 @@ internal sealed partial record GateSurvey
 
 public partial class FieldView
 {
+    private static float SiteClearance(FieldSite site) =>
+        site.SaltMirror ? 84f : Mathf.Max(36f, site.Hit.Size.X * .5f + 12f);
+
     // Measure once after laying the roads, banks and places. Secure the
     // first street before considering either shoulder. A cave beside a
     // corner must not push the inn towards the gate.
     private GateSurvey FitGateWard(GateSurvey survey, bool rebuild)
     {
+        if (!rebuild) FollowOuterWall(survey);
         Rect2 core = survey.GateWard;
         float reach = survey.Front.Y - Mathf.Min(survey.RequestedDepth, core.Size.X);
         float rear = core.Position.Y;
@@ -90,7 +110,7 @@ public partial class FieldView
 
         // A straight wall occupies just one row, even when there is no
         // room for the street behind it. Stop at the plan's own turn or
-        // the last complete cell before an obstacle. Never span a gate.
+        // the protected verge of an obstacle. Never span a gate.
         var strip = new Rect2(core.Position.X, core.End.Y, core.Size.X, face - core.End.Y);
         var (low, high) = FreeGateStrip(strip, false, rebuild, thickness);
         // A narrow wall can clear a place and still wrap round its door.
@@ -98,13 +118,14 @@ public partial class FieldView
         // from the field side to the actual click-to-walk landing.
         foreach (var site in _sites) KeepApproach(site.Feet + Vector2.Down * 6f);
         if (_cacheMark is { } mark) KeepApproach(CacheApproach(mark));
-        if (walking)
-        {
-            low = Mathf.Max(low, _solid[_pierStart].Position.X);
-            high = Mathf.Min(high, _solid[_pierStart + 1].End.X);
-        }
         float first = WallEnd(-1, core.Position.X, low);
         float last = WallEnd(1, core.End.X, high);
+        if (walking)
+        {
+            // The previous ends already include the cut bay's clearance.
+            first = Mathf.Max(first, _solid[_pierStart].Position.X);
+            last = Mathf.Min(last, _solid[_pierStart + 1].End.X);
+        }
         return survey with
         {
             GateFrontage = new Rect2(first, strip.Position.Y, last - first, strip.Size.Y),
@@ -122,14 +143,21 @@ public partial class FieldView
         {
             float extent = survey.Span * .5f + pitch;
             float end = original;
-            for (; extent <= limit; extent += pitch)
+            float run = survey.StraightWall(side);
+            for (; extent <= run; extent += pitch)
             {
                 float edge = survey.Front.X + side * (extent + 1f);
-                if (side * (edge - boundary) > 0f) break;
                 float middle = survey.Front.X + side * (extent - pitch * .5f);
-                int y = Mathf.FloorToInt(survey.ToTown(new Vector2(middle, face)).Y / tile);
-                int x = survey.Arch.X;
-                if (!survey.Plan.InBounds(x, y) || survey.Plan[x, y] is not (TownTile.Wall or TownTile.Tower)) break;
+                if (side * (edge - boundary) > 0f)
+                {
+                    // The last bay can be cut to fit, provided its centre
+                    // fits too. Keep a unit for the coping and don't take
+                    // away a strip of path just to add a thin sliver.
+                    float clipped = boundary - side;
+                    if (side * (clipped - middle) >= 0f && side * (clipped - end) >= WalkGridSize)
+                        end = clipped;
+                    break;
+                }
                 if (side * (edge - original) > 0f) end = edge;
             }
             return end;
@@ -167,7 +195,7 @@ public partial class FieldView
         foreach (var entrance in _exits) LeaveRoom(entrance.Point, 42f);
         foreach (var site in _sites)
         {
-            float radius = site.SaltMirror ? 84f : Mathf.Max(36f, site.Hit.Size.X * .5f + 12f);
+            float radius = SiteClearance(site);
             if (wallThickness == 0f || !site.Cave || site.SaltMirror)
             {
                 LeaveRoom(site.Feet, radius);

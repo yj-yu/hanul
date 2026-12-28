@@ -17,7 +17,7 @@ namespace Hanul.Client.Campaign;
 /// the counter for meals and lodging. The town's holder can press B to arrange it (see TownView.Builder.cs). The view sits over the
 /// map frame and the map's clock keeps running underneath.
 /// </summary>
-public partial class TownView : Node2D
+public partial class TownView : Control
 {
     public const int Width = 492;
     public const int Height = 234;
@@ -137,7 +137,11 @@ public partial class TownView : Node2D
     public override void _Ready()
     {
         ZIndex = 2;
-        ClipChildren = ClipChildrenMode.AndDraw;
+        // A rectangular scissor keeps street signs inside the same bounds as
+        // the road, without a canvas group and a full-size backbuffer copy.
+        Size = new Vector2(Width, Height);
+        ClipContents = true;
+        MouseFilter = MouseFilterEnum.Ignore;
         bool renderSpatially = TownSpatialView.HasDisplay;
         _world = new TownLayer(PaintWorld) { Visible = !renderSpatially };
         AddChild(_world);
@@ -162,7 +166,7 @@ public partial class TownView : Node2D
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.CreamLo);
         _footerBand.AddChild(_footer);
         BuildBuilder();
-        _card = new DoorCard();
+        _card = new DoorCard { AvailableHeight = Height - 6f };
         AddChild(_card);
         _card.Resized += PlaceStreetCard;
         _card.VisibilityChanged += PlaceStreetCard;
@@ -447,6 +451,15 @@ public partial class TownView : Node2D
             return HandleBuilderKey(key);
         }
 
+        if (_gateCrossing is { Escort: not null })
+        {
+            if (key.Keycode == Key.B) return true;
+            if (key.Keycode is Key.E or Key.Enter or Key.KpEnter or Key.Escape)
+            {
+                if (!key.Echo) ClearWalk();
+                return true;
+            }
+        }
         if (HandleDoorPauseKey(key)) return true;
 
         // A conversation beside the route must not turn a stop into a
@@ -564,6 +577,12 @@ public partial class TownView : Node2D
                     JoinSquareGuide();
                     return true;
                 }
+                if (key.Pressed && !key.CtrlPressed && !key.AltPressed && !key.MetaPressed && !key.ShiftPressed
+                    && _streetSurvey is { } gate && GateRallyKeyReady(gate))
+                {
+                    TakeGateRally(gate);
+                    return true;
+                }
                 OpenBuilder();
                 return true;
             default:
@@ -648,6 +667,18 @@ public partial class TownView : Node2D
         Vector2 local = pointer;
         if (local.X < 0 || local.Y < (HeaderHeight + 1f) / Scale.Y || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
         {
+            return;
+        }
+
+        // Only visible cart surfaces can interrupt the suggested arrival.
+        // Consume a stale hit before the generic click-to-walk clears a job.
+        if (click.ButtonIndex == MouseButton.Left && !Chatting && _streetSurvey is { } gate
+            && GateCartAt(local) && TownActionBounds()?.HasPoint(local) != true
+            && !PointerOverSpeech(local) && SignedDoorAt(local) == null
+            && !WatchBearerAt(local) && !TradeChoiceAt(local))
+        {
+            GetViewport().SetInputAsHandled();
+            TakeGateRally(gate);
             return;
         }
 
@@ -1409,7 +1440,12 @@ public partial class TownView : Node2D
         return homes;
     }
 
-    public override void _Draw() => DrawRect(new Rect2(0, 0, Width, Height), new Color("#20202a"));
+    private Vector2 ToLocal(Vector2 world) => GetGlobalTransform().AffineInverse() * world;
+
+    public override void _Draw()
+    {
+        if (_spatialDetails == null) DrawRect(new Rect2(0, 0, Width, Height), new Color("#20202a"));
+    }
 
     // ---------------------------------------------------------------- the plan
 
@@ -2686,6 +2722,12 @@ public partial class TownView : Node2D
         if (WalkingHomeToRest)
         {
             ShowWalkHome();
+            return;
+        }
+        if (_gateCrossing is { Escort: not null } && _walkPath.Count > 0 && CanOpenTownGuide)
+        {
+            ShowTownAction(Loc.IsEnglish ? "E Stop  ·  Guard the cart" : "E 멈춤  ·  수레 호위",
+                ToView(_hero) + Vector2.Down * 10f, below: true);
             return;
         }
         if (ShowFirstWalk() || ShowMissionWalk()) return;

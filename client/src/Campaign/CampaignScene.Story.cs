@@ -193,9 +193,11 @@ public partial class CampaignScene
             }
 
             _prologue.PrepareRoad = () => PrepareWalk(false);
+            bool showingNewShot = false;
             _prologue.RoadView = shot =>
             {
                 var road = _fieldView.OpeningLandscape(run, _sprites, shot);
+                showingNewShot = road != null;
                 if (_townView != null) _fieldView.ShareGateFloor(_townView, run.World);
                 return (road, _fieldView.OpeningColour);
             };
@@ -205,7 +207,10 @@ public partial class CampaignScene
             _prologue.RoadMotion = (shot, delta) =>
             {
                 _fieldView.AnimateOpeningLandscape(shot, delta);
-                PrepareWalk(true);
+                // The first frame also draws the full-size landscape. Don't
+                // ask the hidden street to compile another surface on it.
+                if (!showingNewShot) PrepareWalk(true);
+                showingNewShot = false;
             };
             _prologue.RoadClosed = _fieldView.EndOpeningLandscape;
         }

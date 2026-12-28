@@ -33,7 +33,8 @@ internal sealed partial class TownSpatialView
     internal void ShowWatchCart(Vector2? feet, Vector2 heading, int sacks, float distance) =>
         ShowCart(ref _watchCart, feet, heading, sacks, distance, field: false);
 
-    private void ShowCart(ref WatchCart? slot, Vector2? feet, Vector2 heading, int sacks, float distance, bool field)
+    private void ShowCart(ref WatchCart? slot, Vector2? feet, Vector2 heading, int sacks, float distance,
+        bool field, ForkRim? rim = null)
     {
         if (slot is { } old && (!AttachedToField(old.Bed) || old.Bed.IsQueuedForDeletion())) slot = null;
         if (RoomView || feet is not { } at)
@@ -45,13 +46,13 @@ internal sealed partial class TownSpatialView
         var cart = slot ??= CreateWatchCart(field);
         if (heading.IsZeroApprox()) heading = Vector2.Right;
         var axes = new Basis(Vector3.Up, TravelYaw(heading));
-        var pose = field ? FieldCartPose(at, axes) : new Transform3D(axes, GroundActorSpatial(at));
+        var pose = field ? FieldCartPose(at, axes, rim) : new Transform3D(axes, GroundActorSpatial(at));
         if (cart.Bed.Transform != pose) cart.Bed.Transform = pose;
 
         // A step along Z is deeper than a step along X. Reach the
         // puller's hands without stretching the wheels or the load on turns.
         var step = heading * (WatchShaftStart + WatchShaftLength);
-        var grip = field ? pose.AffineInverse() * GroundActorSpatial(at + step, 9.5f)
+        var grip = field ? pose.AffineInverse() * CartGround(at + step, rim, 9.5f)
             : new Vector3(WatchWheelTravel(step), 9.5f, 0);
         var span = (grip - new Vector3(WatchShaftStart, 9.5f, 0)) / WatchShaftLength;
         var shafts = new Basis(span, Vector3.Up, Vector3.Back);
@@ -113,7 +114,13 @@ internal sealed partial class TownSpatialView
 
     internal void ReserveWatchCart()
     {
-        if (RoomView || _watchCart is not { } cart || !AttachedToField(cart.Bed) || !cart.Bed.Visible) return;
+        ReserveCart(_watchCart);
+        ReserveCart(_gateCart);
+    }
+
+    private void ReserveCart(WatchCart? cart)
+    {
+        if (RoomView || cart == null || !AttachedToField(cart.Bed) || !cart.Bed.Visible) return;
         var world = cart.Bed.GlobalTransform;
         var camera = _camera.GlobalTransform;
         float depth = (camera.Origin - world.Origin).Dot(camera.Basis.Z);
@@ -137,10 +144,29 @@ internal sealed partial class TownSpatialView
             || cart.Bed.IsQueuedForDeletion() || !cart.Bed.Visible)
             return false;
         var (pixel, camera, ray) = StreetRay(screen);
-        float? hit = CartHit(cart, camera.Origin, ray, -camera.Basis.Z, CameraNear, CameraFar);
+        bool atGate = ReferenceEquals(cart, _gateCart);
+        float? hit = null;
+        if (!atGate || _gateCartBounds.IntersectsSegment(camera.Origin + ray * CameraNear,
+            camera.Origin + ray * CameraFar))
+            hit = CartHit(cart, camera.Origin, ray, -camera.Basis.Z, CameraNear, CameraFar);
         if (field) return hit is { } road && !FieldCartObscured(camera, ray, pixel, road);
+        if (atGate)
+        {
+            // The parked banner and its guard invite the same walk as in
+            // the prologue. Test only visible ink, including gaps in the silk.
+            var (slot, depth) = PointerInk(camera.Origin, ray, camera.Basis, _gateEscortStart,
+                Math.Min(_gateEscortEnd, _visibleBillboards));
+            if (slot >= 0 && depth > CameraNear && depth <= (hit ?? CameraFar))
+                hit = depth - .01f; // don't let the guard's own sleeve occlude the selection
+        }
         if (includeHand) hit = WatchHandDepth(camera, ray, hit ?? CameraFar) ?? hit;
         if (hit is not { } nearest) return false;
+        if (atGate && (WatchHandDepth(camera, ray, nearest).HasValue
+            || _builtStreet?.Approach is { } gate && GateStandInFront(gate, camera.Origin, camera.Origin + ray * nearest)))
+            return false;
+        var other = atGate ? _watchCart : _gateCart;
+        if (other != null && AttachedToField(other.Bed) && other.Bed.Visible
+            && CartHit(other, camera.Origin, ray, -camera.Basis.Z, CameraNear, nearest).HasValue) return false;
         return !CoversDelivery(camera.Origin, ray, nearest)
             && !WatchDepotDepth(camera, ray, nearest).HasValue
             && !DeliveryInFrontOfWatch(camera, ray, nearest)

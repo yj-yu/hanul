@@ -31,12 +31,17 @@ internal sealed partial record GateSurvey(TownPlan Plan, ulong Stamp, Vector2I A
             && Mathf.Abs(point.X - FieldFoot.X) <= 200f;
     }
 
+    // Keep the first fields beyond both bends of the junction. The town
+    // and the regional road use the same clipped beds inside this span.
+    internal const float ForkHalfWidth = 384f;
+    internal const float ForkDepth = 220f;
+
     internal bool BesideApproach(Rect2 bed)
     {
         Vector2 centre = ToField(bed.GetCenter());
         Vector2 half = (ToField(bed.Position) - centre).Abs();
-        return centre.Y + half.Y > Front.Y + 6f && centre.Y - half.Y <= FieldFoot.Y + 100f
-            && Mathf.Abs(centre.X - FieldFoot.X) - half.X <= 200f;
+        return centre.Y + half.Y > Front.Y + 6f && centre.Y - half.Y <= FieldFoot.Y + ForkDepth
+            && Mathf.Abs(centre.X - FieldFoot.X) - half.X <= ForkHalfWidth;
     }
 
     public static bool IsSideOpening(TownPlan plan, int x, int y)

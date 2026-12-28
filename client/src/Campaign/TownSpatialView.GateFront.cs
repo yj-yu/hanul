@@ -65,6 +65,19 @@ internal sealed partial class TownSpatialView
             // AddTiledGateTown already supplies the two piers of this opening.
             if (row == 0 && across < curtain.X) continue;
             Vector3 size = tall ? pier : curtain;
+            if (row == 0 && !tall)
+            {
+                // A cut bay ends against the verge. Thicken its last
+                // half-course like the foot of a pier, without adding a
+                // tower or extending the mesh or pick ray over the road.
+                int side = at.X < front.X ? -1 : 1;
+                float edge = side < 0 ? frontage.Position.X : frontage.End.X;
+                float remaining = side * (edge - at.X);
+                int next = y + side * survey.Inward.X;
+                if (remaining >= 0f && remaining < curtain.X * .5f
+                    && survey.Plan.InBounds(x, next) && survey.Plan[x, next] is TownTile.Wall or TownTile.Tower)
+                    size = curtain.Lerp(pier, .5f);
+            }
             Rect2 bounds = row == 0 ? frontage : across < Mathf.Max(size.X, coping.X) * .5f ? yard : wing;
             Rect2 baseRect = Footprint(at, size).Intersection(bounds);
             if (!baseRect.HasArea()) continue;

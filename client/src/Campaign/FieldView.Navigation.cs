@@ -7,11 +7,25 @@ public partial class FieldView
     private const int WalkGridSize = 6;
     private readonly Queue<Vector2> _exitSteps = new();
 
+    // A manual step or a ground click can interrupt a marching escort.
+    // At the milestone the same input still stands the company down.
+    private void InterruptFieldWalk()
+    {
+        if (_rallyWalk != null && _onTownRoad && _walkTo.HasValue) HaltRallyWalk();
+        else CancelFieldWalk();
+    }
+
     private void CancelFieldWalk()
     {
         _walkingFromGate = false;
         _crossingPorters = false;
-        if (_rallyWalk != null) { _rallyWalk = null; _rallyCart = null; }
+        _rejoiningCart = false;
+        if (_rallyWalk != null)
+        {
+            _rallyWalk = null;
+            _rallyCart = null;
+            ClearRallyTrail();
+        }
         _followingSwallow = false;
         _onTownRoad = false;
         _seeking = null;
@@ -85,6 +99,7 @@ public partial class FieldView
 
         if (Walkable(target) && (CanWalkStraight(_hero, target) || PlanFieldWalk(target, _exitSteps)))
         {
+            if (_exitSteps.Count == 0) PlanPastHaltedCart(target);
             _walkTo = _exitSteps.TryDequeue(out Vector2 first) ? first : target;
             _fieldArrival = arrival;
             return true;

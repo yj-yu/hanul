@@ -160,6 +160,9 @@ public partial class TownView
 
     private void StageSquareGuards(TownSpatialView view, Color tint)
     {
+        // In an unbroken street view the rest of this file is already
+        // on duty at the cart. Keep the standard itself as the guide.
+        if (GateEscortStaged) return;
         for (int i = 0; i < _squareRanks; ++i)
         {
             ref var guard = ref _squareGuards[i];

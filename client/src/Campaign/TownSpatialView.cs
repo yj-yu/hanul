@@ -663,7 +663,7 @@ internal sealed partial class TownSpatialView : Node2D
         yield return true;
 
         ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, quayStone, outskirtsMaterial, water, horizonWater, terrain, region,
-            stonePaving);
+            stonePaving, approach);
         yield return true;
 
         AddTownGateVerges(terrainMesh, plan, tile, terrain, stonePaving, buildings, townProps);
@@ -822,23 +822,14 @@ internal sealed partial class TownSpatialView : Node2D
         return true;
     }
 
-    private void AddMasonry(Mesh mesh, List<Vector3> positions)
+    private void AddMasonry(Mesh mesh, List<Transform3D> blocks)
     {
-        if (positions.Count == 0)
-        {
-            return;
-        }
-        var batch = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh = mesh,
-            InstanceCount = positions.Count,
-        };
-        for (int i = 0; i < positions.Count; i++)
-        {
-            batch.SetInstanceTransform(i, new Transform3D(Basis.Identity, positions[i]));
-        }
-        _fortifications.AddChild(new MultiMeshInstance3D { Multimesh = batch });
+        // Curtains, coping and palisades wrap the whole town. Keep the
+        // complete layout for ray tests even when only one wing draws.
+        if (_townGround != null && blocks.Count >= 48)
+            AddStreetBatch(mesh, blocks, casts: true, wind: 0f, pickable: true);
+        else
+            AddFieldInstances(mesh, blocks);
     }
 
     private const float OutdoorIdleRenderInterval = 1f / 30f;
@@ -1084,7 +1075,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
     }
 
-    internal void AddContact(Vector2 feet, bool field = false, float scale = 1f)
+    internal void AddContact(Vector2 feet, bool field = false, float scale = 1f, float? surface = null)
     {
         int index = _contactsUsed++;
         bool wasHidden = index >= _visibleContacts && index < _contacts.Count;
@@ -1101,7 +1092,8 @@ internal sealed partial class TownSpatialView : Node2D
             slot.Scale = scale;
         }
         Vector2 at = feet + Vector2.Right * scale;
-        Vector3 position = field ? GroundActorSpatial(at, 0.42f)
+        Vector3 position = surface is { } level ? Spatial(at, level + 0.42f)
+            : field ? GroundActorSpatial(at, 0.42f)
             : Spatial(at, TryTownBridgeHeight(feet, out float bridge) ? bridge + 0.08f
                 : RoomView ? RoomStepHeight(feet) + 0.12f
                 : EstateView || PreviewSize != Vector2I.Zero ? 0.12f : -0.12f);

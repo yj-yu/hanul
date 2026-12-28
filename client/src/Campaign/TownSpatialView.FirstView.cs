@@ -7,6 +7,7 @@ internal sealed partial class TownSpatialView
     private sealed class FirstViewSlice
     {
         internal readonly List<(GeometryInstance3D Node, uint Layers)> Pieces = new();
+        internal bool CustomProgram;
 
         internal void Show(bool enabled)
         {
@@ -20,7 +21,8 @@ internal sealed partial class TownSpatialView
         // Draw the sky and environment alone before the first surface.
         internal readonly List<FirstViewSlice> Slices = [new()];
         internal readonly FirstViewSlice Deferred = new();
-        internal int Next, Submitted;
+        internal int Next;
+        internal bool WaitingForDraw;
     }
 
     private FirstView? _firstView;
@@ -38,6 +40,7 @@ internal sealed partial class TownSpatialView
 
         var view = new FirstView();
         var groups = new Dictionary<object, FirstViewSlice>();
+        bool splitOutdoor = !RoomView && GameOptions.LowGraphics;
         uint mask = _camera.CullMask;
         Collect(_viewport);
         if (RoomView)
@@ -51,23 +54,28 @@ internal sealed partial class TownSpatialView
         else
         {
             // Prioritise custom programs when the player advances the prologue early.
-            foreach (var (key, slice) in groups)
-                if (key is Shader) view.Slices.Add(slice);
+            foreach (var slice in groups.Values)
+                if (slice.CustomProgram) view.Slices.Add(slice);
 
             // The mixed street ground carries both the paving and the apron
             // outside the walls. Give it a turn before combinations of ordinary
             // materials, even on a short walk from the gate.
             if (_townGround != null && view.Deferred.Pieces.Count != 0)
                 view.Slices.Add(view.Deferred);
-            foreach (var (key, slice) in groups)
-                if (key is not Shader) view.Slices.Add(slice);
+            foreach (var slice in groups.Values)
+                if (!slice.CustomProgram) view.Slices.Add(slice);
+            // A lantern's frame and glowing paper share a mesh. Let the
+            // common materials go first, then cover any remaining variants
+            // before revealing the wide field.
+            if (splitOutdoor && _townGround == null && view.Deferred.Pieces.Count != 0)
+                view.Slices.Add(view.Deferred);
         }
 
         _firstView = view;
         TreeExiting += EndFirstView;
         VisibilityChanged += EndFirstView;
         foreach (var slice in view.Slices) slice.Show(false);
-        view.Deferred.Show(false);
+        if (!view.Slices.Contains(view.Deferred)) view.Deferred.Show(false);
 
         int RoomPass(object key) => key switch
         {
@@ -88,7 +96,7 @@ internal sealed partial class TownSpatialView
                     if (layers != 0)
                     {
                         var slice = view.Deferred;
-                        if ((layers & mask) != 0 && FirstViewProgram(geometry) is { } key)
+                        if ((layers & mask) != 0 && FirstViewProgram(geometry, splitOutdoor) is { } key)
                         {
                             // Room fittings and single walls can share a material
                             // but need separate instanced and plain vertex programs.
@@ -99,9 +107,15 @@ internal sealed partial class TownSpatialView
                                 key = SharedWayfinder.Value;
                             else if (_firstVisitor && geometry == _heroSilhouette)
                                 key = typeof(Sprite3D);
-                            else if (RoomView && geometry is MultiMeshInstance3D && key is not Shader)
+
+                            // One wall shader covers single roofs and instanced
+                            // beams. Compile each vertex path on its own frame
+                            // while keeping both ahead of standard materials.
+                            bool custom = key is Shader;
+                            if (geometry is MultiMeshInstance3D && (splitOutdoor || (RoomView && !custom)))
                                 key = (typeof(MultiMeshInstance3D), key);
-                            if (!groups.TryGetValue(key, out slice)) groups.Add(key, slice = new());
+                            if (!groups.TryGetValue(key, out slice))
+                                groups.Add(key, slice = new() { CustomProgram = custom });
                         }
                         slice.Pieces.Add((geometry, layers));
                     }
@@ -111,9 +125,9 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    // A mesh with unrelated passes cannot be split by culling. Leave those
-    // exceptional meshes for the normal draw instead of duplicating surfaces.
-    private static object? FirstViewProgram(GeometryInstance3D node)
+    // A mesh with unrelated passes cannot be split by culling. Keep it
+    // intact in the deferred group rather than duplicating surfaces.
+    private static object? FirstViewProgram(GeometryInstance3D node, bool splitOutdoor)
     {
         if (node.MaterialOverlay != null) return null;
         if (node.MaterialOverride is { } paint) return Program(paint);
@@ -136,7 +150,7 @@ internal sealed partial class TownSpatialView
         }
         return key;
 
-        static object? Program(Material? material) => material switch
+        object? Program(Material? material) => material switch
         {
             { NextPass: not null } => null,
             ShaderMaterial { Shader: { } shader } => shader,
@@ -145,7 +159,8 @@ internal sealed partial class TownSpatialView
             // lighting, billboard and cutout variants on separate frames.
             BaseMaterial3D paint => (paint.ShadingMode, paint.Transparency, paint.BillboardMode,
                 paint.VertexColorUseAsAlbedo, paint.AlbedoTexture != null, paint.CullMode,
-                paint.NormalEnabled, paint.EmissionEnabled),
+                paint.NormalEnabled, paint.EmissionEnabled,
+                splitOutdoor && paint.Uv1Triplanar, splitOutdoor ? paint.DiffuseMode : default),
             null => typeof(Material),
             _ => material,
         };
@@ -154,10 +169,9 @@ internal sealed partial class TownSpatialView
     internal bool DrawFirstViewSlice()
     {
         if (_firstView is not { } view) return true;
-        int frame = Engine.GetFramesDrawn();
+        if (view.WaitingForDraw) return false;
         if (view.Next > 0)
         {
-            if (frame == view.Submitted) return false;
             if (view.Next == view.Slices.Count)
             {
                 EndFirstView();
@@ -172,9 +186,18 @@ internal sealed partial class TownSpatialView
         Vector2I warmSize = RenderSize / 3;
         if (_viewport.Size != warmSize) _viewport.Size = warmSize;
         view.Slices[view.Next++].Show(true);
-        view.Submitted = frame;
+        // A manual draw also consumes Once, but doesn't advance the engine's
+        // frame counter. Keep these layers until the renderer has used them.
+        view.WaitingForDraw = true;
+        RenderingServer.FramePostDraw += FinishFirstViewSlice;
         _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
         return false;
+    }
+
+    private void FinishFirstViewSlice()
+    {
+        RenderingServer.FramePostDraw -= FinishFirstViewSlice;
+        if (_firstView is { } view) view.WaitingForDraw = false;
     }
 
     internal void EndFirstView()
@@ -185,6 +208,7 @@ internal sealed partial class TownSpatialView
             return;
         }
         _firstView = null;
+        if (view.WaitingForDraw) RenderingServer.FramePostDraw -= FinishFirstViewSlice;
         TreeExiting -= EndFirstView;
         VisibilityChanged -= EndFirstView;
         if (GodotObject.IsInstanceValid(_viewport))
@@ -194,7 +218,7 @@ internal sealed partial class TownSpatialView
             if (view.Next > 0) ApplyViewportQuality();
         }
         foreach (var slice in view.Slices) slice.Show(true);
-        view.Deferred.Show(true);
+        if (!view.Slices.Contains(view.Deferred)) view.Deferred.Show(true);
         EndFirstActors();
     }
 }

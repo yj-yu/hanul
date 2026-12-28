@@ -23,7 +23,25 @@ public partial class ProloguePlayer : Control
     // Only a fresh traveller has a live view. Other stories and replays
     // keep the illustrated plates, including custom content packs.
     internal Func<int, (Texture2D? View, Material? Colour)>? RoadView { get; set; }
-    internal Func<bool>? PrepareRoad { get; set; }
+    private Func<bool>? _prepareRoad;
+    private bool _roadFrameDrawn;
+    internal Func<bool>? PrepareRoad
+    {
+        get => _prepareRoad;
+        set
+        {
+            if (_prepareRoad != null) RenderingServer.FramePostDraw -= RoadFrameDrawn;
+            _prepareRoad = value;
+            _roadFrameDrawn = false;
+            if (value != null) RenderingServer.FramePostDraw += RoadFrameDrawn;
+        }
+    }
+
+    // Manual draws can leave Engine.GetFramesDrawn() unchanged. Give the
+    // whole prologue one preparation step per completed, visible picture.
+    private void RoadFrameDrawn() => _roadFrameDrawn = IsVisibleInTree();
+    public override void _ExitTree() => PrepareRoad = null;
+
     internal Action<int, float>? RoadMotion { get; set; }
     internal Action? RoadClosed { get; set; }
     internal Rect2 RoadFrame { get; set; }
@@ -56,6 +74,7 @@ public partial class ProloguePlayer : Control
         ArgumentNullException.ThrowIfNull(panels);
         if (panels.Count == 0)
         {
+            PrepareRoad = null;
             Finished?.Invoke();
             return;
         }
@@ -176,6 +195,9 @@ public partial class ProloguePlayer : Control
 
     private void ShowPanel(int index, bool instant)
     {
+        // Let the input that changed the page paint it first. A single
+        // completed frame is enough, even when the reader advances quickly.
+        _roadFrameDrawn = false;
         _index = index;
         ProloguePanel panel = _panels[index];
         bool wasOnRoad = _onRoad;
@@ -265,8 +287,19 @@ public partial class ProloguePlayer : Control
         }
 
         _shown += (float)delta;
-        // Let a page paint first and don't add work during its crossfade.
-        if (PrepareRoad != null && _shown > 0.48f && PrepareRoad()) PrepareRoad = null;
+        if (_roadFrameDrawn && PrepareRoad is { } prepare)
+        {
+            _roadFrameDrawn = false;
+            try
+            {
+                if (prepare()) PrepareRoad = null;
+            }
+            catch
+            {
+                PrepareRoad = null;
+                throw;
+            }
+        }
         if (_onRoad) RoadMotion?.Invoke(_roadShot, (float)delta);
         else if (!StillCamera) Pan(Math.Min(1f, _shown / PanSeconds));
         if (_text!.VisibleCharacters >= 0)
@@ -322,9 +355,9 @@ public partial class ProloguePlayer : Control
         HideFirstRoad();
         _firstField = null;
         _homePanel = -1;
+        PrepareRoad = null;
         RoadClosed?.Invoke();
         _onRoad = false;
-        PrepareRoad = null;
         RoadView = null;
         RoadClosed = null;
         RoadMotion = null;

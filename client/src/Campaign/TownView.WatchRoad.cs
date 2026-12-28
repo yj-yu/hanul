@@ -38,6 +38,7 @@ public partial class TownView
     {
         _squareGuideTick = -1;
         _streetTrip = null;
+        _localGateWatch = null;
         ClearSecondTrader();
         _marketOrigin = -1;
         _unloadingPack = false;
@@ -97,6 +98,11 @@ public partial class TownView
         {
             _squareGuideTick = run.World.Tick;
             var (trip, trade) = SquareOffers(run);
+            // A ruler can lead the local watch without a guide in the
+            // square. Keep B for construction and allow the physical cart.
+            _localGateWatch = trip == null && MayArrange() && _streetSurvey is { } gate
+                && GateField?.ParkedGateCart(run, gate) is { } cart && run.CanLeadRally(cart.Offer)
+                ? cart.Offer : null;
             if (trip != _streetTrip)
             {
                 _vanguard = null;

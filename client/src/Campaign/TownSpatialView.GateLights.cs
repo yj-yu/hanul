@@ -4,6 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private const float GatePoolRadius = 36f;
     private readonly List<Transform3D> _gateLights = new();
     private Node3D? _gateLightBatch;
     private Node3D? _gateLightGlow;
@@ -23,6 +24,8 @@ internal sealed partial class TownSpatialView
         // A measured entrance has already placed its two piers' lights.
         // The original field list still owns the flat map and walking lanes.
         if (gate && SurveyedSideGate != null) return;
+        if (!gate && SurveyedSideGate?.RoadLampSeats is { } seats && seats.TryGetValue(at, out var seat))
+            at = seat;
         PlantGateLight(GroundSpatial(at), toward, gate);
     }
 
@@ -39,7 +42,8 @@ internal sealed partial class TownSpatialView
     {
         ResetGateLights();
         if (survey == null || _builtStreet is not { } street) return;
-        var rim = new ForkRim(survey, street);
+        var rim = _gateRim is { } bank && OnCurrentFork(survey) ? bank : new ForkRim(survey, street);
+        _gateLightRim = rim;
         foreach (var (feet, inward, gate) in survey.GatePosts)
         {
             Vector2 half = new(5f, 5f / DepthScale);
@@ -50,7 +54,6 @@ internal sealed partial class TownSpatialView
             // entirely different slopes, even at corresponding coordinates.
             if (Mathf.Abs(height - Deck) > 3f || !Seated(shoe, height)) continue;
             PlantGateLight(Spatial(feet, height - Deck), inward, gate);
-            if (height != Deck) _gateLightRim = rim;
         }
 
         bool Seated(Rect2 shoe, float y)
@@ -148,7 +151,7 @@ internal sealed partial class TownSpatialView
         {
             centres.Add(new Transform3D(Basis.Identity, post.Origin + post.Basis.Y * 16f));
             bases.Add(new Transform3D(Basis.Identity, post.Origin + Vector3.Up * 0.43f));
-            GroundPool(post.Origin, 36f * post.Basis.Y.Length());
+            GroundPool(post.Origin, GatePoolRadius * post.Basis.Y.Length());
         }
         AddFieldInstances(_contactMesh, bases, _gateLightBatch, castShadows: false);
         var bloom = new QuadMesh { Size = Vector2.One * 37f, Material = _gateHalo };
@@ -159,7 +162,16 @@ internal sealed partial class TownSpatialView
         // plane through the hill. Use the same height samples as the character.
         void GroundPool(Vector3 origin, float radius)
         {
-            var rim = origin.Y == 0f ? null : _gateLightRim;
+            var rim = _gateLightRim;
+            if (rim != null && origin.Y == 0f && _builtStreet is { } street)
+            {
+                // A flat plinth usually needs one quad, unless the glow
+                // reaches the slope beyond the level shoulder of the road.
+                float edge = origin.X < radius ? origin.X - radius : origin.X + radius;
+                if ((edge >= 0f && edge <= street.Plan.Width * street.Tile)
+                    || Mathf.Abs(rim.Height(new Vector2(edge, origin.Z / DepthScale)) - Deck) < .05f)
+                    rim = null;
+            }
             int n = _fieldRelief == null && rim == null ? 1 : 6;
             // Above the 0.86-unit road crown, plus the mountain trail's clearance.
             float lift = _fieldRelief is { MountainPass: true } ? 1.85f : 1.05f;

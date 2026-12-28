@@ -66,10 +66,32 @@ internal sealed partial class TownSpatialView
     }
 
     // Match the side strips in AddOutskirts (700 units at most 40 apart).
-    // Carry the visible turns two more strips across the bank.
+    // Cover the bend and the near shoulder of a road running along the wall.
     private const float ForkRimStep = 700f / 18f;
-    private const int ForkRimColumns = 4;
+    private const int ForkRimColumns = 7;
     private const float ForkRimReach = ForkRimStep * ForkRimColumns;
+
+    // A measured side gate looks out over the level ground of the regional
+    // fork. Ease the distant hills into this bank. Leave the entire joint
+    // with the harbour, river and corner strips at its original elevation.
+    // ForkRim interpolates these same vertices for props and road picking.
+    private static float ApproachHeight(Vector2 point, Vector2 size, Terrain terrain, int region,
+        GateSurvey? approach, float shore)
+    {
+        float natural = OutskirtsHeight(point, size, terrain, region);
+        if (approach is not { Inward.X: not 0 } || point.Y <= 0f || point.Y >= size.Y) return natural;
+        float edge = approach.Inward.X > 0 ? 0f : size.X;
+        float distance = (edge - point.X) * approach.Inward.X;
+        if (distance <= 0f || distance >= ForkRimReach + 120f) return natural;
+        float end = shore < size.Y ? HarbourShoreAt(point.X, edge, shore, region) : shore;
+        float gap = Mathf.Min(point.Y, end - point.Y);
+        float across = Mathf.Abs(point.Y - approach.Landing.Y) * DepthScale;
+        float reach = GateSurvey.ForkHalfWidth;
+        float bed = Mathf.SmoothStep(8f, 78f, gap)
+            * (1f - Mathf.SmoothStep(reach - 56f, reach + 82f, across))
+            * (1f - Mathf.SmoothStep(ForkRimReach - 76f, ForkRimReach + 120f, distance));
+        return Mathf.Lerp(natural, Deck, bed);
+    }
 
     private bool ClearForkGround(GateSurvey survey, Rect2 band)
     {
@@ -121,11 +143,10 @@ internal sealed partial class TownSpatialView
 
     private bool KeepForkRow(GateSurvey survey, GateFork.Branch road, Vector3[] row, Func<Vector2, bool> water)
     {
-        // The road runs past the plots and lanterns, which retain their own
-        // shorter survey. Keep the original bend until it clears the near view.
+        // The first junction, including its return bend beside the wall.
         var centre = Foot(row.Length / 2);
-        if (centre.Y < survey.Front.Y + 6f || centre.Y > survey.FieldFoot.Y + 155f
-            || Mathf.Abs(centre.X - survey.FieldFoot.X) > 280f) return false;
+        if (centre.Y < survey.Front.Y + 6f || centre.Y > survey.FieldFoot.Y + GateSurvey.ForkDepth
+            || Mathf.Abs(centre.X - survey.FieldFoot.X) > GateSurvey.ForkHalfWidth) return false;
         int previous = road.Vertices.Count - road.Columns;
         for (int i = 0; i < row.Length; i += row.Length / 2)
         {
@@ -150,7 +171,11 @@ internal sealed partial class TownSpatialView
 
     private MeshInstance3D? _forkMesh;
     private (GateFork Fork, int Revision, ArrayMesh Ground)? _shownFork;
+    private ForkRim? _gateRim;
     private readonly List<ShaderMaterial> _forkPaint = new(2);
+
+    // The waiting party stands on the same triangles as the short road ends.
+    internal float GateRoadHeight(Vector2 townFoot) => _gateRim?.Height(townFoot) ?? Deck;
 
     internal void ShowGateFork(GateSurvey? survey)
     {
@@ -159,16 +184,19 @@ internal sealed partial class TownSpatialView
             && shown == (survey.Fork, survey.Fork.Revision, street.Shape)) return;
 
         _shownFork = null;
+        _gateRim = null;
+        HideGateCart();
         _roadPick?.Dispose();
         _roadPick = null;
         _roadFaces.Clear();
         foreach (var material in _forkPaint) _fieldTiledMaterials.Remove(material);
         _forkPaint.Clear();
         if (_forkMesh != null) _forkMesh.Mesh = null;
-        if (survey == null || street == null || (survey.Fork.Roads.Count == 0 && survey.Fork.Stones.Count == 0)) return;
+        if (survey == null || street == null) return;
 
         _shownFork = (survey.Fork, survey.Fork.Revision, street.Shape);
-        var rim = new ForkRim(survey, street);
+        var rim = _gateRim = new ForkRim(survey, street);
+        if (survey.Fork.Roads.Count == 0 && survey.Fork.Stones.Count == 0) return;
         var mesh = new ArrayMesh();
         if (survey.Fork.Roads.Count > 0)
         {
@@ -340,7 +368,8 @@ internal sealed partial class TownSpatialView
             float far = (y - diagonal) / b;
             return (x - far) * low + (1f - x) * high + far * Z(right, (row + 1) * b);
 
-            float Z(float px, float py) => OutskirtsHeight(new Vector2(px, py), _size, _street.Terrain, _street.Region);
+            float Z(float px, float py) => ApproachHeight(new Vector2(px, py), _size, _street.Terrain, _street.Region,
+                _street.Approach, _shore);
         }
     }
 }

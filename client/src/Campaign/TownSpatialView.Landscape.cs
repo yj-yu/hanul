@@ -185,7 +185,8 @@ internal sealed partial class TownSpatialView
     private readonly Dictionary<(Terrain Biome, string Color, bool Moss), ArrayMesh> _cliffMeshes = new();
     private Shader? _cascadeShader;
     private Shader? _surfShader;
-    internal void AddTerrainDetails(Terrain terrain, IReadOnlyList<GroundArt.Decoration> decorations, Rect2? courtyard, Rect2? frontage)
+    internal void AddTerrainDetails(Terrain terrain, IReadOnlyList<GroundArt.Decoration> decorations, Rect2? courtyard,
+        Rect2? frontage, HashSet<Vector2>? onBypass)
     {
         (string leaves, string bloom, string sediment) = terrain switch
         {
@@ -203,7 +204,8 @@ internal sealed partial class TownSpatialView
         for (int i = 2; i < decorations.Count; i += step)
         {
             GroundArt.Decoration piece = decorations[i];
-            if (HasFieldMesh(piece) || courtyard?.HasPoint(piece.Feet) == true || frontage?.HasPoint(piece.Feet) == true)
+            if (HasFieldMesh(piece) || courtyard?.HasPoint(piece.Feet) == true || frontage?.HasPoint(piece.Feet) == true
+                || onBypass?.Contains(piece.Feet) == true)
             {
                 continue;
             }
