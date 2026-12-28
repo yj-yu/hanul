@@ -3523,7 +3523,7 @@ public partial class FieldView : Control
                 && (!fox.HasArea() || !fox.Intersects(bounds))
                 && (!_marketBody.HasArea() || !_marketBody.Intersects(bounds))
                 && !FieldActionOverlaps(bounds) && !ExitTagCrowded(bounds) && !SwallowOverlaps(bounds)
-                && (!ProtectRoadCompany || !LandmarkLabelCrowded(bounds))
+                && (!ProtectRoadLabels || !LandmarkLabelCrowded(bounds))
                 && (!clock.HasArea() || !bounds.Intersects(clock))
                 && (!notice.HasArea() || !bounds.Intersects(notice)))
             {

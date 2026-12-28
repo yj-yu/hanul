@@ -655,6 +655,18 @@ public partial class TownView
         float radius = subject == _fishVisit?.Centre ? 38f : 22f;
         bool standard = false;
         Vector2? waitingTrader = null;
+        Npc? watchHand = null;
+
+        // The gate and the two ends of the file can be on different depth
+        // planes. Aim at the actual bearer, even when the hero turns first.
+        void FrameWatch(Npc bearer)
+        {
+            subject = bearer.Position;
+            standard = HasWatchLoad(bearer);
+            radius = standard ? 33f : 24f;
+            if (_watchParty.Count > 1) watchHand = _watchParty[^1];
+        }
+
         if (_framedSpeaker is { } speaker)
         {
             subject = speaker.Position;
@@ -682,6 +694,7 @@ public partial class TownView
             // over the hands once the last sack has reached the counter.
             subject = rice;
             radius = 37f;
+            if (_watchParty.Count > 1) watchHand = _watchParty[^1];
             if (_watchTrail?.Depot is { } bay && rice.DistanceTo(bay) < 54f)
             {
                 subject = rice.Lerp(bay, .4f);
@@ -690,8 +703,7 @@ public partial class TownView
         }
         else if (subject == null && !Building && WatchCompanion is { } watchLeader)
         {
-            subject = watchLeader.Position.Lerp(_hero, .4f);
-            radius = Math.Min(54f, 31f + watchLeader.Position.DistanceTo(_hero) * .3f);
+            FrameWatch(watchLeader);
         }
         else if (subject == null && !Building && VisitedSill is { } bowl)
         {
@@ -704,6 +716,7 @@ public partial class TownView
             // already around the corner and the roof would hide the prints.
             subject = paving;
             radius = 34f;
+            watchHand = WatchSpeaker;
             // The last searcher walks towards the arch. The lamps are
             // on its inner shoulder, often behind a different eave.
             if (_watchTrail is { Report.Won: false, Depot: { } lamps } && lamps.DistanceTo(_hero) < 60f)
@@ -714,10 +727,7 @@ public partial class TownView
         }
         else if (WatchSpeaker is { } lead && (subject == null || _chatNpc == lead) && !AtFoodStall)
         {
-            // Only roofs between camera and walkers clear. Centre the cutaway
-            // on the group so the trailing light is visible under the eaves.
-            subject = lead.Position.Lerp(_watchParty[^1].Position, 0.44f);
-            radius = Math.Clamp(lead.Position.DistanceTo(_watchParty[^1].Position) * 0.65f + 19f, 28f, 55f);
+            FrameWatch(lead);
         }
         else if (subject == null && !Building && _board is { } board && (_pendingBoard || _atBoard && _walkPath.Count == 0))
         {
@@ -838,20 +848,30 @@ public partial class TownView
             subject = post;
             radius = 41f;
         }
-        if (!Building && _watchCart is { } convoy && subject is { } centre && _chatNpc == null
-            && (WatchCompanion != null || MeasureFocus != null || NearWatchTrace(out _)))
-        {
-            float span = centre.DistanceTo(convoy.Feet);
-            if (span < 92f)
-            {
-                subject = centre.Lerp(convoy.Feet, .42f);
-                radius = Math.Min(64f, Math.Max(radius, 24f + .58f * span));
-            }
-        }
         Vector2? wagon = _watchCart is { } cart && cart.Feet.DistanceSquaredTo(_hero) < 100 * 100
             ? cart.Feet : null;
         float spareRadius = 23f;
         Vector2? spare = waitingTrader ?? (wagon == null ? WaitingHandInSight(subject, out spareRadius) : null);
+        // The axle already has its own opening. When the street admits
+        // porters instead, use that same slot for the last sack or lamp.
+        if (!Building && wagon == null && spare == null)
+        {
+            // From one tile outside the gate the three searchers can be
+            // three, five and seven tiles away. Reveal the middle lamp
+            // until the last one enters the same range.
+            if (watchHand != null && _watchParty.Count > 2 && watchHand == _watchParty[^1]
+                && watchHand.Position.DistanceSquaredTo(_hero) >= 100 * 100)
+                watchHand = _watchParty[^2];
+            if (watchHand is { Indoors: false } hand && hand.Position.DistanceSquaredTo(_hero) < 100 * 100)
+            {
+                spare = hand.Position;
+                spareRadius = HasWatchLoad(hand) ? 28f : 23f;
+            }
+            else if (_watchCart is { } convoy && _chatNpc == null && subject is { } centre
+                && centre.DistanceSquaredTo(convoy.Feet) < 92 * 92
+                && (WatchCompanion != null || MeasureFocus != null || NearWatchTrace(out _)))
+                wagon = convoy.Feet;
+        }
         view.RevealStreet(Building ? null : _hero, -PersonSpriteOffset.Y * PersonScale, subject, radius, standard, wagon, spare, spareRadius);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);

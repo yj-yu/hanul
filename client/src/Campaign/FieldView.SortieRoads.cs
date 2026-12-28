@@ -233,7 +233,7 @@ public partial class FieldView
 
     // Two hand-stepped arrowheads cover all eight directions without
     // rotating the individual pixels off the grid.
-    private void DrawSortieArrow(Vector2 anchor, Vector2 outward, Color brass)
+    private void DrawRoadArrow(Vector2 anchor, Vector2 outward, Color brass)
     {
         int octant = Mathf.RoundToInt(outward.Angle() * 4f / Mathf.Pi) & 7;
         DrawSetTransform(anchor.Round(), (octant / 2) * Mathf.Pi / 2f, Vector2.One);

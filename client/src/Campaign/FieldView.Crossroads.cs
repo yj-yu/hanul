@@ -15,6 +15,7 @@ public partial class FieldView
         internal readonly Vector2[] Lane = lane;
         internal Rect2 Bounds;
         internal Vector2 Foot, Outward;
+        internal (Vector2 Ground, Vector2 Forward, int Side)? PersonalPost;
         internal string Title = "", Fare = "";
         internal string? Report;
         internal bool AtEdge;
@@ -139,6 +140,7 @@ public partial class FieldView
     }
 
     private const float PersonalPostRadius = 9f;
+    private bool ProtectRoadLabels => ProtectRoadCompany || !OnWay && (_surveyRoads || _rallyHit.HasArea());
 
     private RoadSign? PointedSign(Vector2 position)
     {
@@ -244,15 +246,18 @@ public partial class FieldView
 
     private void PaintCrossroads()
     {
+        bool show = !_postcardFrame && AcceptsWorldInput;
+        bool sortie = _postedSortie != null;
         foreach (RoadSign sign in _roadSigns)
         {
+            if (!show || !_surveyRoads || sortie) sign.PersonalPost = null;
             sign.Bounds = sign.PursuitBounds = default;
             sign.AtEdge = false;
         }
-        if (_postcardFrame || !AcceptsWorldInput) return;
-        bool sortie = _postedSortie != null;
+        if (!show) return;
         if (ProtectRoadCompany) ReserveSortieRanks();
         if (!_surveyRoads) return;
+        if (!sortie) ReserveRoadActions();
         _signInk ??= UiTheme.Flat(new Color("#141823e8"), new Color("#987348"), 4);
         _signGlow ??= UiTheme.Flat(new Color("#382515f8"), new Color("#ffdc86"), 4);
         _signSeal ??= UiTheme.Flat(new Color("#141823f8"), UiPalette.Vermilion, 4);
@@ -260,25 +265,21 @@ public partial class FieldView
         Vector2 feet = FieldPoint(_hero, -_camera);
         bool shortcuts = !sortie && Input.IsKeyPressed(Key.Alt);
         // Reserve the marked branch before the others without renumbering Alt shortcuts.
-        if ((_missionSign ?? ReturnSign) is { } marked)
-            LocateSign(marked, marked.Size / Scale, feet, notice);
-        if (sortie)
-        {
-            // Give every branch a chance at its own road before using the margins.
-            foreach (var post in _roadSigns)
-                if (post != ReturnSign) LocateSign(post, post.Size / Scale, feet, notice);
-            foreach (var post in _roadSigns)
-                if (!post.Bounds.HasArea()) LocateSortieAtEdge(post, feet, notice);
-        }
+        var marked = _missionSign ?? ReturnSign;
+        if (marked != null) LocateSign(marked, marked.Size / Scale, feet, notice);
+        // Give every branch a chance at its own road before using the margins.
+        foreach (var post in _roadSigns)
+            if (post != marked) LocateSign(post, post.Size / Scale, feet, notice);
+        foreach (var post in _roadSigns)
+            if (!post.Bounds.HasArea() && (sortie || post.AtEdge)) LocateSortieAtEdge(post, feet, notice);
         for (int index = 0; index < _roadSigns.Count; index++)
         {
             RoadSign sign = _roadSigns[index];
-            Vector2 size = sign.Size / Scale;
+            if (!sign.Bounds.HasArea()) continue;
             bool mission = sign == _missionSign;
             bool returning = sign == ReturnSign;
-            if ((mission || sortie) ? !sign.Bounds.HasArea() : !LocateSign(sign, size, feet, notice)) continue;
             Rect2 rect = sign.Bounds;
-            _regionalPlaques.Add(rect.Grow(3f));
+            if (sortie || sign.AtEdge) _regionalPlaques.Add(rect.Grow(3f));
             bool lit = sign == _pointedRoad;
             Color brass = returning ? ReturnInk : lit ? UiPalette.GoldHi : sign.Closed ? UiPalette.Muted : new Color("#f3c57f");
             Vector2 anchor = sign.Foot;
@@ -287,13 +288,7 @@ public partial class FieldView
                 Vector2 stem = anchor.Clamp(rect.Position, rect.End);
                 DrawLine(stem, anchor, UiPalette.Void, 2.4f);
                 DrawLine(stem, anchor, brass, 1f);
-                if (sortie) DrawSortieArrow(anchor, sign.Outward, brass);
-            }
-            if (!sortie)
-            {
-                DrawCircle(anchor, 3.6f, UiPalette.Void);
-                DrawArc(anchor, 3.3f, 0, Mathf.Tau, 4, brass, 1.2f);
-                DrawCircle(anchor, 1.4f, brass);
+                DrawRoadArrow(anchor, sign.Outward, brass);
             }
             DrawSetTransform(rect.Position, 0, Vector2.One / Scale);
             if (returning)
@@ -318,64 +313,168 @@ public partial class FieldView
         }
     }
 
+    // The searcher and traveller can take a click before a road sign.
+    // Reserve the displayed poses once, including the hand outside the
+    // coat. In Light mode those poses may be older than the next step.
+    private void ReserveRoadActions()
+    {
+        void Reserve(Vector2 feet, Vector2 offset, Vector2 size)
+        {
+            Vector2 corner = offset - size * .5f;
+            if (SpatialActive)
+            {
+                var top = _spatial!.StandardCentre(feet, corner);
+                _regionalPlaques.Add(new Rect2(top, _spatial.StandardCentre(feet, corner + size) - top).Grow(1f));
+            }
+            else _regionalPlaques.Add(FlatRallyBounds(feet, size, offset).Grow(1f));
+        }
+
+        void Person(Vector2 feet) => Reserve(feet, PersonSpriteOffset * PersonScale, Vector2.One * PersonSize);
+        // The rack is drawn after the destinations and uses the very same
+        // bounds for the click, so leave its lettering clear ahead of time.
+        Rect2 rack = RackSignBounds();
+        if (rack.HasArea()) _regionalPlaques.Add(rack);
+        if (_shownSearchLead is { } lead)
+        {
+            Person(lead.Feet);
+            Reserve(lead.Feet, lead.Lamp, TownSpatialView.PorterTexture(false, true).GetSize());
+        }
+        if (_shownTraveller is { } walker)
+        {
+            Person(walker.Feet);
+            Reserve(walker.Feet, walker.Pack, BundleFrame.Size);
+            if (walker.Waiting) Reserve(walker.Feet, walker.Hand, HandFrame.Size);
+        }
+        if (_foxFeet is { } fox) Reserve(fox, TownSpatialView.MoonFoxOffset(_foxLeft), new(40, 28));
+        if (ReturningPorterFeet is { } porter)
+        {
+            Person(porter);
+            Reserve(porter, TownSpatialView.PorterOffset(true, true), TownSpatialView.PorterTexture(true, true).GetSize());
+        }
+        if (CanMeetCart && ColumnCartFeet is { } cart)
+        {
+            if (SpatialActive) _spatial!.ReserveRoadCart(_regionalPlaques);
+            else if (!LocalStandard) Reserve(cart, TownSpatialView.RallyCartOffset, CartSize);
+            if (CartState >= 0) Reserve(_rallyFlag, TownSpatialView.RallyOffset, StandardSize);
+            for (int i = 0; i < _escortCount; ++i) Person(_escort[i].Feet);
+        }
+    }
+
     // Sample each real branch from the outside in, so even a route turning behind the
     // town is marked on its own stretch. Lateral offsets leave the lane itself visible.
     private bool LocateSign(RoadSign sign, Vector2 size, Vector2 hero, Rect2 notice, int shoulder = 0)
     {
         Vector2[] branch = _roads[_exits.IndexOf(sign.Exit)];
         Rect2 space = new(6, FieldHeaderHeight + 4, Width - 12, Height - FieldHeaderHeight - 16);
-        // The traveller's invitation accepts clicks before the road. Keep both
-        // the post's hit area and the fare board clear of its measured caption.
+        bool personal = _postedSortie == null;
+        bool extended = shoulder != 0;
+        bool visibleBranch = false;
         Rect2 blockedPosts = _travellerHint.HasArea() ? _travellerHint.Grow(PersonalPostRadius) : default;
+        // Reproject the previous sample first. A small orbit or a moving
+        // lantern must not flip a clear sign between opposite shoulders.
+        if (personal && sign.PersonalPost is { } previous)
+        {
+            sign.PersonalPost = null;
+            if (Place(previous.Ground, previous.Forward, previous.Side)) return true;
+        }
         for (int i = branch.Length - 1; i > 0; i--)
         {
             Vector2 start = branch[i], end = branch[i - 1];
-            bool extended = shoulder != 0;
             Vector2 side = (start - end).Normalized().Orthogonal() * (shoulder * 18f);
             int steps = Math.Max(1, Mathf.CeilToInt(start.DistanceTo(end) / (extended ? 6f : 13f)));
             for (int j = 0; j < steps; j++)
-            {
-                Vector2 at = start.Lerp(end, j / (float)steps) + side;
-                Vector2 anchor = at - _camera;
-                if (SpatialActive && !_spatial!.TryProjectFieldGround(at, out anchor)) continue;
-                if (!space.HasPoint(anchor) || blockedPosts.HasPoint(anchor)
-                    || anchor.DistanceSquaredTo(hero) < 51f * 51f) continue;
-                if (_postedSortie != null && SortiePostCrowded(anchor, notice)) continue;
-                // Above the gate keep the facade free, putting the board beside its post.
-                bool aboveGate = anchor.Y < hero.Y && Mathf.Abs(anchor.X - hero.X) < 104f;
-                for (int option = 0; option < (extended ? 13 : 4); option++)
-                {
-                    int direction = aboveGate ? (option + 2) % 4 : option;
-                    Vector2 shift = option >= 4 ? SortieShoulder(option - 4, size) : direction switch
-                    {
-                        0 => new(-size.X / 2, -size.Y - 10),
-                        1 => new(-size.X / 2, 10),
-                        2 => new(12, -size.Y / 2),
-                        _ => new(-size.X - 12, -size.Y / 2),
-                    };
-                    Vector2 pos = (anchor + shift).Clamp(space.Position, space.End - size);
-                    Rect2 rect = new((pos * Scale).Round() / Scale, size);
-                    Rect2 safe = rect.Grow(5);
-                    if (safe.HasPoint(anchor) || safe.Grow(18).HasPoint(hero) || FieldActionOverlaps(safe)
-                        || _captionClockBounds.Intersects(safe) || notice.Intersects(safe)
-                        || _postedSortie != null && LandmarkLabelCrowded(safe)
-                        || _travellerHint.Intersects(safe) || _rallyHit.Intersects(safe)
-                        || CrowdsAnotherSign(safe, anchor) || SwallowOverlaps(safe)) continue;
-                    if (_postedSortie != null && !ClearSortieStem(anchor, rect, notice)) continue;
-                    sign.Bounds = rect;
-                    sign.Foot = anchor;
-                    // We sample from the edge inward. Reverse the projected
-                    // tangent so the arrow points down the road out of town.
-                    if (_postedSortie != null)
-                        sign.Outward = SpatialActive && _spatial!.TryProjectFieldGround(at.MoveToward(end + side, 8f), out var inward)
-                            ? anchor - inward : start - end;
-                    return true;
-                }
-            }
+                if (Place(start.Lerp(end, j / (float)steps) + side, start - end)) return true;
+        }
+        if (personal)
+        {
+            // Preserve the shortcut for a visible, fully occupied branch.
+            // A board at the edge has no pretend post on a different road.
+            sign.AtEdge = visibleBranch;
+            return false;
         }
         // A passing file can occupy the entire centreline in projection.
         // Sample the two verges of that road, preserving its tangent and key.
-        return shoulder == 0 && _postedSortie != null
+        return shoulder == 0
             && (LocateSign(sign, size, hero, notice, -1) || LocateSign(sign, size, hero, notice, 1));
+
+        bool Blocked(Rect2 area) => FieldActionOverlaps(area) || _captionClockBounds.Intersects(area)
+            || notice.Intersects(area) || LandmarkLabelCrowded(area) || SwallowOverlaps(area);
+
+        bool Place(Vector2 at, Vector2 outward, int? kept = null)
+        {
+            Vector2 anchor = at - _camera;
+            if (SpatialActive && !_spatial!.TryProjectFieldGround(at, out anchor)) return false;
+            if (!space.HasPoint(anchor) || anchor.DistanceSquaredTo(hero) < 51f * 51f) return false;
+            Rect2 post = new Rect2(anchor, Vector2.Zero).Grow(PersonalPostRadius);
+            visibleBranch = true;
+            if (blockedPosts.HasPoint(anchor) || (personal ? Blocked(post) : SortiePostCrowded(anchor, notice))) return false;
+
+            bool aboveGate = anchor.Y < hero.Y && Mathf.Abs(anchor.X - hero.X) < 104f;
+            int options = kept.HasValue ? 1 : extended ? 13 : 4;
+            for (int option = 0; option < options; option++)
+            {
+                int direction = kept ?? (aboveGate ? (option + 2) % 4 : option);
+                Vector2 shift = option >= 4 ? SortieShoulder(option - 4, size) : direction switch
+                {
+                    0 => new(-size.X / 2, -size.Y - 10),
+                    1 => new(-size.X / 2, 10),
+                    2 => new(12, -size.Y / 2),
+                    _ => new(-size.X - 12, -size.Y / 2),
+                };
+                Vector2 pos = (anchor + shift).Clamp(space.Position, space.End - size);
+                Rect2 rect = new((pos * Scale).Round() / Scale, size);
+                Rect2 safe = rect.Grow(5);
+                if (safe.HasPoint(anchor) || safe.Grow(18).HasPoint(hero)
+                    || Blocked(safe) || CrowdsAnotherSign(safe, anchor)) continue;
+                if (personal)
+                {
+                    // Use the exact endpoints drawn by PaintCrossroads. The
+                    // connector is visible but is never a second click target.
+                    var stem = new Rect2(anchor, Vector2.Zero).Expand(anchor.Clamp(rect.Position, rect.End)).Grow(1.5f);
+                    if (Blocked(stem)) continue;
+                    _regionalPlaques.Add(post);
+                    _regionalPlaques.Add(stem);
+                    _regionalPlaques.Add(rect.Grow(3f));
+                    sign.PersonalPost = (at, outward, direction);
+                }
+                else if (!ClearSortieStem(anchor, rect, notice)) continue;
+                // Keep the board upright but turn its arrow with the visible stretch
+                // of road, including a post retained across a camera rotation.
+                sign.Outward = SpatialActive && _spatial!.TryProjectFieldGround(at - outward.LimitLength(8f), out var inward)
+                    ? anchor - inward : outward;
+                sign.Bounds = rect;
+                sign.Foot = anchor;
+                return true;
+            }
+            return false;
+        }
+    }
+}
+
+internal sealed partial class TownSpatialView
+{
+    // Include the tilted axle and both handles in a single projection.
+    // The ordinary flat cart silhouette cannot cover an overturned rig.
+    internal void ReserveRoadCart(List<Rect2> occupied)
+    {
+        if (_fieldCart is { } cart && AttachedToField(cart.Bed) && cart.Bed.Visible)
+            ReserveRig(occupied, cart);
+        else if (_fieldWreck is { } wreck && AttachedToField(wreck.Root) && wreck.Root.Visible)
+            wreck.ReserveRoadWreck(this, occupied);
+    }
+
+    private void ReserveRig(List<Rect2> occupied, WatchCart cart)
+    {
+        static Aabb Part(MeshInstance3D piece) => piece.Transform * piece.GetAabb();
+        var bounds = cart.Bed.GetAabb().Merge(Part(cart.Axle)).Merge(Part(cart.Shafts));
+        foreach (var bag in cart.Parcels)
+            if (bag.Visible) bounds = bounds.Merge(Part(bag));
+        ReserveStreetProp(occupied, cart.Bed.GlobalTransform, bounds);
+    }
+
+    internal sealed partial class BattleCart
+    {
+        internal void ReserveRoadWreck(TownSpatialView view, List<Rect2> occupied) =>
+            view.ReserveRig(occupied, _cart);
     }
 }
