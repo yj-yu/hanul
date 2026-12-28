@@ -92,16 +92,17 @@ public partial class TownView
             ? Math.Min(_atHome.Length, run.World.FamilyAtHome(person, _atHome)) : 0;
     }
 
+    private static Vector2 HouseholdFeet(int seat) => new Vector2(RoomWidth / 2 + 48, RoomWall + 74) + (seat switch
+    {
+        0 => new Vector2(20, 6), 1 => new Vector2(-19, 6), _ => new Vector2(0, -10),
+    });
+
     private void StageHousehold(TownSpatialView view, Color tint)
     {
         for (int i = 0; i < _atHomeCount; i++)
         {
             if (_run!.World.CharacterById(_atHome[i]) is not { IsAlive: true } person) continue;
-            Vector2 at = new Vector2(RoomWidth / 2 + 48, RoomWall + 74) + (i switch
-            {
-                0 => new Vector2(20, 6), 1 => new Vector2(-19, 6), _ => new Vector2(0, -10),
-            });
-            AddSpatialPerson(view, person.Culture, at, i != 1, 0f, false, tint, -1, person, false);
+            AddSpatialPerson(view, person.Culture, HouseholdFeet(i), i != 1, 0f, false, tint, -1, person, false);
         }
     }
 }

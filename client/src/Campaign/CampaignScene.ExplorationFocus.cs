@@ -8,6 +8,14 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignRun
 {
     private bool _openedMap;
+    private SavedLocalStep? _loadedStep;
+
+    internal bool CanResumeWalk => HeroMode && !Autoplay && !HeroInCustody && !Sleeping
+        && Hero is { IsAlive: true, Follows: < 0, TravelTo: < 0, Army: < 0 }
+        && AwaitingBattle == null && AutoResolvingBattle == null && !FightingElsewhere
+        && RoadPlan == null && !WaitingForRoadWake && !ReadyAfterRoadWake
+        && SeasonalRoadDestination == null && RoadEbbDestination == null
+        && !WaitingForTraining && WaitingForPractice == null && PendingArmyManeuver() == null;
 
     internal bool OnPersonalRoad => HeroMode && !Autoplay && Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero
         && !HeroInCustody && World.WayOfTraveller(hero) is >= 0 and var way
@@ -31,10 +39,12 @@ public sealed partial class CampaignRun
         && World.ArmyById(hero.Army) is { IsAlive: true, AtSea: false, State: ArmyState.Idle, Node: >= 0 } army
         && army.General == hero.Id && army.Node == StationaryTownOf(hero) && Commands(army) ? army : null;
 
-    internal bool TakeOpeningMap()
+    internal bool TakeOpeningMap(out SavedLocalStep? step)
     {
         // A load creates a run. Returning from battle rebuilds the scene on
         // the same run, so consume the first visit even on a fresh campaign.
+        step = _loadedStep;
+        _loadedStep = null;
         if (_openedMap) return false;
         _openedMap = true;
         return true;
@@ -94,6 +104,46 @@ public partial class CampaignScene
     private (Vector2 Centre, float Zoom, int From, int To)? _localAtlas;
     private bool _waitingForMapPointer;
     private bool _resumePersonalField;
+    private SavedLocalStep? _pendingLocalStep;
+
+    private SavedLocalStep? CaptureLocalStep()
+    {
+        if (CampaignHandoff.Active || CampaignPanelOpen || _run is not { CanResumeWalk: true }) return null;
+        if (_pendingLocalStep is { } waiting) return waiting;
+        if (_townView is { Active: true } town)
+            return town.CaptureLocalStep() is { } street
+                ? street with { FromField = _fieldView is { Active: true, Visible: false } } : null;
+        return _fieldView?.CaptureLocalStep();
+    }
+
+    private void ResumeLocalStep(SavedLocalStep step)
+    {
+        if (_run is not { CanResumeWalk: true, Hero: { } hero } run || !run.Time.PlayerPaused
+            || ExploringLocally || CampaignHandoff.Active || CampaignOverlayOpen || _openNextUp || _selectedArmy >= 0
+            || _fieldView is not { Active: false, Peek: false } field || _townView is not { Active: false } town
+            || !step.Fits(run.World, run.HeroId) || run.StationaryTownOf(hero) != step.Region) return;
+
+        PrepareWalkCode();
+        if (step.Scene == SavedLocalScene.Field) field.ResumeLocalStep(run, _sprites, step);
+        else
+        {
+            // Rebuild the other side of the gate before resolving the street.
+            // Its survey, picking faces and escape route belong to the same
+            // suspended field as on a walk in from the countryside.
+            if (step.FromField)
+            {
+                field.ResumeOutsideGate(run, _sprites);
+                if (field.Active) field.Suspend();
+            }
+            town.ResumeLocalStep(run, _sprites, step);
+            if (!town.Active) field.Resume();
+        }
+        if (!ExploringLocally) return;
+        _clip?.Hide();
+        ShowTime(0f);
+        PresentExplorationFocus();
+        UpdateHud(exploring: true);
+    }
 
     // The atlas can reopen a voyage. Camp and work orders still require
     // CampaignRun.OnPersonalRoad, which excludes open water.
@@ -158,7 +208,7 @@ public partial class CampaignScene
     private void OpenLocalAtlas()
     {
         Ready -= OpenLocalAtlas;
-        bool opening = _run!.TakeOpeningMap();
+        bool opening = _run!.TakeOpeningMap(out var step);
         bool resume = _resumePersonalField;
         _resumePersonalField = false;
         if (_screenshotPath != null || _fieldsPeek || _pingOnStart >= 0 || _prologueFrom >= 0
@@ -172,7 +222,15 @@ public partial class CampaignScene
         {
             FramePlayerRoad();
             _waitingForMapPointer = _localAtlas.Value.From >= 0;
-            if (!resume && !_enterTown && !_enterFields && _selectedArmy < 0 && ResumeAtBed()) return;
+            if (!resume && !_enterTown && !_enterFields && _selectedArmy < 0)
+            {
+                if (ResumeAtBed()) return;
+                if (step != null && !_openNextUp)
+                {
+                    if (_menu is { IsOpen: true }) _pendingLocalStep = step;
+                    else ResumeLocalStep(step);
+                }
+            }
             // Load already paused the clock. Keep the underlying atlas framed
             // for V, without stealing explicit scene requests or a battle return.
             if (resume && !_enterTown && !_enterFields && _selectedArmy < 0
@@ -512,6 +570,11 @@ public partial class CampaignScene
 
     private void UpdateExplorationFocus()
     {
+        if (_pendingLocalStep is { } step && _menu is not { IsOpen: true })
+        {
+            _pendingLocalStep = null;
+            ResumeLocalStep(step);
+        }
         if (_resumePersonalField && _menu is not { IsOpen: true })
         {
             _resumePersonalField = false;

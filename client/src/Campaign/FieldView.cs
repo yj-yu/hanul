@@ -349,6 +349,9 @@ public partial class FieldView : Control
 
     /// <summary>Opens the region at the specified road entrance, or at the town gate by default.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null)
+        => OpenField(run, sprites, entrance, resuming: false);
+
+    private void OpenField(CampaignRun run, UnitSprites? sprites, ContentId? entrance, bool resuming, SavedLocalStep? local = null)
     {
         ArgumentNullException.ThrowIfNull(run);
         _pendingDeparture = null;
@@ -383,7 +386,7 @@ public partial class FieldView : Control
         int at = world.LocationOf(hero);
         int way = world.WayOfTraveller(hero);
         bool held = InCustody;
-        bool opening = TakeOpeningLandscape(run, !held && entrance == null && way < 0 ? at : -1);
+        bool opening = TakeOpeningLandscape(run, !resuming && !held && entrance == null && way < 0 ? at : -1);
         _voyage = null;
         bool wasMarch = _march != null;
         _march = null;
@@ -421,7 +424,8 @@ public partial class FieldView : Control
                 ? _exits.Find(exit => exit.Region == origin)
                 : null;
             _hero = RegionalArrival(approach);
-            if (!held && approach == null) _sortieCompany = GateCompany;
+            if (local != null) RestoreLocalFoot(local);
+            else if (!resuming && !held && approach == null) _sortieCompany = GateCompany;
         }
         else
         {
@@ -451,7 +455,8 @@ public partial class FieldView : Control
         Active = true;
         Visible = true;
         _card!.Visible = false;
-        if (JourneyHeader && (run.TrackedNewsRoad ?? run.TrackedMarketRoad) is { } tip && tip.From == _wayFrom && tip.To == _wayTo)
+        if (resuming) PresentLocalStep(world, hero, local?.OutdoorTurn ?? 0);
+        else if (JourneyHeader && (run.TrackedNewsRoad ?? run.TrackedMarketRoad) is { } tip && tip.From == _wayFrom && tip.To == _wayTo)
         {
             _directions = tip;
             _wayHeaderStamp = null;
@@ -473,7 +478,7 @@ public partial class FieldView : Control
                 FollowDirections(true, null);
             }
         }
-        GameAudio.Play("open_001", -10f, 150);
+        if (!resuming) GameAudio.Play("open_001", -10f, 150);
         _paintedWorldTick = -1;
         QueueRedraw();
     }

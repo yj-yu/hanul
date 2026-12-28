@@ -109,7 +109,7 @@ public partial class FieldView
             ? foot with { Scale = foot.Scale * FieldActorScale / PersonScale } : null;
     }
 
-    private void UpdateSpatial(CampaignWorld world, float delta, bool visualStateChanged)
+    private void UpdateSpatial(CampaignWorld world, float delta, bool visualStateChanged, int initialTurn = 0)
     {
         bool active = UseSpatial && !InPassage;
         if (_spatial is null)
@@ -135,6 +135,7 @@ public partial class FieldView
         {
             _spatial.ShowReachSite(_townAt, _gate, (int)_reachSite, _reachAwake);
         }
+        if (initialTurn != 0) _spatial.RestoreLocalTurn(initialTurn);
         if (way is not null)
         {
             _spatial.SetWayPaving(way.Paved, way.OldRoad);

@@ -508,6 +508,11 @@ public partial class TownView
         if (roomActive && !_roomPresented)
         {
             PrepareSpatialRoom(details);
+            if (_loadedRoomTurn != 0)
+            {
+                _roomSpatial!.RestoreLocalTurn(_loadedRoomTurn);
+                _loadedRoomTurn = 0;
+            }
         }
         if (active)
         {
@@ -517,6 +522,11 @@ public partial class TownView
             if (layoutChanged)
             {
                 PresentSpatialTown(_spatial);
+            }
+            if (_loadedStreetTurn != 0)
+            {
+                _spatial.RestoreLocalTurn(_loadedStreetTurn);
+                _loadedStreetTurn = 0;
             }
             // Only a real step outside places the returning camera, even
             // if the street was already built while the player slept.

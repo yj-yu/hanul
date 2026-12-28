@@ -51,6 +51,38 @@ internal sealed partial class TownSpatialView
 
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
+
+    // Keep the resting direction. Never replay a pan or an old screen anchor.
+    internal int LocalTurn
+    {
+        get
+        {
+            float turn = _orbitYaw;
+            if (RoomView) turn += _roomReverse ? 180f : 0f;
+            else if (_gateTurn is { } gate) turn += gate.Held ? GateTurnOffset().X : gate.RestYaw;
+            return Mathf.Wrap(Mathf.RoundToInt(turn * 10f), -1800, 1800);
+        }
+    }
+
+    internal void RestoreLocalTurn(int turn)
+    {
+        float degrees = turn * .1f;
+        if (RoomView)
+        {
+            _roomReverse = ReverseRoomFrom(degrees);
+            _baseCameraYaw = RoomRestYaw;
+            if (_roomReverse) degrees = Mathf.Wrap(degrees - 180f, -180f, 180f);
+        }
+        // A retained quarter turn at the gate must still allow the lens to
+        // follow the player back out. A manual orbit would disable that.
+        else if (StreetBuilt && turn != 0 && turn % 900 == 0)
+        {
+            _gateTurn = new GateTurn(Vector2.Zero, 1f, Vector2.Zero, degrees) { Age = 1f };
+            return;
+        }
+        SetCameraYaw(degrees);
+    }
+
     internal Vector2 FieldZoomLimits => RoomView
         ? new(_roomGroundMap == null ? FieldMinZoom : RoomSurveyZoom, 1f)
         : new(FieldMinZoom, FieldMaxZoom);

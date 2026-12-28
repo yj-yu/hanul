@@ -54,6 +54,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     public SavedMarketLeg? MarketLeg { get; init; }
     public SavedRoadFooting? RoadFooting { get; init; }
     public SavedSearchWatch? SearchWatch { get; init; }
+    public SavedLocalStep? LocalStep { get; init; }
 }
 
 /// <summary>Local land coordinates in sixteenths of a pixel. Never advance the paid journey from these.</summary>
@@ -736,7 +737,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = ReturnAfterWorkVersion;
+    public const int Version = LocalStepVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -791,6 +792,7 @@ public static class CampaignSaveFile
     private const int SearchWatchVersion = 52;
     private const int LocalWatchVersion = 53;
     private const int ReturnAfterWorkVersion = 54;
+    private const int LocalStepVersion = 55;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -830,7 +832,9 @@ public static class CampaignSaveFile
             && guide.Fits(world, header.HeroId) ? guide : null;
         SavedRoadFooting? footing = extras.RoadFooting?.Resolve(world, header.HeroId);
         SavedSearchWatch? watch = extras.SearchWatch is { } witness && witness.Fits(world, header.HeroId) ? witness : null;
-        int version = footing is { ReturnAfterWork: > 0 } ? ReturnAfterWorkVersion
+        SavedLocalStep? local = extras.LocalStep is { } step && step.Fits(world, header.HeroId) ? step : null;
+        int version = local != null ? LocalStepVersion
+            : footing is { ReturnAfterWork: > 0 } ? ReturnAfterWorkVersion
             : world.HasLocalWatch() ? LocalWatchVersion
             : watch != null ? SearchWatchVersion
             : footing.HasValue ? RoadFootingVersion
@@ -1146,6 +1150,11 @@ public static class CampaignSaveFile
         if (version >= LocalWatchVersion) writer.WriteBool(watch != null);
         watch?.Write(writer);
         if (version >= ReturnAfterWorkVersion) writer.WriteInt32(footing?.ReturnAfterWork ?? 0);
+        if (version >= LocalStepVersion)
+        {
+            writer.WriteBool(local != null);
+            local?.Write(writer);
+        }
         world.Save(writer);
         return writer.ToArray();
     }
@@ -1268,6 +1277,7 @@ public static class CampaignSaveFile
         SavedRoadFooting? footing = null;
         SavedSearchWatch? watch = null;
         SavedMarketLeg? market = null;
+        SavedLocalStep? local = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -1446,6 +1456,8 @@ public static class CampaignSaveFile
                 int until = reader.ReadInt32();
                 if (footing is { } feet) footing = feet with { ReturnAfterWork = until };
             }
+            if (header.Version >= LocalStepVersion && reader.ReadBool())
+                local = SavedLocalStep.Read(reader);
             world.LoadSnapshot(reader, readMemoryKind);
             delegatedRoutineMonth = Math.Min(delegatedRoutineMonth, world.MonthIndex(world.Day));
             if (battleResults is not null)
@@ -1506,6 +1518,7 @@ public static class CampaignSaveFile
                 ? guide : null,
             SearchWatch = watch != null && watch.Fits(world, header.HeroId) ? watch : null,
             RoadFooting = footing?.Resolve(world, header.HeroId),
+            LocalStep = local != null && local.Fits(world, header.HeroId) ? local : null,
             ShiftWalk = lunch == null && walk != null && walk.Fits(world, header.HeroId) ? walk : null,
         }, world, setup);
     }

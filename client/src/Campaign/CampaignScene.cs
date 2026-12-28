@@ -1195,7 +1195,11 @@ public partial class CampaignScene : Node2D
     // While an overlay owns the controls, the world can still advance under the existing clock rules.
     private bool ExploringLocally => _townView is { Active: true } || _fieldView is { Active: true, Visible: true };
 
-    private bool CampaignOverlayOpen => _run?.AutoResolvingBattle is not null || _menu is { IsOpen: true } || _commandBar is { IsOpen: true }
+    private bool CampaignOverlayOpen => _menu is { IsOpen: true } || CampaignPanelOpen;
+
+    // A pause-menu save can remember the walk behind the menu. It cannot
+    // replay a choice that belongs to another panel or an encounter.
+    private bool CampaignPanelOpen => _run?.AutoResolvingBattle is not null || _commandBar is { IsOpen: true }
         || _retirementDialog is { Visible: true } || _trainingDeparture is { IsOpen: true }
         || _actionMenu is { IsOpen: true } || _hudView is { HelpOpen: true } || _hudView?.ChronicleBook is { IsOpen: true }
         || _hudView?.NextUp is { IsOpen: true } || _hudView is { DeploymentOpen: true }
@@ -2074,7 +2078,7 @@ public partial class CampaignScene : Node2D
         string who = _run.HeroMode ? _run.Hero?.Shown() ?? Loc.T("떠돌이") : _run.FactionName(_run.PlayerFaction);
         try
         {
-            byte[] data = _run.Save(_scenarioName, $"{who}, {_run.Clock(World.Tick)}", string.Empty);
+            byte[] data = _run.Save(_scenarioName, $"{who}, {_run.Clock(World.Tick)}", string.Empty, CaptureLocalStep());
             string? problem = SaveSlots.Write(slot, data);
             if (problem is null && slot != SaveSlots.Auto)
             {

@@ -186,7 +186,9 @@ public partial class TownView : Control
     }
 
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
-    public void Enter(CampaignRun run, UnitSprites? sprites, int region)
+    public void Enter(CampaignRun run, UnitSprites? sprites, int region) => OpenStreet(run, sprites, region, null);
+
+    private void OpenStreet(CampaignRun run, UnitSprites? sprites, int region, SavedLocalStep? resume)
     {
         ClearStreetPreview();
         _settled = null;
@@ -194,6 +196,7 @@ public partial class TownView : Control
         _openingResidents = null;
         CancelFirstStreet(entering: true);
         _doorExitView = null;
+        _loadedStreetTurn = _loadedRoomTurn = 0;
         IncomingGate = null;
         _roadGate = null;
         EndTableWalk();
@@ -205,7 +208,7 @@ public partial class TownView : Control
         _sheets = TownSheets.For(culture.Name) ?? TownSheets.For("cheonwon");
         LoadAmbience();
         _plan = null;
-        _run?.StopMusterWait();
+        if (resume == null) _run?.StopMusterWait();
         _inside = null;
         _musterForNews = null;
         _barracksPost = null;
@@ -228,15 +231,18 @@ public partial class TownView : Control
         Refresh(force: true);
         // On a complete approach the first step lands before the lintel.
         // Leave the usual meeting point and non-guided company spacing intact.
-        bool arrival = run.WalkThroughGate == region;
+        bool arrival = resume == null && run.WalkThroughGate == region;
         _streetMeeting = null;
         // Speakers with an appointment have already arranged a meeting at the gate.
         if (arrival && run.WalkToVenue == null && (LocalTestimony(run) != null
             || LocalVisit(run) != null || PassGuestHere() != null)) arrival = false;
         ClearSquareGuide();
-        if (arrival) _roadGate = _landGate;
+        // A restored street needs the same walkable gate and picking faces,
+        // but must not start the approach to the square a second time.
+        if (arrival || resume is { FromField: true } && resume.Layout == _signature) _roadGate = _landGate;
         ResolveStreetSurvey();
         _hero = arrival ? RoadLanding(inset: _roadGate.HasValue ? -1 : 1) : CompanyArrival(StartPoint());
+        var saved = resume == null ? null : SavedStreetLanding(resume);
         _distanceFromLanding = 0f;
         BeginTownCompany(arrival);
         _faceLeft = false;
@@ -266,20 +272,31 @@ public partial class TownView : Control
         var returning = run.RecentHost(region);
         if (searcher >= 0 && returning?.Person == searcher) returning = null;
         Vector2? reserved = returning?.Layout == _signature ? TileCentre(new Vector2I(returning.X, returning.Y)) : null;
-        PeopleIntoStreets(returning?.Person ?? host, reserved, searcher);
+        PeopleIntoStreets(returning?.Person ?? host, reserved ?? saved?.Feet, searcher);
+        // An arrival call would send the caller after the hero and could
+        // disqualify that same person from their saved lunch or shift.
+        if (resume != null)
+            foreach (Npc npc in _npcs) npc.BringingNews = false;
         RestoreInnLunch(run);
         RestoreShiftWalk(run);
         RefreshHearthNeighbour(run);
+        if (resume != null && _hearthNeighbour != null) _hearthNeighbour.BringingNews = false;
         TrackResidents(run);
         AddWatch();
-        MeetLantern(run);
-        PrepareFishSupper(run, entering: true);
+        if (resume == null) MeetLantern(run);
+        else if (_tavernDoor is { } inn) FindInnTable(run, inn);
+        PrepareFishSupper(run, entering: resume == null);
         bool firstShift = searcher != -1 && !run.OnSearchShift(region, searcher);
-        if (searcher != -1) BeginSearchShift(run, searcher);
-        else AssembleWatch(run);
+        if (searcher != -1)
+        {
+            if (resume == null || !firstShift) BeginSearchShift(run, searcher);
+        }
+        else if (resume == null || run.World.RallyAt(region) is { } report
+            && (run.ArrivedWatches.GetValueOrDefault(region) == report || run.RecentRiceHandoff(region) != null))
+            AssembleWatch(run);
         _deliveryFocusUntil = 0f;
         _rejoining = null;
-        RefreshDelivery(entering: true);
+        RefreshDelivery(entering: resume == null);
         // On a later visit only the bearer explicitly picked on this street
         // can resume the escort. Appointments still take precedence.
         if (arrival && _searchShift is { Person: var hand } shift && shift.Key == searcher
@@ -290,7 +307,7 @@ public partial class TownView : Control
         // Keep the choice at the gate, without overriding appointments.
         if (arrival && run.WalkToVenue == null && run.WalkToContactId == null && run.ReturnToPost == null
             && !LocalDelivery && WatchInvitation() != null) arrival = false;
-        if (run.ReturningWithWatch is { Won: true } watch && watch.Offer.Town == region
+        if (resume == null && run.ReturningWithWatch is { Won: true } watch && watch.Offer.Town == region
             && WatchReport == watch && WalkWithPorters())
         {
             _heardCall = true;
@@ -340,8 +357,9 @@ public partial class TownView : Control
             && WorkStop(returningWorker) is { } workplace)
             BeginWorkVisit(workplace, returningWorker, resumed: true);
         AnimalsIntoStreets();
+        if (resume != null && saved is { } landing) RestoreLocalFeet(resume, landing.Feet, landing.Room);
         SetBuilderFooter(string.Empty);
-        GameAudio.Play("open_001", -10f, 150);
+        if (resume == null) GameAudio.Play("open_001", -10f, 150);
     }
 
     private void PresentArrival()

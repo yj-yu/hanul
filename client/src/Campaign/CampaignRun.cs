@@ -116,6 +116,7 @@ public sealed partial class CampaignRun
         InnLunch = extras.InnLunch;
         ShiftWalk = extras.ShiftWalk;
         RoadFooting = extras.RoadFooting;
+        _loadedStep = extras.LocalStep;
         _searchWatch = extras.SearchWatch;
         LastRiceHandoff = extras.RiceHandoff;
         if (LastRiceHandoff is { } handoff && World.RallyAt(handoff.Region) is { } report)
@@ -220,7 +221,7 @@ public sealed partial class CampaignRun
     internal Guid? AnnalsRunId { get; }
 
     /// <summary>Writes the war as it stands into a save file; <paramref name="title"/> and the rest are for the load list.</summary>
-    public byte[] Save(string title, string subtitle, string savedAt)
+    public byte[] Save(string title, string subtitle, string savedAt, SavedLocalStep? localStep = null)
     {
         var header = new CampaignSaveHeader(
             ScenarioKey, LeftCulture, RightCulture, World.Seed, PlayerFaction, HeroId, Content.Version, title, subtitle, savedAt, World.Tick);
@@ -256,6 +257,7 @@ public sealed partial class CampaignRun
                 InnLunch = InnLunch,
                 ShiftWalk = ShiftWalk,
                 RoadFooting = RoadFooting,
+                LocalStep = localStep ?? _loadedStep,
                 SearchWatch = _searchWatch,
                 RiceHandoff = LastRiceHandoff,
             }, World);
