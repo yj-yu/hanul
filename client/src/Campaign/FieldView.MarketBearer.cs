@@ -135,7 +135,7 @@ public partial class FieldView
         var at = feet - _camera;
         var destination = MarketBearerArt.Destination(at);
         _marketBody = destination;
-        if (_marketLeft) frame = new Rect2(frame.End.X, frame.Position.Y, -frame.Size.X, frame.Size.Y);
+        if (_marketLeft) frame = MirrorFrame.Horizontal(frame);
         order!.Add((FieldDepth(feet), () =>
         {
             WorldContactShadow.Draw(this, at, PersonScale);

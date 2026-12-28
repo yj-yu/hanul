@@ -197,7 +197,7 @@ public sealed partial class TownView
         Rect2 src = new(Vector2.Zero, sprite.Source.Size);
         if (sprite.Mirrored)
         {
-            src = new Rect2(src.Size.X, 0, -src.Size.X, src.Size.Y);
+            src = MirrorFrame.Horizontal(src);
         }
 
         canvas.DrawTextureRectRegion(cap, new Rect2(placed.Position, sprite.Source.Size), src, new Color(1f, 1f, 1f, _snow));

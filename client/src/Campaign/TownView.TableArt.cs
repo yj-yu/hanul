@@ -163,7 +163,7 @@ public partial class TownView
             {
                 Vector2 size = slice.Size * PersonScale;
                 Vector2 corner = feet.Round() + offset * PersonScale - size * .5f;
-                if (left) slice = new Rect2(slice.End.X, slice.Position.Y, -slice.Size.X, slice.Size.Y);
+                if (left) slice = MirrorFrame.Horizontal(slice);
                 flat.DrawTextureRectRegion(sheet, new Rect2(corner, size), slice);
             }
         }

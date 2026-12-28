@@ -167,7 +167,7 @@ public partial class FieldView
             if (EscortArt(i) is not { } art) continue;
             var feet = _escort[i].Feet;
             var frame = art.Frame;
-            if (art.Left) frame = new Rect2(frame.End.X, frame.Position.Y, -frame.Size.X, frame.Size.Y);
+            if (art.Left) frame = MirrorFrame.Horizontal(frame);
             order.Add((FieldDepth(feet), () =>
             {
                 var at = feet - _camera;

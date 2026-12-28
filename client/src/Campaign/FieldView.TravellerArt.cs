@@ -76,8 +76,7 @@ public partial class FieldView
         {
             var at = figure.Feet - _camera;
             WorldContactShadow.Draw(this, at, PersonScale);
-            Rect2 Source(Rect2 r) => figure.Left
-                ? new Rect2(r.End.X, r.Position.Y, -r.Size.X, r.Size.Y) : r;
+            Rect2 Source(Rect2 r) => figure.Left ? MirrorFrame.Horizontal(r) : r;
             void Silk(Rect2 frame, Vector2 offset) => DrawTextureRectRegion(TravellerSilk,
                 new Rect2((at + offset - frame.Size * .5f).Round(), frame.Size), Source(frame));
             if (!figure.Rear) Silk(BundleFrame, figure.Pack);

@@ -39,7 +39,7 @@ public partial class TownView
             WorldContactShadow.Draw(canvas, feet, PersonScale);
             var dest = MarketBearerArt.Destination(feet);
             _flatTrader = (sheet, frame, dest, left, feet.Y);
-            if (left) frame = new Rect2(frame.End.X, frame.Position.Y, -frame.Size.X, frame.Size.Y);
+            if (left) frame = MirrorFrame.Horizontal(frame);
             var light = canvas.Modulate;
             Color undo = new(1f / Mathf.Max(.3f, light.R), 1f / Mathf.Max(.3f, light.G), 1f / Mathf.Max(.3f, light.B));
             canvas.DrawTextureRectRegion(sheet, dest, frame, MarketBearerArt.Light(light) * undo);

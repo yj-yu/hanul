@@ -94,7 +94,7 @@ public partial class TownView
             var cloth = flag == null ? dest : new Rect2((feet + offset - size * .5f).Round(), size);
             if (flag != null) canvas.DrawTextureRect(flag, cloth, false, silk * undo);
             _flatBearer = (feet, sheet, frame, left, dest, flag, cloth);
-            if (left) frame = new Rect2(frame.End.X, frame.Position.Y, -frame.Size.X, frame.Size.Y);
+            if (left) frame = MirrorFrame.Horizontal(frame);
             canvas.DrawTextureRectRegion(sheet, dest, frame, coat * undo);
 
             // Match the town's 3D hero visibility pass when a narrow street
@@ -106,9 +106,12 @@ public partial class TownView
             var (portrait, source) = PersonArt(hero.Culture, hero, -1, _faceRear, _moving, _walked);
             if (portrait == null) return;
             _bearerCrown = (portrait, source, _faceLeft, new Rect2(crown, body));
-            if (_faceLeft) source = new Rect2(source.End.X, source.Position.Y, -source.Size.X, source.Size.Y);
-            source.Position += (face.Position - crown) * source.Size / body;
+            // Crop from the opposite edge inside this pose before mirroring the visible strip.
+            Vector2 crop = face.Position - crown;
+            if (_faceLeft) crop.X = body.X - crop.X - face.Size.X;
+            source.Position += crop * source.Size / body;
             source.Size *= face.Size / body;
+            if (_faceLeft) source = MirrorFrame.Horizontal(source);
             canvas.DrawTextureRectRegion(portrait, face, source);
         }
     }

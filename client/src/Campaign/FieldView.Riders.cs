@@ -186,7 +186,7 @@ public partial class FieldView
         WorldContactShadow.Draw(this, screen, PersonScale);
         if (pose.Left)
         {
-            source = new Rect2(source.Position.X + source.Size.X, source.Position.Y, -source.Size.X, source.Size.Y);
+            source = MirrorFrame.Horizontal(source);
         }
 
         Rect2 dest = PersonDestination(screen);

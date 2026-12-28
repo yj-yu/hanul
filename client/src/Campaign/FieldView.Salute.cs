@@ -40,7 +40,7 @@ public partial class FieldView
             view.ShowSalute(silk, frame, feet, offset, left);
             return;
         }
-        if (left) frame = new Rect2(frame.End.X, 0, -SaluteWidth, SaluteHeight);
+        if (left) frame = MirrorFrame.Horizontal(frame);
         order!.Add((FieldDepth(feet) + .01f, () =>
         {
             var corner = (feet - _camera + offset - frame.Size.Abs() / 2f).Round();

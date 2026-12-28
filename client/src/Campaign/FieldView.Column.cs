@@ -401,7 +401,7 @@ public partial class FieldView
 
     private void OrderColumnSoldier(List<(float Y, Action Draw)> order, Texture2D sheet, Rect2 frame, Vector2 feet, bool left, bool lamp)
     {
-        if (left) frame = new Rect2(frame.End.X, frame.Position.Y, -frame.Size.X, frame.Size.Y);
+        if (left) frame = MirrorFrame.Horizontal(frame);
         order.Add((FieldDepth(feet), () =>
         {
             Vector2 at = feet - _camera;

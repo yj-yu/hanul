@@ -38,7 +38,7 @@ public partial class TownView
         WorldContactShadow.Draw(canvas, feet, scale);
         Vector2 size = source.Size * scale;
         var target = new Rect2((feet + PersonSpriteOffset * scale - size * 0.5f).Round(), size);
-        if (left) source = new Rect2(source.End.X, source.Position.Y, -source.Size.X, source.Size.Y);
+        if (left) source = MirrorFrame.Horizontal(source);
         canvas.DrawTextureRectRegion(sheet, target, source);
     }
 }

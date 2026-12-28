@@ -811,7 +811,7 @@ public partial class FieldView
         WorldContactShadow.Draw(this, feet, PersonScale);
         if (faceLeft)
         {
-            src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+            src = MirrorFrame.Horizontal(src);
         }
 
         Rect2 dest = PersonDestination(feet);
@@ -837,7 +837,7 @@ public partial class FieldView
         Rect2 source = wagon.Source;
         if (faceLeft)
         {
-            source = new Rect2(source.Position.X + source.Size.X, source.Position.Y, -source.Size.X, source.Size.Y);
+            source = MirrorFrame.Horizontal(source);
         }
         WorldContactShadow.Draw(this, feet);
         DrawTextureRectRegion(wagon.Sheet, new Rect2((feet - new Vector2(wagon.Width / 2f, wagon.Feet)).Round(), wagon.Source.Size), source);

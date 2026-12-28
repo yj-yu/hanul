@@ -3818,7 +3818,7 @@ public partial class FieldView : Control
         Rect2 dest = PersonDestination(feet);
         if (faceLeft)
         {
-            src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+            src = MirrorFrame.Horizontal(src);
         }
 
         DrawTextureRectRegion(sheet, dest, src);

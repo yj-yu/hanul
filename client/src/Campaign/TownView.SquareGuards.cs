@@ -141,7 +141,7 @@ public partial class TownView
         var body = new Rect2((guard.Feet + PersonSpriteOffset * PersonScale - size * .5f).Round(), size);
         guard.Flat = (sheet, source, body, left);
         WorldContactShadow.Draw(canvas, guard.Feet, PersonScale);
-        if (left) source = new Rect2(source.End.X, source.Position.Y, -source.Size.X, source.Size.Y);
+        if (left) source = MirrorFrame.Horizontal(source);
         canvas.DrawTextureRectRegion(sheet, body, source);
     }
 

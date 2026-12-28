@@ -867,7 +867,7 @@ public partial class ManorField : Control
 
         if (left)
         {
-            src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+            src = MirrorFrame.Horizontal(src);
         }
 
         DrawTextureRectRegion(sheet, new Rect2(feet.X - SpriteSize / 2f, feet.Y - SpriteSize + 2, SpriteSize, SpriteSize), src, tint);

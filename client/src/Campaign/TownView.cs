@@ -3251,7 +3251,7 @@ public partial class TownView : Control
             Rect2 src = sprite.Source;
             if (sprite.Mirrored)
             {
-                src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+                src = MirrorFrame.Horizontal(src);
             }
 
             // p' = (x + shear * (y - feet), feet + length * (y - feet)): the foot row stays put, the top falls away.
@@ -3279,7 +3279,7 @@ public partial class TownView : Control
         Rect2 src = sprite.Source;
         if (sprite.Mirrored)
         {
-            src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+            src = MirrorFrame.Horizontal(src);
         }
 
         canvas.DrawTextureRectRegion(sprite.Sheet, new Rect2(placed.Position, sprite.Source.Size), src, tint);
@@ -3349,7 +3349,7 @@ public partial class TownView : Control
         var dest = new Rect2((feet + PersonSpriteOffset * PersonScale - size * 0.5f).Round(), size);
         if (faceLeft)
         {
-            src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+            src = MirrorFrame.Horizontal(src);
         }
 
         canvas.DrawTextureRectRegion(sheet, dest, src);

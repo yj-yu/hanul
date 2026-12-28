@@ -640,7 +640,7 @@ public partial class TownView
             Rect2 src = sprite.Source;
             if (sprite.Mirrored)
             {
-                src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+                src = MirrorFrame.Horizontal(src);
             }
 
             var at = new Vector2(Mathf.Round(ghost.X * Tile + (ghost.W * Tile - sprite.Width) / 2f), (ghost.Y + ghost.H) * Tile - sprite.Feet);

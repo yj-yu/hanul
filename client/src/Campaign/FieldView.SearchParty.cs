@@ -49,7 +49,7 @@ public partial class FieldView
             if (!GameOptions.LowGraphics)
                 DrawFieldGlow(at + SearchFlame(figure), 12f, new Color(1f, .55f, .14f, .22f + .2f * FieldClock(world).Moon));
             var frame = figure.Body;
-            if (figure.Left) frame = new Rect2(frame.End.X, frame.Position.Y, -frame.Size.X, frame.Size.Y);
+            if (figure.Left) frame = MirrorFrame.Horizontal(frame);
             DrawTextureRectRegion(figure.Sheet, PersonDestination(at), frame);
             SearchWalkerHands(figure, null);
         }));

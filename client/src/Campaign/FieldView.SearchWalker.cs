@@ -106,7 +106,7 @@ public partial class FieldView
         }
         var corner = (feet - _camera + offset - frame.Size * .5f).Round();
         var dest = new Rect2(corner, frame.Size);
-        if (left) frame = new Rect2(frame.End.X, frame.Position.Y, -frame.Size.X, frame.Size.Y);
+        if (left) frame = MirrorFrame.Horizontal(frame);
         DrawTextureRectRegion(sheet, dest, frame);
     }
 

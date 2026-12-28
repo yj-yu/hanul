@@ -2170,7 +2170,7 @@ public partial class FieldView
                 Rect2 src = piece.Source;
                 if (beast.FaceLeft != _wildArt.FacesLeft)
                 {
-                    src = new Rect2(src.Position.X + src.Size.X, src.Position.Y, -src.Size.X, src.Size.Y);
+                    src = MirrorFrame.Horizontal(src);
                 }
 
                 DrawTextureRectRegion(_wildArt.Sheet,
