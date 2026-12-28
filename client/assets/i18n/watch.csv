@@ -1140,7 +1140,6 @@ E 좌판으로 돌아가기,E Back to the stall
 E 장터까지 함께 걷기,E Walk to market together
 낟알 따라 장터로,Follow the rice to market
 수색대 따라 길목으로,Follow the search party
-Ctrl+E 만나기,Ctrl+E Meet
 Ctrl+E 따라가기,Ctrl+E Follow
 등은 내려놨어요. 비워 둔 좌판에 물건부터 다시 펴야죠.,I’ve put the lantern away. Time to set up my stall again.
 등은 껐어요. 이번엔 부엌에 불을 지펴야죠.,The lantern’s out. Time to light the kitchen fire.
@@ -1218,3 +1217,5 @@ Shift+E  짐 보러 가기,Shift+E  Check sacks
 “칼 뽑기 전에 내가 먼저 말을 건네 보리다.”,“Let me talk to them before anyone draws steel.”
 카메라 동작 줄이기,Reduce camera motion
 인물을 만들며 고른다,Choose at character creation
+장터 동행,Market trip
+Alt를 누르고 있으면 건물 이름과 거리의 제안이 보인다.,Hold Alt to see building names and offers on the street.

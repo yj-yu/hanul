@@ -40,7 +40,8 @@ public partial class TownView
         if (!_townPointer.HasValue) return;
         if (input is InputEventKey { Pressed: true } key)
         {
-            if (!CameraPointerKey(key)) ClearStreetPreview();
+            if (!CameraPointerKey(key) && !(key.Keycode == Key.Alt && CanOpenTownGuide
+                && !key.CtrlPressed && !key.ShiftPressed && !key.MetaPressed)) ClearStreetPreview();
         }
         else if (input is InputEventMouse and not InputEventMouseButton
             { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown })

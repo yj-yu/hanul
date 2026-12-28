@@ -13,6 +13,7 @@ public partial class TownView
     private Dictionary<Placed, Vector2> _signOffsets = new(), _lastSignOffsets = new();
     private StyleBoxFlat? _venueSign;
     private StyleBoxFlat? _activeVenueSign;
+    private bool _showTownNames;
 
     private (TextLine Line, float Width, float Ascent) TownSignText(string name)
     {
@@ -45,6 +46,19 @@ public partial class TownView
 
     private void PaintSpatialSigns(Node2D canvas, Rect2 visible, Rect2? dialogue)
     {
+        _showTownNames = CanOpenTownGuide && Input.IsKeyPressed(Key.Alt);
+        Vector2 pointer = CanOpenTownGuide ? _townPointer ?? Vector2.Inf : Vector2.Inf;
+        // A player can release Alt with the cursor over the end of a long
+        // name. Keep that same side of the crest until the pointer leaves.
+        Rect2 previousName = default;
+        if (_pointedSign != null)
+            for (int i = _doorTargets.Count - 1; i >= 0; i--)
+                if (_doorTargets[i].Door == _pointedSign && _doorTargets[i].Bounds.HasPoint(pointer))
+                {
+                    previousName = _doorTargets[i].Bounds;
+                    break;
+                }
+
         (_lastSignOffsets, _signOffsets) = (_signOffsets, _lastSignOffsets);
         _signOffsets.Clear();
         _doorTargets.Clear();
@@ -64,18 +78,39 @@ public partial class TownView
         _venueSign ??= SignStyle(false);
         _activeVenueSign ??= SignStyle(true);
         Vector2 offset = _world!.Position;
-        Vector2 pointer = CanOpenTownGuide ? _townPointer ?? Vector2.Inf : Vector2.Inf;
         Rid item = canvas.GetCanvasItem();
         float top = Mathf.Max(13f, Mathf.Ceil(HeaderHeight / Scale.Y + 2f));
         Rect2 space = new(2, top, Width - 4, Height - 15 - top);
 
-        // Reserve the destination first, but keep the other doors available
-        // for a change of course, even during the walk from the gate.
-        var focus = _walkingToStall ? _stallHall : _pendingDoor ?? _detour ?? _atDoor;
+        // Resolve every crest before any names. Holding Alt, or inspecting
+        // a shop while walking, must not reshuffle the other hit targets.
+        var destination = _walkingToStall ? _stallHall : _pendingDoor ?? _detour;
+        var focus = destination ?? _atDoor;
+        int firstCrest = _visibleVenueSigns.Count;
         if (focus != null && _townDoors.Contains(focus)) DrawSign(focus, focused: true);
         foreach (Placed placed in _townDoors)
         {
             if (placed != focus) DrawSign(placed, focused: false);
+        }
+
+        int crests = _doorTargets.Count;
+        var pointed = SignedDoorAt(pointer) ?? _pointedDoor;
+        if (pointed != null)
+        {
+            for (int i = 0; i < crests; i++)
+                if (_doorTargets[i].Door == pointed) { DrawName(i, true); break; }
+        }
+        // A door already named by its E prompt needs only the lit crest.
+        if (focus != null && focus != pointed && crests != 0 && _doorTargets[0].Door == focus
+            && (destination != null || _showTownNames || _townActionCaption is not { Visible: true }))
+            DrawName(0, true);
+        if (_showTownNames)
+        {
+            for (int i = 0; i < crests; i++)
+            {
+                var door = _doorTargets[i].Door;
+                if (door != pointed && door != focus) DrawName(i, false);
+            }
         }
         // Labels can step around a passing walker after the world ray
         // was sampled. Use the same final rectangles as a click here.
@@ -85,7 +120,7 @@ public partial class TownView
 
         void DrawSign(Placed placed, bool focused)
         {
-            if (TownDoorName(placed) is not { } name || placed.Door is not { } door) return;
+            if (TownDoorName(placed) == null || placed.Door is not { } door) return;
             bool inView = visible.HasPoint(placed.Position) || visible.HasPoint(BillboardFeet(placed));
             if (!inView && !visible.HasPoint(VenueDoor(placed))) return;
 
@@ -106,19 +141,88 @@ public partial class TownView
                 if (point.Y < -24f || !space.Grow(margin).HasPoint(ToView(VenueDoor(placed)))) return;
             }
 
-            var caption = TownSignText(name);
-            Vector2 size = new(Mathf.Ceil(caption.Width) + 10f, 13f);
+            Vector2 size = new(DoorSealSize, DoorSealSize);
             Vector2 home = (point - new Vector2(size.X / 2, 0)).Round().Clamp(space.Position, space.End - size);
             if (PlaceVenueSign(placed, home, size, space, focused) is not { } occupied) return;
 
             _signOffsets[placed] = occupied.Position - home;
-            focused |= (_pointedSign == null && placed == _pointedDoor) || occupied.HasPoint(pointer);
+            focused |= placed == _pointedDoor || occupied.HasPoint(pointer);
             DrawSignStem(canvas, occupied, point.Clamp(space.Position, space.End), focused);
             _visibleVenueSigns.Add(occupied.Grow(2f));
             _doorTargets.Add((occupied, placed));
-            canvas.DrawStyleBox(focused ? _activeVenueSign : _venueSign, occupied);
-            caption.Line.Draw(item, occupied.Position + new Vector2(5f, 9f - caption.Ascent),
-                focused ? UiPalette.GoldHi : UiPalette.Cream);
+            DrawDoorCrest(canvas, occupied, placed, focused);
+        }
+
+        void DrawName(int index, bool primary)
+        {
+            var (crest, placed) = _doorTargets[index];
+            if (TownDoorName(placed) is not { } name) return;
+            var caption = TownSignText(name);
+            var size = new Vector2(Mathf.Ceil(caption.Width) + 10f, 13f);
+            float centreX = Mathf.Round(crest.GetCenter().X - size.X / 2);
+            Span<Vector2> candidates = stackalloc Vector2[]
+            {
+                new(crest.End.X, crest.Position.Y + 1f),
+                new(crest.Position.X - size.X, crest.Position.Y + 1f),
+                new(centreX, crest.Position.Y - size.Y),
+                new(centreX, crest.End.Y),
+                new(crest.End.X - size.X, crest.Position.Y - size.Y),
+                new(crest.End.X - size.X, crest.End.Y),
+                new(crest.Position.X, crest.Position.Y - size.Y),
+                new(crest.Position.X, crest.End.Y),
+                // Near the clock the centre line of both shoulders can be
+                // covered. Slide along an edge without opening a dead gap.
+                new(crest.End.X, crest.Position.Y - 7f),
+                new(crest.Position.X - size.X, crest.Position.Y - 7f),
+                new(crest.End.X, crest.End.Y - 6f),
+                new(crest.Position.X - size.X, crest.End.Y - 6f),
+            };
+            Rect2 chosen = default;
+            foreach (var pos in candidates)
+            {
+                Rect2 rect = new(pos.Clamp(space.Position, space.End - size), size);
+                if (rect.Intersects(crest) || !Clear(rect)) continue;
+                if (placed == _pointedSign && previousName.HasPoint(pointer) && rect.HasPoint(pointer))
+                {
+                    chosen = rect;
+                    break;
+                }
+                if (!chosen.HasArea()) chosen = rect;
+                if (placed != _pointedSign || !previousName.HasPoint(pointer)) break;
+            }
+            // A roof at the edge of the view can have only the width of
+            // the letters left beside a sentry. Give back the padding and
+            // slide along the top/bottom edge, still touching the seal.
+            float margin = 5f;
+            if (!chosen.HasArea())
+            {
+                margin = 2f;
+                size.X -= 6f;
+                float centre = Mathf.Round(crest.GetCenter().X - size.X * .5f);
+                for (int step = 0; step < size.X + crest.Size.X && !chosen.HasArea(); ++step)
+                {
+                    float x = centre + (step % 2 == 0 ? step / 2 : -(step + 1) / 2);
+                    x = Mathf.Clamp(x, space.Position.X, space.End.X - size.X);
+                    if (x > crest.End.X - 3 || x + size.X < crest.Position.X + 3) continue;
+                    var above = new Rect2(x, crest.Position.Y - size.Y, size.X, size.Y);
+                    var below = new Rect2(x, crest.End.Y, size.X, size.Y);
+                    if (space.Encloses(above) && Clear(above)) chosen = above;
+                    else if (space.Encloses(below) && Clear(below)) chosen = below;
+                }
+                if (!chosen.HasArea()) return;
+            }
+            _visibleVenueSigns.Add(chosen.Grow(2f));
+            _doorTargets.Add((chosen, placed));
+            canvas.DrawStyleBox(primary ? _activeVenueSign : _venueSign, chosen);
+            caption.Line.Draw(item, chosen.Position + new Vector2(margin, 9f - caption.Ascent),
+                primary ? UiPalette.GoldHi : UiPalette.Cream);
+
+            bool Clear(Rect2 rect)
+            {
+                for (int i = 0; i < _visibleVenueSigns.Count; ++i)
+                    if (i != firstCrest + index && rect.Intersects(_visibleVenueSigns[i])) return false;
+                return true;
+            }
         }
     }
 

@@ -387,10 +387,19 @@ public partial class TownView
         _houseCall = _secondCall = -1;
         _followBounds = _callBounds = default;
         _trailCall = false;
-        if (CanHearCall && DepartingHost is { } host && (!WatchHasPriority || HasWarmBowl(host) || CarriesTablewareOrRice(host)))
+        // While walking, neither residents nor square guides offer a choice.
+        if (!CanHearCall)
         {
-            PaintCallAt(canvas, (ToView(host.Position) - new Vector2(0, 22 * PersonScale * _zoom)).Round(),
-                StopLabel(host), false, hostCall: true);
+            _readingCall = null;
+            return;
+        }
+        PrepareStreetCalls();
+        Vector2 Above(Npc person, float height) => (CameraView?.ProjectRoomSpeech(person.Position, height)
+            ?? ToView(person.Position) - Vector2.Down * (height * _zoom)).Round();
+        float crown = SpriteSize * .5f - PersonSpriteOffset.Y * PersonScale;
+        if (DepartingHost is { } host && (!WatchHasPriority || HasWarmBowl(host) || CarriesTablewareOrRice(host)))
+        {
+            PaintCallAt(canvas, Above(host, crown), StopLabel(host), false, hostCall: true);
             if (_callBounds.HasArea()) _hostCall = host;
             return;
         }
@@ -406,9 +415,9 @@ public partial class TownView
         }
         if (VisitedSill != null && OnPorch(_houseVisit) != null) return;
         if (!WatchHasPriority && _gateHost != null) return;
-        if (CanHearCall && !WatchHasPriority && NearbyWorker() is { } worker)
+        if (!WatchHasPriority && NearbyWorker() is { } worker)
         {
-            var above = (ToView(worker.Position) - new Vector2(0, 22 * PersonScale * _zoom)).Round();
+            var above = Above(worker, crown);
             bool known = worker == RememberedWalker || worker == _searchShift?.Person;
             var workerTip = known ? above.Clamp(new Vector2(10, 33), new Vector2(Width - 10, Height - 18)) : above;
             var label = StopLabel(worker);
@@ -435,91 +444,68 @@ public partial class TownView
             }
             if (known) return;
         }
-        if (_caller is not { } offer || _heardCall || !CanHearCall || offer.Speaker.Indoors) return;
+        if (_caller is not { } offer || _heardCall || offer.Speaker.Indoors) return;
         if (!LeadStillHere(offer)) return;
         Vector2 feet = ToView(offer.Speaker.Position);
         if (!new Rect2(5, 26, Width - 10, Height - 36).HasPoint(feet)) return;
-        float headroom = offer.Watch.HasValue ? 26f : 22f * PersonScale;
-        Vector2 tip = (feet - new Vector2(0, headroom * _zoom)).Round();
-        PaintCallAt(canvas, tip, _callLabel, CanFollowResident(offer.Speaker));
+        Vector2 tip = Above(offer.Speaker, offer.Watch.HasValue ? 26f : crown);
+        PaintCallAt(canvas, tip, _callLabel, CanFollowResident(offer.Speaker),
+            compact: offer.Watch.HasValue ? null : Loc.T("소식"));
     }
 
     private void PaintCallAt(Node2D canvas, Vector2 tip, string label, bool canFollow, bool hostCall = false,
-        bool squareCall = false, bool waiting = false, bool known = false, string? otherHome = null, int house = -1)
+        bool squareCall = false, bool waiting = false, bool known = false, string? otherHome = null, int house = -1,
+        string? compact = null)
     {
-        var font = PixelFont.Bold;
-        const int size = 9;
-        string actionKey = squareCall ? "B" : waiting ? (Loc.IsEnglish ? "Ctrl+E Meet" : "Ctrl+E 만나기")
-            : hostCall ? (Loc.IsEnglish ? "Ctrl+E Follow" : "Ctrl+E 따라가기") : "Shift+E";
-        float keyWidth = Mathf.Ceil(font.GetStringSize(actionKey, fontSize: size).X) + 10f;
-        float width = keyWidth + Mathf.Ceil(font.GetStringSize(label, fontSize: size).X) + 10f;
-        string join = otherHome != null ? $"Ctrl+E {otherHome}" : Loc.IsEnglish ? "Ctrl+E Follow" : "Ctrl+E 따라가기";
-        float extra = canFollow ? Mathf.Ceil(font.GetStringSize(join, fontSize: size).X) + 10f : 0f;
-        float callWidth = width;
-        Rect2 clock = CaptionClock?.CaptionBoundsIn(this) ?? default;
-        Rect2 hero = new(ToView(_hero) - new Vector2(10, 22), new Vector2(20, 28));
-        Rect2? action = TownActionBounds();
-        Rect2? traveller = HostAtRest;
-        // Fall back to the short invitation when the street is crowded.
-        for (int slot = 0; slot < (known ? 30 : _trailCall ? 18 : extra > 0 || squareCall ? 12 : 6); slot++)
+        string key = squareCall ? "B" : hostCall ? "Ctrl+E" : "Shift+E";
+        if (squareCall) compact = IsMarketGuide ? Loc.T("장터 동행") : Loc.T("호위");
+        if (hostCall)
         {
-            int i = slot % 6;
-            width = callWidth + (slot < 6 || otherHome != null && slot < 12 ? extra : 0);
-            float x = tip.X - width * (i % 3 == 0 ? 0.5f : i % 3 == 1 ? 0.1f : 0.9f);
-            // Tracks lie at street level. Look below the tread and then
-            // above the hero's head when signs occupy the near shoulder.
-            float dy = slot < 6 || !_trailCall ? (i < 3 ? -25 : -43)
-                : slot < 12 ? (i < 3 ? 10 : 30) : (i < 3 ? -61 : -80);
-            if (known && slot >= 6)
-            {
-                // The clock or a rooftop can fill the entire upper corner.
-                // Search down both shoulders before giving up the selected walk.
-                int row = (slot - 6) / 3;
-                x = tip.X + ((slot % 3) switch { 0 => -width - 10, 1 => 10f, _ => -width / 2 });
-                dy = -8f + (row % 2 == 0 ? -(row / 2) : (row + 1) / 2) * 22f;
-            }
-            if (squareCall && slot >= 6)
-            {
-                // An eave or the clock can occupy the space above the pole.
-                x = tip.X + (i % 2 == 0 ? -width - 22 : 22);
-                dy = -7f + i / 2 * 18;
-            }
-            Vector2 pos = new(Mathf.Clamp(x, 4, Width - width - 4),
-                Mathf.Clamp(tip.Y + dy, HeaderHeight / Scale.Y + 3, Height - 32));
-            Rect2 area = new(pos.Round(), new Vector2(width, 17));
-            Rect2 safe = area.Grow(2);
-            if (safe.Intersects(clock) || safe.Intersects(hero) || action?.Intersects(safe) == true
-                || traveller?.Intersects(safe) == true) continue;
-            if (IntersectsCaption(_visibleVenueSigns, safe) || IntersectsCaption(_ambientBubbleBounds, safe)) continue;
-            if (squareCall && safe.Intersects(_callBounds)) continue;
-            if (squareCall) _squareCall = area;
-            else _callBounds = area;
-            if (width > callWidth)
-                _followBounds = new Rect2(area.Position + Vector2.Right * callWidth, new Vector2(extra, area.Size.Y));
-            DrawStreetCall(canvas, area, tip, actionKey, keyWidth, label, house: house);
-            if (!squareCall && _followBounds.HasArea())
-            {
-                canvas.DrawRect(_followBounds.Grow(-2), new Color(otherHome != null ? "#853d1e" : "#235653"));
-                canvas.DrawString(font, _followBounds.Position + new Vector2(5, 12), join, fontSize: size, modulate: UiPalette.Cream);
-            }
-            break;
+            compact = waiting ? Loc.T("만나기") : Loc.T("따라가기");
+            label = $"{compact}  {label}";
         }
-    }
+        string? join = !canFollow ? null : otherHome != null ? $"Ctrl+E {otherHome}" : Loc.T("Ctrl+E 따라가기");
+        bool trail = _trailCall && !squareCall;
+        // Keep both choices together whenever possible. Asking for full names
+        // must not cost the player the second key when space is tight.
+        if (compact != null && ShowCallDetail(label) && Place(new StreetCall(key, label, join))) return;
+        if (Place(new StreetCall(key, compact ?? label, join))) return;
+        if (join != null) Place(new StreetCall(key, compact ?? label));
 
-    private void DrawStreetCall(Node2D canvas, Rect2 area, Vector2 tip, string key, float keyWidth, string label,
-        bool market = false, int house = -1)
-    {
-        _callInk ??= UiTheme.Flat(new Color("#121923f5"), new Color("#d2a65e"), 4);
-        Color ink = area.HasPoint(GetLocalMousePosition()) ? UiPalette.GoldHi
-            : house == 0 ? new Color("#70f7c6") : house == 1 ? new Color("#ffac66")
-            : market ? UiPalette.Jade : new Color("#ffcd71");
-        Vector2 joint = tip.Clamp(area.Position, area.End);
-        canvas.DrawLine(joint, tip, UiPalette.Void, 3f);
-        canvas.DrawLine(joint, tip, ink, 1f);
-        canvas.DrawCircle(tip, 2f, ink);
-        canvas.DrawStyleBox(_callInk, area);
-        canvas.DrawRect(new Rect2(area.Position + Vector2.One * 2, new Vector2(keyWidth - 3, 13)), ink);
-        canvas.DrawString(PixelFont.Bold, area.Position + new Vector2(5, 12), key, fontSize: 9, modulate: UiPalette.Ink);
-        canvas.DrawString(PixelFont.Bold, area.Position + new Vector2(keyWidth + 4, 12), label, fontSize: 9, modulate: UiPalette.Cream);
+        bool Place(StreetCall call)
+        {
+            Vector2 size = new Vector2(call.Width, StreetCall.Height) / Scale;
+            if (size.X > Width - 8) return false;
+            int slots = known ? 30 : trail ? 18 : 12;
+            for (int slot = 0; slot < slots; slot++)
+            {
+                int i = slot % 6;
+                float x = tip.X - size.X * (i % 3 == 0 ? .5f : i % 3 == 1 ? .1f : .9f);
+                float dy = -size.Y - 5f - (i / 3) * (size.Y + 3f);
+                if (trail && slot >= 6)
+                {
+                    // Tracks lie on the paving. Try below them, then above the crowd.
+                    dy = slot < 12 ? 6f + (i / 3) * (size.Y + 3f) : dy - 2f * (size.Y + 3f);
+                }
+                else if (slot >= 6)
+                {
+                    // At the edge of a roof or the clock, try both shoulders.
+                    int row = (slot - 6) / 2;
+                    x = tip.X + (i % 2 == 0 ? -size.X - 10f : 10f);
+                    dy = -size.Y * .5f + (row % 2 == 0 ? -(row / 2) : (row + 1) / 2) * (size.Y + 3f);
+                }
+                Rect2 area = CallArea(new Vector2(x, tip.Y + dy), size);
+                if (CallBlocked(area))
+                {
+                    if (slot != slots - 1 || FreeCallBeside(tip, size, tip.X > Width / 2f) is not { } gap) continue;
+                    area = gap;
+                }
+                area = DrawStreetCall(canvas, area, tip, call, label, squareCall && IsMarketGuide, house);
+                if (squareCall) _squareCall = area;
+                else _callBounds = area;
+                return true;
+            }
+            return false;
+        }
     }
 }

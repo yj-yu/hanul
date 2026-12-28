@@ -19,7 +19,8 @@ public partial class TownView
         string title = Loc.T("마을 길잡이");
         float width = Mathf.Ceil(PixelFont.Bold.GetStringSize(title, fontSize: PixelFont.SmallSize).X) + 16f;
         _townGuideButton = Widgets.Button(title, Vector2.Zero, new Vector2(width, HeaderHeight), small: true, padding: 2);
-        _townGuideButton.TooltipText = $"{title}  [{Hotkeys.Caption(TownGuideCommand)}]";
+        _townGuideButton.TooltipText = $"{title}  [{Hotkeys.Caption(TownGuideCommand)}]\n" +
+            Loc.T("Alt를 누르고 있으면 건물 이름과 거리의 제안이 보인다.");
         _townGuideButton.Pressed += () => HotkeyButtons.Press(TownGuideCommand);
         _townGuideButton.Hide();
         _townHeader!.AddChild(_townGuideButton);
@@ -96,12 +97,13 @@ public partial class TownView
         {
             destinations.Add(new DoorChoice(venue.Name ?? LifeText.Venue(venue.Venue!), null, () => WalkToGuidedDoor(venue)));
         }
-        if (destinations.Count == 0)
+        var home = _homeDoor is { } door && HeroHasHomeHere() && _townDoors.Contains(door) ? door : null;
+        if (destinations.Count == 0 && home == null)
         {
             return (title, Loc.T("안내할 마을 시설이 없다."), Array.Empty<DoorChoice>());
         }
 
-        int pages = (destinations.Count + TownGuidePageSize - 1) / TownGuidePageSize;
+        int pages = Math.Max(1, (destinations.Count + TownGuidePageSize - 1) / TownGuidePageSize);
         _townGuidePage = Math.Clamp(_townGuidePage, 0, pages - 1);
         string town = _run!.RegionName(_region);
         string body = pages == 1 ? town : $"{town}, {_townGuidePage + 1}/{pages}";
@@ -115,6 +117,10 @@ public partial class TownView
         {
             choices.Add(new DoorChoice(Loc.T("다음 쪽"), null, () => _townGuidePage++, KeepOpen: true));
         }
+        // The first page has no Previous button. Its spare slot lets us go
+        // home without another page or renumbering any existing shortcuts.
+        if (_townGuidePage == 0 && home != null)
+            choices.Add(new DoorChoice(Loc.T("내 집"), null, () => WalkToGuidedDoor(home)));
         return (title, body, choices);
     }
 
