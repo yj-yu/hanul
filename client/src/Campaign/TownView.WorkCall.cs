@@ -18,6 +18,7 @@ public partial class TownView
             return Loc.IsEnglish ? $"E Meet {contact}" : $"E {contact} 만나러 가기";
         }
         var name = RoomHandName(person);
+        if (VisitingInn(person, _inside)) return "E " + TakeSeatAction(person);
         if (_callingHand == person && person.Id >= 0 && IsVisitingHand(person))
             return Loc.IsEnglish ? $"E Talk to {name}" : $"E {name} 대화";
         return Loc.IsEnglish ? $"E Call {name}" : $"E {name} 부르기";

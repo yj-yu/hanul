@@ -411,11 +411,19 @@ public partial class TownView
         // Never steer the camera on the steps, in reduced motion or over a counter.
         Vector2? coworker = !TownSpatialView.SteadyCamera && _roomPartner is { Together: > 0f } worker ? worker.Feet : null;
         var guest = RoomSpeakerFeet(_streetSpeaker);
+        Vector2? table = null;
+        if (!TownSpatialView.SteadyCamera && !guest.HasValue && !speaker.HasValue && !coworker.HasValue)
+        {
+            if (_innBreak is { } visit && (AtLunchSeat || _walkingToBench == visit.Person)
+                && TryRoomHand(visit.Person, out var at)) table = at;
+            else if (TogetherAtBench || _walkingToBench != null && _walkingToBench == TableGuest && TableSeated)
+                table = TableFeet;
+        }
         view.BeginRoomFrame(hour, _grade, _hero, delta, TownSpatialView.SteadyCamera, speaker ?? coworker,
             _windowHasPosts || _laneStall.HasValue || AtOurDoor != null,
-            guest ?? HandToFrame ?? CargoToFrame ?? (TogetherAtBench ? TableFeet : null),
+            guest ?? table ?? HandToFrame ?? CargoToFrame,
             guest.HasValue ? (new Vector2(288, 119) - Position) / Scale : null, _settled.HasValue,
-            leaving: _walkPath.Count != 0 && _walkPath[^1].Y > RoomHeight);
+            leaving: _walkPath.Count != 0 && _walkPath[^1].Y > RoomHeight, dining: table.HasValue);
         Span<(Vector2 At, Vector2 Ahead)> prints = stackalloc (Vector2, Vector2)[RoomPrintLimit];
         view.ShowMarketPath();
         int count = RoomFootsteps(prints, view);
@@ -426,7 +434,8 @@ public partial class TownView
         Vector2? goal = _settled.HasValue || SquareWalk != SquareStop.None ? null : _pendingKeeper ?? _nearKeeperFeet;
         view.ShowRoomFootsteps(prints[..count], goal, goal.HasValue && goal == RoomQuilt);
         Color tint = Colors.White.Lerp(TownSpatialView.RoomCanvasTint(hour), 0.58f);
-        view.LightSharedTable(TogetherAtBench, (GuestBench + TableSeat) * .5f, delta);
+        view.LightSharedTable(AtLunchSeat || TogetherAtBench,
+            AtLunchSeat ? InnGuestAisle.Tool : (GuestBench + TableSeat) * .5f, delta);
         ShowSquareThroughDoor(view);
         DrawWindowWatch(view, view.BeyondDoor.People);
         DrawWindowCrowd(view, view.BeyondDoor.People);
@@ -459,24 +468,17 @@ public partial class TownView
         foreach (RoomPatron patron in _patrons)
         {
             if (TableGuest != null && patron.Feet == GuestBench) continue;
-            Vector2 heading = RoomPatronHeading(patron);
-            Vector2 projected = view.FieldDirection(heading);
-            (bool left, bool rear) = FacingAlong(projected, heading.X < 0, false);
-            var (patronSheet, patronSource) = PersonArt(culture, null, patron.Look, rear, false, 0f,
-                patron.Trade, RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye);
-            if (trade == "tavern" && patronSheet != null)
-                SeatAtTable(view, null, patron.Feet, patronSheet, patronSource, left, projected, tint);
-            else StageSpatialPerson(view, patronSheet, patronSource, patron.Feet, left, tint);
+            StageRoomPatron(view, null, culture, patron, tint);
         }
         StageRoomHands(view, tint);
         StageShiftPartner(view, tint);
         MusterHall(view, tint);
         view.ExchangeFoodParcel(speaker, _hero, _counterGift, UiFx.Still ? 0 : _parcelUntil - _time);
         view.UpdateWayfinder(_hero, Vector2.Zero, view.BeyondDoor.Moon,
-            _run.Hero == null || AtGuestBench || _settled.HasValue);
+            _run.Hero == null || AtGuestBench || AtLunchSeat || _settled.HasValue);
         if (_run.Hero is { } hero && !_settled.HasValue)
         {
-            if (AtGuestBench)
+            if (AtGuestBench || AtLunchSeat)
             {
                 view.HideWorkBundle();
                 StageTableHero(view, null, tint);
@@ -491,6 +493,29 @@ public partial class TownView
         else view.HideWorkBundle();
         PassInnMeal(view, speaker, tint);
         view.EndFrame();
+    }
+
+    private void StageRoomPatron(TownSpatialView? view, Node2D? flat, ContentId culture, RoomPatron patron, Color tint)
+    {
+        Vector2 heading = RoomPatronHeading(patron);
+        Vector2 projected = view?.FieldDirection(heading) ?? heading;
+        var (left, rear) = FacingAlong(projected, heading.X < 0, false);
+        int pose = patron.Seated && heading != patron.Heading ? -1 : RoomPatronWorkPose(culture, patron);
+        if (patron.Seated)
+        {
+            var (sheet, source) = PersonArt(culture, null, patron.Look, rear, false, 0f, patron.Trade, pose, patron.Dye);
+            if (sheet != null)
+            {
+                SeatAtTable(view, flat, patron.Feet, sheet, source, left, projected, tint);
+                return;
+            }
+        }
+        if (view != null)
+            AddSpatialPerson(view, culture, patron.Feet, left, 0f, false, tint, patron.Look, null, rear,
+                patron.Trade, workPose: pose, paletteSeed: patron.Dye);
+        else
+            DrawPerson(flat!, culture, patron.Feet, left, 0f, false, look: patron.Look, trade: patron.Trade,
+                rear: rear, workPose: pose, paletteSeed: patron.Dye);
     }
 
     private void PaintSpatialRoomDetails(Node2D canvas)

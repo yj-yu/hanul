@@ -10,6 +10,30 @@ internal sealed partial class TownSpatialView
     private Color _roomEaveTile;
     private Node3D? _roomWestWall;
     private Node3D? _roomEastWall;
+    private static ReadOnlySpan<float> BackPosts => [0f, .30f, .60f, .90f, 1f];
+
+    // Ground only the feet that remain when a wall is cut away. Use the
+    // floor's existing red channel so shadows also work without a sun map.
+    private static void ShadeRoomPosts(Rect2 bounds, Action<Vector2, int, float, float, float, float, float> pool)
+    {
+        foreach (float fraction in BackPosts)
+        {
+            if (fraction is 0f or 1f) continue; // shared with the side foundations
+            var foot = bounds.Position + new Vector2(bounds.Size.X * fraction, 0f);
+            pool(foot, 0, 9f, 6.2f, .64f, 2f, 0f);
+        }
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float edge = bounds.GetCenter().X + side * bounds.Size.X * .5f;
+            for (int i = 0; i <= 4; ++i)
+            {
+                var foot = new Vector2(edge - side * 2.2f, bounds.Position.Y + i * bounds.Size.Y * .25f);
+                pool(foot, 0, 8.2f, 7.3f, .71f, 1.5f, 0f);
+            }
+            var jamb = new Vector2(bounds.GetCenter().X + side * 16f, bounds.End.Y);
+            pool(jamb, 0, 7.2f, 6.5f, .78f, 1.4f, 0f);
+        }
+    }
 
     private void AddRoomArchitecture(Rect2 bounds, TownStyleDef? style)
     {
@@ -31,6 +55,8 @@ internal sealed partial class TownSpatialView
         Color stone = wood.Stone.Lerp(plaster, .2f);
         Color lacquer = wood.Leaf.Lerp(trim, .30f);
         Color dark = wood.Iron.Lerp(wood.Beam, .25f);
+        Color worn = joinery.Lerp(wood.Pin, .37f);
+        bool close = !GameOptions.LowGraphics;
         var parts = new Dictionary<Node3D, RoomParts>();
 
         float span = bounds.Size.X;
@@ -46,7 +72,9 @@ internal sealed partial class TownSpatialView
         Timber(back, new Vector3(0f, 3.8f, 1.8f), new Vector3(span, 4.9f, 3.7f), beam);
         Timber(back, new Vector3(0f, tall - 2.5f, 1.9f), new Vector3(span + 3f, 4.8f, 5.1f), beam);
         Timber(back, new Vector3(0f, tall - 5.5f, 2.6f), new Vector3(span - 1f, 0.85f, 5.1f), joinery);
-        foreach (float fraction in new[] { 0f, 0.30f, 0.60f, 0.90f, 1f })
+        Timber(back, new(0, 6.5f, 2f), new(span, 1.1f, 4.3f), joinery);
+        Timber(back, new(0, tall - 6.5f, 1f), new(span, 1.8f, 1.5f), dark);
+        foreach (float fraction in BackPosts)
         {
             float x = span * (fraction - 0.5f);
             Timber(back, new Vector3(x, tall * 0.51f, 1.85f), new Vector3(3.1f, tall, 4.9f), beam);
@@ -54,6 +82,11 @@ internal sealed partial class TownSpatialView
             Timber(back, new(x, tall - 8.1f, 3.5f), new(6f, 3.7f, 6f), lacquer);
             Timber(back, new(x, tall - 5.6f, 3.6f), new(12f, 1.7f, 7f), wood.Beam);
             Timber(back, new(x, tall - 8f, 6.6f), new(1.9f, 1.8f, .55f), wood.Pin);
+            if (close)
+            {
+                Timber(back, new(x, 6.8f, 2.5f), new(5.2f, 1.1f, 5.5f), dark);
+                Timber(back, new(x, tall - 10.6f, 3f), new(4.9f, 1.6f, 5.5f), wood.Beam);
+            }
         }
         BackEave();
 
@@ -70,6 +103,8 @@ internal sealed partial class TownSpatialView
             float centre = (RoomWindowSill + RoomWindowLintel) * .5f;
             // Recess the paper behind the lattice. The same cross rail splits
             // the real projected pool at the sill, even when the camera turns.
+            Timber(back, new(middle, centre, .27f),
+                new(aperture + 3.9f, RoomWindowLintel - RoomWindowSill + 3.5f, .48f), dark);
             Timber(back, new Vector3(middle, centre, .65f),
                 new Vector3(aperture, RoomWindowLintel - RoomWindowSill, .54f), _roomPanes);
             Timber(back, new Vector3(middle, centre, 2.05f), new Vector3(aperture, .86f, 2.62f), beam);
@@ -77,6 +112,11 @@ internal sealed partial class TownSpatialView
                 new Vector3(aperture + 4.2f, 1.08f, 5.8f), beam);
             Timber(back, new Vector3(middle, RoomWindowSill, 2.5f), new Vector3(aperture + 3.2f, 1.5f, 5f), joinery);
             Timber(back, new Vector3(middle, RoomWindowLintel, 2.05f), new Vector3(aperture + 1.7f, 1.4f, 3.8f), beam);
+            if (close)
+            {
+                Timber(back, new(middle, RoomWindowSill + .65f, 4.6f), new(aperture + 3.5f, .75f, 1.7f), worn);
+                Timber(back, new(middle, RoomWindowLintel + .7f, 2.9f), new(aperture + 4f, .92f, 4.4f), lacquer);
+            }
             foreach (float x in new[] { -0.5f, 0f, 0.5f })
             {
                 Timber(back, new Vector3(middle + aperture * x, centre, 1.9f),
@@ -94,16 +134,19 @@ internal sealed partial class TownSpatialView
         _roomEaveTile = tile;
         // The veranda owns every tread beyond the sill, including the
         // landing. Leave its walking and contact surfaces unobstructed.
+        // Two flush courses on top of the existing sill. The outer one
+        // catches wear, the inner one leaves the joint with the floor dark.
+        Timber(entry, new(0, -.24f, .43f), new(27.6f, .48f, .82f), dark);
+        Timber(entry, new(0, -.24f, (SillEnd + .84f) * .5f), new(27.6f, .48f, SillEnd - .96f), worn);
         foreach (int side in new[] { -1, 1 })
         {
             Timber(entry, new Vector3(side * 16f, 2f, 0.4f), new Vector3(3.6f, 6.2f, 5.4f), beam);
             Timber(entry, new Vector3(side * 16f, 5.25f, 0.4f), new Vector3(4.2f, 0.85f, 5.95f), joinery);
+            Timber(entry, new(side * 16f, .76f, .02f), new(4.2f, 1.5f, 5.1f), stone);
+            if (close) Timber(entry, new(side * 16f, 3.2f, -2.35f), new(1.7f, 1.6f, .4f), wood.Pin);
             BaseAndRail(side);
         }
-        // Below the keeper's feet even when looking down the shallowest
-        // allowed ray. The posts stand outside the walkable back edge.
-        Timber(entry, new(0, .35f, -depth - 3f), new(span + 4f, 3.1f, 4f), dark);
-        Timber(entry, new(0, 2.4f, -depth - 3f), new(span + 5f, 1.3f, 5f), joinery);
+        CutSill();
 
         _roomWestWall = Side(bounds.Position.X, -1f);
         _roomEastWall = Side(bounds.End.X, 1f);
@@ -115,6 +158,25 @@ internal sealed partial class TownSpatialView
         {
             if (!parts.TryGetValue(parent, out var pieces)) parts.Add(parent, pieces = new());
             pieces.Add(new Transform3D(Basis.Identity.ScaledLocal(size), at), finish);
+        }
+
+        // The near wall is cut at the existing 3.05-unit height. Carry the
+        // post joints through its cap and face the exposed skirt in stone.
+        void CutSill()
+        {
+            float z = -depth - 3f;
+            Timber(entry, new(0, -4.8f, z), new(span + 4f, 9.2f, 4.1f), stone.Darkened(.31f));
+            Timber(entry, new(0, .72f, z), new(span + 4f, 2.48f, 4.68f), dark);
+            Timber(entry, new(0, 2.32f, z), new(span + 5f, 1.18f, 5f), joinery);
+            Timber(entry, new(0, 2.62f, z - 1.93f), new(span + 5f, .67f, 1.1f), worn);
+            foreach (float fraction in BackPosts)
+            {
+                if (fraction is 0f or 1f) continue;
+                float x = span * (fraction - .5f);
+                Timber(entry, new(x, 1.26f, z), new(7.6f, 3.48f, 6f), dark);
+                Timber(entry, new(x, 2.2f, z), new(5.7f, 1.7f, 5.45f), lacquer);
+                if (close) Timber(entry, new(x, -.9f, z - 2.24f), new(5.6f, 3.4f, 1.4f), stone);
+            }
         }
 
         void BackEave()
@@ -183,6 +245,10 @@ internal sealed partial class TownSpatialView
             Timber(wall, new(0, height * .49f, mid), new(3.5f, height, depth), infill);
             Timber(wall, new(0, height - 1.1f, mid), new(6.2f, 3.7f, depth + 2f), beam);
             Timber(wall, new(-direction * 1.7f, height * .25f, mid), new(2.6f, 2.25f, depth), joinery);
+            // The recess behind the beam and the lower kickboard turn with
+            // the plaster. Keep the whole profile inside the column heads.
+            Timber(wall, new(-direction * 1.9f, height - 4.2f, mid), new(1.1f, 2.9f, depth), dark);
+            Timber(wall, new(-direction * 1.9f, height * .13f, mid), new(1.2f, height * .205f, depth), lacquer);
             // Keep the lip on the outside, clear of the first walkable row.
             Timber(wall, new(direction * 4, height + .6f, mid), new(14f, 3.4f, depth + 10f), shade);
             Timber(wall, new(direction * 5, height + 2.4f, mid), new(11f, 2.5f, depth + 12f), tile);
@@ -195,6 +261,16 @@ internal sealed partial class TownSpatialView
                 Timber(wall, new(0, height - 3.5f, z), new(9f, 2f, 12f), dark);
                 Timber(wall, new(-direction * 3.8f, height - 6.2f, z), new(.7f, 1.8f, 2f), wood.Pin);
                 Timber(wall, new(direction * 4f, height + 2.7f, z), new(15f, 3.1f, 3.4f), tile.Lightened(.14f));
+                if (!close) continue;
+                Timber(wall, new(0, 5.25f, z), new(7.8f, 1.8f, 8.2f), dark);
+                Timber(wall, new(-direction * 3.25f, height * .49f, z), new(.64f, height * .58f, 3.9f), lacquer);
+                if (i == 4) continue;
+                float centre = z + depth * .125f;
+                Timber(wall, new(-direction * 2f, height * .55f, centre), new(.85f, height * .55f, 1.8f), joinery);
+                if (family is not (RoofFamily.Tile or RoofFamily.Wood)) continue;
+                for (int seam = -1; seam <= 1; seam += 2)
+                    Timber(wall, new(direction * 6.35f, height + 3.7f, centre + seam * depth / 16f),
+                        new(7.8f, 1.45f, 2.7f), tile.Lightened(.13f));
             }
             return wall;
         }
@@ -215,6 +291,8 @@ internal sealed partial class TownSpatialView
         var wood = DoorMaterials(_roomDoorShape);
         Color cedar = wood.Leaf.Lerp(wood.Beam, .36f);
         Color lip = cedar.Lightened(.22f);
+        Color recess = wood.Beam.Lerp(wood.Iron, .68f);
+        bool close = !GameOptions.LowGraphics;
         Color shade = _roomEaveTile.Darkened(.37f);
         Color crest = _roomEaveTile.Lerp(new Color("#b4ced8"), .3f);
         var parts = new RoomParts();
@@ -232,14 +310,23 @@ internal sealed partial class TownSpatialView
             float x = post + i * bay;
             Pair(x, top * .5f, 2.7f, 3.7f, top, 4.6f, wood.Beam);
             Pair(x, 2.1f, 2.7f, 5.1f, 4.3f, 5.8f, wood.Stone);
+            Pair(x, 4.6f, 2.45f, 5.25f, 1.25f, 6.15f, recess);
             Pair(x, top - 4.6f, 2.2f, 5.8f, 3.2f, 6.4f, cedar);
             Pair(x, top - 4.6f, -1.2f, 1.7f, 1.6f, .6f, wood.Pin);
+            if (close)
+            {
+                Pair(x, top * .48f, .12f, 2.5f, top * .65f, 1f, cedar);
+                Pair(x, top - 6.5f, 2.2f, 4.6f, 1.3f, 5.9f, recess);
+                // The innermost bracket stops at the same edge as the original jamb.
+                Pair(i == -1 ? x + 1.8f : x, top - 3.15f, 2f, 9.4f, 1.3f, 7.4f, wood.Beam);
+            }
         }
 
         float centre = left + bay * .5f;
         Pair(centre, 7.1f, 2.5f, bay, 1.9f, 5.1f, cedar);
         Pair(centre, 8.2f, 2.5f, bay, .6f, 5.6f, lip);
-        Pair(centre, top - 11f, 3.4f, bay, 1.5f, 2.4f, wood.Beam);
+        Pair(centre, top - 11f, 2.65f, bay, 1.5f, 4.3f, wood.Beam);
+        Pair(centre, top - 10.4f, .6f, bay - 2.4f, .75f, 1.8f, lip);
         Pair(centre, top - 7f, 3.4f, bay, .9f, 1.9f, cedar);
         for (int i = 1; i <= 6; i++)
             Pair(left + bay * i / 7f, top - 7f, 3.5f, .86f, 8f, 1.3f, wood.Beam);
@@ -253,12 +340,20 @@ internal sealed partial class TownSpatialView
             Pair(x, 7f, z, panel, 7.5f, 1.3f, cedar);
             Pair(x, 7.1f, z - .72f, panel - 4f, 4.4f, .34f, wood.Beam);
             Pair(x, 10.4f + paper, z + .5f, panel, 2f * paper, .55f, _roomPanes);
-            for (int bar = -1; bar <= 1; ++bar)
+            // The middle field is tall, the two outer lights are shallow.
+            // Narrow bars sit behind the framing and ahead of the paper,
+            // so the leaves overlap correctly when seen from the side.
+            for (int sign = -1; sign <= 1; sign += 2)
             {
-                Pair(x + bar * (panel - 1.2f) * .5f, 10.4f + paper, z - .15f,
-                    bar == 0 ? .7f : 1.4f, 2f * paper, 1.2f, wood.Beam);
-                Pair(x, 10.4f + (bar + 1) * paper, z - .5f, panel, bar == 0 ? .8f : 1.5f, 1.35f, cedar);
+                Pair(x + sign * (panel - 1.25f) * .5f, 10.4f + paper, z - .32f,
+                    1.38f, 2f * paper, 1.73f, wood.Beam);
+                Pair(x, 10.4f + (1 + sign) * paper, z - .58f, panel, 1.5f, 1.64f, cedar);
+                Pair(x + sign * panel * .154f, 10.4f + paper, z - .08f,
+                    .85f, 2f * paper, 1.05f, recess);
+                Pair(x, 10.4f + paper * (1 + sign * .48f), z - .28f,
+                    panel - 1.6f, .92f, 1.23f, wood.Beam);
             }
+            if (close && panel > 7.5f) Pair(x, 7.1f, z - .95f, panel - 6.5f, 2.8f, .48f, cedar);
             Pair(x - panel * .5f + 1.8f, 10f, z - 1.25f, 1.6f, 3f, .6f, wood.Iron);
         }
 

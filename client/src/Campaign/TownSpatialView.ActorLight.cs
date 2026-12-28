@@ -29,6 +29,7 @@ internal sealed partial class TownSpatialView
     // The lamp map is fixed in the town. Project the light gradient onto the
     // actor's shoulders once, regardless of which way their sheet faces.
     private Vector2 _shoulderStep;
+    private Vector3 _shadowAcross;
     private float _skySide;
     internal Vector4 PersonLight(Vector2 feet)
     {
@@ -36,7 +37,9 @@ internal sealed partial class TownSpatialView
         {
             Vector3 right = _camera.GlobalTransform.Basis.X;
             _shoulderStep = GroundOffset(right) * 5f;
-            _skySide = _sun.GlobalTransform.Basis.Z.Dot(right);
+            Basis sun = _sun.GlobalTransform.Basis;
+            _skySide = sun.Z.Dot(right);
+            if (RoomView) _shadowAcross = sun.X - right;
         }
         float day = RoomView ? RoomDaylight(_roomLightHour) : 1f - _streetMoon;
         float lamp = ActorLampAt(feet);
@@ -60,12 +63,19 @@ internal sealed partial class TownSpatialView
         uniform sampler2D costume : source_color, filter_nearest, repeat_disable;
         uniform vec4 sky_dye : source_color;
         uniform vec4 lighting;
+        uniform vec4 room_cast = vec4(0.0);
         varying vec2 local;
 
         void vertex() {
             local = VERTEX.xy;
             MODELVIEW_MATRIX = mat4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0),
                 vec4(0.0, 0.0, 1.0, 0.0), VIEW_MATRIX * MODEL_MATRIX[3]);
+            // Face the viewer in colour. In the light's depth pass stand
+            // upright on the boards, without the cushion's camera offsets.
+            if (IN_SHADOW_PASS && room_cast.w > 0.0) {
+                MODELVIEW_MATRIX[1] = mix(MODELVIEW_MATRIX[1], VIEW_MATRIX[1], room_cast.w);
+                MODELVIEW_MATRIX[3] = VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz - room_cast.xyz * room_cast.w, 1.0);
+            }
         }
 
         void fragment() {
@@ -104,10 +114,25 @@ internal sealed partial class TownSpatialView
     private static readonly StringName CostumeParam = "costume";
     private static readonly StringName SkyDyeParam = "sky_dye";
     private static readonly StringName LightingParam = "lighting";
+    private static readonly StringName RoomCastParam = "room_cast";
+
+    // The three seated strips occupy separate depths for picking and
+    // occlusion. Cast them from a common foot. Preserve the lateral boot
+    // offset along the viewer's right axis instead of turning it with the sun.
+    private Vector4 RoomCast(Vector3 at, Vector3 seatLayer, float across)
+    {
+        if (!RoomView) return default;
+        Vector2 feet = FieldLocal(at - seatLayer);
+        if (!_roomBounds.HasPoint(feet)) return default;
+        Vector3 shift = seatLayer + _shadowAcross * across;
+        // The floor is at y=0 here. Fade with the window light at the
+        // threshold before the first stair changes elevation.
+        return new(shift.X, at.Y, shift.Z, RoomLightAtSill(feet));
+    }
 
     // This pool also stages furniture and carried goods. Restore the plain
     // sprite when a slot changes owners, including after a camera turn.
-    private static void DressBillboard(BillboardSlot slot, Texture2D sheet, Color tint, Vector4? lighting)
+    private static void DressBillboard(BillboardSlot slot, Texture2D sheet, Color tint, Vector4? lighting, Vector4 cast)
     {
         if (lighting is not { } sky)
         {
@@ -130,6 +155,11 @@ internal sealed partial class TownSpatialView
         {
             material.SetShaderParameter(LightingParam, sky);
             slot.Light = sky;
+        }
+        if (cast != slot.RoomCast)
+        {
+            material.SetShaderParameter(RoomCastParam, cast);
+            slot.RoomCast = cast;
         }
         if (fresh) slot.Sprite.MaterialOverride = material;
         slot.Dressed = true;

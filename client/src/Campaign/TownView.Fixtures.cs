@@ -59,6 +59,10 @@ public partial class TownView
         {
             float d = _hero.DistanceTo(_furniture[i].Feet);
             string piece = _furniture[i].Piece;
+            // Keep the guest's last steps available for Follow. The key
+            // used to rise should not suddenly buy a drink on this stool.
+            if (piece == "f_table" && _furniture[i].Feet == InnGuestAisle.Tool
+                && (LunchTableInUse || _hero == LunchSeat)) continue;
             if (d < best && (piece == HarbourChartPiece || FixtureDeeds.ContainsKey(FixtureDeedKey(piece))))
             {
                 best = d;

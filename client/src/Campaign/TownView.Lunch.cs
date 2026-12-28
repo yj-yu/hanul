@@ -13,6 +13,8 @@ public partial class TownView
     {
         public SavedInnLunch? Arrival { get; set; }
         public float Elapsed { get; set; }
+        public bool HeroSeated { get; set; }
+        public bool WaitingForGuest { get; set; }
     }
 
     private InnBreak? _innBreak;
@@ -21,14 +23,27 @@ public partial class TownView
     private bool VisitingInn(Npc person, Placed? place) =>
         _innBreak is { } visit && visit.Person == person && visit.Door == place && person.Dining;
 
+    private bool OnLunchTrip(Npc person) => person.Id < 0 && _innBreak == null
+        && person != _hearthNeighbour && person.AfterWorkVenue == "tavern"
+        && Hour is >= 12f and < 13f && person != _hostTrip?.Walker
+        && !HasBasket(person) && !HasWarmBowl(person) && CanWaitForVisitor(person);
+
+    // Speaking to a walker is an invitation to walk together. Don't pin
+    // the worker in the road or turn a follow-only gesture into a chat.
+    private bool WalkToLunchTogether(Npc person)
+    {
+        if (!WalkingAfterWork(person) || !OnLunchTrip(person) || HasDetour || _pausedContact != null
+            || !TryFollowResident(person)) return false;
+        if (_errandWalk is { Following: true } walk && walk.Leader == person)
+            _errandWalk = walk with { AskAtInn = true };
+        return true;
+    }
+
     // The neighbour leads the way in. Ending the chat or ignoring
     // their lead leaves the hero where they are.
     private void InviteToLunch(Npc person)
     {
-        if (_innBreak != null || _chatNpc != person || !RestingAfterWork(person)
-            || person.AfterWorkVenue != "tavern" || !CanWaitForVisitor(person)
-            || person == _hostTrip?.Walker || HasBasket(person) || HasWarmBowl(person)
-            || Hour is < 12f or >= 13f) return;
+        if (_chatNpc != person || !RestingAfterWork(person) || !OnLunchTrip(person)) return;
 
         var here = TileOf(person.Position);
         var inn = _townDoors.Find(p => p.Venue == "tavern" && Doorsteps(p, shift: true).Contains(here));
@@ -52,21 +67,104 @@ public partial class TownView
     // as an on-duty tool can be clicked, even with animation disabled.
     private static readonly ImageTexture?[] LunchBowls = new ImageTexture?[4];
 
-    private void StageLunchBowl(TownSpatialView? view, Node2D? flat, RoomHand hand,
-        bool left, Color tint, float seconds)
+    private bool SittingAtLunch(InnBreak visit) =>
+        VisitingInn(visit.Person, _inside) && visit.Elapsed >= InnGuestWalkSeconds
+        && visit.Elapsed < InnBreakSeconds - InnGuestWalkSeconds;
+
+    // The east stool of the first table. Use the indoor path and the same
+    // stop and cancel gestures as a supper invitation at the other table.
+    private static Vector2 LunchSeat => new(146f, RoomWall + 69f);
+    private bool LunchTableInUse => _innBreak is { } visit && VisitingInn(visit.Person, _inside);
+    private bool AtLunchSeat => _innBreak is { HeroSeated: true } visit && _hero == LunchSeat
+        && LunchTableInUse && !LeavingLunch(visit.Person);
+
+    private void TakeLunchSeat(InnBreak visit)
     {
-        float phase = seconds % 5f;
-        bool sip = _callingHand != hand.Person && !UiFx.Still && !GameOptions.LowGraphics;
+        if (InnOpen || !AcceptsWorldInput) return;
+        ClearWalk();
+        if (_hero.DistanceSquaredTo(LunchSeat) < 4f) SettleAtLunch(visit);
+        else if (WalkInsideTo(LunchSeat, null) && _walkPath.Count > 0 && _walkPath[^1] == LunchSeat)
+            _walkingToBench = visit.Person;
+        else
+        {
+            ClearWalk();
+            SetBuilderFooter(Loc.T("이곳까지 걸어서 갈 길을 찾지 못했다."));
+            _flash = 2.5f;
+        }
+    }
+
+    private void SettleAtLunch(InnBreak visit)
+    {
+        if (!VisitingInn(visit.Person, _inside) || LeavingLunch(visit.Person)
+            || RoomBlocked(LunchSeat) || _hero.DistanceSquaredTo(LunchSeat) >= 4f) return;
+        _hero = LunchSeat;
+        FaceHero(InnGuestAisle.Steps[^1] - _hero);
+        visit.HeroSeated = visit.WaitingForGuest = true;
+    }
+
+    private void UpdateLunchSeat(InnBreak visit)
+    {
+        if (_walkingToBench == visit.Person && LeavingLunch(visit.Person)) ClearWalk();
+        if (!visit.HeroSeated) return;
+        if (!AtLunchSeat || _walkPath.Count > 0)
+        {
+            visit.HeroSeated = visit.WaitingForGuest = false;
+            return;
+        }
+        if (!visit.WaitingForGuest || !SittingAtLunch(visit) || InnOpen || !AcceptsWorldInput) return;
+        visit.WaitingForGuest = false;
+        AnswerRoomHand(visit.Person);
+    }
+
+    private bool SeatLunchGuest(TownSpatialView? view, Node2D? flat, RoomHand hand, Vector2 projected,
+        bool left, bool rear, Color tint)
+    {
+        // Reduced motion also suppresses the walk cycle. Only the actual
+        // stop on the aisle, between the two walks, owns the kitchen seat.
+        var npc = hand.Person;
+        if (_innBreak is not { } visit || visit.Person != npc || npc.AtWork || hand.GuestTrade != null
+            || !SittingAtLunch(visit)
+            || hand.Feet != InnGuestAisle.Steps[^1]) return false;
+
+        var (sheet, source) = PersonArt(npc.Culture, HallPerson(npc), npc.Look, rear, false, 0f,
+            npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
+        if (sheet == null) return false;
+        int first = view?.StreetSpriteCount ?? 0;
+        if (view != null || !rear) SeatAtTable(view, flat, hand.Feet, sheet, source, left, projected, tint);
+        HoldLunchBowl(view, flat, hand.Feet, left, rear, tint, visit.Elapsed - InnGuestWalkSeconds, npc, first);
+        if (view == null && rear) SeatAtTable(null, flat, hand.Feet, sheet, source, left, projected, tint);
+        return true;
+    }
+
+    private void HoldLunchBowl(TownSpatialView? view, Node2D? flat, Vector2 feet, bool left, bool rear,
+        Color tint, float elapsed, Npc? guest = null, int first = -1)
+    {
+        float phase = elapsed % 5f;
+        bool sip = (guest == null || _callingHand != guest) && !UiFx.Still && !GameOptions.LowGraphics;
         float lift = sip ? Mathf.SmoothStep(1.4f, 2.2f, phase) * (1f - Mathf.SmoothStep(2.7f, 3.5f, phase)) : 0f;
         // The large serving dish on the street is wider than this
         // diner's shoulders. Keep the steam beside the face at full lift.
         bool curl = sip && phase % 1f < .5f;
-        bool knotted = KnownHand(hand.Person) != null;
+        bool knotted = guest != null && KnownHand(guest) != null;
         int frame = (curl ? 1 : 0) + (knotted ? 2 : 0);
         var bowl = LunchBowls[frame] ??= PaintLunchBowl(curl, knotted);
-        var held = DrawHeldBowl(view, flat, hand.Person, hand.Feet, (left ? -1f : 1f) * (2.6f - lift * 1.8f),
-            8.3f + lift * 3f, bowl, false, tint, window: true);
-        if (view != null) _handToolSlots[hand.Person] = (held.Slot, held.Bounds);
+        // The seated torso is six source pixels lower. Give the bowl the
+        // same depth as the seated grip so the coat can hide it on a turn.
+        float side = (left ? -1f : 1f) * (2.6f - lift * 1.8f);
+        float height = 5.3f + lift * 2.4f;
+        if (view != null)
+        {
+            Vector2 grip = new(side * WindowRiceScale, bowl.GetHeight() * .5f - height * WindowRiceScale);
+            var (_, bounds, _) = view.StageTableDish(bowl, feet, 1f, HandLoadTint(tint),
+                feet, grip, 1f, rear);
+            if (guest != null) _handToolSlots[guest] = (view.StreetSpriteCount - 1, bounds, first);
+        }
+        else
+        {
+            var size = bowl.GetSize() / WindowRiceScale;
+            var corner = (feet + new Vector2(side, -height) - size * .5f).Round();
+            flat!.DrawTextureRect(bowl, new Rect2(corner, size), false);
+        }
     }
 
     private static ImageTexture PaintLunchBowl(bool curl, bool knotted)
@@ -187,6 +285,7 @@ public partial class TownView
             }
         }
         if (visit.Arrival != null && _run != null) _run.InnLunch = null;
+        if (_walkingToBench == guest) ClearWalk();
         guest.Dining = false;
         _innBreak = null;
         _joinLunch = false;

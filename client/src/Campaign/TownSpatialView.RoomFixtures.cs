@@ -94,6 +94,8 @@ internal sealed partial class TownSpatialView
         var shader = RoomWallShader.Value;
         Color cedar = MaterialColor(colors?.Trim ?? "#84604c").Lerp(new Color("#b98054"), .39f);
         Material wood = WallMaterial(shader, cedar, new Vector2(5f, 17f), false, .31f);
+        Color endGrain = new Color("#61392c").Lerp(cedar, .18f);
+        Color recess = new Color("#34212a").Lerp(endGrain, .23f);
         // Keep the timber grain and shader shared. Only the indoor stain is
         // lighter so that the serving ledge reads separately from the legs.
         Material plank = wood;
@@ -125,6 +127,7 @@ internal sealed partial class TownSpatialView
         var shelves = new RoomParts();
         var bottles = new RoomParts();
         var herbs = new RoomParts();
+        _diningPlaces.Clear();
         int occupied = 0;
         MisttowerMarketGoods? marketGoods = venue == "market" && style?.Culture.Name == "misttower" &&
             fixtures.Count(prop => prop.Name == "f_counter") == 2 ? new MisttowerMarketGoods(FieldMaterial(bronze), wood) : null;
@@ -187,8 +190,18 @@ internal sealed partial class TownSpatialView
                     int course = venue == "tavern" && prop.Name == "f_table"
                         && !prop.Feet.IsEqualApprox(TownView.SupperTableFoot) ? occupied++ : -1;
                     AddDiningJoinery(boxes, vessels, at, width, prop.Name, wood, fabric, course);
+                    if (venue == "tavern" && prop.Name is "f_table" or "f_stool")
+                    {
+                        bool stool = prop.Name == "f_stool";
+                        Vector3 size = new(width, stool ? 1.6f : 4.8f, TableDepth(prop.Name));
+                        var centre = Spatial(at, stool ? 3.65f : DiningTop + .88f);
+                        _diningPlaces.Add((prop.Feet, new Aabb(centre - size * .5f, size)));
+                    }
                     if (prop.Name == "f_table")
+                    {
+                        TableShoes(at, width, TableDepth(prop.Name));
                         OilDish(at + Vector2.Up * (3.9f / DepthScale), DiningTop, .79f);
+                    }
                     break;
                 case RoomModel.Table:
                     AddTable(prop.Name, at, width, tall);
@@ -219,14 +232,19 @@ internal sealed partial class TownSpatialView
                     bool againstWall = prop.Feet.Y <= _roomBounds.Position.Y + TownGround.Tile;
                     var rack = againstWall ? shelves : boxes;
                     var jars = againstWall ? bottles : vessels;
-                    float cut = againstWall && !hung ? tall * .16f + .45f : 0f;
+                    Vector2 shelf = at + Vector2.Down * 1.6f;
+                    Vector3 board = new(width + 1f, .9f, 6.1f);
+                    float cut = againstWall && !hung ? tall * .16f + board.Y * .5f : 0f;
                     Vector2 backing = at + Vector2.Up * 1.9f;
                     if (cut > 0f) Box(backing, cut * .5f, new(width, cut, 4.4f), wood);
                     Batch(rack, wood, backing, ledge + (tall + cut) * .5f, new(width, tall - cut, 4.4f));
                     for (int row = 0; row < 3; row++)
                     {
                         float top = ledge + tall * (0.16f + row * 0.32f);
-                        Batch(row == 0 && !hung ? boxes : rack, plank, at + Vector2.Down * 1.6f, top, new(width + 1f, .9f, 6.1f));
+                        // Only the bottom shelf survives the wall cut. Its feet stay with it.
+                        bool floorShelf = row == 0 && !hung;
+                        if (floorShelf) Sill(shelf, board.X, top - board.Y * .5f, board.Z);
+                        Batch(floorShelf ? boxes : rack, plank, shelf, top, board);
                         if (books)
                         {
                             for (int book = 0; book < 5; book++)
@@ -486,6 +504,36 @@ internal sealed partial class TownSpatialView
             Pot(place, top + 2.68f * size, 1.14f * size, 1.02f * size, ember);
         }
 
+        // The light map already darkens the floor at these four points.
+        // Widen the end of each leg inside the overhang, below the stretchers.
+        void TableShoes(Vector2 at, float width, float depth)
+        {
+            if (width < 8f) return;
+            for (int side = -1; side <= 1; side += 2)
+            for (int edge = -1; edge <= 1; edge += 2)
+                Box(TableFoot(at, width, depth, side, edge), .86f, new(2.48f, 1.72f, 2.48f), endGrain);
+        }
+
+        // Two runners carry the case. The panel between them is set back on
+        // both faces so the same lip reads from either side of a turned room.
+        void Sill(Vector2 at, float width, float height, float depth)
+        {
+            float runner = Mathf.Min(2.7f, width * .13f);
+            float inner = width - 1.5f - 2f * runner;
+            Box(at, height * .5f, new(inner, height, depth - 2.4f), recess);
+            Vector2 offset = Vector2.Right * ((inner + runner) * .5f);
+            Vector3 shoe = new(runner, height, depth - .48f);
+            Box(at - offset, height * .5f, shoe, endGrain);
+            Box(at + offset, height * .5f, shoe, endGrain);
+        }
+
+        void FootedBox(Vector2 at, Vector3 size, RoomFinish finish)
+        {
+            float foot = Mathf.Min(1.85f, size.Y * .4f);
+            Sill(at, size.X, foot, size.Z);
+            Box(at, (size.Y + foot) * .5f, new(size.X, size.Y - foot, size.Z), finish);
+        }
+
         void AddTable(string name, Vector2 at, float width, float height)
         {
             float top = Mathf.Clamp(height, 8f, 15f);
@@ -493,10 +541,11 @@ internal sealed partial class TownSpatialView
             bool solid = name == "f_counter";
             if (solid)
             {
-                Box(at, top * 0.5f, new Vector3(width * 0.86f, top, depth * 0.77f), wood);
+                FootedBox(at, new(width * .86f, top, depth * .77f), wood);
             }
             else
             {
+                TableShoes(at, width, depth);
                 for (int side = -1; side <= 1; side += 2)
                 for (int edge = -1; edge <= 1; edge += 2)
                 {
@@ -563,16 +612,17 @@ internal sealed partial class TownSpatialView
         {
             if (name == "f_bed")
             {
-                Box(at, 2.1f, new Vector3(width, 4.2f, 13.3f), plank);
+                FootedBox(at, new(width, 4.2f, 13.3f), plank);
                 Box(at, 4.65f, new Vector3(width * 0.92f, 1.9f, 12.1f), oldPaper);
                 Box(at + Vector2.Right * width * 0.13f, 5.75f, new Vector3(width * 0.65f, 1.1f, 12.3f), fabric);
                 Box(at - Vector2.Right * width * 0.31f, 6.0f, new Vector3(width * 0.24f, 1.3f, 8.7f), oldPaper);
-                Box(at - Vector2.Right * width * 0.45f, 4.9f, new Vector3(1.8f, 8.5f, 13.7f), wood);
+                const float headboard = 9.15f;
+                Box(at - Vector2.Right * width * .45f, headboard * .5f, new(1.8f, headboard, 13.7f), wood);
                 return;
             }
 
             float tall = Mathf.Clamp(height, 5f, 12f);
-            Box(at, tall / 2f, new Vector3(width, tall, 9.8f), plank);
+            FootedBox(at, new(width, tall, 9.8f), plank);
             Box(at, tall + 0.95f, new Vector3(width + 0.8f, 1.7f, 10.3f), wood);
             if (name is "f_chest" or "ir_chest_brass")
             {

@@ -7,6 +7,7 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private static Vector2 GuestBench => new(134f, RoomWall + 119f);
+    private static Vector2 StoolFoot(Vector2 feet) => feet + Vector2.Down * 2.6f;
 
     // The destination sign may be behind a roof or off camera once
     // the player catches up. Use the door this person actually chose.
@@ -70,7 +71,8 @@ public partial class TownView
 
     private void ResetBench()
     {
-        _walkingToBench = _benchGuest = null;
+        if (_walkingToBench == TableGuest) _walkingToBench = null;
+        _benchGuest = null;
         _shownMeal = null;
         _dinnerReply = null;
         _turnedDown = false;
@@ -88,6 +90,7 @@ public partial class TownView
 
     private void SitAcross(Npc guest)
     {
+        if (_innBreak is { } visit && visit.Person == guest) { SettleAtLunch(visit); return; }
         if (LeavingTable || TableGuest != guest || !ByBench) return;
         _hero = GuestBench;
         FaceHero(TableSeat - _hero);
@@ -96,6 +99,7 @@ public partial class TownView
 
     private bool OfferBench => TableGuest != null && !LeavingTable && _inside?.Venue == "tavern"
         && !InnOpen && AcceptsWorldInput && !NearKeeper && !_pendingKeeper.HasValue
+        && (!LunchTableInUse || _hero.DistanceSquaredTo(InnGuestAisle.Tool) >= 24f * 24f)
         && _pausedSortie == null
         && (_steppingIn || (!RoomExitInReach && !_moving && _walkPath.Count == 0
             && (_fixture < 0 || _furniture[_fixture].Feet == new Vector2(150f, RoomWall + 116f))
@@ -105,6 +109,12 @@ public partial class TownView
     {
         _shownMeal = null;
         if (ShowDinerWalk()) return true;
+        if (AtLunchSeat && AcceptsWorldInput && !InnOpen)
+        {
+            PlaceTownAction(Loc.IsEnglish ? "Stand up" : "일어서기",
+                ToView(_hero) + Vector2.Down * 10f, keyed: true, below: true);
+            return true;
+        }
         if (_walkingToBench != null && AcceptsWorldInput && !InnOpen)
         {
             ShowTownAction(Loc.IsEnglish ? "E Stop" : "E 멈춤", ToView(_hero) + Vector2.Down * 10f, below: true);
@@ -173,7 +183,20 @@ public partial class TownView
             if (!second) FollowThroughDoor(diner);
             return true;
         }
-        if (_walkingToBench != null) { ClearWalk(); return true; }
+        if (_walkingToBench is { } walking)
+        {
+            ClearWalk();
+            if (VisitingInn(walking, _inside)) WelcomeRoomHand(walking);
+            return true;
+        }
+        if (AtLunchSeat && _innBreak is { } lunch)
+        {
+            lunch.HeroSeated = lunch.WaitingForGuest = false;
+            // Move clear of the exact seat. A save after standing must
+            // restore the walkable floor rather than reseating the hero.
+            WalkInsideTo(LunchSeat + Vector2.Down * 6f, null);
+            return true;
+        }
         if (!OfferBench || TableGuest is not { } guest) return false;
         if (!AtGuestBench)
         {
@@ -215,14 +238,22 @@ public partial class TownView
     {
         if (!Inside || !AcceptsWorldInput || InnOpen) return false;
         if (DinerPointer(pointer, click)) return true;
-        if (LeavingTable || TableGuest is not { } guest) return false;
-        if ((_walkingToBench != null || OfferBench) && _townActionCaption is { Visible: true } panel
+        if ((_walkingToBench != null || AtLunchSeat || OfferBench) && _townActionCaption is { Visible: true } panel
             && new Rect2(panel.Position, panel.Size * panel.Scale).HasPoint(pointer))
         {
             if (click) BenchAction(_townActionLayout is { Post: true } && !OnLocalAction(pointer));
             return true;
         }
-        if (TableSettingAt(pointer) || TableSeated && ToView(GuestBench).DistanceTo(pointer) < 9f)
+        if (_innBreak is { } lunch && LunchTableInUse
+            && CameraView?.AtDiningPlace(pointer, InnGuestAisle.Tool, StoolFoot(LunchSeat)) == true)
+        {
+            if (click && !AtLunchSeat) CallRoomHand(lunch.Person);
+            return true;
+        }
+        if (LeavingTable || TableGuest is not { } guest) return false;
+        if (TableSettingAt(pointer) || TableSeated && (CameraView is { } room
+                ? room.AtDiningPlace(pointer, SupperTableFoot, StoolFoot(GuestBench))
+                : ToView(GuestBench).DistanceTo(pointer) < 9f))
         {
             if (click && !TableSeated) MeetAtTable(guest);
             else if (click) WalkToBench(guest);

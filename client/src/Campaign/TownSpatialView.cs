@@ -1003,7 +1003,7 @@ internal sealed partial class TownSpatialView : Node2D
             markOcclusion, pixelSize: UnitSprites.PersonDisplayScale);
 
     private void AddBillboard(Texture2D sheet, Rect2 source, Vector3 feet, Vector2 offset, Color tint, bool flip,
-        bool markOcclusion, float pixelSize = 1f, Vector4? light = null)
+        bool markOcclusion, float pixelSize = 1f, Vector4? light = null, Vector3 seatLayer = default)
     {
         int index = _used++;
         bool wasHidden = index >= _visibleBillboards && index < _billboards.Count;
@@ -1023,7 +1023,8 @@ internal sealed partial class TownSpatialView : Node2D
         }
         BillboardSlot slot = _billboards[index];
         Sprite3D drawn = slot.Sprite;
-        if (light.HasValue || slot.Dressed) DressBillboard(slot, sheet, tint, light);
+        if (light.HasValue || slot.Dressed)
+            DressBillboard(slot, sheet, tint, light, RoomCast(feet, seatLayer, offset.X * pixelSize));
         // Compare the last values here to avoid native reads and unchanged writes on every staged actor.
         if (slot.PixelSize != pixelSize)
         {
@@ -1084,6 +1085,7 @@ internal sealed partial class TownSpatialView : Node2D
         public ShaderMaterial? Costume;
         public Color CostumeTint;
         public Vector4 Light;
+        public Vector4 RoomCast;
         public bool Dressed;
 
         public float PixelSize = 1f;

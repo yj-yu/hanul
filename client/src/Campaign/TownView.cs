@@ -942,6 +942,7 @@ public partial class TownView : Control
         if ((direct ?? NpcAtView(local)) is { } npc)
         {
             if (click.ShiftPressed && TryFollowResident(npc)) return;
+            if (destination.Door == null && sortie == null && WalkToLunchTogether(npc)) return;
             ApproachResident(npc);
             (_detour, _detourKeeper) = destination;
             _pausedSortie = sortie;
@@ -2946,6 +2947,7 @@ public partial class TownView : Control
     private void SpeakToResident(Npc npc)
     {
         if (_lastVisitor != npc) _lastVisitor = null;
+        if (WalkToLunchTogether(npc)) return;
         if (npc.Id < 0)
         {
             if (_rice is { Served: true } measure && measure.Neighbour == npc) measure.Greeted = true;

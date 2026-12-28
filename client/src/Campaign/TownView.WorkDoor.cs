@@ -45,6 +45,7 @@ public partial class TownView
 
     private void ForgetRoomHands()
     {
+        if (_innBreak is { } visit) visit.HeroSeated = visit.WaitingForGuest = false;
         _roomHands.Clear();
         _handToolSlots.Clear();
         _flatVisitorTool = null;
@@ -58,6 +59,7 @@ public partial class TownView
 
     private void UpdateHandFocus()
     {
+        if (_innBreak is { } visit) UpdateLunchSeat(visit);
         if (_callingHand is { } hand && (InnOpen || _time >= _handAnswerUntil || !CanCallHand(hand)
             || _moving && _workContact >= 0))
             _callingHand = null;
@@ -109,7 +111,16 @@ public partial class TownView
         {
             // The grip can extend beyond the coat. Test its opaque pixels
             // against the same foreground people as the worker's face.
-            var (slot, bounds) = _handToolSlots.GetValueOrDefault(hand.Person, (-1, default(Rect2)));
+            var (slot, bounds, seatStart) = _handToolSlots.GetValueOrDefault(hand.Person, (-1, default(Rect2), -1));
+            if (seatStart >= 0 && CameraView is { } room)
+            {
+                // The three seated rows have separate depths. Pick the same
+                // visible pixels as supper, including the bowl in either hand.
+                if ((bounds.HasPoint(pointer) || room.TrySpritePixel(pointer, hand.Feet,
+                        new Vector2(52, 34) * RoomPersonScale, Vector2.Up * (14 * RoomPersonScale), out _, out _))
+                    && room.AtSupperInk(pointer, seatStart, slot + 1)) return hand.Person;
+                continue;
+            }
             bool onTool = CameraView != null ? bounds.HasPoint(pointer)
                 : hand.GuestTrade != null && _flatVisitorTool is { } tool && BowlInk(tool, ToWorld(pointer));
             if (!onTool && !OverKeeper(pointer, hand.Feet)) continue;
@@ -123,6 +134,11 @@ public partial class TownView
     {
         if (person.LeavingWork || LeavingLunch(person)) { JoinClosingHand(person); return; }
         if (!CanCallHand(person) || !TryRoomHand(person, out var feet)) return;
+        if (_innBreak is { } visit && VisitingInn(person, _inside))
+        {
+            if (!AtLunchSeat) TakeLunchSeat(visit);
+            return;
+        }
         if (_callingHand == person)
         {
             if (IsVisitingHand(person)) MeetWorkingResident(person);
@@ -130,6 +146,11 @@ public partial class TownView
             return;
         }
         FaceHero(feet - _hero);
+        AnswerRoomHand(person);
+    }
+
+    private void AnswerRoomHand(Npc person)
+    {
         _callingHand = person;
         AnswerFamiliarHand(person);
         _handAnswerUntil = _time + (_workContact >= 0 ? 8f : IsVisitingHand(person) || _familiarReply != null ? 5f : 3.2f);
@@ -142,6 +163,8 @@ public partial class TownView
         if (_callingHand is not { } worker || !TryRoomHand(worker, out var feet) || InnOpen || !AcceptsWorldInput) return;
         var tip = CameraView is { } room ? room.ProjectRoomSpeech(feet, TownActorAtlasSize * RoomPersonScale)
             : ToView(feet) - Vector2.Down * SpriteSize * _zoom;
+        if (AtLunchSeat && CameraView is { } table)
+            tip.Y = Mathf.Min(tip.Y, table.ProjectRoomSpeech(_hero, TownActorAtlasSize * RoomPersonScale).Y);
         if (tip.X < 0 || tip.X > Width || tip.Y < HeaderHeight || tip.Y > Height) return;
         string line = _familiarReply ?? (IsVisitingHand(worker)
             ? WorkReply(_inside?.Venue)
@@ -208,6 +231,8 @@ internal sealed partial class TownSpatialView
             found = i == toolSlot || sprite.Feet.IsEqualApprox(target);
             closest = depth;
         }
-        return found && RoomLaneVisible(pointer, closest);
+        if (!found || !RoomLaneVisible(pointer, closest)) return false;
+        var end = origin - camera.Basis.Z * (closest - _camera.Near - .025f);
+        return !HallFurnitureInFront(origin, end) && !RoomWallInFront(origin, end);
     }
 }

@@ -4,6 +4,32 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private readonly List<(Vector2 Feet, Aabb Surface)> _diningPlaces = new(12);
+
+    // A place setting belongs to whoever actually came to the table.
+    // Clip the pick to the top, its place settings or the stool pad. A
+    // gap above the runner must still lead to the floor beyond the table.
+    internal bool AtDiningPlace(Vector2 point, Vector2 table, Vector2 seat)
+    {
+        var sample = SamplePointer(point);
+        var ray = new FieldPickRay(sample.Eye, sample.Ray, _camera.Far);
+        foreach (var (feet, surface) in _diningPlaces)
+        {
+            if (feet != table && feet != seat) continue;
+            float near = ray.Far;
+            if (!ray.Nearer(surface, ref near)) continue;
+            Vector3 back = ray.Origin + ray.Direction * ray.Far;
+            float reverse = ray.Far;
+            if (!new FieldPickRay(back, -ray.Direction, ray.Far).Nearer(surface, ref reverse)) continue;
+            Vector3 start = ray.Origin + ray.Direction * (near - .025f);
+            Vector3 end = back - ray.Direction * (reverse - .025f);
+            if (CoversDelivery(ray.Origin, ray.Direction, near) || RoomWallInFront(ray.Origin, start)
+                || HallFurnitureInFront(ray.Origin, start)) return false;
+            if (HallFurnitureInFront(start, end)) return true;
+        }
+        return false;
+    }
+
     // Keep the mortised frame, textile and crockery in the room's existing
     // box and vessel batches. The same instances block a pick from either
     // side of the room. All offsets here are in physical timber lengths.

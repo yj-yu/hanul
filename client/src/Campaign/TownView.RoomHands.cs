@@ -112,7 +112,7 @@ public partial class TownView
     // Take the west aisle around the occupied stools. The far side of the
     // first table is clear of the staff's posts and the shared supper bench.
     private static readonly WorkAisle InnGuestAisle = new((130, 66),
-        (145, 139), (109, 133), (94, 91), (94, 55), (111, 38), (130, 38));
+        (145, 139), (109, 133), (94, 91), (94, 69), (114, 69));
     private const float InnGuestWalkSeconds = 4f;
     private const int WorkPostCount = 6;
     private readonly List<RoomHand> _roomHands = new(WorkPostCount + 2);
@@ -264,16 +264,10 @@ public partial class TownView
 
     // Carry the street tool through the aisle. At the bench the same hand
     // reaches towards the fixture on the worker's existing eight-frame beat.
-    private readonly Dictionary<Npc, (int Slot, Rect2 Bounds)> _handToolSlots = new(WorkPostCount);
+    private readonly Dictionary<Npc, (int Slot, Rect2 Bounds, int SeatStart)> _handToolSlots = new(WorkPostCount);
     private void StagePostTool(TownSpatialView? view, Node2D? flat, RoomHand hand, bool left, bool rear, Color tint)
     {
-        if (!hand.Person.AtWork && hand.GuestTrade == null)
-        {
-            if (_innBreak is { } visit && visit.Person == hand.Person && visit.Elapsed >= InnGuestWalkSeconds
-                && visit.Elapsed < InnBreakSeconds - InnGuestWalkSeconds)
-                StageLunchBowl(view, flat, hand, left, tint, visit.Elapsed - InnGuestWalkSeconds);
-            return;
-        }
+        if (!hand.Person.AtWork && hand.GuestTrade == null) return;
         string? trade = hand.GuestTrade ?? hand.Person.Trade;
         bool working = hand.Pose >= 0 && !UiFx.Still && !GameOptions.LowGraphics;
         float reach = working ? Mathf.Sin(Mathf.Pi * hand.Pose / 7f) : 0f;
@@ -293,7 +287,7 @@ public partial class TownView
         if (view != null)
         {
             var (_, bounds, _) = view.StageHeldMeasure(art, hand.Feet, view.RiceGroundRight * side, rear, height, scale, HandLoadTint(tint));
-            _handToolSlots[hand.Person] = (view.StreetSpriteCount - 1, bounds);
+            _handToolSlots[hand.Person] = (view.StreetSpriteCount - 1, bounds, -1);
         }
         else
         {
@@ -311,8 +305,10 @@ public partial class TownView
         {
             var hand = FaceRoomHand(worker);
             var npc = hand.Person;
-            var (left, rear) = FacingAlong(view.FieldDirection(hand.Heading), hand.Heading.X < 0, false);
+            Vector2 projected = view.FieldDirection(hand.Heading);
+            var (left, rear) = FacingAlong(projected, hand.Heading.X < 0, false);
             Color light = hand.GuestTrade != null ? view.ThresholdTint(tint, hand.Feet) : tint;
+            if (SeatLunchGuest(view, null, hand, projected, left, rear, light)) continue;
             AddSpatialPerson(view, npc.Culture, hand.Feet, left, hand.Walked, hand.Moving, light, npc.Look,
                 HallPerson(npc), rear, npc.CostumeTrade, workPose: hand.Pose, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             StagePostTool(view, null, hand, left, rear, light);
@@ -329,6 +325,7 @@ public partial class TownView
             var (left, rear) = FacingAlong(hand.Heading, hand.Heading.X < 0, false);
             order.Add((hand.Feet.Y, () =>
             {
+                if (SeatLunchGuest(null, canvas, hand, hand.Heading, left, rear, Colors.White)) return;
                 DrawPerson(canvas, npc.Culture, hand.Feet, left, hand.Walked, hand.Moving,
                     look: npc.Look, person: HallPerson(npc), trade: npc.CostumeTrade, rear: rear,
                     workPose: hand.Pose, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);

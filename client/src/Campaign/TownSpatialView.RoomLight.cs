@@ -25,7 +25,8 @@ internal sealed partial class TownSpatialView
         float goal = together ? 1f : 0f;
         if (_floorLight is null || _supperGlow == goal) return;
         _supperGlow = SteadyCamera ? goal : Mathf.MoveToward(_supperGlow, goal, delta * 2.8f);
-        Vector2 centre = (seats - _roomBounds.Position) / _roomBounds.Size;
+        Vector2 centre = together ? (seats - _roomBounds.Position) / _roomBounds.Size
+            : new Vector2(_supperLight.X, _supperLight.Y);
         _supperLight = new Vector3(centre.X, centre.Y, .32f * Mathf.SmoothStep(0f, 1f, _supperGlow));
         _floorLight.SetShaderParameter("supper", _supperLight);
     }
@@ -113,6 +114,7 @@ internal sealed partial class TownSpatialView
         }
         Pool(new Vector2(bounds.GetCenter().X, bounds.End.Y + 4f), 2, 35f, 38f, .62f);
 
+        ShadeRoomPosts(bounds, Pool);
         using var lightMap = Image.CreateFromData(width, height, false, Image.Format.Rgb8, map);
         floor.GenerateMipmaps();
         _floorLightShader ??= new Shader

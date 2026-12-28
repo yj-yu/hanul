@@ -84,7 +84,7 @@ public partial class TownView
         if (!LeavingTable)
         {
             if (_spatialDetails != null && !_roomPresented) return false;
-            if (_walkingToBench != null) ClearWalk();
+            if (_walkingToBench == guest) ClearWalk();
             ResetBench();
             LeavingTable = true;
             TableSeated = false;

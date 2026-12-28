@@ -28,7 +28,7 @@ public partial class TownView
     private Vector2? _nearKeeperFeet;
     private bool NearKeeper => _nearKeeperFeet is not null;
 
-    private readonly record struct RoomPatron(Vector2 Feet, Vector2 Heading, int Look, int Dye, string? Trade);
+    private readonly record struct RoomPatron(Vector2 Feet, Vector2 Heading, int Look, int Dye, string? Trade, bool Seated);
 
     private bool _steppingIn;
     // Both “walk over” and “talk” belong to the same counter. Once in reach,
@@ -71,11 +71,30 @@ public partial class TownView
     private Vector2 RoomKeeperHeading(string? venue) =>
         venue == "smithy" && !NearKeeper && _pendingKeeper == null ? Vector2.Right : _hero - _keeper;
 
-    private Vector2 RoomPatronHeading(RoomPatron patron) =>
-        (_pendingKeeper ?? _nearKeeperFeet) == patron.Feet ? _hero - patron.Feet : patron.Heading;
+    private Vector2 RoomPatronHeading(RoomPatron patron)
+    {
+        if ((_pendingKeeper ?? _nearKeeperFeet) == patron.Feet) return _hero - patron.Feet;
+        // Only the neighbour across the table glances up when the worker
+        // answers. Don't twist round on the stool to follow a passer-by.
+        if (patron.Seated && !UiFx.Still && !GameOptions.LowGraphics
+            && _callingHand is { } speaker && TryRoomHand(speaker, out var at))
+        {
+            var glance = at - patron.Feet;
+            if (glance.LengthSquared() < 78f * 78f && glance.Dot(patron.Heading) > 0f) return glance;
+        }
+        return patron.Heading;
+    }
 
     private int RoomPatronWorkPose(ContentId culture, RoomPatron patron)
     {
+        // Stagger the short reach across the table by seat.
+        if (patron.Seated)
+        {
+            if (UiFx.Still || GameOptions.LowGraphics) return -1;
+            int reach = (int)((_time + (patron.Dye & 3) * 2.25f) % 9f * 6f);
+            return reach < 8 ? reach : -1;
+        }
+
         if (patron.Trade == "market" && culture.Name == "misttower")
         {
             return VenueWorkPose(culture, patron.Trade, close: _pendingKeeper == patron.Feet || KeeperInReach(patron.Feet), phase: 5f);
@@ -200,7 +219,10 @@ public partial class TownView
         bool femaleFirst = venue == "market" && _sprites is { } sprites && keeperLook >= 0
             ? sprites.FolkLooks[keeperLook].Sex != "female" : (_region & 1) != 0;
         void Put(string piece, float x, float y, bool solid = true) => layout.Furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
-        void Sit(float x, float y, Vector2? toward = null, string? role = null)
+        // The cushion centre is 3.8 behind its sprite foot. Place the
+        // boots 1.2 ahead of that centre, just as in SeatLayers.
+        void Stool(Vector2 feet) => layout.Furniture.Add(new Furnishing("f_stool", StoolFoot(feet), false));
+        void Sit(float x, float y, Vector2? toward = null, string? role = null, bool seated = false)
         {
             int placeIndex = layout.Patrons.Count;
             int dye = RoomPatronSeed(placeIndex, place);
@@ -208,7 +230,9 @@ public partial class TownView
             int look = RoomPatronLook(culture, femaleFirst ^ (placeIndex % 2 == 1), dye, trade, outfits);
             var seat = new Vector2(x, y);
             Vector2 heading = toward is { } landmark ? landmark - seat : new Vector2(placeIndex % 2 == 1 ? -1 : 1, 0.35f);
-            layout.Patrons.Add(new RoomPatron(seat + new Vector2(0, RoomWall), heading, look, dye, trade));
+            Vector2 feet = seat + new Vector2(0, RoomWall);
+            if (seated) Stool(feet);
+            layout.Patrons.Add(new RoomPatron(feet, heading, look, dye, trade, seated));
         }
         float mid = RoomWidth / 2f;
         switch (venue)
@@ -230,14 +254,16 @@ public partial class TownView
                 layout.Keeper = new Vector2(46, RoomWall + 26);
                 Put("hearth", RoomWidth - 40, 12);
                 Put("jars", 80, 14);
-                foreach ((float x, float y) in new[] { (130f, 66f), (200f, 66f), (250f, 104f), (150f, 116f) })
+                // Keep both seats free for the worker and their guest.
+                // The three regulars use the same seats when we return.
+                Put("table", 130, 66);
+                Stool(InnGuestAisle.Steps[^1]);
+                Stool(LunchSeat);
+                foreach ((float x, float y) in new[] { (200f, 66f), (250f, 104f), (150f, 116f) })
                 {
                     Put("table", x, y);
-                    // The seat centre is 3.8 behind its sprite foot. Leave
-                    // the diner's boots 1.2 ahead of the cushion's centre.
-                    Put("stool", x - 16, y + 5.6f, solid: false);
-                    Put("stool", x + 16, y + 5.6f, solid: false);
-                    Sit(x - 16, y + 3, new Vector2(x, y));
+                    Sit(x - 16, y + 3, new Vector2(x, y), seated: true);
+                    Stool(new Vector2(x + 16, RoomWall + y + 3));
                 }
 
                 Put("lantern", 110, 4, solid: false);
@@ -364,7 +390,7 @@ public partial class TownView
                 Put("banner", mid + 34, 2, solid: false);
                 layout.Keeper = new Vector2(mid, RoomWall + 56);
                 Put("table", 82, 115);
-                Sit(66, 117);
+                Sit(66, 117, new Vector2(82, 115), seated: true);
                 Sit(242, 115);
                 break;
             case "harbour":
@@ -535,6 +561,14 @@ public partial class TownView
         // Include the occupied stool in the same path and floor queries.
         float stoolGap = 8f + clearance;
         if (TableSeated && feet.DistanceSquaredTo(TableSeat) < stoolGap * stoolGap) return true;
+        if (LunchTableInUse)
+        {
+            var seat = InnGuestAisle.Steps[^1];
+            float next = feet.DistanceSquaredTo(seat);
+            // Reserve the stool on the walk in, but let someone already
+            // crossing it keep moving out rather than trapping them there.
+            if (next < stoolGap * stoolGap && next <= _hero.DistanceSquaredTo(seat)) return true;
+        }
         // Occupied seats are part of the room layout. Use the same gap for
         // route finding and direct steering, leaving the empty stools free.
         foreach (RoomPatron seated in _patrons)
@@ -665,7 +699,8 @@ public partial class TownView
             }
 
             Furnishing t = thing;
-            order.Add((t.Feet.Y, () =>
+            // Paint the pad behind the sitter's knees in the flat room.
+            order.Add((t.Feet.Y - (t.Piece == "f_stool" ? 3.8f : 0f), () =>
             {
                 var at = new Vector2(Mathf.Round(t.Feet.X - sprite.Width / 2f), Mathf.Round(t.Feet.Y - sprite.Height));
                 if (t.Solid)
@@ -696,15 +731,13 @@ public partial class TownView
         foreach (RoomPatron patron in _patrons)
         {
             if (TableGuest != null && patron.Feet == GuestBench) continue;
-            (bool left, bool rear) = FacingAlong(RoomPatronHeading(patron), left: false, rear: false);
-            order.Add((patron.Feet.Y, () => DrawPerson(canvas, culture, patron.Feet, left, 0, moving: false,
-                look: patron.Look, trade: patron.Trade, rear: rear, workPose: RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye)));
+            order.Add((patron.Feet.Y, () => StageRoomPatron(null, canvas, culture, patron, Colors.White)));
         }
 
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            if (AtGuestBench) order.Add((_hero.Y + .1f, () => StageTableHero(null, canvas, Colors.White)));
+            if (AtGuestBench || AtLunchSeat) order.Add((_hero.Y + .1f, () => StageTableHero(null, canvas, Colors.White)));
             else order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
         }
 

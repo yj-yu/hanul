@@ -113,13 +113,22 @@ public partial class TownView
     private void StageTableHero(TownSpatialView? view, Node2D? flat, Color tint)
     {
         if (_run?.Hero is not { } hero) return;
-        var heading = view?.FieldDirection(Vector2.Right) ?? Vector2.Right;
+        var across = AtLunchSeat ? InnGuestAisle.Steps[^1] - _hero : Vector2.Right;
+        var heading = view?.FieldDirection(across) ?? across;
         var (left, rear) = FacingAlong(heading, false, false);
         _framedHero = _hero;
         _heroScreenFacing = (left, rear);
         if (flat != null)
             flat.DrawArc(_hero - Vector2.Down, 7f * PersonScale, 0f, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         var (sheet, source) = PersonArt(hero.Culture, hero, -1, rear, false, 0f);
+        if (AtLunchSeat && _innBreak is { } visit)
+        {
+            if (sheet != null && (view != null || !rear)) SeatAtTable(view, flat, _hero, sheet, source, left, heading, tint);
+            if (!visit.WaitingForGuest && SittingAtLunch(visit))
+                HoldLunchBowl(view, flat, _hero, left, rear, tint, visit.Elapsed + 2.5f);
+            if (sheet != null && view == null && rear) SeatAtTable(null, flat, _hero, sheet, source, left, heading, tint);
+            return;
+        }
         if (sheet != null) SeatAtTable(view, flat, _hero, sheet, source, left, heading, tint);
         if (flat != null)
         {
@@ -300,7 +309,7 @@ internal sealed partial class TownSpatialView
     internal void AddSeatRow(ImageTexture sheet, Rect2 source, Vector2 feet, Vector2 offset,
         Color tint, bool left, Vector3 layer, Vector4 light) =>
         AddBillboard(sheet, source, SpriteOrigin(feet) + layer, offset, tint, left, markOcclusion: false,
-            pixelSize: TownView.RoomPersonScale, light: light);
+            pixelSize: TownView.RoomPersonScale, light: light, seatLayer: layer);
 
     // Restrict picking to the sprites actually presented. A bowl can
     // pass behind a sleeve, and either seat can be behind the table.

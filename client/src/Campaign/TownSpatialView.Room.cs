@@ -25,6 +25,7 @@ internal sealed partial class TownSpatialView
 
     private const float RoomTilt = 32f;
     private float _talkBlend;
+    private float _tableBlend;
     private float _meetingBlend;
     private Vector2 _meetingAnchor;
     private float _talkYaw;
@@ -74,7 +75,7 @@ internal sealed partial class TownSpatialView
         // FrameRoomEntry must see the actual first step, even if the hidden
         // camera had already been posed or the player arrived mid-slice.
         _roomRotation = null;
-        _meetingBlend = _talkBlend = _restBlend = _exitBlend = 0f;
+        _meetingBlend = _talkBlend = _restBlend = _exitBlend = _tableBlend = 0f;
         _roomReverse = entry is { } lens && ReverseRoomFrom(lens.Yaw);
         _baseCameraYaw = RoomRestYaw;
         _baseCameraTilt = RoomTilt;
@@ -361,7 +362,7 @@ internal sealed partial class TownSpatialView
     }
 
     internal void BeginRoomFrame(float hour, Color grade, Vector2 hero, float delta, bool still, Vector2? speaker, bool frameLane,
-        Vector2? worker, Vector2? meetingAnchor, bool asleep = false, bool leaving = false)
+        Vector2? worker, Vector2? meetingAnchor, bool asleep = false, bool leaving = false, bool dining = false)
     {
         BeginActorFrame();
         if (_roomLightHour != hour || _roomGrade != grade)
@@ -417,9 +418,16 @@ internal sealed partial class TownSpatialView
         // Preserve the widest framing this call has needed until it ends.
         // Neighbours seated at the same table never need the third position.
         if (speaker.HasValue || _talkBlend <= 0f) _callExtent = 0f;
+        float table = 0f;
         if (!speaker.HasValue && !meetingAnchor.HasValue && worker is { } caller)
-            _callExtent = Mathf.Max(_callExtent, Mathf.SmoothStep(
-                TownGround.Tile * 2.5f, TownGround.Tile * 4f, hero.DistanceTo(caller)));
+        {
+            float span = Mathf.SmoothStep(TownGround.Tile * 2.5f, TownGround.Tile * 4f, hero.DistanceTo(caller));
+            // Across a shop floor keep the keeper in view. On the way to
+            // a table let the worn boards and the two seats fill that space.
+            _callExtent = dining ? Mathf.MoveToward(_callExtent, span, 2.6f * delta) : Mathf.Max(_callExtent, span);
+            if (dining) table = 1f - span;
+        }
+        _tableBlend = still ? 0f : Mathf.MoveToward(_tableBlend, table, 2.8f * delta);
         if (speaker.HasValue || worker.HasValue) _acrossRoom = !speaker.HasValue;
         float conversation = FrameConversation(hero, speaker ?? worker, delta, still);
         AimThroughDoor(hero, delta, still, conversation);
@@ -473,7 +481,7 @@ internal sealed partial class TownSpatialView
             focus = SteadyCounterFocus(hero, centre, basis, focus, size);
         else if (conversation > 0f)
         {
-            float closeSize = 122f / _fieldZoom;
+            float closeSize = Mathf.Lerp(122f, 96f, Mathf.SmoothStep(0f, 1f, _tableBlend)) / _fieldZoom;
             Vector3 pair = Spatial(_talkMidpoint) - centre;
             Vector2 pairOffset = new(TownView.Width * .25f, TownView.Height * .09f);
             if (_acrossRoom)

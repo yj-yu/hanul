@@ -102,6 +102,8 @@ public partial class TownView
         }
         _loadedRoomTurn = step.RoomTurn;
         RecogniseRoomHand(room);
+        if (_hero == LunchSeat && _innBreak is { Arrival: { } lunch } visit && SittingAtLunch(visit)
+            && KnownHand(visit.Person)?.Tick == lunch.Tick) visit.HeroSeated = true;
         if (room.Venue == "barracks") RememberGateDuty();
         if (_hero == GuestBench && TableSeated) _benchGuest = TableGuest;
         _nearKeeperFeet = KeeperInReach(_keeper) ? _keeper

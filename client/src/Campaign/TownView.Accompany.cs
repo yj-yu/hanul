@@ -6,7 +6,7 @@ public partial class TownView
 {
     private sealed record ErrandWalk(Npc Leader, List<Vector2I> Route, bool Following = false,
         float SharedLength = float.PositiveInfinity, bool Commuting = false,
-        Vector2? StoppedAt = null, bool FinalStep = false, bool Rejoining = false);
+        Vector2? StoppedAt = null, bool FinalStep = false, bool Rejoining = false, bool AskAtInn = false);
     private ErrandWalk? _errandWalk;
     private bool CrossingWithBasket => _atGate && _errandWalk is { Following: false };
 
@@ -324,8 +324,8 @@ public partial class TownView
         }
         else if (beforeTurn) return HeroSpeed;
 
-        // Stop before WalkStep consumes the final waypoint. This is still
-        // a follow, so only a subsequent explicit E can start a conversation.
+        // Stop before WalkStep consumes the final waypoint. Ordinary
+        // follows wait for E. A requested chat belongs to this route only.
         if (walk.FinalStep && _hero.DistanceTo(_walkPath[0]) >= 2f) return HeroSpeed;
         if (SettingDownBowl(npc))
         {
@@ -340,6 +340,8 @@ public partial class TownView
         {
             npc.FaceAlong(_hero - npc.Position);
             _lastVisitor = npc;
+            if (walk.AskAtInn && _restPartner == npc && walk.Route == npc.Path && OnLunchTrip(npc))
+                InteractOnStreet(npc);
         }
         return 0f;
     }
