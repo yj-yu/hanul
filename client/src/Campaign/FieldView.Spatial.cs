@@ -169,6 +169,7 @@ public partial class FieldView
         _spatial.ShowRoadRibbon(_postcardFrame ? null : ribbon, _time, OnGateMarch ? GatePathPassed : -1f, barred);
         _spatial.UpdateAutumnLeaves(clock.Season);
         string? visualSeason = TownView.SeasonOverride ?? clock.Season;
+        _spatial.UpdateGateSeason(world, _region, visualSeason);
         _spatial.UpdateFieldGroundSeason(visualSeason);
         _spatial.SetRegionalBackdropSeason(visualSeason);
         _spatial.SetCoastalTide(clock.Tide);
@@ -573,7 +574,9 @@ public partial class FieldView
         spatial.ResetFishRack();
         spatial.ResetGateLights();
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
-        spatial.SurveyField(MeasureGate());
+        var gatePreview = MeasureGate();
+        spatial.SurveyField(gatePreview, world, _region,
+            gatePreview == null ? null : ReadGateFloor?.Invoke(gatePreview, world));
         yield return true;
 
         if (_voyage is { } passage) spatial.BuildPassage(passage);

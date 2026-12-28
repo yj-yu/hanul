@@ -9,7 +9,7 @@ internal sealed partial class TownSpatialView
     // Generate doors, beams, galleries and roofs in the town's coordinate
     // system. Exchanging width and depth before construction changes the
     // ridge direction, window count, tree seeds and even the door position.
-    private void AddGateWard(GateSurvey survey, Shader shader, TownStyleDef style)
+    private void AddGateWard(GateSurvey survey, Shader shader, TownStyleDef style, List<(Rect2 Bounds, float Radius)> footings)
     {
         var nearby = new List<Building>();
         var frontLots = new List<(TownLot? Lot, string? Venue)>();
@@ -27,6 +27,7 @@ internal sealed partial class TownSpatialView
             if (ward.Encloses(lot))
             {
                 nearby.Add(building);
+                footings.Add((lot, FootingRadius(building)));
                 frontLots.Add(survey.Lots[i]);
                 occupied.Add(lot.Grow(4f)); // roof overhang, or the trunk of a zero-area tree
                 continue;
@@ -77,8 +78,10 @@ internal sealed partial class TownSpatialView
         foreach (int i in outside)
         {
             var building = survey.Buildings[i];
-            if (!Clear(Project(survey.FieldLot(building), anchor))) continue;
+            var projected = Project(survey.FieldLot(building), anchor);
+            if (!Clear(projected)) continue;
             distant.Add(building);
+            footings.Add((projected, FootingRadius(building) * ratio));
             backLots.Add(survey.Lots[i]);
         }
         BuildRow(distant, backLots, turn.Scaled(new Vector3(ratio, Mathf.Sqrt(ratio), ratio)), anchor);

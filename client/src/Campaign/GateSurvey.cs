@@ -79,11 +79,13 @@ public partial class TownView
         return (plan, Signature(plan), SeasonOverride ?? world.CurrentSeason?.Id);
     }
 
-    internal Texture2D? GateFloor(TownPlan plan, CampaignWorld world)
+    internal Texture2D? GateFloor(GateSurvey survey, CampaignWorld world)
     {
+        TownPlan plan = survey.Plan;
         if (_groundStamp is not { } stamp || !ReferenceEquals(stamp.Plan, plan)
             || stamp.Season != (SeasonOverride ?? world.CurrentSeason?.Id)
-            || stamp.Signature != Signature(plan) || !_groundTiles.SequenceEqual(plan.Tiles)) return null;
+            || stamp.Signature != Signature(plan) || !GroundCurrent(stamp, survey.Occupancy)
+            || _ground!.GetWidth() != plan.Width * Tile || _ground.GetHeight() != plan.Height * Tile) return null;
         return _ground;
     }
 
@@ -146,6 +148,8 @@ public partial class TownView
 
 public partial class FieldView
 {
+    internal Func<GateSurvey, CampaignWorld, Texture2D?>? ReadGateFloor { get; set; }
+
     private Rect2 TownFootprint => new(_townAt.X - 124, _townAt.Y - 70, 248, 92);
     private int _pierStart = -1;
     private GateSurvey? _landingSurvey;
@@ -270,27 +274,58 @@ internal sealed partial class TownSpatialView
     internal GateSurvey? SurveyedGate => _fieldSurvey;
     private GateSurvey? _fieldSurvey;
     private Texture2D? _approachPaint;
-
+    private string? _approachSeason;
     private int _approachTick = -1;
 
-    internal void SurveyField(GateSurvey? survey)
+    internal void SurveyField(GateSurvey? survey, CampaignWorld world, int region, Texture2D? ready)
     {
         // PresentField has just installed a fresh terrain material. Its samplers
         // already belong to the new region (or to both ends of a journey).
+        CancelFirstPaving();
         _fieldSurvey = survey;
         survey?.Fork.Clear();
         _displayedGateFeet = null;
         _approachPaint = null;
+        _approachSeason = TownView.SeasonOverride ?? world.CurrentSeason?.Id;
         _approachTick = -1;
+        if (survey == null || _gateTerrain == null) return;
+        if (ready != null)
+        {
+            SetGateGround(survey, ready);
+            _approachPaint = ready;
+            _approachTick = world.Tick;
+        }
+        else PaintFirstStreet(survey, world, region, _approachSeason);
+    }
+
+    // A column or a captive can wait at the gates without ever warming
+    // the street. Keep their visible ground in season too.
+    internal void UpdateGateSeason(CampaignWorld world, int region, string? season)
+    {
+        if (_gateTerrain == null || _fieldSurvey is not { } survey) return;
+        if (_approachSeason == season)
+        {
+            BindFirstPaving(survey);
+            return;
+        }
+        CancelFirstPaving();
+        _approachSeason = season;
+        _approachPaint = null;
+        _approachTick = -1;
+        PaintFirstStreet(survey, world, region, season);
     }
 
     internal void ApproachGround(TownView town, CampaignWorld world)
     {
-        if (_fieldSurvey is not { } survey || (_approachPaint != null && _approachTick == world.Tick)) return;
+        if (_fieldSurvey is not { } survey || _gateTerrain == null
+            || (_approachPaint != null && _approachTick == world.Tick
+                && _approachSeason == (TownView.SeasonOverride ?? world.CurrentSeason?.Id))) return;
         _approachTick = world.Tick;
-        Texture2D? floor = town.GateFloor(survey.Plan, world);
-        if (ReferenceEquals(floor, _approachPaint)) return;
-        SetGateGround(floor);
+        Texture2D? floor = town.GateFloor(survey, world);
+        if (floor == null || ReferenceEquals(floor, _approachPaint)) return;
+        _approachSeason = TownView.SeasonOverride ?? world.CurrentSeason?.Id;
+        CancelFirstPaving();
+        SetGateGround(survey, floor);
         _approachPaint = floor;
     }
 }

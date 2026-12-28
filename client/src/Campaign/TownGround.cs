@@ -64,13 +64,53 @@ public static class TownGround
         return new Palette(baseTile, painted, waterTile, sheetPixels, street, plaza, lane, sheets is not null, harbour, green);
     }
 
-    private static PaintedGround Paint(TownPlan plan, Palette palette, ulong seed, bool softStreets, CancellationToken stop)
+    // The first frame can precede the background town painting. Only sample
+    // the visible street, without loading a terrain texture or a water deck.
+    internal static Task<byte[]>? PrepareGatePatch(TownPlan plan, TownSheets? sheets, Rect2I area,
+        ulong seed, bool softStreets, string? season, int[] occupancy, CancellationToken stop)
+    {
+        if (occupancy.Length != plan.Tiles.Length || sheets == null || PaintedFloor(sheets.Culture) == null) return null;
+        var palette = ReadPalette(sheets, null, string.Empty);
+        var snapshot = plan.Clone();
+        var occupied = (int[])occupancy.Clone();
+        return Task.Run(() => GatePixels(snapshot, palette, area, seed, softStreets, season, occupied, stop), stop);
+    }
+
+    private static byte[] GatePixels(TownPlan plan, Palette palette, Rect2I area, ulong seed,
+        bool softStreets, string? season, int[] occupancy, CancellationToken stop)
+    {
+        var patch = Paint(plan, palette, seed, softStreets, stop, area);
+        Strew(plan, occupancy, seed, patch.Green, Place);
+        if (season?.EndsWith("autumn", StringComparison.Ordinal) == true)
+            TownView.AutumnPigment(patch.Pixels, area.Size.X, area.Size.Y, seed, area.Position);
+        return patch.Pixels;
+
+        // The second pixel of a lane pebble can cross either crop edge.
+        // Clip each mark independently, before applying the autumn palette.
+        void Place(int x, int y, Color colour)
+        {
+            x -= area.Position.X;
+            y -= area.Position.Y;
+            if ((uint)x >= (uint)area.Size.X || (uint)y >= (uint)area.Size.Y) return;
+            int at = (y * area.Size.X + x) * 4;
+            patch.Pixels[at] = Pack(colour.R);
+            patch.Pixels[at + 1] = Pack(colour.G);
+            patch.Pixels[at + 2] = Pack(colour.B);
+            patch.Pixels[at + 3] = Pack(colour.A);
+        }
+    }
+
+    private static PaintedGround Paint(TownPlan plan, Palette palette, ulong seed, bool softStreets, CancellationToken stop,
+        Rect2I? area = null)
     {
         var (baseTile, painted, waterTile, sheetPixels, street, plaza, lane, hasSheets, harbour, green) = palette;
         int pw = painted?.Height ?? 0;
         byte[]? harbourDepth = harbour ? HarbourDepth(plan) : null;
-        int width = plan.Width * Tile;
-        int height = plan.Height * Tile;
+        Rect2I region = area ?? new Rect2I(0, 0, plan.Width * Tile, plan.Height * Tile);
+        int width = region.Size.X;
+        int height = region.Size.Y;
+        int left = region.Position.X;
+        int top = region.Position.Y;
         var pixels = GC.AllocateUninitializedArray<byte>(width * height * 4);
         bool[]? inside = plan.Walled ? plan.Inside() : null;
         OpenEdge[] verges = new OpenEdge[plan.Width * plan.Height];
@@ -85,7 +125,7 @@ public static class TownGround
             }
         }
         // Spare the running field scene the parallel burst. A direct entry still uses up to four workers.
-        int workers = stop.CanBeCanceled ? 1 : Math.Min(4, System.Environment.ProcessorCount);
+        int workers = stop.CanBeCanceled || area.HasValue ? 1 : Math.Min(4, System.Environment.ProcessorCount);
         if (workers > 1 && pixels.Length >= 512 * 1024)
         {
             Parallel.For(0, height, new ParallelOptions { MaxDegreeOfParallelism = workers }, PaintRow);
@@ -100,9 +140,10 @@ public static class TownGround
         }
         return new PaintedGround(pixels, green);
 
-        void PaintRow(int y)
+        void PaintRow(int row)
         {
-            for (int x = 0; x < width; x++)
+            int y = top + row;
+            for (int x = left; x < left + width; x++)
             {
                 int tx = x / Tile;
                 int ty = y / Tile;
@@ -216,7 +257,7 @@ public static class TownGround
                     }
                 }
 
-                int offset = (y * width + x) * 4;
+                int offset = (row * width + x - left) * 4;
                 pixels[offset] = Pack(c.R);
                 pixels[offset + 1] = Pack(c.G);
                 pixels[offset + 2] = Pack(c.B);
@@ -248,7 +289,7 @@ public static class TownGround
             }
         }
 
-        Strew(image, plan, occupancy, seed, painted.Green);
+        Strew(plan, occupancy, seed, painted.Green, image.SetPixel);
         image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
     }
@@ -417,16 +458,22 @@ public static class TownGround
     }
 
     /// <summary>Tufts and flowers on open ground, pebbles on the lanes; never under a structure.</summary>
-    private static void Strew(Image image, TownPlan plan, int[] occupancy, ulong seed, bool green)
+    private static void Strew(TownPlan plan, ReadOnlySpan<int> occupancy, ulong seed, bool green,
+        Action<int, int, Color> place)
     {
         var rng = new Random(unchecked((int)(seed * 2654435761UL)));
-        int width = image.GetWidth(), height = image.GetHeight();
+        // Always advance the full town stream, including flower colours.
+        // A smaller output changes only which pixels the destination accepts.
+        int width = plan.Width * Tile, height = plan.Height * Tile;
         int count = width * height / 90;
         for (int i = 0; i < count; i++)
         {
             int x = rng.Next(2, width - 2);
             int y = rng.Next(4, height - 2);
             int kind = rng.Next(10);
+            // Painted floors have only pebbles. Reject the other rolls
+            // before touching the tile and occupancy arrays.
+            if (!green && kind >= 3) continue;
             int tx = x / Tile;
             int ty = y / Tile;
             int index = ty * plan.Width + tx;
@@ -440,8 +487,8 @@ public static class TownGround
             {
                 if (kind < 2)
                 {
-                    image.SetPixel(x, y, Pebble);
-                    image.SetPixel(x + 1, y, Pebble.Lightened(0.2f));
+                    place(x, y, Pebble);
+                    place(x + 1, y, Pebble.Lightened(0.2f));
                 }
 
                 continue;
@@ -454,26 +501,22 @@ public static class TownGround
 
             if (!green)
             {
-                if (kind < 3)
-                {
-                    image.SetPixel(x, y, Pebble);
-                }
-
+                place(x, y, Pebble);
                 continue;
             }
 
             if (kind < 6)
             {
-                image.SetPixel(x, y, TuftDark);
-                image.SetPixel(x - 1, y - 1, Tuft);
-                image.SetPixel(x + 1, y - 1, Tuft);
-                image.SetPixel(x, y - 2, Tuft.Lightened(0.15f));
+                place(x, y, TuftDark);
+                place(x - 1, y - 1, Tuft);
+                place(x + 1, y - 1, Tuft);
+                place(x, y - 2, Tuft.Lightened(0.15f));
             }
             else if (kind < 8)
             {
                 Color petal = Flowers[rng.Next(Flowers.Length)];
-                image.SetPixel(x, y, TuftDark);
-                image.SetPixel(x, y - 1, petal);
+                place(x, y, TuftDark);
+                place(x, y - 1, petal);
             }
         }
     }

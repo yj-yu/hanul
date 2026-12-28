@@ -29,6 +29,15 @@ public sealed partial class TownView
         int h = image.GetHeight();
         image.ClearMipmaps();
         byte[] data = image.GetData();
+        AutumnPigment(data, w, h, seed, Vector2I.Zero);
+        image.SetData(w, h, false, Image.Format.Rgba8, data);
+        image.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    // A cropped first street keeps the same leaves at the same town pixels.
+    internal static void AutumnPigment(byte[] data, int w, int h, ulong seed, Vector2I origin)
+    {
         for (int y = 0; y < h; y++)
         {
             for (int x = 0; x < w; x++)
@@ -41,14 +50,14 @@ public sealed partial class TownView
                 if (g > r * 1.04f && g > b * 1.02f)
                 {
                     // Patches turn at their own pace: some still green-gold, some deep russet.
-                    float turn = 0.4f + 0.25f * (TownGround.Hash(x / 24, y / 24, seed) % 100) / 100f;
+                    float turn = 0.4f + 0.25f * (TownGround.Hash((x + origin.X) / 24, (y + origin.Y) / 24, seed) % 100) / 100f;
                     r += (light * 1.5f + 0.08f - r) * turn;
                     g += (light * 1.05f - g) * turn;
                     b += (light * 0.45f - b) * turn;
                 }
 
                 // A fallen leaf here and there, two pixels wide.
-                uint roll = TownGround.Hash(x / 2, y / 2, seed ^ 0x1eafUL);
+                uint roll = TownGround.Hash((x + origin.X) / 2, (y + origin.Y) / 2, seed ^ 0x1eafUL);
                 if (roll % 140 == 0)
                 {
                     Color leaf = Leaves[(int)(roll / 140 % (uint)Leaves.Length)];
@@ -62,9 +71,5 @@ public sealed partial class TownView
                 data[i + 2] = (byte)Math.Clamp((int)(b * 255f), 0, 255);
             }
         }
-
-        image.SetData(w, h, false, Image.Format.Rgba8, data);
-        image.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(image);
     }
 }

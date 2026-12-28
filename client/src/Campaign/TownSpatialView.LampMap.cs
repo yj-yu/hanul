@@ -42,14 +42,15 @@ internal sealed partial class TownSpatialView
         // Store short-range sky occlusion beside the lantern channel. It
         // follows the same horizontal surfaces as the plinths even at night
         // and on machines that skip the directional shadow map.
+        var contact = new GroundContact(pixels, width, height, dx, dz, 2, 1);
         foreach (var building in buildings)
-            Footing(building.Bounds, building.Open ? 7f : building.Civic ? 14f : 10f);
+            contact.Stamp(building.Bounds, FootingRadius(building));
         if (plan.Walled)
         {
             for (int y = 0; y < plan.Height; ++y)
             for (int x = 0; x < plan.Width; ++x)
                 if (plan[x, y] is TownTile.Wall or TownTile.Tower)
-                    Footing(new Rect2(x * tile, y * tile, tile, tile), 8f);
+                    contact.Stamp(new Rect2(x * tile, y * tile, tile, tile), 8f);
         }
         using var image = Image.CreateFromData(width, height, false, Image.Format.Rg8, pixels);
         var map = ImageTexture.CreateFromImage(image);
@@ -63,8 +64,35 @@ internal sealed partial class TownSpatialView
         // the baked map's span, so it cancels when converting to UVs.
         _actorLightGrid = new(pixels, width, height, 2, new Rect2(Vector2.Zero, size));
         _lampMapLit = null;
+    }
 
-        void Footing(Rect2 bounds, float falloff)
+    private static float FootingRadius(Building building) => building.Open ? 7f : building.Civic ? 14f : 10f;
+
+    // Bake only occupied lots. A rotated row can be compressed to fit a
+    // shallow gate, so use its final field footprint rather than town XY.
+    private void BakeGateContact(List<(Rect2 Bounds, float Radius)> lots)
+    {
+        if (_gateTerrain is not { } ground || lots.Count == 0) return;
+        Rect2 area = lots[0].Bounds;
+        foreach (var (bounds, radius) in lots) area = area.Merge(bounds.Grow(radius));
+        area = area.Grow(4f);
+        Vector2 span = new(area.Size.X, area.Size.Y * DepthScale);
+        float step = Mathf.Max(3f, Mathf.Max(span.X, span.Y) / 256f);
+        int width = Mathf.CeilToInt(span.X / step);
+        int height = Mathf.CeilToInt(span.Y / step);
+        byte[] pixels = new byte[width * height];
+        var contact = new GroundContact(pixels, width, height, span.X / width, span.Y / height, 1, 0);
+        foreach (var (bounds, radius) in lots)
+            contact.Stamp(new Rect2(bounds.Position - area.Position, bounds.Size), radius);
+        using var image = Image.CreateFromData(width, height, false, Image.Format.R8, pixels);
+        ground.SetShaderParameter("gate_contact", ImageTexture.CreateFromImage(image));
+        ground.SetShaderParameter("gate_shadow_uv", new Vector4(area.Position.X, area.Position.Y,
+            1f / area.Size.X, 1f / area.Size.Y));
+    }
+
+    private readonly struct GroundContact(byte[] pixels, int width, int height, float dx, float dz, int stride, int channel)
+    {
+        internal void Stamp(Rect2 bounds, float falloff)
         {
             Vector2 lo = bounds.Position * new Vector2(1f, DepthScale);
             Vector2 hi = bounds.End * new Vector2(1f, DepthScale);
@@ -82,7 +110,7 @@ internal sealed partial class TownSpatialView
                     float u = (at - Mathf.Clamp(at, lo.X, hi.X)) / falloff;
                     float depth = 1f - u * u - v * v;
                     if (depth <= 0f) continue;
-                    int i = (y * width + x) * 2 + 1;
+                    int i = (y * width + x) * stride + channel;
                     // Adjacent stretches of one wall must not add up at seams.
                     pixels[i] = Math.Max(pixels[i], (byte)(255f * depth * depth));
                 }

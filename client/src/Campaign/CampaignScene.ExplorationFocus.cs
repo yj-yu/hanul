@@ -342,6 +342,7 @@ public partial class CampaignScene
         _townView!.SortieMap = OpenWarMap;
         _townView.StreetApproach = _fieldView!.LandingFor;
         _townView.GateField = _fieldView;
+        _fieldView.ReadGateFloor = _townView.GateFloor;
         _townView.FollowTownRoad = tip =>
         {
             if (tip.From == tip.To && tip.News == null && tip.Sortie is int company)

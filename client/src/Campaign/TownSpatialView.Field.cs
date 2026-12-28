@@ -296,6 +296,7 @@ internal sealed partial class TownSpatialView
                     color = mix(color, vec3(0.37, 0.46, 0.47), sheen);
                 }
             }
+            if (gate_shadow_uv.z > 0.0) color *= gate_shade(ground_px);
             ALBEDO = color * daylight.rgb;
         }
         """;
@@ -1068,8 +1069,9 @@ internal sealed partial class TownSpatialView
         PaintArchitecture(stone, TerrainMaterial.PaintedMasonry);
         PaintArchitecture(timber, roofStyle == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
         var roof = RoofMaterial(shader, roofColor, roofStyle);
+        var footings = new List<(Rect2 Bounds, float Radius)>();
         if (SurveyedSideGate is { } entry && style != null)
-            AddGateWard(entry, shader, style);
+            AddGateWard(entry, shader, style, footings);
         else
         {
             var buildings = new List<Building>();
@@ -1098,10 +1100,14 @@ internal sealed partial class TownSpatialView
                     shape, Facing.South, roofStyle));
             }
             IndexGateRoofs(buildings, pieces, gate);
+            foreach (var building in buildings) footings.Add((building.Bounds, FootingRadius(building)));
             AddBuildings(buildings, shader, stone, timber, roof, roofColor, style, fieldTown: true);
         }
         AddTownApproach(town, gate, style, shader, stone, timber, roof);
         AddFieldGatePiers(gate, style, stone, timber, roof);
+        foreach (var (bounds, venue) in _gateRoofs)
+            if (venue == "gate") footings.Add((new Rect2(GroundOffset(bounds.Position), GroundOffset(bounds.Size)), 8f));
+        BakeGateContact(footings);
     }
 
     internal static bool HasFieldMesh(GroundArt.Decoration piece) =>

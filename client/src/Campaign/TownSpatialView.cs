@@ -376,6 +376,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     public override void _ExitTree()
     {
+        CancelFirstPaving();
         // Godot is already removing our children. Release the suspended
         // iterator and ray meshes without detaching descendants.
         _streetBuild?.Steps.Dispose();
