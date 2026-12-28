@@ -60,6 +60,7 @@ public partial class CampaignScene
         bool seat = World.RegionData(region).Capital || _seats.Contains(region);
         if (!_atlasActive)
         {
+            if (_flatTowns?.Placement(region) is { } town) return town.Walls;
             float radius = seat ? 11 : 8;
             return new Rect2(centre - Vector2.One * radius, Vector2.One * (radius * 2));
         }
@@ -99,8 +100,11 @@ public partial class CampaignScene
     private TownFlag SettlementFlag(int region, Vector2 centre, bool seat)
     {
         if (!_atlasActive)
-            return new((centre + new Vector2(3 + 2 * _zoom, -1 - 2 * _zoom)).Round(),
-                seat ? 22 : 16, seat ? 12 : 8, seat ? 14 : 10);
+        {
+            Vector2 pole = _flatTowns?.Placement(region)?.Foot
+                ?? (centre + new Vector2(3 + 2 * _zoom, -1 - 2 * _zoom)).Round();
+            return new(pole, seat ? 22 : 16, seat ? 12 : 8, seat ? 14 : 10);
+        }
         float size = SettlementScale(region, seat);
         Vector2 foot = (centre + new Vector2(seat ? 11 : 9, seat ? -2 : -1) * size).Round();
         if (seat && size >= 1.1f) return new(foot, 22, 12, 14);

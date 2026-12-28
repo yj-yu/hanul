@@ -38,7 +38,9 @@ public partial class CampaignScene : Node2D
     private const float RegionPickRadius = 16f;
     private static readonly Rect2 MapArea = new(30, 46, 456, 198);
     private static readonly Rect2 MapFrame = MapArea.Grow(18);
-    private static readonly Rect2 RegionDrawBounds = MapArea.Grow(40);
+    // A capital at maximum zoom can still show its staff or upper eave
+    // with the centre outside the clip. Match the atlas culling margin.
+    private static readonly Rect2 RegionDrawBounds = MapFrame.Grow(57);
     private static readonly Color Backdrop = new("#13101d");
     private static readonly Color MapFill = new("#dccb9f");
     private static readonly Color Ink = new("#2b2117");
@@ -2270,6 +2272,7 @@ public partial class CampaignScene : Node2D
         {
             _picture = new Sprite2D { Texture = _art.Picture, Centered = false, TextureFilter = TextureFilterEnum.Nearest, Material = _art.Terrain };
             _territory = new Sprite2D { Texture = _art.Ids, Centered = false, TextureFilter = TextureFilterEnum.Nearest, Material = _art.Overlay };
+            AttachFlatTowns(_picture, _art);
             clip.AddChild(_picture);
             clip.AddChild(_territory);
             UpdateMapArt();
@@ -2692,6 +2695,9 @@ public partial class CampaignScene : Node2D
         return 1f / 16f;
     }
 
+    private (Vector2 Origin, float Scale) MapArtPlacement(CampaignMapArt art) =>
+        (Screen(_fitOrigin + (art.OriginUnits - _fitMin) * _fitScale), _fitScale * _zoom / art.PixelsPerUnit);
+
     /// <summary>Moves the painted map and its territory overlay under the camera and recolours the owners.</summary>
     private void UpdateMapArt()
     {
@@ -2700,8 +2706,8 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        Vector2 topLeft = Screen(_fitOrigin + (_art.OriginUnits - _fitMin) * _fitScale) - MapFrame.Position;
-        float factor = _fitScale * _zoom / _art.PixelsPerUnit;
+        var (origin, factor) = MapArtPlacement(_art);
+        Vector2 topLeft = origin - MapFrame.Position;
         var scale = new Vector2(factor, factor);
         _picture.Position = topLeft;
         _picture.Scale = scale;
@@ -2709,6 +2715,7 @@ public partial class CampaignScene : Node2D
         _picture.TextureFilter = factor >= 1f ? TextureFilterEnum.Nearest : TextureFilterEnum.LinearWithMipmaps;
         _territory.Position = topLeft;
         _territory.Scale = scale;
+        _flatTowns?.Refresh(topLeft, factor);
         UpdateTerrainLife();
         _art.SetOwners(r =>
         {
@@ -2990,7 +2997,7 @@ public partial class CampaignScene : Node2D
         {
             Vector2 point = Screen(_regionPixels[r]);
             _projectedRegions[r] = point;
-            if (RegionDrawBounds.HasPoint(point))
+            if (RegionDrawBounds.HasPoint(point) && (!_atlasActive && _flatTowns == null || MapKnowsRegion(r)))
             {
                 _regionsInView.Add(r);
             }
@@ -3030,22 +3037,29 @@ public partial class CampaignScene : Node2D
             }
         }
 
-        // Keep direct hits on the centre (including sea pins) and roof.
-        // An adjacent town's flag can extend into the empty outer pick ring.
-        if (_atlasActive && _fitScale * _zoom >= .3f
-            && (best < 0 || bestDistance > 6f && !SettlementBounds(best, _projectedRegions[best]).HasPoint(point)))
+        // Keep direct hits on the centre (including sea pins). Beyond the
+        // six-pixel core, prefer visible cloth and opaque architecture over
+        // the usual proximity assist. An empty corner is not a second road.
+        if (_atlasActive && _fitScale * _zoom >= .3f && bestDistance > 6f)
         {
-            foreach (int r in _regionsInView)
+            int roof = -1;
+            for (int i = _regionsInView.Count - 1; i >= 0; i--)
             {
+                int r = _regionsInView[i];
                 Vector2 centre = _projectedRegions[r];
-                if (Mathf.Abs(centre.X - point.X) > 40 || Mathf.Abs(centre.Y - point.Y) > 40) continue;
-                if (OnTownFlag(r, centre, point) || SettlementBounds(r, centre).HasPoint(point))
+                if (Mathf.Abs(centre.X - point.X) > 57 || Mathf.Abs(centre.Y - point.Y) > 57) continue;
+                if (OnTownFlag(r, centre, point))
                 {
-                    best = r;
+                    roof = r;
                     break;
                 }
+                if ((roof < 0 || r == best) && SettlementBounds(r, centre).Grow(5).HasPoint(point)
+                    && _map?.OnBuilding(r, point) == true) roof = r;
             }
+            if (roof >= 0) best = roof;
         }
+        if (_flatTowns != null && bestDistance > 6f)
+            best = PickFlatTown(point, best);
         _lastRegionPick = (point, best);
         return best;
     }
@@ -3149,7 +3163,8 @@ public partial class CampaignScene : Node2D
 
         // Keep the generous miss radius on empty ground. A real gate or
         // sign beside a banner should still receive its own order.
-        if (best >= 0 && (_regionLabels.RoadAt(point, _camera, _zoom) != null || AtSettlement(point)))
+        if (best >= 0 && (_regionLabels.RoadAt(point, _camera, _zoom) != null || AtSettlement(point)
+            || _flatTowns?.TownAt(point) >= 0))
             return -1;
         return best;
     }

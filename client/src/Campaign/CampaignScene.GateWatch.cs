@@ -44,7 +44,7 @@ public partial class CampaignScene
 
     // Feet are offsets in projected pixels on the same levelled shoulder as
     // the town. Both renderers share the march, facing and squad selection.
-    private Watchman? WatchFigure(GateWatch watch, GateClash? clash, int side, float size)
+    private Watchman? WatchFigure(GateWatch watch, GateClash? clash, int side, float size, Vector2? postOnStep = null)
     {
         if (_sprites == null || watch.EnemyHeld || watch.Militia <= 0) return null;
         int r = watch.Region;
@@ -69,7 +69,7 @@ public partial class CampaignScene
         }
 
         bool seat = World.RegionData(r).Capital || _seats.Contains(r);
-        Vector2 post = new(11.3f * side * size, (seat ? 20 : 18) * size * .743f - 1);
+        Vector2 post = postOnStep ?? new Vector2(11.3f * side * size, (seat ? 20 : 18) * size * .743f - 1);
         Vector2 feet = post, heading = new(-side, .6f);
         float distance = 0;
         int stance = 0;
@@ -179,6 +179,7 @@ public partial class CampaignScene
         {
             GateWatch? next = _scene._commandView is { } view && view.Army.Id == _scene._selectedArmy
                 && _scene.ShowArmyFigures && _scene._gateWatch is { } w && _scene.MapKnowsRegion(w.Region)
+                && _settlements[w.Region].Model != null && (_settlements[w.Region].Seat || _scene._fitScale * _scene._zoom >= .29f)
                 && MapFrame.Grow(57).HasPoint(_scene.Screen(_scene._regionPixels[w.Region])) ? w : null;
             int owner = next is { } place ? _scene.World.Regions[place.Region].Owner : -1;
             if (next == _watch && owner == _watchOwner) return false;
@@ -228,11 +229,15 @@ public partial class CampaignScene
             if (!changed && clash == null && !_returning) return;
             _returning = clash != null;
             _scene.ClearGateTargets();
-            bool seat = _scene.World.RegionData(watch.Region).Capital || _scene._seats.Contains(watch.Region);
+            var (town, seat, _, _) = _settlements[watch.Region];
+            if (town == null) return;
             float size = Mathf.Clamp(_scene.SettlementScale(watch.Region, seat) + .2f, .92f, 1.68f);
             float scale = size / zoom;
-            Vector3 foot = At(_scene._regionPixels[watch.Region]) + Vector3.Back * (seat ? 11 : 9) * scale;
-            _apron!.Position = foot;
+            // The apron begins at the model's actual gate. The guards stand
+            // on the two outer steps, including on a rotated mountain pass.
+            Vector3 gate = town.Transform * AtlasTown.Threshold(seat);
+            _apron!.Position = new Vector3(gate.X, 0, gate.Z);
+            _apron.Rotation = town.Rotation;
             _apron.Scale = new Vector3(scale, scale / _land.Scale.Y, scale);
             Vector3 sill = _apron.ToGlobal(new Vector3(0, .86f, 5));
             _scene.SetGateTarget(2, (MapFrame.Position + _eye.UnprojectPosition(sill)).Round(), watch.Region);
@@ -240,14 +245,17 @@ public partial class CampaignScene
             {
                 var sprite = _guards[i];
                 var shadow = _shadows[i];
-                if (_scene.WatchFigure(watch, clash, 2 * i - 1, size) is not { } figure)
+                int side = 2 * i - 1;
+                Vector3 step = _apron.Transform * new Vector3(side * 11.3f, 0, 8) - town.Position;
+                Vector2 post = new(step.X * zoom, step.Z * Rise * zoom);
+                if (_scene.WatchFigure(watch, clash, side, size, post) is not { } figure)
                 {
                     sprite.Hide();
                     shadow.Hide();
                     continue;
                 }
                 var pos = At(_scene._regionPixels[watch.Region] + figure.Feet / zoom) * _land.Scale;
-                shadow.Position = pos + Vector3.Up * (1.5f / zoom);
+                shadow.Position = pos + Vector3.Up * (.94f * scale);
                 shadow.Scale = Vector3.One / zoom;
                 shadow.Show();
                 sprite.Texture = figure.Sheet;

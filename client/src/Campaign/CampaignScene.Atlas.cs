@@ -11,6 +11,8 @@ public partial class CampaignScene
     {
         private Atlas? _atlas;
 
+        internal bool OnBuilding(int region, Vector2 point) => _atlas?.OnBuilding(region, point) == true;
+
         public override void _Process(double delta)
         {
             _scene._run?.StepGateClashes((float)delta);
@@ -50,8 +52,8 @@ public partial class CampaignScene
         private readonly ShaderMaterial _material;
         private readonly ShaderMaterial _lane;
         private readonly ShaderMaterial _shadow;
-        private readonly Dictionary<(bool Seat, bool Port, bool Night, bool Fortified, bool Compact), Mesh> _models = new();
-        private readonly List<(int Region, MeshInstance3D Model, bool Seat, bool Port)> _settlements = new();
+        private readonly Dictionary<(AtlasTown.Style Style, bool Seat, bool Night, bool Fortified, bool Compact), AtlasTown.Model> _models = new();
+        private readonly (MeshInstance3D? Model, bool Seat, AtlasTown.Style? Style, AtlasTown.Model? Shape)[] _settlements;
         private readonly List<(int From, int To, MeshInstance3D Model)> _lanes = new();
         private bool? _night, _autumn;
         private bool _undergrowth;
@@ -65,7 +67,7 @@ public partial class CampaignScene
         // Screen pixels per model unit, shared with the garrison layout.
         // Keep a gap between neighbours at 8x, then reveal the upper eaves.
         internal static float TownScale(float unit) =>
-            Mathf.Clamp(unit * 1.25f, .32f, 1.16f + .66f * Mathf.SmoothStep(.75f, 3.65f, unit));
+            Mathf.Clamp(unit * 1.28f, .32f, 1.16f + 1.12f * Mathf.SmoothStep(.75f, 3.65f, unit));
 
         internal Atlas(CampaignScene scene, CampaignMapArt art, Image heights)
         {
@@ -100,6 +102,7 @@ public partial class CampaignScene
 
             LayOutLand(art, heights);
             _known = new bool[scene._regionPixels.Length];
+            _settlements = new (MeshInstance3D?, bool, AtlasTown.Style?, AtlasTown.Model?)[_known.Length];
             for (int r = 0; r < scene._regionPixels.Length; r++)
             {
                 var data = scene.World.RegionData(r);
@@ -108,8 +111,19 @@ public partial class CampaignScene
                 float yaw = (Scatter((uint)r) % 17 + 10) * (r % 2 == 0 ? 1f : -1f);
                 town.RotationDegrees = new Vector3(0, yaw, 0);
                 _land.AddChild(town);
-                _settlements.Add((r, town, data.Capital || scene._seats.Contains(r), data.Port));
+                _settlements[r] = (town, data.Capital || scene._seats.Contains(r), null, null);
             }
+        }
+
+        internal bool OnBuilding(int region, Vector2 point)
+        {
+            ref var town = ref _settlements[region];
+            if (_zoom <= 0 || town.Shape is not { } shape || town.Model is not { Visible: true } model
+                || !_known[region]) return false;
+            // Use the centre of the actual viewport pixel. After the camera
+            // transform the orthographic view has +Y up and no perspective.
+            Vector2 sample = (point.Floor() + Vector2.One * .5f - MapFrame.GetCenter()) / _zoom;
+            return shape.Covers(_eye.GlobalTransform.AffineInverse() * model.GlobalTransform, new(sample.X, -sample.Y));
         }
 
         internal void Sleep()
@@ -174,7 +188,6 @@ public partial class CampaignScene
                 _material.SetShaderParameter("centre", centre);
                 _material.SetShaderParameter("zoom", zoom);
             }
-            SetGateTransform(zoom, watchChanged || moved || discovery);
             float moonlight = 1f - Mathf.SmoothStep(.5f, .99f, Daylight.Tint(_scene.MapHour).G);
             _material.SetShaderParameter("night", moonlight);
             _lane.SetShaderParameter("night", moonlight);
@@ -188,23 +201,37 @@ public partial class CampaignScene
             }
             if (moved || _night != night || discovery || _tick / Hanul.Sim.Campaign.CampaignWorld.TicksPerDay != _scene.World.Day)
             {
-                foreach (var (r, model, seat, port) in _settlements)
+                // Pan in from the coast without building every roof on the
+                // continent. A settlement keeps its culture if it changes hands.
+                for (int r = 0; r < _settlements.Length; r++)
                 {
-                    model.Visible = _known[r] && (unit >= .29f || seat);
-                    if (!model.Visible) continue;
-                    bool fortified = _scene.World.WallsOf(r) >= Hanul.Sim.Campaign.CampaignBattles.TownSiegeWalls;
+                    ref var town = ref _settlements[r];
+                    if (town.Model is not { } model) continue;
+                    bool seat = town.Seat;
+                    bool visible = _known[r] && (unit >= .29f || seat)
+                        && RegionDrawBounds.HasPoint(_scene.Screen(_scene._regionPixels[r]));
+                    if (model.Visible != visible) model.Visible = visible;
+                    if (!visible) continue;
+                    bool fortified = !seat && _scene.World.WallsOf(r) >= Hanul.Sim.Campaign.CampaignBattles.TownSiegeWalls;
                     float scale = _scene.SettlementScale(r, seat);
                     bool compact = scale < (seat ? .86f : 1.03f);
-                    var key = (seat, port, night, fortified, compact);
-                    if (!_models.TryGetValue(key, out Mesh? mesh))
-                        _models.Add(key, mesh = BuildTown(seat, port, night, fortified, compact));
-                    if (model.Mesh != mesh) model.Mesh = mesh;
+                    var style = (town.Style ??= AtlasTown.ForRegion(_scene.World, r)).ForScale(compact);
+                    var key = (style, seat, night, fortified, compact);
+                    if (!_models.TryGetValue(key, out var shape))
+                        _models.Add(key, shape = BuildTown(style, seat, night, fortified, compact));
+                    if (!ReferenceEquals(town.Shape, shape))
+                    {
+                        town.Shape = shape;
+                        model.Mesh = shape.Mesh;
+                        _scene._lastRegionPick = null;
+                    }
                     float size = scale / zoom;
                     model.Scale = new Vector3(size, size / _land.Scale.Y, size);
                 }
                 foreach (var (a, b, model) in _lanes)
                     model.Visible = unit >= .45f && _known[a] && _known[b];
             }
+            SetGateTransform(zoom, watchChanged || moved || discovery);
             bool undergrowth = !GameOptions.LowGraphics && _groveCell * zoom >= 8f;
             if (_autumn != autumn || _night != night || _undergrowth != undergrowth)
                 foreach (var (instances, pine) in _woods)
@@ -226,10 +253,11 @@ public partial class CampaignScene
         // Each cached silhouette gets a single apron beneath its stone base.
         // It shares the town's depth, discovery mask and orientation and never
         // touches the rest of the map when the town is out of view.
-        private Mesh BuildTown(bool seat, bool port, bool night, bool fortified, bool compact)
+        private AtlasTown.Model BuildTown(AtlasTown.Style style, bool seat, bool night, bool fortified, bool compact)
         {
-            Mesh town = AtlasTown.Build(seat, port, night, fortified, compact);
-            if (GameOptions.LowGraphics || town is not ArrayMesh mesh) return town;
+            var town = AtlasTown.Build(style, seat, night, fortified, compact);
+            if (GameOptions.LowGraphics) return town;
+            var mesh = town.Mesh;
             float x = seat ? 20 : 16, z = seat ? 15 : 12;
             using var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
@@ -241,7 +269,7 @@ public partial class CampaignScene
             arrays[(int)Mesh.ArrayType.Index] = new[] { 0, 1, 2, 2, 3, 0 };
             mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
             mesh.SurfaceSetMaterial(mesh.GetSurfaceCount() - 1, _shadow);
-            return mesh;
+            return town;
         }
 
         private const string ShadowShader = """
