@@ -23,6 +23,29 @@ public sealed partial class BattleFx
     private readonly List<ContactBurst> _contactBursts = new(ContactBurstLimit);
     private readonly List<ContactBurst> _cavalryWakes = new(CavalryWakeLimit);
     private readonly List<ContactBurst> _fordWakes = new(FordWakeLimit);
+    private readonly Vector4[] _surfaceWakes = new Vector4[FordWakeLimit];
+    private int _lastWakeCount;
+
+    // Borrow the same visibility-checked footfalls as the spray pass. No second scan of the army.
+    internal void SetFordWakes(ShaderMaterial surface)
+    {
+        if (_lastWakeCount != _fordWakes.Count)
+        {
+            _lastWakeCount = _fordWakes.Count;
+            surface.SetShaderParameter("wake_count", _lastWakeCount);
+        }
+        if (_lastWakeCount == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _lastWakeCount; i++)
+        {
+            ContactBurst wake = _fordWakes[i];
+            _surfaceWakes[i] = new Vector4(wake.At.X, wake.At.Y, wake.Age / ContactLife, wake.Strength);
+        }
+        surface.SetShaderParameter("ford_wakes", _surfaceWakes);
+    }
     private bool _fieldHasFords;
     private CavalrySample[] _wakeSamples = [];
     private Rect2 _contactView;
@@ -39,6 +62,7 @@ public sealed partial class BattleFx
         _contactBursts.Clear();
         _cavalryWakes.Clear();
         _fordWakes.Clear();
+        _lastWakeCount = 0;
         _fieldHasFords = world.Field.Cells.Contains((byte)Ground.Ford);
         _wakeSamples = new CavalrySample[world.Squads.Count];
 
@@ -158,21 +182,19 @@ public sealed partial class BattleFx
 
         if (_fordWakes.Count < FordWakeLimit && (localSide < 0 || soldier.Side == localSide || !world.Squads[soldier.SquadId].Hidden))
         {
-            bool nearby = false;
-            foreach (ContactBurst wake in _fordWakes)
-            {
-                if (wake.At.DistanceSquaredTo(feet) < 100f)
-                {
-                    nearby = true;
-                    break;
-                }
-            }
-            if (!nearby)
-            {
-                _fordWakes.Add(new ContactBurst(feet.Round(), WaterWake, mounted ? 0.84f : 0.58f, Splash: true));
-            }
+            MarkWaterStep(feet, mounted ? 0.84f : 0.58f);
         }
         return true;
+    }
+
+    private void MarkWaterStep(Vector2 feet, float strength)
+    {
+        if (_fordWakes.Count >= FordWakeLimit) return;
+        foreach (ContactBurst wake in _fordWakes)
+        {
+            if (wake.At.DistanceSquaredTo(feet) < 100f) return;
+        }
+        _fordWakes.Add(new ContactBurst(feet.Round(), WaterWake, strength, Splash: true));
     }
 
     private static ContactBurst BurstAt(BattleWorld world, Vector2 at, float strength)

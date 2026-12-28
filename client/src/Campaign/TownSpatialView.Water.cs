@@ -24,6 +24,7 @@ internal sealed partial class TownSpatialView
         uniform float coastal_day;
         uniform vec3 coastal_moon = vec3(0.0, -1.0, 0.0);
         uniform float coastal_moonlight;
+        uniform float market_moon = 0.0;
         uniform float water_motion = 1.0;
         uniform sampler2D bed_albedo : source_color, filter_linear_mipmap, repeat_enable;
         uniform float flow_speed;
@@ -212,6 +213,12 @@ internal sealed partial class TownSpatialView
                     }
                 }
             }
+            if (market_moon > 0.0 && !low_detail && has_shore && !quiet_pool) {
+                // Reuse the current's filtered crests. Near masonry the broken crests catch warm light.
+                float edge = 1.0 - smoothstep(0.04, 0.68, shore_distance);
+                vec3 light = mix(vec3(0.10, 0.51, 0.74), vec3(0.94, 0.49, 0.14), edge * broken);
+                EMISSION += light * (0.42 * upper_ripple + 0.17 * lines) * market_moon;
+            }
             if (has_local_lamp) {
                 vec3 light_dir = mat3(VIEW_MATRIX) * normalize(local_lamp - water_position);
                 float reflected = max(dot(reflect(-VIEW, NORMAL), light_dir), 0.0);
@@ -223,7 +230,7 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private Shader? _waterShader;
+    private static readonly Lazy<Shader> SharedWater = new(() => new Shader { Code = WaterShaderHeader + WaterShader });
     private Shader? _harbourWaterShader;
     private readonly List<ShaderMaterial> _fieldCoastalOptics = new();
     private readonly List<ShaderMaterial> _animatedWater = new();
@@ -247,6 +254,7 @@ internal sealed partial class TownSpatialView
     private void TrackWaterMotion(ShaderMaterial material)
     {
         _animatedWater.Add(material);
+        material.SetShaderParameter("market_moon", MarketMoon);
         bool lowDetail = GameOptions.LowGraphics;
         material.SetShaderParameter("low_detail", lowDetail);
         material.SetShaderParameter("water_motion", UiFx.Still || lowDetail ? 0f : 1f);
@@ -325,7 +333,7 @@ internal sealed partial class TownSpatialView
             {
                 Code = WaterShaderHeader + "#define HARBOUR_HORIZON\n" + WaterShader,
             }
-            : _waterShader ??= new Shader { Code = WaterShaderHeader + WaterShader };
+            : SharedWater.Value;
         var material = new ShaderMaterial { Shader = shader };
         if (harbourHorizon)
         {

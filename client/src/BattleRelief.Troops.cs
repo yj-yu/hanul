@@ -9,15 +9,11 @@ public partial class BattleRelief
 {
     private const int TroopStride = 20;
     private const float WallTroopBand = 112f;
+    internal enum TroopMark { None, Ally, Foe, Companion, Hero }
     private const string AtlasVaryings = """
         uniform sampler2D atlas : source_color, filter_nearest, repeat_disable;
         varying vec4 frame;
         varying vec4 tint;
-
-        void vertex() {
-            frame = INSTANCE_CUSTOM;
-            tint = COLOR;
-        }
         """;
 
     private const string TroopShaderCode = """
@@ -26,12 +22,41 @@ public partial class BattleRelief
 
         """ + AtlasVaryings + """
 
+        // The nearest quarter of the opaque instance alpha is the livery.
+        // The fraction below it carries twilight, even on an 8-bit buffer.
+        varying vec4 braid;
+        void vertex() {
+            frame = INSTANCE_CUSTOM;
+            tint = COLOR;
+            float role = round(COLOR.a * 4.0);
+            tint.a = clamp((role - COLOR.a * 4.0) * 3.0, 0.0, 1.0);
+            braid = vec4(0.0);
+            if (role == 1.0) braid = vec4(0.44, 0.86, 1.0, 0.52);
+            if (role == 2.0) braid = vec4(1.0, 0.54, 0.29, 0.52);
+            if (role == 3.0) braid = vec4(0.67, 1.0, 0.88, 0.42);
+            if (role == 4.0) braid = vec4(1.0, 0.87, 0.48, 0.34);
+        }
+
         void fragment() {
             vec4 pixel = texture(atlas, frame.xy + UV * frame.zw);
             if (pixel.a < 0.4) {
                 discard;
             }
-            ALBEDO = pixel.rgb * tint.rgb * mix(0.64, 1.0, tint.a);
+            // Catch the light on existing midtones. The darkest ink still
+            // separates one helmet from the next in a crowded rank.
+            vec3 direct = pixel.rgb * tint.rgb;
+            float value = max(max(pixel.r, pixel.g), pixel.b);
+            float night = tint.a;
+            float paint = smoothstep(0.08, 0.29 - 0.10 * night, value) * (1.0 - smoothstep(0.65, 0.96, value));
+            float shoulder = abs(UV.x - 0.5);
+            float seam = abs(UV.y + shoulder * 0.32 - 0.61);
+            // Keep a second bright row in the collar at overview scale.
+            float trim = (1.0 - smoothstep(0.016, 0.045, seam - 0.024 * night))
+                * (1.0 - smoothstep(0.13, 0.21, shoulder));
+            float sky = (1.0 - smoothstep(0.32, 0.64, UV.y)) * (0.19 + 0.29 * night);
+            direct += (1.0 - direct) * braid.rgb * (braid.a * paint * (trim + sky));
+            float boot = smoothstep(0.76, 1.0, UV.y);
+            ALBEDO = direct * (1.0 - 0.13 * boot) + vec3(0.015, 0.032, 0.038) * boot;
         }
         """;
 
@@ -40,6 +65,11 @@ public partial class BattleRelief
         render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 
         """ + AtlasVaryings + """
+
+        void vertex() {
+            frame = INSTANCE_CUSTOM;
+            tint = COLOR;
+        }
 
         void fragment() {
             vec4 pixel = texture(atlas, frame.xy + UV * frame.zw);
@@ -133,25 +163,53 @@ public partial class BattleRelief
         }
     }
 
-    internal void AddTerrainTroop(Texture2D sheet, Rect2 region, Vector2 feet, bool faceRight, Color tint, float scale, bool fallen)
+    internal void AddTerrainTroop(Texture2D sheet, Rect2 region, Vector2 feet, bool faceRight, Color tint,
+        float scale, bool fallen, bool vanguard = false, TroopMark mark = TroopMark.None)
     {
         float ground = HeightAt(feet);
         Basis camera = _camera.Basis;
-        float size = region.Size.X * scale;
         if (HasPerspective && !fallen)
         {
             // Preserve an opaque silhouette when fewer than eight framebuffer pixels cover a distant atlas cell.
-            size = Mathf.Max(size, 8f / TerrainPixelsPerUnit(feet, ground));
+            scale = Mathf.Max(scale, 8f / (region.Size.X * TerrainPixelsPerUnit(feet, ground)));
         }
+        // Preserve the foot row and the native aspect, including the tall
+        // cart pennant. Frame width is not a reliable measure of height.
+        Vector2 size = region.Size * scale;
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
-            + camera.Y * (size * 0.5f - scale) + camera.Z * (fallen ? 0.14f : 0.34f);
+            + camera.Y * (size.Y * 0.5f - scale) + camera.Z * (fallen ? 0.14f : 0.34f);
+        if (vanguard && !fallen)
+        {
+            // Give the leader priority over the nearest ranks. Sliding the billboard along its
+            // viewing ray and scaling it equally keeps the exact same projected size and footing.
+            float bias = 2.5f * BattleScene.PixelsPerTile * _depthTowardCamera;
+            if (HasPerspective)
+            {
+                Vector3 ray = centre - _camera.Position;
+                float depth = -ray.Dot(camera.Z);
+                float ratio = 1f - Math.Min(0.32f, bias / Math.Max(1f, depth));
+                centre = _camera.Position + ray * ratio;
+                size *= ratio;
+            }
+            else
+            {
+                centre += camera.Z * bias;
+            }
+        }
+        tint *= _troopLight;
+        // Preserve the previous rout/concealment dimming before packing.
+        if (tint.A != 1f) tint *= Mathf.Lerp(.64f, 1f, tint.A);
+        tint.A = fallen || mark == TroopMark.None ? 0f
+            : (float)mark * .25f - (_lighting?.Night ?? 0f) / 12f;
         TerrainTroopBatch batch = TerrainBatch(sheet, _terrainTroopShader ??= new Shader { Code = TroopShaderCode });
-        batch.Add(camera.X * (faceRight ? size : -size), camera.Y * size, camera.Z, centre, tint, region);
+        batch.Add(camera.X * (faceRight ? size.X : -size.X), camera.Y * size.Y, camera.Z, centre, tint, region);
     }
 
-    internal void AddTerrainFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint)
+    private Color _troopLight = Colors.White;
+
+    internal void AddTerrainFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint, bool alignToSlope = false)
     {
-        float ground = HeightAt(feet);
+        float ground = HeightAt(feet, out Vector2 tileRise);
         // At this distance the contact shadow is less than a framebuffer pixel.
         if (HasPerspective && TerrainPixelsPerUnit(feet, ground) < 0.30f)
         {
@@ -162,8 +220,29 @@ public partial class BattleRelief
         Vector3 centre = GroundPosition(feet, ground) + WallDeckOffset(feet, ground)
             + new Vector3(offset.X, 0.52f, offset.Y * _groundStretch);
         TerrainTroopBatch batch = TerrainBatch(texture, _terrainFootMarkShader ??= new Shader { Code = FootMarkShaderCode });
-        batch.Add(Vector3.Right * size.X, Vector3.Forward * (size.Y * _groundStretch), Vector3.Up,
-            centre, tint, new Rect2(Vector2.Zero, size));
+        Vector3 across = Vector3.Right * size.X;
+        Vector3 up = Vector3.Forward * (size.Y * _groundStretch);
+        if ((alignToSlope || tileRise != Vector2.Zero) && (_wallFooting.Length == 0 || !NearSiegeWall(feet)))
+        {
+            Vector3 lift = new(0f, 1f, _heightOffset * _groundStretch);
+            if (alignToSlope)
+            {
+                // Broad rings may straddle several triangles. Keep the
+                // existing slope between their opposite edges.
+                Vector2 right = _groundRight * (size.X * 0.5f), front = _groundDepth * (size.Y * 0.5f);
+                across += lift * (HeightAt(feet + right) - HeightAt(feet - right));
+                up += lift * (HeightAt(feet - front) - HeightAt(feet + front));
+            }
+            else
+            {
+                Vector2 slope = tileRise * (1f / BattleScene.PixelsPerTile);
+                float right = slope.Dot(_groundRight), front = slope.Dot(_groundDepth);
+                across += lift * (right * size.X);
+                up -= lift * (front * size.Y);
+                centre += lift * (right * offset.X + front * offset.Y);
+            }
+        }
+        batch.Add(across, up, Vector3.Up, centre, tint, new Rect2(Vector2.Zero, size));
     }
 
     private float TerrainPixelsPerUnit(Vector2 feet, float height)
@@ -196,7 +275,7 @@ public partial class BattleRelief
         }
     }
 
-    private sealed class TerrainTroopBatch
+    private sealed partial class TerrainTroopBatch
     {
         private readonly MultiMesh _mesh;
         private readonly Vector2 _atlasSize;

@@ -26,9 +26,12 @@ internal sealed partial class BattleHorizon : ColorRect
         uniform vec4 sun_tint : source_color;
         uniform float sun_bearing;
         uniform float sun_strength;
+        uniform float moonlight;
         uniform vec2 frustum;
         uniform vec2 inclination;
         uniform float bearing;
+
+        """ + "\n" + AlpineCode + """
 
         vec3 sample_sector(float index, float offset, float height) {
             float panel = mod(index, 4.0);
@@ -61,7 +64,45 @@ internal sealed partial class BattleHorizon : ColorRect
             float base_haze = 1.0 - smoothstep(0.005, 0.089, elevation);
             float air = mist_tint.a * (1.0 - smoothstep(0.01, 0.27, abs(elevation)));
             vec3 far_color = mix(art * sky_tint.rgb, mist_tint.rgb, base_haze + (1.0 - base_haze) * air);
-            COLOR = vec4(mix(far_color, sun_tint.rgb, horizon_light * sun_strength * 0.24 * (1.0 - base_haze)), 1.0);
+            vec3 sky = mix(far_color, sun_tint.rgb, horizon_light * sun_strength * 0.24 * (1.0 - base_haze));
+            // Work in angular coordinates so the moon and ridgelines stay on the horizon through yaw and zoom.
+            if (moonlight > 0.0 && elevation > 0.0) {
+                float aa = max(0.0006, frustum.y * SCREEN_PIXEL_SIZE.y * 2.0);
+                vec2 delta = vec2(2.0 * sin(0.5 * (azimuth + 0.016)), elevation - 0.069);
+                float r = length(delta);
+                vec3 night = mix(mist_tint.rgb, vec3(0.034, 0.071, 0.20), smoothstep(0.0, 0.16, elevation));
+                night += 0.22 * far_color;
+                night += vec3(0.14, 0.51, 0.63) * exp(-r * 21.0);
+                float disc = 1.0 - smoothstep(0.024 - aa, 0.024 + aa, r);
+                // Angular cells anchor pinprick stars to the panorama, not to the HUD.
+                vec2 grid = vec2(fract(azimuth / TAU) * 320.0, elevation * 51.0);
+                float star = fract(sin(dot(floor(grid), vec2(19.41, 41.89))) * 7423.8);
+                float point = 1.0 - smoothstep(0.015, 0.082, length(fract(grid) - 0.5));
+                night += vec3(0.59, 0.78, 0.86) * step(0.77, star) * point;
+                float seas = 0.5 + 0.5 * sin(231.0 * delta.x) * cos(440.0 * delta.y + sin(552.0 * delta.x));
+                night = mix(night, vec3(0.98, 0.92, 0.79) - vec3(0.06, 0.12, 0.12) * seas, disc);
+                float halo = 1.0 - smoothstep(0.0, 1.6 * aa, abs(r - 0.031));
+                night += vec3(0.73, 0.49, 0.18) * halo;
+                float crags = sin(azimuth * 324.0) * 0.0024 + cos(azimuth * 713.0) * 0.0013;
+                float far_ridge = 0.026 + crags + 0.014 * sin(azimuth * 43.0) + 0.007 * cos(azimuth * 94.0)
+                    + 0.003 * sin(azimuth * 277.0);
+                float near_ridge = 0.012 - crags + 0.007 * sin(azimuth * 65.0) + 0.004 * cos(azimuth * 157.0);
+                night = mix(night, vec3(0.10, 0.25, 0.39) + 0.27 * far_color,
+                    1.0 - smoothstep(far_ridge - aa, far_ridge + aa, elevation));
+                night = mix(night, vec3(0.055, 0.135, 0.26) + 0.14 * far_color,
+                    1.0 - smoothstep(near_ridge - aa, near_ridge + aa, elevation));
+                sky = mix(sky, night, moonlight * smoothstep(0.0, 0.012, elevation));
+            }
+            if (alpine) {
+                if (elevation > 0.0) {
+                    float pixel_angle = max(0.0006, frustum.y * SCREEN_PIXEL_SIZE.y * 2.0);
+                    sky = alpine_sky(azimuth, elevation, pixel_angle, sky, TIME);
+                }
+                // Ground fog retains some of the dark rock beneath the air at the last
+                // row of the terrain mesh. Fade the sky into that same blue-grey.
+                sky *= mix(vec3(0.85, 0.88, 0.83), vec3(1.0), smoothstep(0.0, 0.019, elevation));
+            }
+            COLOR = vec4(sky, 1.0);
         }
         """;
 
@@ -77,6 +118,7 @@ internal sealed partial class BattleHorizon : ColorRect
         _sky.SetShaderParameter("sun_bearing", Mathf.Atan2(lighting.Direction.X, -lighting.Direction.Z));
         _sky.SetShaderParameter("sun_tint", lighting.Sun);
         _sky.SetShaderParameter("sun_strength", lighting.Strength);
+        _sky.SetShaderParameter("moonlight", lighting.Moonlight);
     }
 
     public override void _Ready()
@@ -91,6 +133,7 @@ internal sealed partial class BattleHorizon : ColorRect
 
     internal void SetLandscape(Terrain terrain)
     {
+        SetAlpineLandscape(terrain);
         if (_terrain != terrain)
         {
             _terrain = terrain;

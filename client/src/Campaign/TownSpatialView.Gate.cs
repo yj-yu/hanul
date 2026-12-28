@@ -23,11 +23,19 @@ internal sealed partial class TownSpatialView
             _ => Civic ? 44f : 34f,
         };
         public float Eave => 27f * Ridge / GateRidge;
+        // Seen both beyond the walls and from the street. Keep the upper storey inside
+        // the same lot and project signs and pointer tests to the actual upper ridge.
+        public float Gallery => RoofStyle == "curved_tile" ? Shape switch
+        {
+            StructureShape.Temple or StructureShape.Palace => 22f,
+            StructureShape.Hall => 15f,
+            _ => 0f,
+        } : 0f;
         public float RoofHeight => RoofStyle switch
         {
             "flat" => Eave + 5.5f,
             "felt" => Eave + 3f + (Ridge - Eave) * 0.72f,
-            _ => Ridge + 3f,
+            _ => Ridge + 3f + Gallery,
         };
     }
     private readonly StandardMaterial3D _lanternPaper = new()
@@ -50,22 +58,59 @@ internal sealed partial class TownSpatialView
 
     internal Vector2 ProjectHeight(Vector2 world, float height) => ProjectToView(Spatial(world, height));
 
+    // A cut through the beam must also cut the plaques and hanging lamps
+    // attached to it. Keep the opaque depth pass and the original cast shadow.
+    private const string StreetFittingShader = "#define STREET_VIEW\n" + """
+        shader_type spatial;
+        render_mode diffuse_toon, specular_disabled;
+        uniform sampler2D paint : source_color, hint_default_white, filter_nearest;
+        uniform vec4 pigment : source_color;
+        uniform vec4 light_color : source_color = vec4(0.0);
+        uniform bool street_lit;
+        """ + "\n" + StreetSightShader + "\n" + """
+        void fragment() {
+            if (!IN_SHADOW_PASS && street_cut(VERTEX, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.0, 1.14))) discard;
+            vec4 colour = pigment * texture(paint, UV);
+            if (colour.a < 0.5) discard;
+            ALBEDO = colour.rgb;
+            if (street_lit) EMISSION = light_color.rgb * 1.2;
+            ROUGHNESS = 0.92;
+        }
+        """;
+    private Shader? _fittingShader;
+    private ShaderMaterial? _gatePaper;
+    private ShaderMaterial? _townCrestFace;
+    private Texture2D? _townCrestTexture;
     private Node3D? _townCrests;
-    private readonly StandardMaterial3D _townCrestFace = new()
+    private (MultiMeshInstance3D Signs, ShaderMaterial Cloth, int Owner)? _sideGateArms;
+
+    // Pier shields follow the occupying faction, even when a governor flies a different banner.
+    internal void SetSideGateOwner(CampaignWorld world, int owner)
     {
-        TextureFilter = BaseMaterial3D.TextureFilterEnum.Nearest,
-        Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor,
-        Roughness = 0.92f,
-    };
+        if (_sideGateArms is not { } arms || arms.Owner == owner) return;
+        arms.Signs.Visible = owner >= 0 && owner < world.Factions.Count;
+        if (arms.Signs.Visible) arms.Cloth.SetShaderParameter("paint", GateShield(world, owner));
+        _sideGateArms = (arms.Signs, arms.Cloth, owner);
+    }
+
+    private ShaderMaterial StreetFitting(Color pigment, Texture2D? texture = null, bool street = true)
+    {
+        var material = new ShaderMaterial { Shader = _fittingShader ??= new Shader { Code = StreetFittingShader } };
+        material.SetShaderParameter("pigment", pigment);
+        if (texture != null) material.SetShaderParameter("paint", texture);
+        if (street) _streetSurfaces.Add(material);
+        return material;
+    }
 
     internal bool HasTownCrests => _townCrests is not null;
 
     internal void SetTownCrestHeraldry(Texture2D? heraldry)
     {
-        if (_townCrests is { } crests && !ReferenceEquals(_townCrestFace.AlbedoTexture, heraldry))
+        if (_townCrests is { } crests && !ReferenceEquals(_townCrestTexture, heraldry))
         {
             crests.Visible = heraldry is not null;
-            _townCrestFace.AlbedoTexture = heraldry;
+            _townCrestTexture = heraldry;
+            _townCrestFace!.SetShaderParameter("paint", heraldry is null ? default(Variant) : heraldry);
         }
     }
 
@@ -105,10 +150,12 @@ internal sealed partial class TownSpatialView
         var crests = new Node3D { Visible = heraldry is not null };
         _fortifications.AddChild(crests);
         _townCrests = crests;
-        _townCrestFace.AlbedoTexture = heraldry;
-        AddFieldInstances(new BoxMesh { Material = WeatheredTimber() ?? FieldMaterial(new Color("#543d30")) },
+        _townCrestTexture = heraldry;
+        _townCrestFace = StreetFitting(Colors.White, heraldry);
+        var frame = WeatheredTimber();
+        AddFieldInstances(new BoxMesh { Material = StreetFitting(frame?.AlbedoColor ?? new Color("#543d30"), frame?.AlbedoTexture) },
             frames, crests, castShadows: false);
-        AddFieldInstances(new BoxMesh { Material = FieldMaterial(new Color("#a38353")) }, trims, crests, castShadows: false);
+        AddFieldInstances(new BoxMesh { Material = StreetFitting(new Color("#a38353")) }, trims, crests, castShadows: false);
         AddFieldInstances(new QuadMesh { Size = Vector2.One, Material = _townCrestFace }, faces, crests, castShadows: false);
 
         void PlaceCrest(Vector3 origin, Vector2 front)
@@ -129,12 +176,15 @@ internal sealed partial class TownSpatialView
     {
         // Keep both pillars outside the opening and put the beam above the walking space.
         float halfSpan = span / 2f;
+        // In an active street the outermost edge of the footings and the
+        // hanging lamps must clear the entire walkable width, including turns.
+        bool street = _townGround is not null;
         foreach (float side in new[] { -1f, 1f })
         {
-            Vector2 pier = centre + new Vector2(side * (halfSpan + 2f), 0f);
+            Vector2 pier = centre + new Vector2(side * (halfSpan + (street ? 3.5f : 2f)), 0f);
             GatePiece(pier, 2f, new Vector3(7f, 4f, 17f), stone);
             GatePiece(pier, 12f, new Vector3(4f, 20f, 14f), timber);
-            Vector2 lantern = pier + new Vector2(-side * 2f, 7f);
+            Vector2 lantern = pier + new Vector2(street ? 0f : -side * 2f, 7f);
             GatePiece(lantern, 16f, new Vector3(4f, 6f, 4f), _lanternPaper);
             GatePiece(lantern, 19f, new Vector3(6f, 1.5f, 6f), timber);
             GatePiece(lantern, 13f, new Vector3(5f, 1.5f, 5f), timber);
@@ -152,30 +202,67 @@ internal sealed partial class TownSpatialView
     private readonly record struct RoofMeshKey(Material Material, float HalfWidth, string Style);
 
     private void AddBuildings(IReadOnlyList<Building> buildings, Shader shader, Material stone, Material timber,
-        Material ceramic, Color roofColor, TownStyleDef? style, Func<Vector2, bool>? nearWater = null)
+        Material ceramic, Color roofColor, TownStyleDef? style, Func<Vector2, bool>? nearWater = null,
+        bool townLamps = false, bool fieldTown = false, Transform3D? fieldRow = null)
     {
         TownColors? colors = style?.Colors;
         string? roofStyle = style?.Roof;
         bool shells = roofStyle == "shell";
         Color accent = MaterialColor(shells ? "#aba487" : colors?.Accent ?? "#a66b53");
-        ShaderMaterial plaster = WallMaterial(shader, MaterialColor(shells ? "#aa9680" : colors?.Wall ?? "#ad8b6b"),
+        Color plasterTint = MaterialColor(shells ? "#aa9680" : colors?.Wall ?? "#ad8b6b");
+        var gate = fieldTown ? SurveyedSideGate : null;
+        ShaderMaterial plaster = WallMaterial(shader, fieldTown && gate == null ? plasterTint.Darkened(0.14f) : plasterTint,
             new Vector2(17f, 14f), stagger: false);
         PaintArchitecture(plaster, TerrainMaterial.PaintedPlaster);
         bool glaze = SurfaceForRoof(roofStyle).Family is RoofFamily.Tile or RoofFamily.Wood || roofStyle == "slate";
         Color marketPigment = roofColor.Lerp(accent, shells ? 0.34f : glaze ? 0.53f : 0.47f);
+        if (roofStyle == "curved_tile")
+        {
+            // Warmer, lower sheds line the square, framed by cool slate homes.
+            marketPigment = marketPigment.Lerp(MaterialColor("#a1613c"), 0.62f);
+        }
         Material marketRoof = RoofMaterial(shader, marketPigment.Darkened(glaze ? 0.06f : 0.11f), roofStyle);
-        Material houseRoof = RoofMaterial(shader, roofColor.Darkened(glaze ? 0.08f : 0.16f), roofStyle, varyPigment: glaze);
+        Color slate = roofStyle == "curved_tile" ? roofColor.Lerp(MaterialColor("#48596a"), 0.53f) : roofColor;
+        Material houseRoof = RoofMaterial(shader, slate.Darkened(glaze ? 0.08f : 0.16f), roofStyle, varyPigment: glaze);
         ShaderMaterial door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         PaintArchitecture(door, TerrainMaterial.PaintedPine);
+        if (gate != null && fieldRow is { } row)
+        {
+            // The smaller rear row can have a different pitch and offset.
+            // Map the joints, tile colour and snow back to their actual lot.
+            var local = row.AffineInverse();
+            Vector4 frame = new(local.Origin.X, local.Origin.Z, local.Basis.X.Z, 0f);
+            foreach (var material in new[] { stone, timber, plaster, ceramic, marketRoof, houseRoof, door })
+            {
+                var surface = (ShaderMaterial)material;
+                surface.SetShaderParameter("gate_frame", frame);
+                if (material == ceramic || material == marketRoof || material == houseRoof)
+                    surface.SetShaderParameter("roof_key", new Vector2(-.94f, 1.1f) * gate.Inward.X);
+                _streetSurfaces.Add(surface);
+            }
+        }
+        if (townLamps)
+        {
+            _streetSurfaces.Add(plaster);
+            _streetSurfaces.Add(door);
+        }
         var trees = new List<(Vector2 Feet, float Height, uint Seed)>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
-        var feltDwellings = new List<Building>();
+        var feltDwellings = new List<(Building Building, int Owner)>();
+        var wallBays = new List<Transform3D>();
         var blocks = new Dictionary<Material, List<Transform3D>>();
         var shellRoofs = new Dictionary<Material, List<Transform3D>>();
         var roofMeshes = new Dictionary<RoofMeshKey, ArrayMesh>();
         Material bark = WallMaterial(shader, new Color("#594335"), new Vector2(4f, 21f), stagger: false);
-        foreach (Building building in buildings)
+        if (townLamps)
         {
+            (_buildingAnchors ??= new()).Clear();
+            _firstBuildingPart = _fortifications.GetChildCount();
+        }
+        for (int i = 0; i < buildings.Count; i++)
+        {
+            Building building = buildings[i];
+            int owner = townLamps ? i : -1;
             if (building.Shape is StructureShape.Tree or StructureShape.Garden)
             {
                 if (building.Shape == StructureShape.Garden)
@@ -197,29 +284,40 @@ internal sealed partial class TownSpatialView
             }
             if (building.RoofStyle == "felt" && building.Shape is (StructureShape.House or StructureShape.Tavern or StructureShape.Shop))
             {
-                feltDwellings.Add(building);
+                feltDwellings.Add((building, owner));
                 continue;
             }
             Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
                 : building.Civic ? ceramic : houseRoof;
-            AddBuilding(building, stone, timber, plaster, roof, door, blocks, shellRoofs, roofMeshes);
+            AddBuilding(building, stone, timber, plaster, roof, door, blocks, shellRoofs, roofMeshes, wallBays, townLamps || fieldTown, owner);
+        }
+        if (townLamps)
+        {
+            _porchHalos = blocks.TryGetValue(_lanternPaper, out var lamps)
+                ? LampHalos(lamps, _fortifications) : null;
         }
         foreach ((Material material, List<Transform3D> pieces) in blocks)
         {
-            AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = material }, pieces);
+            var mesh = new BoxMesh { Size = Vector3.One, Material = material };
+            if (townLamps && _townGround is not null && pieces.Count >= 48)
+                AddStreetBatch(mesh, pieces, casts: true, wind: 0f, pickable: true);
+            else
+                AddFieldInstances(mesh, pieces);
         }
         foreach ((Material material, List<Transform3D> roofs) in shellRoofs)
         {
             AddFieldInstances(ShellRoof(material), roofs);
         }
+        AddFacadeDetails(wallBays, style, plasterTint, townLamps);
         if (feltDwellings.Count != 0)
         {
             AddFeltDwellings(feltDwellings, stone, timber, door, houseRoof, ceramic);
         }
         if (style?.Culture.Name == "amanagi")
         {
-            AddAmanagiDoorCloth(buildings);
+            AddAmanagiDoorCloth(buildings, townLamps);
         }
+        if (townLamps) _pastBuildingParts = _fortifications.GetChildCount();
         if (style?.Culture.Name == "haein_tidecourt")
         {
             AddTideCourtMarketShades(buildings, timber);
@@ -228,7 +326,7 @@ internal sealed partial class TownSpatialView
         AddWillows(willows, onField: false);
     }
 
-    private void AddFeltDwellings(List<Building> buildings, Material stone, Material timber, Material door,
+    private void AddFeltDwellings(List<(Building Building, int Owner)> buildings, Material stone, Material timber, Material door,
         Material roof, Material canvas)
     {
         var plinths = new List<Transform3D>();
@@ -239,7 +337,7 @@ internal sealed partial class TownSpatialView
         var vents = new List<Transform3D>();
         var frames = new List<Transform3D>();
         var doors = new List<Transform3D>();
-        foreach (Building building in buildings)
+        foreach (var (building, owner) in buildings)
         {
             Vector2 centre = building.Bounds.GetCenter();
             float width = building.Bounds.Size.X;
@@ -266,6 +364,9 @@ internal sealed partial class TownSpatialView
             Vector3 leaf = facing.X == 0f ? new Vector3(7.2f, 9.2f, 1.05f) : new Vector3(1.05f, 9.2f, 7.2f);
             Place(frames, entry, 8.0f, frame);
             Place(doors, entry + facing * 1.1f, 7.5f, leaf);
+
+            void Place(List<Transform3D> batch, Vector2 at, float height, Vector3 size) =>
+                batch.Add(new Transform3D(Basis.Identity.ScaledLocal(size), BuildingAnchor(owner, Spatial(at, height))));
         }
 
         AddFieldInstances(Ring(stone), plinths);
@@ -277,16 +378,13 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, frames);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = door }, doors);
 
-        void Place(List<Transform3D> batch, Vector2 at, float height, Vector3 size) =>
-            batch.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(at, height)));
-
         static CylinderMesh Ring(Material material, float top = 0.5f, float bottom = 0.5f) =>
             new() { Height = 1f, TopRadius = top, BottomRadius = bottom, RadialSegments = 16, Rings = 1, Material = material };
     }
 
     private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door,
         Dictionary<Material, List<Transform3D>> blocks, Dictionary<Material, List<Transform3D>> shellRoofs,
-        Dictionary<RoofMeshKey, ArrayMesh> roofMeshes)
+        Dictionary<RoofMeshKey, ArrayMesh> roofMeshes, List<Transform3D> wallBays, bool townLamps, int owner)
     {
         Rect2 lot = building.Bounds;
         Vector2 centre = lot.GetCenter();
@@ -295,10 +393,12 @@ internal sealed partial class TownSpatialView
         float heightScale = building.Ridge / GateRidge;
         float eave = building.Eave;
         string roofStyle = building.RoofStyle;
+        float fascia = eave + (roofStyle == "curved_tile" ? 0.75f : 2f);
         Piece(centre, 1.5f, new Vector3(width, 3f, depth), stone);
         if (!building.Open)
         {
-            Piece(centre, 3f + eave / 2f, new Vector3(width * 0.74f, eave, depth * 0.70f), plaster);
+            var wall = new Vector3(width * .74f, eave, depth * .70f);
+            Piece(centre, 3f + eave / 2f, wall, plaster);
             Vector2 front = building.Facing switch
             {
                 Facing.North => Vector2.Up,
@@ -310,6 +410,12 @@ internal sealed partial class TownSpatialView
             bool xFacade = front.X == 0f;
             float frontWidth = xFacade ? width : depth;
             Vector2 across = new(-front.Y, front.X);
+            if (roofStyle is not ("felt" or "hide" or "sail"))
+            {
+                int start = wallBays.Count;
+                PlaceWallBays(wallBays, Spatial(centre, 3f), front, wall.X, wall.Z, fascia - 1.5f);
+                for (int i = start; owner >= 0 && i < wallBays.Count; i++) BuildingAnchor(owner, wallBays[i].Origin);
+            }
             float doorWidth = building.Civic ? 10f : 7f;
             Piece(porch, 8.5f, FaceSize(doorWidth + 2.5f, 12f, 1.8f), timber);
             Piece(porch + front * 0.45f, 8.3f, FaceSize(doorWidth, 10.3f, 1.1f), door);
@@ -373,11 +479,39 @@ internal sealed partial class TownSpatialView
             var corner = new Vector2((i & 1) == 0 ? -0.42f : 0.42f, i < 2 ? -0.42f : 0.42f) * lot.Size;
             Piece(centre + corner, 3f + eave / 2f, new Vector3(3f, eave, 3f), timber);
         }
-        float fascia = eave + (roofStyle == "curved_tile" ? 0.75f : 2f);
+        if (townLamps && (building.Civic || building.Shape is StructureShape.Shop or StructureShape.Tavern
+            or StructureShape.Market or StructureShape.Dock or StructureShape.Pavilion))
+        {
+            Vector2 outward = building.Facing switch
+            {
+                Facing.North => Vector2.Up,
+                Facing.East => Vector2.Right,
+                Facing.West => Vector2.Left,
+                _ => Vector2.Down,
+            };
+            Vector2 edge = centre + outward * lot.Size * 0.5f;
+            Vector2 shift = new Vector2(-outward.Y, outward.X) * lot.Size * 0.29f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector2 at = edge + shift * side;
+                Piece(at, eave - 1.45f, new Vector3(0.45f, 3.2f, 0.45f), timber);
+                Piece(at, eave - 4.75f, new Vector3(3.1f, 4.1f, 3.1f), _lanternPaper);
+                Piece(at, eave - 7f, new Vector3(3.3f, 0.55f, 3.3f), timber);
+            }
+        }
         Piece(centre, fascia, new Vector3(width + 4f, 3f, depth + 4f), timber);
         if (roofStyle == "flat")
         {
-            Piece(centre, eave + 4f, new Vector3(width + 6f, 3f, depth + 6f), ceramic);
+            // Recess the terrace inside a raised coping. Both stay inside the original
+            // slab bounds, so the roof pick plane and the walkable lot do not change.
+            Piece(centre, eave + 3.3f, new Vector3(width + 6f, 1.6f, depth + 6f), ceramic);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Piece(centre + Vector2.Right * (side * (width * 0.5f + 2f)), eave + 4.8f,
+                    new Vector3(2f, 1.4f, depth + 6f), stone);
+                Piece(centre + Vector2.Down * (side * (depth * 0.5f + 2f) / DepthScale), eave + 4.8f,
+                    new Vector3(width + 2f, 1.4f, 2f), stone);
+            }
             return;
         }
         if (roofStyle == "shell")
@@ -388,7 +522,7 @@ internal sealed partial class TownSpatialView
                 shellRoofs.Add(ceramic, roofs);
             }
             var size = new Vector3(width * 0.5f + 3f, building.Ridge - eave, depth * 0.5f + 3f);
-            roofs.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(centre, eave + 3f)));
+            roofs.Add(new Transform3D(Basis.Identity.ScaledLocal(size), BuildingAnchor(owner, Spatial(centre, eave + 3f))));
             return;
         }
         if (roofStyle is "dome" or "felt")
@@ -397,7 +531,7 @@ internal sealed partial class TownSpatialView
             _fortifications.AddChild(new MeshInstance3D
             {
                 Mesh = new SphereMesh { Radius = 1f, Height = 2f, IsHemisphere = true, RadialSegments = 12, Rings = 6, Material = ceramic },
-                Position = Spatial(centre, eave + 3f),
+                Position = BuildingAnchor(owner, Spatial(centre, eave + 3f)),
                 Scale = new Vector3(width / 2f + 3f, lift, depth / 2f + 3f),
             });
             return;
@@ -417,12 +551,46 @@ internal sealed partial class TownSpatialView
         _fortifications.AddChild(new MeshInstance3D
         {
             Mesh = mesh,
-            Position = Spatial(centre, 3f),
+            Position = BuildingAnchor(owner, Spatial(centre, 3f)),
             Rotation = Vector3.Up * (roofTurns ? Mathf.Pi / 2f : 0f),
             Scale = new Vector3(1f, heightScale, (roofDepth + 8f) / 38f),
         });
         Vector3 crest = roofTurns ? new Vector3(3f, 1.2f, roofWidth + 3.5f) : new Vector3(roofWidth + 3.5f, 1.2f, 3f);
         Piece(centre, building.Ridge + 3.25f, crest, ceramic);
+
+        if (building.Gallery > 0f)
+        {
+            // Reuse the pitched roof and the batched timber, plaster and lattice materials.
+            // A narrow lantern tower marks a temple, a broad second span marks the hall.
+            bool tower = building.Shape == StructureShape.Temple;
+            float span = tower ? 0.52f : 0.76f;
+            float run = tower ? 0.56f : 0.64f;
+            float cap = tower ? 0.76f : 0.59f;
+            float lip = building.RoofHeight - (GateRidge - 27f) * cap;
+            float floor = building.Ridge - 5f;
+            float high = lip - floor;
+            float w = (roofWidth + 8f) * span - 7f;
+            float d = (roofDepth + 8f) * run - 6f;
+            Vector3 Size(float x, float y, float z) => roofTurns ? new(z, y, x) : new(x, y, z);
+            Piece(centre, floor + high * 0.5f, Size(w, high, d), timber);
+            Piece(centre, lip - 3.4f, Size(w + 0.6f, 4.2f, d + 0.6f), tower ? TownWindowPaper(true) : plaster);
+            Piece(centre, lip - 0.55f, Size(w + 3f, 1.8f, d + 2f), timber);
+            for (int ix = -2; ix <= 2; ix++)
+            for (int iz = -1; iz <= 1; iz++)
+            {
+                if (iz == 0 && Math.Abs(ix) < 2) continue;
+                Vector3 post = Size(ix * w / 4f, 0, iz * d / 2f);
+                Piece(centre + new Vector2(post.X, post.Z / DepthScale), lip - 3.4f, new Vector3(1.45f, 5f, 1.45f), timber);
+            }
+            _fortifications.AddChild(new MeshInstance3D
+            {
+                Mesh = mesh,
+                Position = BuildingAnchor(owner, Spatial(centre, building.RoofHeight - GateRidge * cap)),
+                Rotation = Vector3.Up * (roofTurns ? Mathf.Pi / 2f : 0f),
+                Scale = new Vector3(span, cap, run * (roofDepth + 8f) / 38f),
+            });
+            Piece(centre, building.RoofHeight + 0.25f, Size((roofWidth + 4f) * span, 1.2f, 2f), ceramic);
+        }
 
         void Piece(Vector2 at, float height, Vector3 size, Material material)
         {
@@ -431,16 +599,62 @@ internal sealed partial class TownSpatialView
                 pieces = new List<Transform3D>();
                 blocks.Add(material, pieces);
             }
-            pieces.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(at, height)));
+            pieces.Add(new Transform3D(Basis.Identity.ScaledLocal(size), BuildingAnchor(owner, Spatial(at, height))));
         }
+    }
+
+    private ShaderMaterial GatePaper()
+    {
+        if (_gatePaper is null)
+        {
+            _gatePaper = StreetFitting(_lanternPaper.AlbedoColor);
+            _gatePaper.SetShaderParameter("light_color", _lanternPaper.Emission);
+        }
+        return _gatePaper;
+    }
+
+    private Dictionary<Material, List<Transform3D>>? _gateFittings;
+
+    // Only collect the town's static fittings. Other scenes use GatePiece
+    // independently, and a retained street already owns the finished batches.
+    private void AddPerimeterWithGateFittings(TownPlan plan, int tile, TownStyleDef? style,
+        Material stone, Material timber, Material cap)
+    {
+        var groups = new Dictionary<Material, List<Transform3D>>();
+        _gateFittings = groups;
+        try
+        {
+            AddTownPerimeter(plan, tile, style, stone, timber, cap);
+        }
+        finally
+        {
+            _gateFittings = null;
+        }
+
+        // The picking index reads every instance. Allocate exactly the
+        // occupied slots, keeping each material's cutaway and lamp state.
+        foreach (var (paint, pieces) in groups)
+            AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = paint }, pieces);
     }
 
     private void GatePiece(Vector2 centre, float height, Vector3 size, Material material)
     {
+        Vector3 at = Spatial(centre, height);
+        if (_townGround is not null && material == _lanternPaper)
+        {
+            _fixedLamps.Add(at);
+            material = GatePaper();
+        }
+        if (_gateFittings is { } groups && material is ShaderMaterial { Shader: { } shader } && shader == _fittingShader)
+        {
+            if (!groups.TryGetValue(material, out var pieces)) groups.Add(material, pieces = new());
+            pieces.Add(new Transform3D(Basis.Identity.ScaledLocal(size), at));
+            return;
+        }
         _fortifications.AddChild(new MeshInstance3D
         {
             Mesh = new BoxMesh { Size = size, Material = material },
-            Position = Spatial(centre, height),
+            Position = at,
         });
     }
 
@@ -505,14 +719,16 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static ArrayMesh GateRoof(float halfWidth, Material ceramic, bool curved = true)
+    private static ArrayMesh GateRoof(float halfWidth, Material ceramic, bool curved = true, bool ridgeCap = false)
     {
         var roof = new SurfaceTool();
         roof.Begin(Mesh.PrimitiveType.Triangles);
         roof.SetMaterial(ceramic);
         // Short outer eaves turn back up, and the ends of the ridge and eaves lift.
-        float[] depth = { -19f, -15f, -7f, 0f, 7f, 15f, 19f };
-        float[] height = curved ? new[] { 30f, 27f, 33f, GateRidge, 33f, 27f, 30f }
+        float[] depth = ridgeCap ? new[] { -19f, -15f, -7f, -1.8f, -1.6f, 1.6f, 1.8f, 7f, 15f, 19f }
+            : new[] { -19f, -15f, -7f, 0f, 7f, 15f, 19f };
+        float[] height = ridgeCap ? new[] { 30f, 27f, 33f, 41f, 45f, 45f, 41f, 33f, 27f, 30f }
+            : curved ? new[] { 30f, 27f, 33f, GateRidge, 33f, 27f, 30f }
             : new[] { 27f, 30f, 37f, GateRidge, 37f, 30f, 27f };
         float[] x = { -halfWidth, -halfWidth + 6f, halfWidth - 6f, halfWidth };
         // A tiled roof has a lip and a visible underside when seen from a low angle.

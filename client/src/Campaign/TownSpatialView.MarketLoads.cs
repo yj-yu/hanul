@@ -8,7 +8,15 @@ internal sealed partial class TownSpatialView
     private int _marketLoadsUsed;
     private BoxMesh? _marketPallet;
 
-    internal void BeginMarketLoads() => _marketLoadsUsed = 0;
+    internal void BeginMarketLoads()
+    {
+        BeginErrandBaskets();
+        // The guard is staged after EndMarketLoads. Retire the previous
+        // frame's parcel here, including on a cutaway or a street rebuild.
+        if (_watchParcel != null && !AttachedToField(_watchParcel)) _watchParcel = null;
+        if (_watchParcel is { Visible: true }) _watchParcel.Hide();
+        _marketLoadsUsed = 0;
+    }
 
     internal void PlaceMarketLoad(Vector2 at, Vector2 outward, float lift)
     {
@@ -18,7 +26,7 @@ internal sealed partial class TownSpatialView
         }
 
         (Node3D load, MeshInstance3D sack, Vector3 rest) = _marketLoads[_marketLoadsUsed++];
-        load.Position = GroundSpatial(at, 0.08f);
+        load.Position = GroundActorSpatial(at, 0.08f);
         load.Rotation = Vector3.Up * TravelYaw(outward);
         Vector3 shifted = rest + new Vector3(lift * 0.23f, lift, 0f);
         if (sack.Position != shifted)
@@ -31,6 +39,7 @@ internal sealed partial class TownSpatialView
 
     internal void EndMarketLoads()
     {
+        EndErrandBaskets();
         for (int i = _marketLoadsUsed; i < _marketLoads.Count; i++)
         {
             _marketLoads[i].Base.Hide();

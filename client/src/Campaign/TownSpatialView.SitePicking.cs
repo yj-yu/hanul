@@ -34,11 +34,36 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal bool HitsSiteVolume(Vector2 screen, Aabb bounds)
+    // Let both the hint and the click see the frontmost solid. Rotating
+    // the camera can place a cave behind a roof or bring it in front.
+    internal readonly record struct FieldPickRay(Vector3 Origin, Vector3 Direction, float Far)
     {
-        Vector2 pixel = screen * _renderDensity;
-        Vector3 start = _camera.ProjectRayOrigin(pixel);
-        Vector3 end = start + _camera.ProjectRayNormal(pixel) * _camera.Far;
-        return bounds.IntersectsSegment(start, end);
+        public bool Nearer(Aabb box, ref float nearest)
+        {
+            float start = 0f, end = nearest;
+            for (int i = 0; i < 3; i++)
+            {
+                float d = Direction[i];
+                if (Mathf.Abs(d) < .000001f)
+                {
+                    if (Origin[i] < box.Position[i] || Origin[i] > box.End[i]) return false;
+                    continue;
+                }
+                float a = (box.Position[i] - Origin[i]) / d;
+                float b = (box.End[i] - Origin[i]) / d;
+                start = Math.Max(start, Math.Min(a, b));
+                end = Math.Min(end, Math.Max(a, b));
+                if (start > end) return false;
+            }
+            if (start >= nearest) return false;
+            nearest = start;
+            return true;
+        }
+    }
+
+    internal FieldPickRay FieldRayAt(Vector2 screen)
+    {
+        var (_, camera, ray) = StreetRay(screen);
+        return new FieldPickRay(camera.Origin, ray, _camera.Far);
     }
 }

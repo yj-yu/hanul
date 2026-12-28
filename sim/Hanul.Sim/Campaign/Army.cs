@@ -255,6 +255,7 @@ public sealed record BattleOutcome(int Winner, IReadOnlyList<int> SurvivorsA, IR
     public const int Draw = 2;
     public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
     public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
+    public PledgeChoice? Pledge { get; init; }
     public IReadOnlyList<int> SevereWoundsA { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsB { get; init; } = [];
 }
@@ -1493,6 +1494,20 @@ public enum CampaignEventKind
 
     /// <summary>Ruler CharacterB honored a parent's written accord, letting CharacterA keep faith Value. Amount holds the accord's region.</summary>
     InheritedFaithAccordHonored,
+
+    /// <summary>CharacterA kept pledge Value before CharacterB. Amount is the change in gratitude, prestige or fame.</summary>
+    BattlePledgeKept,
+
+    /// <summary>CharacterA broke pledge Value before CharacterB. Amount is the change in gratitude, prestige or fame.</summary>
+    BattlePledgeBroken,
+    FieldKitchenSettled,
+
+    // Region is the rendezvous, Value is the kitchen, CharacterA the commander, B the helper.
+    KitchenVisitSetOut,
+    KitchenVisitWaiting,
+    KitchenWatchStarted,
+    KitchenWatchFinished,
+    KitchenVisitMissed,
 }
 
 /// <summary>Why a band's contract ended.</summary>
@@ -1535,7 +1550,10 @@ public sealed record CampaignEvent(int Tick, CampaignEventKind Kind, int Region,
     int CharacterA = -1, int CharacterB = -1, int People = -1, int Value = 0, int Amount = 0,
     FrontierReliefCargo? ReliefCargo = null, LocalizedText? RoadMealSource = null, HouseEchoDetails? HouseEcho = null,
     LocalizedText? TechniqueName = null, TechniqueAdvance? TechniqueAdvance = null, LandBattleResolution? LandBattle = null,
-    FrontierReliefImpact? ReliefImpact = null, DojoPractice? DojoPractice = null, RumourAftermath? RumourAftermath = null, GeneralSkill? TechniqueLearned = null);
+    FrontierReliefImpact? ReliefImpact = null, DojoPractice? DojoPractice = null, RumourAftermath? RumourAftermath = null, GeneralSkill? TechniqueLearned = null)
+{
+    public int WitnessRegard { get; init; }
+}
 
 /// <summary>
 /// Result of one shortest-march search from a region: the ticks to reach every region and the region each is reached

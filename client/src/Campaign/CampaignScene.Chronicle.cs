@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
@@ -37,6 +38,13 @@ public partial class CampaignScene
             book.Build(MapFrame.GetCenter().X,
                 region => region >= 0 && region < _regionPixels.Length ? _run?.RegionName(region) : null,
                 person => _run?.World.CharacterById(person)?.Shown());
+            book.FruitNames = () =>
+            {
+                if (_run is { HeroMode: true } run && run.World.FruitFor(run.HeroId) is { Stage: FruitStage.Delivered } fruit
+                    && run.World.CharacterById(fruit.Guest) is { } sender && run.World.CharacterById(fruit.Carer) is { } carer)
+                    return (sender, carer);
+                return null;
+            };
             book.MapRequested += region =>
             {
                 book.Close();

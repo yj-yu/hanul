@@ -181,7 +181,8 @@ public sealed partial class CampaignRun
 
     /// <summary>Requests a player-directed departure, with the view's follow-up deferred until departure is accepted.</summary>
     internal void RequestTravel(int region, bool cliffPath = false, Action? afterSubmit = null,
-        ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null)
+        ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null, FoxRoadOffer? foxRoad = null,
+        GateTraveller? fellow = null, bool marketGuide = false)
     {
         if (Hero is not { } hero || !CanDepart())
             return;
@@ -199,6 +200,11 @@ public sealed partial class CampaignRun
             && World.TravelObstacle(hero, region) is null
             && (!cliffPath || World.QuoteRoadDeparture(hero, region, cliffPath: true) is not null)
             && (reliefEscort is not { } escort || World.QuoteReliefEscortDeparture(hero, escort.Wagon) == escort)
+            && (fellow is not { } partner || (HeroMode && !cliffPath && reliefEscort == null && banditHunt == null
+                && foxRoad == null && partner.To == region && World.GateTravellerFor(hero) == partner
+                && World.GateTravellerReady(partner)))
+            && (foxRoad is not { } fox || (HeroMode && !cliffPath && reliefEscort == null && banditHunt == null
+                && World.QuoteFoxRoad(hero, region) == fox))
             && (banditHunt is not { } hunt || World.QuoteBanditHunt(hero, hunt.Way) == hunt);
 
         bool SubmitDeparture()
@@ -209,7 +215,15 @@ public sealed partial class CampaignRun
                 return false;
             }
 
-            Travel(region, cliffPath, abandonTraining: course is not null, reliefEscort: reliefEscort, banditHunt: banditHunt);
+            if (foxRoad != null || fellow != null)
+            {
+                _simulation.Submit(new TravelCommand
+                {
+                    Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
+                    Region = region, AbandonTraining = course is not null, FoxRoad = foxRoad, Fellow = fellow,
+                });
+            }
+            else Travel(region, cliffPath, abandonTraining: course is not null, reliefEscort: reliefEscort, banditHunt: banditHunt, marketGuide: marketGuide);
             return true;
         }
     }

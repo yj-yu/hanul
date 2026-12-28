@@ -1,14 +1,16 @@
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Client.KeyMap;
 using Hanul.Client.Ui;
 using Hanul.Sim.Battle;
+using Hanul.Sim.Core;
 
 namespace Hanul.Client;
 
 public partial class BattleScene
 {
     private const float ZoomStep = 1.15f;
-    private const float LowBattlePitch = 14f;
+    private const float LowBattlePitch = 9f;
     private const float TacticalBattlePitch = 67f;
     private bool _panningBattle;
     private bool _orbitingBattle;
@@ -23,6 +25,7 @@ public partial class BattleScene
     private int _shownYaw = int.MinValue;
     private Vector2 _freeLook;
     private Vector2? _zoomAnchor;
+    private (Vector2 Centre, Vector2 Leader, float Zoom)? _roadOpening;
     private Button? _cameraAngleButton;
     private Button? _commanderCameraButton;
     private Button? _selectedSquadCameraButton;
@@ -64,10 +67,14 @@ public partial class BattleScene
         _commanderCameraButton = CommandButton("battle.camera", Loc.T("카메라를 장수에게 되돌린다"));
         _commanderCameraButton.Name = "CommanderCamera";
         controls.AddChild(_commanderCameraButton);
+        _vanguardButton = CommandButton("battle.vanguard", Loc.F("장수를 직접 이끕니다. {0}으로 가까운 근접 부대를 부르거나 그 자리를 지키게 합니다.", Hotkeys.Caption("battle.guard")));
+        _help!.AddChild(_vanguardButton);
+        _vanguardButton.Size = _vanguardButton.GetCombinedMinimumSize();
+        _vanguardButton.Position = new Vector2(_battleControlsToggle!.GetRect().End.X + 4f, 356f - _vanguardButton.Size.Y);
         _selectedSquadCameraButton = HotkeyButtons.Make(Loc.T("선택 부대 보기"), "map");
         _selectedSquadCameraButton.Name = "SelectedSquadCamera";
         _selectedSquadCameraButton.TooltipText = Loc.T("여러 부대를 골랐다면 누를 때마다 다음 부대를 봅니다.");
-        _selectedSquadCameraButton.Pressed += () => LocateSelectedSquad();
+        _selectedSquadCameraButton.Pressed += FocusSelectedColumn;
         _selectedSquadCameraButton.Hide();
         controls.AddChild(_selectedSquadCameraButton);
         if (_groundLayer?.Relief is not null)
@@ -207,6 +214,7 @@ public partial class BattleScene
                     }
                     return true;
                 case "battle.camera_angle" when _groundLayer?.Relief is not null:
+                    LeaveVanguard();
                     float pitch = _viewPitchTarget switch
                     {
                         >= 50f => LowBattlePitch,
@@ -216,6 +224,7 @@ public partial class BattleScene
                     AdjustView(0f, pitch - _viewPitchTarget);
                     return true;
                 case "battle.camera_reset" when _groundLayer?.Relief is not null:
+                    LeaveVanguard();
                     ResetBattleView();
                     return true;
             }
@@ -297,6 +306,7 @@ public partial class BattleScene
 
     private void AdjustView(float yaw, float pitch)
     {
+        _roadOpening = null;
         _viewYawTarget += yaw;
         _viewPitchTarget = Mathf.Clamp(_viewPitchTarget + pitch, BattleRelief.MinPitch, BattleRelief.MaxPitch);
         _zoomAnchor = null;
@@ -358,6 +368,8 @@ public partial class BattleScene
 
     private void ClearBattleInspection()
     {
+        _roadOpening = null;
+        _followingExtraction = false;
         _inspectionLookLeft = 0;
         _locatedSquadUntil = 0;
         _viewedPendingMove = null;
@@ -382,8 +394,63 @@ public partial class BattleScene
 
     private void ZoomBy(float step, Vector2? anchor = null)
     {
+        _roadOpening = null;
+        _manualCartZoom = true;
         _zoomAnchor = anchor;
         _zoomTarget = Mathf.Clamp(_zoomTarget * step, MinZoom, MaxZoom);
+    }
+
+    // A meeting on a road starts with the two standards a full deployment
+    // apart. Use only visible companies, before the first zoom is applied.
+    private void FrameRoadEncounter(float alpha)
+    {
+        if (_groundLayer?.Relief is not { } relief || _zoomGiven || _manualCartZoom || _lookAt != null
+            || InVanguard || _panningBattle || World.GuardCart || World.IsSiege || World.Soldiers.Length > 1500
+            || World.FieldSize >= BattleSetup.GrandFieldSize || LivingPlayerCommander() == null
+            || CampaignHandoff.ArmyOnSide(LocalSide) is not { Node: < 0, AtSea: false }) return;
+
+        AssignMarchStandards();
+        if (_marchStandards.Count != 2) return;
+        Vector2 leader = GeneralViewPoint(alpha);
+        var bounds = new Rect2(leader, Vector2.Zero);
+        foreach (int id in _marchStandards.Keys)
+        {
+            Squad squad = World.Squads[id];
+            if (!squad.IsFighting || Unseen(squad)) return;
+            bounds = bounds.Expand(ToPixels(squad.Anchor));
+        }
+
+        // Fit the poles between the squad cards and the order column.
+        // Bias the ground centre to leave the lower left cards clear.
+        float zoom = Mathf.Clamp(342f / Mathf.Max(1f, bounds.Size.Length()), MinZoom, .54f);
+        Vector2 shift = relief.ExpandBattleDepth(new Vector2(12f, 25f).Rotated(_viewYawRadians) / zoom);
+        Vector2 centre = bounds.GetCenter() + shift;
+        _zoom = _zoomTarget = zoom;
+        if (_commandMode) _commandCam = centre;
+        else _roadOpening = (centre, leader, zoom);
+    }
+
+    private Vector2 FollowRoadEncounter(Vector2 target, float alpha)
+    {
+        var opening = _roadOpening!.Value;
+        if (World.IsOver || LivingPlayerCommander() == null || InVanguard || _commandMode || _inspectionLookLeft > 0)
+        {
+            _roadOpening = null;
+            return target;
+        }
+        // Follow a rider leaving the frame even in a still capture. The
+        // automatic change of view stops while the battle is paused.
+        float travel = opening.Leader.DistanceTo(GeneralViewPoint(alpha)) * opening.Zoom;
+        float follow = Mathf.SmoothStep(12f, 88f, travel);
+        float time = (World.Tick + alpha) / SimClock.BattleTicksPerSecond;
+        // Let both lines reach the crossing before the normal close view
+        // takes over. Switching early loses the enemy until first contact.
+        if (!UiFx.Still) follow = Mathf.Max(follow, Mathf.SmoothStep(12f, 22f, time));
+        // Interpolate in screen space so the zoom cannot outrun the rider.
+        float lineZoom = _zoomTarget;
+        _zoomTarget = Mathf.Lerp(opening.Zoom, lineZoom, follow);
+        if (follow >= 1f) _roadOpening = null;
+        return opening.Centre.Lerp(target, follow * lineZoom / _zoomTarget);
     }
 
     private void AdvanceBattleZoom(float dt)

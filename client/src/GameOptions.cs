@@ -52,6 +52,9 @@ public static class GameOptions
     /// <summary>Whether blows and blasts shake the battle camera (some players feel sick with it).</summary>
     public static bool ScreenShake { get; set; }
 
+    /// <summary>Reduce automatic camera turns and travel effects.</summary>
+    public static bool ReduceCameraMotion { get; set; }
+
     /// <summary>
     /// Light graphics for weak or integrated GPUs: no cast shadows or relight on the map, no bloom or tilt-shift blur,
     /// half the map's caravans, ships and birds and half the battle particles. Scenes read it when they open.
@@ -158,6 +161,7 @@ public static class GameOptions
                 (MasterVolume, MusicVolume, EffectsVolume) = (6, 4, 5);
             }
             ScreenShake = (bool)file.GetValue("display", "shake", false);
+            ReduceCameraMotion = (bool)file.GetValue("display", "reduce_camera_motion", false);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
             int defaultFrameCap = LowGraphics ? LightDefaultFrameCapIndex : 0;
             FrameCap = Math.Clamp((int)file.GetValue("display", "frame_cap", defaultFrameCap), 0, FrameCaps.Count - 1);
@@ -184,6 +188,7 @@ public static class GameOptions
         file.SetValue("audio", "defaults", 2);
         file.SetValue("display", "frame_cap", FrameCap);
         file.SetValue("display", "shake", ScreenShake);
+        file.SetValue("display", "reduce_camera_motion", ReduceCameraMotion);
         file.SetValue("display", "low_graphics", LowGraphics);
         file.SetValue("display", "balanced_spatial", _balancedSpatial);
         file.SetValue("game", "autosave", Autosave);

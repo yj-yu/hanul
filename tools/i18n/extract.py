@@ -126,10 +126,13 @@ def decode(text: str) -> str:
     return text.replace("\\n", "\n")
 
 
-def read_table():
+WATCH = TABLE.with_name("watch.csv")
+
+
+def read_table(path=TABLE):
     rows = {}
-    if TABLE.exists():
-        reader = csv.reader(io.StringIO(TABLE.read_text(encoding="utf-8")))
+    if path.exists():
+        reader = csv.reader(io.StringIO(path.read_text(encoding="utf-8")))
         for row in reader:
             if not row or row[0] == "ko":
                 continue
@@ -139,7 +142,7 @@ def read_table():
 
 def check_display_punctuation():
     files = [
-        TABLE,
+        TABLE, WATCH,
         *(ROOT / "client" / "src").rglob("*.cs"),
         *(ROOT / "content" / "core").rglob("*.json"),
     ]
@@ -157,6 +160,11 @@ def main():
     check = "--check" in sys.argv
     used = keys()
     table = read_table()
+    watch = read_table(WATCH)
+    collisions = table.keys() & watch.keys()
+    if collisions:
+        sys.exit(f"duplicate base/watch phrases: {sorted(collisions)}")
+    table.update(watch)
     missing = [k for k in used if not table.get(k)]
     stale = [k for k in table if k not in used]
     if check:
@@ -171,7 +179,7 @@ def main():
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(["ko", "en"])
-    for k in sorted(used):
+    for k in sorted(used.keys() - watch.keys()):
         writer.writerow([encode(k), encode(table.get(k, ""))])
     TABLE.parent.mkdir(parents=True, exist_ok=True)
     TABLE.write_text(out.getvalue(), encoding="utf-8")

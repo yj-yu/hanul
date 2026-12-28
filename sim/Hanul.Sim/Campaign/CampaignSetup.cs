@@ -230,6 +230,20 @@ public sealed class CampaignSetup
     public static CampaignSetup BorderWar(ContentDatabase content, ulong seed, ContentId left, ContentId right) =>
         FromScenario(content, BorderWarScenario, seed, new[] { left, right });
 
+    /// <summary>A playable opening of the border war. The two frontier forces meet at the ferry.
+    /// The regional roster and all factions stay compatible with a regular border-war save.</summary>
+    public CampaignSetup AtMaenaru()
+    {
+        ContentId ferry = ContentId.Parse("core:region/maenaru");
+        ArmyPlacement[] armies = Armies.Select(army => Content.GetRegion(army.Region).Capital
+            ? army : army with { Region = ferry }).ToArray();
+        return new CampaignSetup(Content, Seed, Factions, armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
+        {
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
+            Legacy = Legacy, OpeningRegency = OpeningRegency,
+        };
+    }
+
     /// <summary>The whole continent: every culture that holds a capital takes the field.</summary>
     public static CampaignSetup WorldWar(ContentDatabase content, ulong seed) => FromScenario(content, WorldWarScenario, seed);
 

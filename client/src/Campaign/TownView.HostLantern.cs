@@ -1,0 +1,180 @@
+using Godot;
+using Hanul.Client.Ui;
+
+namespace Hanul.Client.Campaign;
+
+public sealed partial class TownView
+{
+    private static ImageTexture? _hostLantern;
+    internal static ImageTexture HostLantern => _hostLantern ??= PaintHostLantern();
+
+    // World pixels. The grip rests at the belt, with the red silk and split
+    // tassel hanging clear of the resident's face on either side of the walk.
+    private static ImageTexture PaintHostLantern()
+    {
+        string[] rows =
+        [
+            "...g....g...",
+            "..kagggggak.",
+            "..kwk...b...",
+            "..kwk..kgk..",
+            "..kwk.kbbbk.",
+            "..kwkksrrrsk",
+            "..kwkraggaar",
+            "..kwkrghhhgr",
+            "..kwkrghhhgr",
+            ".kwk.ragggar",
+            ".kwk.ksrrrsk",
+            ".kwk..kbbbk.",
+            "kwk.....g...",
+            "kgk....rs...",
+            "kbk....rsr..",
+            ".k.....s.s..",
+        ];
+        const string key = "kbwsragh";
+        Color[] ink =
+        [
+            new("#21192c"), new("#60312e"), new("#bd7243"), new("#a31b31"),
+            new("#f4432c"), new("#ff9c28"), new("#ffdb58"), new("#fffbd7"),
+        ];
+        using var art = Image.CreateEmpty(rows[0].Length, rows.Length, false, Image.Format.Rgba8);
+        for (int y = 0; y < rows.Length; y++)
+        for (int x = 0; x < rows[y].Length; x++)
+            if (rows[y][x] != '.') art.SetPixel(x, y, ink[key.IndexOf(rows[y][x])]);
+        return ImageTexture.CreateFromImage(art);
+    }
+
+    private static Vector2 HostLanternOffset(Npc host, bool left)
+    {
+        float lift = !host.Moving || UiFx.Still || GameOptions.LowGraphics ? 0f
+            : Mathf.Sin(host.Walked * Mathf.Tau / 24f) * .65f;
+        return new Vector2(left ? -8f : 8f, -12f + lift);
+    }
+
+    private void DrawFlatHostGear(Node2D canvas, Npc host)
+    {
+        bool hand = host.FaceLeft;
+        if (host == _gateHost)
+        {
+            if (host.Position.DistanceSquaredTo(_hero) <= 23 * 23) hand = host.Position.X < _hero.X;
+            DrawFlatHostLantern(canvas, host.Position, HostLanternOffset(host, hand), hand);
+            if (!_run!.ArrivedTogether(host.Id, _region)) return;
+        }
+        FieldView.ShowTravelPack(null, canvas, host.Position, hand);
+    }
+
+    // Save the actual cloth slot alongside the resident's body. In Light mode
+    // the walker can have taken another step since this frame was drawn.
+    private int _roadBundleSlot = -1;
+
+    private bool RoadBundleAt(Npc npc, Vector2 screen)
+    {
+        if (Inside || Building || npc.Indoors || npc == _gateHost || !CarriesRoadBundle(npc)
+            || !_npcs.Contains(npc) || StreetCaptionAt(screen)) return false;
+        if (SpatialActive)
+            return _roadBundleSlot >= 0 && _streetNpcSlots.GetValueOrDefault(_roadBundleSlot) == npc
+                && _spatial!.StreetSpriteAt(screen, direct: true) == _roadBundleSlot && !_spatial.HitsDelivery(screen);
+
+        // The flat layer rounds its camera translation and sorts by feet.
+        Vector2 point = (screen - _world!.Position) / _zoom;
+        return FieldView.FlatTravelPackAt(point, npc.Position, npc.FaceLeft) && FlatGearVisible(npc, point, screen);
+    }
+
+    private bool FlatGearVisible(Npc npc, Vector2 point, Vector2 screen) =>
+        FlatGearVisible(npc.Position.Y, point, screen, npc);
+
+    private bool FlatGearVisible(float depth, Vector2 point, Vector2 screen, Npc? npc = null)
+    {
+        if (_run?.Hero is not { } hero) return false;
+        // At equal depth, a shelf draws after actors and stalls.
+        bool InFront(float y) => y > depth || npc != null && y == depth;
+        if (InFront(_hero.Y + .1f) && Covers(_hero, null)) return false;
+        foreach (var other in _npcs)
+            if (other != npc && !other.Indoors && InFront(other.Position.Y) && Covers(other.Position, other)) return false;
+        if (_stall is { } stall && InFront(stall.Y) && HitsStall(screen)) return false;
+        foreach (var placed in _placed)
+        {
+            if (placed.FeetY <= depth) continue;
+            var sprite = placed.Sprite;
+            if (FlatGearInk(sprite.Sheet, sprite.Source, point - placed.Position, sprite.Mirrored)) return false;
+        }
+        return true;
+
+        bool Covers(Vector2 feet, Npc? walker)
+        {
+            Vector2 size = Vector2.One * SpriteSize;
+            var pixel = point - (feet + PersonSpriteOffset * PersonScale - size * .5f).Round();
+            if (!new Rect2(Vector2.Zero, size).HasPoint(pixel)) return false;
+            var (sheet, source) = walker != null ? SpatialStreetArt(walker, walker.FaceRear)
+                : PersonArt(hero.Culture, hero, -1, _faceRear, _moving, _walked);
+            return sheet != null ? FlatGearInk(sheet, source, pixel * source.Size / size, walker?.FaceLeft ?? _faceLeft)
+                : new Rect2(feet + new Vector2(-4, -16) * PersonScale, new Vector2(8, 16) * PersonScale).HasPoint(point);
+        }
+    }
+
+    private bool FlatGearInk(Texture2D texture, Rect2 source, Vector2 pixel, bool mirrored)
+    {
+        if (!new Rect2(Vector2.Zero, source.Size).HasPoint(pixel)) return false;
+        if (!_sheetImages.TryGetValue(texture, out var sheet))
+            _sheetImages[texture] = sheet = texture.GetImage();
+        if (mirrored) pixel.X = source.Size.X - 1 - (int)pixel.X;
+        return sheet != null && sheet.GetPixelv((Vector2I)(source.Position + pixel)).A > .5f;
+    }
+
+    internal static void DrawFlatHostLantern(CanvasItem canvas, Vector2 feet, Vector2 offset, bool left)
+    {
+        Vector2 size = HostLantern.GetSize();
+        Vector2 corner = (feet + offset - size * .5f).Round();
+        if (left) size.X = -size.X;
+        // The flat street's night tint also covers its actors. Keep the silk lit.
+        Color shade = canvas.Modulate;
+        Color light = new(1f / Mathf.Max(.3f, shade.R), 1f / Mathf.Max(.3f, shade.G), 1f / Mathf.Max(.3f, shade.B));
+        Vector2 pool = feet + Vector2.Right * offset.X;
+        canvas.DrawTextureRect(WorldLight.Glow, new Rect2(pool - new Vector2(11, 5), new Vector2(22, 10)),
+            false, light * new Color(1f, .58f, .16f, .32f));
+        canvas.DrawTextureRect(HostLantern, new Rect2(corner, size), false, light);
+    }
+}
+
+public partial class FieldView
+{
+    // Match the rounded destination and horizontal flip in ShowTravelPack.
+    internal static bool FlatTravelPackAt(Vector2 point, Vector2 feet, bool lampLeft)
+    {
+        var offset = new Vector2(lampLeft ? 8 : -8, -10);
+        var pixel = point - (feet + offset - BundleFrame.Size * .5f).Round();
+        if (!new Rect2(Vector2.Zero, BundleFrame.Size).HasPoint(pixel)) return false;
+        int x = lampLeft ? (int)pixel.X : (int)BundleFrame.Size.X - 1 - (int)pixel.X;
+        return TravellerDots[(int)BundleFrame.Position.Y + (int)pixel.Y][(int)BundleFrame.Position.X + x] != '.';
+    }
+}
+
+internal sealed partial class TownSpatialView
+{
+    private MeshInstance3D? _hostPool;
+
+    internal void ShowHostLantern(Texture2D silk, Vector2 feet, Vector2 offset, bool left)
+    {
+        Basis camera = _camera.GlobalTransform.Basis;
+        // Keep the grip in front of the resident without shifting it along the street.
+        AddBillboard(silk, new Rect2(Vector2.Zero, silk.GetSize()), SpriteOrigin(feet) + camera.Z * .25f,
+            offset, Colors.White, left, markOcclusion: false);
+        if (_hostPool == null)
+        {
+            _hostPool = new MeshInstance3D
+            {
+                Mesh = new PlaneMesh
+                {
+                    Size = Vector2.One * 23f,
+                    Material = WatchGlow(.34f, BaseMaterial3D.BillboardModeEnum.Disabled),
+                },
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            _viewport.AddChild(_hostPool);
+        }
+        _hostPool.Position = GroundActorSpatial(feet, .21f) + camera.X * offset.X;
+        _hostPool.Show();
+    }
+
+    internal void HideHostLantern() => _hostPool?.Hide();
+}

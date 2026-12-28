@@ -29,8 +29,8 @@ public static partial class CampaignBattles
     /// swaps them so a player whose army is B still commands side 0.
     /// </summary>
     public static BattleSetup Setup(CampaignWorld world, PendingBattle battle, ulong seed, bool armyBOnLeft = false,
-        BattleTechniqueChoice? technique = null) =>
-        WithSpirit(world, battle, LaidOut(world, battle, seed, armyBOnLeft, technique), armyBOnLeft);
+        BattleTechniqueChoice? technique = null, PledgeChoice? pledge = null) =>
+        WithSpirit(world, battle, LaidOut(world, battle, seed, armyBOnLeft, technique), armyBOnLeft, pledge);
 
     /// <summary>Regional gratitude needed for townsfolk to offer a field survey to their benefactor.</summary>
     public const int LocalSurveyGratitude = 20;
@@ -43,7 +43,8 @@ public static partial class CampaignBattles
         if (battle.Region < 0 || battle.Region >= world.Regions.Count || world.IsSea(battle.Region)
             || world.CharacterById(heroId) is not { IsAlive: true }
             || (world.ArmyById(battle.ArmyA)?.General != heroId && world.ArmyById(battle.ArmyB)?.General != heroId)
-            || world.GratitudeOf(heroId, battle.Region) < LocalSurveyGratitude
+            || (world.GratitudeOf(heroId, battle.Region) < LocalSurveyGratitude
+                && world.PledgeSurveyor(heroId, battle.Region) is null)
             || AssaultOf(world, battle) is not null)
         {
             return null;
@@ -60,21 +61,24 @@ public static partial class CampaignBattles
     }
 
     /// <summary>The spirit of one army of a waiting battle as it faces the other.</summary>
-    public static WarSpirit SpiritIn(CampaignWorld world, PendingBattle battle, Army army)
+    public static WarSpirit SpiritIn(CampaignWorld world, PendingBattle battle, Army army, PledgeChoice? pledge = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(army);
         Army? foe = world.ArmyById(army.Id == battle.ArmyA ? battle.ArmyB : battle.ArmyA);
-        return world.SpiritOf(army, foe?.Faction ?? -1, battle.Region, foe);
+        WarSpirit spirit = world.SpiritOf(army, foe?.Faction ?? -1, battle.Region, foe);
+        return pledge is { } choice && choice.Army == army.Id && world.PledgeFor(battle, choice) is { } offer
+            ? spirit with { Pledge = Math.Min(offer.Spirit, CampaignWorld.MaxSpirit - spirit.Total) }
+            : spirit;
     }
 
-    private static BattleSetup WithSpirit(CampaignWorld world, PendingBattle battle, BattleSetup setup, bool armyBOnLeft)
+    private static BattleSetup WithSpirit(CampaignWorld world, PendingBattle battle, BattleSetup setup, bool armyBOnLeft, PledgeChoice? pledge = null)
     {
         Army a = world.ArmyById(battle.ArmyA)!;
         Army b = world.ArmyById(battle.ArmyB)!;
         (Army left, Army right) = armyBOnLeft ? (b, a) : (a, b);
-        return setup.WithSpirit(world.SpiritOf(left, right.Faction, battle.Region, right).Total, world.SpiritOf(right, left.Faction, battle.Region, left).Total);
+        return setup.WithSpirit(SpiritIn(world, battle, left, pledge).Total, SpiritIn(world, battle, right, pledge).Total);
     }
 
     public static GeneralStats DeploymentStats(CampaignWorld world, PendingBattle battle, Army army, BattleTechniqueChoice? technique = null)
@@ -180,14 +184,16 @@ public static partial class CampaignBattles
     /// fights it headless gets the same answer.
     /// </summary>
     public static BattleResultCommand FightHeadless(CampaignWorld world, PendingBattle battle, int maxTicks, int playerId, int sequence,
-        BattleTechniqueChoice? technique = null)
+        BattleTechniqueChoice? technique = null, PledgeChoice? pledge = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battle);
         ulong seed = SeedFor(world.Seed, battle);
         bool bLeft = AssaultFromB(world, battle);
-        BattleSetup setup = Setup(world, battle, seed, bLeft, technique);
-        BattleOutcome outcome = Fight(setup, seed, maxTicks, bLeft);
+        if (pledge is { } choice && world.PledgeFor(battle, choice) is null)
+            throw new ArgumentException("Invalid pledge for this battle.", nameof(pledge));
+        BattleSetup setup = Setup(world, battle, seed, bLeft, technique, pledge);
+        BattleOutcome outcome = Fight(setup, seed, maxTicks, bLeft) with { Pledge = pledge };
         return ResultCommand(world, battle, outcome, playerId, sequence);
     }
 
@@ -533,6 +539,7 @@ public static partial class CampaignBattles
         SurvivorsB = outcome.SurvivorsB,
         TechniquePractice = world.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
         TechniqueUses = outcome.TechniqueUses,
+        Pledge = outcome.Pledge,
         SevereWoundsA = outcome.SevereWoundsA,
         SevereWoundsB = outcome.SevereWoundsB,
     };
@@ -563,10 +570,12 @@ public sealed class HeadlessBatch
     private readonly int[] _divisors;
     private readonly bool[] _bLeft;
     private readonly BattleOutcome?[] _outcomes;
+    private readonly PledgeChoice? _pledge;
     private readonly int _maxTicks;
 
-    private HeadlessBatch(PendingBattle[] battles, BattleSetup[] setups, ulong[] seeds, int[] divisors, bool[] bLeft, int maxTicks)
+    private HeadlessBatch(PendingBattle[] battles, BattleSetup[] setups, ulong[] seeds, int[] divisors, bool[] bLeft, int maxTicks, PledgeChoice? pledge)
     {
+        _pledge = pledge;
         _bLeft = bLeft;
         _battles = battles;
         _setups = setups;
@@ -583,11 +592,14 @@ public sealed class HeadlessBatch
     /// The result is the same command that call would give.
     /// </param>
     /// <param name="technique">An optional one-battle technique choice for an army fielded at full strength.</param>
+    /// <param name="pledge">A commitment for a single full-size player engagement.</param>
     public static HeadlessBatch Prepare(CampaignWorld world, IReadOnlyList<PendingBattle> battles, int maxTicks,
-        Func<PendingBattle, int>? divisorOf = null, BattleTechniqueChoice? technique = null)
+        Func<PendingBattle, int>? divisorOf = null, BattleTechniqueChoice? technique = null, PledgeChoice? pledge = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(battles);
+        if (pledge is { } choice && (battles.Count != 1 || world.PledgeFor(battles[0], choice) is null))
+            throw new ArgumentException("A pledge must belong to a single battle.", nameof(pledge));
         var list = new PendingBattle[battles.Count];
         var setups = new BattleSetup[battles.Count];
         var seeds = new ulong[battles.Count];
@@ -600,13 +612,15 @@ public sealed class HeadlessBatch
             // an assault on a walled manor is fought at full size, at its walls; every assault has the besiegers on the left
             bool manor = world.ManorSiegeOf(battles[i]) is not null;
             divisors[i] = manor ? 1 : Math.Max(1, divisorOf?.Invoke(battles[i]) ?? 1);
+            if (pledge.HasValue && divisors[i] != 1)
+                throw new ArgumentException("A pledged battle must be fought at full size.", nameof(divisorOf));
             bLeft[i] = CampaignBattles.AssaultFromB(world, battles[i]);
             setups[i] = divisors[i] == 1
-                ? CampaignBattles.Setup(world, battles[i], seeds[i], bLeft[i], technique)
+                ? CampaignBattles.Setup(world, battles[i], seeds[i], bLeft[i], technique, pledge)
                 : CampaignBattles.ScaledSetup(world, battles[i], seeds[i], divisors[i], bLeft[i]);
         }
 
-        return new HeadlessBatch(list, setups, seeds, divisors, bLeft, maxTicks);
+        return new HeadlessBatch(list, setups, seeds, divisors, bLeft, maxTicks, pledge);
     }
 
     /// <summary>Plays every field to its end, one per core. Safe to call off the map's thread.</summary>
@@ -630,6 +644,8 @@ public sealed class HeadlessBatch
         {
             BattleOutcome outcome = _outcomes[i] ?? throw new InvalidOperationException("The batch has not been fought yet.");
             outcome = CampaignBattles.Unscaled(world, _battles[i], outcome, _divisors[i]);
+            if (_pledge.HasValue)
+                outcome = outcome with { Pledge = _pledge };
             commands[i] = CampaignBattles.ResultCommand(world, _battles[i], outcome, playerId, firstSequence + i);
         }
 

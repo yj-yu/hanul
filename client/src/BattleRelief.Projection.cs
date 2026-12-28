@@ -40,7 +40,7 @@ public partial class BattleRelief
     private sealed class GroundedModels
     {
         internal readonly List<GroundedBatch> Batches = [];
-        internal readonly List<(MeshInstance3D Node, GroundedTransform Pose)> Pieces = [];
+        internal readonly List<(Node3D Node, GroundedTransform Pose)> Pieces = [];
     }
 
     internal void SetView(float pitch, float yaw)
@@ -89,7 +89,7 @@ public partial class BattleRelief
             {
                 UpdateGroundedBatch(batch);
             }
-            foreach ((MeshInstance3D node, GroundedTransform pose) in models.Pieces)
+            foreach ((Node3D node, GroundedTransform pose) in models.Pieces)
             {
                 node.Transform = Lift(pose);
             }
@@ -208,6 +208,15 @@ public partial class BattleRelief
         Vector2 at = projected - _projectionCentre;
         Vector2 half = _visibleWorld.Size * 0.5f + Vector2.One * margin;
         return Mathf.Abs(_groundRight.Dot(at)) <= half.X && Mathf.Abs(_groundDepth.Dot(at)) <= half.Y;
+    }
+
+    // Centre a ground point vertically, retaining a specified horizontal
+    // displacement in the view even when the eye is near the road.
+    internal Vector2 FrameGroundPoint(Vector2 at, float offsetX)
+    {
+        float height = HeightAt(at);
+        float depth = _heightOnScreen * height / _depthScale;
+        return at - _groundDepth * depth - _groundRight * (offsetX / LensScale(depth, height));
     }
 
     internal Vector2 ExpandBattleDepth(Vector2 delta) =>

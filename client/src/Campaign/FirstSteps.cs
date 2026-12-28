@@ -42,9 +42,11 @@ public sealed partial class FirstSteps : Panel
 
     internal void Add(string id, string text, Func<bool> done) => _steps.Add((id, text, done));
 
+    internal static readonly Vector2 MapDock = new(352, 292);
+
     public override void _Ready()
     {
-        Position = new Vector2(34, 50);
+        Position = Key == "hero" ? MapDock : new Vector2(34, 50);
         Size = new Vector2(W, H);
         MouseFilter = MouseFilterEnum.Ignore;
         RestoreProgress();

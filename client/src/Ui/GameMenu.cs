@@ -111,7 +111,10 @@ public sealed partial class GameMenu : CanvasLayer
         var padding = new[] { 9, 2, 9, 2 };
         _rowNormal = UiTheme.Flat(UiTheme.Tint, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0, content: padding);
         _rowSelected = UiTheme.Flat(UiTheme.CommandSelected, UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: padding);
-        _toast = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(0, 336), new Vector2(Width, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _toast = Widgets.Text(string.Empty, TextStyle.Overlay, Vector2.Zero, Vector2.Zero, UiPalette.GoldHi, HorizontalAlignment.Center);
+        _toast.AddThemeStyleboxOverride("normal", UiTheme.Flat(new Color(UiPalette.Void, .94f),
+            UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: [8, 3, 8, 3]));
+        _toast.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _toast.MouseFilter = Control.MouseFilterEnum.Ignore;
         _toast.Hide();
         AddChild(_toast);
@@ -191,6 +194,15 @@ public sealed partial class GameMenu : CanvasLayer
 
         _toastAnimation?.Kill();
         toast.Text = text;
+        // The quick-save key also works in the field and in town. Reserve
+        // the last row for their action bars, even when the menu is closed.
+        Font font = toast.GetThemeFont("font");
+        int point = toast.GetThemeFontSize("font_size");
+        float width = Math.Min(Width - 12, Mathf.Ceil(font.GetStringSize(text, fontSize: point).X) + 20);
+        float height = Mathf.Ceil(font.GetHeight(point)) + 6f;
+        toast.Size = new Vector2(width, height);
+        toast.Position = new Vector2(Mathf.Floor((Width - width) * .5f), Height - height - (IsOpen ? 2 : 32));
+        toast.AccessibilityDescription = text;
         toast.AddThemeColorOverride("font_color", bad ? UiPalette.Vermilion : UiPalette.GoldHi);
         toast.Modulate = Colors.White;
         toast.Show();
@@ -321,6 +333,9 @@ public sealed partial class GameMenu : CanvasLayer
                     _ => Loc.T("높게"),
                 }, step => GameOptions.Graphics = (GameOptions.GraphicsMode)Wrap((int)GameOptions.Graphics + step, 3));
                 AddOption(Loc.T("화면 흔들림"), () => GameOptions.ScreenShake ? Loc.T("켬") : Loc.T("끔"), _ => GameOptions.ScreenShake = !GameOptions.ScreenShake);
+                AddOption(Loc.IsEnglish ? "Reduce camera motion" : "카메라 동작 줄이기",
+                    () => GameOptions.ReduceCameraMotion ? Loc.T("켬") : Loc.T("끔"),
+                    _ => GameOptions.ReduceCameraMotion = !GameOptions.ReduceCameraMotion);
                 AddOption(Loc.T("자동 저장"), () => GameOptions.AutosaveDays == 0 ? Loc.T("끔 (전투 전에만)") : Loc.F("{0}일마다", GameOptions.AutosaveDays), step => GameOptions.Autosave = Wrap(GameOptions.Autosave + step, GameOptions.AutosaveSteps.Count));
                 AddOption(Loc.T("전체 음량"), () => Meter(GameOptions.MasterVolume), step => GameOptions.MasterVolume = Math.Clamp(GameOptions.MasterVolume + step, 0, 10));
                 AddOption(Loc.T("음악"), () => Meter(GameOptions.MusicVolume), step => GameOptions.MusicVolume = Math.Clamp(GameOptions.MusicVolume + step, 0, 10));

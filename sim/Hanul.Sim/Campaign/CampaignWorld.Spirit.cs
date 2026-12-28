@@ -97,6 +97,9 @@ public sealed partial class CampaignWorld
 /// </summary>
 public sealed record WarSpirit(int March, int Leader, int Faith, int Relic, int Home, int Nerve = 0, int Grudge = 0, int Wiles = 0)
 {
+    public int Pledge { get; init; }
+
     /// <summary>The whole shift, held between <see cref="CampaignWorld.MinSpirit"/> and <see cref="CampaignWorld.MaxSpirit"/>.</summary>
-    public int Total => Math.Clamp(March + Leader + Faith + Relic + Home + Nerve + Grudge + Wiles, CampaignWorld.MinSpirit, CampaignWorld.MaxSpirit);
+    public int Total => Math.Min(CampaignWorld.MaxSpirit, Pledge +
+        Math.Clamp(March + Leader + Faith + Relic + Home + Nerve + Grudge + Wiles, CampaignWorld.MinSpirit, CampaignWorld.MaxSpirit));
 }

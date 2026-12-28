@@ -14,6 +14,138 @@ public sealed class CampaignMarketCrewTests
     private static readonly CampaignSetup Setup = CampaignSetup.BorderWar(Content.Value, 211,
         ContentId.Parse("core:culture/hanmoe"), ContentId.Parse("core:culture/cheonwon"));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACompanionCanShareOnlyTheirCurrentLeadersShift(bool leftBeforeSigning)
+    {
+        var (world, city, partner, stranger, hero) = Scene();
+        hero.Region = city.Region;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id }]);
+        partner.Post = CharacterPost.Companion;
+        partner.Follows = hero.Id;
+        partner.Region = world.Cities.First(c => c != city).Region;
+        partner.HeldBy = 0;
+        Assert.Null(world.QuoteMarketShift(hero, partner));
+        partner.HeldBy = -1;
+        MarketShiftQuote quote = Assert.IsType<MarketShiftQuote>(world.QuoteMarketShift(hero, partner));
+        int mine = hero.Silver, theirs = partner.Silver;
+        long treasury = city.Coffer;
+        if (leftBeforeSigning) partner.Follows = stranger.Id;
+        world.Advance([new DoActivityCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Activity = CampaignWorld.MarketShiftActivity, MarketShift = quote,
+        }]);
+
+        int wage = leftBeforeSigning ? 0 : quote.Wage;
+        Assert.Equal(mine + wage, hero.Silver);
+        Assert.Equal(theirs + wage, partner.Silver);
+        Assert.Equal(treasury - 200L * wage, city.Coffer);
+        Assert.Null(world.QuoteMarketShift(hero, partner));
+        if (leftBeforeSigning)
+        {
+            Assert.Null(world.RecentMarketDelivery(hero, city.Region));
+            Assert.False(world.IsBusy(hero));
+            return;
+        }
+
+        MarketDelivery load = Assert.IsType<MarketDelivery>(world.RecentMarketDelivery(hero, city.Region));
+        Assert.True(load.Working);
+        Assert.Equal(partner.Id, load.Partner);
+        Assert.Equal(hero.Id, world.RecentMarketDelivery(partner, city.Region)?.Partner);
+        Clock(world, load.Until);
+        Assert.Equal(load with { Working = false }, world.RecentMarketDelivery(hero, city.Region));
+        Assert.Null(world.QuoteMarketShift(hero, partner));
+    }
+
+    [Fact]
+    public void AReturningWorkerRemembersTheCrewWithoutExtendingMarketSales()
+    {
+        var (world, city, partner, _, hero) = Scene();
+        hero.Region = city.Region;
+        hero.Silver = 300;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id }]);
+        MarketShiftQuote work = Assert.IsType<MarketShiftQuote>(world.QuoteMarketShift(hero, partner));
+        world.Advance([new DoActivityCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Activity = CampaignWorld.MarketShiftActivity, MarketShift = work,
+        }]);
+        Clock(world, world.LifeOf(hero.Id)!.BusyUntil);
+        MarketDelivery completed = Assert.IsType<MarketDelivery>(world.RecentMarketDelivery(hero, city.Region));
+        Assert.Null(world.ReturningMarketDelivery(hero, city.Region));
+
+        int away = world.TravelLinksOf(city.Region).First(to => !world.IsSea(to) && world.TravelObstacle(hero, to) is null);
+        TravelTo(away, 2);
+        TravelTo(city.Region, 3);
+        Assert.Equal(completed, world.ReturningMarketDelivery(hero, city.Region));
+
+        Clock(world, completed.Until + CampaignWorld.TicksPerDay);
+        Assert.Null(world.RecentMarketDelivery(hero, city.Region));
+        Assert.Null(world.QuoteSackMeal(hero, city.Region));
+        CampaignWorld restored = Reload(world);
+        Character loadedHero = restored.CharacterById(hero.Id)!;
+        Character loadedPartner = restored.CharacterById(partner.Id)!;
+        ulong digest = Hash(restored);
+        Assert.Equal(completed, restored.ReturningMarketDelivery(loadedHero, city.Region));
+        Assert.Equal(digest, Hash(restored));
+        loadedPartner.Region = away;
+        Assert.Equal(completed, restored.ReturningMarketDelivery(loadedHero, city.Region));
+        loadedPartner.Region = city.Region;
+        restored.SoulOf(partner.Id)!.Memories.RemoveAll(m => m.Kind == MemoryKind.SharedMarketShift);
+        Assert.Null(restored.ReturningMarketDelivery(loadedHero, city.Region));
+
+        Clock(world, (completed.Day + CampaignWorld.MarketShiftRestDays) * CampaignWorld.TicksPerDay);
+        Assert.Null(world.ReturningMarketDelivery(hero, city.Region));
+
+        void TravelTo(int destination, int sequence)
+        {
+            world.Advance([new TravelCommand { Tick = world.Tick, PlayerId = player, Sequence = sequence, Region = destination }]);
+            Assert.Equal(destination, hero.TravelTo);
+            Assert.Null(world.ReturningMarketDelivery(hero, city.Region));
+            hero.ArriveTick = world.Tick;
+            world.Advance([]);
+            Assert.Equal(destination, hero.Region);
+        }
+    }
+
+    [Fact]
+    public void OnlyOneMealCanComeFromTheDeliveredSackEvenAfterReloading()
+    {
+        var (world, city, partner, _, hero) = Scene();
+        hero.Region = city.Region;
+        int player = CampaignWorld.HeroPlayerId(hero.Id);
+        world.Advance([new ClaimHeroCommand { Tick = world.Tick, PlayerId = player, Sequence = 0, CharacterId = hero.Id }]);
+        MarketShiftQuote work = Assert.IsType<MarketShiftQuote>(world.QuoteMarketShift(hero, partner));
+        world.Advance([new DoActivityCommand
+        {
+            Tick = world.Tick, PlayerId = player, Sequence = 1, Activity = CampaignWorld.MarketShiftActivity, MarketShift = work,
+        }]);
+        Assert.Null(world.QuoteSackMeal(hero, city.Region));
+        Clock(world, world.LifeOf(hero.Id)!.BusyUntil);
+        MarketSackMeal offer = Assert.IsType<MarketSackMeal>(world.QuoteSackMeal(hero, city.Region));
+        int silver = hero.Silver;
+        int meals = world.DailyOf(hero.Id)?.Rations ?? 0;
+        long funds = city.Coffer;
+        var order = new PackCommand { Tick = world.Tick, PlayerId = player, Sequence = 2, Sack = offer };
+        world.Advance([order with { Sack = offer with { Stock = offer.Stock + 1 } }]);
+        Assert.Equal(silver, hero.Silver);
+        Assert.False(world.MarketSackOpened(offer.Load));
+        world.Advance([order with { Tick = world.Tick, Sequence = 3 }, order with { Tick = world.Tick, Sequence = 4 }]);
+        Assert.Equal(silver - CampaignWorld.MealPrice, hero.Silver);
+        Assert.Equal(meals + 1, world.DailyOf(hero.Id)!.Rations);
+        Assert.Equal(funds + 100L * CampaignWorld.MealPrice, city.Coffer);
+        Assert.Equal(offer.Stock - 1000, city.Stock[offer.Commodity]);
+        CampaignWorld restored = Reload(world);
+        Assert.Equal(Hash(world), Hash(restored));
+        Assert.True(restored.MarketSackOpened(offer.Load));
+        Assert.Null(restored.QuoteSackMeal(restored.People[hero.Id], city.Region));
+        restored.Advance([order with { Tick = restored.Tick, Sequence = 5 }]);
+        world.Advance([]);
+        Assert.Equal(Hash(world), Hash(restored));
+    }
+
     [Fact]
     public void ALocalCrewGetsPaidOnceAndChoosesTheFamiliarPartnerAfterLoading()
     {

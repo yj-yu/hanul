@@ -147,11 +147,7 @@ public partial class CampaignScene
     private Vector2 MapTravelPoint(int from, int to, float progress) =>
         WayMarks.OnWay(_regionPixels[from], _regionPixels[to], _wayMarks?.BendOf(from, to), progress);
 
-    private float ArmyLinkProgress(Army army)
-    {
-        var distance = World.LinkLength(army.EdgeFrom, army.EdgeTo);
-        return distance.Sign > 0 ? Mathf.Clamp((float)(army.Progress / distance).ToDouble(), 0f, 1f) : 0f;
-    }
+    private float ArmyLinkProgress(Army army) => ArmyRoad.LinkProgress(World, army);
 
     private float HeroLinkProgress(Character hero, int from)
     {
@@ -170,9 +166,21 @@ public partial class CampaignScene
         Vector2 b = Screen(_regionPixels[to]);
         Vector2? bend = _wayMarks?.BendOf(from, to) is { } middle ? Screen(middle) : null;
         Vector2 start = WayMarks.OnWay(a, b, bend, progress);
+        // End the ink at the steps, preserving the curve's true parameter
+        // and the column's progress. A short road always retains a centre.
+        float end = 1f;
+        if (ShowArmyFigures && _gateWatch is { } gate && (gate.Region == from || gate.Region == to))
+        {
+            float clearance = Mathf.Min(.33f, 23f / Mathf.Max(1, a.DistanceTo(b)));
+            if (gate.Region == from) progress = Mathf.Max(progress, clearance);
+            else end -= clearance;
+            if (progress >= end) return;
+            start = WayMarks.OnWay(a, b, bend, progress);
+        }
         Color shadow = new(UiPalette.Ink, preview ? 0.50f : 0.72f);
         if (bend is null && preview)
         {
+            b = a.Lerp(b, end);
             canvas.DrawDashedLine(start, b, shadow, width + 2f, 5f);
             canvas.DrawDashedLine(start, b, light, width, 5f);
             return;
@@ -188,8 +196,8 @@ public partial class CampaignScene
         {
             if (!preview || (i & 1) == 0)
             {
-                float low = Mathf.Lerp(progress, 1f, i / (float)segments);
-                float high = Mathf.Lerp(progress, 1f, (i + 1) / (float)segments);
+                float low = Mathf.Lerp(progress, end, i / (float)segments);
+                float high = Mathf.Lerp(progress, end, (i + 1) / (float)segments);
                 Vector2 p = WayMarks.OnWay(a, b, bend, low);
                 Vector2 q = WayMarks.OnWay(a, b, bend, high);
                 canvas.DrawLine(p, q, shadow, width + 2f);
@@ -200,6 +208,14 @@ public partial class CampaignScene
 
     private void DrawHeroTrip(CanvasItem canvas)
     {
+        // Lay out the two known gates before the atlas considers ordinary
+        // town names. A selected army still owns the order signs.
+        _regionLabels.ReserveJourney(_personalLeg is { } leg
+            ? new MapRegionLabels.Journey(_projectedRegions[leg.From], _run!.RegionName(leg.From),
+                _projectedRegions[leg.To], _run.RegionName(leg.To))
+            : null, _formationBoxes);
+        if (DrawNewsTrail(canvas)) return;
+
         if (_run?.Hero is not { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero)
         {
             return;
@@ -208,13 +224,90 @@ public partial class CampaignScene
         if ((uint)from < (uint)_regionPixels.Length && (uint)hero.TravelTo < (uint)_regionPixels.Length
             && MapKnowsRegion(from) && MapKnowsRegion(hero.TravelTo))
         {
-            DrawMapRouteLeg(canvas, from, hero.TravelTo, new Color(UiPalette.Jade, 0.90f), 1.5f,
-                HeroLinkProgress(hero, from), preview: false);
+            float progress = HeroLinkProgress(hero, from);
+            if (_run.RoadFooting is { ReturnAfterWork: > 0 })
+                DrawMapRouteLeg(canvas, hero.TravelTo, from, new Color("#63f5d3"), 2.5f, 1 - progress, preview: false);
+            else
+                DrawMapRouteLeg(canvas, from, hero.TravelTo, new Color(JourneyInk(hero), 0.90f), 1.5f, progress, preview: false);
+            if (_fitScale * _zoom >= .55f && World.OnTideStones(hero))
+                DrawMapStones(canvas, from, hero.TravelTo, progress);
         }
+    }
+
+    // Keep each stone fixed to the same curve used for walking and picking.
+    // Only the raised stretch still ahead of the traveller is marked.
+    private void DrawMapStones(CanvasItem canvas, int from, int to, float progress)
+    {
+        const float fork = FieldView.TideFork.Split, join = FieldView.TideFork.End;
+        if (progress >= join) return;
+        float length = MapTravelPoint(from, to, fork).DistanceTo(MapTravelPoint(from, to, join)) * _zoom;
+        int count = Math.Min(12, (int)(length / 7));
+        for (int i = 0; i < count; i++)
+        {
+            float t = Mathf.Lerp(fork, join, (i + .5f) / count);
+            if (t <= progress) continue;
+            Vector2 p = Screen(MapTravelPoint(from, to, t)).Round();
+            canvas.DrawRect(new Rect2(p.X - 3, p.Y - 2, 6, 5), UiPalette.Ink);
+            canvas.DrawRect(new Rect2(p.X - 2, p.Y - 1, 4, 3), UiPalette.GoldLo);
+            canvas.DrawRect(new Rect2(p.X - 2, p.Y - 1, 4, 2), UiPalette.GoldHi);
+        }
+    }
+
+    // The sprite and its click target stay at the recorded point on the
+    // curve, even when the traveller is standing on the town's roof.
+    private static Rect2 RoadHeroBounds(Vector2 feet) => new(feet.X - 14, feet.Y - 29, 28, 36);
+
+    private Color JourneyInk(Character hero) => World.IsFollowingCliffDetour(hero) || TimeText.StonePath(World, hero) != null ? UiPalette.Gold
+        : World.WaitingForTide(hero) ? UiPalette.Sky
+        : World.OnFoxRoad(hero) ? new Color("#91eaff") : UiPalette.Jade;
+
+    private bool DrawRoadHeroRing(CanvasItem canvas, Vector2 feet)
+    {
+        if (!OnPersonalRoad()) return false;
+        Vector2 centre = feet + Vector2.Up * 8;
+        // Backlight the original walking frame. An opaque rim keeps the
+        // silhouette readable against both a dark roof and a sunlit road.
+        canvas.DrawCircle(centre, 14, UiPalette.Void);
+        canvas.DrawCircle(centre, 12, UiPalette.GoldLo);
+        canvas.DrawCircle(centre + Vector2.Up, 11, UiPalette.Gold);
+        canvas.DrawCircle(centre + Vector2.Up * 2, 9, UiPalette.GoldHi);
+        canvas.DrawSetTransform(feet, 0, new Vector2(1, .35f));
+        canvas.DrawCircle(Vector2.Zero, 8, new Color(UiPalette.Void, .65f));
+        canvas.DrawSetTransform(Vector2.Zero);
+        Vector2 tip = feet + Vector2.Up * 24;
+        canvas.DrawCircle(tip, 5, UiPalette.Ink);
+        if (_run?.RoadFooting is { ReturnAfterWork: > 0 })
+        {
+            // A roof stays legible even when the hero covers the entire leg.
+            canvas.DrawPolyline(new[] { tip + new Vector2(-4, 1), tip + Vector2.Up * 3,
+                tip + new Vector2(4, 1) }, new Color("#63f5d3"), 2);
+            canvas.DrawRect(new Rect2(tip.X - 2, tip.Y + 1, 4, 2), UiPalette.Cream);
+            return true;
+        }
+        // Share the same target with the walking figure. A camp is still
+        // tied to this distance on the road, even when the clock is running.
+        if (_run?.Hero is { } waiting && World.WaitingForTide(waiting))
+        {
+            canvas.DrawRect(new Rect2(tip.X - 3, tip.Y - 1, 6, 2), UiPalette.Sky);
+            canvas.DrawRect(new Rect2(tip.X - 1, tip.Y - 3, 3, 2), UiPalette.Cream);
+            canvas.DrawRect(new Rect2(tip.X - 2, tip.Y + 2, 4, 1), UiPalette.Sky);
+            return true;
+        }
+        if (_run?.Hero is { } hero && World.RoadRestUntil(hero) != null)
+        {
+            canvas.DrawRect(new Rect2(tip + new Vector2(-3, -1), new Vector2(6, 4)), new Color("#e85b32"));
+            canvas.DrawRect(new Rect2(tip + new Vector2(-1, -4), new Vector2(2, 7)), UiPalette.Gold);
+            canvas.DrawRect(new Rect2(tip + new Vector2(-2, 0), new Vector2(4, 2)), UiPalette.Cream);
+            return true;
+        }
+        canvas.DrawArc(tip, 3, 0, Mathf.Tau, 5, HeroColor, 2);
+        canvas.DrawCircle(tip, 1, UiPalette.Cream);
+        return true;
     }
 
     private void DrawJourneyTerrain(CanvasItem canvas)
     {
+        DrawNewsWing(canvas);
         if (_run?.Hero is not { IsAlive: true, Army: < 0 } hero || _fitScale * _zoom < 0.55f)
         {
             return;
@@ -235,24 +328,43 @@ public partial class CampaignScene
         }
 
 
-        string label = previousVisit ? Loc.T("이전 방문 경로") : World.WildOf(World.Ways[way]).Names.Local();
+        // The underlying way may be a submerged tidal flat. The sign on an
+        // active detour should match the route the traveller actually took.
+        string label = previousVisit ? Loc.T("이전 방문 경로")
+            : hero.TravelTo >= 0 && World.IsFollowingCliffDetour(hero) ? Loc.T("절벽길 우회")
+            : hero.TravelTo >= 0 && TimeText.StonePath(World, hero) is { } stones ? stones
+            : hero.TravelTo >= 0 && World.OnFoxRoad(hero) ? (Loc.IsEnglish ? "Fox trail" : "달여우길")
+            : World.WildOf(World.Ways[way]).Names.Local();
         float width = Mathf.Ceil(PixelFont.Small.GetStringSize(label, fontSize: PixelFont.SmallSize).X) + 12f;
         Vector2 point = Screen(MapTravelPoint(from, to, 0.5f)).Round();
-        var card = new Rect2(point + new Vector2(-width / 2f, 9f), new Vector2(width, 14f));
-        Rect2 margin = MapFrame.Grow(-4f);
-        bool below = margin.Encloses(card);
-        if (!below)
+        Vector2 half = new(width / 2, 7);
+        Vector2 offset = Vector2.Down * 16;
+        if (_personalLeg != null)
         {
-            card.Position -= new Vector2(0f, 32f);
-            if (!margin.Encloses(card))
+            // At the middle of a quadratic road the tangent is parallel to
+            // the chord. Clear the entire caption, including its near corner.
+            Vector2 normal = _projectedRegions[from].DirectionTo(_projectedRegions[to]).Orthogonal();
+            if (normal.Y < 0) normal = -normal;
+            if (normal != Vector2.Zero) offset = normal * (normal.Abs().Dot(half) + 8);
+        }
+        var card = new Rect2((point + offset - half).Round(), half * 2);
+        Rect2 margin = MapFrame.Grow(-4f);
+        if (!margin.Encloses(card) || !_regionLabels.ClearForTerrain(card))
+        {
+            card.Position = (point - offset - half).Round();
+            if (!margin.Encloses(card) || !_regionLabels.ClearForTerrain(card))
             {
                 return;
             }
         }
 
-        Color accent = previousVisit ? UiPalette.Muted : hero.TravelTo >= 0 ? UiPalette.Jade : UiPalette.Gold;
-        canvas.DrawLine(new Vector2(point.X, below ? card.Position.Y : card.End.Y), point, new Color(accent, 0.60f), 1f);
-        canvas.DrawCircle(point, 2f, accent);
+        Color accent = previousVisit ? UiPalette.Muted : hero.TravelTo >= 0 ? JourneyInk(hero) : UiPalette.Gold;
+        Vector2 stem = point.Clamp(card.Position, card.End);
+        if (_regionLabels.ClearForTerrain(new Rect2(point, Vector2.Zero).Expand(stem).Grow(2)))
+        {
+            canvas.DrawLine(stem, point, new Color(accent, 0.60f), 1f);
+            canvas.DrawCircle(point, 2f, accent);
+        }
         canvas.DrawRect(card, new Color(UiPalette.Ink, 0.94f));
         canvas.DrawRect(card, new Color(accent, 0.54f), filled: false, width: 1f);
         canvas.DrawString(PixelFont.Small, card.Position + new Vector2(6f, 10f), label,
@@ -276,7 +388,7 @@ public partial class CampaignScene
         FrameRoadRegions(origin, stops.Concat(alternatives.SelectMany(route => route.Regions)));
     }
 
-    private void FrameRoadRegions(int origin, IEnumerable<int> stops)
+    private void FrameRoadRegions(int origin, IEnumerable<int> stops, float signRoom = 0f)
     {
         Vector2 low = _regionPixels[origin];
         Vector2 high = low;
@@ -286,10 +398,23 @@ public partial class CampaignScene
             high = high.Max(_regionPixels[region]);
         }
 
+        // Only the automatic return to a personal road requests sign room.
+        // Leave space between both roofs for a moving figure on short links.
+        // Include the bend so the same view covers the entire trip.
+        float preferred = Math.Max(1.5f, _zoom);
+        if (signRoom > 0 && OnPersonalRoad() && _run?.Hero is { } traveller)
+        {
+            preferred = Math.Max(preferred, 144f / Math.Max(1f, low.DistanceTo(high)));
+            if (_wayMarks?.BendOf(origin, traveller.TravelTo) is { } bend)
+            {
+                low = low.Min(bend);
+                high = high.Max(bend);
+            }
+        }
         Vector2 span = (high - low).Max(Vector2.One);
-        Vector2 room = (MapArea.Size - new Vector2(40, 38)).Max(Vector2.One);
+        Vector2 room = (MapArea.Size - new Vector2(40 + signRoom, 38 + signRoom)).Max(Vector2.One);
         float fit = Math.Min(room.X / span.X, room.Y / span.Y);
-        _zoom = Math.Clamp(Math.Min(Math.Max(1.5f, _zoom), fit), MinZoom, MaxZoom);
+        _zoom = Math.Clamp(Math.Min(preferred, fit), MinZoom, MaxZoom);
         _camera = (low + high) / 2;
         ClampCamera();
     }

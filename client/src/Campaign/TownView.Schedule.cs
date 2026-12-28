@@ -142,14 +142,14 @@ public sealed partial class TownView
         foreach (Vector2I offset in shoulders)
         {
             Vector2I at = door + offset;
-            if (!plan.InBounds(at.X, at.Y) || !_street[at.Y * plan.Width + at.X]
+            if (!IsLocalStop(at) || !_street[at.Y * plan.Width + at.X]
                 || IsWorkplaceDoor(at)
                 || _npcs.Exists(other => other != npc && other.PaidMarketStand == at))
             {
                 continue;
             }
 
-            List<Vector2I> path = PathTo(from, at);
+            List<Vector2I> path = PathTo(from, at, local: true);
             if (from == at || path.Count > 0)
             {
                 npc.Path = path;
@@ -196,6 +196,8 @@ public sealed partial class TownView
             return null;
         }
 
+        if (DueAtWork(npc)) return CanCommute(npc) ? npc.Work : null;
+
         int roll = _rng.Next(10);
         if (hour < 9f)
         {
@@ -207,12 +209,7 @@ public sealed partial class TownView
             return roll < 4 && _tavernDoor is { } tavern ? tavern + new Vector2I(_rng.Next(-1, 2), 1) : roll < 7 && _marketDoor is { } m ? m + new Vector2I(_rng.Next(-2, 3), 1) : null;
         }
 
-        if (hour < 17f)
-        {
-            return npc.Work is { } work && roll < 7 ? work : null;
-        }
-
-        if (hour < 22f)
+        if (hour is >= 17f and < 22f)
         {
             return roll < 3 ? TileOf(PlazaPoint()) : null;
         }
@@ -220,22 +217,47 @@ public sealed partial class TownView
         return null;
     }
 
+    private bool AvailableForCommute(Npc npc) =>
+        npc is { Id: < 0, Role: NpcRole.Folk, AtWork: false, Indoors: false, Homeward: false, PaidMarketShift: false }
+        && OnOrdinaryRoute(npc) && !HasBasket(npc) && Collecting(npc) == null
+        && npc != _chatNpc && npc != _approachingLead?.Speaker && npc != _unloader;
+
+    private bool CanCommute(Npc npc) => DueAtWork(npc) && AvailableForCommute(npc);
+
+    private bool WalkingToWork(Npc npc) =>
+        npc.Path.Count > 0 && npc.Path[^1] == npc.Work && CanCommute(npc);
+
+    // The campaign clock owns the shift, even when a visitor pauses the
+    // calendar or returns to town from a save. Opening duty runs into the
+    // ordinary morning shift without sending the worker out at nine.
+    private bool DueAtWork(Npc npc) => npc.Work.HasValue && (Hour is (>= 9 and < 12) or (>= 13 and < 17)
+        || npc.OpeningDay == _run!.World.Day && Hour is >= 5.5f and < 9f);
+
+    // Leave enough room for the longest indoor walk including packing up.
+    // Until closing, only the elapsed animation time advances.
+    private const float AisleAllowance = 12f;
+
     /// <summary>On arriving at the workplace in working hours the worker goes in for a stint.</summary>
     private bool StartStint(Npc npc)
     {
-        float hour = Hour;
-        if (npc.Work is not { } work || hour < 9f || hour >= 17f || npc.Homeward || TileOf(npc.Position).DistanceSquaredTo(work) > 2)
+        if (npc.Work is not { } work || TileOf(npc.Position) != work || !CanCommute(npc))
         {
             return false;
         }
 
+        npc.WorkRouteChecked = true;
+        npc.WorkPost = FreeWorkPost(work);
         npc.AtWork = true;
         npc.Indoors = true;
-        npc.Stint = 25f + (float)_rng.NextDouble() * 45f;
+        npc.LeavingWork = false;
+        // Keep the old duration draw in the street RNG sequence. A known
+        // opening worker has never consumed that draw on arrival or load.
+        if (npc.OpeningDay != _run!.World.Day) _ = _rng.NextDouble();
+        npc.StintLength = npc.Stint = AisleAllowance;
         return true;
     }
 
-    /// <summary>Counts down a stint indoors; true while the worker is still inside.</summary>
+    /// <summary>Advance the indoor walk once, including the step onto the street.</summary>
     private bool KeepAtWork(Npc npc, float delta)
     {
         if (!npc.AtWork)
@@ -243,18 +265,38 @@ public sealed partial class TownView
             return false;
         }
 
-        npc.Stint -= delta;
-        float hour = Hour;
-        if (npc.Stint > 0 && hour is >= 9f and < 17f)
+        if (!npc.LeavingWork)
         {
-            return true;
+            if (DueAtWork(npc))
+            {
+                if (_callingHand != npc) npc.StintLength += delta;
+                return true;
+            }
+
+            // Start the return walk at the actual bench or the last point
+            // reached in the aisle, preserving the animation phase.
+            float elapsed = npc.StintLength - npc.Stint;
+            npc.Stint = WorkAisleSeconds(npc);
+            npc.StintLength = elapsed + npc.Stint;
+            npc.LeavingWork = true;
         }
 
+        npc.Stint -= delta;
+        if (npc.Stint > 0) return true;
+
+        npc.OpeningDay = -1;
+        npc.WorkRouteChecked = false;
         npc.AtWork = false;
+        npc.LeavingWork = false;
         npc.Indoors = false;
-        npc.Position = TileCentre(npc.Work!.Value) + new Vector2(_rng.Next(-4, 5), 2);
-        npc.Wait = 0.5f + (float)_rng.NextDouble();
+        npc.Homeward = false;
+        npc.Position = TileCentre(npc.Work!.Value);
+        npc.Wait = 0;
         npc.Path.Clear();
+        if (BeginAfterWork(npc)) return true;
+
+        OnAfterWorkBlocked(npc);
+        npc.Wait = 0.5f + (float)_rng.NextDouble();
         if (_rng.Next(3) == 0)
         {
             npc.Said = StintLine(npc.Trade);

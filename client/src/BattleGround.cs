@@ -16,6 +16,7 @@ public partial class BattleGround : Node2D
     private ShaderMaterial? _fieldMaterial;
     private BattleHamletArt? _hamlets;
     private BattleFieldFeatures? _features;
+    private float _waveSeconds;
     private float _wet;
     private float _snow;
     private bool _hasFlowingWater;
@@ -51,7 +52,7 @@ public partial class BattleGround : Node2D
         Relief?.RefreshTerrain();
     }
 
-    internal void AdvanceSurfaceAnimation()
+    internal void AdvanceSurfaceAnimation(BattleFx fx, double delta)
     {
         if (UiFx.Still || GameOptions.LowGraphics || _fieldMaterial is null || (!_hasFlowingWater && _wet <= 0f))
         {
@@ -60,6 +61,13 @@ public partial class BattleGround : Node2D
 
         // Use the same stepped pigment animation in relief and flat battles.
         ulong elapsed = Time.GetTicksMsec();
+        if (Relief is not null && _hasFlowingWater)
+        {
+            // Reuse the relief viewport's existing cadence, including frames drawn for moving troops.
+            _waveSeconds = (_waveSeconds + (float)delta) % 20f;
+            _fieldMaterial.SetShaderParameter("wave_clock", _waveSeconds * (Mathf.Tau / 20f));
+            fx.SetFordWakes(_fieldMaterial);
+        }
         bool changed = false;
         ulong waterFrame = elapsed * 3 / 1000;
         if (_hasFlowingWater && waterFrame != _waterFrame)
@@ -94,6 +102,7 @@ public partial class BattleGround : Node2D
         _fieldPixels = field.Size * BattleScene.PixelsPerTile;
         _fieldMaterial = art.FieldMaterial(field, terrain, Relief is not null);
         _hasFlowingWater = field.Cells.Contains((byte)Ground.Water) || field.Cells.Contains((byte)Ground.Ford);
+        _waveSeconds = 0f;
         _waterFrame = ulong.MaxValue;
         _rainFrame = ulong.MaxValue;
         _wet = 0f;

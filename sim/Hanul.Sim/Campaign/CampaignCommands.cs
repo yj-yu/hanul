@@ -13,7 +13,7 @@ public sealed record ArmyMoveCommand : SimCommand
     /// <summary>An optional region to pass through before continuing to the target.</summary>
     public ContentId? Via { get; init; }
 
-    /// <summary>The remaining legs of a march resumed after a supply stop.</summary>
+    /// <summary>The remaining legs after a supply stop, or just the current land link's origin to turn back immediately.</summary>
     public IReadOnlyList<int>? FixedPath { get; init; }
 }
 
@@ -80,6 +80,7 @@ public sealed record BattleResultCommand : SimCommand
     public required IReadOnlyList<int> SurvivorsB { get; init; }
     public IReadOnlyList<BattleTechniquePractice> TechniquePractice { get; init; } = [];
     public IReadOnlyList<BattleTechniqueUse> TechniqueUses { get; init; } = [];
+    public PledgeChoice? Pledge { get; init; }
     public IReadOnlyList<int> SevereWoundsA { get; init; } = [];
     public IReadOnlyList<int> SevereWoundsB { get; init; } = [];
 }

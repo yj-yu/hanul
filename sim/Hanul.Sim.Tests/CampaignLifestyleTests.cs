@@ -90,6 +90,38 @@ public sealed class CampaignLifestyleTests
         Assert.Equal(before + 5, world.LifestyleStat(0, RealmStat.Income));
     }
 
+    [Fact]
+    public void ASecondPromotionAfterReloadKeepsTheSameLifestyleHash()
+    {
+        static void Promote(CampaignWorld world)
+        {
+            Manor seat = world.ManorAt(world.CapitalOf(0))!;
+            Commoner recruit = seat.People[0];
+            recruit.Brawn = CampaignWorld.PromotionTalent;
+            int count = world.People.Count;
+            var sim = new Simulation<CampaignWorld>(world);
+            sim.Submit(new PromoteCommonerCommand { Tick = world.Tick, PlayerId = 0, Sequence = 0, Manor = seat.Id, Commoner = recruit.Id });
+            sim.Step();
+            Assert.Equal(count + 1, world.People.Count);
+        }
+
+        CampaignWorld world = Border(54);
+        world.TakeUpLifestyle(world.RulerOf(0)!, 0);
+        Promote(world);
+        world.TakeUpLifestyle(world.People[^1], 0);
+
+        var writer = new SimWriter();
+        world.Save(writer);
+        CampaignWorld restored = Border(54);
+        restored.Load(new SimReader(writer.WrittenMemory));
+        Assert.Equal(Hash(world), Hash(restored));
+
+        // The next appointment can happen before the next daily lifestyle update.
+        Promote(world);
+        Promote(restored);
+        Assert.Equal(Hash(world), Hash(restored));
+    }
+
     private static ulong Hash(CampaignWorld world)
     {
         var hasher = new StateHasher();

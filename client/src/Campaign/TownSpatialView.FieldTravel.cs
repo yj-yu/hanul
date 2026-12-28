@@ -15,22 +15,16 @@ internal sealed partial class TownSpatialView
     private Material? _travelTimber;
     private Material? _travelStone;
 
-    internal void AddFieldMilestone(Vector2 feet, Vector2 ahead)
+    internal Vector2 AddFieldMilestone(Vector2 feet, Vector2 ahead, Func<Vector2, bool>? clear = null)
     {
-        Vector2 shoulder = ahead.Orthogonal();
-        Vector2 at = feet + shoulder * 6.5f;
-        var marker = new Node3D { Position = GroundSpatial(at), Rotation = Vector3.Up * TravelYaw(ahead) };
-        _fortifications.AddChild(marker);
-        Material stone = _travelStone ??= FieldMaterial(new Color("#817d66"));
-        Material wood = TravelTimber();
-        var cap = new CylinderMesh { Height = 1f, TopRadius = 0.38f, BottomRadius = 0.5f,
-            RadialSegments = 7, Material = FieldMaterial(new Color("#969179")) };
-        AddPiece(marker, new Vector3(0f, 0.75f, 0f), new Vector3(7f, 1.5f, 5f), stone);
-        AddPiece(marker, new Vector3(0f, 4f, 0f), new Vector3(2.4f, 7f, 2.9f), stone);
-        marker.AddChild(new MeshInstance3D { Mesh = cap, Position = Vector3.Up * 7.7f, Scale = new Vector3(3.3f, 1.4f, 3.3f) });
-        AddPiece(marker, new Vector3(1.55f, 6.6f, 0.05f), new Vector3(6.2f, 1.4f, 1.35f), wood);
-        float slant = 0.50f;
-        AddPiece(marker, new Vector3(4.2f, 6.6f, 0.05f), new Vector3(1.75f, 1.23f, 1.25f), wood, slant);
+        Vector2 at = SwallowRoostFoot(feet, ahead, clear);
+        _fortifications.AddChild(new MeshInstance3D
+        {
+            Position = GroundActorSpatial(at),
+            Rotation = Vector3.Up * TravelYaw(ahead),
+            Mesh = _swallowRoostMesh ??= BuildSwallowRoost(),
+        });
+        return at;
     }
 
     internal void AddFieldLanding(Vector2 gate, Vector2 shore, Vector2 boat)

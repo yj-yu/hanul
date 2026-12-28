@@ -101,6 +101,7 @@ public sealed partial class CampaignRun
         if (World.ArmyById(armyId) is not { } army || !Commands(army))
             return;
 
+        if (_newsLeg?.Army == armyId) ForgetNewsLeg();
         bool stoodDown = Delegates(CampaignDelegation.Armies);
         if (stoodDown && revokeScope)
             SetDelegation(Delegation & ~CampaignDelegation.Armies);

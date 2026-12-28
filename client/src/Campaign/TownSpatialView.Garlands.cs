@@ -15,6 +15,7 @@ internal sealed partial class TownSpatialView
             _viewport.RemoveChild(previous);
             previous.QueueFree();
             _localGarlands = null;
+            _garlandHalos = null;
         }
         if (spans.Count == 0)
         {
@@ -103,6 +104,7 @@ internal sealed partial class TownSpatialView
             AddFieldInstances(globe, paper[i], holder, castShadows: false);
         }
 
+        _garlandHalos = LampHalos(paper.SelectMany(group => group), holder);
         if (hasCloth)
         {
             cloth.GenerateNormals();

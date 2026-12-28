@@ -91,6 +91,9 @@ public sealed class BattleSetup
     /// <summary>Strength of the town gate when the field has one; a town gate's <see cref="BattleWorld.GateMaxHp"/> unless a manor's gatehouse says otherwise.</summary>
     public int? GateHp { get; init; }
 
+    /// <summary>Side zero guards a grain cart on a campaign road.</summary>
+    public bool GuardCart { get; init; }
+
     /// <summary>The besiegers' rams, towers and ladders; only a field with a town wall uses them.</summary>
     public SiegeKit Kit { get; init; }
 
@@ -99,6 +102,7 @@ public sealed class BattleSetup
         new(Content, Seed, Armies[0] with { MoraleShift = left }, Armies[1] with { MoraleShift = right }, Generals, FieldSize, Field, Weather)
         {
             GateHp = GateHp,
+            GuardCart = GuardCart,
             Kit = Kit,
         };
 

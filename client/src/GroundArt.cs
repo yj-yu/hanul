@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 
@@ -49,16 +50,26 @@ public sealed class GroundArt
         uniform vec3 dry_tint = vec3(0.64, 0.50, 0.27);
         uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
         #endif
+        #if COAST_RELIEF
+        const bool ocean = true;
+        const bool farmland = false;
+        const bool rock_ridges = false;
+        const bool alpine = false;
+        #else
         #if LANDSCAPE_DETAIL
         uniform bool farmland = false;
         uniform bool rock_ridges = false;
         #endif
         uniform bool ocean = false;
+        #endif
         #if RELIEF_GROUND
+        uniform float ground_night = 0.0;
         uniform bool has_cliffs = false;
         uniform bool painted_forest = false;
+        #if !COAST_RELIEF
         uniform bool alpine = false;
         uniform bool woodland = false;
+        #endif
         uniform sampler2D shore_tex : filter_linear_mipmap_anisotropic, repeat_enable;
         #endif
         uniform float field_px = 3200.0;
@@ -123,6 +134,12 @@ public sealed class GroundArt
             col = mix(col, dry_tint, dry * 0.54 * land_pigment);
             col = mix(col, lush_tint, lush * 0.49 * land_pigment);
             #endif
+            #if RELIEF_GROUND
+            if (alpine) {
+                // Avoid double outlines where the tile edge crosses a bank.
+                col *= 1.0 + 0.10 * smoothstep(0.12, 0.87, m.b + d * 0.08);
+            } else {
+            #endif
             if (m.b + d * 0.3 > 0.5) {
                 #if LANDSCAPE_DETAIL
                 if (rock_ridges) {
@@ -150,6 +167,21 @@ public sealed class GroundArt
             if (m.b + d * 0.1 > 0.3 && m.b <= 0.5) {
                 col *= 0.74;
             }
+            #if RELIEF_GROUND
+            }
+            #endif
+            #if RELIEF_GROUND
+            if (ocean) {
+                // The travel atlas already has the sand and the short blades
+                // that grow on it. Let sheltered hollows go green before the
+                // dark line of the trees, keeping the wet foreshore clear.
+                vec3 blades = sample_ground(forest_tex, tuv * 1.76, tile_dx * 1.76, tile_dy * 1.76);
+                float shelter = 1.0 - smoothstep(0.30, 0.67, m2.b + d * 0.06 - m.b * 0.14);
+                float growth = (0.12 + 0.65 * shelter) * (1.0 - smoothstep(0.04, 0.17, m.g));
+                float wood = smoothstep(0.12, 0.76, m.r);
+                col = mix(col * vec3(0.86, 0.91, 0.96), blades * (1.12 - 0.38 * wood), max(growth, wood));
+            } else
+            #endif
             if (m.r + d * 0.35 > 0.5) {
                 col = sample_ground(forest_tex, tuv, tile_dx, tile_dy);
             }
@@ -179,6 +211,22 @@ public sealed class GroundArt
                 yard = mix(yard, vec3(0.59, 0.51, 0.40), court * 0.38);
                 col = mix(col, yard, smoothstep(0.08, 0.54, m2.a) * 0.89);
             }
+            #endif
+            #if RELIEF_GROUND
+            if (m2.g > 0.10) {
+                // The filtered road coverage gives a continuous contour on
+                // both sides of a bend, even on a one-cell trail. Pick out
+                // the wheel runs inside it and let the old soil show between.
+                vec3 gravel = sample_ground(road_tex, tuv, tile_dx, tile_dy);
+                float grit = dot(gravel, vec3(0.25, 0.60, 0.15)) - 0.46;
+                float edge = m2.g + grit * 0.48 + d * 0.12;
+                float shoulder = smoothstep(0.13, 0.72, edge);
+                float wear = smoothstep(0.48, 0.78, edge) * (1.0 - smoothstep(0.78, 0.98, edge));
+                vec3 path = mix(gravel, dry_tint, 0.38) * (0.91 + m2.b * 0.18);
+                path += vec3(0.09, 0.09, 0.075) * wear;
+                col = mix(col, path, shoulder * (0.83 + 0.17 * wear));
+            }
+            #elif LANDSCAPE_DETAIL
             float shoulder = smoothstep(0.12, 0.51, m2.g + d * 0.12);
             if (shoulder > 0.0) {
                 vec3 track = sample_ground(road_tex, tuv, tile_dx, tile_dy) * mix(0.91, 1.15, patch);
@@ -302,7 +350,7 @@ public sealed class GroundArt
 
     private readonly Manifest _manifest;
     private readonly Dictionary<string, ImageTexture?> _tiles = new(StringComparer.Ordinal);
-    private readonly Dictionary<(bool Relief, bool Detail), Shader> _fieldShaders = new();
+    private readonly Dictionary<(bool Relief, bool Detail, bool Coast), Shader> _fieldShaders = new();
 
     private readonly Dictionary<string, (Texture2D Sheet, DecorCell Cell)> _drawn = new(StringComparer.Ordinal);
 
@@ -350,6 +398,10 @@ public sealed class GroundArt
     /// <summary>The decoration sheet; <see cref="Decoration.Source"/> cuts one piece out of it.</summary>
     public ImageTexture Decor { get; }
 
+    // Field and street use the same read-only atlas and per-terrain tile cache.
+    private static readonly Lazy<GroundArt?> CampaignArt = new(Load);
+    internal static GroundArt? Campaign => CampaignArt.Value;
+
     public static GroundArt? Load()
     {
         string json = Godot.FileAccess.GetFileAsString(Root + "ground.json");
@@ -388,7 +440,13 @@ public sealed class GroundArt
         return texture;
     }
 
-    /// <summary>A material that shades the field's woods, hills, water, road and marsh over the terrain's ground.</summary>
+    // llvmpipe can return black samples on magnified ground at grazing angles.
+    // Only change its sampler when compiling the shader, preserving hardware anisotropy.
+    internal static string GroundSampling(string code) =>
+        RenderingServer.GetVideoAdapterName().Contains("llvmpipe", StringComparison.OrdinalIgnoreCase)
+            ? code.Replace("filter_linear_mipmap_anisotropic", "filter_linear_mipmap", StringComparison.Ordinal)
+            : code;
+
     /// <summary>Lets the weather lie on a field drawn with <see cref="FieldMaterial"/>: how wet and how snowed-over it is.</summary>
     public static void Settle(ShaderMaterial? material, float wet, float snow)
     {
@@ -396,16 +454,23 @@ public sealed class GroundArt
         material?.SetShaderParameter("snow", snow);
     }
 
+    /// <summary>A material that shades the field's woods, hills, water, road and marsh over the terrain's ground.</summary>
     public ShaderMaterial FieldMaterial(Battlefield field, string terrain, bool relief = false)
     {
         ArgumentNullException.ThrowIfNull(field);
         bool detail = field.Size < BattleSetup.GrandFieldSize;
-        if (!_fieldShaders.TryGetValue((relief, detail), out Shader? shader))
+        bool coast = relief && field.Terrain == Terrain.Coast;
+        // Keep one extra program for ordinary coastal fields. Its terrain type
+        // cannot change, but cliffs, paint, weather, lights and wakes still can.
+        bool coastProgram = coast && detail;
+        var key = (relief, detail, coastProgram);
+        if (!_fieldShaders.TryGetValue(key, out Shader? shader))
         {
             string code = FieldShaderCode.Replace("shader_type canvas_item;",
-                $"shader_type canvas_item;\n#define LANDSCAPE_DETAIL {(detail ? 1 : 0)}\n#define RELIEF_GROUND {(relief ? 1 : 0)}");
+                $"shader_type canvas_item;\n#define LANDSCAPE_DETAIL {(detail ? 1 : 0)}\n#define RELIEF_GROUND {(relief ? 1 : 0)}\n#define COAST_RELIEF {(coastProgram ? 1 : 0)}");
             if (relief)
             {
+                code = GroundSampling(code);
                 code = code
                     .Replace("shader_type canvas_item;", "shader_type spatial; render_mode unshaded, cull_disabled;")
                     .Replace("varying vec2 px;", """
@@ -413,7 +478,15 @@ public sealed class GroundArt
                         varying vec3 ground_normal;
                         varying float ground_height;
                         varying float slope_open;
+                        varying float lamplight;
+                        uniform int bearer_count;
+                        uniform vec4 bearers[8];
+                        uniform vec4 cart_bed;
                         uniform vec2 water_flow;
+                        uniform float moonlight;
+                        uniform float wave_clock;
+                        uniform int wake_count;
+                        uniform vec4 ford_wakes[8];
                         uniform vec3 sun_direction;
                         uniform vec3 sun_tint;
                         uniform vec4 distance_air : source_color = vec4(0.58, 0.64, 0.67, 1.0);
@@ -431,6 +504,16 @@ public sealed class GroundArt
                         px = UV;
                         vec2 slope = vec2(NORMAL.x, NORMAL.z * mesh_stretch);
                         ground_height = VERTEX.y;
+                        // Evaluate light at the corners of each walkable tile.
+                        // Interpolation keeps it on the two actual triangles
+                        // even as the camera tilts, without a per-pixel loop.
+                        lamplight = 0.0;
+                        for (int i = 0; i < bearer_count; i++) {
+                            vec4 torch = bearers[i];
+                            vec2 gap = px - torch.xy;
+                            float pool = max(0.0, 1.0 - dot(gap, gap) * torch.w);
+                            lamplight = max(lamplight, torch.z * pool * pool);
+                        }
                         slope_open = NORMAL.y * inversesqrt(max(0.001, dot(slope, slope) + NORMAL.y * NORMAL.y));
                         ground_normal = vec3(dot(slope, ground_right), NORMAL.y, dot(slope, ground_depth) / ground_stretch);
                         VERTEX.x = dot(px, ground_right);
@@ -455,23 +538,34 @@ public sealed class GroundArt
                         float warmFace = smoothstep(-0.08, 0.43, slopeLight) * sun_strength;
                         vec3 bounced = mix(vec3(0.81, 0.92, 1.0), vec3(1.13, 1.11, 1.08) * sun_tint, warmFace);
                         vec3 lit = col * directional * mix(vec3(1.0), bounced, min(abs(slopeLight) * 0.95, 0.57));
+                        #if !COAST_RELIEF
                         if (w <= 0.28 && alpine) {
-                            // Continuous mineral layers follow the actual slope instead of repeating across the map.
-                            float high = smoothstep(9.0, 54.0, ground_height);
-                            float face = 1.0 - smoothstep(0.79, 0.985, slope_open);
-                            float ledge = max(high * 0.72, face * high);
-                            float strata = fract(ground_height * 0.18 + m2.b * 0.80);
-                            float cleft = smoothstep(0.65, 0.88, strata) * (1.0 - smoothstep(1.5, 5.0, span));
-                            vec3 granite = mix(vec3(0.315, 0.36, 0.411), vec3(0.49, 0.51, 0.53), m2.b);
-                            float mineral = dot(col, vec3(0.30, 0.55, 0.15));
-                            granite *= directional * (1.0 - 0.21 * cleft * face) * (0.67 + mineral * 0.88);
-                            lit = mix(lit, granite, ledge * 0.83);
+                            // A continuous alpine meadow, with slate showing through where the
+                            // turf thins. The broad mottling comes from the field, not camera space.
+                            float stone = smoothstep(0.03, 0.95, m.a);
+                            float face = 1.0 - smoothstep(0.94, 0.997, slope_open);
+                            float high = smoothstep(4.0, 26.0, ground_height);
+                            float exposure = max(stone, high * (0.30 + 0.58 * face));
+                            float luma = dot(col, vec3(0.29, 0.56, 0.15));
+                            float clear = 1.0 - max(max(m2.g, m2.a), max(m.r, m2.r));
+                            float mineral = smoothstep(0.37, 0.66, m2.b + 0.38 * (luma - 0.45) + 0.04 * d);
+                            vec3 moss = mix(vec3(0.218, 0.388, 0.36), vec3(0.60, 0.59, 0.35), mineral);
+                            vec3 slate = mix(vec3(0.28, 0.37, 0.45), vec3(0.58, 0.62, 0.65), mineral);
+                            vec3 rock = mix(moss, slate, clamp(exposure + stone * 0.35, 0.0, 1.0));
+                            vec3 pigment = mix(col, rock * (0.63 + 0.83 * luma), clear * 0.86 * (1.0 - snow));
+                            // Low sky bounces into shadows. Avoid hard black bands on the back of slopes.
+                            float sunward = clamp(slopeLight * 3.2, -1.0, 1.0);
+                            vec3 ambient = mix(vec3(0.64, 0.83, 1.03), vec3(1.0), smoothstep(-0.88, 0.25, sunward));
+                            lit = pigment * ambient * clamp(directional, 0.79, 1.24);
+                            lit += vec3(0.13, 0.105, 0.055) * max(sunward, 0.0) * sun_strength;
+                            lit += vec3(0.025, 0.04, 0.07) * (1.0 - max(sunward, 0.0));
                         }
                         if (w <= 0.28 && woodland) {
                             float canopy = smoothstep(0.13, 0.82, m.r);
                             vec3 coolShade = vec3(0.77, 0.88, 0.82);
                             lit *= mix(vec3(1.02, 0.99, 0.93), coolShade, canopy * 0.90);
                         }
+                        #endif
                         if (w <= 0.28 && ocean) {
                             float sand = smoothstep(0.024, 0.152, m.g);
                             sand *= 1.0 - max(max(m2.g, m2.a), m.r) * 0.85;
@@ -521,6 +615,10 @@ public sealed class GroundArt
 
                             vec3 shelf = ocean ? vec3(0.26, 0.56, 0.51) : vec3(0.24, 0.43, 0.34);
                             vec3 channel = ocean ? vec3(0.06, 0.24, 0.37) : vec3(0.084, 0.24, 0.32);
+                            if (alpine) {
+                                shelf = vec3(0.39, 0.62, 0.56);
+                                channel = vec3(0.074, 0.37, 0.48);
+                            }
                             vec3 water = mix(shelf, channel, deep) * (0.93 + 0.15 * curl + broad * 0.045);
                             // Keep the painted wash underneath the irregular reflections and shelf colour.
                             lit = mix(water, lit, mix(0.12, 0.24, wave_detail));
@@ -528,7 +626,7 @@ public sealed class GroundArt
                             // A shallow crossing shows ochre sediment. At grazing angles the sky catches the channel.
                             float bed = (1.0 - deep) * smoothstep(0.32, 0.47, w);
                             vec3 sediment = mix(vec3(0.22, 0.25, 0.16), vec3(0.34, 0.36, 0.24), curl);
-                            lit = mix(lit, sediment, bed * (ocean ? 0.14 : 0.43));
+                            lit = mix(lit, sediment, bed * ((ocean || alpine) ? 0.14 : 0.43));
                             float grazing = 1.0 - clamp(dot(VIEW, VIEW_MATRIX[1].xyz), 0.0, 1.0);
                             float reflection = grazing * grazing;
                             reflection *= reflection * (0.085 + 0.16 * deep) * (0.86 + 0.14 * broad);
@@ -540,7 +638,65 @@ public sealed class GroundArt
                             float lace = 1.0 - smoothstep(0.014, 0.048,
                                 abs(w - (0.36 + ripple * 0.031 + broad * 0.026)));
                             vec3 foam = ocean ? vec3(0.45, 0.52, 0.46) : vec3(0.25, 0.37, 0.32);
-                            lit += foam * wash * mix(0.11, 0.75, lace);
+                            lit += foam * wash * mix(0.11, alpine ? 0.36 : 0.75, lace);
+
+                            if (alpine) {
+                                float crest = smoothstep(0.56, 0.96, ripple) * smoothstep(0.35, 0.90, curl);
+                                lit += vec3(0.27, 0.38, 0.39) * crest * (0.23 + 0.26 * edge) * wave_detail;
+                                lit = mix(lit, distance_air.rgb, 0.18 * grazing * grazing);
+                            }
+                            // Moon paths break into narrow silver scales perpendicular to the view.
+                            if (moonlight > 0.0 && wave_detail > 0.0) {
+                                vec2 surface = vec2(dot(px, ground_right), dot(px, ground_depth));
+                                float wave = sin(surface.y * 0.61 + surface.x * 0.067 + wave_clock * 7.0)
+                                    + sin(surface.y * 0.27 - surface.x * 0.047 - wave_clock * 5.0 + curl * 3.1);
+                                float path = smoothstep(0.18, 0.98, cos(surface.x * 0.038 + 0.84 * wave + curl));
+                                float facets = smoothstep(1.21, 1.92, wave) * (0.20 + path);
+                                float moon = moonlight * wave_detail * smoothstep(0.28, 0.5, w);
+                                lit += moon * (vec3(0.01, 0.13, 0.23) * (0.38 + path + deep * 0.43)
+                                    + vec3(0.80, 0.96, 1.0) * facets);
+                            }
+                            // Ground coordinates keep both concentric crests under the moving soldiers
+                            // through camera rotation and perspective, clipped to the wet bank.
+                            if (wake_count > 0 && (alpine || w < 0.88) && span < 4.0) {
+                                for (int i = 0; i < wake_count; i++) {
+                                    vec4 wake = ford_wakes[i];
+                                    float front = (3.0 + 31.0 * wake.z) * wake.w;
+                                    vec2 delta = px - wake.xy;
+                                    if (dot(delta, delta) > 1296.0) continue;
+                                    float distance_to_front = length(delta) - front + broad * 0.8;
+                                    float ring = 1.0 - smoothstep(0.2, 1.9, abs(distance_to_front));
+                                    float echo = 1.0 - smoothstep(0.2, 1.6, abs(distance_to_front + 5.0));
+                                    lit += (vec3(0.39, 0.84, 0.90) * ring + vec3(0.56, 0.38, 0.17) * echo)
+                                        * (1.0 - wake.z) * wake.w * (alpine ? 0.62 : 1.0);
+                                }
+                            }
+                        }
+                        // The flat road receives no slope lighting. Cool only
+                        // the soil, before the canvas lanterns and unit marks.
+                        // Keep bright wheel tracks and snow easy to follow.
+                        if (w <= 0.28) {
+                            float value = dot(lit, vec3(0.25, 0.60, 0.15));
+                            vec3 dusk = mix(lit, vec3(value), 0.42) * vec3(0.52, 0.77, 0.91);
+                            dusk += vec3(0.068, 0.079, 0.073) * m2.g;
+                            // Let the grass break up the outer fringe, retaining
+                            // the blue of the road in the shadows between lamps.
+                            vec3 amber = lit * vec3(1.08, 0.89, 0.61) + vec3(0.21, 0.139, 0.054);
+                            float glow = lamplight * (0.82 + 0.36 * value);
+                            dusk = mix(dusk, amber, smoothstep(0.0, 0.75, glow));
+                            lit = mix(lit, dusk, ground_night * (1.0 - 0.35 * snow));
+                        }
+                        if (cart_bed.z > 0.0) {
+                            vec2 base = (px - cart_bed.xy) * vec2(1.0, mesh_stretch) * cart_bed.z;
+                            // Keep the load and both wheel contacts planted
+                            // through tilt and orbit. A wreck lies on its side.
+                            vec2 bed = base / vec2(14.0, 11.0);
+                            float shade = 0.59 * (1.0 - smoothstep(0.14, 1.48, dot(bed, bed)));
+                            if (cart_bed.w > 0.0) {
+                                vec2 rim = vec2(base.x, abs(base.y) - cart_bed.w) / vec2(4.8, 2.15);
+                                shade = max(shade, 0.84 * (1.0 - smoothstep(0.18, 1.6, dot(rim, rim))));
+                            }
+                            lit *= 1.0 - shade;
                         }
                         if (painted_forest && !OUTPUT_IS_SRGB && w <= 0.28) {
                             // The authored ground palette is sRGB. Decode it before linear lighting output.
@@ -552,7 +708,7 @@ public sealed class GroundArt
             }
 
             shader = new Shader { Code = code };
-            _fieldShaders[(relief, detail)] = shader;
+            _fieldShaders[key] = shader;
         }
 
         var material = new ShaderMaterial { Shader = shader };
@@ -560,26 +716,33 @@ public sealed class GroundArt
         ImageTexture? openSoil = paintedForest ? CachedTile("battle-clearing-v2") ?? CachedTile("forest-open-loam") : null;
         ImageTexture? leafLitter = paintedForest ? CachedTile("battle-litter-v2") ?? CachedTile("forest-leaf-litter") : null;
         ImageTexture? slate = relief && field.Terrain == Terrain.Mountain ? CachedTile("battle-slate-v2") : null;
-        SetTexture(material, "base_tex", openSoil ?? slate ?? Tile(terrain));
-        SetTexture(material, "forest_tex", leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
+        var palette = TerrainMaterialAtlas.Palette(field.Terrain);
+        Texture2D? sand = coast ? TerrainMaterialAtlas.Tile(palette.Ground) : null;
+        Texture2D? scrub = coast ? TerrainMaterialAtlas.Tile(TerrainMaterial.PaintedCoastalGrass) : null;
+        Texture2D? gravel = relief ? TerrainMaterialAtlas.Tile(palette.Road) : null;
+        SetTexture(material, "base_tex", sand ?? openSoil ?? slate ?? Tile(terrain));
+        SetTexture(material, "forest_tex", scrub ?? leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
         SetTexture(material, "shallow_tex", Tile("shallow"));
-        SetTexture(material, "road_tex", Tile("road"));
+        SetTexture(material, "road_tex", gravel ?? Tile("road"));
         SetTexture(material, "marsh_tex", Tile("marsh"));
         bool landscapePigment = detail || relief;
-        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, landscapePigment, relief && field.Terrain == Terrain.Coast);
+        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, landscapePigment, coast);
         material.SetShaderParameter("cells", cells);
         material.SetShaderParameter("cells2", cells2);
         material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
         material.SetShaderParameter("tile_px", (float)_manifest.Tile);
-        material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
+        if (!coastProgram) material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
         if (relief)
         {
             material.SetShaderParameter("water_flow", WaterFlow(field));
             material.SetShaderParameter("has_cliffs", field.HasCliffs);
             material.SetShaderParameter("painted_forest", openSoil is not null && leafLitter is not null);
-            material.SetShaderParameter("alpine", field.Terrain == Terrain.Mountain);
-            material.SetShaderParameter("woodland", field.Terrain == Terrain.Forest);
+            if (!coastProgram)
+            {
+                material.SetShaderParameter("alpine", field.Terrain == Terrain.Mountain);
+                material.SetShaderParameter("woodland", field.Terrain == Terrain.Forest);
+            }
             if (field.Terrain == Terrain.Coast)
             {
                 SetTexture(material, "shore_tex", CachedTile("battle-foreshore-v2") ?? Tile(terrain));
@@ -591,7 +754,7 @@ public sealed class GroundArt
             material.SetShaderParameter("dry_tint", new Vector3(dry.R, dry.G, dry.B));
             material.SetShaderParameter("lush_tint", new Vector3(lush.R, lush.G, lush.B));
         }
-        if (detail)
+        if (detail && !coastProgram)
         {
             material.SetShaderParameter("farmland", field.Terrain == Terrain.Plain);
             material.SetShaderParameter("rock_ridges", field.Terrain is Terrain.Hills or Terrain.Mountain);
@@ -745,7 +908,7 @@ public sealed class GroundArt
         Terrain.River => (new Color("#a39559"), new Color("#426149")),
         Terrain.Forest or Terrain.Jungle => (new Color("#86804c"), new Color("#344c31")),
         Terrain.Hills => (new Color("#9b8f65"), new Color("#556942")),
-        Terrain.Mountain => (new Color("#9c9488"), new Color("#535e59")),
+        Terrain.Mountain => (new Color("#a69c72"), new Color("#497b65")),
         Terrain.Steppe => (new Color("#bc9b5d"), new Color("#777543")),
         Terrain.Desert => (new Color("#d1a777"), new Color("#99704e")),
         _ => (new Color("#aea05d"), new Color("#506b40")),
@@ -844,7 +1007,7 @@ public sealed class GroundArt
             Mathf.Lerp(lattice[origin + stride], lattice[origin + stride + 1], tx), ty);
     }
 
-    private static void SetTexture(ShaderMaterial material, string name, ImageTexture? texture)
+    private static void SetTexture(ShaderMaterial material, string name, Texture2D? texture)
     {
         if (texture is not null)
         {

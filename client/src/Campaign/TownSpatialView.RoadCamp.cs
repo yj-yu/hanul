@@ -4,7 +4,8 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private sealed record FireVisual(Node3D Root, Node3D Flame, OmniLight3D Glow, MeshInstance3D[] Smoke);
+    private sealed record FireVisual(Vector2 Feet, Node3D Root, Node3D Flame, OmniLight3D Glow,
+        StandardMaterial3D Spill, StandardMaterial3D Halo, MeshInstance3D[] Smoke);
 
     private Node3D? _wayCamp;
     private FireVisual? _wayCampFire;
@@ -34,7 +35,7 @@ internal sealed partial class TownSpatialView
             Material lining = FieldMaterial(new Color("#433729"));
             BuildTent(_wayCamp, GroundSpatial(at + new Vector2(-18f, -4f)) - centre, 14f, 22f, 25f, 0.32f, hide, timber, lining);
             BuildTent(_wayCamp, GroundSpatial(at + new Vector2(27f, 3f)) - centre, 12f, 19f, 22.5f, -0.32f, warm, timber, lining);
-            _wayCampFire = BuildFire(_wayCamp, GroundSpatial(at + new Vector2(10f, 20f)) - centre);
+            _wayCampFire = BuildFire(_wayCamp, at + new Vector2(10f, 20f), centre);
         }
         _wayCamp!.Show();
         AnimateFire(_wayCampFire!, time, hour);
@@ -51,15 +52,17 @@ internal sealed partial class TownSpatialView
             return;
         }
 
-        if (_trailFire is not { } fire || !AttachedToField(fire.Root))
+        // The light patch is cut to this particular stretch of ground.
+        if (_trailFire is { } fire && AttachedToField(fire.Root) && fire.Feet != at)
         {
-            _trailFire = BuildFire(_fortifications, GroundSpatial(at));
+            _fortifications.RemoveChild(fire.Root);
+            fire.Root.QueueFree();
+            _trailFire = null;
         }
-
-        FireVisual current = _trailFire;
-        current.Root.Position = GroundSpatial(at);
-        current.Root.Show();
-        AnimateFire(current, time, hour);
+        if (_trailFire is null || !AttachedToField(_trailFire.Root))
+            _trailFire = BuildFire(_fortifications, at);
+        _trailFire.Root.Show();
+        AnimateFire(_trailFire, time, hour);
     }
 
     internal void SetRoadBedding(Vector2? feet)
@@ -75,19 +78,69 @@ internal sealed partial class TownSpatialView
         if (!AttachedToField(_roadBedding))
         {
             const string path = "res://assets/town/outdoors/trail-bedding.glb";
-            if (LoadFixtureMesh(path) is not { } mesh)
-            {
-                return;
-            }
-            if (mesh.SurfaceGetMaterial(0) is BaseMaterial3D cloth)
+            var mesh = LoadFixtureMesh(path);
+            if (mesh?.SurfaceGetMaterial(0) is BaseMaterial3D cloth)
             {
                 cloth.VertexColorUseAsAlbedo = true;
             }
             _roadBedding = new MeshInstance3D { Name = "RoadsideBedding", Mesh = mesh };
+            _roadBedding.AddChild(new MeshInstance3D { Mesh = SleepingTraveller(), Name = "Traveller" });
             _fortifications.AddChild(_roadBedding);
         }
-        _roadBedding!.Position = GroundSpatial(at, 0.12f);
+        Vector3 along = (GroundSpatial(at + Vector2.Right * 8f) - GroundSpatial(at - Vector2.Right * 8f)).Normalized();
+        Vector3 across = GroundSpatial(at + Vector2.Down * 4f) - GroundSpatial(at - Vector2.Down * 4f);
+        Vector3 up = across.Cross(along).Normalized();
+        _roadBedding!.Transform = new Transform3D(new Basis(along, up, along.Cross(up)), GroundSpatial(at, .22f));
         _roadBedding.Show();
+    }
+
+    // One mesh per field, sharing the straw mat with the rolled pack. Keep
+    // the face turned toward the edge of the quilt as the camera orbits.
+    private static ArrayMesh SleepingTraveller()
+    {
+        using var body = FieldSurface();
+        var cloth = FieldMaterial(Colors.White);
+        cloth.VertexColorUseAsAlbedo = true;
+        body.SetMaterial(cloth);
+        Block(-5.9f, .85f, 1.5f, 5.5f, 1.3f, 5.7f, "#ecc08a"); // pillow
+        Block(-6.3f, 3f, 1.15f, 5f, 4.2f, 4.6f, "#251e32");
+        Block(-8.8f, 3.2f, 1.1f, 1.6f, 2.4f, 2.6f, "#37283c");
+        Block(-5.3f, 3f, 2.8f, 3.9f, 3.5f, 2.7f, "#e8a173");
+        Block(-6.1f, 4.67f, 2.6f, 4.5f, .8f, 2.7f, "#37283c");
+        Block(-7.1f, 3.9f, 3.8f, 1.2f, 1.5f, .9f, "#38273c");
+        Block(-5.3f, 3.46f, 4.19f, 1.46f, .44f, .32f, "#432034"); // closed eye
+        Block(-4.8f, 1.48f, 4.1f, 2.5f, 1.1f, 1.2f, "#ffc08b");
+        Block(.9f, 1.77f, 1.76f, 8.9f, 2.8f, 5.4f, "#7d3447");
+        Block(.7f, 3.28f, 1.65f, 8.3f, 1.72f, 4.2f, "#b85049");
+        Block(-.2f, 4.16f, 1.65f, 6f, .73f, 2.62f, "#db7558");
+        Block(-2.65f, 2.75f, 1.74f, 1.15f, 4.1f, 5.62f, "#efb366");
+        Block(2.1f, 2.52f, 1.7f, .63f, 4.23f, 5.55f, "#de9356");
+        Block(5.4f, 1.55f, 1.8f, 3.5f, 2.1f, 3.85f, "#553545");
+        return body.Commit();
+
+        void Block(float x, float y, float z, float w, float h, float d, string hex)
+        {
+            var p = new Vector3(x, y, z);
+            Vector3 a = Vector3.Right * (.5f * w), b = Vector3.Up * (.5f * h), c = Vector3.Back * (.5f * d);
+            var color = new Color(hex);
+            Face(b, a, c);
+            Face(a, c, b);
+            Face(-a, b, c);
+            Face(c, b, a);
+            Face(-c, a, b);
+            void Face(Vector3 n, Vector3 u, Vector3 v)
+            {
+                Vector3 mid = p + n;
+                body.SetColor(color);
+                body.SetNormal(n.Normalized());
+                body.AddVertex(mid - u - v);
+                body.AddVertex(mid + u - v);
+                body.AddVertex(mid + u + v);
+                body.AddVertex(mid - u - v);
+                body.AddVertex(mid + u + v);
+                body.AddVertex(mid - u + v);
+            }
+        }
     }
 
     private bool AttachedToField(Node3D? node) =>
@@ -178,36 +231,62 @@ internal sealed partial class TownSpatialView
         AddPiece(tent, new Vector3(0f, height * 0.47f, front - 0.6f), new Vector3(0.85f, height, 0.88f), timber);
     }
 
-    private FireVisual BuildFire(Node3D parent, Vector3 at)
+    private FireVisual BuildFire(Node3D parent, Vector2 at, Vector3 parentOrigin = default)
     {
-        var fire = new Node3D { Position = at };
+        Vector3 centre = GroundSpatial(at);
+        var fire = new Node3D { Position = centre - parentOrigin };
         parent.AddChild(fire);
+        using var fuel = FieldSurface();
         var stones = new List<Transform3D>();
-        for (int i = 0; i < 9; i++)
+        const int count = 11;
+        for (int i = 0; i < count; i++)
         {
-            float angle = i * Mathf.Tau / 9f;
-            Vector3 stone = new(3.75f * Mathf.Cos(angle), 0.36f + i % 2 * 0.17f, 3.55f * Mathf.Sin(angle));
-            stones.Add(new Transform3D(new Basis(Vector3.Up, angle).ScaledLocal(new Vector3(2.7f, 1.55f, 2.25f)), stone));
+            float angle = i * Mathf.Tau / count;
+            Vector3 stone = Rim(angle, .48f + i % 3 * .17f);
+            stones.Add(new Transform3D(new Basis(Vector3.Up, -angle).ScaledLocal(new Vector3(2.6f, 2.1f, 3.25f)), stone));
+            fuel.SetColor(new Color(i % 3 == 0 ? "#856452" : "#5d4940"));
+            fuel.AddVertex(Vector3.Up * .43f);
+            fuel.AddVertex(Rim(angle, .34f));
+            fuel.AddVertex(Rim(angle + Mathf.Tau / count, .34f));
         }
-        AddFieldInstances(FieldOrb("#716555"), stones, fire, castShadows: false);
-        Material logs = FieldMaterial(new Color("#554138"));
-        for (int i = 0; i < 3; i++)
+        AddFieldInstances(FieldOrb("#95806d"), stones, fire, castShadows: false);
+        // Two charred lengths support the fresh split log. Leave the cut ends
+        // outside the flames so the wood reads from either side of the road.
+        Color bark = new("#512c22"), cut = new("#d48649");
+        for (int side = -1; side <= 1; side += 2)
         {
-            var wood = new Node3D { Rotation = Vector3.Up * (Mathf.Pi * i / 3f) };
-            fire.AddChild(wood);
-            AddPiece(wood, new Vector3(0f, 0.48f + i * 0.26f, 0f), new Vector3(6.05f, 0.92f, 1.48f), logs);
+            RackBox(fuel, new(0, 1f, side * 1.75f), new(8.6f, 1.4f, 1.55f), bark);
+            for (int end = -1; end <= 1; end += 2)
+                RackBox(fuel, new(end * 4.3f, 1f, side * 1.75f), new(.28f, 1.1f, 1.25f), cut);
+            RackBox(fuel, new(0, 2.25f, side * 4.2f), new(1.45f, 1.2f, .24f), cut);
         }
+        RackBox(fuel, new(0, 2.25f, 0), new(1.8f, 1.4f, 8.4f), new("#753823"));
+        fuel.GenerateNormals();
+        AddFieldSurface(fuel, RackMaterial(.32f), fire);
 
-        var flame = new Node3D { Position = Vector3.Up * 1.25f };
+        var flame = new MeshInstance3D
+        {
+            Mesh = _campFlame ??= CampFlame(),
+            Position = Vector3.Up * 1.8f,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
         fire.AddChild(flame);
-        AddFlame("#d56f32", new Vector3(-1.2f, 2.3f, 0.15f), 4.3f, 2.2f, -0.20f);
-        AddFlame("#e68a3f", new Vector3(1.05f, 2.65f, -0.20f), 5.3f, 2.4f, 0.22f);
-        AddFlame("#eac16a", new Vector3(0f, 1.64f, 0.4f), 3.1f, 2.45f, 0.10f);
+        var spill = WatchGlow(0f, BaseMaterial3D.BillboardModeEnum.Disabled);
+        var halo = WatchGlow(0f, BaseMaterial3D.BillboardModeEnum.Enabled);
+        AddFirelight(fire, at, centre, spill);
+        fire.AddChild(new MeshInstance3D
+        {
+            Mesh = new QuadMesh { Size = Vector2.One * 24f, Material = halo },
+            Position = Vector3.Up * 5.5f,
+            ExtraCullMargin = 12f,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        });
         var glow = new OmniLight3D
         {
-            Position = Vector3.Up * 5f,
-            LightColor = new Color("#f4a566"),
+            Position = Vector3.Up * 7f,
+            LightColor = new Color("#ffad61"),
             OmniRange = 46f,
+            OmniAttenuation = .65f,
             ShadowEnabled = false,
         };
         fire.AddChild(glow);
@@ -225,40 +304,85 @@ internal sealed partial class TownSpatialView
             smoke[i] = new MeshInstance3D { Mesh = puff, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             fire.AddChild(smoke[i]);
         }
-        return new FireVisual(fire, flame, glow, smoke);
+        return new FireVisual(at, fire, flame, glow, spill, halo, smoke);
 
-        void AddFlame(string color, Vector3 position, float tall, float radius, float lean)
+        Vector3 Rim(float angle, float lift) =>
+            GroundSpatial(at + Vector2.FromAngle(angle) * new Vector2(5.4f, 5.4f / DepthScale), lift) - centre;
+    }
+
+    // Keep the ash bed dark. Outside the stones, sample the relief up to the
+    // road crown and let the same radial falloff reach the sleeping roll.
+    private void AddFirelight(Node3D fire, Vector2 at, Vector3 centre, Material spill)
+    {
+        const int sides = 20;
+        const float radius = 48f;
+        int rings = _fieldRelief == null && _fieldBridgeSpans.Count == 0 ? 2 : 6;
+        float lift = _fieldRelief is { MountainPass: true } ? 1.85f : 1.05f;
+        using var light = FieldSurface();
+        for (int i = 0; i < sides; i++)
+        for (int r = 0; r < rings; r++)
         {
-            Color ember = new(color);
-            var pigment = new StandardMaterial3D
+            Corner(i, r); Corner(i + 1, r); Corner(i, r + 1);
+            Corner(i, r + 1); Corner(i + 1, r); Corner(i + 1, r + 1);
+        }
+        AddFieldSurface(light, spill, fire);
+
+        void Corner(int side, int ring)
+        {
+            float distance = Mathf.Lerp(5.25f, radius, ring / (float)rings);
+            Vector2 offset = Vector2.FromAngle(side * Mathf.Tau / sides) * distance;
+            light.SetUV(Vector2.One * .5f + offset / (radius * 2f));
+            light.AddVertex(GroundSpatial(at + new Vector2(offset.X, offset.Y / DepthScale), lift) - centre);
+        }
+    }
+
+    private ArrayMesh? _campFlame;
+
+    private static ArrayMesh CampFlame()
+    {
+        using var mesh = FieldSurface();
+        Color coal = new("#ff5319"), gold = new("#ffae21"), heart = new("#fff3a1");
+        RackBox(mesh, new(0, .1f, 0), new(6.2f, .65f, 3.8f), coal);
+        Tongue(new(-2f, 0, .3f), 1.5f, 5.9f, -.75f, gold, coal);
+        Tongue(new(1.9f, 0, -.8f), 1.6f, 6.8f, .7f, gold, coal);
+        Tongue(new(0, 0, .5f), 2.25f, 9.2f, -.85f, heart, gold);
+        Tongue(new(.7f, 0, 2f), 1.15f, 3.7f, .72f, heart, gold);
+        var material = FabricMaterial();
+        material.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
+        return FinishFieldSurface(mesh, material);
+
+        void Tongue(Vector3 root, float radius, float height, float lean, Color baseColor, Color tipColor)
+        {
+            const int sides = 6;
+            Vector3 waist = root + new Vector3(-lean * .3f, height * .4f, 0);
+            for (int i = 0; i < sides; i++)
             {
-                AlbedoColor = ember,
-                EmissionEnabled = true,
-                Emission = ember,
-                EmissionEnergyMultiplier = 0.48f,
-            };
-            flame.AddChild(new MeshInstance3D
-            {
-                Mesh = new CylinderMesh { Height = tall, TopRadius = 0f, BottomRadius = radius, RadialSegments = 5, Material = pigment },
-                Position = position,
-                Rotation = new Vector3(lean * 0.53f, 0f, lean),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            });
+                Vector3 a = Vector3.Right.Rotated(Vector3.Up, i * Mathf.Tau / sides) * radius;
+                Vector3 b = Vector3.Right.Rotated(Vector3.Up, (i + 1) * Mathf.Tau / sides) * radius;
+                ColoredQuad(mesh, root + a, root + b, waist + a * .75f, waist + b * .75f, baseColor);
+                mesh.SetColor(tipColor);
+                mesh.AddVertex(waist + a * .75f);
+                mesh.AddVertex(waist + b * .75f);
+                mesh.AddVertex(root + new Vector3(lean, height, -.35f));
+            }
         }
     }
 
     private static void AnimateFire(FireVisual fire, float time, float hour)
     {
-        float flicker = Mathf.Sin(time * 8.9f) * 0.12f + Mathf.Sin(time * 17.2f + 0.42f) * 0.055f;
+        if (Ui.UiFx.Still || GameOptions.LowGraphics) time = 0f;
+        float flicker = Mathf.Sin(time * 8.9f) * 0.09f + Mathf.Sin(time * 17.2f) * 0.04f;
         fire.Flame.Scale = new Vector3(1f - flicker * 0.4f, 1f + flicker, 1f - flicker * 0.4f);
-        fire.Flame.Rotation = Vector3.Up * (time * 0.6f);
+        fire.Flame.Rotation = Vector3.Up * (.24f * Mathf.Sin(time * 2.7f));
         float dusk = 1f - Mathf.SmoothStep(5f, 9f, hour) * (1f - Mathf.SmoothStep(17f, 21f, hour));
-        fire.Glow.LightEnergy = (0.27f + 1.00f * dusk) * (1f + flicker);
+        fire.Spill.AlbedoColor = new Color(1f, .52f, .15f, (.045f + .52f * dusk) * (1f + flicker * .32f));
+        fire.Halo.AlbedoColor = new Color(1f, .49f, .08f, (.1f + .32f * dusk) * (1f + flicker));
+        fire.Glow.LightEnergy = (.14f + 1.62f * dusk) * (1f + flicker);
         for (int i = 0; i < fire.Smoke.Length; i++)
         {
             float age = (time * 0.38f + i / (float)fire.Smoke.Length) % 1f;
             Vector3 offset = new(age * age * 9f + Mathf.Sin(time * 1.1f + i) * age * 0.9f,
-                5f + age * 18f, age * 2f);
+                9f + age * 18f, age * 2f);
             float spread = (2.0f + age * 6.5f) * (1f - Mathf.SmoothStep(0.77f, 1f, age));
             fire.Smoke[i].Position = offset;
             fire.Smoke[i].Scale = Vector3.One * Mathf.Max(0.1f, spread);

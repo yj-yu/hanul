@@ -185,7 +185,8 @@ internal sealed partial class TownSpatialView
     private readonly Dictionary<(Terrain Biome, string Color, bool Moss), ArrayMesh> _cliffMeshes = new();
     private Shader? _cascadeShader;
     private Shader? _surfShader;
-    internal void AddTerrainDetails(Terrain terrain, IReadOnlyList<GroundArt.Decoration> decorations)
+    internal void AddTerrainDetails(Terrain terrain, IReadOnlyList<GroundArt.Decoration> decorations, Rect2? courtyard,
+        Rect2? frontage, HashSet<Vector2>? onBypass)
     {
         (string leaves, string bloom, string sediment) = terrain switch
         {
@@ -203,7 +204,8 @@ internal sealed partial class TownSpatialView
         for (int i = 2; i < decorations.Count; i += step)
         {
             GroundArt.Decoration piece = decorations[i];
-            if (HasFieldMesh(piece))
+            if (HasFieldMesh(piece) || courtyard?.HasPoint(piece.Feet) == true || frontage?.HasPoint(piece.Feet) == true
+                || onBypass?.Contains(piece.Feet) == true)
             {
                 continue;
             }
@@ -649,6 +651,10 @@ internal sealed partial class TownSpatialView
         static void AddShelfRock(List<Transform3D> batch, Vector2 at, float height, Vector3 size, float turn) =>
             batch.Add(new Transform3D(new Basis(Vector3.Up, turn).ScaledLocal(size), Spatial(at, height)));
     }
+
+    // Enclose the transformed vertices at every mouth bearing. The farthest
+    // point is on the upper accent stone at (-6, 29, -25), 40.41 XZ units out.
+    internal const float CaveRockRadius = 41f;
 
     internal Node3D AddFieldCave(Vector2 feet, Vector2 outward, string kind, uint seed, bool keepMouthInView = false)
     {

@@ -12,12 +12,13 @@ public partial class FieldView
 {
     private const int MaxNamedRoadRiders = 6;
 
-    private readonly record struct RoadRider(Character Person, bool Returning, float EntryDistance)
+    private readonly record struct RoadRider(Character Person, bool Returning, float EntryDistance, bool Shared)
     {
         public float Progress(CampaignWorld world)
         {
             // Match the contact rules, including revised arrival times and recorded pauses.
-            float progress = Mathf.Clamp(world.RoadGreetingProgress(Person) / 1000f, FirstRoadPoint, LastRoadPoint);
+            float progress = world.RoadGreetingProgress(Person) / 1000f;
+            progress = Shared ? Mathf.Lerp(.012f, .988f, progress) : Mathf.Clamp(progress, FirstRoadPoint, LastRoadPoint);
             return Returning ? 1f - progress : progress;
         }
     }
@@ -26,18 +27,17 @@ public partial class FieldView
     private CampaignWorld? _riderWorld;
     private int _riderHour = -1;
     private int _riderHeroId = -1;
-    private int _riderFrom = -1;
-    private int _riderTo = -1;
+    private Vector2[]? _riderLane;
     private int? _roadActionRider;
 
     private bool StillOnThisRoad(RoadRider rider, CampaignWorld world) =>
         rider.Person.Region == (rider.Returning ? _wayTo : _wayFrom) &&
         rider.Person.TravelTo == (rider.Returning ? _wayFrom : _wayTo) &&
-        world.MayTravel(rider.Person);
+        (rider.Shared ? _run?.Hero is { } hero && world.SharedGateRoad(hero, rider.Person) : world.MayTravel(rider.Person));
 
     private void RefreshRoadRiders(CampaignWorld world, Character hero)
     {
-        if (_waySea)
+        if (_wayCliffDetour)
         {
             _roadRiders.Clear();
             _riderHour = -1;
@@ -46,7 +46,7 @@ public partial class FieldView
         }
 
         int hour = world.Tick / CampaignWorld.TicksPerHour;
-        if (_riderWorld == world && _riderHour == hour && _riderHeroId == hero.Id && _riderFrom == _wayFrom && _riderTo == _wayTo)
+        if (_riderWorld == world && _riderHour == hour && _riderHeroId == hero.Id && _riderLane == _wayRoad)
         {
             return;
         }
@@ -54,8 +54,7 @@ public partial class FieldView
         _riderWorld = world;
         _riderHour = hour;
         _riderHeroId = hero.Id;
-        _riderFrom = _wayFrom;
-        _riderTo = _wayTo;
+        _riderLane = _wayRoad;
         _roadRiders.Clear();
         foreach (Character person in world.People)
         {
@@ -66,9 +65,13 @@ public partial class FieldView
                 continue;
             }
 
-            var rider = new RoadRider(person, returning, 0f);
+            bool shared = world.SharedGateRoad(hero, person);
+            if (_waySea && !shared) continue;
+            var rider = new RoadRider(person, returning, 0f, shared);
             int insert = _roadRiders.Count;
-            float distance = RoadRiderFeet(rider, world).DistanceSquaredTo(_hero);
+            // Reserve the first slot for the person who actually left the gate
+            // with us, even on a crowded road. Proximity still uses real feet.
+            float distance = shared ? -1f : RoadRiderFeet(rider, world).DistanceSquaredTo(_hero);
             while (insert > 0 && distance < _roadRiders[insert - 1].EntryDistance)
             {
                 insert--;
@@ -90,7 +93,21 @@ public partial class FieldView
 
     private Vector2 RoadRiderFeet(RoadRider rider, CampaignWorld world)
     {
-        float offset = (rider.Returning ? -1f : 1f) * (10f + rider.Person.Id % 4 * 2f);
+        if (rider.Shared)
+        {
+            // The usual two-percent inset can put a fellow traveller beyond
+            // greeting range on the first step. Use the shore's inland edge
+            // and narrow the lane on ledges or at the bridge, never the water.
+            if (_tideFork != null) return TideGuideFeet(rider.Progress(world));
+            Vector2 centre = RoadAt(rider.Progress(world));
+            for (int gap = 18; gap > 0; gap -= 6)
+            {
+                Vector2 side = centre + Vector2.Up * gap;
+                if (Walkable(side) && !InMud(side)) return side;
+            }
+            return centre;
+        }
+        float offset = (rider.Returning != _reverseFord ? -1f : 1f) * (10f + rider.Person.Id % 4 * 2f);
         return RoadAt(rider.Progress(world)) + Vector2.Down * offset;
     }
 
@@ -100,9 +117,10 @@ public partial class FieldView
         {
             return;
         }
+        OrderTraveller(order);
         foreach (RoadRider rider in _roadRiders)
         {
-            if (!StillOnThisRoad(rider, world))
+            if (rider.Shared || !StillOnThisRoad(rider, world))
             {
                 continue;
             }
@@ -115,28 +133,37 @@ public partial class FieldView
         }
     }
 
-    private (ImageTexture? Sheet, Rect2 Source) RoadRiderArt(CampaignWorld world, RoadRider rider, RoadPose pose)
+    private (ImageTexture? Sheet, Rect2 Source) RoadWalkerArt(CampaignWorld world, Character person, RoadPose pose)
     {
-        Character person = rider.Person;
+        var art = NamedWalkerArt(person, pose.Rear, pose.Walked, pose.Moving);
+        return art.Sheet != null ? art : FieldPersonArt(world, person.Culture, person, pose.Walked, pose.Moving, pose.Rear);
+    }
+
+    private (ImageTexture? Sheet, Rect2 Source) NamedWalkerArt(Character person, bool rear, float walked, bool moving)
+    {
         bool female = person.Sex == Sex.Female;
         int look = _sprites?.FolkLookFor(female, person.Id) ?? -1;
         if (_sprites is { } sprites &&
             look >= 0 && look < sprites.FolkLooks.Count)
         {
-            var art = RoadFolkFrame(person.Culture, sprites.FolkLooks[look].Id, pose.Rear,
-                pose.Walked, person.Id, female, pose.Moving);
-            if (art.Sheet is not null)
-            {
-                return art;
-            }
+            return RoadFolkFrame(person.Culture, sprites.FolkLooks[look].Id, rear, walked, person.Id, female, moving);
         }
-
-        return FieldPersonArt(world, person.Culture, person, pose.Walked, pose.Moving, pose.Rear);
+        return default;
     }
 
     private RoadPose RoadRiderPose(CampaignWorld world, RoadRider rider)
     {
-        RoadPose pose = RoadTravellerPose(rider.Returning, rider.Progress(world));
+        float progress = rider.Progress(world);
+        if (rider.Shared && _tideFork != null)
+        {
+            var tangent = TideGuideFeet(progress + .005f) - TideGuideFeet(progress - .005f);
+            var direction = FieldScreenDirection(tangent.Normalized());
+            return new RoadPose(direction, direction.X < -.1f, direction.Y < -.1f, RoadDistance(progress),
+                _run!.Time.Running && !UiFx.Still);
+        }
+        RoadPose pose = RoadTravellerPose(rider.Returning, progress);
+        if (rider.Shared)
+            pose = pose with { Moving = _run!.Time.Running && !UiFx.Still, Walked = RoadDistance(progress) };
         // A nightly camp freezes route progress without setting the manual halt flag.
         bool moving = MapWalkDistance.ShouldWalkOnLand(pose.Moving, world.IsHalted(rider.Person),
             world.RoadRestUntil(rider.Person).HasValue);
@@ -145,8 +172,12 @@ public partial class FieldView
 
     private void DrawRoadRider(RoadRider rider, CampaignWorld world, Vector2 screen)
     {
-        RoadPose pose = RoadRiderPose(world, rider);
-        var (sheet, source) = RoadRiderArt(world, rider, pose);
+        DrawRoadWalker(world, rider.Person, RoadRiderPose(world, rider), screen);
+    }
+
+    private void DrawRoadWalker(CampaignWorld world, Character person, RoadPose pose, Vector2 screen)
+    {
+        var (sheet, source) = RoadWalkerArt(world, person, pose);
         if (sheet is null)
         {
             return;
@@ -217,6 +248,7 @@ public partial class FieldView
                     pixel.X > 9f * PersonScale && pixel.X < 31f * PersonScale && pixel.Y > 5f * PersonScale
                 : new Rect2(feet - _camera - new Vector2(10f, 32f) * PersonScale,
                     new Vector2(20f, 35f) * PersonScale).HasPoint(pointer);
+            if (rider.Shared) hit = HitsShownTraveller(pointer, rider.Person.Id, feet);
             if (RoadRiderPicking.PreferHit(hit, distance, depth, bestDepth))
             {
                 selected = rider;
@@ -267,7 +299,7 @@ public partial class FieldView
     {
         foreach (RoadRider rider in _roadRiders)
         {
-            if (!StillOnThisRoad(rider, world))
+            if (rider.Shared || !StillOnThisRoad(rider, world))
             {
                 continue;
             }
@@ -279,7 +311,7 @@ public partial class FieldView
             }
 
             RoadPose pose = RoadRiderPose(world, rider);
-            var (sheet, source) = RoadRiderArt(world, rider, pose);
+            var (sheet, source) = RoadWalkerArt(world, rider.Person, pose);
             if (sheet is not null)
             {
                 view.AddContact(feet, field: true, scale: PersonScale);

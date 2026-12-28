@@ -24,6 +24,7 @@ public sealed partial class TownView
 
     private readonly List<string> _chatLines = new();
     private readonly List<Bark> _barks = new();
+    private readonly Dictionary<int, Memory> _calledWatches = new();
     private readonly List<Rect2> _ambientBubbleBounds = new(MaxBarks);
     private (Npc Target, int Tick, string Language, bool Working)? _npcActionStamp;
     private string _npcActionText = string.Empty;
@@ -54,7 +55,12 @@ public sealed partial class TownView
             _npcActionText = npc.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", name) : name;
         }
 
-        PlaceTownAction(_npcActionText, ToView(npc.Position) + new Vector2(0f, 5f), keyed: true, below: true);
+        var door = GuestDoor;
+        bool enter = door != null;
+        string action = _npcActionText;
+        if (door != null && TownDoorName(door) is { } nameAtDoor)
+            action += Loc.IsEnglish ? $"\nEnter {nameAtDoor} together" : $"\n함께 {nameAtDoor} 들어가기";
+        PlaceTownAction(action, ToView(npc.Position) + new Vector2(0f, 5f), keyed: true, below: true, post: enter);
     }
 
     // ---------------------------------------------------------------- who they are
@@ -62,19 +68,24 @@ public sealed partial class TownView
     /// <summary>The name a townsperson goes by, made once from the town's culture.</summary>
     private string FolkName(Npc npc)
     {
-        if (npc.Name is null)
-        {
-            CampaignWorld world = _run!.World;
-            Culture culture = world.Content.GetCulture(npc.Culture);
-            var random = new DeterministicRandom(world.Seed * 131 + (ulong)(_region * 977) + (ulong)npc.Serial * 7919);
-            npc.Name = PersonNames.Given(culture, random);
-        }
-
-        return Loc.IsEnglish ? NameRoman.Romanize(npc.Name, npc.Culture.ToString()) : npc.Name;
+        npc.Name ??= FolkGivenName(_run!.World, _region, npc.Culture, npc.Serial);
+        return LocalFolkName(npc.Name, npc.Culture);
     }
 
+    private static string FolkGivenName(CampaignWorld world, int town, ContentId culture, int serial)
+    {
+        var random = new DeterministicRandom(world.Seed * 131 + (ulong)(town * 977) + (ulong)serial * 7919);
+        return PersonNames.Given(world.Content.GetCulture(culture), random);
+    }
+
+    private static string LocalFolkName(string name, ContentId culture) =>
+        Loc.IsEnglish ? NameRoman.Romanize(name, culture.ToString()) : name;
+
     /// <summary>The townsfolk look id (farmer, monk…), or "watch" for the night watch.</summary>
-    private string TradeOf(Npc npc) => npc.Role == NpcRole.Watch ? "watch" : npc.Look >= 0 && _sprites is { } s && npc.Look < s.FolkLooks.Count ? s.FolkLooks[npc.Look].Id : "youth";
+    private string TradeOf(Npc npc) => npc.Role == NpcRole.Watch ? "watch" : FolkTrade(_sprites, npc.Look);
+
+    private static string FolkTrade(UnitSprites? sprites, int look) =>
+        sprites != null && (uint)look < (uint)sprites.FolkLooks.Count ? sprites.FolkLooks[look].Id : "youth";
 
     private static string TradeWord(string trade) => trade switch
     {
@@ -92,12 +103,45 @@ public sealed partial class TownView
     };
 
     /// <summary>"Farmer Dolsoe": the trade and the name, as the town knows them.</summary>
-    private string FolkLabel(Npc npc) => Loc.F("{0} {1}", TradeWord(TradeOf(npc)), FolkName(npc));
+    private string FolkLabel(Npc npc) => FolkLabel(TradeOf(npc), FolkName(npc));
+    private static string FolkLabel(string trade, string name) => Loc.F("{0} {1}", TradeWord(trade), name);
+
+    // The road knows the household's town and slot. Reuse its street name
+    // without creating a second NPC or advancing the street's random stream.
+    internal static string SearchNeighbourLabel(CampaignWorld world, int town, SearchNeighbour neighbour, UnitSprites sprites)
+    {
+        var culture = world.RegionData(town).Culture;
+        string name = FolkGivenName(world, town, culture, neighbour.Serial);
+        return FolkLabel(FolkTrade(sprites, neighbour.Look), LocalFolkName(name, culture));
+    }
 
     // ---------------------------------------------------------------- talking
 
+    private string? FirstHomecomingGreeting(Npc npc)
+    {
+        if (npc.Id < 0 || npc.Talked != 0 || _run?.Hero is not { } hero)
+            return null;
+        if (RecentKitchenWatch(_run, npc.Id) is { } watch)
+        {
+            if (watch.Region == watch.Value && _run.World.RememberedPledge(npc.Id, hero.Id) is { } oath && oath.Region == watch.Region)
+                return oath.Kind == MemoryKind.WitnessedBattlePledgeKept
+                    ? Loc.T("장수님은 약속도 지키고 우리 밥까지 챙겨 주셨지요. 이번엔 제가 관아 마루에 자리를 펴고 다친 분들 곁을 지켰어요.")
+                    : Loc.T("약속을 어기신 건 아직 서운해요. 그래도 우리와 밥을 나눈 분들을 문밖에 둘 순 없어 관아 마루에 자리를 폈어요.");
+            string source = _run.RegionName(watch.Region);
+            string town = _run.RegionName(watch.Value);
+            return ReceivedMeal(_run, npc.Id, watch.Region).HasValue
+                ? Loc.F("{0}에서 받은 밥 한 그릇을 잊지 못했어요. {1}에선 제가 한 시간 동안 다친 병사 곁을 지켰지요.", source, town)
+                : Loc.F("{0}에서 군량을 나누셨다지요? 그 얘길 듣고 {1}에서 한 시간 동안 다친 병사 곁을 지켰어요.", source, town);
+        }
+        if (SoulText.PledgeGreeting(_run, npc.Id, hero.Id) is { } witnessed)
+            return witnessed;
+        return ReceivedMeal(_run, npc.Id) is { } meal
+            ? Loc.F("{0}에서 군량을 나눠 주시던 날 기억하세요? {1} 덕에 제 몫도 한 그릇 받았어요.",
+                _run.RegionName(meal.Region), _run.PersonName(meal.Value)) : null;
+    }
+
     /// <summary>Stops a townsperson and has them say their piece: a greeting, then one or two things they know.</summary>
-    private void StartChat(Npc npc)
+    private void StartChat(Npc npc, string? pledge = null)
     {
         EndChat();
         npc.Talked++;
@@ -110,7 +154,13 @@ public sealed partial class TownView
         }
         else
         {
-            bool personalGreeting = npc.Talked == 1 && (AddSiblingLessonGreeting(npc, hero) || AddHouseSupportGreeting(npc, hero));
+            if (pledge is not null)
+            {
+                if (RecentKitchenWatch(_run, npc.Id) is { } watch)
+                    _calledWatches[npc.Id] = watch;
+                _chatLines.Add(pledge);
+            }
+            bool personalGreeting = pledge is not null || (npc.Talked == 1 && (AddSiblingLessonGreeting(npc, hero) || AddHouseSupportGreeting(npc, hero)));
             if (npc.Talked == 1 && !personalGreeting)
             {
                 if (!AddLines(famous && _rng.Next(3) > 0 ? "famous" : hero is { Fame: < 5 } && _rng.Next(3) == 0 ? "stranger" : "greeting", trade, npc))
@@ -139,7 +189,8 @@ public sealed partial class TownView
         _chatNpc = npc;
         _chatIndex = 0;
         _chatShown = 0;
-        npc.Path.Clear();
+        // An errand already owns its route and waits here until the conversation ends.
+        if (!OnOrdinaryRoute(npc) || npc.Role != NpcRole.Folk || npc.PaidMarketShift) npc.Path.Clear();
         npc.Wait = 999f;
         npc.FaceAlong(_hero - npc.Position);
         FaceHero(npc.Position - _hero);
@@ -522,7 +573,12 @@ public sealed partial class TownView
         _chatShown = 0;
         if (_chatIndex >= _chatLines.Count)
         {
+            // A named resident's introduction leads to the normal actions. Esc and walking away do not.
+            Npc? speaker = _chatNpc;
+            string lastLine = _chatLines[^1];
             EndChat();
+            if (speaker is { Id: >= 0, Indoors: false } && ResidentStillHere(speaker))
+                ContinueStreetTalk(speaker, lastLine);
             return;
         }
 
@@ -538,6 +594,7 @@ public sealed partial class TownView
         }
 
         _chatNpc = null;
+        _speechBounds = default;
         _chatLines.Clear();
     }
 
@@ -585,6 +642,21 @@ public sealed partial class TownView
             return;
         }
 
+        // Fresh news is called out once per watch even if the player re-enters the square.
+        if (!Chatting && !InnOpen && AcceptsWorldInput)
+        {
+            foreach (Npc visitor in near)
+            {
+                if (visitor == _nearNpc || FreshWatchHere(visitor) is not { } watch)
+                    continue;
+                _calledWatches[visitor.Id] = watch;
+                visitor.FaceAlong(_hero - visitor.Position);
+                visitor.Wait = Math.Max(visitor.Wait, 1.2f);
+                _barks.Add(new Bark(visitor, Loc.T("장수님! 다친 병사들 소식이에요.")) { Left = 3.6f });
+                return;
+            }
+        }
+
         Npc npc = near[_rng.Next(near.Count)];
         string trade = TradeOf(npc);
         Character? hero = _run!.World.CharacterById(_run.HeroId);
@@ -627,17 +699,18 @@ public sealed partial class TownView
         _barks.Add(new Bark(npc, text) { Left = 3.6f });
     }
 
-    /// <summary>Screenshot tooling (--town-talk): the nearest townsperson steps up and talks, and two passers-by speak up.</summary>
+    /// <summary>Screenshot tooling (--town-talk): a resident witness if present, otherwise the nearest passer-by.</summary>
     public void TalkForScreenshot()
     {
-        Npc? nearest = _npcs.Where(n => n.Id < 0 && !n.Indoors && n.Role == NpcRole.Folk).OrderBy(n => n.Position.DistanceSquaredTo(_hero)).FirstOrDefault();
+        Npc? nearest = _npcs.FirstOrDefault(n => n.Id >= 0 && !n.Indoors && ResidentStillHere(n) && FirstHomecomingGreeting(n) is not null)
+            ?? _npcs.Where(n => n.Id < 0 && !n.Indoors && n.Role == NpcRole.Folk).OrderBy(n => n.Position.DistanceSquaredTo(_hero)).FirstOrDefault();
         if (nearest is null)
         {
             return;
         }
 
         nearest.Position = _hero + new Vector2(14, 0);
-        StartChat(nearest);
+        StartChat(nearest, FirstHomecomingGreeting(nearest));
         _chatShown = 999f;
         for (int i = 0; i < 6 && _barks.Count < 2; i++)
         {
@@ -685,9 +758,17 @@ public sealed partial class TownView
         {
             string line = _chatLines[_chatIndex];
             int shown = Math.Clamp((int)_chatShown, 0, line.Length);
-            string more = _chatIndex + 1 < _chatLines.Count ? " ▸" : string.Empty;
-            dialogue = DrawBubble(canvas, ToView(npc.Position) - new Vector2(0, 24 * _zoom * PersonScale),
-                line[..shown] + (shown >= line.Length ? more : string.Empty), FolkLabel(npc), 210f, 1f, clock);
+            string more = npc.Id >= 0 || _chatIndex + 1 < _chatLines.Count ? "\u00a0▸" : string.Empty;
+            string name = npc.Id >= 0 ? _run!.PersonName(npc.Id) : FolkLabel(npc);
+            // The gate can slope towards the searcher. Clear both heads
+            // while keeping the tail over the person holding the lantern.
+            bool search = RoadTalkActive && _roadTalk?.Watch is { Won: false };
+            Vector2 tip = (!RoadTalkActive || search) && StreetSpeechTip() is { } at ? ToLocal(at)
+                : ToView(npc.Position) - Vector2.Down * (_zoom * (search ? 26f : 24f * PersonScale));
+            if (search && !SpatialActive) tip.Y = Mathf.Min(tip.Y, ToView(_hero).Y - SpriteSize * _zoom);
+            dialogue = DrawBubble(canvas, tip,
+                line[..shown] + (shown >= line.Length ? more : string.Empty), name, 210f, 1f, clock);
+            _speechBounds = dialogue ?? default;
         }
 
         bool spatialSigns = SpatialActive && !Building;
@@ -735,7 +816,12 @@ public sealed partial class TownView
         Rect2 occupied = box.Grow(2f);
         if (ambient)
         {
-            if ((actionCaption is { } action && action.Intersects(occupied)) ||
+            // Keep passing remarks clear of the walker and the short invitation.
+            var host = _gateHost ?? StreetPartner ?? (CanHearCall ? DepartingHost : null);
+            if (host != null && new Rect2(ToView(host.Position) - new Vector2(88, 88), new Vector2(176, 90)).Intersects(occupied))
+                return null;
+            if (HostAtRest?.Intersects(occupied) == true ||
+                (actionCaption is { } action && action.Intersects(occupied)) ||
                 IntersectsCaption(_ambientBubbleBounds, occupied) ||
                 (spatialSigns && IntersectsCaption(_visibleVenueSigns, occupied)))
             {

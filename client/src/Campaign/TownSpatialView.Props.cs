@@ -4,9 +4,17 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    internal readonly record struct Prop(string Name, Vector2 Feet, Rect2? Lot = null);
+    internal readonly record struct Prop(string Name, Vector2 Feet, Rect2? Lot = null)
+    {
+        public bool IsCrop => Name is "ok_rice" or "ok_wheat" or "ok_millet" or "ok_tea" or "ok_veg" or "ok_herbs"
+            or "ok_vines" or "ok_apples" or "ok_mulberry";
+        public bool TradeStall => Name.Contains("stall") || Name is "sq_fruit" or "sq_cloth" or "sq_potter"
+            or "sq_fish" or "st_spices" or "st_carpets";
+        public Rect2 Bed => Lot is { } lot ? lot.Grow(-2.9f) : new Rect2(Feet + new Vector2(-13f, -24f), new Vector2(26f, 21f));
+    }
 
-    private void AddTownProps(IEnumerable<Prop> props, Material stone, Material structure, string? culture = null)
+    private void AddTownProps(IEnumerable<Prop> props, Material stone, Material structure, string? culture = null,
+        Node3D? gateStalls = null)
     {
         Material timber = WeatheredTimber() ?? structure;
         Material iron = FieldMaterial(new Color("#454646"));
@@ -16,7 +24,7 @@ internal sealed partial class TownSpatialView
         Material linen = FieldMaterial(new Color("#bf9c64"));
         Material leaves = FieldMaterial(new Color("#626e37"));
         Material soil = FieldMaterial(new Color("#6e5036"));
-        Material riceWater = WaterMaterial(new Color("#657c50"));
+        Material? riceWater = null;
         var furniture = new Dictionary<(PropMesh Shape, Material Material), List<Transform3D>>();
         var fields = new List<Prop>();
         var linenCanopies = new List<Transform3D>();
@@ -24,9 +32,11 @@ internal sealed partial class TownSpatialView
         var crates = new List<Transform3D>();
         var baskets = new List<Transform3D>();
         var barrels = new List<Transform3D>();
-        ArrayMesh? crate = PropMeshes.Load("kaykit-market-crate", FieldMaterial(new Color("#85664d")));
-        ArrayMesh? basket = PropMeshes.Load("kaykit-market-basket", FieldMaterial(new Color("#99754d")));
-        ArrayMesh? cask = PropMeshes.Load("kaykit-market-barrel", FieldMaterial(new Color("#71543f")));
+        // Only load cargo for the field if a stall on this street sells it.
+        ArrayMesh? crate = gateStalls != null ? null : PropMeshes.Load("kaykit-market-crate", FieldMaterial(new Color("#85664d")));
+        ArrayMesh? basket = gateStalls == null || props.Any(p => Produce(p.Name))
+            ? PropMeshes.Load("kaykit-market-basket", FieldMaterial(new Color("#99754d"))) : null;
+        ArrayMesh? cask = gateStalls != null ? null : PropMeshes.Load("kaykit-market-barrel", FieldMaterial(new Color("#71543f")));
         var ceramic = new[] { glaze, terracotta, linen };
         (string plainCloth, string dyedCloth, string clothTrim) = culture switch
         {
@@ -44,12 +54,11 @@ internal sealed partial class TownSpatialView
             string name = prop.Name;
             Vector2 at = prop.Feet;
             uint variation = TownGround.Hash((int)at.X, (int)at.Y, 614);
-            if (name is "ok_rice" or "ok_wheat" or "ok_millet" or "ok_tea" or "ok_veg" or "ok_herbs"
-                or "ok_vines" or "ok_apples" or "ok_mulberry")
+            if (prop.IsCrop)
             {
                 fields.Add(prop);
             }
-            else if (name.Contains("stall") || name is "sq_fruit" or "sq_cloth" or "sq_potter" or "sq_fish" or "st_spices" or "st_carpets")
+            else if (prop.TradeStall)
             {
                 Stall(at, dyed: variation % 3 != 0, trade: name);
             }
@@ -82,7 +91,7 @@ internal sealed partial class TownSpatialView
             {
                 bool well = name.Contains("well");
                 Pot(at, 1.55f, 11f, 3.1f, stone);
-                Pot(at, 3.2f, 8.8f, 0.35f, riceWater);
+                Pot(at, 3.2f, 8.8f, 0.35f, riceWater ??= WaterMaterial(new Color("#657c50")));
                 if (well)
                 {
                     for (int side = -1; side <= 1; side += 2)
@@ -185,6 +194,13 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
+        if (!EstateView)
+        {
+            var halos = furniture.TryGetValue((PropMesh.Pot, _lanternPaper), out var lamps)
+                ? LampHalos(lamps, gateStalls ?? _fortifications) : null;
+            if (gateStalls == null) _streetHalos = halos;
+            else _gateStallHalos = halos;
+        }
         foreach (var (key, batch) in furniture)
         {
             Mesh mesh = key.Shape switch
@@ -193,15 +209,15 @@ internal sealed partial class TownSpatialView
                 PropMesh.Cluster => new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4, Material = key.Material },
                 _ => new BoxMesh { Size = Vector3.One, Material = key.Material },
             };
-            AddFieldInstances(mesh, batch);
+            Batch(mesh, batch);
         }
         if (linenCanopies.Count != 0)
         {
-            AddFieldInstances(StallAwning(new Color(plainCloth), new Color(clothTrim)), linenCanopies);
+            Batch(StallAwning(new Color(plainCloth), new Color(clothTrim)), linenCanopies);
         }
         if (dyedCanopies.Count != 0)
         {
-            AddFieldInstances(StallAwning(new Color(dyedCloth), new Color(clothTrim)), dyedCanopies);
+            Batch(StallAwning(new Color(dyedCloth), new Color(clothTrim)), dyedCanopies);
         }
         if (crate is not null)
         {
@@ -209,13 +225,24 @@ internal sealed partial class TownSpatialView
         }
         if (basket is not null)
         {
-            AddFieldInstances(basket, baskets);
+            Batch(basket, baskets);
         }
         if (cask is not null)
         {
             AddFieldInstances(cask, barrels);
         }
         AddFarmland(fields, stone, timber, culture == "cheonwon");
+
+        void Batch(Mesh mesh, List<Transform3D> pieces)
+        {
+            AddFieldInstances(mesh, pieces, gateStalls);
+            if (gateStalls == null || pieces.Count == 0) return;
+            Transform3D frame = gateStalls.Transform;
+            Aabb bounds = mesh.GetAabb();
+            foreach (var part in pieces) _gateFurnitureBoxes.Add(frame * part * bounds);
+        }
+
+        static bool Produce(string? trade) => trade is "sq_fruit" or "sq_fish" or "st_spices";
 
         void Stall(Vector2 at, bool dyed = false, string? trade = null)
         {
@@ -229,7 +256,13 @@ internal sealed partial class TownSpatialView
             (dyed ? dyedCanopies : linenCanopies).Add(new Transform3D(Basis.Identity, Spatial(centre)));
             Box(centre + Vector2.Down * 4.15f, 11.62f, 15.0f, 0.62f, 0.85f, timber);
             Box(centre, 13.04f, 15.6f, 0.60f, 0.85f, timber);
-            if (basket is not null && trade is ("sq_fruit" or "sq_fish" or "st_spices"))
+            if (!EstateView)
+            {
+                Vector2 lamp = centre + new Vector2(4.7f, 4.2f);
+                Pot(lamp, 9.8f, 2.2f, 2.9f, _lanternPaper);
+                Pot(lamp, 8.3f, 2.3f, 0.35f, timber);
+            }
+            if (basket is not null && Produce(trade))
             {
                 baskets.Add(CargoAt(centre + Vector2.Left * 3.4f, 5.7f, new Vector3(5.4f, 2f, 3.8f), -0.12f));
                 Material goods = trade switch { "sq_fruit" => terracotta, "sq_fish" => glaze, _ => grain };

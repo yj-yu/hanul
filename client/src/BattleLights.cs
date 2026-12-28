@@ -13,7 +13,9 @@ public sealed partial class BattleLights : Node2D
     internal const int GlowRadius = 32;
 
     private readonly List<PointLight2D> _pool = new();
-    private readonly List<(Vector2 At, Color Colour, float Energy, float Scale)> _sources = new();
+    private readonly List<(Vector2 At, Color Colour, float Energy, float Scale, Vector2? Foot, float Pulse)> _sources = new();
+    internal const int MaxBearers = 8;
+    private readonly Vector4[] _bearers = new Vector4[MaxBearers];
     private Texture2D? _glow;
     private Rect2 _view;
 
@@ -25,16 +27,16 @@ public sealed partial class BattleLights : Node2D
     }
 
     /// <summary>Adds a light at a place in field pixels; scale 1 is about 64 px across.</summary>
-    public void Add(Vector2 at, Color colour, float energy, float scale)
+    public void Add(Vector2 at, Color colour, float energy, float scale, Vector2? foot = null, float pulse = 1f)
     {
         if (energy > 0f && _view.Grow(GlowRadius * scale).HasPoint(at))
         {
-            _sources.Add((at, colour, energy, scale));
+            _sources.Add((at, colour, energy, scale, foot, pulse));
         }
     }
 
     /// <summary>Places the pool's lights on the brightest sources and puts the rest out.</summary>
-    public void End()
+    public void End(BattleRelief? relief = null)
     {
         _sources.Sort((a, b) => (b.Energy * b.Scale).CompareTo(a.Energy * a.Scale));
         int used = Math.Min(MaxLights, _sources.Count);
@@ -46,6 +48,7 @@ public sealed partial class BattleLights : Node2D
             _pool.Add(light);
         }
 
+        int torches = 0;
         for (int i = 0; i < _pool.Count; i++)
         {
             PointLight2D light = _pool[i];
@@ -55,16 +58,23 @@ public sealed partial class BattleLights : Node2D
                 continue;
             }
 
-            (Vector2 at, Color colour, float energy, float scale) = _sources[i];
+            (Vector2 at, Color colour, float energy, float scale, Vector2? foot, float pulse) = _sources[i];
+            if (foot is { } ground && torches < _bearers.Length)
+            {
+                // World-space radius is independent of the apparent sprite size.
+                float radius = 72f + 34f * energy;
+                _bearers[torches++] = new(ground.X, ground.Y, energy, 1f / (radius * radius));
+            }
             light.Enabled = true;
             light.Position = at;
             light.Color = colour;
-            light.Energy = energy;
+            light.Energy = energy * pulse;
             light.TextureScale = scale;
         }
+        relief?.LightGround(_bearers, torches);
     }
 
-    /// <summary>A soft round glow stepped into a few rings, so the light falls off in bands like painted light.</summary>
+    /// <summary>Keep the light continuous between pixel centres. Unit outlines and cloth supply the hard edges.</summary>
     private static Texture2D MakeGlow()
     {
         const int Size = GlowRadius * 2;
@@ -75,7 +85,7 @@ public sealed partial class BattleLights : Node2D
             {
                 float d = new Vector2(x - Size / 2f + 0.5f, y - Size / 2f + 0.5f).Length() / (Size / 2f);
                 float v = Mathf.Clamp(1f - d, 0f, 1f);
-                v = MathF.Round(v * v * 5f) / 5f;
+                v = v * v * (1f + .5f * d);
                 image.SetPixel(x, y, new Color(v, v, v, 1f));
             }
         }

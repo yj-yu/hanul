@@ -23,68 +23,45 @@ internal sealed partial class TownSpatialView
         return (near - halfWidth, near + halfWidth, far - halfWidth, far + halfWidth);
     }
 
-    private const string RoomWindowFloorShader = """
-        shader_type spatial;
-        render_mode unshaded, blend_mix, cull_disabled, depth_draw_never;
+    private Vector2 _roomWorkplace;
+    private StandardMaterial3D? _roomPanes;
 
-        uniform float daylight;
-        uniform vec4 window_color : source_color = vec4(1.0, 0.84, 0.59, 1.0);
-
-        void fragment() {
-            float edges = smoothstep(0.00, 0.20, min(UV.x, 1.0 - UV.x));
-            float ends = smoothstep(0.00, 0.20, min(UV.y, 1.0 - UV.y));
-            float mullion = smoothstep(0.014, 0.078, abs(UV.x - 0.5));
-            ALBEDO = window_color.rgb;
-            ALPHA = daylight * edges * ends * mix(0.28, 1.0, mullion) * 0.25;
-        }
-        """;
-
-    private Shader? _roomWindowFloorShader;
-    private ShaderMaterial? _roomWindowFloorMaterial;
-    private MeshInstance3D? _roomWindowFloor;
-
-    private void AddRoomWindowFloor(Rect2 bounds)
+    // The three openings share one slant and width. Invert the sill-to-lintel
+    // projection in floor UVs so the cross rail can be finer than a light-map
+    // texel. The floor and the framing in the back wall use the same rays.
+    private static void ProjectRoomWindows(ShaderMaterial floor, Rect2 bounds)
     {
-        var pools = FieldSurface();
-        // Project the sill and lintel along the same rays as the directional room light.
-        foreach (float fraction in RoomWindowFractions)
-        {
-            var (nearLeft, nearRight, farLeft, farRight) = RoomWindowProjection(bounds, fraction);
+        var (left, right, far, _) = RoomWindowProjection(bounds, 0f);
+        Vector2 offset = ((left + right) * .5f - bounds.Position) / bounds.Size;
+        Vector2 reach = (far - left) / bounds.Size;
+        var centres = RoomWindowFractions;
+        floor.SetShaderParameter("pane_centres",
+            new Vector3(centres[0] + offset.X, centres[1] + offset.X, centres[2] + offset.X));
+        floor.SetShaderParameter("pane_span",
+            new Vector4(offset.Y, 1f / reach.Y, reach.X, bounds.Size.X / (right.X - left.X)));
+    }
 
-            Vertex(nearLeft, 0f, 0f);
-            Vertex(nearRight, 1f, 0f);
-            Vertex(farLeft, 0f, 1f);
-            Vertex(farLeft, 0f, 1f);
-            Vertex(nearRight, 1f, 0f);
-            Vertex(farRight, 1f, 1f);
-        }
-
-        _roomWindowFloorShader ??= new Shader { Code = RoomWindowFloorShader };
-        _roomWindowFloorMaterial ??= new ShaderMaterial { Shader = _roomWindowFloorShader };
-        _roomWindowFloor = new MeshInstance3D
-        {
-            Mesh = FinishFieldSurface(pools, _roomWindowFloorMaterial),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            Visible = false,
-        };
-        _fortifications.AddChild(_roomWindowFloor);
-
-        void Vertex(Vector2 at, float u, float v)
-        {
-            pools.SetUV(new Vector2(u, v));
-            pools.AddVertex(Spatial(at, 0.035f));
-        }
+    private void GradeRoomWindow(OmniLight3D lamp, float daylight)
+    {
+        // The window above the keeper doubles as reflected lamplight at
+        // night. Reuse the same three small sources on every graphics tier.
+        Vector2 sill = new(lamp.Position.X, lamp.Position.Z / DepthScale);
+        float work = 1f - Mathf.SmoothStep(28f, 72f, sill.DistanceTo(_roomWorkplace));
+        Color night = new Color("#8ba4cc").Lerp(new Color("#ffb66e"), work);
+        lamp.LightColor = night.Lerp(new Color("#f4dfb3"), daylight);
+        lamp.LightEnergy = Mathf.Lerp(.18f + .58f * work, .53f, daylight);
     }
 
     private void GradeRoomWindowFloor(float daylight)
     {
-        if (_roomWindowFloor is { } floor)
+        if (_roomPanes != null)
         {
-            floor.Visible = daylight > 0f;
-            if (floor.Visible)
-            {
-                _roomWindowFloorMaterial!.SetShaderParameter("daylight", daylight);
-            }
+            _roomPanes.Emission = new Color("#6d99c5").Lerp(new Color("#ffdc9e"), daylight);
+            _roomPanes.EmissionEnergyMultiplier = Mathf.Lerp(.58f, .90f, daylight);
         }
+        // Moonlight crosses the same panes but leaves a much fainter print
+        // than the daytime sun. Keep both inside the boards' single pass.
+        _floorLight?.SetShaderParameter("window_color", new Color("#80ade0").Lerp(new Color("#ffd696"), daylight));
+        _floorLight?.SetShaderParameter("daylight", Mathf.Lerp(.16f, 1f, daylight));
     }
 }

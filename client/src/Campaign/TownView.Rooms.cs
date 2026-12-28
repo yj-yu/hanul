@@ -12,15 +12,27 @@ public sealed partial class TownView
     private readonly List<Adornment> _adornments = new();
 
     /// <summary>Lays the venue's rugs and small things; x is from the room's left, y from the top of the floor.</summary>
-    private void Adorn(string venue)
+    private void Adorn(RoomLayout layout, string venue)
     {
-        _adornments.Clear();
         float mid = RoomWidth / 2f;
-        void Rug(string piece, float x, float y) => _adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: true));
-        void Add(string piece, float x, float y) => _adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: false));
-        void OnWall(string piece, float x) => _adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall - 4), Flat: false));
+        void Rug(string piece, float x, float y) => layout.Adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: true));
+        void Add(string piece, float x, float y) => layout.Adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: false));
+        void OnWall(string piece, float x) => layout.Adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall - 4), Flat: false));
         switch (venue)
         {
+            case "home":
+                Rug("rug_long", mid - 39, 73);
+                Rug("rug_round", mid + 48, 77);
+                Add("screen", mid - 39, 38);
+                Add("bookcase", mid + 35, 12);
+                Add("pot", 22, 21);
+                Add("vase", mid - 71, 41);
+                Add("cat", 47, 39);
+                Add("plant", 16, 126);
+                Add("cushions", mid + 48, 98);
+                Add("tea", mid + 91, 83);
+                OnWall("herbs", 72);
+                break;
             case "tavern":
                 Rug("rug_round", 190, 96);
                 Add("kegs", RoomWidth - 78, 16);
@@ -36,7 +48,7 @@ public sealed partial class TownView
                 break;
             case "market":
                 Rug("rug_long", mid, 84);
-                Add("sacks", 30, 130);
+                Add("sacks", MarketPile.X, MarketPile.Y - RoomWall);
                 Add("kegs", RoomWidth - 30, 128);
                 OnWall("herbs", 100);
                 OnWall("herbs", RoomWidth - 100);

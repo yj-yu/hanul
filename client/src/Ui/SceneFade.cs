@@ -6,7 +6,7 @@ namespace Hanul.Client.Ui;
 /// A short dip to dark between scenes (title, map, battlefield), so a change of screen reads as one motion instead of
 /// a cut. The veil lives on the tree's root, outside both scenes, and swallows clicks while it is up.
 /// </summary>
-public static class SceneFade
+public static partial class SceneFade
 {
     private static bool _busy;
     internal static bool Busy => _busy;
@@ -34,14 +34,25 @@ public static class SceneFade
         tree.Root.AddChild(layer);
         Tween tween = layer.CreateTween();
         tween.TweenProperty(veil, "color:a", 1f, UiTheme.Normal).SetEase(Tween.EaseType.In);
-        tween.TweenCallback(Callable.From(() => tree.ChangeSceneToFile(scenePath)));
-        // A beat of dark while the new scene builds, then lift the veil over it.
-        tween.TweenInterval(0.06);
-        tween.TweenProperty(veil, "color:a", 0f, UiTheme.Slow).SetEase(Tween.EaseType.Out);
         tween.TweenCallback(Callable.From(() =>
         {
-            _busy = false;
-            layer.QueueFree();
+            // A slow frame may consume an entire tween including its interval.
+            // Start a fresh one only once the incoming scene is actually ready.
+            tree.SceneChanged += Reveal;
+            if (tree.ChangeSceneToFile(scenePath) != Error.Ok)
+                Reveal();
         }));
+
+        void Reveal()
+        {
+            tree.SceneChanged -= Reveal;
+            Tween reveal = layer.CreateTween();
+            reveal.TweenProperty(veil, "color:a", 0f, UiTheme.Slow).SetEase(Tween.EaseType.Out);
+            reveal.TweenCallback(Callable.From(() =>
+            {
+                _busy = false;
+                layer.QueueFree();
+            }));
+        }
     }
 }

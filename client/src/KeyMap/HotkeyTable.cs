@@ -147,6 +147,7 @@ public static class HotkeyTable
         new("call.fight", HotkeyScope.BattleCall, "Enter/KpEnter", "직접 싸운다"),
         new("call.defend", HotkeyScope.BattleCall, "Shift+Enter/Shift+KpEnter", "방어선으로 출전"),
         new("call.auto", HotkeyScope.BattleCall, "A", "자동 결판"),
+        new("call.pledge", HotkeyScope.BattleCall, "G", "군령장"),
         new("call.technique", HotkeyScope.BattleCall, "S", "출전 무예 바꾸기"),
         new("call.menu", HotkeyScope.BattleCall, "Esc", "메뉴"),
 
@@ -167,6 +168,10 @@ public static class HotkeyTable
         new("battle.speed", HotkeyScope.Battle, "O", "속도"),
         new("battle.aide", HotkeyScope.Battle, "K", "부관에게 맡기기"),
         new("battle.aide.all", HotkeyScope.Battle, "Shift+K", "전군 위임과 회수"),
+        new("battle.vanguard", HotkeyScope.Battle, "F6", "선봉 시점", OnBar: false),
+        // Match the modified chord before its unmodified fallback.
+        new("battle.meet_guard", HotkeyScope.Battle, "Ctrl+N", "마중 나가기", OnBar: false),
+        new("battle.guard", HotkeyScope.Battle, "N", "호위 부르기", OnBar: false),
         new("battle.camera", HotkeyScope.Battle, "Home", "장수 보기", OnBar: false),
         new("battle.overview", HotkeyScope.Battle, "M", "전장 지도", OnBar: false),
         new("battle.camera_near", HotkeyScope.Battle, "Equal/KpAdd", "확대", OnBar: false),
@@ -187,6 +192,7 @@ public static class HotkeyTable
         new("battle.attack", HotkeyScope.Battle, "F", "공격"),
         new("battle.hold", HotkeyScope.Battle, "H/Backspace", "정지"),
         new("battle.retreat", HotkeyScope.Battle, "B", "후퇴"),
+        new("battle.extract", HotkeyScope.Battle, "Shift+B", "전장 철수", OnBar: false),
         new("battle.fire", HotkeyScope.Battle, "I", "불화살"),
         new("battle.cast", HotkeyScope.Battle, "J", "술법"),
         new("battle.follow", HotkeyScope.Battle, "L", "깃발을 따르라"),

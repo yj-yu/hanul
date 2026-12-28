@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Content;
 
 namespace Hanul.Client;
 
@@ -8,6 +9,29 @@ namespace Hanul.Client;
 /// </summary>
 public static class ContentPaths
 {
+    // A title visit and its setup screens share one set of rules. Parse the JSON
+    // alongside the opening vista. Resolve and all Godot objects stay on the main thread.
+    private static Task<ContentDatabase>? _selection;
+
+    internal static void PrepareSelection()
+    {
+        if (_selection is { IsCompleted: false }) return;
+        string root = Resolve();
+        _selection = Task.Run(() => ContentDatabase.LoadDirectory(root));
+    }
+
+    internal static ContentDatabase Selection =>
+        (_selection ??= Task.FromResult(ContentDatabase.LoadDirectory(Resolve()))).GetAwaiter().GetResult();
+
+    // No permanent directory cache. The next title visit can pick up edited packs.
+    // A load or a campaign battle already has the database of its living world.
+    internal static ContentDatabase StartScene(ContentDatabase? current)
+    {
+        var selected = _selection;
+        _selection = null;
+        return current ?? selected?.GetAwaiter().GetResult() ?? ContentDatabase.LoadDirectory(Resolve());
+    }
+
     public static string Resolve()
     {
         string exeDir = OS.GetExecutablePath().GetBaseDir();

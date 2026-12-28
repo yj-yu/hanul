@@ -30,7 +30,7 @@ public partial class FieldView : Control
 
     private static Rect2 PersonDestination(Vector2 feet) =>
         new((feet + PersonSpriteOffset * PersonScale - Vector2.One * (PersonSize / 2f)).Round(), Vector2.One * PersonSize);
-    private const int MaxVisualFollowers = 3;
+    private const int MaxVisualFollowers = CampaignWorld.MaxCompanions;
     private const double IdleFieldPaintInterval = 1.0 / 30.0;
     private const float Reach = 22f;
     private const float RiverBaseHalf = 10.5f;
@@ -57,12 +57,12 @@ public partial class FieldView : Control
     private readonly List<Vector2> _trail = new();
     private float _localRouteTravelled;
     private readonly (Vector2 Feet, int Index, FieldFollowerMotion.Gait Gait)[] _followerMotion =
-        new (Vector2, int, FieldFollowerMotion.Gait)[MaxVisualFollowers + 1];
+        new (Vector2, int, FieldFollowerMotion.Gait)[MaxCompanyPlaces + 1];
     private readonly (int Person, (bool Left, bool Rear)? Facing)[] _flatFollowerFacings = new
         (int, (bool, bool)?)[MaxVisualFollowers + 1];
     private readonly List<Character> _visualFollowers = new(MaxVisualFollowers);
     private CampaignWorld? _visualFollowerWorld;
-    private (int Tick, int HeroId) _visualFollowerKey;
+    private (int Tick, int HeroId, bool Marching) _visualFollowerKey;
     private readonly List<Vector2[]> _roads = new();
     private Vector2[]? _gateApproach;
     private int _gateThroughRoad = -1;
@@ -98,6 +98,29 @@ public partial class FieldView : Control
     private double _idleFieldPaintTime;
     private int _paintedWorldTick = -1;
     private FieldSite? _nearSite;
+    private RoadDepartureQuote? DirectTownRide(Exit exit)
+    {
+        if (_run is not { Time.PlayerPaused: true, Autoplay: false, Sleeping: false, AwaitingBattle: null,
+                RoadPlan: null, Hero: { Army: < 0, TravelTo: < 0 } hero } run || OnWay
+            || run.Time.Holds != Hanul.Shared.Time.ClockHold.None || IsSailingExit(run.World, exit)
+            || !run.World.HasTown(exit.Region) || ExitTerrain(run.World, exit) is { Tidal: true }
+            || run.World.QuoteRoadDeparture(hero, exit.Region, cliffPath: true) != null) return null;
+        return run.World.QuoteRoadDeparture(hero, exit.Region, initialClaim: run.AwaitingInitialClaim);
+    }
+
+    // Both shortcuts and the ordinary road can leave from a paused milestone.
+    // A battle, interruption or confirmation during submission takes priority.
+    private void StartDirectRide(Exit exit, Action submit)
+    {
+        CampaignRun run = _run!;
+        bool direct = DirectTownRide(exit) != null;
+        int stops = run.Time.Stops;
+        submit();
+        if (direct && run.Hero?.TravelTo == exit.Region && run.Time.Stops == stops
+            && run.Time.Holds == Hanul.Shared.Time.ClockHold.None && run.AwaitingBattle == null)
+            run.Time.SetLevel(3);
+    }
+
     private Exit? _nearExit;
     private bool _nearGate;
     private FieldSite? _cardSite;
@@ -171,7 +194,7 @@ public partial class FieldView : Control
     {
         if (CanAdjustCamera)
         {
-            _spatial!.ResetCamera();
+            _spatial!.ResetCamera(fromInput: true);
         }
     }
 
@@ -179,7 +202,7 @@ public partial class FieldView : Control
 
     private List<Character> VisualFollowers(CampaignWorld world, Character hero)
     {
-        var key = (world.Tick, hero.Id);
+        var key = (world.Tick, hero.Id, MarchArmy != null);
         if (ReferenceEquals(_visualFollowerWorld, world) && _visualFollowerKey == key)
         {
             return _visualFollowers;
@@ -189,19 +212,15 @@ public partial class FieldView : Control
         _visualFollowerWorld = world;
         _visualFollowerKey = key;
         _visualFollowers.Clear();
-        foreach (Character person in world.People)
+        world.CompanionsOf(hero.Id, _visualFollowers);
+        for (int i = _visualFollowers.Count - 1; i >= 0; i--)
         {
-            if (person.Follows != hero.Id || !person.IsAlive)
-            {
-                continue;
-            }
-
-            _visualFollowers.Add(person);
-            if (_visualFollowers.Count == MaxVisualFollowers)
-            {
-                break;
-            }
+            Character person = _visualFollowers[i];
+            if (person.HeldBy >= 0 || world.IsJailed(person)) _visualFollowers.RemoveAt(i);
         }
+        if (_visualFollowers.Count > MaxVisualFollowers)
+            _visualFollowers.RemoveRange(MaxVisualFollowers, _visualFollowers.Count - MaxVisualFollowers);
+        ArrangeFieldCompany(world, hero);
         return _visualFollowers;
     }
 
@@ -223,8 +242,9 @@ public partial class FieldView : Control
         _headerState.AddThemeFontOverride("font", PixelFont.Bold);
         _headerState.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
         _headerFacts = MakeFieldHeaderLabel(TextStyle.Small, UiTheme.JourneySecondary);
+        _headerFacts.GuiInput += ChartClick;
         _headerFacts.AddThemeFontSizeOverride("font_size", UiTheme.JourneyDetailSize);
-        string townRoute = Loc.T("마을");
+        string townRoute = Loc.T("마을 광장");
         float townRouteWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(townRoute, fontSize: PixelFont.SmallSize).X) + 16f;
         _townRouteButton = Widgets.Button(townRoute, Vector2.Zero, new Vector2(townRouteWidth, FieldHeaderHeight - 2f),
             small: true, padding: 2);
@@ -234,7 +254,7 @@ public partial class FieldView : Control
             if (AcceptsWorldInput && Active && Visible && !OnWay && _hasTown && !InteractionOpen
                 && _run?.Hero is { TravelTo: < 0 })
             {
-                WalkToTownGate();
+                WalkToTownGate(square: true);
             }
         };
         _townRouteButton.Hide();
@@ -252,6 +272,13 @@ public partial class FieldView : Control
             MouseFilter = MouseFilterEnum.Pass,
             Visible = false,
         };
+        _wayProgressHint.GuiInput += input =>
+        {
+            if (input is not InputEventMouseButton { Pressed: true, DoubleClick: false, ButtonIndex: MouseButton.Left }
+                || !CanGlanceAtMap || !AcceptsWorldInput || InteractionOpen) return;
+            _wayProgressHint.AcceptEvent();
+            LeaveField(mapGlance: true);
+        };
         _fieldHeader.AddChild(_wayProgressHint);
         _fieldActionCaption = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
         _fieldActionCaption.Name = "FieldAction";
@@ -261,7 +288,9 @@ public partial class FieldView : Control
         {
             Name = "ActivateFieldAction",
             FocusMode = FocusModeEnum.None,
-            MouseFilter = MouseFilterEnum.Pass,
+            // A press must not start a walk behind the button, which would
+            // cancel the offer before the release sends the action key.
+            MouseFilter = MouseFilterEnum.Stop,
             MouseDefaultCursorShape = CursorShape.PointingHand,
             Visible = false,
         };
@@ -269,6 +298,13 @@ public partial class FieldView : Control
         _fieldActionButton.AddThemeStyleboxOverride("hover", UiKit.Box("button_hover"));
         _fieldActionButton.AddThemeStyleboxOverride("pressed", UiKit.Box("button_pressed"));
         _fieldActionButton.AddThemeStyleboxOverride("hover_pressed", UiKit.Box("button_pressed"));
+        _fieldActionButton.ButtonDown += () =>
+        {
+            _pressedTerms = _terms;
+            _pressedInCustody = _showingCustody;
+            _pressedRescue = _shownRescue;
+            _pressedHalt = EscortHaltAction;
+        };
         _fieldActionButton.Pressed += ActivateFieldAction;
         _fieldActionCaption.AddChild(_fieldActionButton);
         _fieldActionKey = Widgets.KeyCap("E");
@@ -304,10 +340,19 @@ public partial class FieldView : Control
         Visible = false;
     }
 
+    private void LoadFieldArt()
+    {
+        _ground ??= GroundArt.Campaign;
+        _town ??= TownArt.Load();
+        _art ??= SiteSheet.Load();
+    }
+
     /// <summary>Opens the region at the specified road entrance, or at the town gate by default.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null)
     {
         ArgumentNullException.ThrowIfNull(run);
+        ForgetWaitingCart();
+        IncomingGate = null;
         bool sameRun = ReferenceEquals(_run, run);
         if (!sameRun)
         {
@@ -315,14 +360,19 @@ public partial class FieldView : Control
             {
                 _run.EventSeen -= OnFieldEvent;
             }
+            _gateTried = null;
+            _gateSurvey = null;
             run.EventSeen += OnFieldEvent;
         }
+        ReturnLane = null;
+        ClearDirections();
         _run = run;
         _sprites = sprites;
+        ResetSortie();
+        _chaseOffer = null;
+        _sortieCompany = null;
         _shoreDepartureCard?.Close();
-        _ground ??= GroundArt.Load();
-        _town ??= TownArt.Load();
-        _art ??= SiteSheet.Load();
+        LoadFieldArt();
         if (run.Hero is not { } hero)
         {
             return;
@@ -331,9 +381,18 @@ public partial class FieldView : Control
         CampaignWorld world = run.World;
         int at = world.LocationOf(hero);
         int way = world.WayOfTraveller(hero);
-        if (way >= 0)
+        bool held = InCustody;
+        bool opening = TakeOpeningLandscape(run, !held && entrance == null && way < 0 ? at : -1);
+        bool wasMarch = _march != null;
+        _march = null;
+        ContactEnemy = null;
+        if (!held && ArmyRoad.Current(run) is { } leg)
         {
-            bool sameJourney = sameRun && _way == way && _wayFrom == hero.Region && _wayTo == hero.TravelTo
+            if (!FollowGateMarch(leg, entering: true)) BeginMarch(leg);
+        }
+        else if (!held && way >= 0)
+        {
+            bool sameJourney = sameRun && !wasMarch && _way == way && _wayFrom == hero.Region && _wayTo == hero.TravelTo
                 && _wayCliffDetour == world.IsFollowingCliffDetour(hero);
             if (!sameJourney)
             {
@@ -341,18 +400,22 @@ public partial class FieldView : Control
                 LayOutWay(way, hero.Region, hero.TravelTo);
                 _wayTotal = Math.Max(_wayTotal, world.RideTicks(hero.Region, hero.TravelTo));
             }
-            if (!sameJourney || !world.IsHalted(hero))
+            // Keep a local walk through a map visit, including before the halt command
+            // is consumed. A later stop further along the same road has its own position.
+            float progress = WayProgress();
+            if (!sameJourney || !HaltedOnWay(world, hero) || _journeyTrackProgress != progress)
             {
-                _hero = RoadAt(WayProgress());
+                _hero = RestoreRoadFooting(progress);
             }
         }
         else if (at >= 0)
         {
-            LayOut(at);
-            Exit? approach = entrance is { } from && world.TryGetRegionIndex(from, out int origin)
+            if (!opening) LayOut(at);
+            Exit? approach = !held && entrance is { } from && world.TryGetRegionIndex(from, out int origin)
                 ? _exits.Find(exit => exit.Region == origin)
                 : null;
             _hero = RegionalArrival(approach);
+            if (!held && approach == null) _sortieCompany = GateCompany;
         }
         else
         {
@@ -363,13 +426,46 @@ public partial class FieldView : Control
         _boatWakeStrength = 0f;
         _faceLeft = false;
         _faceRear = false;
+        if (OnWay) FaceFord();
+        else if (OnGateMarch)
+        {
+            GatePoint(GateDistance, out var heading);
+            FaceTravel(GateInbound ? -heading : heading);
+        }
         CancelFieldWalk();
         _journalExplorer = run.Explorer;
         _journalRevision = _journalExplorer?.JournalRevision ?? 0;
         _fieldReceipt = null;
+        EndArchive();
+        EndSeal();
+        EndGrain();
+        EndVein();
+        ResetMoonTrail();
         Active = true;
         Visible = true;
         _card!.Visible = false;
+        if (JourneyHeader && (run.TrackedNewsRoad ?? run.TrackedMarketRoad) is { } tip && tip.From == _wayFrom && tip.To == _wayTo)
+        {
+            _directions = tip;
+            _wayHeaderStamp = null;
+        }
+        else if (!held && entrance == null && !JourneyHeader && !_sea && !Peek)
+        {
+            if (SwallowRoad?.Invoke() is int road && road >= 0)
+            {
+                run.ForgetNewsLeg();
+                run.ForgetMarketLeg();
+                if (run.CanMusterForRoad(_region, road) && HasGateVenue("barracks"))
+                    WalkToTownGate(square: true, venue: "barracks",
+                        back: new TownDirections(_region, road, run.HeroId, "", -1, null));
+                if (!_onTownRoad) BeginSwallowRoad(road);
+            }
+            else if ((run.NewsArrival ?? run.TrackedMarketRoad) is { } arrival && arrival.To == _region)
+            {
+                _directions = arrival;
+                FollowDirections(true, null);
+            }
+        }
         GameAudio.Play("open_001", -10f, 150);
         _paintedWorldTick = -1;
         QueueRedraw();
@@ -385,19 +481,41 @@ public partial class FieldView : Control
         }
     }
 
-    public void Leave()
+    private void CloseFieldActivities(bool mapGlance = false)
     {
+        EndArchive();
+        EndSeal();
+        EndGrain();
+        EndVein();
         HideTrailMeal();
         _reportedRoadRetreatButton?.Hide();
         HideRoadCamp();
-        HideRoadWake();
+        // A glance at the route must not cancel a wait or dismiss the wake-up action.
+        if (mapGlance) _roadWakePanel?.Hide();
+        else HideRoadWake();
         _roadReturnButton?.Hide();
+        _turnButton?.Hide();
+    }
+
+    private bool CanGlanceAtMap => OnWay && MarchArmy == null && !Peek && !_postcardFrame && _run?.OnPersonalRoad == true;
+
+    public void Leave() => LeaveField(mapGlance: false);
+
+    private void LeaveField(bool mapGlance)
+    {
+        ReturnLane = null;
+        CloseFieldActivities(mapGlance);
         StopWaterfallAudio();
-        _run?.StopTideWait();
-        _run?.StopBanditDusk();
+        _reachBell?.Stop();
+        if (!mapGlance)
+        {
+            _run?.StopTideWait();
+            _run?.StopBanditDusk();
+        }
         Active = false;
         Visible = false;
         _spatial?.SetActive(false);
+        ForgetWaitingCart();
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
@@ -409,16 +527,14 @@ public partial class FieldView : Control
     /// <summary>Hides the fields without leaving them, for the town walk; <see cref="Resume"/> brings them back.</summary>
     public void Suspend()
     {
-        HideTrailMeal();
-        _reportedRoadRetreatButton?.Hide();
-        HideRoadCamp();
-        HideRoadWake();
-        _roadReturnButton?.Hide();
+        CloseFieldActivities();
         StopWaterfallAudio();
+        _reachBell?.Stop();
         _run?.StopTideWait();
         _run?.StopBanditDusk();
         Visible = false;
         _spatial?.SetActive(false);
+        ForgetWaitingCart();
         CancelFieldWalk();
         _card!.Visible = false;
         _memorialCard?.Close();
@@ -430,6 +546,11 @@ public partial class FieldView : Control
     {
         if (Active)
         {
+            // A paused, low-graphics return can have the same tick and hero position.
+            // Refresh projected markers with the reactivated camera just as on Enter.
+            _paintedWorldTick = -1;
+            _gateHostTick = -1;
+            ResetFieldTrail();
             Visible = true;
         }
     }
@@ -443,17 +564,80 @@ public partial class FieldView : Control
             return false;
         }
 
+        if (InCustody) return HandleCustodyKey(key);
+
         if (_memorialCard?.HandleKey(key) == true || _huntCard?.HandleKey(key) == true ||
             _trailMealCard?.HandleKey(key) == true || _shoreDepartureCard?.HandleKey(key) == true || _roadCampCard?.HandleKey(key) == true)
         {
             return true;
         }
 
+        // A repeated road shortcut can land on the first frame of the
+        // march. Alt+1 must never fall through as the clock's plain 1.
+        if (key.AltPressed && key.Keycode is >= Key.Key1 and <= Key.Key9
+            && (_sortieCompany != null || MarchArmy != null))
+        {
+            if (MarchArmy == null) RoadKey(key);
+            return true;
+        }
+        if (key is { Pressed: true, CtrlPressed: true, AltPressed: false, ShiftPressed: false, MetaPressed: false,
+                Keycode: >= Key.Key1 and <= Key.Key6 })
+        {
+            // A vacated slot must not fall through to the clock's plain number.
+            MeetFieldPerson(1 + (int)key.Keycode - (int)Key.Key1, key.Echo);
+            return true;
+        }
+        if (MarchArmy != null) return HandleMarchKey(key);
+        if (StandardKey(key) || ReleaseKey(key) || GateChaseKey(key)) return true;
+        if (_nearGate && KeyMap.Hotkeys.Match(key, KeyMap.HotkeyScope.HeroMap) == "hero.town_guide" && CanVisitRanks)
+        {
+            if (!key.Echo) VisitRanks();
+            return true;
+        }
+        if (key is { Keycode: Key.B, CtrlPressed: true, ShiftPressed: false, AltPressed: false, MetaPressed: false }
+            && TakeTraderCliff(key.Echo)) return true;
+        if (SearchLeadKey(key) || RallyKey(key) || TravellerKey(key) || FoxKey(key) || RoadKey(key)) return true;
+        if (ArchiveKey(key)) return true;
         if (CanAdjustCamera && (_spatial!.HandleOrbitKey(key) || _spatial.HandleFieldZoomKey(key)))
         {
             return true;
         }
 
+        if (SealKey(key) || GrainKey(key) || VeinKey(key) || MoonKey(key)) return true;
+        if (CanGlanceAtMap &&
+            KeyMap.Hotkeys.Match(key, KeyMap.HotkeyScope.Map, KeyMap.HotkeyScope.HeroMap) == "hero.fields")
+        {
+            if (!key.Echo && !InteractionOpen) LeaveField(mapGlance: true);
+            return true;
+        }
+        if (!InteractionOpen && _guide != null && !key.CtrlPressed &&
+            KeyMap.Hotkeys.Match(key, KeyMap.HotkeyScope.Map, KeyMap.HotkeyScope.HeroMap) == "hero.fields")
+        {
+            if (!key.Echo) ToggleSwallowWalk();
+            return true;
+        }
+        if (key is { Keycode: Key.E, ShiftPressed: true, CtrlPressed: false, AltPressed: false }
+            && (CanFollowGateGuide || CanCallCarp))
+        {
+            if (!key.Echo)
+            {
+                if (CanFollowGateGuide) FollowGateGuide();
+                else FollowCarp();
+            }
+            return true;
+        }
+        if (key is { Keycode: Key.E, ShiftPressed: true, CtrlPressed: false, AltPressed: false, MetaPressed: false }
+            && ReachDestination() is { } echo)
+        {
+            if (!key.Echo) FollowReach(echo);
+            return true;
+        }
+        if (key is { Keycode: Key.Enter or Key.KpEnter, ShiftPressed: true, CtrlPressed: false, AltPressed: false, MetaPressed: false }
+            && ChartDestination() is { } chart)
+        {
+            if (!key.Echo) FollowReach(chart, echo: false);
+            return true;
+        }
         if (!InteractionOpen && !WayCardOpen && KeyMap.Hotkeys.IsCampaignShiftCommand(key))
         {
             return false;
@@ -475,15 +659,16 @@ public partial class FieldView : Control
                     inscription.ScrollVertical += (key.Keycode == Key.Pageup ? -1 : 1) * (int)inscription.Size.Y;
                     return true;
                 case Key.Key1 or Key.E or Key.Enter or Key.KpEnter:
-                    PressOn();
+                    if (!key.Echo) PressOn();
                     return true;
                 case Key.Key2:
-                    WalkOut();
+                    if (!key.Echo) WalkOut();
                     return true;
                 case Key.Key3 when _cardDetour is { Visible: true }:
-                    PressOn(detour: true);
+                    if (!key.Echo) PressOn(detour: true);
                     return true;
                 case Key.Escape:
+                    if (InPassage && _passage!.CancelWalk()) return true;
                     CloseCard();
                     return true;
                 default:
@@ -494,10 +679,17 @@ public partial class FieldView : Control
         switch (key.Keycode)
         {
             case Key.Escape:
+                if (key.Echo) return true;
+                if (_walkingFromGate)
+                {
+                    CancelFieldWalk();
+                    return true;
+                }
                 Leave();
                 return true;
             case Key.E or Key.Enter or Key.KpEnter:
-                Interact();
+                if (!key.Echo && (_onTownRoad || WalkingCompanyHome)) CancelFieldWalk();
+                else if (!key.Echo) Interact();
                 return true;
             case Key.F:
                 Search();
@@ -507,6 +699,9 @@ public partial class FieldView : Control
                 return true;
             case Key.U:
                 JournalWanted?.Invoke();
+                return true;
+            case Key.R when CanSeekRack:
+                if (!key.Echo) ApproachRack();
                 return true;
             case Key.M:
                 SellAtGate();
@@ -538,8 +733,10 @@ public partial class FieldView : Control
             switch (entry.Kind)
             {
                 case CampaignEventKind.CatchSold:
-                    Toast(Loc.F("장터에 잡은 것을 넘겼다, 은 {0}", entry.Amount));
-                    GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
+                    Toast(entry.Amount == 0 ? Loc.T("잡은 것을 모두 마을에 기부했다.")
+                        : Loc.F("장터에 잡은 것을 넘겼다, 은 {0}", entry.Amount));
+                    if (entry.Amount > 0) GameAudio.PlayOneOf("handleCoins", 2, -4f, 300);
+                    else GameAudio.Play("open_001", -9f, 150);
                     break;
                 case CampaignEventKind.Searched when entry.Amount == 0:
                     _fieldReceipt = Loc.T("고을을 수색했지만 새 장소를 찾지 못했다.");
@@ -551,6 +748,7 @@ public partial class FieldView : Control
             }
         }
 
+        ObserveRelease(entry);
         OnWayEvent(entry);
     }
 
@@ -577,20 +775,73 @@ public partial class FieldView : Control
             return;
         }
 
+        // Pointer events queued with the map or street transition still refer to
+        // that scene. Until the first field frame they would use stale hitboxes
+        // or a flat offset in place of the terrain under the new camera.
+        if (_paintedWorldTick < 0)
+        {
+            AcceptEvent();
+            return;
+        }
+
+        bool held = InCustody;
+        if (!held && ArchivePointer(@event))
+        {
+            AcceptEvent();
+            return;
+        }
         if (CanAdjustCamera && _spatial!.HandleCameraPointer(@event, inView: true, fieldZoom: true))
         {
             AcceptEvent();
             return;
         }
 
+        if (held)
+        {
+            if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left, DoubleClick: false } tap
+                && tap.Position.Y >= FieldHeaderHeight && !_postcardFrame)
+                TryMeetCompanion(tap.Position);
+            if (@event is InputEventMouseButton) AcceptEvent();
+            return;
+        }
+
+        if (MarchArmy != null)
+        {
+            if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: false } order)
+            {
+                if (PointsAtRearWatch(order.Position)) TurnColumn();
+                else if (!FollowDepartingFlag(order.Position))
+                    MeetFieldPerson(PointedFieldPerson(order.Position), repeat: false);
+            }
+            if (@event is InputEventMouseButton) AcceptEvent();
+            return;
+        }
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             AcceptEvent();
-            if (SailingPastField || click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight))
+            if (click.Position.Y < (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight)) return;
+            if (SailingPastField)
             {
+                // Never turn a missed tap into a walk out over the water.
+                if (OnWay && !click.DoubleClick && !PickStones(click.Position)) ClickRoadRider(click.Position);
                 return;
             }
 
+            if (CampPress(click)) return;
+            if (WorkReturnActive && !click.DoubleClick && HitsWorkTrail(click.Position))
+            {
+                CancelWorkReturn();
+                return;
+            }
+            if (SealClick(click.Position) || GrainClick(click.Position) || VeinClick(click.Position) || MoonClick(click.Position)) return;
+            if (AtStandard && (_hireHint.HasPoint(click.Position) || _outlawHint.HasPoint(click.Position)))
+            {
+                if (!click.DoubleClick) InspectStandard(_outlawHint.HasPoint(click.Position));
+                return;
+            }
+            if (FollowDepartingFlag(click.Position) || FollowReturnTrail(click.Position)) return;
+            if (_cliffHint.HasPoint(click.Position) && TakeTraderCliff(click.DoubleClick)) return;
+            if (ClickSearchLead(click.Position) || ClickTraveller(click.Position) || ClickFox(click.Position) || TakeRoad(PointedSign(click.Position), click.Position) || ClickRally(click.Position)) return;
             if (ExitAtTag(click.Position) is { } taggedExit)
             {
                 // On an active way, endpoint names mark the route. The journey continues underneath them.
@@ -601,25 +852,44 @@ public partial class FieldView : Control
                 return;
             }
 
+            int person = PointedFieldPerson(click.Position, includeLosses: true);
+            if (person < StrandedPick)
+            {
+                if (!click.DoubleClick) ApproachBond(-person - 2);
+                return;
+            }
+            if (MeetFieldPerson(person, click.DoubleClick)) return;
+            if (PointsAtCompany(click.Position) || PointsAtWatch(click.Position))
+            {
+                CancelFieldWalk();
+                VisitRanks();
+                return;
+            }
+            if (ClickCache(click.Position) || ClickWaySwallow(click.Position) || ClickGateGuide(click.Position) || ClickCarpTrail(click.Position)
+                || ClickTownLight(click.Position) || ClickWaitingHost(click.Position)) return;
             Vector2 at = FieldWorld(click.Position);
-            CancelFieldWalk();
+            if (PointedReach(click.Position) && ReachDestination() is { } echo)
+            {
+                FollowReach(echo);
+                return;
+            }
+            if (OnWay && ClickSearchWalker(click.Position)) return;
+            if (WorkReturnActive) CancelWorkReturn();
+            InterruptFieldWalk();
             if (_way >= 0)
             {
                 WayClick(at, click.Position);
                 return;
             }
-            if (ClickMemorial(at) || ClickHunt(at, click.Position))
+            if (ClickFishRack(click.Position) || ClickMemorial(at) || ClickHunt(at, click.Position))
             {
                 return;
             }
-            foreach (FieldSite site in _sites)
+            if (PointedSite(at, click.Position) is { } site)
             {
-                if (site.Shown(_run, Peek) && HitFieldSite(site, at, click.Position))
-                {
-                    WalkToFieldPoint(site.Feet + new Vector2(0, 6),
-                        IsRumoured(site) ? null : () => OpenCard(site), approach: true);
-                    return;
-                }
+                WalkToFieldPoint(site.Feet + new Vector2(0, 6),
+                    IsRumoured(site) ? null : () => OpenCard(site), approach: true);
+                return;
             }
 
             foreach (Exit exit in _exits)
@@ -634,18 +904,16 @@ public partial class FieldView : Control
                 }
             }
 
+            if (FollowTownRoof(click.Position)) return;
             if (_hasTown && _gate.DistanceTo(at) < 30)
             {
-                WalkToTownGate();
+                WalkToTownGate(square: true);
                 return;
             }
 
             WalkToFieldPoint(at);
         }
     }
-
-    private void WalkToTownGate() =>
-        WalkToFieldPoint(_gate + new Vector2(0, 10), () => TownEntered?.Invoke(), approach: true);
 
     public override void _Process(double delta)
     {
@@ -655,10 +923,33 @@ public partial class FieldView : Control
             return;
         }
 
+        _run.CheckPausedEncounter();
         var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
         _time += (float)delta;
         CampaignWorld world = _run.World;
-        bool onWay = ProcessWay((float)delta, hero);
+        if (_waitingCart != null && (_rallyStamp is not { } owner || owner.World != world
+            || owner.Hero != hero.Id || owner.Town != _region))
+            ForgetWaitingCart();
+        bool held = InCustody;
+        if (held)
+        {
+            int region = world.LocationOf(hero);
+            if (region < 0)
+            {
+                Leave();
+                return;
+            }
+            if (!_showingCustody || _paintedWorldTick < 0 || region != _region) BeginCustody(region);
+        }
+        _showingCustody = held;
+        RoadGuide? departing = _guide;
+        bool wasOnJourney = JourneyHeader;
+        bool onWay = !held && ProcessWay((float)delta, hero);
+        bool spreading = AdvanceSortie((float)delta, onWay);
+        if (Active && !wasOnJourney && OnGateMarch) StartOrderReturn(before._hero, departing);
+        else spreading |= AdvanceOrderReturn((float)delta);
+        if (!Active) return;
+        if (!onWay || MarchArmy == null) HideMarchOrders();
         float mist = onWay && _waySea ? _run.SeaFogOn(_way, hero) : 0f;
         _seaMist = UiFx.Still || GameOptions.LowGraphics || !onWay || !_waySea
             ? mist : Mathf.MoveToward(_seaMist, mist, (float)delta * 0.95f);
@@ -670,13 +961,24 @@ public partial class FieldView : Control
             LayOut(at);
             Exit? back = _exits.Find(e => e.Region == from);
             _hero = RegionalArrival(back);
+            ResetMoonTrail();
             ResetFieldTrail();
             _walkTo = null;
             _card!.Visible = false;
             // A region change repositions the hero; only measured ground movement emits foot contacts.
         }
 
-        bool travelling = hero.TravelTo >= 0;
+        if (!held) FollowDirections(wasOnJourney, departing);
+
+        // Only settle a fast, unplanned arrival in the actively walked field. Leave
+        // ordinary time, multi-leg itineraries, autoplay, and other screens alone.
+        if (wasOnJourney && !onWay && _hasTown && !_sea && !Peek && AcceptsWorldInput
+            && hero.TravelTo < 0 && !_run.Autoplay && !_run.Sleeping && _run.RoadPlan == null
+            && _run.Time.Running && _run.Time.Level >= 3) _run.Time.Pause();
+
+        bool guideChanged = !held && !OnGateMarch && TendGateGuide(world, hero, (float)delta);
+        guideChanged |= !held && !OnGateMarch && CheckCarpTrail(world, hero, wasOnJourney && !onWay);
+        bool travelling = !held && hero.TravelTo >= 0;
         if (onWay)
         {
             if (WayCardOpen)
@@ -706,22 +1008,37 @@ public partial class FieldView : Control
         {
             _shoreDepartureCard?.Close();
         }
-        if (!onWay)
+        if (held)
+        {
+            ShowCustody(_run, hero);
+        }
+        else if (!onWay)
         {
             _moving = false;
             if (AcceptsWorldInput && !InteractionOpen)
             {
                 MoveHero((float)delta, travelling);
+                if (!Active || !Visible) return; // A gate callback can suspend this view immediately.
             }
 
+            TendArchive();
+            if (_archive == null)
+            {
+                TendVein();
+                if (_sealScene == null) TendGrain();
+                TendSeal();
+                if (_vein == null && _grain == null && _sealScene == null) TendMoonTrail();
+            }
             UpdateNear();
             UpdateHeader(world, hero);
             if (_cardSite is not null && CardOpen)
             {
                 RefreshCard();
+                CrossPassage((float)delta);
             }
         }
 
+        CheckDig(world);
         string? journalNotice = null;
         if (!ReferenceEquals(_journalExplorer, _run.Explorer))
         {
@@ -744,6 +1061,7 @@ public partial class FieldView : Control
             _journalRevision = explorer.JournalRevision;
         }
 
+        if (_teaBirds.Count > 0) journalNotice = null;
         if (_fieldReceipt is { } receipt)
         {
             Toast(journalNotice is null ? receipt : $"{receipt}\n{journalNotice}");
@@ -759,14 +1077,95 @@ public partial class FieldView : Control
             _fieldNotice!.Hide();
         }
 
+        FrameFieldCamera(world, onWay, (float)delta);
+        bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
+        _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
+        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
+        changed |= guideChanged || spreading || _stranded is { Moving: true };
+        SwimCarp();
+        changed |= UpdateFollowerMotion(world, hero, (float)delta);
+        changed |= UpdateWaySwallow();
+        changed |= UpdateMarketBearer();
+        changed |= AdvanceSearchTrail(world, hero, (float)delta);
+        if (onWay && _march == null) RememberFooting(world, hero);
+        changed |= TendFishRack(world, hero, (float)delta);
+        CheckCrossroads();
+        changed |= UpdateRally(world);
+        changed |= FollowSearchParty(world, hero);
+        changed |= TendTraveller(world, hero, (float)delta);
+        changed |= UpdateMoonFox(world, hero);
+        bool awakened = RefreshReach(_run);
+        changed |= awakened;
+        UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);
+        if (awakened && _reachAwake && !Peek && !onWay && _hero.DistanceTo(_gate) < 120f) SoundReach();
+        UpdateReachSound();
+        if (MarchArmy != null) OrientMarchTrack();
+        UpdateWaterfallAudio(_run, (float)delta, onWay);
+        PositionFieldAction();
+        QueueFieldFrame(delta, world.Tick, changed);
+    }
+
+    // Enter has restored the saved feet. Stage them once without checking encounters,
+    // issuing a halt, walking to a job or recording a new position in the save.
+    internal void PresentLoadedRoad()
+    {
+        if (!OnWay || _run is not { Hero: { } hero } run) return;
+        CampaignWorld world = run.World;
+        int? restUntil = world.RoadRestUntil(hero);
+        bool busy = world.IsBusy(hero);
+        if (SearchingAtWreck(world, hero)) FaceTravel((_roadWreckFoot ?? _workedNode!.Feet) - _hero);
+        SyncRoadCampFire(restUntil);
+        RefreshRoadRiders(world, hero);
+        UpdateWayHeader(world, hero, HaltedOnWay(world, hero), busy, restUntil);
+        UpdateRoadWakePanel(hero, restUntil);
+        UpdateRoadReturnButton(hero);
+        UpdateTrailMealButton(hero);
+        UpdateRoadCampButton(hero);
+        UpdateReportedRoadRetreatButton(hero);
+        LayoutRoadActionRow();
+
+        FrameFieldCamera(world, onWay: true, delta: 0f);
+        UpdateFollowerMotion(world, hero, 0f);
+        // LayOutWay has already checked the loss and remaining stock. Use
+        // the saved searcher's real stance, never step a spent site's return.
+        if (_searchPartyOut && _searchSite is { Used: false })
+            AdvanceSearchTrail(world, hero, 0f);
+        UpdateSpatial(world, 0f, visualStateChanged: true);
+    }
+
+    private void FrameFieldCamera(CampaignWorld world, bool onWay, float delta)
+    {
         Vector2 view = new(Width, Height);
         // With a road card open on the right, the hero and whoever they talk to stand in the left of the view.
         Vector2 bias = RoadCardOpen ? new Vector2(Width * 0.3f, 0) : Vector2.Zero;
+        // Frame the actual front file, including its stand-off distance when the
+        // scouts close. Leave a little road ahead of a departing bearer.
+        float approach = 0f;
+        if (OnWay && NearbyColumn() is { Framing: > 0 } incoming
+            && (incoming.Approaching || incoming.Behind || incoming.Separating)
+            && ColumnPosition(incoming.Front, 0, out Vector2 front, out var heading, incoming.Lane(0)))
+        {
+            if (incoming.Separating) front -= heading * (FileSpacing * .5f);
+            approach = incoming.Framing;
+            bias += (front - _hero) * (.5f * approach);
+        }
+        _marchView = MarchFraming(world);
+        if (ReturningOrder) bias += ReturnFoot - _hero;
         if (UseSpatial)
         {
             _spatial ??= CreateSpatial();
             float zoom = _spatial.FieldZoom;
-            Vector2 lead = onWay ? new Vector2(58f / zoom, 0f) : Vector2.Zero;
+            // Keep the column in frame behind its leader. A lone rider looks ahead.
+            float look = MarchArmy == null || OnContact ? 58f : -39f * (1f - approach);
+            Vector2 lead = OnGateMarch ? GateFraming()
+                : onWay ? new Vector2((_reverseFord ? -look : look) / zoom, 0f)
+                : TownRoadLook(delta, zoom);
+            if (OnWay && _marchView.Weight > 0f)
+                lead = lead.Lerp(-31f * _marchView.Tangent, _marchView.Weight);
+            // A mountain vista normally looks over the drop. When travelling with
+            // troops centre the file on the road, away from the route labels.
+            if (OnWay && MarchArmy != null && _mountainRelief is { } pass)
+                lead.Y -= pass.ValleySide * 51f / zoom;
             Vector2 limits = new Vector2(108f, 90f) / zoom;
             Vector2 centre = (_hero + lead + bias).Clamp(limits, new Vector2(FieldWidth, FieldHeight) - limits);
             _camera = centre - view / 2f;
@@ -774,26 +1173,22 @@ public partial class FieldView : Control
         else
         {
             // The closer we are to the gate, the more room the 2D frame gives the roofs above it.
+            if (OnGateMarch) bias += GateFraming();
+            else if (_marchView.Weight > 0f) bias -= 31f * _marchView.Weight * _marchView.Tangent;
             float townLead = _way < 0 && _hasTown
-                ? 32f * (1f - Mathf.SmoothStep(16f, 78f, _hero.DistanceTo(_gate))) : 0f;
+                ? 32f * (1f - Mathf.SmoothStep(16f, 78f, FieldCommanderPose.Feet.DistanceTo(_gate))) : 0f;
             // Show the waterline and the road together on narrow, flat coastal views.
             float shoreLead = onWay && _waySea ? Math.Min(view.Y * 0.21f, 50f) : 0f;
             float riverLead = onWay && _wayRiver ? Math.Min(view.Y * 0.14f, 36f) : 0f;
-            _camera = (_hero - (view / 2f) + bias + new Vector2(0f, shoreLead - riverLead - townLead))
-                .Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
+            if (OnContact) bias.X = (onWay ? _reverseFord ? -58f : 58f : 0f) + (ContactCardLeft ? -130f : 130f);
+            Vector2 origin = SiteBesideCard && _cardSite is { } focus ? focus.Feet - SiteScreenFoot
+                : _hero - (view / 2f) + bias + new Vector2(0f, shoreLead - riverLead - townLead);
+            _camera = origin.Clamp(Vector2.Zero, new Vector2(FieldWidth, FieldHeight) - view).Round();
         }
         if (!UseSpatial && _way < 0)
         {
             PrepareFlatTownArt(world);
         }
-        bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
-        _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
-        bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
-        changed |= UpdateFollowerMotion(world, hero);
-        UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);
-        UpdateWaterfallAudio(_run, (float)delta, onWay);
-        PositionFieldAction();
-        QueueFieldFrame(delta, world.Tick, changed);
     }
 
     private void DrawBoatWake(Vector2 hull)
@@ -837,6 +1232,8 @@ public partial class FieldView : Control
 
     private void LayOut(int region)
     {
+        ForgetWaitingCart();
+        ResetSortie();
         _spatialDirty = true;
         _fieldHaunt = null;
         _memorialPlace = null;
@@ -844,8 +1241,19 @@ public partial class FieldView : Control
         ResetFieldHunt();
         CancelFieldWalk();
         _way = -1;
+        _tideFork = null;
+        _reverseFord = false;
+        _ford = null;
+        ResetGateGuide();
+        _gateHostTick = -1;
+        _waitingFeet = null;
+        ClearCarpTrail();
+        _rackFeet = null;
+        _hangingSince = null;
+        _fordRod = null;
         _mountainRelief = null;
         _beasts.Clear();
+        ClearSearchTrail();
         _nodes.Clear();
         _mud.Clear();
         _leavings.Clear();
@@ -858,6 +1266,8 @@ public partial class FieldView : Control
         _flatBays = null;
         _flatPeatPools = null;
         _bridges.Clear();
+        _pierStart = -1;
+        _landingSurvey = null;
         _solid.Clear();
         _townPieces.Clear();
         _fieldArchitecture.Clear();
@@ -871,6 +1281,7 @@ public partial class FieldView : Control
         Region data = world.RegionData(region);
         _sea = world.IsSea(region);
         _hasTown = !_sea;
+        PlanReachSite(world, data.Id);
         var rng = new Random(unchecked((int)(world.Seed * 2654435761UL) ^ (region * 7919 + 17)));
         string terrain = data.Terrain.ToString().ToLowerInvariant();
         _flatJungleGround = !_sea && data.Terrain == Terrain.Jungle;
@@ -1008,12 +1419,13 @@ public partial class FieldView : Control
             Rect2 source = _art?.Get(piece).Source ?? new Rect2(0, 0, 24, 24);
             ContentId? landmark = world.LandmarkOf(site)?.Id;
             bool saltMirror = landmark == ZaiganSaltMirror;
-            feet = ClearSiteFromRoad(feet, saltMirror ? 108f : source.Size.X);
+            bool pavilion = landmark?.Name == "heavenspire_pavilion";
+            feet = ClearSiteFromRoad(feet, saltMirror ? 108f : pavilion ? 58f : source.Size.X);
             var hit = new Rect2(feet.X - source.Size.X / 2, feet.Y - source.Size.Y, source.Size.X, source.Size.Y);
             var kind = world.KindOf(site);
             bool cave = kind.Category == SiteCategory.Cave;
             bool cascade = landmark?.Name == "sky_ladder_falls";
-            bool oldTower = kind.Id.Name == "old_tower";
+            bool oldTower = kind.Id.Name == "old_tower" || landmark?.Name == "the_mist_tower";
             if (oldTower && _oldTowerSprite is null && Godot.FileAccess.FileExists(OldTowerSpritePath))
             {
                 using var image = new Image();
@@ -1028,8 +1440,13 @@ public partial class FieldView : Control
             {
                 _waterfallSites.Add(fieldSite);
             }
-            _solid.Add(new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
+            _solid.Add(pavilion
+                ? new Rect2(feet.X - 20, feet.Y - 30, 40, 28)
+                : new Rect2(feet.X - source.Size.X / 2 + 4, feet.Y - 8, source.Size.X - 8, 6));
         }
+
+        PlaceFishRack(world);
+        PlanTownLights();
 
         // Growth scattered over the open ground, kept off roads, water, the town and the places.
         IReadOnlyList<string> pieces = _ground?.OpenPieces(terrain) ?? Array.Empty<string>();
@@ -1050,7 +1467,7 @@ public partial class FieldView : Control
 
             if (_ground.Piece(pieces[rng.Next(pieces.Count)], feet) is { } piece)
             {
-                _decor.Add(piece);
+                if (!_townLights.Exists(l => l.Feet.DistanceSquaredTo(feet) < 24 * 24)) _decor.Add(piece);
             }
         }
 
@@ -1068,6 +1485,8 @@ public partial class FieldView : Control
         }
 
         _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+        PlaceCacheMark(world);
+        _landingSurvey = ReadLanding();
     }
 
     private Vector2 ClearSiteFromRoad(Vector2 feet, float width)
@@ -1137,6 +1556,17 @@ public partial class FieldView : Control
 
     private void ClearGateApproach()
     {
+        _onBypass = null;
+        ReleaseTraveller();
+        _searchLead = null;
+        _searchLabel = null;
+        _searchWalk = null;
+        _searchSortie = null;
+        _gateRoster = null;
+        _guide = null;
+        ClearCrossroads();
+        _townLights.Clear();
+        _townLook = Vector2.Zero;
         _gateApproach = null;
         _gateThroughRoad = -1;
         _gateThroughPath = null;
@@ -1194,19 +1624,23 @@ public partial class FieldView : Control
             return direct;
         }
 
-        // Route around the same footprint that blocks walking. Keep the gate approach and the map-facing exit.
-        Vector2 start = direct[0];
-        Vector2 end = direct[^1];
+        return AroundTown(direct[0], direct[^1], 148f);
+    }
+
+    // Keep the gate approach and the map-facing exit. Once the real ward is
+    // measured, the same bend can follow a longer run of the outer wall.
+    private Vector2[] AroundTown(Vector2 start, Vector2 end, float reach)
+    {
         float side = end.X < _townAt.X ? -1f : 1f;
-        float outside = _townAt.X + 148f * side;
+        float outside = _townAt.X + reach * side;
         var approach = new List<Vector2> { start, start + new Vector2(0f, 22f), new(outside, start.Y + 22f) };
-        if (end.Y < _townAt.Y - 83f && Math.Abs(end.X - _townAt.X) < 148f)
+        if (end.Y < _townAt.Y - 83f && Math.Abs(end.X - _townAt.X) < reach)
         {
             approach.Add(new Vector2(outside, _townAt.Y - 96f));
         }
         approach.Add(end);
 
-        var trail = new Curve2D { BakeInterval = 8f };
+        using var trail = new Curve2D { BakeInterval = 8f };
         trail.AddPoint(start);
         for (int i = 1; i < approach.Count - 1; i++)
         {
@@ -1235,21 +1669,24 @@ public partial class FieldView : Control
             ring.Add("smithy");
         }
 
-        // Back row, the heart in the middle; front row either side of the gate.
-        Add(heart, _townAt + new Vector2(0, -24));
-        Add(ring[0], _townAt + new Vector2(-62, -18));
-        Add(ring[1], _townAt + new Vector2(62, -16));
-        Add(ring[3], _townAt + new Vector2(-48, 18));
-        Add(ring[4], _townAt + new Vector2(52, 20));
+        // Recess the square beyond the gatehouse. Keep the central street
+        // clear of eaves, with a view from the gate to both public doors.
+        // The colliders, entrance lights and street turn stay at the wall.
+        Add(heart, _townAt + new Vector2(0, -28));
+        Add(ring[0], _townAt + new Vector2(-54, -31));
+        Add(ring[1], _townAt + new Vector2(54, -31));
+        Add(ring[3], _townAt + new Vector2(-77, 2));
+        Add(ring[4], _townAt + new Vector2(77, 2));
         if (ring.Count > 5)
         {
-            Add(ring[5], _townAt + new Vector2(-96, 10));
+            Add(ring[5], _townAt + new Vector2(-96, -33));
         }
 
-        Add(ring[2], _townAt + new Vector2(96, 4));
+        Add(ring[2], _townAt + new Vector2(96, -33));
         Add("gate", _gate + new Vector2(0, 2));
         _townPieces.Sort(static (a, b) => a.Position.Y.CompareTo(b.Position.Y));
-        _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y - 70, 248, 92));
+        _solid.Add(TownFootprint);
+        _pierStart = _solid.Count;
         _solid.Add(new Rect2(_townAt.X - 124, _townAt.Y + 22, 100, 14));
         _solid.Add(new Rect2(_townAt.X + 24, _townAt.Y + 22, 100, 14));
         _ = rng;
@@ -1329,7 +1766,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        return IsInBay(p) || (_river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalfAt(p.Y));
+        return IsInBay(p) || _ford?.BankDistance(p) < 0f || (_river && Math.Abs(p.X - RiverX(p.Y)) < RiverHalfAt(p.Y));
     }
 
     private bool IsInBay(Vector2 p)
@@ -1363,7 +1800,7 @@ public partial class FieldView : Control
             return false;
         }
 
-        if (IsWater(p) && !_bridges.Exists(bridge => RiverBridgeAt(bridge).HasPoint(p)))
+        if (IsWater(p) && _ford?.Deck.HasPoint(p) != true && !_bridges.Exists(bridge => RiverBridgeAt(bridge).HasPoint(p)))
         {
             return false;
         }
@@ -1410,12 +1847,21 @@ public partial class FieldView : Control
 
     // ---------------------------------------------------------------- movement
 
-    private Vector2 ManualDirection() => AcceptsWorldInput
+    private Vector2 ManualDirection() => AcceptsWorldInput && _archive == null
         ? CampaignMovementInput.ReadDirection(arrows: GetViewport().GuiGetFocusOwner() is not HSlider) : Vector2.Zero;
 
     private void MoveHero(float delta, bool travelling)
     {
         Vector2 move = travelling ? Vector2.Zero : ManualDirection();
+        if (_leadingSortie)
+        {
+            if (move == Vector2.Zero && !travelling && _walkTo == null)
+            {
+                StepBeyondGate();
+                return;
+            }
+            _leadingSortie = false;
+        }
         bool manualLocal = !travelling && _way < 0 && !_sea && move != Vector2.Zero;
 
         if (move != Vector2.Zero)
@@ -1424,12 +1870,16 @@ public partial class FieldView : Control
             {
                 move = _spatial!.FieldWalkDirection(_hero, move);
             }
-            CancelFieldWalk();
+            InterruptFieldWalk();
         }
         else if (_walkTo.HasValue)
         {
             if (!travelling && _way < 0)
             {
+                // A click across the gate has already walked on this frame.
+                // Establish its field view on the landing before spending
+                // another stride, especially at double speed on a slow frame.
+                if (IncomingGate?.Exit != null && UseSpatial && !_spatialDirty) return;
                 WalkLocalFieldRoute(delta);
                 return;
             }
@@ -1458,6 +1908,7 @@ public partial class FieldView : Control
         Vector2 from = _hero;
         float distance = speed * delta;
         Vector2 next = _walkTo is { } destination ? _hero.MoveToward(destination, distance) : _hero + move * distance;
+        if (manualLocal) next = PassHaltedCart(from, next);
         if (travelling || CanWalkStraight(_hero, next))
         {
             _hero = next;
@@ -1490,6 +1941,7 @@ public partial class FieldView : Control
         {
             // Manual ground steps use the same bounded follower arc as click routes.
             _localRouteTravelled = travelled.Length();
+            CrossMoonStone(from, _hero);
             FieldFollowerMotion.RecordManualStep(_trail, from, _hero, static (a, b) => a.DistanceTo(b),
                 this, static (view, a, b) => view.CanWalkStraight(a, b));
             return;
@@ -1508,13 +1960,23 @@ public partial class FieldView : Control
         }
     }
 
+    private float LocalRoutePace(Vector2 at)
+    {
+        float pace = HeroSpeed * ((_onTownRoad || _followingSwallow) && !_run!.Time.Running ? 1.28f : 1f)
+            * (NearRoad(at, 8) ? 1.25f : 1f);
+        // Match a loaded porter over the last few stones, including when
+        // the game clock is paused. The player can still break away here.
+        if (_crossingPorters && ReturningPorterFeet.HasValue)
+            pace = Mathf.Lerp(28f, pace, Mathf.SmoothStep(20f, 58f, at.DistanceTo(_gate)));
+        return pace * _run!.Time.LocalWalkMultiplier * Footing(at);
+    }
+
     private void WalkLocalFieldRoute(float delta)
     {
         var result = FieldWaypointSelection.Advance(ref _hero, ref _walkTo, _exitSteps, delta, this,
             static (a, b) => (b - a).LengthSquared(),
             static (a, b, distance) => a.MoveToward(b, distance),
-            static (view, at) => HeroSpeed * view._run!.Time.LocalWalkMultiplier
-                * (view.NearRoad(at, 8) ? 1.25f : 1f) * view.Footing(at),
+            static (view, at) => view.LocalRoutePace(at),
             static (view, a, b) => view.CanWalkStraight(a, b),
             static (view, a, b, corner) => view.RecordLocalFieldLeg(a, b, corner),
             out float travelled);
@@ -1540,24 +2002,31 @@ public partial class FieldView : Control
 
     private void RecordLocalFieldLeg(Vector2 from, Vector2 to, bool corner)
     {
+        CrossMoonStone(from, to);
+        RecordRallyLeg(from, to, corner);
         Vector2 movement = to - from;
         if (movement.LengthSquared() > 0.000001f)
         {
             FaceTravel(movement);
         }
 
-        if (_trail.Count == 0)
+        RecordFieldTrailLeg(_trail, from, to, corner);
+    }
+
+    private static void RecordFieldTrailLeg(List<Vector2> trail, Vector2 from, Vector2 to, bool corner)
+    {
+        if (trail.Count == 0)
         {
-            _trail.Add(from);
+            trail.Add(from);
         }
         // Keep reached corners even when closer than the normal six-pixel sample spacing.
-        float spacing = _trail[0].DistanceSquaredTo(to);
+        float spacing = trail[0].DistanceSquaredTo(to);
         if (spacing > 36f || (corner && spacing > 0.000001f))
         {
-            _trail.Insert(0, to);
-            if (_trail.Count > 40)
+            trail.Insert(0, to);
+            if (trail.Count > 40)
             {
-                _trail.RemoveAt(_trail.Count - 1);
+                trail.RemoveAt(trail.Count - 1);
             }
         }
     }
@@ -1585,29 +2054,88 @@ public partial class FieldView : Control
     {
         _localRouteTravelled = 0f;
         _trail.Clear();
+        _visualFollowerWorld = null;
+        _bond = null;
+        _exchanging = null;
+        _companyFile.Clear();
+        _stranded = null;
+        _rescue = _shownRescue = null;
+        _rescueFocus = false;
+        _rescueTick = -1;
+        _partingFoot = null;
+        _fieldPayDay = -1;
+        _fieldPaySince = null;
+        Array.Clear(_joiningFeet);
         Array.Clear(_followerMotion);
         Array.Clear(_flatFollowerFacings);
         Array.Clear(_fieldSpriteFacings);
     }
 
     // Resolve once per process frame, not per draw or per projection. Both renderers read the same gait.
-    private bool UpdateFollowerMotion(CampaignWorld world, Character hero)
+    private bool UpdateFollowerMotion(CampaignWorld world, Character hero, float delta)
     {
+        ObservePayDay(world);
         bool changed = false;
-        int slot = 0;
-        if (!_sea && _trail.Count > 0)
+        int occupied = 0;
+        if (!_sea)
         {
-            var followers = VisualFollowers(world, hero);
-            float spacing = FieldFollowerMotion.Spacing(_hero, _trail, followers.Count, 24f,
+            VisualFollowers(world, hero);
+            // Give each person a distance behind the preceding one, without
+            // reordering the company or changing the cart's retained trail.
+            float desired = 0;
+            for (int i = 0; i < _companyFile.Count; i++)
+                desired += SetFollowerGap(i, delta);
+            float available = FieldFollowerMotion.Spacing(_hero, _trail, 1, desired,
                 static (a, b) => a.DistanceTo(b));
-            foreach (Character person in followers)
+            // Once the trailhead drops out of a full buffer, compress the
+            // whole file proportionally instead of stepping off a tight turn.
+            float fit = _trail.Count >= 40 && desired > 0 ? available / desired : 1f;
+            float behind = 0;
+            float station = OnGateMarch ? GateDistance : MarchArmy != null ? RoadDistance(MarchProgress) : 0f;
+            for (int rank = 0; rank < _companyFile.Count; rank++)
             {
-                ref var motion = ref _followerMotion[++slot];
-                var sample = FieldFollowerMotion.Sample(_hero, _trail, slot * spacing,
-                    static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
+                var (slot, person, loss) = _companyFile[rank];
+                occupied |= 1 << slot;
+                ref var motion = ref _followerMotion[slot];
+                if (loss != null)
+                {
+                    // Leave the belongings at the refuge. They never follow
+                    // the hero down a path or start a walk cycle.
+                    if (motion.Gait.Person != person.Id || _joiningFeet[slot].Start == null)
+                    {
+                        var gate = RegionalArrival(null);
+                        var foot = _joiningFeet[slot].Start ?? CompanionVerge(gate, rank, null);
+                        _joiningFeet[slot].Start = _joiningFeet[slot].Goal = foot;
+                        motion.Feet = foot;
+                        changed |= motion.Gait.Update(person.Id, foot.X, foot.Y);
+                    }
+                    continue;
+                }
+                if (MarchArmy != null)
+                {
+                    if (MarchCompanion(rank, station) is not { } pose)
+                    {
+                        changed |= motion.Gait.Person.HasValue;
+                        motion = default;
+                        continue;
+                    }
+                    changed |= _joiningFeet[slot].Heading != pose.Heading;
+                    _joiningFeet[slot].Heading = pose.Heading;
+                    motion.Feet = pose.Feet;
+                    motion.Index = -slot;
+                    changed |= motion.Gait.Update(person.Id, pose.Feet.X, pose.Feet.Y);
+                    continue;
+                }
+                float gap = _joiningFeet[slot].Gap * fit;
+                behind += gap;
+                var sample = _trail.Count < 40 && available < behind
+                    ? JoiningFollower(rank, Mathf.Clamp(1f - (behind - available) / gap, 0f, 1f))
+                    : FieldFollowerMotion.Sample(_hero, _trail, behind,
+                        static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
+                sample = JoinCompanyStep(slot, sample, delta);
                 // Local routes and manual trails retain corners. Bound their arc by the accepted leader step:
                 // a loop or changed party spacing must not invent a long gait step.
-                float? pathDistance = (_fastRoadTrailRecorded || _localRouteTravelled > 0f)
+                float? pathDistance = sample.Index >= 0 && (_fastRoadTrailRecorded || _localRouteTravelled > 0f)
                     && motion.Gait.Person == person.Id
                     ? FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,
                         static (a, b) => a.DistanceTo(b),
@@ -1618,8 +2146,9 @@ public partial class FieldView : Control
             }
         }
 
-        for (int i = slot + 1; i < _followerMotion.Length; i++)
+        for (int i = 1; i < _followerMotion.Length; i++)
         {
+            if ((occupied & (1 << i)) != 0) continue;
             changed |= _followerMotion[i].Gait.Person.HasValue;
             _followerMotion[i] = default;
         }
@@ -1629,6 +2158,7 @@ public partial class FieldView : Control
     // Trail samples run newest to oldest. Even the oldest sample has a newer neighbour.
     private Vector2 FollowerHeading(int index)
     {
+        if (index < 0) return _joiningFeet[-index].Heading;
         if (index > 0)
         {
             return _trail[index - 1] - _trail[index];
@@ -1650,6 +2180,7 @@ public partial class FieldView : Control
 
     private void Arrived()
     {
+        _walkingFromGate = false;
         if (ArrivedOnWay())
         {
             return;
@@ -1689,18 +2220,40 @@ public partial class FieldView : Control
 
         _nearGate = _hasTown && _gate.DistanceSquaredTo(_hero) < Reach * Reach;
         string? text = null;
+        _rackQuote = null;
         if (_nearSite is { } near)
         {
             Site site = _run!.World.Sites[near.Id];
-            text = IsRumoured(near) ? RumourPrompt() : $"E {ExploreText.SiteName(_run.World, site)}";
+            text = InvitedToTea(near.Id) ? Loc.T("E 은자와 차를 마신다")
+                : IsRumoured(near) ? RumourPrompt() : $"E {ExploreText.SiteName(_run.World, site)}";
         }
         else if (_nearExit is { } exit)
         {
-            text = FieldExitPrompt(exit);
+            text = DirectTownRide(exit) is { } ride
+                ? (Loc.IsEnglish ? $"E Ride to {_run!.RegionName(exit.Region)}  Pause on arrival"
+                    : $"E {_run!.RegionName(exit.Region)} 출발  도착 시 정지") + "\n" + QuoteText(ride, null)
+                : _run is { AwaitingInitialClaim: true, Hero: { Army: < 0 } starting } run
+                && !IsSailingExit(run.World, exit) && ExitTerrain(run.World, exit) is not { Tidal: true }
+                && run.World.QuoteRoadDeparture(starting, exit.Region, initialClaim: true) is { } first
+                ? Loc.F("E {0} 방면으로 출발", run.RegionName(exit.Region)) + "\n" + QuoteText(first, null)
+                : FieldExitPrompt(exit);
+            if (text != null && _run is { Hero: { Army: < 0 } traveller } active &&
+                active.World.ForecastRoadCamp(traveller, exit.Region) is { } camp)
+                text += CampTime(camp);
         }
         else if (_nearGate)
         {
-            text = Loc.T("E 마을로 들어간다");
+            text = _run?.LetterForOffice(_region) != null
+                ? Loc.IsEnglish ? "E Take the letter to the office" : "E 봉서를 들고 관아까지 걷기"
+                : _run?.ReturningPorters(_region) != null
+                ? Loc.IsEnglish ? "E Walk to market with the porters" : "E 짐꾼들과 장터까지 걷기"
+                : (_recommendedVenue != null || SoughtContact() != null) && SuggestedWalk() is { } hint ? hint
+                : SearchHomePrompt() ?? Loc.T("E 마을로 들어간다");
+        }
+        else if (AtCache) text = CachePrompt();
+        else if (BesideRack)
+        {
+            text = RackPrompt();
         }
         else if (NearMemorial)
         {
@@ -1712,8 +2265,25 @@ public partial class FieldView : Control
         }
 
         bool travelling = _run!.Hero is { TravelTo: >= 0 };
-        int? catchPrice = CanSellAtGate ? _run.World.CatchWorth(_run.Hero!) : null;
-        SetFieldAction(InteractionOpen || travelling ? null : text, catchPrice);
+        if (AtGuideKnot && text == null)
+            text = GuideRoadPrompt();
+        else if (CanFollowGateGuide && text == null && _gateGuide is { Planted: true })
+            text = FollowGuidePrompt();
+        if (WalkingCompanyHome) text = Loc.IsEnglish ? "E Stop    Town square" : "E 멈춤    마을 광장";
+        else if (_crossingPorters)
+            text = Loc.IsEnglish ? "E Stop    Bring grain to market" : "E 멈춤    장터로 쌀 나르기";
+        else if (_onTownRoad && _seeking is int id)
+            text = Loc.IsEnglish ? $"E Stop    {_run.PersonName(id)}" : $"E 멈춤    {_run.PersonName(id)}";
+        else if (_rejoiningCart)
+            text = Loc.IsEnglish ? "E Stop    Rejoin escort" : "E 멈춤    호위대에 합류";
+        else if (_onTownRoad && _rallyWalk != null)
+            text = Loc.IsEnglish ? "E Halt escort" : "E 호위대 멈추기";
+        else if (_onTownRoad || RallyReady) text = null;
+        else if (text == null && CanTakeTownRoad) text = SuggestedWalk() ?? SearchHomePrompt() ?? Loc.T("E 마을 광장까지 걷기");
+        text = SearchLeadAction() ?? TravellerAction() ?? text;
+        text = StandardAction(BondAction(text));
+        int? catchPrice = _bond == null && _terms == null && !_onTownRoad && CanSellAtGate ? _run.World.CatchWorth(_run.Hero!) : null;
+        SetFieldAction(OnContact || InteractionOpen || travelling || _teaBirds.Count > 0 || _vein != null || _grain != null || _sealScene != null || AtPotWithLetter || _archive != null ? null : text, catchPrice);
     }
 
     private void SetFieldAction(string? text, int? catchPrice = null)
@@ -1734,6 +2304,7 @@ public partial class FieldView : Control
             Key? action = text.Length > 2 && text[1] == ' ' ? text[0] switch
             {
                 'E' => Key.E,
+                'B' => Key.B,
                 'R' => Key.R,
                 'F' => Key.F,
                 _ => null,
@@ -1787,7 +2358,7 @@ public partial class FieldView : Control
             sell.Visible = catchPrice.HasValue;
             if (catchPrice is int price)
             {
-                sell.Text = Loc.F("잡은 것 판매 (은 {0})", price);
+                sell.Text = price == 0 ? Loc.T("모두 기부 (은 0)") : Loc.F("잡은 것 판매 (은 {0})", price);
                 sell.TooltipText = sell.Text;
                 panelWidth = Mathf.Max(panelWidth, sell.GetCombinedMinimumSize().X + inset * 2f);
                 sell.Position = new Vector2(inset, topHeight);
@@ -1802,8 +2373,17 @@ public partial class FieldView : Control
         panel.Show();
     }
 
+    private Terms? _pressedTerms;
+    private RallyOffer? _pressedHalt;
+    private RallyOffer? EscortHaltAction => _onTownRoad ? (_rejoiningCart ? _waitingCart?.Offer : _rallyWalk) : null;
+
     private void ActivateFieldAction()
     {
+        var offer = _pressedTerms;
+        _pressedTerms = null;
+        // A held stop button must never become an order to fight on release.
+        if (_pressedHalt != EscortHaltAction) return;
+        if (offer != _terms || _pressedInCustody != InCustody || _pressedRescue != _shownRescue) return;
         if (AcceptsWorldInput && Active && Visible && !InteractionOpen && !_postcardFrame
             && _fieldActionCaption is { Visible: true } && _fieldActionCommand is { } command)
         {
@@ -1825,12 +2405,53 @@ public partial class FieldView : Control
         Vector2 feet = FieldPoint(_hero, -_camera);
         float header = (_way >= 0 ? WayHeaderHeight : FieldHeaderHeight) * scale.Y + 4f;
         float bottom = Height - size.Y - 15f;
-        float below = feet.Y + 7f;
-        float y = below <= bottom ? below : feet.Y - PersonSize - size.Y - 3f;
+        float below = feet.Y + (_nearGate && SortieProgress.HasValue ? 15f : 7f);
+        // The same projected rope must stay available for hovering and switching
+        // companions, even when the gate prompt grows to two lines.
+        foreach (var place in _companyFile)
+        {
+            if (place.Loss == null && !_nearGate || _followerMotion[place.Slot].Gait.Person != place.Person.Id) continue;
+            AvoidFeet(_followerMotion[place.Slot].Feet);
+        }
+        if (_rescue != null && _stranded is { } friend) AvoidFeet(friend.Feet);
+
+        if (_foxPost != null && _foxFeet is { } fox) AvoidFeet(fox, 26f);
+        if (ReturningPorterFeet is { } leader) AvoidFeet(leader, 24f);
+        if (_searchLead is { } searcher) AvoidFeet(searcher.Feet, 23f);
+        if (_searchWalker is { } walking) AvoidFeet(walking.Feet, 23f);
+        if (_marketWalk is { } bearer) AvoidFeet(bearer.Feet, 23f);
+
+        void AvoidFeet(Vector2 ground, float clearance = 12f)
+        {
+            Vector2 mark = FieldPoint(ground, -_camera);
+            if (Mathf.Abs(mark.X - feet.X) < size.X * .5f + clearance && mark.Y < below + size.Y + clearance + 4f)
+                below = Mathf.Max(below, mark.Y + 9f);
+        }
+        bool clearGuide = _nearGate && _gateGuide is { Planted: false };
+        float above = feet.Y - PersonSize - size.Y - 3f;
+        // On the return leg the walker passes right across the cart. Leave
+        // its load, banner and guards visible and directly clickable.
+        bool clearEscort = above >= header && (_rallyWalk != null || _waitingCart != null)
+            && ColumnCartFeet is { } cart && CoversEscort(new Rect2(feet.X - size.X * .5f, below, size.X, size.Y), cart);
+        float y = !clearGuide && !clearEscort && below <= bottom ? below : above;
         var position = new Vector2(
             Mathf.Clamp(Mathf.Round(feet.X - size.X / 2f), 4f, Width - size.X - 4f),
             Mathf.Clamp(Mathf.Round(y), header, bottom));
         position = MoveCaptionBelowClock(new Rect2(position, size)).Position;
+        // At a southern exit the prompt moves above the hero, directly over
+        // the near shoulder. Keep the bearer and the post visible together.
+        if (_marketWalk is { } market)
+        {
+            var body = SpatialActive ? _marketBody : MarketBearerArt.Destination(market.Feet - _camera);
+            if (body.HasArea() && new Rect2(position, size).Intersects(body))
+                position.X = Mathf.Clamp(Mathf.Round(body.GetCenter().X < Width / 2f
+                    ? body.End.X + 3f : body.Position.X - size.X - 3f), 4f, Width - size.X - 4f);
+        }
+        // Leave the perch clickable even on the bend towards the camera.
+        if (_directions != null && (SpatialActive ? _spatial!.WaySwallowPoint : _flatJourneyWing) is { } bird
+            && new Rect2(position, size).Grow(15f).HasPoint(bird) && ContactWingReady)
+            position.X = Mathf.Clamp(Mathf.Round(bird.X >= feet.X ? bird.X - size.X - 17f : bird.X + 17f),
+                4f, Width - size.X - 4f);
         if (_fieldActionPlacement?.Scale != scale)
         {
             panel.Scale = scale;
@@ -1859,6 +2480,22 @@ public partial class FieldView : Control
 
         Region data = world.RegionData(_region);
         string where = _run!.RegionName(_region);
+        var chart = ChartDestination();
+        string? route = null;
+        if (chart != null)
+        {
+            string name = ExploreText.SiteName(world, world.Sites[chart.Id]);
+            route = Loc.IsEnglish ? $"Shift+Enter  Walk to {name}" : $"{name}까지 걷기   Shift+Enter";
+        }
+
+        if (_nearGate && ChoosingSortie && _sortieCompany is { } army)
+        {
+            string unit = army.Free || army.Militia ? _run.ArmyLabel(army.Id) : Loc.F("{0}군", army.Id + 1);
+            string count = Loc.IsEnglish ? $"{army.Strength} troops" : $"{army.Strength}명";
+            SetFieldHeader(where, unit, count + "   " + (route ?? (Loc.IsEnglish ? "Esc Map" : "Esc 지도")),
+                UiPalette.Gold, _run.ArmyName(army.Id), chart: chart);
+            return;
+        }
         int found = 0;
         int total = 0;
         if (_run.Explorer is { } explorer)
@@ -1874,13 +2511,12 @@ public partial class FieldView : Control
         }
 
         string terrain = _sea ? Loc.T("바다") : CampaignScene.TerrainName(data.Terrain);
-        string facts = Loc.F("찾은 장소 {0}/{1}", found, total);
+        string facts = route == null ? Loc.F("찾은 장소 {0}/{1}", found, total) : $"{route}   {found}/{total}";
         if (_run.Explorer is { } ex && ex.Guided(world.Day))
         {
             facts += UiTheme.JourneyFactSeparator + Loc.F("길잡이 {0}일", ex.GuideUntil - world.Day);
         }
-
-        SetFieldHeader(where, terrain, facts, UiPalette.Cream);
+        SetFieldHeader(where, terrain, facts, UiPalette.Cream, chart: chart);
     }
 
     private Label MakeFieldHeaderLabel(TextStyle style, Color color)
@@ -1896,15 +2532,21 @@ public partial class FieldView : Control
         return label;
     }
 
-    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null, string? titleHint = null)
+    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null, string? titleHint = null, FieldSite? chart = null)
     {
+        if (_chart != chart)
+        {
+            _chart = chart;
+            _headerFacts!.MouseDefaultCursorShape = chart != null ? CursorShape.PointingHand : CursorShape.Arrow;
+            _headerFacts.AddThemeColorOverride("font_color", chart != null ? UiPalette.GoldHi : UiTheme.JourneySecondary);
+        }
         stateHint ??= string.Empty;
         titleHint ??= string.Empty;
-        bool showTownRoute = !OnWay && _hasTown;
+        bool showTownRoute = !JourneyHeader && _hasTown && !InCustody;
         bool routeChanged = _townRouteButton!.Visible != showTownRoute;
         _townRouteButton.Visible = showTownRoute;
         if (!routeChanged && _header!.Text == title && _headerState!.Text == state && _headerFacts!.Text == facts
-            && _headerPlate!.Size.Y == (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f
+            && _headerPlate!.Size.Y == (JourneyHeader ? WayHeaderHeight : FieldHeaderHeight) - 1f
             && _headerState.GetThemeColor("font_color") == stateColor && _fieldTitleHint == titleHint && _fieldStateHint == stateHint)
         {
             return;
@@ -1926,24 +2568,24 @@ public partial class FieldView : Control
         // The focused view can scale the landscape by a fractional amount. Keep text at the HUD's native scale.
         _fieldHeader!.Scale = Vector2.One / Scale;
         float plateRight = Mathf.Floor(_headerRight * Scale.X);
-        float right = Mathf.Max(plateRight - (OnWay ? inset : 4f), 3f * gap + inset);
-        float rowY = OnWay ? FieldHeaderHeight : 1f;
-        float rowHeight = OnWay ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;
+        float right = Mathf.Max(plateRight - (JourneyHeader ? inset : 4f), 3f * gap + inset);
+        float rowY = JourneyHeader ? FieldHeaderHeight : 1f;
+        float rowHeight = JourneyHeader ? WayHeaderHeight - FieldHeaderHeight - 1f : FieldHeaderHeight - 1f;
         Label title = _header!;
         Label state = _headerState!;
         Label facts = _headerFacts!;
-        if (_fieldHeaderOnWay != OnWay)
+        if (_fieldHeaderOnWay != JourneyHeader)
         {
-            _fieldHeaderOnWay = OnWay;
-            state.HorizontalAlignment = OnWay ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-            title.AddThemeFontOverride("font", OnWay ? PixelFont.Bold : PixelFont.Title);
-            title.AddThemeFontSizeOverride("font_size", OnWay ? UiTheme.JourneyDetailSize : UiTheme.JourneyDisplaySize);
-            title.AddThemeColorOverride("font_color", OnWay ? UiPalette.Cream : UiPalette.GoldHi);
+            _fieldHeaderOnWay = JourneyHeader;
+            state.HorizontalAlignment = JourneyHeader ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+            title.AddThemeFontOverride("font", JourneyHeader ? PixelFont.Bold : PixelFont.Title);
+            title.AddThemeFontSizeOverride("font_size", JourneyHeader ? UiTheme.JourneyDetailSize : UiTheme.JourneyDisplaySize);
+            title.AddThemeColorOverride("font_color", JourneyHeader ? UiPalette.Cream : UiPalette.GoldHi);
         }
 
         float start = inset;
         float end;
-        if (OnWay)
+        if (JourneyHeader)
         {
             float stateWidth = Mathf.Min(FieldLabelWidth(state), right * 0.40f);
             float stateX = right - stateWidth;
@@ -1969,7 +2611,7 @@ public partial class FieldView : Control
         }
 
         Panel plate = _headerPlate!;
-        Vector2 size = new(Mathf.Max(16f, end - plate.Position.X), (OnWay ? WayHeaderHeight : FieldHeaderHeight) - 1f);
+        Vector2 size = new(Mathf.Max(16f, end - plate.Position.X), (JourneyHeader ? WayHeaderHeight : FieldHeaderHeight) - 1f);
         if (plate.Size != size)
         {
             plate.Size = size;
@@ -2000,8 +2642,8 @@ public partial class FieldView : Control
         _run?.Explorer is { } explorer && explorer.Sites[site.Id] == SiteKnowledge.Rumoured;
 
     private Character? LocalFieldHero => Active && Visible && AcceptsWorldInput && !InteractionOpen && !_postcardFrame
-        && _way < 0 && _run is { AwaitingBattle: null, Hero: { IsAlive: true } hero } run
-        && run.World.LocationOf(hero) == _region ? hero : null;
+        && !JourneyHeader && _run is { AwaitingBattle: null, Hero: { IsAlive: true } hero } run
+        && !InCustody && run.World.LocationOf(hero) == _region ? hero : null;
 
     internal bool CanSearchField => LocalFieldHero is { } hero && _run!.World.SearchObstacle(hero) is null;
     internal int? FieldGuidePrice => LocalFieldHero is { } hero && _run!.World.GuideObstacle(hero) is null
@@ -2029,15 +2671,26 @@ public partial class FieldView : Control
                 return;
             }
 
+            if (InvitedToTea(site.Id) && DrinkMoonTea(site.Id)) return;
             OpenCard(site);
         }
         else if (_nearExit is { } exit)
         {
-            Depart(exit);
+            StartDirectRide(exit, () => Depart(exit));
         }
         else if (_nearGate)
         {
-            TownEntered?.Invoke();
+            if (_run?.LetterForOffice(_region) != null)
+                CrossTownGate(_region, square: true, venue: "office");
+            else if (_run?.ReturningPorters(_region) is { } report)
+                EnterWithPorters(report);
+            else if (TownWalkAllowed) CrossTownGate(_region, square: true, venue: _recommendedVenue, seek: SoughtContact());
+            else TownEntered?.Invoke();
+        }
+        else if (AtCache) DigAtMark();
+        else if (BesideRack)
+        {
+            UseRack();
         }
         else if (NearMemorial)
         {
@@ -2047,6 +2700,8 @@ public partial class FieldView : Control
         {
             OpenHunt();
         }
+        else if (AtGuideKnot) WalkToGuidedExit();
+        else if (CanTakeTownRoad) TakeSuggestedWalk();
     }
 
     private void Search()
@@ -2184,6 +2839,7 @@ public partial class FieldView : Control
             if (!_card.IsVisibleInTree())
             {
                 HideCavePreview();
+                LeavePassage();
             }
         };
         _card.Visible = false;
@@ -2192,6 +2848,7 @@ public partial class FieldView : Control
 
     private void OpenCard(FieldSite site)
     {
+        if (BeginVein(site, visiting: false)) return;
         _cardSite = site;
         _inscriptionScroll!.ScrollVertical = 0;
         _card!.Visible = true;
@@ -2262,7 +2919,12 @@ public partial class FieldView : Control
             return;
         }
 
+        if (!survey && !detour && (BeginVein(_cardSite, visiting: true) || DrinkMoonTea(site))) return;
+        _passage?.CancelWalk();
         _run.ExploreSite(site, press: true, survey: survey, detour: detour);
+        // The clock stops at the gate. Resolve each decision before showing
+        // another room, including when the traveller elects to leave.
+        StepPausedField(_run);
         GameAudio.UiConfirm();
     }
 
@@ -2279,7 +2941,9 @@ public partial class FieldView : Control
             return;
         }
 
+        _passage?.CancelWalk();
         _run.ExploreSite(_cardSite.Id, press: false);
+        StepPausedField(_run);
         GameAudio.Play("handleCoins1", -10f, 100);
     }
 
@@ -2306,10 +2970,11 @@ public partial class FieldView : Control
         bool? prayer = canHonor ? world.MemorialPrayerOf(hero, site.Id) : null;
         bool tended = canHonor && world.MemorialTendedBy(hero, site.Id);
         bool hasMemorialChoice = canHonor && (prayer is null || !tended);
-        _cardBody!.Visible = !inscription;
-        _inscriptionScroll!.Visible = inscription;
+        bool readingLore = !inscription && visited && rooms == 0 && landmark?.Lore != null;
+        _cardBody!.Visible = !inscription && !readingLore;
+        _inscriptionScroll!.Visible = inscription || readingLore;
         var reading = (world, site.Id, visited, Loc.IsEnglish);
-        if (!inscription || _inscriptionReading != reading)
+        if (!(inscription || readingLore) || _inscriptionReading != reading)
         {
             string body = (landmark?.Text ?? kind.Text).Local();
             if (world.AgeSiteOf(site) is { } past)
@@ -2323,7 +2988,7 @@ public partial class FieldView : Control
                 body += "\n" + lore.Local();
             }
 
-            if (inscription)
+            if (inscription || readingLore)
             {
                 _inscriptionBody!.Text = body;
                 _inscriptionReading = reading;
@@ -2336,6 +3001,7 @@ public partial class FieldView : Control
 
         string? siteTide = world.SiteTide(site);
         bool delving = explorer.DelveSite == site.Id;
+        bool passageOpen = delving && rooms > 0 && UseSpatial;
         string state = string.Empty;
         if (delving)
         {
@@ -2357,7 +3023,9 @@ public partial class FieldView : Control
         if (!inscription && explorer.LastSite == site.Id && explorer.LastOutcome != DelveOutcome.None)
         {
             string room = explorer.LastRoomText >= 0 && explorer.LastRoomText < kind.RoomTexts.Count ? kind.RoomTexts[explorer.LastRoomText].Local() + " " : string.Empty;
-            state = (room + ExploreText.Outcome(world, explorer) + "\n" + state).Trim();
+            string outcome = room + ExploreText.Outcome(world, explorer);
+            if (passageOpen) _cardSub.Text = state;
+            state = readingLore || passageOpen ? outcome : (outcome + "\n" + state).Trim();
         }
 
         _cardState!.Text = state;
@@ -2378,7 +3046,7 @@ public partial class FieldView : Control
         bool canWait = why is "tide" or "flood";
         int? risk = delving && why is null ? world.NextDelveWoundRisk(hero, site.Id) : null;
         bool lastWound = risk is > 0 && explorer.DelveWounds + 1 >= Explorer.MaxWounds;
-        _cardWhy!.Text = why is not null ? ExploreText.Obstacle(why)
+        _cardWhy!.Text = readingLore ? string.Empty : why is not null ? ExploreText.Obstacle(why)
             : risk is int chance
                 ? lastWound ? Loc.F("부상 위험 {0}%, 다치면 탐험 종료", chance) : Loc.F("다음 방의 부상 위험 {0}%", chance)
                 : string.Empty;
@@ -2387,7 +3055,7 @@ public partial class FieldView : Control
             : why == "flood" ? Loc.T("밀물까지 기다린다 (1)") : canWait ? Loc.T("썰물까지 기다린다 (1)")
             : delving ? Loc.T("더 깊이 (1)") : kind.Id == CampaignWorld.AgeInscriptionKind ? Loc.T("비문을 읽는다 (1)")
             : rooms == 0 ? Loc.T("둘러본다 (1)") : Loc.T("들어간다 (1)");
-        _cardPress.Visible = !readInscription || hasMemorialChoice;
+        _cardPress.Visible = !readingLore && (!readInscription || hasMemorialChoice);
         _cardPress.Disabled = why is not null && !canWait && !waiting;
         _cardPress.TooltipText = lastWound ? Loc.T("쓰러지면 주운 물건과 은의 절반을 잃는다.") : string.Empty;
         int? surveyed = risk is > 0 ? world.NextDelveWoundRisk(hero, site.Id, survey: true) : null;
@@ -2410,6 +3078,13 @@ public partial class FieldView : Control
                 : Loc.T("부상 위험 없이 다음 방을 지나친다. 그 방의 전리품은 포기한다.");
         }
         _cardLeave!.Visible = delving;
+        if (passageOpen)
+        {
+            HideCavePreview();
+            PresentPassage(site, kind.Category, explorer, rooms, risk);
+            return;
+        }
+        LeavePassage();
         bool entranceFlooded = !delving && siteTide == "low" && !world.IsLowTide(world.Tick);
         UpdateCavePreview(hero, site, kind.Id.Name, delving ? explorer.DelveRoom : 0, world.IsEmptied(site), entranceFlooded);
         RefitSiteCard(cave: _cavePreview is { Visible: true });
@@ -2419,7 +3094,7 @@ public partial class FieldView : Control
 
     public override void _Draw()
     {
-        if (!Active || _run is null)
+        if (!Active || _run is null || InPassage)
         {
             return;
         }
@@ -2429,6 +3104,7 @@ public partial class FieldView : Control
         if (_way >= 0)
         {
             DrawWay();
+            DrawDepartureAction();
             return;
         }
 
@@ -2439,12 +3115,28 @@ public partial class FieldView : Control
         {
             DrawFlatField(o);
             DrawFlatTownGroundLights(o);
+            if (OnGateMarch) DrawGatePath();
+            else DrawFlatRoadRibbon(o);
         }
 
-        DrawExitMarkers(o);
+        if (!OnGateMarch) DrawExitMarkers(o);
+        if (!PotSongPlaying) DrawMoonTrail(o);
         var order = _drawOrder;
         order.Clear();
         OrderFlatDecorations(order, o);
+        OrderFlatWorkBundle(order);
+        OrderMoonFox(order);
+        OrderRally(order);
+        OrderTraveller(order);
+        if (!SpatialActive) StageMarketBearer(null, Colors.White, order);
+        if (_marketBody.HasArea()) _regionalPlaques.Add(_marketBody);
+        OrderSearchParty(order);
+        OrderTownLights(order);
+        OrderColumn(order);
+        if (!SpatialActive) StageGateGuests(null, Colors.White, order);
+        OrderFlatRack(order);
+        OrderFlatGateGuide(order);
+        OrderFlatCarpTrail(order);
 
         foreach ((Vector2 feet, string name) in _townPieces)
         {
@@ -2484,28 +3176,20 @@ public partial class FieldView : Control
         if (hero is not null && !(_sea && SpatialActive))
         {
             // Match the spatial view: the party travels aboard, not in a walking trail on the water.
-            if (!_sea)
+            if (!_sea) OrderFieldCompany(order, o, hero);
+
+            var commander = FieldCommanderPose;
+            (bool faceLeft, bool faceRear) = (_faceLeft, _faceRear);
+            if (ReturningOrder && !SpatialActive)
             {
-                int follower = 0;
-                foreach (Character person in VisualFollowers(_run.World, hero))
-                {
-                    var motion = _followerMotion[++follower];
-                    int index = motion.Index;
-                    if (motion.Gait.Person != person.Id)
-                    {
-                        continue;
-                    }
-
-                    Vector2 at = motion.Feet;
-                    Character c = person;
-                    (bool left, bool rear) = FlatFollowerFacing(c.Id, follower, index);
-                    float stride = motion.Gait.Phase;
-                    bool moving = motion.Gait.Moving;
-                    order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, moving, person: c, rear: rear)));
-                }
+                var previous = _flatFollowerFacings[0];
+                if (previous.Person == hero.Id && previous.Facing is { } facing)
+                    (faceLeft, faceRear) = facing;
+                (faceLeft, faceRear) = ProjectedSpriteFacing.Resolve(commander.Heading.X, commander.Heading.Y,
+                    faceLeft, faceRear);
+                _flatFollowerFacings[0] = (hero.Id, (faceLeft, faceRear));
             }
-
-            order.Add((FieldDepth(_hero) + 0.1f, () =>
+            order.Add((FieldDepth(commander.Feet) + 0.1f, () =>
             {
                 if (_sea)
                 {
@@ -2517,7 +3201,8 @@ public partial class FieldView : Control
                     DrawSitePiece("boat", hull, Colors.White);
                 }
 
-                DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero);
+                DrawPerson(hero.Culture, FieldPoint(commander.Feet, o), faceLeft, commander.Walked,
+                    commander.Moving, ring: true, person: hero, rear: faceRear);
             }));
         }
 
@@ -2528,15 +3213,45 @@ public partial class FieldView : Control
         }
         order.Clear();
 
-        if (_walkTo is { } target && hero is { TravelTo: < 0 })
+        if (!_followingSwallow && !_walkingWithGuide && !_followingCarp && !_onTownRoad && _walkTo is { } target && hero is { TravelTo: < 0 })
         {
             float pulse = 3f + Mathf.Sin(_time * 6f);
             DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
         }
 
+        if (!SpatialActive) DrawJourneyWing(o);
         DrawNight(o);
+        if (OnGateMarch)
+        {
+            DrawDepartureAction();
+            return;
+        }
+        DrawFlatCache(o);
+        DrawWaySwallow(o);
+        DrawTraderCliff();
+        DrawFoxOffer();
+        DrawRally();
+        DrawTraveller();
+        DrawMusterRoute();
+        DrawStandardOrders();
+        DrawDepartureAction();
+        PaintCrossroads();
         DrawExitTags(o);
+        DrawRackSign();
+        DrawGuideGreeting();
+        DrawTrailLabel();
         DrawLandmarkLabels();
+        ShowTownRoof();
+        if (_archive != null)
+        {
+            DrawArchive(o);
+            return;
+        }
+        if (!PotSongPlaying && _sealScene == null) DrawMoonWords();
+        DrawVein(o);
+        if (_sealScene == null && _sealSale == null) DrawGrain(o);
+        DrawSeal(o);
+        DrawArchive(o);
     }
 
     private void DrawFlatField(Vector2 offset)
@@ -2694,6 +3409,10 @@ public partial class FieldView : Control
         _exitTagCandidates.Clear();
         foreach (Exit exit in _exits)
         {
+            // The action already names the road. A second clickable badge can
+            // hide the traveller when the meal offer moves the prompt aside.
+            if (exit == _nearExit && _foxPost == exit && _fieldActionCaption is { Visible: true }) continue;
+            if (_surveyRoads && SignFor(exit) is { } sign && sign.Bounds.HasArea()) continue;
             if (ExitInView(exit))
             {
                 float priority = exit == _nearExit ? -1f : exit.Point.DistanceSquaredTo(_hero);
@@ -2730,13 +3449,23 @@ public partial class FieldView : Control
 
     private bool PlaceExitTag(Rect2 anchor, float top, Rect2 clock, Rect2 notice, out Rect2 bounds)
     {
+        Vector2 feet = FieldPoint(_hero, -_camera);
+        Rect2 traveller = new(feet - new Vector2(11, 25), new Vector2(22, 31));
+        // A single-line destination can stand in for a fare board at a crowded gate.
+        Rect2 invitation = !OnWay && _travellerHint.HasArea() ? _travellerHint.Grow(3f) : default;
+        Rect2 fox = _foxFeet is { } at
+            ? new Rect2(FieldPoint(at, -_camera) - new Vector2(24, 28), new Vector2(48, 32)) : default;
         float step = Mathf.Ceil(anchor.Size.Y + 3f);
         for (int attempt = 0; attempt < 7; attempt++)
         {
             int row = (attempt + 1) / 2 * (attempt % 2 == 0 ? -1 : 1);
             bounds = new Rect2(anchor.Position + Vector2.Down * (row * step), anchor.Size);
             if (bounds.Position.Y >= top && bounds.End.Y <= Height - 14f
-                && !FieldActionOverlaps(bounds) && !ExitTagCrowded(bounds)
+                && !traveller.Intersects(bounds) && !invitation.Intersects(bounds)
+                && (!fox.HasArea() || !fox.Intersects(bounds))
+                && (!_marketBody.HasArea() || !_marketBody.Intersects(bounds))
+                && !FieldActionOverlaps(bounds) && !ExitTagCrowded(bounds) && !SwallowOverlaps(bounds)
+                && (!ProtectRoadCompany || !LandmarkLabelCrowded(bounds))
                 && (!clock.HasArea() || !bounds.Intersects(clock))
                 && (!notice.HasArea() || !bounds.Intersects(notice)))
             {
@@ -2929,7 +3658,7 @@ public partial class FieldView : Control
         }
 
         bool hasPrompt = site == _nearSite && _fieldActionCaption is { Visible: true };
-        if (!_postcardFrame && !hasPrompt && site.Feet.DistanceSquaredTo(_hero) < 90f * 90f)
+        if (!_postcardFrame && _cardSite != site && _vein?.Altar != site && !hasPrompt && site.Feet.DistanceSquaredTo(_hero) < 90f * 90f)
         {
             string name = ExploreText.SiteName(_run.World, data);
             string language = Loc.Language;
@@ -2965,19 +3694,26 @@ public partial class FieldView : Control
         DrawTextureRectRegion(sheet, new Rect2(new Vector2(Mathf.Round(feet.X - size.X / 2), Mathf.Round(feet.Y - piece.Feet)), size), piece.Source, tint);
     }
 
+    // The march already owns _hero at the gate. Keep the sprite, contact and
+    // selection ring together on the return path even while the clock is paused.
+    private (Vector2 Feet, Vector2 Heading, float Walked, bool Moving) FieldCommanderPose => ReturningOrder
+        ? (ReturnFoot, ReturnHeading, ReturnWalked, !UiFx.Still)
+        : (_hero, _fieldHeading, _walked, _moving);
+
     private void DrawPerson(ContentId culture, Vector2 feet, bool faceLeft, float walked, bool moving, bool ring = false, Character? person = null, bool? rear = null)
     {
-        WorldContactShadow.Draw(this, feet, PersonScale);
+        // Staged walkers already have depth-tested soles and a compass.
+        // Keep the bound traveller's half mark clear of the cord.
+        bool staged = SpatialActive && !_sea && person is not null && _stagedFieldActors.Contains(person.Id);
+        if (staged && !(ring && HasCaptiveCord(person))) return;
+        if (!staged) WorldContactShadow.Draw(this, feet, PersonScale);
         if (ring)
         {
-            DrawArc(feet - new Vector2(0, 1), 7f, 0, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
+            // In the spatial pass the back of the ring would run across the bound wrists.
+            DrawArc(feet - new Vector2(0, 1), 7f, 0, HasCaptiveCord(person) ? Mathf.Pi : Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         }
 
-        // The spatial pass already resolved facing and drew the actor. Keep the canvas marks in depth order.
-        if (SpatialActive && !_sea && person is not null && _stagedFieldActors.Contains(person.Id))
-        {
-            return;
-        }
+        if (staged) return;
 
         var (sheet, src) = FieldPersonArt(_run!.World, culture, person, walked, moving, rear);
         if (sheet is null || _sprites is null)
@@ -3009,6 +3745,13 @@ public partial class FieldView : Control
         }
 
         bool facingRear = (rear ?? _faceRear) && !_sea;
+        if (!_sea && person != null && (person == _stranded?.Person
+            || person.Post == CharacterPost.Companion && person.Follows == _run?.HeroId))
+        {
+            // Match the folk look and palette used by TownView.AddNamedResident.
+            var companion = NamedWalkerArt(person, facingRear, walked, moving && !UiFx.Still);
+            if (companion.Sheet != null || person == _stranded?.Person) return companion;
+        }
         ImageTexture? directional = person is not null
             ? _sprites.ForCampaignCommander(world, culture, person, facingRear) : null;
         ImageTexture? sheet = directional ?? (person is not null ? _sprites.Commanders.Of(world, person) : null)
@@ -3019,8 +3762,11 @@ public partial class FieldView : Control
         var art = !walking && person is not null
             ? _sprites.Commanders.TravellerIdle(sheet, source, _time, person.Id)
             : (Sheet: sheet, Source: source);
-        // Keep the first equipment-art pilot in peaceful land travel, including both render paths.
-        if (!_sea && person is not null)
+        if (HasCaptiveCord(person))
+        {
+            art.Sheet = WithCaptiveCord(art.Sheet);
+        }
+        else if (!_sea && person is not null)
         {
             art.Sheet = _sprites.Commanders.WithStowedTravelSword(world, person, facingRear, directional, art.Sheet);
         }
@@ -3031,13 +3777,17 @@ public partial class FieldView : Control
 
     private void DrawNight(Vector2 o)
     {
+        // The opening, road and street already share outdoor moonlight
+        // and lamps. A second canvas wash made the road darker as soon
+        // as the story closed, and old 2D lanterns lit empty ground.
+        if (SpatialActive) return;
         ref readonly var clock = ref FieldClock(_run!.World);
         float hour = clock.Hour;
         Color tint = clock.Tint;
         float dark = 1f - (tint.R + tint.G + tint.B) / 3f;
         if (dark > 0.05f)
         {
-            float overlay = Mathf.Min(0.55f, dark * (SpatialActive ? 0.34f : 0.90f));
+            float overlay = Mathf.Min(0.55f, dark * 0.90f);
             DrawRect(new Rect2(0, 0, Width, Height), new Color(0.06f, 0.07f, 0.2f, overlay));
         }
 
@@ -3045,7 +3795,7 @@ public partial class FieldView : Control
         {
             foreach ((Vector2 feet, string name) in _townPieces)
             {
-                if (!SpatialActive && DrawFlatTownLights(name, feet + o))
+                if (DrawFlatTownLights(name, feet + o))
                 {
                     continue;
                 }
@@ -3059,7 +3809,7 @@ public partial class FieldView : Control
 
             foreach (FieldSite site in _sites)
             {
-                if (!SpatialActive && _run?.Explorer?.DelveSite == site.Id)
+                if (_run?.Explorer?.DelveSite == site.Id)
                 {
                     DrawFieldGlow(FieldPoint(site.Feet, o) + new Vector2(site.Hit.Size.X / 2 + 4, -4), 20f, new Color(1f, 0.6f, 0.3f, 0.4f));
                 }
@@ -3093,6 +3843,8 @@ public partial class FieldView : Control
         public int Region { get; }
 
         public Vector2 Point { get; set; }
+
+        public Vector2? Roost { get; set; }
 
         public bool ToSea { get; }
 

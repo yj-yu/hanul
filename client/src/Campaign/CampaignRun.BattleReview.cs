@@ -6,9 +6,13 @@ namespace Hanul.Client.Campaign;
 
 public sealed partial class CampaignRun
 {
-    private readonly Dictionary<int, (int Army, int Commander, int Deployed)> _battleReviewsAwaited = new();
+    private readonly Dictionary<int, (int Army, int Commander, int Deployed, (int, int)[] Company)> _battleReviewsAwaited = new();
     private readonly List<SavedBattleReview> _recentBattleReviews = new(SavedBattleReview.Limit);
     private readonly List<SavedBattleReview> _unreadBattleReviews = new();
+
+    // A manual fight replaces the campaign scene. Keep only the originating
+    // view's battle id across that scene change, never a route or save field.
+    internal int? FieldBattleId { get; set; }
 
     internal IEnumerable<SavedBattleReview> RecentBattleReviews
     {
@@ -26,7 +30,8 @@ public sealed partial class CampaignRun
     }
 
     private SavedBattleReview[] BattleReviewsForSave() => _recentBattleReviews.Where(review =>
-        World.Tick - review.Tick <= SavedBattleReview.Lifetime || review.HasRecentTechniqueUse(World.Tick)).ToArray();
+        World.Tick - review.Tick <= SavedBattleReview.Lifetime || review.HasRecentTechniqueUse(World.Tick)
+        || review.HasRecentGuardReturn(World.Tick)).ToArray();
 
     internal IEnumerable<SavedBattleReview> PreviousTechniqueReviews(int commander) =>
         Enumerable.Reverse(_recentBattleReviews)
@@ -103,7 +108,7 @@ public sealed partial class CampaignRun
 
         int id = CampaignHandoff.PlayerArmyIsB(this, battle) ? battle.ArmyB : battle.ArmyA;
         if (World.ArmyById(id) is { } army)
-            _battleReviewsAwaited.TryAdd(battle.Id, (army.Id, army.General, army.Strength));
+            _battleReviewsAwaited.TryAdd(battle.Id, (army.Id, army.General, army.Strength, MusterCompanions(army.General)));
     }
 
     internal ArmyPursuitForecast? QuoteBattlePursuit(SavedBattleReview review)
@@ -194,6 +199,7 @@ public sealed partial class CampaignRun
 
     private void ObservePlayerBattleReview(CampaignEvent e)
     {
+        ObserveGateClash(e);
         if (e.LandBattle is not { } result || !_battleReviewsAwaited.Remove(result.BattleId, out var army))
             return;
 
@@ -215,6 +221,7 @@ public sealed partial class CampaignRun
         var report = new SavedBattleReview(result.BattleId, e.Tick, e.Region, army.Army, army.Commander,
             army.Deployed, remaining, result.WinningArmy, result.RetreatTo, status, escapeRegion, pursuitArmy)
         {
+            Company = CountCompanions(army.Company, result, army.Army),
             Wounds = army.Army == e.ArmyA ? result.WoundsA : result.WoundsB,
             TechniqueUses = army.Commander < 0 ? [] : result.TechniqueUses
                 .Where(use => use.Army == (army.Army == e.ArmyA ? 0 : 1)).ToArray(),

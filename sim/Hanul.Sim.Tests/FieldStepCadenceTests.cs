@@ -127,11 +127,12 @@ public sealed class FieldStepCadenceTests
         foreach (string guard in new[] { "if (WayCardOpen)", "if (_run?.Hero is not { } hero || _cardSite is null)",
             "OpenAgeMemorialRite(site);", "_run.StopTideWait();", "if (_run.World.ExploreObstacle(hero, site) is { } why)",
             "_run.WaitForSiteTide(site);", "Toast(ExploreText.Obstacle(why));",
-            "if (survey && !_run.World.CanSurveyDelve(hero, site) || detour && !_run.World.CanDetourDelve(hero, site))" })
+            "if (survey && !_run.World.CanSurveyDelve(hero, site) || detour && !_run.World.CanDetourDelve(hero, site))",
+            "if (!survey && !detour && (BeginVein(_cardSite, visiting: true) || DrinkMoonTea(site))) return;" })
         {
             Assert.Contains(guard, before);
         }
-        Assert.Equal(7, before.Split("return;", StringSplitOptions.None).Length - 1);
+        Assert.Equal(8, before.Split("return;", StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain("GameAudio.", before);
         Assert.DoesNotContain("\"footstep", press);
         Assert.DoesNotContain("AdvanceFieldStride(", press);

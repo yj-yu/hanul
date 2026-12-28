@@ -84,7 +84,9 @@ public partial class FieldView
     private void RefitSiteCard(bool cave)
     {
         bool detour = _cardDetour is { Visible: true };
-        bool inscription = _inscriptionScroll is { Visible: true };
+        bool inscription = _inscriptionScroll is { Visible: true } && _cardSite != null
+            && _run!.World.KindOf(_run.World.Sites[_cardSite.Id]).Id == CampaignWorld.AgeInscriptionKind;
+        bool lore = !inscription && _inscriptionScroll is { Visible: true } && _cardSite != null;
         int width = cave ? CaveCardWidth : inscription || _cardSurvey is { Visible: true } || detour ? 400 : StandardSiteCardWidth;
         int textWidth = cave ? 222 : width - 24;
         int height = cave ? 196 : inscription ? 192 : 166;
@@ -96,16 +98,17 @@ public partial class FieldView
             _cardDetourTradeoff!.Position = new Vector2(captionX, height + 4);
             _cardDetourTradeoff.Size = new Vector2(width - captionX - 12f, 13f);
         }
-        _card.Position = new Vector2((Width - width) * 0.5f, _card.Position.Y);
+        _card.Position = SiteBesideCard ? new Vector2(Width - width - 6f, Height - _card.Size.Y - 7f)
+            : new Vector2((Width - width) * 0.5f, 26f);
         _cardTitle!.Size = new Vector2(textWidth, 16f);
         _cardSub!.Size = new Vector2(textWidth, 12f);
         _cardBody!.Size = new Vector2(textWidth, cave ? 49f : 40f);
-        if (inscription)
+        if (inscription || lore)
         {
-            _inscriptionScroll!.Size = new Vector2(textWidth, 104f);
+            _inscriptionScroll!.Size = new Vector2(textWidth, lore ? 68f : 104f);
         }
-        _cardState!.Position = new Vector2(12f, cave ? 92f : 82f);
-        _cardState.Size = new Vector2(textWidth, cave ? 47f : 36f);
+        _cardState!.Position = new Vector2(12f, cave ? 92f : lore ? 110f : 82f);
+        _cardState.Size = new Vector2(textWidth, cave ? 47f : lore ? 20f : 36f);
         _cardWhy!.Position = new Vector2(12f, cave ? 141f : inscription ? 146f : 118f);
         _cardWhy.Size = new Vector2(textWidth, 12f);
         _cardActions!.Position = new Vector2(12f, cave ? 162f : inscription ? 158f : 130f);

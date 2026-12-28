@@ -140,6 +140,18 @@ public sealed partial class CampaignWorld
         return destination;
     }
 
+    // Match this departure, not an old acquaintance now bound for the same town.
+    // Delays and stops on the hero's side do not wait for the other walker.
+    public bool SharedGateRoad(Character hero, Character other)
+    {
+        if (!_roadDepartures.TryGetValue(hero.Id, out RoadLeg leg) || !OnRecordedLeg(hero, leg)
+            || leg.CliffPath || leg.RetreatLeadTicks != 0 || other.Region != leg.From || other.TravelTo != leg.To
+            || other.ArriveTick <= Tick || !MayTravel(other) || SoulOf(other.Id) is not { } soul)
+            return false;
+        var meeting = new Memory(leg.Departure / TicksPerDay, MemoryKind.SetOutTogether, hero.Id, leg.From, leg.To);
+        return soul.Memories.Contains(meeting) && other.ArriveTick == leg.Departure + TravelTicksAt(leg.From, leg.To, leg.Departure);
+    }
+
     private RoadGreeting? QuoteRoadContact(Character hero, Character other)
     {
         if (!IsHero(hero.Id) || hero.Id == other.Id || !MayTravel(hero) || !MayTravel(other) ||
@@ -150,7 +162,8 @@ public sealed partial class CampaignWorld
         }
 
         int way = WayOfTraveller(hero);
-        if (way < 0 || WayOfTraveller(other) != way || WildOf(_ways[way]).Sea ||
+        if (way < 0 || WayOfTraveller(other) != way ||
+            (WildOf(_ways[way]).Sea && !(WildOf(_ways[way]).Tidal && SharedGateRoad(hero, other))) ||
             hero.ArriveTick <= Tick || other.ArriveTick <= Tick)
         {
             return null;

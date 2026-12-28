@@ -2,6 +2,26 @@ using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Sim.Campaign;
 
+/// <summary>A report from the last daily wage calculation. Never used to determine the next one.</summary>
+public sealed record CompanionPay(int Hero, int Person, int Region, int Tick, int Wage, bool Paid, bool Left)
+{
+    public const int TrailDays = 7;
+    public const int Limit = CampaignWorld.MaxCompanions * TrailDays;
+
+    public bool Fits(CampaignWorld world, int hero)
+    {
+        if (Hero != hero || Person == Hero || Wage <= 0 || Tick <= 0 || Tick > world.Tick
+            || Tick % CampaignWorld.TicksPerDay != 0 || (uint)Region >= world.RegionCount
+            || world.CharacterById(Person) is not { IsAlive: true } person) return false;
+
+        int days = world.Day - Tick / CampaignWorld.TicksPerDay;
+        return Left
+            ? !Paid && days < TrailDays && person.Post == CharacterPost.Drifter && person.Follows < 0
+                && person.Region == Region && person.TravelTo < 0
+            : days == 0 && person.Post == CharacterPost.Companion && person.Follows == Hero;
+    }
+}
+
 /// <summary>
 /// Companions (길벗): people of the road a hero takes along. A companion serves no court and leads nothing; they stand
 /// where the hero stands, are paid from the hero's purse each day, lend their valour and command to the hero in
@@ -10,6 +30,10 @@ namespace Hanul.Sim.Campaign;
 /// </summary>
 public sealed partial class CampaignWorld
 {
+    // Transient, like Events. The client keeps only its own hero's reports.
+    private readonly List<CompanionPay> _dailyPay = new();
+    public IReadOnlyList<CompanionPay> DailyPay => _dailyPay;
+
     /// <summary>Companions a hero with no name yet can keep.</summary>
     public const int BaseCompanions = 2;
 
@@ -429,6 +453,8 @@ public sealed partial class CampaignWorld
     /// </summary>
     private void CompanionsDaily()
     {
+        _dailyPay.Clear();
+        _hearthReceipts.Clear();
         for (int i = 0; i < _people.Count; i++)
         {
             Character person = _people[i];
@@ -450,6 +476,7 @@ public sealed partial class CampaignWorld
                 person.Region = where;
             }
 
+            bool stayed = false;
             if (DrawsCompanionWage(person, leader))
             {
                 // A spouse and sworn kin share the purse; everyone else draws a wage.
@@ -458,13 +485,20 @@ public sealed partial class CampaignWorld
                 {
                     leader.Silver -= wage;
                     person.Silver += wage;
+                    _dailyPay.Add(new(leader.Id, person.Id, person.Region, Tick + 1, wage, Paid: true, Left: false));
+                    if (_firesides.Count > 0)
+                        _hearthReceipts[person.Id] = (leader.Id, Tick + 1, wage);
                     person.Loyalty = Math.Min(Character.MaxLoyalty, person.Loyalty + 1);
                 }
                 else
                 {
                     person.Loyalty = Math.Max(0, person.Loyalty - UnpaidCompanionLoyalty);
                     person.ChangeRelation(leader.Id, -2);
-                    if (person.Loyalty == 0)
+                    var decision = MissedHearthPay(leader, person, wage);
+                    stayed = decision is { Left: false };
+                    bool leaves = person.Loyalty == 0 || decision is { Left: true };
+                    _dailyPay.Add(new(leader.Id, person.Id, person.Region, Tick + 1, wage, Paid: false, Left: leaves));
+                    if (leaves)
                     {
                         PartWays(person, leader, CompanionParting.Unpaid, where);
                         continue;
@@ -472,7 +506,7 @@ public sealed partial class CampaignWorld
                 }
             }
 
-            if (!person.IsSwornTo(leader.Id) && (person.RelationWith(leader.Id) <= CompanionGrudge || (person.HasTrait(CharacterTrait.Wanderer) && Random.NextInt(RestlessCompanionOdds) == 0)))
+            if (!stayed && !person.IsSwornTo(leader.Id) && (person.RelationWith(leader.Id) <= CompanionGrudge || (person.HasTrait(CharacterTrait.Wanderer) && Random.NextInt(RestlessCompanionOdds) == 0)))
             {
                 PartWays(person, leader, CompanionParting.Restless, where);
                 continue;

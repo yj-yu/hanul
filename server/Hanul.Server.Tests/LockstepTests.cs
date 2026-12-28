@@ -114,6 +114,26 @@ public class LockstepTests
     }
 
     [Fact]
+    public void ALocalCampaignWithdrawalIsUnavailableInAMultiplayerBattle()
+    {
+        using var server = NewServer();
+        using var client = new BattleClient(Content.Value, "commander", preferredSide: 0);
+        client.Connect("127.0.0.1", server.Port);
+        PumpUntil(server, new[] { client }, () => client.State == BattleClientState.Playing, ticks: 0);
+        int id = server.World.Squads.First(s => s.Side == 0).Id;
+        PumpUntil(server, new[] { client }, () => client.Tick >= 40, ticks: 200, beforeTick: () =>
+        {
+            client.Submit(new SquadOrderCommand
+            {
+                Tick = 0, PlayerId = 0, Sequence = 0, SquadId = id, Order = SquadOrderKind.Extract,
+            });
+        });
+        Assert.NotEqual(SquadOrderKind.Extract, server.World.Squads[id].Order);
+        Assert.NotEqual(SquadOrderKind.Extract, client.World!.Squads[id].Order);
+        Assert.Equal(0, client.DesyncCount);
+    }
+
+    [Fact]
     public void OnlyTheBesiegerCanRedirectATower()
     {
         using var server = NewServer(Descriptor with { Siege = true, SiegeDays = 4 });

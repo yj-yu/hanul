@@ -4,7 +4,7 @@ using Hanul.Sim.Battle;
 namespace Hanul.Client.Campaign;
 
 /// <summary>What townsfolk can report about an open field before the armies deploy.</summary>
-internal sealed record CampaignFieldSurvey(Battlefield Field, int Gratitude)
+internal sealed record CampaignFieldSurvey(Battlefield Field, int Gratitude, string? Surveyor)
 {
     public const int MapSize = 108;
 

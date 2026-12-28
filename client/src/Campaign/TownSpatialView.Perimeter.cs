@@ -6,25 +6,74 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    private readonly List<Vector2> _gateSteps = new();
+    private readonly List<ShaderMaterial> _sideGateSurfaces = new();
+
+    // A tall gallery crosses much more of the screen than a wall. Open just
+    // around a single costume, retaining more space for a standard or party.
+    private static Vector4 SideGateSight(Vector4 focus)
+    {
+        focus.W *= Mathf.Lerp(.745f, .84f, Mathf.SmoothStep(27f, 45f, focus.W));
+        return focus;
+    }
+
+    // Clear a step of pavement on either side of a walker under the arch.
+    // Measure from each open tile so wide and off-centre crossings work too.
+    private float GateSight(Vector2 feet, float radius)
+    {
+        const float near = TownGround.Tile, far = 3 * TownGround.Tile;
+        if (radius >= 34f) return radius;
+        float distance = far * far;
+        foreach (Vector2 step in _gateSteps)
+            distance = Mathf.Min(distance, feet.DistanceSquaredTo(step));
+        if (distance >= far * far) return radius;
+        // Preserve fades on a destination coming into focus.
+        return Mathf.Lerp(Mathf.Min(34f, radius * 1.5f), radius, Mathf.SmoothStep(near, far, Mathf.Sqrt(distance)));
+    }
+
+    // In gate coordinates X runs along the wall. In the street these
+    // dimensions are exchanged when the box mesh is made.
+    private static Vector3 CurtainSize(int tile) => new(tile * DepthScale, 13f, tile);
+
+    private static (Vector2 Point, bool Tall, int GateStep) PerimeterCell(TownPlan plan, int x, int y, int tile)
+    {
+        bool north = GateSurvey.IsSideOpening(plan, x, y - 1), south = GateSurvey.IsSideOpening(plan, x, y + 1);
+        int step = north == south ? 0 : north ? -1 : 1;
+        Vector2 point = new Vector2(x + .5f, y + .5f) * tile;
+        // A tower overhangs by one unit. Move its base away from the opening.
+        point.Y -= step / DepthScale;
+        return (point, plan[x, y] == TownTile.Tower || north || south, step);
+    }
+
     private void AddTownPerimeter(TownPlan plan, int tile, TownStyleDef? style, Material stone, Material timber, Material cap)
     {
+        _gateSteps.Clear();
+        _sideGateSurfaces.Clear();
+        _sideGateArms = null;
         string tradition = style?.Wall ?? "stone";
+        bool openGate = tradition is "wagon" or "wreck";
         bool fenced = tradition is "hedge" or "thorn" or "palisade" or "reed" or "wagon";
         bool foliage = tradition is "hedge" or "thorn";
         bool shortWall = foliage || tradition == "wagon";
         bool thinReed = tradition == "reed";
-        var walls = new List<Vector3>();
-        var towers = new List<Vector3>();
-        var caps = new List<Vector3>();
+        var walls = new List<Transform3D>();
+        var towers = new List<Transform3D>();
+        var caps = new List<Transform3D>();
+        var watchPosts = new List<Vector2>();
+        var sideGates = new List<(Vector2 Centre, float Span)>();
         var posts = new List<Transform3D>();
         var rails = new List<Transform3D>();
         var hedgeBase = new List<Transform3D>();
         var hedgeTips = new List<Transform3D>();
+        Vector3 curtain = CurtainSize(tile), pier = GatePierSize(tile), coping = GateCopingSize(tile);
         for (int y = 0; y < plan.Height; y++)
         {
             for (int x = 0; x < plan.Width; x++)
             {
                 TownTile kind = plan[x, y];
+                // Only a low front arch needs the wider pavement opening.
+                if (kind == TownTile.Gate && !SideGate(x, y))
+                    _gateSteps.Add(new Vector2(x + .5f, y + .5f) * tile);
                 if (kind == TownTile.Gate && (x == 0 || plan[x - 1, y] != TownTile.Gate))
                 {
                     int width = 1;
@@ -50,12 +99,24 @@ internal sealed partial class TownSpatialView
                     continue;
                 }
 
-                bool tall = kind == TownTile.Tower;
-                Vector2 point = new Vector2(x + 0.5f, y + 0.5f) * tile;
+                var (point, tall, step) = PerimeterCell(plan, x, y, tile);
                 if (!fenced || tall)
                 {
-                    (tall ? towers : walls).Add(Spatial(point, tall ? 9.5f : 6.5f));
-                    caps.Add(Spatial(point, tall ? 20f : 14f));
+                    if (step != 0)
+                    {
+                        int width = 1;
+                        while (width < 4 && SideGate(x, y + step * (width + 1))) width++;
+                        if (width <= 3 && IsWall(x, y + step * (width + 1)) && !SideGate(x, y + step * (width + 2)))
+                        {
+                            if (step > 0)
+                                sideGates.Add((new Vector2(x + .5f, y + 1f + width * .5f) * tile, width * tile * DepthScale));
+                            if (openGate) watchPosts.Add(point);
+                        }
+                        else watchPosts.Add(point);
+                    }
+                    float height = tall ? pier.Y : curtain.Y;
+                    (tall ? towers : walls).Add(Upright(point, height * .5f));
+                    caps.Add(Upright(point, height + coping.Y * .5f));
                     continue;
                 }
 
@@ -72,14 +133,42 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        AddMasonry(new BoxMesh { Size = new Vector3(tile, 13f, tile * DepthScale), Material = stone }, walls);
-        AddMasonry(new BoxMesh { Size = new Vector3(tile + 2f, 19f, tile * DepthScale + 2f), Material = stone }, towers);
-        AddMasonry(new BoxMesh { Size = new Vector3(tile + 1f, 2f, tile * DepthScale + 1f), Material = cap }, caps);
+        AddMasonry(new BoxMesh { Size = new Vector3(curtain.Z, curtain.Y, curtain.X), Material = stone }, walls);
+        AddMasonry(new BoxMesh { Size = new Vector3(pier.Z, pier.Y, pier.X), Material = stone }, towers);
+        AddMasonry(new BoxMesh { Size = new Vector3(coping.Z, coping.Y, coping.X), Material = cap }, caps);
+        if (sideGates.Count > 0)
+            AddSideGatehouses(sideGates, pier, timber, cap, style, openGate);
+        // Like the open wagon and wreck approaches outside, leave the sky clear between posts.
+        if (watchPosts.Count > 0)
+        {
+            var postsAt = new List<Transform3D>();
+            var beamsAt = new List<Transform3D>();
+            Mesh roof = GateRoof(12f, cap, curved: style?.Roof == "curved_tile");
+            foreach (Vector2 foot in watchPosts)
+            {
+                foreach (int sign in new[] { -1, 1 })
+                {
+                    Vector2 row = foot + Vector2.Down * (sign * 7f / DepthScale);
+                    postsAt.Add(Upright(row + Vector2.Left * 6f, 25f));
+                    postsAt.Add(Upright(row + Vector2.Right * 6f, 25f));
+                    beamsAt.Add(Upright(row, 29.5f));
+                }
+                GatePiece(foot, 25f, new Vector3(6f, 7f, 6f), _lanternPaper);
+                _fortifications.AddChild(new MeshInstance3D
+                {
+                    Mesh = roof,
+                    Position = Spatial(foot, 14.5f),
+                    Scale = new Vector3(1f, .56f, .67f),
+                });
+            }
+            AddMasonry(new BoxMesh { Size = new Vector3(2.4f, 9f, 2.4f), Material = timber }, postsAt);
+            AddMasonry(new BoxMesh { Size = new Vector3(20f, 2f, 3f), Material = timber }, beamsAt);
+        }
         if (fenced)
         {
-            AddFieldInstances(new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f,
+            AddMasonry(new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f,
                 RadialSegments = 5, Material = timber }, posts);
-            AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
+            AddMasonry(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
             if (foliage)
             {
                 bool thorn = tradition == "thorn";
@@ -87,10 +176,12 @@ internal sealed partial class TownSpatialView
             }
         }
 
+        static Transform3D Upright(Vector2 point, float height) => new(Basis.Identity, Spatial(point, height));
         bool IsWall(int x, int y) => x >= 0 && y >= 0 && x < plan.Width && y < plan.Height
             && plan[x, y] is (TownTile.Wall or TownTile.Tower);
         bool IsBoundary(int x, int y) => IsWall(x, y) || x >= 0 && y >= 0 && x < plan.Width && y < plan.Height
             && plan[x, y] == TownTile.Gate;
+        bool SideGate(int x, int y) => GateSurvey.IsSideOpening(plan, x, y);
 
         void AddFenceSpan(Vector2 point, Vector2 axis)
         {
@@ -130,6 +221,83 @@ internal sealed partial class TownSpatialView
             batch.Add(new Transform3D(basis.ScaledLocal(size), Spatial(at, height)));
     }
 
+    private void AddSideGatehouses(List<(Vector2 Centre, float Span)> gates, Vector3 pier, Material timber,
+        Material cap, TownStyleDef? style, bool open)
+    {
+        var gate = new Gatehouse();
+        var shields = new List<Transform3D>();
+        var turn = new Basis(Vector3.Up, Mathf.Pi * .5f);
+        bool tiled = style?.Roof == "curved_tile";
+        string wall = style?.Wall ?? "stone";
+        bool masonry = wall is "mud" or "brick" or "coral" or "rock" or "lava";
+        bool domed = masonry && style?.Roof is "dome" or "shell";
+        bool fenced = wall is "hedge" or "thorn" or "palisade" or "reed";
+        foreach (var (centre, span) in gates)
+        {
+            var frame = new Transform3D(turn, Spatial(centre));
+            for (int side = -1; side <= 1; side += 2)
+            for (int front = -1; front <= 1; front += 2)
+            {
+                float across = side * (span + pier.X) * .5f;
+                var facing = new Basis(Vector3.Up, front * Mathf.Pi * .5f);
+                shields.Add(new Transform3D(facing, frame * new Vector3(across, 10f, front * (pier.Z * .5f + .2f))));
+                if (!open)
+                    gate.Lantern(frame, side * (span * .5f + 3.5f), front * (pier.Z * .5f + 2.4f), _fixedLamps);
+            }
+            if (open) continue;
+            if (tiled)
+            {
+                gate.TiledArch(frame, span);
+                continue;
+            }
+
+            // Follow the local silhouette of the outer approach. A domed
+            // or terraced parapet replaces the pitched mesh in the same batch.
+            Gatehouse.Place(gate.Wood, frame, new(0, 22f, 0), new(span + 17f, 5f, 18f));
+            if (masonry)
+            {
+                Gatehouse.Place(gate.Wood, frame, new(0, 25.8f, 0), new(span + 21f, 3.2f, 20f));
+                if (domed)
+                    Gatehouse.Place(gate.Roofs, frame, new(0, 27.4f, 0), new(span * .5f + 7f, DomeRise(style?.Roof), 9.5f));
+                else
+                {
+                    Gatehouse.Place(gate.Roofs, frame, new(0, 28.6f, 0), new(span + 24f, 2.8f, 22f));
+                    Gatehouse.Place(gate.Roofs, frame, new(0, 31f, 0), new(span + 11f, 2.3f, 17f));
+                }
+            }
+            else
+            {
+                float depth = fenced ? (wall == "reed" ? .69f : .51f) : wall == "snow" ? .68f : 1f;
+                float slope = fenced ? .48f : wall == "snow" ? .75f : 1f;
+                Gatehouse.Place(gate.Wood, frame, new(0, 24.5f, 0), new(span + 20f, 2.5f, depth * 32f));
+                Gatehouse.Place(gate.Roofs, frame, new(0, 25f - 27f * slope, 0), new((span + 24f) / 60f, slope, depth));
+            }
+        }
+        var cloth = StreetFitting(Colors.White);
+        var signs = AddFieldInstances(new QuadMesh { Size = GateShieldSize, Material = cloth }, shields, castShadows: false)!;
+        signs.Visible = false;
+        _sideGateArms = (signs, cloth, int.MinValue);
+        if (open) return;
+
+        // The three batches retain the gallery opening. Pier shields stay with the wall.
+        var lacquer = (ShaderMaterial)timber.Duplicate();
+        var paper = StreetFitting(_lanternPaper.AlbedoColor);
+        paper.SetShaderParameter("light_color", _lanternPaper.Emission);
+        var tiles = tiled ? GateTiles(cap, style!, turned: true) : (ShaderMaterial)cap.Duplicate();
+        if (!tiled) _seasonRoofs.Add(tiles);
+        _streetSurfaces.Add(lacquer);
+        _sideGateSurfaces.Add(lacquer);
+        _sideGateSurfaces.Add(paper);
+        _sideGateSurfaces.Add(tiles);
+        AddFieldInstances(new BoxMesh { Material = lacquer }, gate.Wood);
+        AddFieldInstances(new BoxMesh { Material = paper }, gate.Lamps, castShadows: false);
+        Mesh roof = tiled ? GateRoof(30f, tiles, ridgeCap: true)
+            : domed ? new SphereMesh { Radius = 1f, Height = 2f, IsHemisphere = true, RadialSegments = 8, Rings = 4, Material = tiles }
+            : masonry ? new BoxMesh { Material = tiles }
+            : GateRoof(30f, tiles, curved: !fenced && wall != "snow");
+        AddFieldInstances(roof, gate.Roofs);
+    }
+
     private void AddHedgeMasses(List<Transform3D> lower, List<Transform3D> upper, bool thorn, bool seasonal)
     {
         Material shade = FoliageMaterial(new Color(thorn ? "#515435" : "#425e38"), seasonal);
@@ -140,7 +308,7 @@ internal sealed partial class TownSpatialView
 
     private void AddWagonGate(Vector2 entry, float clearSpan, Material timber, string? accent)
     {
-        Material cloth = FieldMaterial(MaterialColor(accent ?? "#98563f"));
+        Material cloth = StreetFitting(MaterialColor(accent ?? "#98563f"));
         foreach (float side in new[] { -1f, 1f })
         {
             Vector2 post = entry + Vector2.Right * ((clearSpan * 0.5f + 2.1f) * side);

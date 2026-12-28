@@ -32,6 +32,7 @@ public partial class FieldView
     private readonly List<Vector2> _leavings = new();
     private Vector2[] _wayRoad = Array.Empty<Vector2>();
     private float[] _roadDistance = Array.Empty<float>();
+    private float _columnMargin;
     private bool _fastRoadTrailRecorded;
     private int _way = -1;
     private int _wayFrom = -1;
@@ -41,14 +42,16 @@ public partial class FieldView
     private bool _wayCliffDetour;
     private bool _waySea;
     private bool _wayRiver;
+    private bool _reverseFord;
+    private int _pendingHaltTick = -1;
     private bool _wayPeatPonds;
-    private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, bool Ready, bool Returning, bool AtRoadPaused, string Language)? _wayHeaderStamp;
+    private (int Tick, bool Halted, bool Busy, int? RestUntil, bool Held, bool Ready, bool Returning, bool AtRoadPaused, bool Paused, string Language)? _wayHeaderStamp;
     private Label? _wayOriginLabel;
     private Label? _wayDestinationLabel;
     private Control? _wayProgressHint;
     private Vector2 _journeyTrackBounds;
     private float _journeyTrackProgress;
-    private (int Percent, string Language)? _journeyProgressHintStamp;
+    private (int Percent, string Language, bool Map)? _journeyProgressHintStamp;
     private readonly Vector2[] _journeyMarker = new Vector2[4];
     private bool _resuming;
     private HBoxContainer? _roadActionRow;
@@ -119,6 +122,8 @@ public partial class FieldView
         _stillChannelReeds = null;
         CancelFieldWalk();
         _way = way;
+        _tideFork = null;
+        _sortieCompany = null;
         _wayHeaderStamp = null;
         _wayFrom = from;
         _wayTo = to;
@@ -137,6 +142,8 @@ public partial class FieldView
         _flatPaving = null;
         _roadIsHighway.Clear();
         _beasts.Clear();
+        ClearSearchTrail();
+        _workedNode = null;
         _nodes.Clear();
         _mud.Clear();
         _flatMudBeds = null;
@@ -157,12 +164,21 @@ public partial class FieldView
         _tile = _ground?.Tile(ground);
         _waterTile = _ground?.Tile("water");
         _waySea = kind.Sea && !_wayCliffDetour;
+        _flatFordWater = null;
+        _pendingHaltTick = -1;
+        _fordRod = null;
+        _fordWalk = null;
+        _ford = null;
         _wayRiver = kind.Id.Name == "river_ford";
+        // On turning back the rider reverses direction, not the landscape.
+        _reverseFord = _wayRiver || MarchArmy != null ? FordRunsLeft(world, from, to)
+            : world.IsReturningOnRoad(hero);
         _wayCliffs = ground == "mountain";
         _wayPeatPonds = ground == "marsh";
         _wayTotal = Math.Max(1, hero.ArriveTick - world.Tick);
 
-        // The road: a winding line from the town left behind to the next.
+        // Geometry always runs left to right. A ferry road keeps its banks and
+        // landmarks in the same place when approached from the opposite end.
         var road = new Vector2[_wayCliffs ? 121 : 48];
         float phase = (float)rng.NextDouble() * Mathf.Tau;
         for (int i = 0; i < road.Length; i++)
@@ -178,11 +194,21 @@ public partial class FieldView
             road[i] = new Vector2(x, y);
         }
 
+        if (_wayRiver) _ford = new FieldFord(road, WayWidth);
         _wayRoad = road;
         _roadDistance = new float[road.Length];
         for (int i = 1; i < road.Length; i++)
         {
             _roadDistance[i] = _roadDistance[i - 1] + road[i - 1].DistanceTo(road[i]);
+        }
+        // Make space on the road for the files which have already left the
+        // square. Use the same space at either end so a turn keeps its footing.
+        _columnMargin = 0f;
+        if (MarchArmy is { } company)
+        {
+            int files = ColumnPlaces(company.FullStrength);
+            int longest = Math.Max(ScoutCount(files), files - ScoutCount(files));
+            if (longest > 0) _columnMargin = (FileGap(longest - 1) + 5f) / (WayWidth - 68f);
         }
         Array.Clear(_roadWalkSamples);
         _firstRoadDistance = RoadDistance(FirstRoadPoint);
@@ -195,8 +221,8 @@ public partial class FieldView
         _seaMist = 0f;
         if (_wayCliffs)
         {
-            MapPoint a = world.RegionData(from).Position;
-            MapPoint b = world.RegionData(to).Position;
+            MapPoint a = world.RegionData(_reverseFord ? to : from).Position;
+            MapPoint b = world.RegionData(_reverseFord ? from : to).Position;
             _mountainRelief = new FieldRelief(Terrain.Mountain, road,
                 TownSpatialView.CliffValleySide(new Vector2(b.X - a.X, b.Y - a.Y)));
             foreach (FieldRelief.Cairn cairn in _mountainRelief.Cairns)
@@ -206,8 +232,8 @@ public partial class FieldView
         }
         _roads.Add(road);
         _roadIsHighway.Add(CampaignWorld.IsTrodden(data));
-        _exits.Add(new Exit(from, road[0] - new Vector2(14, 0), false, true));
-        _exits.Add(new Exit(to, road[^1] + new Vector2(14, 0), false, true));
+        _exits.Add(new Exit(_reverseFord ? to : from, road[0] - new Vector2(14, 0), false, true));
+        _exits.Add(new Exit(_reverseFord ? from : to, road[^1] + new Vector2(14, 0), false, true));
 
         // The sea along the shore, the cliffs of a pass, the ponds and mires of wet ground.
         if (_waySea)
@@ -223,10 +249,7 @@ public partial class FieldView
 
         if (_wayRiver)
         {
-            // An upstream side channel runs along the way without blocking the road.
-            var centre = new Vector2(WayWidth * 0.48f, 30f);
-            var radii = new Vector2(WayWidth * 0.64f, 117f);
-            _seas.Add((centre, radii));
+            _seas.Add(_ford!.Basin);
         }
 
         if (kind.Wet)
@@ -234,7 +257,7 @@ public partial class FieldView
             for (int i = 0; i < 14; i++)
             {
                 var c = new Vector2(rng.Next(80, WayWidth - 80), rng.Next(40, WayHeight - 40));
-                if (NearRoad(c, 50))
+                if (NearRoad(c, 50) || _ford?.BankDistance(c) < 70f)
                 {
                     continue;
                 }
@@ -263,7 +286,8 @@ public partial class FieldView
         for (int i = 0; i < count && pieces.Count > 0 && _ground is not null; i++)
         {
             var feet = new Vector2(rng.Next(8, WayWidth - 8), rng.Next(18, WayHeight - 6));
-            if ((_mountainRelief is not null && !_mountainRelief.OnLedge(feet)) || IsWater(feet) || NearRoad(feet, roadClear) || feet.X < 60 || feet.X > WayWidth - 60)
+            if ((_mountainRelief is not null && !_mountainRelief.OnLedge(feet)) || IsWater(feet) ||
+                NearRoad(feet, roadClear) || CrowdsFord(feet) || feet.X < 60 || feet.X > WayWidth - 60)
             {
                 continue;
             }
@@ -282,7 +306,7 @@ public partial class FieldView
                 {
                     float a = (float)rng.NextDouble() * Mathf.Tau;
                     Vector2 feet = centre + new Vector2(Mathf.Cos(a) * (radii.X + 4), Mathf.Sin(a) * (radii.Y + 3));
-                    if (_ground.Piece(k % 3 == 0 ? "lily" : "reeds", feet) is { } reed)
+                    if (!CrowdsFord(feet) && _ground.Piece(k % 3 == 0 ? "lily" : "reeds", feet) is { } reed)
                     {
                         _decor.Add(reed);
                     }
@@ -306,24 +330,49 @@ public partial class FieldView
             }
         }
 
+        if (_waySea && MarchArmy == null && world.IsTidalCrossing(hero))
+        {
+            var fork = _tideFork = BuildTideFork();
+            _decor.RemoveAll(piece => fork.NearStones(piece.Feet, 22f));
+        }
         _decor.Sort(static (a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
 
         // A battle's leavings strewn about the middle of the way.
+        Vector2? shoulder = !_waySea && !_wayCliffDetour && _march == null
+            && kind.Remains != null && RecentLoss(world) ? WreckShoulder() : null;
+        // Reserve both working positions after scattering scenery. A spent cart
+        // no longer has a gather model to clear the canopy on a later visit.
+        // Leave the same opening in both views without changing the RNG stream.
+        if (shoulder is { } clearing)
+        {
+            var bearer = clearing + new Vector2(-23, -6);
+            var approach = clearing + Vector2.Down * 14;
+            _decor.RemoveAll(piece => piece.Feet.DistanceSquaredTo(clearing) < 31 * 31
+                || piece.Feet.DistanceSquaredTo(bearer) < 24 * 24
+                || piece.Feet.DistanceSquaredTo(approach) < 24 * 24);
+        }
+        if (data.Remains < CampaignWorld.SpentStock) _spentWreck = shoulder;
         if (!_wayCliffDetour && data.Remains >= CampaignWorld.SpentStock)
         {
             int strewn = 6 + data.Remains / 100;
             for (int i = 0; i < strewn; i++)
             {
-                _leavings.Add(RoadAt(0.35f + (float)rng.NextDouble() * 0.3f) + new Vector2(rng.Next(-60, 61), rng.Next(-50, 51)));
+                Vector2 at = RoadPoint(0.35f + (float)rng.NextDouble() * 0.3f) + new Vector2(rng.Next(-60, 61), rng.Next(-50, 51));
+                if (_ford is null || (DryWayGround(at) && !CrowdsFord(at)))
+                {
+                    _leavings.Add(at);
+                }
             }
 
             if (kind.Remains is not null)
             {
-                Vector2 usual = RoadAt(0.5f) + new Vector2(18, 22);
+                Vector2 usual = RoadPoint(0.5f) + new Vector2(18, 22);
                 Vector2? spot = DryWayGround(usual) ? usual : OpenSpot(rng, 0.2f, 0.8f, 20);
-                if (spot is { } dry)
+                if ((shoulder ?? spot) is { } dry)
                 {
-                    _nodes.Add(new WayNode(-1, dry, "remains"));
+                    var site = new WayNode(-1, dry, "remains");
+                    _nodes.Add(site);
+                    MarkSearchTrail(world, site);
                 }
             }
         }
@@ -333,6 +382,16 @@ public partial class FieldView
             LayBeasts(world, way, kind, rng);
             LayNodes(world, way, kind, rng);
         }
+        LayMarchForks(world);
+    }
+
+    private bool CrowdsFord(Vector2 feet)
+    {
+        if (_ford is not { } ford) return false;
+        // Keep both landings below the bridge open when fishing shifts banks.
+        float downstream = feet.Y - ford.Deck.End.Y;
+        float clearance = downstream is > 0f and < 46f ? 27f : 10f;
+        return ford.BankDistance(feet) < clearance || ford.Deck.Grow(10f).HasPoint(feet);
     }
 
     private void LayBeasts(CampaignWorld world, int way, WildDef kind, Random rng)
@@ -395,8 +454,12 @@ public partial class FieldView
             if (OpenSpot(rng, 0.08f, 0.94f, 30) is { } spot)
             {
                 string look = kind.Gathers[g].Look;
-                WaterGatherBank? bank = look is "fish" or "trap" or "shell" ? FindWaterGatherBank(spot) : null;
-                _nodes.Add(new WayNode(g, bank?.Feet ?? spot, look, bank?.Water));
+                bool atFord = look == "fish" && i == 0 && _ford is not null;
+                WaterGatherBank? bank = atFord ? FordLanding(world, data)
+                    : look is "fish" or "trap" or "shell" ? FindWaterGatherBank(spot) : null;
+                var node = new WayNode(g, bank?.Feet ?? spot, look, bank?.Water);
+                if (atFord) _fordRod = node;
+                _nodes.Add(node);
             }
         }
     }
@@ -434,7 +497,7 @@ public partial class FieldView
             float[] offsets = { offRoad, -offRoad, 44f, -44f, 24f, -24f, 0f };
             for (int i = 0; i <= 4; i++)
             {
-                Vector2 road = RoadAt(Mathf.Lerp(from, to, i / 4f));
+                Vector2 road = RoadPoint(Mathf.Lerp(from, to, i / 4f));
                 foreach (float offset in offsets)
                 {
                     yield return road + new Vector2(0f, offset * side);
@@ -443,8 +506,41 @@ public partial class FieldView
         }
     }
 
-    /// <summary>The point on the road a fraction of the way along.</summary>
-    private Vector2 RoadAt(float t)
+    private static bool FordRunsLeft(CampaignWorld world, int from, int to)
+    {
+        MapPoint a = world.RegionData(from).Position;
+        MapPoint b = world.RegionData(to).Position;
+        // West is left. Use north first on vertical links and keep coincident
+        // map pins stable even if a content pack uses the same coordinates.
+        return a.X != b.X ? a.X > b.X : a.Y != b.Y ? a.Y > b.Y : from > to;
+    }
+
+    private void FaceFord()
+    {
+        // A restored camp also uses the road tangent to place its fire and bedding.
+        float progress = WayProgress();
+        FaceTravel(WalkingPoint(progress + 0.01f) - WalkingPoint(progress - 0.01f));
+    }
+
+    // All travellers share this projection. The middle of the road, including
+    // the ford, stays fixed. Orders and the progress strip use simulation time.
+    private float RoadStation(float progress)
+    {
+        float t = Mathf.Clamp(_reverseFord ? 1f - progress : progress, 0f, 1f);
+        if (_columnMargin <= 0f || _march is not { } leg) return t;
+        // Keep the actual junction and the enemy flag within reach of the
+        // pursuit camera. Everyone uses the commander's nearest end, even
+        // when sampling positions on the far side of a bend.
+        bool inbound = leg.Progress > .5f;
+        if (OnContact || !ClearGateMarch(leg, inbound ? leg.To : leg.From, inbound ? leg.From : leg.To)) return t;
+        float inset = _columnMargin * (1f - Mathf.SmoothStep(0f, .4f, Mathf.Min(t, 1f - t)));
+        return t < .5f ? t + inset : t - inset;
+    }
+
+    private Vector2 RoadAt(float progress) => RoadPoint(RoadStation(progress));
+
+    /// <summary>Position in the fixed left-to-right coordinate system of the terrain.</summary>
+    private Vector2 RoadPoint(float t)
     {
         if (_wayRoad.Length == 0)
         {
@@ -463,9 +559,10 @@ public partial class FieldView
             return 0f;
         }
 
-        float f = Mathf.Clamp(t, 0f, 1f) * (_roadDistance.Length - 1);
+        float f = RoadStation(t) * (_roadDistance.Length - 1);
         int i = Math.Min((int)f, _roadDistance.Length - 2);
-        return Mathf.Lerp(_roadDistance[i], _roadDistance[i + 1], f - i);
+        float distance = Mathf.Lerp(_roadDistance[i], _roadDistance[i + 1], f - i);
+        return _reverseFord ? _roadDistance[^1] - distance : distance;
     }
 
     private bool InMud(Vector2 p)
@@ -487,6 +584,7 @@ public partial class FieldView
     /// <summary>How far along the way the journey is, 0 at the town left behind and 1 at the next.</summary>
     private float WayProgress()
     {
+        if (_march is { } leg) return leg.Progress;
         if (_run?.Hero is not { TravelTo: >= 0 } hero)
         {
             return 1f;
@@ -501,33 +599,79 @@ public partial class FieldView
         return Mathf.Clamp(1f - left / (float)_wayTotal, 0f, 1f);
     }
 
+    // A reversal swaps the simulation endpoints. The terrain, foraging sites
+    // and the animals already walking on it still occupy the same coordinates.
+    // Keep the live mesh only for an uninterrupted personal land journey.
+    private bool TurnOnCurrentGround(CampaignWorld world, Character hero, int way)
+    {
+        if (way != _way || _waySea || _wayRiver || _wayCliffDetour || _reverseFord
+            || hero.Region != _wayTo || hero.TravelTo != _wayFrom || _roadDistance.Length < 2
+            || !world.IsReturningOnRoad(hero) || world.IsFollowingCliffDetour(hero))
+            return false;
+
+        CancelFieldWalk();
+        CloseRoadCard();
+        ClearSearchTrail();
+        _workedNode = null;
+        _resuming = false;
+        _pendingHaltTick = -1;
+        _wayHeaderStamp = null;
+        (_wayFrom, _wayTo) = (_wayTo, _wayFrom);
+        _wayTotal = Math.Max(1, hero.ArriveTick - world.Tick);
+        _reverseFord = true;
+        Array.Clear(_roadWalkSamples);
+        _firstRoadDistance = RoadDistance(FirstRoadPoint);
+        _lastRoadDistance = RoadDistance(LastRoadPoint);
+        _spatial?.RefreshFieldPicture();
+        return true;
+    }
+
     // ---------------------------------------------------------------- the frame
+
+    private bool HaltedOnWay(CampaignWorld world, Character hero) =>
+        world.IsHalted(hero) || _pendingHaltTick == world.Tick;
 
     /// <summary>Steps the way: switches the field in and out of way mode with the journey, walks the hero along or lets them roam, and moves the beasts.</summary>
     private bool ProcessWay(float delta, Character hero)
     {
         _fastRoadTrailRecorded = false;
         CampaignWorld world = _run!.World;
+        if (HoldRoadEncounter(world)) return true;
+        ContactEnemy = null;
+        if (ArmyRoad.Current(_run) is { } leg)
+        {
+            FollowMarch(leg, delta);
+            return true;
+        }
+        var previousArmy = _march?.Army;
+        bool leftColumn = previousArmy != null;
+        int previousWay = _march?.Way ?? _way;
+        _march = null;
         int travelWay = world.WayOfTraveller(hero);
-        if (travelWay >= 0 && (travelWay != _way || hero.Region != _wayFrom || hero.TravelTo != _wayTo
+        if (travelWay >= 0 && (leftColumn || travelWay != _way || hero.Region != _wayFrom || hero.TravelTo != _wayTo
             || world.IsFollowingCliffDetour(hero) != _wayCliffDetour))
         {
             HideTrailMeal();
             _reportedRoadRetreatButton?.Hide();
             HideRoadCamp();
             HideRoadWake();
-            LayOutWay(travelWay, hero.Region, hero.TravelTo);
+            if (leftColumn || !TurnOnCurrentGround(world, hero, travelWay))
+            {
+                MatchRoadFoot(!leftColumn && !_sea && !_waySea);
+                LayOutWay(travelWay, hero.Region, hero.TravelTo);
+            }
             if (_wayCliffDetour)
             {
                 _fieldReceipt = Loc.F("{0} 방면 절벽길로 우회한다. 약 {1}시간 남았다.",
                     _run.RegionName(hero.TravelTo), world.TravelHoursLeft(hero));
             }
-            _hero = RoadAt(WayProgress());
+            _hero = RestoreRoadFooting(WayProgress());
+            FaceFord();
             ResetFieldTrail();
             _walkTo = null;
             _card!.Visible = false;
         }
-        else if (travelWay < 0 && _way >= 0)
+        else if (travelWay < 0 && previousWay >= 0)
         {
             CloseRoadCard();
             HideTrailMeal();
@@ -535,13 +679,24 @@ public partial class FieldView
             HideRoadCamp();
             HideRoadWake();
             _roadReturnButton?.Hide();
-            int back = _way;
+            _turnButton?.Hide();
+            MatchRoadFoot(!leftColumn && !_waySea);
+            int back = previousWay;
             int from = _wayFrom;
             _way = -1;
             int at = world.LocationOf(hero);
+            if (at < 0)
+            {
+                Leave();
+                return false;
+            }
             LayOut(at);
             Exit? exit = _exits.Find(e => e.Region == (at == from ? world.Ways[back].Other(from) : from));
-            _hero = RegionalArrival(exit);
+            // The column has already marched the last stretch. A commander
+            // arrives with the garrison, while a traveller enters by the road.
+            var arrived = leftColumn ? GateArmy() : null;
+            _hero = RegionalArrival(arrived != null ? null : exit);
+            if (arrived is { State: ArmyState.Idle } && arrived == previousArmy) _sortieCompany = arrived;
             ResetFieldTrail();
             _walkTo = null;
             return false;
@@ -552,18 +707,39 @@ public partial class FieldView
             return false;
         }
 
-        bool halted = world.IsHalted(hero);
+        // The simulation consumes halt commands on its next tick. Free walking
+        // continues while paused. Hold position after reaching the bank, even
+        // if the clock is still stopped and the player has released the keys.
+        bool halted = HaltedOnWay(world, hero);
         bool busy = world.IsBusy(hero);
+        if (SearchingAtWreck(world, hero))
+            FaceTravel((_roadWreckFoot ?? _workedNode!.Feet) - _hero);
         int? restUntil = world.RoadRestUntil(hero);
         _road!.Hide();
         bool keys = !InteractionOpen && ManualDirection() != Vector2.Zero;
+        UpdateWorkReturn(hero, keys);
         if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
         {
             _run.HaltOnWay(true);
+            _pendingHaltTick = world.Tick;
             halted = true;
         }
 
-        if (restUntil is not null || busy || TrailMealOpen || RoadCampOpen)
+        if (!halted && !_resuming && (restUntil is not null || !_run.Time.Running))
+        {
+            // A frame may advance several ticks before a pause or bedtime. Place the
+            // rider at the saved position before pitching camp, without a walking sound.
+            Vector2 at = WalkingPoint(WayProgress());
+            bool moved = _hero != at;
+            if (moved)
+            {
+                _fastRoadTrailRecorded = TryRecordFastRoadStep(_hero, at);
+                _hero = at;
+            }
+            if (moved || restUntil is int wake && _sleepCamp?.Wake != wake) FaceFord();
+            _moving = false;
+        }
+        else if (restUntil is not null || busy || TrailMealOpen || RoadCampOpen)
         {
             _moving = false;
         }
@@ -572,9 +748,18 @@ public partial class FieldView
             MoveHero(delta, travelling: false);
             if (_resuming && _walkTo is null)
             {
-                if (_hero.DistanceSquaredTo(RoadAt(WayProgress())) >= 4f * 4f)
+                if (_hero.DistanceSquaredTo(WalkingPoint(WayProgress())) >= 4f * 4f)
                 {
                     _resuming = false;
+                    _turnAtRoad = null;
+                    CancelWorkReturn();
+                }
+                else if (_turnAtRoad is { } turn)
+                {
+                    _turnAtRoad = null;
+                    _resuming = false;
+                    CancelWorkReturn();
+                    _run.TurnForHome(turn);
                 }
                 else if (_run.Time.Running && world.WayfarerOf(hero.Id) is not { Held: true })
                 {
@@ -585,7 +770,7 @@ public partial class FieldView
         }
         else
         {
-            Vector2 target = RoadAt(WayProgress());
+            Vector2 target = WalkingPoint(WayProgress());
             // Keep the usual smoothing at normal speed. During fast-forward the road follows
             // the simulated progress so a short journey cannot end while the figure is far behind.
             bool fast = _run.Time.LocalWalkMultiplier > 1;
@@ -629,6 +814,7 @@ public partial class FieldView
             ScreenshotRoad(world);
         }
 
+        AdvanceFordKeeper(delta);
         SyncRoadCampFire(restUntil);
         MoveBeasts(delta);
         UpdateRoad(world, hero);
@@ -655,8 +841,8 @@ public partial class FieldView
         float width = _wayRoad[^1].X - _wayRoad[0].X;
         float fromT = Mathf.Clamp((from.X - _wayRoad[0].X) / width, 0f, 1f);
         float toT = Mathf.Clamp((to.X - _wayRoad[0].X) / width, 0f, 1f);
-        if (from.DistanceSquaredTo(RoadAt(fromT)) > 0.0001f ||
-            to.DistanceSquaredTo(RoadAt(toT)) > 0.0001f)
+        if (from.DistanceSquaredTo(RoadPoint(fromT)) > 0.0001f ||
+            to.DistanceSquaredTo(RoadPoint(toT)) > 0.0001f)
         {
             return false;
         }
@@ -739,14 +925,14 @@ public partial class FieldView
                 want = d < 40 ? (beast.Pos - _hero).Normalized() * 0.4f : (beast.Home - beast.Pos) * 0.02f;
                 speed = 30f;
             }
-            else if (beast.Fierce && d < 80 && _cardBeast != beast)
+            else if (beast.Fierce && MarchArmy == null && d < 80 && _cardBeast != beast)
             {
                 // A fierce beast squares up to the walker and circles just out of reach.
                 Vector2 to = _hero - beast.Pos;
                 want = d > 26 ? to.Normalized() : new Vector2(-to.Y, to.X).Normalized() * 0.6f;
                 speed = 40f;
             }
-            else if (!beast.Fierce && d < 64 && _cardBeast != beast)
+            else if ((!beast.Fierce || MarchArmy != null) && d < 64 && _cardBeast != beast)
             {
                 want = (beast.Pos - _hero).Normalized();
                 speed = 95f;
@@ -825,6 +1011,24 @@ public partial class FieldView
         else if (busy)
         {
             text = Loc.F("일하는 중… {0}시간", world.BusyHoursLeft(_run.Hero!));
+            if (_run.Time.PlayerPaused) text += Loc.IsEnglish ? "    3 Resume" : "    3 시간 재개";
+        }
+        else if (CanChooseStones)
+        {
+            text = world.FloodAhead(_run.Hero!)
+                ? Loc.IsEnglish ? "B Beat the tide  High path" : "B 밀물을 피해 돌길로"
+                : Loc.IsEnglish ? "B Take the stone path" : "B 돌길로 걷기";
+        }
+        else if (FollowingLights)
+        {
+            text = Loc.IsEnglish ? "E Stop following" : "E 따라가기 멈추기";
+        }
+        else if (_searchSite is { Used: false } site && site.Feet.DistanceSquaredTo(_hero) < 20 * 20
+            && CanFollowLights)
+        {
+            _nearNode = site;
+            _nearBeast = null;
+            text = SearchAction(world, _run.Hero!);
         }
         else if (_nearBeast is { } beast)
         {
@@ -840,6 +1044,12 @@ public partial class FieldView
         {
             text = talk;
         }
+        else if (_searchPartyOut && CanFollowLights && _walkTo == null)
+        {
+            text = _searchWalker is { } bearer
+                ? Loc.IsEnglish ? $"E Follow {SearchName(bearer.Id)}’s lantern" : $"E {SearchName(bearer.Id)}의 등불 따라가기"
+                : Loc.IsEnglish ? "E Follow the search lights" : "E 수색대 등불 따라가기";
+        }
 
         SetFieldAction(InteractionOpen ? null : text);
     }
@@ -850,15 +1060,18 @@ public partial class FieldView
         bool held = wayfarer is { Held: true };
         bool ready = _run!.ReadyAfterRoadWake;
         bool atRoadPaused = _resuming && _walkTo is null && _run.Time.PlayerPaused;
-        var stamp = (world.Tick, halted, busy, restUntil, held, ready, _resuming, atRoadPaused, Loc.Language);
+        var stamp = (world.Tick, halted, busy, restUntil, held, ready, _resuming, atRoadPaused, _run.Time.PlayerPaused, Loc.Language);
         if (_wayHeaderStamp == stamp)
         {
             return;
         }
+        bool newJourney = _wayHeaderStamp == null;
         _wayHeaderStamp = stamp;
         string origin = _run!.RegionName(_wayFrom);
         string destination = _run.RegionName(_wayTo);
-        if (_wayOriginLabel!.Text != origin || _wayDestinationLabel!.Text != destination)
+        if (_directions?.News is { } news && news.Destination != _wayTo && _run.StillNews(news))
+            origin = Loc.IsEnglish ? $"{origin}  toward {_run.RegionName(news.Destination)}" : $"{origin}  {_run.RegionName(news.Destination)} 방면";
+        if (_wayOriginLabel!.Text != origin || _wayDestinationLabel!.Text != destination || newJourney)
         {
             _wayOriginLabel.Text = origin;
             _wayDestinationLabel!.Text = destination;
@@ -871,13 +1084,22 @@ public partial class FieldView
             _headerPlate!.QueueRedraw();
         }
 
-        var hintStamp = (Percent: Mathf.RoundToInt(progress * 100f), Language: Loc.Language);
+        var hintStamp = (Percent: Mathf.RoundToInt(progress * 100f), Language: Loc.Language, Map: CanGlanceAtMap);
         if (_journeyProgressHintStamp != hintStamp)
         {
             _journeyProgressHintStamp = hintStamp;
             string hint = Loc.F("여행 진행 {0}%", hintStamp.Percent);
-            _wayProgressHint!.TooltipText = hint;
+            if (hintStamp.Map)
+                hint += $"   {KeyMap.Hotkeys.Caption("hero.fields")}  {(Loc.IsEnglish ? "Map" : "지도")}";
+            _wayProgressHint!.MouseDefaultCursorShape = hintStamp.Map ? CursorShape.PointingHand : CursorShape.Arrow;
+            _wayProgressHint.TooltipText = hint;
             _wayProgressHint.AccessibilityName = hint;
+        }
+
+        if (MarchArmy is { } army)
+        {
+            SetMarchHeader(army);
+            return;
         }
 
         Way way = world.Ways[_way];
@@ -891,12 +1113,16 @@ public partial class FieldView
             : busy ? Loc.F("일하는 중 {0}시간", world.BusyHoursLeft(hero))
             : ready ? Loc.T("기상 후 출발 대기")
             : atRoadPaused ? Loc.T("시간을 재개하면 출발")
+            : _resuming && _turnAtRoad != null ? Loc.IsEnglish ? $"Back to {origin}" : $"{origin} 복귀 중"
             : _resuming ? Loc.T("본길로 돌아가는 중")
             : halted ? Loc.T("길에서 멈춤")
             : world.RoadCampDeferred(hero) ? Loc.F("야영 미룸, 이동 {0}시간 남음", ridingHours)
             : nextCamp is { } camp ? RoadCampHeader(world, ridingHours, camp)
-            : Loc.F("{0}시간 남음", ridingHours);
+            : RideRemaining(world, hero);
+        if (moving && !_resuming && _run.Time.PlayerPaused && !InteractionOpen)
+            state = Loc.IsEnglish ? "3  Ride    " + state : "3  이동    " + state;
         var facts = new List<string>(8);
+        if (world.OnFoxRoad(hero)) facts.Add(Loc.IsEnglish ? "Moon fox" : "달여우길");
         if (_waySea && _run!.SeaFogOn(_way, hero) > 0f &&
             kind.Hazards.FirstOrDefault(h => h.Key == CampaignRun.SeaFogHazard) is { } fog)
         {
@@ -965,7 +1191,13 @@ public partial class FieldView
 
     private bool HandleWayKey(InputEventKey key)
     {
-        if (!WayCardOpen && HandleRoadKey(key))
+        if (FollowingLights && CanFollowLights && key.Keycode is Key.E or Key.Enter or Key.KpEnter or Key.Escape)
+        {
+            if (!key.Echo) CancelFieldWalk();
+            return true;
+        }
+
+        if (!WayCardOpen && (StoneKey(key) || HandleRoadKey(key)))
         {
             return true;
         }
@@ -990,6 +1222,9 @@ public partial class FieldView
 
         switch (key.Keycode)
         {
+            case Key.Escape when WorkReturnActive:
+                if (!key.Echo) CancelWorkReturn();
+                return true;
             case Key.Escape:
                 Leave();
                 return true;
@@ -1000,9 +1235,17 @@ public partial class FieldView
                 }
                 else if (_nearNode is { } node)
                 {
-                    OpenNodeCard(node);
+                    if (node != _searchSite) OpenNodeCard(node);
+                    else if (!key.Echo) SearchAtFeet();
+                }
+                else if (!key.Echo && _searchPartyOut && _walkTo == null)
+                {
+                    FollowLights();
                 }
 
+                return true;
+            case Key.Backspace when !key.AltPressed && !key.MetaPressed && !key.CtrlPressed && !key.ShiftPressed:
+                if (!key.Echo) WalkHome();
                 return true;
             case Key.R when _run!.ReadyAfterRoadWake:
             case Key.Space when _run!.ReadyAfterRoadWake && _run.Hero is { } waking && _run.World.IsHalted(waking):
@@ -1026,14 +1269,17 @@ public partial class FieldView
 
     private bool CanReturnToWay(Character hero) => CanUseRoadControls && !_resuming && !_run!.ReadyAfterRoadWake
         && hero.IsAlive && _run.World.WayOfTraveller(hero) == _way
-        && _run.World.WayfarerOf(hero.Id) is { Halted: true, Held: false }
+        && (_run.World.WayfarerOf(hero.Id) is { Halted: true, Held: false }
+            || _pendingHaltTick == _run.World.Tick && _run.World.WayfarerOf(hero.Id) is not { Held: true })
         && !_run.World.IsBusy(hero) && _run.World.RoadRestUntil(hero) is null;
 
     private void UpdateRoadReturnButton(Character hero)
     {
+        if (ShowWorkReturn(hero)) return;
         if (!CanReturnToWay(hero))
         {
             _roadReturnButton?.Hide();
+            _turnButton?.Hide();
             return;
         }
 
@@ -1052,8 +1298,11 @@ public partial class FieldView
             _roadReturnButton = button;
         }
 
+        UpdateTurnButton(hero);
         Button action = _roadReturnButton;
-        string caption = Loc.T("길로 돌아가기");
+        string caption = _turnButton is { Visible: true }
+            ? Loc.IsEnglish ? $"On to {_run!.RegionName(_wayTo)}" : $"{_run!.RegionName(_wayTo)} 계속"
+            : Loc.T("길로 돌아가기");
         if (action.Text != caption)
         {
             action.Text = caption;
@@ -1080,7 +1329,7 @@ public partial class FieldView
             return;
         }
 
-        row.Visible = _roadReturnButton is { Visible: true } || _trailMealButton is { Visible: true } || _roadCampButton is { Visible: true }
+        row.Visible = _turnButton is { Visible: true } || _marchMapButton is { Visible: true } || _roadReturnButton is { Visible: true } || _trailMealButton is { Visible: true } || _roadCampButton is { Visible: true }
             || _reportedRoadRetreatButton is { Visible: true };
         if (row.Visible)
         {
@@ -1091,11 +1340,11 @@ public partial class FieldView
         }
     }
 
-    private bool ReturnToWay() => _resuming = WalkToFieldPoint(RoadAt(WayProgress()));
+    private bool ReturnToWay() => _resuming = WalkToFieldPoint(WalkingPoint(WayProgress()));
 
     private void WayClick(Vector2 at, Vector2 viewPoint)
     {
-        if (ClickRoadRider(viewPoint) || RoadClick(at))
+        if (ClickFordFlag(viewPoint) || ClickRoadRider(viewPoint) || RoadClick(at) || ClickSearchTrail(at, viewPoint))
         {
             return;
         }
@@ -1189,7 +1438,7 @@ public partial class FieldView
         else if (_pendingNode is { Used: false } node && _nodes.Contains(node)
             && node.Feet.DistanceSquaredTo(_hero) < Reach * Reach)
         {
-            OpenNodeCard(node);
+            if (node != _searchSite) OpenNodeCard(node);
         }
 
         _pendingBeast = null;
@@ -1333,6 +1582,11 @@ public partial class FieldView
         }
         else if (_cardNode is { } node)
         {
+            if (node.Used || !_nodes.Contains(node))
+            {
+                CloseCard();
+                return;
+            }
             if (world.GatherObstacle(hero, _way, node.Def) is { } why)
             {
                 Toast(WildText.Obstacle(why));
@@ -1413,6 +1667,12 @@ public partial class FieldView
                 Toast(Loc.F("{0} 안개처럼 흩어졌다", PeopleText.Subject(kind.Creatures[e.Amount].Names.Local())));
                 break;
             case CampaignEventKind.WildGathered:
+                if (_nodes.Find(node => node.Def == e.Amount && node.Feet.DistanceSquaredTo(_hero) < Reach * Reach) is { } picked)
+                {
+                    MarkWorked(picked);
+                    _nearNode = null;
+                }
+                MoveFordSignal(world, e.Amount);
                 Toast(Loc.T("망태가 묵직해졌다"));
                 break;
             case CampaignEventKind.TrailMealCooked:
@@ -1446,14 +1706,23 @@ public partial class FieldView
         if (!SpatialActive)
         {
             DrawFlatWay(o, world, way);
+            if (WorkReturnActive) DrawWorkTrail(o);
         }
 
-        DrawExitMarkers(o);
+        if (MarchArmy == null) DrawExitMarkers(o);
         var order = _drawOrder;
         order.Clear();
         OrderFlatDecorations(order, o);
+        OrderFlatSearchLights(order);
+        OrderFlatWorkBundle(order);
+        if (!SpatialActive) StageMarketBearer(null, Colors.White, order);
+        OrderSearchParty(order);
+        OrderMoonFox(order);
         OrderFlatCairns(order, o);
         OrderFlatShoreArches(order, o);
+        OrderFlatFordRail(order);
+        OrderColumn(order);
+        OrderFlatKeeper(order, world);
         if (!SpatialActive && RoadBeddingAt(world) is { } bedding)
         {
             order.Add((FieldDepth(bedding), () => DrawFlatRoadBedding(FieldPoint(bedding, o))));
@@ -1496,25 +1765,13 @@ public partial class FieldView
 
         if (_run.Hero is { } hero)
         {
-            int follower = 0;
-            foreach (Character person in VisualFollowers(world, hero))
-            {
-                var motion = _followerMotion[++follower];
-                int index = motion.Index;
-                if (motion.Gait.Person != person.Id)
+            OrderFieldCompany(order, o, hero);
+            if (!SleepingByFire(world))
+                order.Add((FieldDepth(_hero) + 0.1f, () =>
                 {
-                    continue;
-                }
-
-                Vector2 at = motion.Feet;
-                Character c = person;
-                (bool left, bool rear) = FlatFollowerFacing(c.Id, follower, index);
-                float stride = motion.Gait.Phase;
-                bool moving = motion.Gait.Moving;
-                order.Add((FieldDepth(at), () => DrawPerson(c.Culture, FieldPoint(at, o), left, stride, moving, person: c, rear: rear)));
-            }
-
-            order.Add((FieldDepth(_hero) + 0.1f, () => DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero)));
+                    DrawPerson(hero.Culture, FieldPoint(_hero, o), _faceLeft, _walked, _moving, ring: true, person: hero);
+                    if (!SpatialActive && SearchingAtWreck(world, hero)) ShowSearchProbe(null, _hero, _faceLeft);
+                }));
         }
 
         AddRoadDrawables(order, o, world);
@@ -1542,14 +1799,16 @@ public partial class FieldView
         }
 
         DrawSeabirds(world, o);
+        if (!SpatialActive) DrawJourneyWing(o);
         DrawNight(o);
+        DrawFlatFordLight(o);
         if (trailFire is { } light)
         {
             DrawFlatMealFireGlow(FieldPoint(light, o));
         }
         DrawSpiritGlow(o);
-        StageNearbyRiderCaption(o, world);
-        DrawExitTags(o);
+        if (MarchArmy == null) StageNearbyRiderCaption(o, world);
+        if (MarchArmy == null) DrawExitTags(o);
         DrawRoadsideCaptions();
     }
 
@@ -1571,7 +1830,10 @@ public partial class FieldView
         }
         DrawMud(offset);
         DrawWayWater(offset, world);
+        DrawFlatFordWater(offset);
         DrawWayRoad(offset, way);
+        if (_tideFork is { } fork) DrawFlatTideFork(fork, offset, world.Tide);
+        DrawFlatFordBridge(offset);
     }
 
     private sealed record MudBedVisual(ArrayMesh Rim, ArrayMesh Floor);
@@ -1673,6 +1935,7 @@ public partial class FieldView
                 continue;
             }
 
+            if (i > 0 && UnderMainChannel(centre, radii)) continue;
             DrawEllipse(c + o, radii + new Vector2(8, 6), Sand);
             if (_waterTile is not null)
             {
@@ -1795,7 +2058,11 @@ public partial class FieldView
         float width = 4f + wear * 9f;
         // The open sand of a shore path reads through the coastal grass texture, with the same feathered edges.
         float cover = _waySea ? 0.88f + wear * 0.12f : 0.72f + wear * 0.25f;
-        DrawRoadSurface(_wayRoad, o, width + (_waySea ? 4f : 0f), cover, CampaignWorld.IsTrodden(way), sandy: _waySea);
+        bool lightSoil = _waySea || _wayRiver;
+        foreach (var fork in _marchForks.Values)
+            DrawRoadSurface(fork, o, 9f, .82f, tracks: true);
+        DrawRoadSurface(_wayRoad, o, width + (lightSoil ? 4f : 0f), _wayRiver ? 1f : cover,
+            CampaignWorld.IsTrodden(way), sandy: lightSoil);
         DrawPaving(_wayRoad, o, way, width);
     }
 
@@ -1804,8 +2071,8 @@ public partial class FieldView
         Label origin = _wayOriginLabel!;
         Label destination = _wayDestinationLabel!;
         Control trackHint = _wayProgressHint!;
-        origin.Visible = destination.Visible = trackHint.Visible = OnWay;
-        if (!OnWay)
+        origin.Visible = destination.Visible = trackHint.Visible = JourneyHeader;
+        if (!JourneyHeader)
         {
             return;
         }
@@ -1837,12 +2104,14 @@ public partial class FieldView
         // A short endpoint leaves more room for its partner, while the track keeps a quarter of a narrow row.
         float originWidth = Mathf.Min(originalOrigin, Mathf.Max(labelBudget / 2f, labelBudget - originalDestination));
         float destinationWidth = Mathf.Min(originalDestination, labelBudget - originWidth);
-        float destinationX = right - destinationWidth;
-        PlaceEndpoint(origin, originSize, originalOrigin, originWidth, inset);
-        PlaceEndpoint(destination, destinationSize, originalDestination, destinationWidth, destinationX);
+        origin.HorizontalAlignment = ReverseTrack ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        destination.HorizontalAlignment = ReverseTrack ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        PlaceEndpoint(origin, originSize, originalOrigin, originWidth, ReverseTrack ? right - originWidth : inset);
+        PlaceEndpoint(destination, destinationSize, originalDestination, destinationWidth,
+            ReverseTrack ? inset : right - destinationWidth);
 
-        float trackStart = inset + originWidth + gap;
-        float trackEnd = destinationX - gap;
+        float trackStart = inset + (ReverseTrack ? destinationWidth : originWidth) + gap;
+        float trackEnd = right - (ReverseTrack ? originWidth : destinationWidth) - gap;
         _journeyTrackBounds = new Vector2(trackStart - panelX, trackEnd - panelX);
         trackHint.Position = new Vector2(trackStart, 1f);
         trackHint.Size = new Vector2(Mathf.Max(0f, trackEnd - trackStart), FieldHeaderHeight - 1f);
@@ -1859,7 +2128,7 @@ public partial class FieldView
 
     private void DrawWayProgress()
     {
-        if (!OnWay || _journeyTrackBounds.Y <= _journeyTrackBounds.X)
+        if (!JourneyHeader || _journeyTrackBounds.Y <= _journeyTrackBounds.X)
         {
             return;
         }
@@ -1868,15 +2137,15 @@ public partial class FieldView
         float right = plate.Size.X - 6f;
         plate.DrawLine(new Vector2(7f, FieldHeaderHeight - 1f), new Vector2(right, FieldHeaderHeight - 1f), UiTheme.CampaignDivider);
         const float trackY = (FieldHeaderHeight - 1f) / 2f;
-        var left = new Vector2(_journeyTrackBounds.X, trackY);
-        var end = new Vector2(_journeyTrackBounds.Y, trackY);
-        Vector2 current = left.Lerp(end, _journeyTrackProgress);
-        plate.DrawLine(left, end, UiTheme.HairlineStrong, 1f, antialiased: true);
+        var start = new Vector2(ReverseTrack ? _journeyTrackBounds.Y : _journeyTrackBounds.X, trackY);
+        var end = new Vector2(ReverseTrack ? _journeyTrackBounds.X : _journeyTrackBounds.Y, trackY);
+        Vector2 current = start.Lerp(end, _journeyTrackProgress);
+        plate.DrawLine(start, end, UiTheme.HairlineStrong, 1f, antialiased: true);
         if (_journeyTrackProgress > 0f)
         {
-            plate.DrawLine(left, current, new Color(UiPalette.GoldHi, 0.75f), 1f, antialiased: true);
+            plate.DrawLine(start, current, new Color(UiPalette.GoldHi, 0.75f), 1f, antialiased: true);
         }
-        plate.DrawCircle(left, 1.5f, UiTheme.JourneyBrass, antialiased: true);
+        plate.DrawCircle(start, 1.5f, UiTheme.JourneyBrass, antialiased: true);
         plate.DrawCircle(end, 1.5f, UiTheme.JourneyBrass, antialiased: true);
         const float diamondRadius = 2f;
         _journeyMarker[0] = current + Vector2.Up * diamondRadius;
@@ -2017,6 +2286,7 @@ public partial class FieldView
             return;
         }
         DrawFlatFishingLine(node, o);
+        if (node == _fordRod && !SpatialActive) DrawFlatFordFlag(feet);
         if (WayNodeArt(node) is { } sprite)
         {
             if (!SpatialActive)
@@ -2082,7 +2352,7 @@ public partial class FieldView
 
     private void DrawCrows(Vector2 o)
     {
-        Vector2 centre = FieldPoint(RoadAt(0.5f), o) + new Vector2(0, -60);
+        Vector2 centre = FieldPoint(RoadPoint(0.5f), o) + new Vector2(0, -60);
         for (int i = 0; i < 5; i++)
         {
             float a = _time * (0.6f + i * 0.07f) + i * 1.3f;

@@ -33,7 +33,7 @@ public sealed partial class CampaignRun
     /// promising drifter of <paramref name="heroCulture"/> (or of any culture) is theirs, every court is run by the AI,
     /// and the hero commands whatever army they come to lead.
     /// </summary>
-    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null, int heroId = -1)
+    public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null, int heroId = -1, int leadArmy = -1)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
         Setup = setup ?? throw new ArgumentNullException(nameof(setup));
@@ -41,6 +41,8 @@ public sealed partial class CampaignRun
         Autoplay = autoplay;
         FightOwnBattles = !autoplay;
         _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        if (leadArmy >= 0 && World.ArmyById(leadArmy) is { General: >= 0 } vanguard)
+            heroId = vanguard.General;
         HeroId = heroId >= 0 && World.CharacterById(heroId) is { IsAlive: true } ? heroId : World.CreatedHero >= 0 ? World.CreatedHero : hero ? PickHero(World, heroCulture) : -1;
         PlayerFaction = HeroId >= 0 ? -1 : playerFaction;
         for (int f = 0; f < World.Factions.Count; f++)
@@ -100,11 +102,25 @@ public sealed partial class CampaignRun
         FamilyVisit = extras.FamilyVisit;
         TrainingVisit = extras.TrainingVisit;
         BattleTechnique = extras.BattleTechnique;
+        BattleOath = extras.BattlePledge;
         RumourVisit = extras.RumourVisit;
         if (extras.RumourNotes is { } notes)
             _rumourNotes.AddRange(notes);
         AnnalsRunId = extras.AnnalsRunId;
         RestoreFrontierReliefPostings(extras.FrontierRelief);
+        _heardInStreet = extras.StreetNews;
+        RestoreNewsLeg(extras.NewsLeg);
+        _marketLeg = extras.MarketLeg;
+        LastHostStop = extras.HostStop;
+        BowlRound = extras.BowlRound;
+        InnLunch = extras.InnLunch;
+        ShiftWalk = extras.ShiftWalk;
+        RoadFooting = extras.RoadFooting;
+        _searchWatch = extras.SearchWatch;
+        LastRiceHandoff = extras.RiceHandoff;
+        if (LastRiceHandoff is { } handoff && World.RallyAt(handoff.Region) is { } report)
+            ArrivedWatches[handoff.Region] = report;
+        if (extras.CompanyPay is { } pay) _companyPay.AddRange(pay);
         if (extras.Conversations is { } conversations)
         {
             _conversationHistory.AddRange(conversations);
@@ -176,8 +192,27 @@ public sealed partial class CampaignRun
             BattleTechnique = choice is { } selected ? new SavedBattleTechnique(battle.Id, selected) : null;
     }
 
-    private void ClearBattleTechnique(PendingBattle battle)
+    private SavedBattlePledge? BattleOath { get; set; }
+
+    internal PledgeChoice? PledgeFor(PendingBattle battle) =>
+        BattleOath is { } saved && saved.Battle == battle.Id ? saved.Choice : null;
+
+    internal void ChoosePledge(PendingBattle battle, BattlePledge kind)
     {
+        if (AwaitingBattle != battle || AutoResolvingBattle is not null || !InvolvesPlayer(battle))
+            return;
+
+        var choice = new PledgeChoice(CampaignHandoff.PlayerArmyIsB(this, battle) ? battle.ArmyB : battle.ArmyA, kind);
+        if (kind == BattlePledge.None)
+            BattleOath = null;
+        else if (World.PledgeFor(battle, choice) is not null)
+            BattleOath = new SavedBattlePledge(battle.Id, choice);
+    }
+
+    private void ClearBattleChoices(PendingBattle battle)
+    {
+        if (BattleOath?.Battle == battle.Id)
+            BattleOath = null;
         if (BattleTechnique?.Battle == battle.Id)
             BattleTechnique = null;
     }
@@ -196,6 +231,7 @@ public sealed partial class CampaignRun
             {
                 TechniquePractice = result.TechniquePractice,
                 TechniqueUses = _battleReviewsAwaited.ContainsKey(result.BattleId) ? result.TechniqueUses : [],
+                Pledge = result.Pledge,
                 SevereWoundsA = result.SevereWoundsA,
                 SevereWoundsB = result.SevereWoundsB,
             }).ToArray();
@@ -209,7 +245,20 @@ public sealed partial class CampaignRun
             AnnalsRunId, SaveFrontierReliefPostings(), _conversationHistory, results, BattleReviewsForSave(),
             maneuvers, _supplyMarches.Values.OrderBy(plan => plan.Army).ToArray(), DojoVisit, chronicleLocations, chroniclePeople,
             FamilyVisit, TrainingVisit, BattleTechnique, RumourVisit, RumourNotes, Delegation & AvailableDelegation,
-            _delegatedRoutineMonth, StewardId, PreferredFieldAdvisor, _seasonalRoadWait ?? _readySeasonalRoad), World);
+            _delegatedRoutineMonth, StewardId, PreferredFieldAdvisor, _seasonalRoadWait ?? _readySeasonalRoad)
+            {
+                BattlePledge = BattleOath, StreetNews = _newsLeg.HasValue ? _heardInStreet : CurrentStreetNews,
+                NewsLeg = _newsLeg,
+                MarketLeg = _marketLeg,
+                CompanyPay = _companyPay,
+                HostStop = LastHostStop,
+                BowlRound = BowlRound,
+                InnLunch = InnLunch,
+                ShiftWalk = ShiftWalk,
+                RoadFooting = RoadFooting,
+                SearchWatch = _searchWatch,
+                RiceHandoff = LastRiceHandoff,
+            }, World);
     }
 
     /// <summary>Opens a save written by <see cref="Save"/>. Throws <see cref="InvalidDataException"/> when the file cannot be used.</summary>
@@ -383,7 +432,7 @@ public sealed partial class CampaignRun
         string text = EventText(e);
         bool ours = Touches(e);
         ChronicleWeight weight = ChronicleRules.WeightOf(e.Kind);
-        if (ours && e.Kind is CampaignEventKind.BattleResolved)
+        if (ours && e.Kind is CampaignEventKind.BattleResolved or CampaignEventKind.BattlePledgeKept or CampaignEventKind.BattlePledgeBroken)
         {
             weight = ChronicleWeight.Major;
         }
@@ -419,7 +468,10 @@ public sealed partial class CampaignRun
             CampaignEventKind.HouseTieEchoed when e.HouseEcho is { ReachedAChild: true } history =>
                 [e.CharacterA, e.CharacterB, history.Connection.WitnessA, history.Connection.WitnessB],
             CampaignEventKind.TwinsBorn => [e.People, e.CharacterA, e.CharacterB],
-            CampaignEventKind.Marriage or CampaignEventKind.MarriageRefused or CampaignEventKind.HouseTieEchoed
+            CampaignEventKind.BattlePledgeKept or CampaignEventKind.BattlePledgeBroken or CampaignEventKind.FieldKitchenSettled
+                or CampaignEventKind.KitchenVisitSetOut or CampaignEventKind.KitchenVisitWaiting or CampaignEventKind.KitchenVisitMissed
+                or CampaignEventKind.KitchenWatchStarted or CampaignEventKind.KitchenWatchFinished
+                or CampaignEventKind.Marriage or CampaignEventKind.MarriageRefused or CampaignEventKind.HouseTieEchoed
                 or CampaignEventKind.Birth or CampaignEventKind.HeirNamed or CampaignEventKind.RegencyStarted
                 or CampaignEventKind.ItemInherited or CampaignEventKind.FiefInherited or CampaignEventKind.HeirSucceeded
                 or CampaignEventKind.HeroRetired or CampaignEventKind.StoryInherited or CampaignEventKind.SuccessorNamed
@@ -513,7 +565,8 @@ public sealed partial class CampaignRun
         }
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        Time.Floor = _tideWait is not null || _seasonalRoadWait is not null || WaitingForTraining ? WorldClock.Levels
+        if (Time.PlayerPaused || battle) StopMusterWait();
+        Time.Floor = _musterWait != null || _tideWait is not null || _seasonalRoadWait is not null || WaitingForTraining ? WorldClock.Levels
             : Sleeping || WaitingForPractice is not null ? WorldClock.SleepLevel : 0;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
@@ -605,6 +658,10 @@ public sealed partial class CampaignRun
         }
 
         _simulation.Advance();
+        if (_searchWatch is { } watch && !watch.Fits(world, HeroId)) _searchWatch = null;
+        if (world.Tick % CampaignWorld.TicksPerDay == 0) CollectPay();
+        CheckNewsLeg();
+        CheckMarketLeg();
         _manualMarches.Clear();
         ApplySupplyMarchOrders();
         foreach (CampaignEvent e in world.Events)
@@ -618,7 +675,11 @@ public sealed partial class CampaignRun
             if (e.Kind == CampaignEventKind.RestedAtRoadStop && RoadPlan is { Shelter: { } shelter } road
                 && e.CharacterA == road.Hero && e.Region == shelter.Region && e.Value == (int)shelter.Kind)
                 RoadPlan = road with { Shelter = null };
+            if (e.Kind == CampaignEventKind.WildGathered && e.CharacterA == HeroId && e.Amount == -1)
+                SendSearcherHome(e);
             RecordRumourAftermath(e);
+            RecordCompanionAnswer(e);
+            if (e.Kind == CampaignEventKind.CompanionJoined) ForgetFormerCompanion(e.CharacterA);
             if (e.Kind == CampaignEventKind.CityWorkDone)
             {
                 _latestCityOpening[e.Region] = e;
@@ -655,6 +716,19 @@ public sealed partial class CampaignRun
         CheckRumourVisit();
         TrimSupplyMarches();
         CheckArmyCampWait();
+        // Direct orders and battle resolutions can also end a watch without advancing the clock.
+        if (_watchReminder is { } reminder && world.KitchenVisitFor(HeroId) != reminder)
+        {
+            // A long return march can spend many ticks between the invitation and the hall.
+            if (reminder.Stage == KitchenVisitStage.Word && world.KitchenVisitFor(HeroId) is
+                { Stage: KitchenVisitStage.Waiting } gate && gate.From == gate.To && gate.Visitor == reminder.Witness)
+                _watchReminder = gate;
+            else
+            {
+                _watchReminder = null;
+                Time.Pause();
+            }
+        }
         CheckEscortPayment();
 
         world.ClearEvents();
@@ -705,7 +779,7 @@ public sealed partial class CampaignRun
             return;
         }
 
-        StartFighting(HeadlessBatch.Prepare(World, [battle], BattleTickLimit, technique: technique));
+        StartFighting(HeadlessBatch.Prepare(World, [battle], BattleTickLimit, technique: technique, pledge: PledgeFor(battle)));
         AutoResolvingBattle = battle;
     }
 
@@ -731,7 +805,7 @@ public sealed partial class CampaignRun
             }
 
             _answeredBattles.Add(battle.Id);
-            ClearBattleTechnique(battle);
+            ClearBattleChoices(battle);
             RequestPlayerBattleReview(battle);
             AwaitingBattle = null;
         }
@@ -750,7 +824,8 @@ public sealed partial class CampaignRun
         ArgumentNullException.ThrowIfNull(battle);
         ArgumentNullException.ThrowIfNull(outcome);
         _answeredBattles.Add(battle.Id);
-        ClearBattleTechnique(battle);
+        PledgeChoice? pledge = PledgeFor(battle);
+        ClearBattleChoices(battle);
         RequestPlayerBattleReview(battle);
         _simulation.Submit(new BattleResultCommand
         {
@@ -763,6 +838,7 @@ public sealed partial class CampaignRun
             SurvivorsB = outcome.SurvivorsB,
             TechniquePractice = World.EligibleBattleTechniquePractice(battle, outcome.TechniquePractice),
             TechniqueUses = outcome.TechniqueUses,
+            Pledge = pledge,
             SevereWoundsA = outcome.SevereWoundsA,
             SevereWoundsB = outcome.SevereWoundsB,
         });
@@ -1062,14 +1138,17 @@ public sealed partial class CampaignRun
 
     /// <summary>A lone hero rides to a neighbouring region, or turns back when it is the one they stand in.</summary>
     public void Travel(int region, bool cliffPath = false, bool abandonTraining = false,
-        ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null)
+        ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null, bool marketGuide = false)
     {
         if (HeroMode)
         {
+            if (_newsLeg is { Army: -1 }) ForgetNewsLeg();
+            ForgetMarketLeg();
             _simulation.Submit(new TravelCommand
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
                 Region = region, CliffPath = cliffPath, AbandonTraining = abandonTraining, ReliefEscort = reliefEscort, BanditHunt = banditHunt,
+                MarketGuide = marketGuide,
             });
         }
     }
@@ -1521,6 +1600,15 @@ public sealed partial class CampaignRun
         if (e.Kind is CampaignEventKind.HeirSucceeded or CampaignEventKind.HeroRetired && e.CharacterB == HeroId)
         {
             HeroId = e.CharacterA;
+            _companyPay.Clear();
+            LastHostStop = null;
+            BowlRound = null;
+            InnLunch = null;
+            ShiftWalk = null;
+            RoadFooting = null;
+            _searchWatch = null;
+            ForgetMarketLeg();
+            LastRiceHandoff = null;
             _delegatedRoutineMonth = -1;
             SetDelegation(Delegation & ~CampaignDelegation.Government);
             StewardId = -1;
@@ -1739,6 +1827,33 @@ public sealed partial class CampaignRun
         return EventWords(def.Text.Local(), pending);
     }
 
+    internal bool ServeKitchen(FieldKitchenOffer offer, FieldKitchenChoice choice)
+    {
+        if (!HeroMode || Time.Running || AwaitingBattle is not null || FightingElsewhere
+            || World.FieldKitchenFor(HeroId) != offer)
+            return false;
+
+        int start = _fresh.Count;
+        _simulation.Submit(new FieldKitchenCommand
+        {
+            Tick = World.Tick, PlayerId = HeroPlayer, Sequence = _sequence++, Offer = offer, Choice = choice,
+        });
+        return StepOnce() && _fresh.Skip(start).Any(e => e.Kind == CampaignEventKind.FieldKitchenSettled
+            && e.CharacterA == offer.Commander && e.Value == (int)choice);
+    }
+
+    internal string PledgeVerdict(CampaignEvent e)
+    {
+        bool kept = e.Kind == CampaignEventKind.BattlePledgeKept;
+        bool home = e.Value == (int)BattlePledge.Homecoming;
+        string goal = home ? Loc.F("생환 {0}명", e.People) : Loc.T("승전");
+        string verdict = kept ? Loc.F("{0} 약속 이행", goal) : Loc.F("{0} 약속 파기", goal);
+        string stake = home ? Loc.T("지역 은혜")
+            : World.CharacterById(e.CharacterA) is { } person && World.HouseOf(person) is not null ? Loc.T("가문 위신") : Loc.T("명성");
+        string witness = e.CharacterB < 0 ? "" : "  " + Loc.F("{0} 호감 {1:+0;-0;0}", PersonName(e.CharacterB), e.WitnessRegard);
+        return verdict + "  " + Loc.F("{0} {1:+0;-0;0}", stake, e.Amount) + witness;
+    }
+
     /// <summary>Whether the chronicle keeps quiet about the event: other people's plots and choices are nobody's business.</summary>
     private bool Hidden(CampaignEvent e)
     {
@@ -1752,6 +1867,8 @@ public sealed partial class CampaignRun
             CampaignEventKind.SpoilsTaken or CampaignEventKind.NamedRoadGreeting or CampaignEventKind.MarketFoodBought or CampaignEventKind.MarketFoodDonated or CampaignEventKind.RoadFoodGiven or CampaignEventKind.RoadFoodRepaid or CampaignEventKind.RoadFoodWarningShared or CampaignEventKind.RoadFoodDirectionsShared or CampaignEventKind.RoadDirectionsStoryShared
                 or CampaignEventKind.FrontierReliefDispatched => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.MarketHomewardDelayed or CampaignEventKind.MarketHomewardArrived or CampaignEventKind.MarketWelcomeAccepted => !HeroMode || e.CharacterA != HeroId,
+            CampaignEventKind.KitchenVisitSetOut or CampaignEventKind.KitchenVisitWaiting or CampaignEventKind.KitchenVisitMissed
+                or CampaignEventKind.KitchenWatchStarted or CampaignEventKind.KitchenWatchFinished => !HeroMode || e.CharacterA != HeroId,
             CampaignEventKind.BattleWoundBurden => World.ArmyById(e.ArmyA) is not { } army || !Commands(army),
             CampaignEventKind.CaptiveRoadAdvice => !HeroMode || e.CharacterB != HeroId,
             CampaignEventKind.MarketCargoPosted => !HeroMode || e.ReliefCargo is null || e.CharacterA != HeroId,
@@ -2332,6 +2449,31 @@ public sealed partial class CampaignRun
             CampaignEventKind.ReinforcementPriorityApplied => Loc.F("{0} {1} {2}에서 우선 지정한 병과에 신병 {3}명을 배치했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where, e.Amount),
             CampaignEventKind.ReinforcementPriorityCancelled => Loc.F("{0} {1} {2}의 우선 충원 지정을 취소했다", when, PeopleText.Subject(ArmyName(e.ArmyA)), where),
             CampaignEventKind.BattleOpened => Loc.F("{0} {1}에서 조우: {2} 대 {3}", when, where, ArmyName(e.ArmyA), ArmyName(e.ArmyB)),
+            CampaignEventKind.FieldKitchenSettled => (FieldKitchenChoice)e.Value switch
+            {
+                FieldKitchenChoice.Tend => Loc.F("{0} {1}에서 {2} 중상병 {3}명에게 죽을 끓여 주었다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), e.People),
+                FieldKitchenChoice.Share => Loc.F("{0} {1} 주민에게 {2} 군량 {3}인분을 나누었다", when, where, PeopleText.Subject(PersonName(e.CharacterA)), e.Amount),
+                _ => Loc.F("{0} {1}에서 {2} 행군을 위해 군량을 아꼈다", when, where, PeopleText.Subject(PersonName(e.CharacterA))),
+            },
+            CampaignEventKind.KitchenVisitSetOut => Loc.F("{0} {1} {2}의 부대를 찾아 {3}에서 {4} 향해 떠났다",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), PersonName(e.CharacterA), RegionName(e.Value), PeopleText.Object(where)),
+            CampaignEventKind.KitchenVisitWaiting when e.Amount == 2 => Loc.F("{0} {1} 부상병을 위해 {2} 관아의 문을 열었다",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), where),
+            CampaignEventKind.KitchenVisitWaiting when e.Amount == 3 => Loc.F("{0} 귀환병에게 {1} 소식을 들은 {2} 간병에 나섰다",
+                when, RegionName(e.Value), PeopleText.Subject(PersonName(e.CharacterB))),
+            CampaignEventKind.KitchenVisitWaiting when e.Amount == 1 => Loc.F("{0} 증인에게서 {1} 소식을 들은 {2} {3} 성문에 {4} 마중 나왔다",
+                when, RegionName(e.Value), PeopleText.Subject(PersonName(e.CharacterB)), where, PeopleText.Object(PersonName(e.CharacterA))),
+            CampaignEventKind.KitchenVisitWaiting => Loc.F("{0} {1} {2}에 도착해 {3}의 부대를 기다린다",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), where, PersonName(e.CharacterA)),
+            CampaignEventKind.KitchenWatchStarted => Loc.F("{0} {1} {2}에서 {3}의 중상병 {4}명을 돌보기 시작했다",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), where, PersonName(e.CharacterA), e.People),
+            CampaignEventKind.KitchenWatchFinished => Loc.F("{0} {1} {2}에서 한 시간 동안 {3}의 부상병 곁을 지켰다",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), where, PersonName(e.CharacterA))
+                + (e.Amount > 0 ? " " + Loc.F("부대 피로 −{0}", e.Amount) : string.Empty),
+            CampaignEventKind.KitchenVisitMissed => Loc.F("{0} {1} {2}에서 {3}의 부상병을 돌볼 수 없게 됐다",
+                when, PeopleText.Subject(PersonName(e.CharacterB)), where, PersonName(e.CharacterA)),
+            CampaignEventKind.BattlePledgeKept or CampaignEventKind.BattlePledgeBroken =>
+                $"{when} {where}  {PersonName(e.CharacterA)}  {PledgeVerdict(e)}",
             CampaignEventKind.BattleWoundBurden => Loc.F("{0} {1}의 중상병이 {2}명 돌아왔다.", when, ArmyName(e.ArmyA), e.People)
                 + (e.Value > 0 ? " " + Loc.F("사기 −{0}", e.Value) : string.Empty)
                 + (e.Amount > 0 ? " " + Loc.F("피로 +{0}", e.Amount) : string.Empty),
@@ -2467,6 +2609,9 @@ public sealed partial class CampaignRun
             CampaignEventKind.GeneralTechniquePractised when e.TechniqueName is { } practised =>
                 Loc.F("{0} {1} ‘{2}’의 실전 숙련을 쌓았다 (+{3})", when, PeopleText.Subject(PersonName(e.CharacterA)),
                     practised.Local(), e.Amount),
+            CampaignEventKind.RestedAfloat when World.CharacterById(e.CharacterA) is { } walker && World.IsTidalCrossing(walker) =>
+                Loc.IsEnglish ? $"{when} {PersonName(e.CharacterA)} rested along the shore."
+                    : $"{when} {PeopleText.Subject(PersonName(e.CharacterA))} 갯길에서 잠시 눈을 붙였다",
             CampaignEventKind.RestedAfloat => Loc.F("{0} {1} 항해하는 배에서 잠을 청했다", when, PeopleText.Subject(PersonName(e.CharacterA))),
             CampaignEventKind.WokeUp => Loc.F("{0} {1} 깨어났다 (피로 {2})", when, PeopleText.Subject(PersonName(e.CharacterA)), e.Value),
             CampaignEventKind.Lodged => Loc.F("{0} {1} {2}의 주막에 {3}밤 방을 잡았다", when, PeopleText.Subject(PersonName(e.CharacterA)), where, e.Amount),

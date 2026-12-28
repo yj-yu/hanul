@@ -5,6 +5,18 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
+    private static Mesh EquipmentShade() => new PlaneMesh
+    {
+        Size = Vector2.One,
+        Material = new StandardMaterial3D
+        {
+            AlbedoTexture = WorldLight.Glow,
+            AlbedoColor = new Color(0.04f, 0.046f, 0.05f, 0.46f),
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        },
+    };
+
     private sealed class EquipmentKit
     {
         internal readonly Mesh Ram;
@@ -42,17 +54,7 @@ public partial class BattleRelief
             Ladder = WoodenLadder(wood, rope);
             Wheel = SpokedWheel(timber, iron, brass);
             Wreck = SplinteredCart(charred, timber, iron);
-            Shade = new PlaneMesh
-            {
-                Size = Vector2.One,
-                Material = new StandardMaterial3D
-                {
-                    AlbedoTexture = WorldLight.Glow,
-                    AlbedoColor = new Color(0.04f, 0.046f, 0.05f, 0.46f),
-                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-                    ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                },
-            };
+            Shade = EquipmentShade();
         }
 
         private static Mesh RamShelter(Material wood, Material timber, Material hide, Material rope)

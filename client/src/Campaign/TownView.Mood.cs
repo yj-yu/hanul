@@ -299,6 +299,10 @@ public sealed partial class TownView
                 _garlands.Add(new Garland(centre, corner, true, 30f, GarlandPole));
             }
         }
+        // Leave a clear aisle in front of the counter, including on festival nights.
+        if (_stall is { } stall)
+            _garlands.RemoveAll(g => Geometry2D.GetClosestPointToSegment(stall, g.From, g.To).DistanceTo(stall) < 18f
+                || Geometry2D.GetClosestPointToSegment(_stallStep, g.From, g.To).DistanceTo(_stallStep) < 14f);
         if (_spatial is { } view)
         {
             PresentSpatialGarlands(view);
@@ -463,6 +467,21 @@ public sealed partial class TownView
     {
         bool left = WatchFacesLeft(npc);
         Vector2 at = WatchLantern(npc, left);
+        if (npc.CarriesNewsLight)
+        {
+            // A jade paper lamp and a red cord distinguish a bedside messenger from the night patrol.
+            float sway = Mathf.Sin(npc.Walked * 0.32f);
+            at += new Vector2(sway, -3f);
+            float radius = 15f + Mathf.Sin(_time * 4f + npc.Id);
+            canvas.DrawTextureRect(WorldLight.Glow, new Rect2(at - Vector2.One * radius, Vector2.One * (radius * 2f)),
+                false, new Color(0.33f, 1f, 0.85f, 0.72f));
+            canvas.DrawLine(at + new Vector2(left ? 4 : -4, 7), at - new Vector2(0, 3), PoleColor, 1f);
+            canvas.DrawLine(at + new Vector2(0, 2), at + new Vector2(sway, 6), new Color("#ee7243"), 1f);
+            canvas.DrawRect(new Rect2(at - new Vector2(1.5f, 3f), new Vector2(3, 6)), new Color("#804927"));
+            canvas.DrawRect(new Rect2(at - Vector2.One * 2, Vector2.One * 4), new Color("#45efd3"));
+            canvas.DrawRect(new Rect2(at - Vector2.One, Vector2.One * 2), new Color("#fffedb"));
+            return;
+        }
         canvas.DrawLine(at + new Vector2(left ? 3 : -3, 6), at - new Vector2(0, 2), PoleColor, 1f);
         canvas.DrawRect(new Rect2(at.X - 1.5f, at.Y - 1, 3, 4), new Color("#ffd27a"));
         canvas.DrawRect(new Rect2(at.X - 1.5f, at.Y - 1.5f, 3, 1), new Color(0.2f, 0.12f, 0.08f));
@@ -572,10 +591,23 @@ public sealed partial class TownView
             return;
         }
 
+        _squareCall = _tradeCall = default;
         _townWeather.Draw(canvas);
         PaintDrift(canvas);
+        if (_streetSpeaker != null)
+        {
+            PaintStreetReply(canvas);
+            return;
+        }
         PaintSpots(canvas);
-        PaintBubbles(canvas);
+        PaintLantern(canvas);
+        if (!PaintGuardGreeting(canvas))
+        {
+            PaintBubbles(canvas);
+            PaintRoadCall(canvas);
+            PaintSquareCall(canvas);
+            RefreshPointerCaption();
+        }
     }
 
     internal readonly record struct Garland(Vector2 From, Vector2 To, bool Festive, float RiseFrom, float RiseTo);

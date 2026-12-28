@@ -926,6 +926,25 @@ public sealed partial class CampaignWorld
     public int? BanditRetreatTicks(Character hero, int wayIndex) =>
         BanditObstacle(hero, wayIndex, BanditAnswer.TurnBack) is null ? RetreatTicks(hero) : null;
 
+    /// <summary>Walk back from a voluntary stop on land once the hero has finished working.</summary>
+    public RoadReturn? QuoteRoadReturn(Character hero)
+    {
+        int way = WayOfTraveller(hero);
+        if (way < 0 || CharacterById(hero.Id) != hero || !IsHero(hero.Id) || RoadHaltStamp(hero) is not { Walked: > 0 } stop
+            || IsBusy(hero) || IsAsleep(hero) || IsAfloat(hero) || hero.ArriveTick <= Tick
+            || TravelObstacle(hero, hero.Region) is not null)
+            return null;
+
+        int back = RetreatTicks(hero);
+        return (long)Tick + back <= int.MaxValue ? new RoadReturn(way, stop.Departure, hero.Region, back) : null;
+    }
+
+    private void ReturnOnRoad(ReturnOnRoadCommand command)
+    {
+        if (CharacterById(HeroOf(command.PlayerId)) is { } hero && QuoteRoadReturn(hero) == command.Return)
+            ReverseRoadTrip(hero, command.Return.ReturnTicks);
+    }
+
     /// <summary>Time to turn back on a recorded report before reaching the dangerous stretch.</summary>
     public ReportedRoadRetreat? QuoteReportedRoadRetreat(Character hero)
     {
@@ -945,12 +964,6 @@ public sealed partial class CampaignWorld
         if (CharacterById(HeroOf(command.PlayerId)) is not { } hero || QuoteReportedRoadRetreat(hero) is not { } quote
             || quote.Way != command.Way || quote.Departure != command.Departure || quote.ReportDay != command.ReportDay)
             return;
-
-        if (WayfarerOf(hero.Id) is { } wayfarer)
-        {
-            wayfarer.Halted = false;
-            wayfarer.CampAt = -1;
-        }
 
         int home = hero.Region;
         ReverseRoadTrip(hero, quote.ReturnTicks);
@@ -979,7 +992,7 @@ public sealed partial class CampaignWorld
             return why;
         }
 
-        if (ReturningFromBandits(hero))
+        if (IsReturningOnRoad(hero))
             return "travel";
 
         if (answer is < BanditAnswer.Pay or > BanditAnswer.TurnBack)
@@ -1074,6 +1087,12 @@ public sealed partial class CampaignWorld
 
     private void ReverseRoadTrip(Character hero, int back)
     {
+        if (WayfarerOf(hero.Id) is { } wayfarer)
+        {
+            wayfarer.Halted = false;
+            wayfarer.CampAt = -1;
+        }
+
         int home = hero.Region;
         int away = hero.TravelTo;
         int lead = Math.Max(1, hero.ArriveTick - Tick);

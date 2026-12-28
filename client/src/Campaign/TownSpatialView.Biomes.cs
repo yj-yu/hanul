@@ -5,7 +5,8 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    internal void AddFieldUnderstory(IReadOnlyList<GroundArt.Decoration> decorations)
+    internal void AddFieldUnderstory(IReadOnlyList<GroundArt.Decoration> decorations,
+        IReadOnlyList<Vector2[]> paths, Func<Vector2, bool> clearVerge)
     {
         var stumps = new List<Transform3D>();
         var logs = new List<Transform3D>();
@@ -96,6 +97,41 @@ internal sealed partial class TownSpatialView
             }
         }
 
+        if (_fieldBiome == Terrain.Plain)
+        {
+            // Scattered seed heads pick out the two shoulders. Keep the walking
+            // strip and the sightline to the next fork clear in either view.
+            int budget = GameOptions.LowGraphics ? 72 : 180;
+            foreach (var path in paths)
+            {
+                for (int i = 1; i < path.Length && budget > 0; i++)
+                {
+                    Vector2 axis = (path[i] - path[i - 1]).Normalized();
+                    float length = path[i].DistanceTo(path[i - 1]);
+                    for (float along = 7f; along < length && budget > 0; along += 18f)
+                    {
+                        Vector2 centre = path[i - 1] + axis * along;
+                        uint seed = TownGround.Hash((int)centre.X, (int)centre.Y, 881);
+                        if (seed % 5 == 0) continue;
+                        Vector2 normal = axis.Orthogonal() * ((seed & 1) == 0 ? -1 : 1);
+                        Vector2 root = centre + normal * (14f + (seed >> 4) % 11);
+                        int count = 3 + (int)((seed >> 9) % 4);
+                        for (int j = 0; j < count && budget > 0; j++)
+                        {
+                            Vector2 toe = root + axis * (j * 3f - 6f) + normal * (j * 7 % 9 - 4f);
+                            if (!clearVerge(toe)) continue;
+                            float height = 2.6f + (seed >> (12 + j * 2) & 3) * 0.8f;
+                            float yaw = j * 2.4f + seed % 17;
+                            sprouts.Add(FieldTransform(toe, 0, new Vector3(3.7f, height, 3.4f), yaw));
+                            if (j == 2 && seed % 3 == 0)
+                                flowers.Add(FieldTransform(toe, height * 0.82f, new Vector3(2.1f, 1.3f, 1.9f), yaw));
+                            budget--;
+                        }
+                    }
+                }
+            }
+        }
+
         Material bark = FieldMaterial(new Color("#624939"));
         AddFieldInstances(UnderstoryCut(bark, taper: 0.41f), stumps);
         AddFieldInstances(UnderstoryCut(bark, taper: 0.47f), logs);
@@ -115,7 +151,7 @@ internal sealed partial class TownSpatialView
     };
 
     internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing,
-        Vector2? settlement, Func<Vector2, bool> canPlace)
+        Vector2? settlement, Func<Vector2, bool> canPlace, List<(Vector2 Feet, float Height, uint Seed)> meadow)
     {
         if (terrain is Terrain.Coast or Terrain.River)
         {
@@ -171,6 +207,10 @@ internal sealed partial class TownSpatialView
             {
                 AddRegionalAlpineLedges(anchors, canPlace);
             }
+            else if (terrain == Terrain.Hills)
+            {
+                AddWoodedLedges(anchors, canPlace, meadow);
+            }
             else
             {
                 AddWeatheredRocks(terrain, anchors, canPlace);
@@ -178,7 +218,14 @@ internal sealed partial class TownSpatialView
         }
         else
         {
-            AddMeadowTrees(anchors, canPlace);
+            // Feed the same tree batch as the town approaches. One stem and
+            // one season-aware crown per landmark, with no detached side orb.
+            for (int i = 0; i < anchors.Count; i += 2)
+            {
+                Vector2 feet = anchors[i];
+                uint seed = TownGround.Hash((int)feet.X, (int)feet.Y, 723);
+                meadow.Add((feet, 33f + seed % 12, seed));
+            }
         }
 
         bool AddAnchor(Vector2 point)
@@ -198,7 +245,6 @@ internal sealed partial class TownSpatialView
         string baseColor = terrain switch
         {
             Terrain.Desert => "#a97852",
-            Terrain.Hills => "#6b716a",
             _ => "#6e655c",
         };
         var mesas = new List<Transform3D>();
@@ -211,7 +257,7 @@ internal sealed partial class TownSpatialView
             Vector2 centre = anchors[index];
             uint roll = TownGround.Hash((int)centre.X, (int)centre.Y, 612);
             float yaw = roll % 64 * Mathf.Tau / 64f;
-            float height = (terrain == Terrain.Desert ? 55f : terrain == Terrain.Hills ? 35f : 17f)
+            float height = (terrain == Terrain.Desert ? 55f : 17f)
                 * (0.61f + roll % 16 * 0.044f);
             Vector2 ridge = Vector2.FromAngle(yaw);
             if (terrain == Terrain.Desert)
@@ -223,14 +269,13 @@ internal sealed partial class TownSpatialView
             }
             else
             {
-                bool hills = terrain == Terrain.Hills;
                 bool split = (roll & 2) != 0;
-                var ridgeScale = new Vector3(hills ? 62f : 53f, height * (hills ? 0.83f : 0.47f), hills ? 43f : 31f);
+                var ridgeScale = new Vector3(53f, height * 0.47f, 31f);
                 (split ? splitRidges : roundedRidges).Add(FieldTransform(centre, -0.36f, ridgeScale, yaw));
                 Vector2 shoulder = centre - ridge * 17f;
                 if (canPlace(shoulder))
                 {
-                    var shoulderScale = new Vector3(27f, height * (hills ? 0.34f : 0.22f), 21f);
+                    var shoulderScale = new Vector3(27f, height * 0.22f, 21f);
                     (split ? roundedRidges : splitRidges).Add(FieldTransform(shoulder, -0.52f, shoulderScale, yaw + 0.32f));
                 }
             }
@@ -257,10 +302,8 @@ internal sealed partial class TownSpatialView
         }
         if (roundedRidges.Count != 0 || splitRidges.Count != 0)
         {
-            string roundTone = terrain == Terrain.Hills ? "#758058" : "#8b805a";
-            string splitTone = terrain == Terrain.Hills ? "#656f54" : "#786f55";
-            ArrayMesh roundRock = CliffRock(roundTone);
-            ArrayMesh splitRock = CliffRock(splitTone);
+            ArrayMesh roundRock = CliffRock("#8b805a");
+            ArrayMesh splitRock = CliffRock("#786f55");
             AddFieldInstances(PropMeshes.Load("kaykit-round-ridge", roundRock.SurfaceGetMaterial(0)!) ?? roundRock, roundedRidges);
             AddFieldInstances(PropMeshes.Load("kaykit-split-ridge", splitRock.SurfaceGetMaterial(0)!) ?? splitRock, splitRidges);
         }
@@ -295,27 +338,6 @@ internal sealed partial class TownSpatialView
             AddJungleRoots(trees, bark, canPlace);
         }
         AddBroadleafTrees(trees, bark, onField: true);
-    }
-
-    private void AddMeadowTrees(List<Vector2> anchors, Func<Vector2, bool> canPlace)
-    {
-        var trunks = new List<Transform3D>();
-        var crowns = new List<Transform3D>();
-        for (int index = 0; index < anchors.Count; index += 2)
-        {
-            Vector2 at = anchors[index];
-            float sway = Mathf.Sin(index * 1.94f) * 7f;
-            trunks.Add(FieldTransform(at, 10f, new Vector3(5f, 21f, 5f), sway));
-            crowns.Add(FieldTransform(at + new Vector2(sway, 0f), 25f, new Vector3(36f, 20f, 27f), sway));
-            Vector2 limb = at + new Vector2(-14f, 9f);
-            if (canPlace(limb))
-            {
-                crowns.Add(FieldTransform(limb, 21f, new Vector3(25f, 16f, 26f), -sway));
-            }
-        }
-
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#685344")) }, trunks);
-        AddFieldInstances(Canopy("#758d54"), crowns);
     }
 
     internal void AddWetlandReeds(Vector2 centre, Vector2 radius, float width, Func<Vector2, bool> canPlace)

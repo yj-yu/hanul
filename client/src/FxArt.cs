@@ -12,6 +12,11 @@ public sealed class FxArt
     private const string Root = "res://assets/fx/";
     private readonly Dictionary<string, (float Fps, Rect2[] Frames)> _anims;
 
+    // These fixed atlases contain pixels and frame rectangles only. Playback,
+    // faction colours and weather remain with the scene. Don't retain arbitrary
+    // pack names or cache failed loads.
+    private static readonly Dictionary<string, FxArt> Shared = new(StringComparer.Ordinal);
+
     private FxArt(ImageTexture sheet, Dictionary<string, (float, Rect2[])> anims)
     {
         Sheet = sheet;
@@ -23,6 +28,9 @@ public sealed class FxArt
     /// <summary>Reads a sheet and its atlas ("fx" for effects, "siege" for engines), or null when the painter has not been run.</summary>
     public static FxArt? Load(string name = "fx")
     {
+        if (Shared.TryGetValue(name, out var loaded) && GodotObject.IsInstanceValid(loaded.Sheet))
+            return loaded;
+
         string json = Godot.FileAccess.GetFileAsString(Root + name + ".json");
         if (string.IsNullOrEmpty(json))
         {
@@ -30,7 +38,7 @@ public sealed class FxArt
         }
 
         using JsonDocument doc = JsonDocument.Parse(json);
-        var image = new Image();
+        using var image = new Image();
         if (image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(Root + doc.RootElement.GetProperty("sheet").GetString())) != Error.Ok)
         {
             return null;
@@ -45,7 +53,9 @@ public sealed class FxArt
             anims[anim.Name] = (anim.Value.GetProperty("fps").GetSingle(), frames);
         }
 
-        return new FxArt(ImageTexture.CreateFromImage(image), anims);
+        var art = new FxArt(ImageTexture.CreateFromImage(image), anims);
+        if (name is "weather" or "ships" or "fx" or "skills" or "banners") Shared[name] = art;
+        return art;
     }
 
     /// <summary>How many frames an effect has, 0 when the sheet lacks it.</summary>

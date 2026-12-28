@@ -253,7 +253,8 @@ public sealed class BattleServer : INetEventListener, IDisposable
         bool allowed = command switch
         {
             GeneralInputCommand g => g.GeneralId == player.GeneralId,
-            SquadOrderCommand o => OwnsSquad(player, o.SquadId)
+            // Only a local campaign battle can exchange the field for returning troops.
+            SquadOrderCommand o => o.Order != SquadOrderKind.Extract && OwnsSquad(player, o.SquadId)
                 && (o.Order is not (SquadOrderKind.BurnEngine or SquadOrderKind.SabotageEngine or SquadOrderKind.RecallSortie or SquadOrderKind.BraceGate) || player.Side == 1),
             SiegeEngineOrderCommand e => player.Side == 0 && _simulation.World.EngineById(e.EngineId) is { Stands: true },
             SquadFormationCommand f => OwnsSquad(player, f.SquadId),

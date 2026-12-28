@@ -305,8 +305,7 @@ public sealed partial class CampaignRun
                         Gamble(ActionAdvisor.GameOf(entry.Builtin), Math.Max(1, Math.Min(ActionAdvisor.MenuStake, silver)), 1, false);
                         break;
                     case "hire_companion":
-                        HireCompanion(option.Person);
-                        break;
+                        return AskToRide(context.Actor.Id, option.Person);
                     case "swear_kinship":
                         SwearKinship(option.Person);
                         break;

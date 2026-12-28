@@ -89,6 +89,7 @@ public partial class TownView
             return;
         }
 
+        if (WalkingToContact || WalkingHomeToRest) ClearWalk();
         _palette.Clear();
         IReadOnlyList<StructureDef> defs = _run.World.StructureList;
         for (int i = 0; i < defs.Count; i++)

@@ -50,7 +50,7 @@ public partial class HeroSetupScene : Node2D
     private string _scenario = CampaignSetup.DefaultScenario.ToString();
     private ulong _seed;
     private int _tab;
-    private Row _row = Row.Given;
+    private Row _row = Row.Origin;
     private int _pick;
     private int _scroll;
     private readonly List<Culture> _cultures = new();
@@ -83,7 +83,7 @@ public partial class HeroSetupScene : Node2D
     private readonly List<Label> _rowValues = new();
     private readonly List<List<Label>> _pickRows = new();
     private readonly List<Control> _pickHits = new();
-    private static readonly float[] ColumnX = { 10, 102, 192, 287, 329, 357, 459, 553, 583 };
+    private static readonly float[] ColumnX = { 10, 106, 195, 252, 343 };
     private Control? _createPanel;
     private Panel? _pickPanel;
     private string? _screenshotPath;
@@ -124,7 +124,7 @@ public partial class HeroSetupScene : Node2D
             _seed = handedSeed;
         }
 
-        _content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+        _content = ContentPaths.Selection;
         NameRoman.Use(_content);
         _setup = BuildSetup(_content, _scenario, _seed);
         // The world's people take a second or two to make on the big maps: start now, off the frame.
@@ -144,6 +144,8 @@ public partial class HeroSetupScene : Node2D
         RollNames();
         RollLooks();
         RefreshOrigins();
+        if (CampaignHandoff.HeroOrigin is { } home)
+            _origin = Math.Max(0, _origins.FindIndex(r => r.Id == home));
         Build();
         Refresh();
         PostFx.Attach(this, vignette: 0.30f);
@@ -172,7 +174,7 @@ public partial class HeroSetupScene : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (@event is not InputEventKey { Pressed: true, Echo: false } key)
+        if (_settingOut || @event is not InputEventKey { Pressed: true, Echo: false } key)
         {
             return;
         }
@@ -619,8 +621,11 @@ public partial class HeroSetupScene : Node2D
     /// <summary>Order of the pick list: ability and fame, with the free drifters first since the hero's rise begins on the road.</summary>
     private static int Score(Character person) => person.AbilitySum + person.Fame * 2 + (person.Post == CharacterPost.Drifter ? 60 : 0);
 
+    private bool _settingOut;
+
     private void SetOut()
     {
+        if (_settingOut || SceneFade.Busy) return;
         if (_tab == 0)
         {
             HeroSetup hero = MakeSetup();
@@ -657,7 +662,11 @@ public partial class HeroSetupScene : Node2D
         CampaignHandoff.Seed = _seed;
         CampaignHandoff.Run = null;
         GameAudio.Play("confirmation_001", -8f, 100);
-        SceneFade.Go(GetTree(), Main.CampaignScenePath);
+        _settingOut = true;
+        // SetInputAsHandled still needs this node's viewport this frame.
+        if (_vista is not null && !UiFx.Still)
+            Callable.From(() => _vista.CarryTo(Main.CampaignScenePath)).CallDeferred();
+        else SceneFade.Go(GetTree(), Main.CampaignScenePath);
     }
 
     private void Notice(string text)
@@ -689,7 +698,7 @@ public partial class HeroSetupScene : Node2D
             return;
         }
 
-        _strip = new Control { Position = new Vector2(77, 232), Size = new Vector2(88, 32), MouseFilter = Control.MouseFilterEnum.Pass };
+        _strip = new Control { Position = new Vector2(132, 240), Size = new Vector2(88, 32), MouseFilter = Control.MouseFilterEnum.Pass };
         _createPanel.AddChild(_strip);
         int at = Wrap(_face, gallery.Count);
         for (int k = -1; k <= 1; k++)
@@ -770,7 +779,7 @@ public partial class HeroSetupScene : Node2D
     private void RefreshPick()
     {
         EnsurePreview();
-        string[] header = { Loc.T("이름"), Loc.T("문화"), Loc.T("세력"), Loc.T("자리"), Loc.T("나이"), Loc.T("무 지 통 정 매"), Loc.T("성품"), Loc.T("명성"), Loc.T("은전") };
+        string[] header = { Loc.T("이름"), Loc.T("세력"), Loc.T("자리"), Loc.T("무 지 통 정 매"), Loc.T("명성") };
         for (int c = 0; c < header.Length; c++)
         {
             _pickRows[0][c].Text = header[c];
@@ -803,6 +812,22 @@ public partial class HeroSetupScene : Node2D
         }
 
         CampaignWorld world = _preview;
+        _resident!.Visible = _candidates.Count != 0;
+        if (_candidates.Count != 0)
+        {
+            Character who = _candidates[_pick];
+            if (_drawnResident != who.Id)
+            {
+                _drawnResident = who.Id;
+                _residentFace!.Texture = PortraitArt.ForCharacter(world, who, who.Id, PortraitWidth);
+            }
+            Region? home = (uint)who.Region < world.RegionCount ? world.RegionData(who.Region) : null;
+            _vista?.Visit(home);
+            _residentPlace!.Text = home?.Names.Local() ?? "—";
+            _residentName!.Text = who.Shown();
+            string age = Loc.F("{0}살", who.AgeAt(world.Day, world.DaysPerYear));
+            _residentLife!.Text = $"{_content!.GetCulture(who.Culture).Names.Local()}    {PeopleText.Post(who.Post)}    {age}";
+        }
         _pickMarker.Position = new Vector2(5, 8 + (_pick - _scroll + 1) * 13);
         for (int i = 0; i < PickRows; i++)
         {
@@ -824,17 +849,13 @@ public partial class HeroSetupScene : Node2D
             string faction = p.Faction >= 0 ? world.Factions[p.Faction].Names.Local() : Loc.T("재야");
             string[] cells =
             {
-                p.Shown(),
-                _content!.GetCulture(p.Culture).Names.Local(),
-                faction,
-                PeopleText.Post(p.Post),
-                p.AgeAt(world.Day, world.DaysPerYear).ToString(CultureInfo.InvariantCulture),
+                p.Shown(), faction, PeopleText.Post(p.Post),
                 $"{p.Get(Ability.Valour),2} {p.Get(Ability.Wisdom),2} {p.Get(Ability.Command),2} {p.Get(Ability.Governance),2} {p.Get(Ability.Charm),2}",
-                PeopleText.Traits(p),
                 p.Fame.ToString(CultureInfo.InvariantCulture),
-                p.Silver.ToString(CultureInfo.InvariantCulture),
             };
-            hit.TooltipText = $"{cells[0]}  /  {cells[3]}\n{cells[1]}  /  {cells[2]}\n{cells[6]}";
+            string description = $"{cells[0]}    {faction}    {Loc.T("은전")} {p.Silver}\n{PeopleText.Traits(p)}";
+            hit.AccessibilityName = description;
+            if (at == _pick) _residentDetails!.Text = description;
             Color colour = at == _pick ? UiPalette.GoldHi : p.Post == CharacterPost.Drifter ? UiPalette.Cream : UiPalette.CreamLo;
             for (int c = 0; c < cells.Length; c++)
             {

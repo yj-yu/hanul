@@ -1,8 +1,36 @@
 using Godot;
 using Hanul.Client.Story;
 using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
+
+public sealed partial class CampaignRun
+{
+    private bool _openedMap;
+
+    internal bool OnPersonalRoad => HeroMode && !Autoplay && Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero
+        && !HeroInCustody && World.WayOfTraveller(hero) is >= 0 and var way
+        // The tidal flats between two towns have a walkable field even though
+        // the simulation uses sea travel for the tide and night watch.
+        && (!World.IsAfloat(hero) || World.WildOf(World.Ways[way]).Tidal
+            && !World.IsSea(hero.Region) && !World.IsSea(hero.TravelTo));
+
+    // Rebuild the view from the live commander. Never preserve a walk,
+    // an old screen coordinate or an unchosen destination in a save.
+    internal Army? PersonalGarrison => Hero is { IsAlive: true, Army: >= 0 } hero
+        && World.ArmyById(hero.Army) is { IsAlive: true, AtSea: false, State: ArmyState.Idle, Node: >= 0 } army
+        && army.General == hero.Id && army.Node == StationaryTownOf(hero) && Commands(army) ? army : null;
+
+    internal bool TakeOpeningMap()
+    {
+        // A load creates a run. Returning from battle rebuilds the scene on
+        // the same run, so consume the first visit even on a fresh campaign.
+        if (_openedMap) return false;
+        _openedMap = true;
+        return true;
+    }
+}
 
 public partial class CampaignScene
 {
@@ -25,30 +53,245 @@ public partial class CampaignScene
     private Button? _guideButton;
     private Button? _explorationControlsButton;
     private Panel? _explorationControlsDock;
-    private ColorRect? _explorationBackdrop;
     private FirstSteps? _heroGuide;
     private FirstSteps? _realmGuide;
     private bool _focusGuideOpen;
 
-    private bool CanFocusExploration => _run is { AwaitingBattle: null }
+    private bool CanFocusExploration => _fieldView is { OnContact: true } || _run is { AwaitingBattle: null }
         && (_townView is { Active: true } || _fieldView is { Active: true, Visible: true });
 
-    private void BuildExplorationBackdrop()
+    private void DrawExplorationBorder()
     {
-        Rect2 bounds = MapFrame.Grow(4);
-        _explorationBackdrop = new ColorRect
+        // Both exploration views cover the same opaque rectangle. Keep a
+        // one-pixel overlap for the snapped edge at fractional panel scales.
+        float left = ExplorationPosition.X + 1f;
+        float top = ExplorationPosition.Y + 1f;
+        float bottom = Mathf.Floor(ExplorationPosition.Y + ExplorationWidth * TownView.Height / TownView.Width) - 1f;
+        DrawRect(new Rect2(0, 0, ViewWidth, top), Backdrop);
+        DrawRect(new Rect2(0, bottom, ViewWidth, ViewHeight - bottom), Backdrop);
+        DrawRect(new Rect2(0, top, left, bottom - top), Backdrop);
+        DrawRect(new Rect2(ViewWidth - left, top, left, bottom - top), Backdrop);
+    }
+
+    // A last step can leave the street after the parent has already placed
+    // this frame. Reveal the atlas now, unless the road took over at the gate.
+    private void RevealMapAfterWalk()
+    {
+        if (_openingWalk || ExploringLocally) return;
+        _clip?.Show();
+        if (_explorationFocused) PlaceExplorationViews(false);
+    }
+
+    private (Vector2 Centre, float Zoom, int From, int To)? _localAtlas;
+    private bool _waitingForMapPointer;
+    private bool _resumeOnRoad;
+
+    private bool OnPersonalRoad() => _run?.OnPersonalRoad == true;
+
+    // Rebuild from the current leg. EnterFields also announces a departure
+    // and dismisses panels, neither of which belongs to a load or a map glance.
+    private bool ShowPersonalRoad()
+    {
+        if (!OnPersonalRoad() || ExploringLocally || CampaignHandoff.Active || CampaignOverlayOpen
+            || _run!.AwaitingBattle != null || _fieldView is not { Peek: false } field) return false;
+        field.Enter(_run, _sprites);
+        return field.Active;
+    }
+
+    // Loading a sleeping household member should not wake them up on the
+    // atlas or require a second journey through the town gate. Use neither
+    // a saved camera nor a stored room id. A collapsed traveller outdoors,
+    // a company or a waiting event still owns its usual return view.
+    private bool ResumeAtBed()
+    {
+        if (_run is not { Sleeping: true, Autoplay: false, AwaitingBattle: null, HeroInCustody: false,
+                Hero: { IsAlive: true, Army: < 0, TravelTo: < 0, Follows: < 0 } hero } run
+            || ExploringLocally || CampaignHandoff.Active || CampaignOverlayOpen || _openNextUp
+            || _townView is not { Active: false } town || !run.Time.PlayerPaused
+            || run.World.DailyOf(hero.Id) is not { RoughSleep: false } day
+            || hero.Region < 0 || (day.Home != hero.Region && day.LodgedRegion != hero.Region)
+            || run.StationaryTownOf(hero) != hero.Region || run.PendingArmyManeuver() != null) return false;
+        town.Enter(run, _sprites, hero.Region);
+        run.BeginTownRest(hero.Region, hero.Id, loading: true);
+        _clip?.Hide();
+        ShowTime(0f);
+        PresentExplorationFocus();
+        UpdateHud(exploring: true);
+        return true;
+    }
+
+    private sealed partial class MapLayer
+    {
+        // A pin slid beneath a stationary cursor by the camera isn't a
+        // destination. A real click must still work without a prior hover.
+        public override void _Input(InputEvent @event)
         {
-            Position = bounds.Position,
-            Size = bounds.Size,
-            Color = Backdrop,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Visible = false,
-        };
-        AddChild(_explorationBackdrop);
+            if (RepeatsMapEntry(@event))
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+            if (!_scene._waitingForMapPointer || !IsVisibleInTree() || _scene.CampaignOverlayOpen) return;
+            if (@event is InputEventMouseButton { Pressed: true }
+                || @event is InputEventMouseMotion motion && !motion.Relative.IsZeroApprox())
+            {
+                _scene._waitingForMapPointer = false;
+                _scene._lastRegionPick = null;
+            }
+        }
+    }
+
+    private void OpenLocalAtlas()
+    {
+        Ready -= OpenLocalAtlas;
+        bool opening = _run!.TakeOpeningMap();
+        bool resume = _resumeOnRoad;
+        _resumeOnRoad = false;
+        if (_screenshotPath != null || _fieldsPeek || _pingOnStart >= 0 || _prologueFrom >= 0
+            || Array.Exists(OS.GetCmdlineUserArgs(), a => a.StartsWith("--zoom=", StringComparison.Ordinal)
+                || a.StartsWith("--look=", StringComparison.Ordinal) || a.StartsWith("--select=", StringComparison.Ordinal)))
+            return;
+        // A battle owns its return view. A later trip out of the gate can
+        // still show the company if the player left that view untouched.
+        _localAtlas = (_camera, _zoom, -1, -1);
+        if (opening)
+        {
+            FramePlayerRoad();
+            _waitingForMapPointer = _localAtlas.Value.From >= 0;
+            if (!resume && !_enterTown && !_enterFields && _selectedArmy < 0 && ResumeAtBed()) return;
+            // Load already paused the clock. Keep the underlying atlas framed
+            // for V, without stealing explicit scene requests or a battle return.
+            if (resume && !_enterTown && !_enterFields && _selectedArmy < 0
+                && _run.PendingArmyManeuver() == null)
+            {
+                // A settings page opened on load pauses the tree before Ready.
+                // Leave this one return pending until the menu releases input.
+                if (_menu is { IsOpen: true }) _resumeOnRoad = true;
+                else if (ShowPersonalRoad() && !_openNextUp && _run.AutoResolvingBattle == null)
+                {
+                    // A replacement scene can draw before its first process turn.
+                    // Present the restored road without advancing the clock or orders.
+                    _clip?.Hide();
+                    ShowTime(0f);
+                    PresentExplorationFocus(openingRoad: true);
+                    UpdateHud(exploring: true);
+                }
+            }
+        }
+    }
+
+    private void FramePlayerRoad()
+    {
+        if (_run is not { Autoplay: false, AwaitingBattle: null, AutoResolvingBattle: null,
+                Hero: { IsAlive: true } hero } run || _fieldView is { Peek: true } || _followedArmy >= 0)
+            return;
+
+        var leg = ArmyRoad.Current(run);
+        Army? army = leg?.Army ?? run.PersonalGarrison;
+        if (hero.Army >= 0 && (army == null || army.Delegated || !CanPreviewArmy(army))) return;
+        if (run.PendingArmyManeuver() is { } order && order.Army != army?.Id) return;
+
+        int from = leg?.From ?? World.LocationOf(hero);
+        int to = leg?.To ?? hero.TravelTo;
+        if ((uint)from >= (uint)_regionPixels.Length || !MapKnowsRegion(from)
+            || (to < 0 && run.StationaryTownOf(hero) != from)
+            || (to >= 0 && ((uint)to >= (uint)_regionPixels.Length || !MapKnowsRegion(to)))) return;
+
+        if (army != null)
+        {
+            CancelMarchTarget();
+            _selectedArmy = army.Id;
+        }
+
+        // A field visit only changes the framing when the actual leg changed.
+        // A manual pan, zoom, Home or another map action owns the camera.
+        if (_localAtlas is { } previous && (previous.Centre != _camera || previous.Zoom != _zoom
+            || (previous.From, previous.To) == (from, to))) return;
+        if (to >= 0)
+        {
+            _zoom = CommandMapZoom * 1.4f;
+            FrameRoadRegions(from, new[] { to }, signRoom: 42f);
+        }
+        else
+        {
+            _zoom = MinZoom;
+            FrameLocalAtlas(from);
+        }
+        _localAtlas = (_camera, _zoom, from, to);
+    }
+
+    private TownSpatialView? _gradingView;
+
+    // A doorway, the map or settings can change views after the parent
+    // processes. Grade only the live room or landscape, before the HUD.
+    private void SelectExplorationGrade()
+    {
+        var view = GameOptions.LowGraphics && _explorationFocused == true
+            ? _townView?.ExplorationView ?? _fieldView?.OutdoorView
+            : null;
+        if (view == _gradingView) return;
+        _gradingView?.SetExplorationGrade(false);
+        _gradingView = view;
+        view?.SetExplorationGrade(true);
+        PostFx.SetExplorationGrade(this, view != null);
     }
 
     private void BuildExplorationFocus()
     {
+        // Ready runs after the fresh-game camera and the loaded order selection.
+        Ready += OpenLocalAtlas;
+        RenderingServer.FramePreDraw += SelectExplorationGrade;
+        TreeExiting += () => RenderingServer.FramePreDraw -= SelectExplorationGrade;
+
+        _hudView!.ContactCardSide = () => _fieldView is { OnContact: true } field ? field.ContactCardLeft : null;
+        _townView!.SortieMap = OpenWarMap;
+        _townView.StreetApproach = _fieldView!.LandingFor;
+        _townView.GateField = _fieldView;
+        _townView.FollowTownRoad = tip =>
+        {
+            if (tip.From == tip.To && tip.News == null && tip.Sortie is int company)
+            {
+                var feet = _townView.GateScreenFoot;
+                EnterMapFields(-1);
+                _fieldView!.LeadFromTown(company, feet);
+                return;
+            }
+            var crossing = _townView.OutgoingGate;
+            if (tip.Watch is { } watch)
+            {
+                // This is a local defence. Never ask the travel guide to put
+                // this governor on a journey into the neighbouring region.
+                EnterMapFields(-1);
+                _fieldView!.IncomingGate = crossing;
+                if (!_fieldView.BeginRallyWalk(watch))
+                    _run?.Note(Loc.IsEnglish ? "The watch could not set out." : "호위대가 출발하지 못했다.");
+                return;
+            }
+            EnterMapFields(tip.To);
+            _fieldView!.IncomingGate = crossing;
+            _fieldView.AttachDirections(tip);
+        };
+        // The opening town can also exit directly to the atlas.
+        _townView.Left += () =>
+        {
+            // Esc and walking off the street resume the suspended field.
+            // Guided departures above reopen it and supply their own frame.
+            if (_clickedMapRoad == null && _fieldView is { Active: true } field && _townView.LeavingGate is { } frame)
+                field.ResumeAtGate(frame);
+            RevealMapAfterWalk();
+            if (!ExploringLocally && _localAtlas is { From: >= 0 }) _waitingForMapPointer = true;
+        };
+        // Return from the road to the column the player just saw.
+        _fieldView!.Left += () =>
+        {
+            RevealMapAfterWalk();
+            if (!_localAtlas.HasValue || _fieldView.Peek) return;
+            FramePlayerRoad();
+            _waitingForMapPointer = _localAtlas.Value.From >= 0;
+        };
+        // Entry from a different panel must not inherit a destination hidden behind it.
+        _fieldView!.SwallowRoad = () => _clickedMapRoad ?? (!_swallowPerched && _swallowInk is { Visible: true }
+            && _swallowTo == HoveredSwallowRoad() ? _swallowTo : -1);
         _explorationControlsDock = Widgets.Panel("map_card", new Vector2(0f, ExplorationDockTop), Vector2.Zero);
         _explorationControlsDock.Visible = false;
         _hudView!.AddChild(_explorationControlsDock);
@@ -148,11 +391,127 @@ public partial class CampaignScene
         }
     }
 
+    private bool CanPlanOnAtlas => !ExploringLocally && _selectedArmy < 0 && !_dragging
+        && !CampaignHandoff.Active && !CampaignOverlayOpen
+        && _run is { AwaitingBattle: null, Sleeping: false, ReadyAfterRoadWake: false, OnPersonalRoad: true };
+
+    private bool ToggleAtlasReturn(bool echo)
+    {
+        if (!CanPlanOnAtlas || _run?.RoadFooting is not { } site) return false;
+        if (site.ReturnAfterWork == 0)
+        {
+            int until = World.LifeOf(_run.HeroId)?.BusyUntil ?? 0;
+            site = site with { ReturnAfterWork = until };
+            if (until <= World.Tick || !site.CanReturnAfterWork(World, _run.HeroId)) return false;
+        }
+        else site = site with { ReturnAfterWork = 0 };
+        if (!echo)
+        {
+            _run.RoadFooting = site;
+            _map?.QueueRedraw();
+        }
+        return true;
+    }
+
+    // Cross the deadline only once. V must still allow a second look at
+    // the atlas during the walk back from the worksite.
+    private (int Way, int Until)? _finishingOnAtlas;
+
+    private void FollowWorkHome()
+    {
+        var last = _finishingOnAtlas;
+        _finishingOnAtlas = null;
+        if (_run?.RoadFooting is not { ReturnAfterWork: > 0 } site || ExploringLocally) return;
+        var job = (site.Way, site.ReturnAfterWork);
+        if (World.Tick < site.ReturnAfterWork)
+            _finishingOnAtlas = job;
+        else if (last == job && CanPlanOnAtlas && site.CanReturnAfterWork(World, _run.HeroId))
+            ShowPersonalRoad();
+    }
+
+    private int _approachingTown = -1;
+    private bool _groundRequested, _approachReady, _approachFailed;
+    private int _approachTick = -1;
+    private (TownPlan Plan, ulong Signature, string? Season)? _gateStamp;
+
+    // Draw the paving while the traveller is on the last stretch of road.
+    // Allow a frame for a new destination to settle. Town entry itself owns
+    // the plan, the actor roster and the clock, including a direct map entry.
+    private void PrepareTownApproach()
+    {
+        if (_townView is not { } town) return;
+        int next = -1;
+        if (_fieldView is { Active: true, Visible: true, Peek: false } && !town.Active
+            && _run is { HeroMode: true, Autoplay: false, AwaitingBattle: null,
+                Hero: { IsAlive: true, Army: < 0 } hero } && !_run.HeroInCustody)
+        {
+            if (hero.TravelTo < 0)
+                next = World.LocationOf(hero);
+            else if (hero.ArriveTick - World.Tick <= CampaignWorld.TicksPerHour && !World.IsHalted(hero))
+                next = hero.TravelTo;
+        }
+
+        // A new owner may have rebuilt the settlement while we were still
+        // outside. Check only on simulation steps and destination changes.
+        if (next >= 0 && World.IsSea(next)) next = -1;
+        try
+        {
+            bool changed = next != _approachingTown;
+            if (changed || next >= 0 && _approachTick != World.Tick)
+            {
+                _approachTick = World.Tick;
+                (TownPlan Plan, ulong Signature, string? Season)? stamp =
+                    next < 0 ? null : TownView.GateStamp(World, next);
+                bool rebuild = !changed && _gateStamp is { } old && stamp is { } current
+                    && (old.Plan != current.Plan || old.Signature != current.Signature);
+                changed |= _gateStamp != stamp;
+                _gateStamp = stamp;
+                if (rebuild) _fieldView?.RefreshGate();
+            }
+            if (changed)
+            {
+                if (_groundRequested) town.CancelGroundPreparation();
+                _approachingTown = next;
+                _groundRequested = _approachReady = _approachFailed = false;
+                return;
+            }
+            if (next < 0 || _approachFailed) return;
+            if (!_groundRequested)
+            {
+                _groundRequested = town.PrepareGround(_run!, next);
+                return;
+            }
+            if (!_approachReady) _approachReady = town.WarmApproach(_run!, next);
+            _fieldView?.ShareGateFloor(town, World);
+        }
+        catch (Exception failure) when (failure is not OutOfMemoryException)
+        {
+            // An optional offscreen pass must not block movement or retry
+            // on every frame. A new destination or plan can prepare again.
+            _approachingTown = next;
+            _groundRequested = _approachReady = false;
+            _approachFailed = true;
+            town.CancelGroundPreparation();
+            GD.PushWarning($"Could not prepare the approach to town: {failure}");
+        }
+    }
+
     private void UpdateExplorationFocus()
+    {
+        if (_resumeOnRoad && _menu is not { IsOpen: true })
+        {
+            _resumeOnRoad = false;
+            if (_selectedArmy < 0 && _run?.PendingArmyManeuver() == null) ShowPersonalRoad();
+        }
+        FollowWorkHome();
+        PrepareTownApproach();
+        PresentExplorationFocus();
+    }
+
+    private void PresentExplorationFocus(bool openingRoad = false)
     {
         bool available = CanFocusExploration;
         bool overlayOpen = CampaignOverlayOpen;
-        UpdateExplorationDock(available, overlayOpen);
         bool focused = available && _wantsExplorationFocus;
         _hudView?.SetExplorationFocus(focused, available);
         _loreToast?.Dock(focused ? new Rect2(ExplorationPosition.X, 17, 230, 14) :
@@ -162,12 +521,16 @@ public partial class CampaignScene
             _focusGuideOpen = false;
         }
         UpdateFocusGuide(focused, overlayOpen);
-        if (_explorationFocused == focused)
-        {
-            return;
-        }
+        if (_explorationFocused != focused) PlaceExplorationViews(focused);
+        // The wake panel needs the final scale, and the camera control needs the live viewport.
+        if (openingRoad) _fieldView!.PresentLoadedRoad();
+        UpdateExplorationDock(available, overlayOpen);
+    }
+
+    private void PlaceExplorationViews(bool focused)
+    {
         _explorationFocused = focused;
-        _explorationBackdrop!.Visible = focused;
+        QueueRedraw();
         Vector2 viewPosition = focused ? ExplorationPosition : MapFrame.Position;
         if (_townView is { } town)
         {
@@ -204,6 +567,7 @@ public partial class CampaignScene
 
     private void UpdateFocusGuide(bool focused, bool overlayOpen)
     {
+        overlayOpen |= _witnessLetter is { Visible: true };
         if (_realmGuide is { } realmGuide && GodotObject.IsInstanceValid(realmGuide) && !realmGuide.Complete)
         {
             realmGuide.Visible = !overlayOpen && _run?.AwaitingBattle is null;
@@ -231,6 +595,9 @@ public partial class CampaignScene
         {
             button.TooltipText = guide.CurrentInstruction;
         }
+        // Reserve the map for travel. The chronicle leaves space beside it
+        // for the guide, including its close control and English second line.
+        guide.Position = ExploringLocally ? new Vector2(34, 50) : FirstSteps.MapDock;
         guide.Visible = !interactionOpen && (!focused || _focusGuideOpen);
     }
 

@@ -570,6 +570,8 @@ public static class FaceArt
     {
         if (CampaignHandoff.Active && CampaignHandoff.Run is { } run)
         {
+            if (CampaignHandoff.Rally != null && side == CampaignHandoff.PlayerSide)
+                return PortraitArt.ForCharacter(run.World, run.Hero, run.HeroId, 64) ?? PortraitArt.General(culture, 64);
             if (CampaignHandoff.ArmyOnSide(side) is { General: >= 0 } army)
             {
                 return PortraitArt.ForCharacter(run.World, run.World.CharacterById(army.General), run.HeroId, 64)

@@ -32,7 +32,18 @@ internal sealed class FieldRelief
     internal BasaltRidge? VolcanicRidge { get; }
     internal ForestTrailBank? ForestBank { get; set; }
     internal FieldTravelBank? TravelBank { get; set; }
-    internal bool HasSeasonalGround => _terrain is Terrain.Forest or Terrain.Mountain or Terrain.River;
+    internal Vector2[]? TideCauseway { get; set; }
+    // The first visible station on an army road includes the whole
+    // rearguard. Keep the town's shoulders under that station at either
+    // end, then ease into the wilderness before the centre of the way.
+    internal const float TownReach = 310f, WildReach = 540f;
+    private (Terrain Left, Terrain Right, float Width)? _ends;
+    internal void SetApproaches(Terrain left, Terrain right, float width) =>
+        _ends = (left, right, width);
+
+    private static bool Seasonal(Terrain terrain) => terrain is Terrain.Forest or Terrain.Mountain or Terrain.River;
+    internal bool HasSeasonalGround => Seasonal(_terrain)
+        || _ends is { } ends && (Seasonal(ends.Left) || Seasonal(ends.Right));
 
     internal FieldRelief(Terrain terrain, Vector2[] trail, float valleySide, Func<Vector2, float>? groundClearance = null,
         FieldRiverChannel? river = null, BasaltRidge? volcanicRidge = null)
@@ -136,6 +147,23 @@ internal sealed class FieldRelief
         return Mathf.Lerp(near, far, cell.Y - y);
     }
 
+    // Raise the bank in the terrain cache, so the pointer, feet and shadows
+    // follow the stones on both approaches. Leave the shared ends at grade.
+    private float TideRise(Vector2 at, ref float clearance)
+    {
+        if (TideCauseway is not { Length: >= 2 } lane || at.X <= lane[0].X || at.X >= lane[^1].X) return 0f;
+        float t = (at.X - lane[0].X) / (lane[^1].X - lane[0].X);
+        float crown = Mathf.SmoothStep(.24f, .36f, t) * (1f - Mathf.SmoothStep(.78f, .90f, t));
+        float along = t * (lane.Length - 1);
+        int i = Math.Min((int)along, lane.Length - 2);
+        float across = Mathf.Abs(at.Y - Mathf.Lerp(lane[i].Y, lane[i + 1].Y, along - i));
+        // Grade the high branch like the main road. The same cached sample
+        // limits seasonal ground cover so grass cannot cut through the deck.
+        float approach = Mathf.SmoothStep(.10f, .21f, t) * (1f - Mathf.SmoothStep(.88f, .99f, t));
+        clearance *= Mathf.Lerp(1f, Mathf.SmoothStep(26f, 71f, across), approach);
+        return 5.5f * crown * (1f - Mathf.SmoothStep(15f, 41f, across));
+    }
+
     private float Sample(Vector2 at, out float clearance)
     {
         if (MountainPass)
@@ -152,8 +180,9 @@ internal sealed class FieldRelief
             return plateau + gorge + back + far;
         }
 
-        float localRise = (VolcanicRidge?.Elevation(at) ?? 0f) + (TravelBank?.Sample(at).Rise ?? 0f);
         clearance = _groundClearance?.Invoke(at) ?? 1f;
+        float localRise = (VolcanicRidge?.Elevation(at) ?? 0f) + (TravelBank?.Sample(at).Rise ?? 0f)
+            + TideRise(at, ref clearance);
         if (clearance <= 0f)
         {
             return localRise;
@@ -163,10 +192,30 @@ internal sealed class FieldRelief
         float y = at.Y;
         float longRidges = 0.5f + 0.5f * Mathf.Sin(x * 0.011f + Mathf.Sin(y * 0.017f));
         float hummocks = 0.5f + 0.5f * Mathf.Sin(x * 0.019f + y * 0.009f) * Mathf.Cos(y * 0.022f);
-        float landscape = _terrain switch
+        float landscape;
+        if (_ends is { } ends)
+        {
+            // The trail is always laid out left to right, including on
+            // recall. Only grade the flanks, leaving the walkable strip,
+            // banks and ford at their original elevations.
+            float distance = Mathf.Min(x, ends.Width - x);
+            var regional = x < ends.Width * .5f ? ends.Left : ends.Right;
+            float wild = Mathf.SmoothStep(TownReach, WildReach, distance);
+            landscape = wild >= 1f || regional == _terrain ? Rise(_terrain)
+                : wild <= 0f ? Rise(regional) : Mathf.Lerp(Rise(regional), Rise(_terrain), wild);
+            float exposure = Mathf.Lerp(Seasonal(regional) ? 1f : 0f, Seasonal(_terrain) ? 1f : 0f, wild);
+            float height = landscape * clearance + localRise;
+            clearance *= exposure;
+            return height;
+        }
+        return Rise(_terrain) * clearance + localRise;
+
+        float Rise(Terrain terrain) => terrain switch
         {
             Terrain.Mountain => 55f * Mathf.Pow(longRidges, 2.1f) + 8f * hummocks,
-            Terrain.Hills => 49f * Mathf.Pow(longRidges, 1.3f) * (0.58f + 0.42f * hummocks),
+            // The shoulders have only 45 units to ease back into a level road.
+            // Keep the hill silhouette, without lifting a wall above every bend.
+            Terrain.Hills => 28f * Mathf.Pow(longRidges, 1.3f) * (0.58f + 0.42f * hummocks),
             Terrain.Desert => 52f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(y * 0.026f + x * 0.013f + 0.85f * Mathf.Sin(x * 0.017f)), 2.25f),
             Terrain.Coast => 28f * Mathf.Pow(longRidges, 1.6f) * hummocks,
             Terrain.River => 15f * Mathf.Pow(hummocks, 1.75f),
@@ -175,7 +224,6 @@ internal sealed class FieldRelief
             Terrain.Steppe => 30f * (0.76f * longRidges + 0.24f * hummocks),
             _ => 19f * (0.64f * longRidges + 0.36f * hummocks),
         };
-        return landscape * clearance + localRise;
     }
 }
 

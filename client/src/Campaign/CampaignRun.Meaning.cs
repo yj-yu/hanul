@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Hanul.Client.KeyMap;
 using Hanul.Shared.Actions;
@@ -93,20 +94,21 @@ public sealed partial class CampaignRun
     private const float ActionLift = 0.12f;
 
     /// <summary>Builds the screens-and-codex index on the transformer once it is warm (called from <see cref="WarmSense"/>).</summary>
-    private void WarmMeanings(Task<CachedEncoder?> encoder)
+    private void WarmMeanings(Task<CachedEncoder?> encoder, string cache, CancellationToken stop)
     {
         List<MeaningEntry> entries = FixedMeaningEntries();
-        _fixedMeanings = Task.Run(async () =>
+        _fixedMeanings = TrackSense(Task.Run(async () =>
         {
             CachedEncoder? model = await encoder.ConfigureAwait(false);
+            stop.ThrowIfCancellationRequested();
             var index = new MeaningIndex(entries, (ISentenceEncoder?)model ?? LoadSense());
             if (model is not null)
             {
-                SaveCache(model);
+                SaveCache(model, cache, stop);
             }
 
             return index;
-        });
+        }, stop));
     }
 
     private MeaningIndex BuildFixedMeanings(ISentenceEncoder? encoder) => new(FixedMeaningEntries(), encoder);

@@ -13,8 +13,13 @@ public sealed partial class CampaignWorld
     /// <summary>Merit a hero needs to take an army from the general who leads it (none for an army with no general).</summary>
     public const int FieldMerit = 20;
 
+    // On the paused opening frame the player's ClaimHeroCommand is still queued.
+    // Only the door preview can look ahead. Applying a command always requires a claimed hero.
+    private bool CanUseHub(Character person, bool pendingClaim) =>
+        IsHero(person.Id) || (pendingClaim && Tick == 0 && CharacterById(person.Id) == person);
+
     /// <summary>Why the hero cannot do this part of the day right now, or null.</summary>
-    public string? ActNowObstacle(Character person, AgendaSlot slot)
+    public string? ActNowObstacle(Character person, AgendaSlot slot, bool pendingClaim = false)
     {
         ArgumentNullException.ThrowIfNull(person);
         if (slot.Kind == AgendaKind.None)
@@ -22,7 +27,7 @@ public sealed partial class CampaignWorld
             return "other";
         }
 
-        if (!IsHero(person.Id))
+        if (!CanUseHub(person, pendingClaim))
         {
             return "self";
         }
@@ -36,7 +41,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>Why the hero cannot lead this army out now, or null: sworn to its court, standing with it at home, and outranking its general.</summary>
-    public string? TakeFieldObstacle(Character person, Army army)
+    public string? TakeFieldObstacle(Character person, Army army, bool pendingClaim = false)
     {
         ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(army);
@@ -46,7 +51,7 @@ public sealed partial class CampaignWorld
             return state;
         }
 
-        if (!IsHero(person.Id))
+        if (!CanUseHub(person, pendingClaim))
         {
             return "self";
         }

@@ -804,6 +804,8 @@ public sealed partial class CampaignWorld
             return;
         }
 
+        if (command.Table is { } table && !JoinTable(hero, table)) return;
+
         DailyRecord record = Daily(hero);
         hero.Silver -= DinnerPrice;
         record.Hunger = 0;
@@ -818,6 +820,11 @@ public sealed partial class CampaignWorld
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
         if (hero is null || !IsHero(hero.Id) || PackObstacle(hero) is not null || command.Meals < 1)
+        {
+            return;
+        }
+
+        if (command.Sack is { } sack && (command.Meals != 1 || !OpenMarketSack(hero, sack)))
         {
             return;
         }

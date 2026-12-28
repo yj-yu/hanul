@@ -45,6 +45,8 @@ public partial class CampaignScene
             return;
         }
 
+        // The paused passage fills the field and the clock would cover its far arch.
+        _timeBar.Visible = _prologue is not { Playing: true } && _fieldView is not { Visible: true, InPassage: true };
         CampaignRun run = _run;
         CampaignWorld world = run.World;
         WorldClock clock = run.Time;

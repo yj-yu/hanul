@@ -11,6 +11,10 @@ namespace Hanul.Client.Campaign;
 /// </summary>
 public sealed class MapMarks
 {
+    // Use the same discovery mask as the 3D roofs, roads and forests.
+    internal IReadOnlyList<bool>? KnownRegions { get; set; }
+    private bool Known(int region) => KnownRegions == null || KnownRegions[region];
+
     private const int ScarDays = 40;
     private const int BurnDays = 3;
     private const int MaxScars = 160;
@@ -144,6 +148,7 @@ public sealed class MapMarks
         int day = CampaignWorld.TicksPerDay;
         foreach ((int region, int tick, int seed, bool burn) in _scars)
         {
+            if (!Known(region)) continue;
             Vector2 town = projectedRegions[region];
             if (!view.Grow(20).HasPoint(town))
             {
@@ -170,6 +175,7 @@ public sealed class MapMarks
         int day = CampaignWorld.TicksPerDay;
         foreach ((int region, int tick, int seed, bool burn) in _scars)
         {
+            if (!Known(region)) continue;
             Vector2 town = projectedRegions[region];
             if (!burn || !view.Grow(20).HasPoint(town))
             {
@@ -191,6 +197,7 @@ public sealed class MapMarks
         Rect2 bounds = view.Grow(30);
         for (int r = 0; r < _world.RegionCount; r++)
         {
+            if (!Known(r)) continue;
             Vector2 town = projectedRegions[r];
             if (!bounds.HasPoint(town) || _world.IsSea(r))
             {
@@ -232,6 +239,7 @@ public sealed class MapMarks
             }
 
             (int a, int b, Vector2? bend) = _roads[i];
+            if (!Known(a) || !Known(b)) continue;
             Vector2 pa = projectedRegions[a];
             Vector2 pb = projectedRegions[b];
             if (!view.Grow(10).Intersects(new Rect2(pa, Vector2.Zero).Expand(pb)))

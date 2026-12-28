@@ -40,14 +40,14 @@ public static class HotkeyButtons
 
         foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
         {
-            if (button.GetThemeStylebox(state) is StyleBox box)
+            // Widgets.Button installs a fresh UiKit box for each state.
+            // Adjust those directly, leaving inherited theme resources alone.
+            if (button.HasThemeStyleboxOverride(state) && button.GetThemeStylebox(state) is StyleBox box)
             {
-                StyleBox copy = (StyleBox)box.Duplicate();
-                copy.ContentMarginLeft = 5;
-                copy.ContentMarginRight = 5 + captionWidth;
-                copy.ContentMarginTop = 1;
-                copy.ContentMarginBottom = 3;
-                button.AddThemeStyleboxOverride(state, copy);
+                box.ContentMarginLeft = 5;
+                box.ContentMarginRight = 5 + captionWidth;
+                box.ContentMarginTop = 1;
+                box.ContentMarginBottom = 3;
             }
         }
 

@@ -35,7 +35,7 @@ public static class PortraitArt
         StoryHero(world, person, playedHero, size, bust) ?? FaceArt.Of(world, person);
 
     /// <summary>
-    /// The painted portrait for an established hero and their named companions, by culture and sex. A hero created
+    /// The painted portrait for an established hero, by culture and sex. A hero created
     /// in the setup screen uses their selected looks through the genetic face resolver.
     /// </summary>
     public static Texture2D? StoryHero(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character? person, int playedHero, int size, bool bust = false)
@@ -46,11 +46,9 @@ public static class PortraitArt
             return null;
         }
 
-        bool follows = person.Id == playedHero || (person.Post == Hanul.Sim.Campaign.People.CharacterPost.Companion && person.Follows == playedHero);
-        if (!follows || (person.Id != playedHero && SharesHeroPortrait(world, person, playedHero)))
-        {
-            return null;
-        }
+        // A local stays recognisable after joining, leaving, or changing
+        // order in the company. Keep the same face across every screen.
+        if (person.Id != playedHero) return null;
 
         bool woman = person.Sex == Hanul.Sim.Campaign.People.Sex.Female;
         string culture = person.Culture.Name;
@@ -73,26 +71,6 @@ public static class PortraitArt
             StoryFaces[(culture, woman)] = face;
         }
         return face;
-    }
-
-    // One painted portrait per culture and sex: a companion keeps their genetic face when the hero or an earlier
-    // companion already wears that portrait, so no two people of the party share a face.
-    private static bool SharesHeroPortrait(Hanul.Sim.Campaign.CampaignWorld world, Hanul.Sim.Campaign.People.Character person, int playedHero)
-    {
-        foreach (Hanul.Sim.Campaign.People.Character other in world.People)
-        {
-            if (other.Id == person.Id || !other.IsAlive || other.Culture != person.Culture || other.Sex != person.Sex)
-            {
-                continue;
-            }
-
-            if (other.Id == playedHero || (other.Id < person.Id && other.Post == Hanul.Sim.Campaign.People.CharacterPost.Companion && other.Follows == playedHero))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>

@@ -35,7 +35,7 @@ public partial class CampaignScene
             "map.home" or "map.zoom_in" or "map.zoom_out" => !CanFocusExploration,
             "map.save" => !run.Autoplay && _screenshotPath is null,
             "map.load" => SaveSlots.HasFiles(SaveSlots.Quick),
-            "map.halt" => mine && (army!.State == ArmyState.Marching || army.Raiding),
+            "map.halt" => (!field || ArmyRoad.Current(run) == null) && mine && (army!.State == ArmyState.Marching || army.Raiding),
             "map.march_target" => !ExploringLocally && CanPreviewArmy(army),
             "map.march_waypoint" => WaypointArmy() is not null,
             "map.raid" => mine && army!.Node >= 0 && (army.Raiding || World.Regions[army.Node].Owner != army.Faction),

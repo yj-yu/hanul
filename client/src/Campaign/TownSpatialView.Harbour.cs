@@ -163,12 +163,19 @@ internal sealed partial class TownSpatialView
         return shore + shape * Mathf.SmoothStep(0f, 95f, distance);
     }
 
-    private static void AddHarbourOutskirts(ArrayMesh terrain, Vector2 size, float margin, Material material,
+    private static void AddHarbourOutskirts(Node3D shores, Vector2 size, float margin, Material material,
         Material horizonMaterial, float west, float east, Terrain biome, int region)
     {
         using var water = FieldSurface();
         water.SetMaterial(material);
+        // A distant band once spanned both ends of the coast. Its bounding
+        // box included the entire inshore apron, even from the gate. Cull
+        // the two outer wings and the far horizon independently.
+        using var westWater = FieldSurface();
+        using var eastWater = FieldSurface();
         using var horizonWater = FieldSurface();
+        westWater.SetMaterial(horizonMaterial);
+        eastWater.SetMaterial(horizonMaterial);
         horizonWater.SetMaterial(horizonMaterial);
         using var beach = FieldSurface();
         beach.SetMaterial(new StandardMaterial3D
@@ -188,10 +195,21 @@ internal sealed partial class TownSpatialView
         SeaBand(0f, size.X, _ => size.Y, naturalShore: false);
         SeaBand(-margin, 0f, x => HarbourShoreAt(x, 0f, west, region), naturalShore: true);
         SeaBand(size.X, size.X + margin, x => HarbourShoreAt(x, size.X, east, region), naturalShore: true);
-        water.Commit(terrain);
-        horizonWater.Commit(terrain);
+        OpenWater(water);
+        OpenWater(horizonWater);
+        OpenWater(westWater);
+        OpenWater(eastWater);
         beach.GenerateNormals();
-        beach.Commit(terrain);
+        shores.AddChild(new MeshInstance3D { Mesh = beach.Commit() });
+
+        void OpenWater(SurfaceTool band)
+        {
+            shores.AddChild(new MeshInstance3D
+            {
+                Mesh = band.Commit(),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+        }
 
         void SeaBand(float left, float right, Func<float, float> shoreline, bool naturalShore)
         {
@@ -204,7 +222,7 @@ internal sealed partial class TownSpatialView
                 Vector2 b = new(x1, shoreline(x1));
                 float outside = Mathf.Max(-x0, x1 - size.X);
                 // Only the apron itself blends. Navigable water still writes opaque depth.
-                SurfaceTool band = outside > margin - 280f ? horizonWater : water;
+                SurfaceTool band = outside <= margin - 280f ? water : x0 < 0f ? westWater : eastWater;
                 if (naturalShore)
                 {
                     Vector2 edge = Vector2.Down * 7f;

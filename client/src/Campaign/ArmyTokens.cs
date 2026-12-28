@@ -9,7 +9,7 @@ namespace Hanul.Client.Campaign;
 /// (CommanderArt, dressed like their portrait) before the realm's heraldic banner (Heraldry) flying from a pole, on a
 /// soft shadow. A levy shows only its banner. The strength plaque is drawn by the scene under the feet.
 /// </summary>
-public sealed class ArmyTokens
+public sealed partial class ArmyTokens
 {
     private static readonly Color Ground = new(0f, 0f, 0f, 0.24f);
 
@@ -36,11 +36,25 @@ public sealed class ArmyTokens
 
         // The banner: the general's house arms with the realm's colour at the hoist, or the realm's own (its ruling house's).
         bool levy = army.Militia;
-        Standard standard = StandardAt(at, levy, facingLeft, afloat);
-        ImageTexture cloth = Heraldry.Shared.ArmyBanner(world, army, banner, standard.Width, standard.Height);
-        Heraldry.DrawPole(canvas, standard.Foot, standard.PoleHeight);
-        // Marching it streams out behind; at rest it hangs back over the general's shoulder and stirs.
-        Heraldry.DrawFlying(canvas, cloth, standard.Hoist, seconds, marching ? 1.6f : 1f, standard.ToLeft);
+        Color light = Colors.White;
+        if (Column is { } lead && lead.Army == army && lead.Feet == at)
+        {
+            facingLeft = lead.Left;
+            rear = lead.Rear;
+            // The map's night wash is inherited through the clip. Light this
+            // file like its counterpart on the road, leaving the land in shade.
+            if (canvas.GetParent() is CanvasItem clip)
+                light = new Color(1f / clip.Modulate.R, 1f / clip.Modulate.G, 1f / clip.Modulate.B);
+            DrawColumn(canvas, lead, walked, seconds, light);
+        }
+        else
+        {
+            Standard standard = StandardAt(at, levy, facingLeft, afloat);
+            ImageTexture cloth = Heraldry.Shared.ArmyBanner(world, army, banner, standard.Width, standard.Height);
+            Heraldry.DrawPole(canvas, standard.Foot, standard.PoleHeight, mobile: true);
+            // Marching it streams out behind; at rest it hangs back over the general's shoulder and stirs.
+            Heraldry.DrawFlying(canvas, cloth, standard.Hoist, seconds, marching ? 1.6f : 1f, standard.ToLeft, mobile: true);
+        }
         if (levy)
         {
             return;
@@ -58,12 +72,19 @@ public sealed class ArmyTokens
             (ImageTexture? shown, Rect2 shownSource) = frame == 0 && person is not null
                 ? _sprites.Commanders.TravellerIdle(sheet, source, now / 1000f, person.Id)
                 : (sheet, source);
-            DrawFigure(canvas, shown ?? sheet, shownSource, at + new Vector2(0, afloat ? -3 : 0), _sprites.FrameSize, facingLeft);
+            DrawFigure(canvas, shown ?? sheet, shownSource, at + new Vector2(0, afloat ? -3 : 0), _sprites.FrameSize, facingLeft, light);
         }
     }
 
     internal bool Covers(Vector2 cursor, Vector2 at, bool levy, bool facingLeft, bool afloat)
     {
+        if (!levy && !afloat && Column is { } lead && lead.Feet == at)
+        {
+            if (lead.Flag.HasPoint(cursor) || lead.Pole.HasPoint(cursor)) return true;
+            foreach (var file in Files)
+                if (file.Bounds.HasPoint(cursor)) return true;
+            return new Rect2(at.X - 6, at.Y - 21, 12, 23).HasPoint(cursor);
+        }
         Standard standard = StandardAt(at, levy, facingLeft, afloat);
         Vector2 hoist = standard.Hoist;
         float flagLeft = standard.ToLeft ? hoist.X - standard.Width + 1f : hoist.X - 1f;
@@ -91,16 +112,13 @@ public sealed class ArmyTokens
         public Vector2 Hoist => new(Foot.X + (ToLeft ? -1f : 1f), Foot.Y - PoleHeight + 1f);
     }
 
-    internal static void DrawFigure(CanvasItem canvas, Texture2D sheet, Rect2 source, Vector2 feet, int frameSize, bool facingLeft)
+    internal static void DrawFigure(CanvasItem canvas, Texture2D sheet, Rect2 source, Vector2 feet, int frameSize, bool facingLeft, Color? light = null)
     {
         const float scale = UnitSprites.PersonDisplayScale;
         float size = frameSize * scale;
         var rect = new Rect2(feet.X - size / 2f, feet.Y - size + 4f * scale, facingLeft ? -size : size, size);
-        if (facingLeft)
-        {
-            rect.Position += new Vector2(size, 0);
-        }
-
-        canvas.DrawTextureRectRegion(sheet, rect, source);
+        // Godot 4 flips the UVs in place for a negative width. Moving the
+        // rectangle as well put westbound riders a full frame off their feet.
+        canvas.DrawTextureRectRegion(sheet, rect, source, light);
     }
 }

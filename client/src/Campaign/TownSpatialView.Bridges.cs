@@ -23,7 +23,7 @@ internal sealed partial class TownSpatialView
 
     private Shader? _bridgeWakeShader;
 
-    internal void AddFieldBridgeWakes(FieldRiverChannel channel)
+    internal void AddFieldBridgeWakes(FieldRiverChannel channel, float waterLevel = FieldRiverChannel.WaterLevel)
     {
         if (_fieldBridgeSpans.Count == 0)
         {
@@ -72,7 +72,7 @@ internal sealed partial class TownSpatialView
             float x = channel.CentreAt(y) + side * (half - fromBank) + (across * 2f - 1f) * thickness;
             foam.SetUV(new Vector2(across, along));
             foam.SetNormal(Vector3.Up);
-            foam.AddVertex(Spatial(new Vector2(x, y), FieldRiverChannel.WaterLevel + 0.20f));
+            foam.AddVertex(Spatial(new Vector2(x, y), waterLevel + 0.20f));
         }
     }
 

@@ -153,11 +153,12 @@ public sealed partial class CampaignWorld
         }
 
         int old = _lifestyle.Length;
-        int size = Math.Max(n, old * 2);
-        Array.Resize(ref _lifestyle, size);
-        Array.Resize(ref _lifestyleXp, size);
-        Array.Resize(ref _perks, size * paths);
-        for (int i = old; i < size; i++)
+        // Length is also the serialized and hashed count. Spare capacity allowed a
+        // later recruit to enter the hash one day earlier after uninterrupted play.
+        Array.Resize(ref _lifestyle, n);
+        Array.Resize(ref _lifestyleXp, n);
+        Array.Resize(ref _perks, n * paths);
+        for (int i = old; i < n; i++)
         {
             _lifestyle[i] = -1;
         }

@@ -356,7 +356,6 @@ Right 세율 높이기 ({0}),Right Raise tax rate ({0})
 "Enter 열기 / 키우기  /  X 팔기 (값의 절반)  /  사업은 날마다 은을 벌고, 죽으면 짝이나 맏이가 잇는다  /  Tab 다음 쪽","Enter open / grow  /  X sell (half the price)  /  a business earns silver every day, and on your death your spouse or eldest takes it over  /  Tab next page"
 Enter 이 교리에 학문 모으기  /  교리가 쌓이면 문화의 새 시대가 열려 전통 자리가 는다(Shift+T)  /  마지막 교리가 천추의 대업을 연다  /  Tab 다음 쪽,Enter study this doctrine  /  enough doctrines open a new cultural age with room for more traditions (Shift+T)  /  the last one unlocks the Heavenspire wonder  /  Tab next page
 "Enter 이 직업을 얻는다 / 내 직업이면 다음 단 시험  /  X 그만두기  /  단마다 칭호와 녹봉, 그 직업만 하는 일이 열리고 같은 솜씨의 가망이 커진다  /  Tab 다음 쪽","Enter take up this calling / sit the next rank's test if it is yours  /  X give it up  /  each rank brings a title, a wage, work only it can do and better odds in its skill  /  Tab next page"
-"Enter 주막 안으로, Esc 닫기","Enter into the tavern, Esc close"
 Enter 짓기,Enter Build
 G 필요한 구역 보기,G View required district
 Shift+G 공방으로 돌아가기,Shift+G Back to workshop
@@ -994,7 +993,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0} 전설의 세기 +{1},{0} legends' strength +{1}
 {0} 전장을 지켰다,{0} held the field
 {0} 점령 중 {1}%,"{0} capturing, {1}%"
-"{0} 주막, 은 {1}","{0} tavern, {1} silver"
 {0} 주인,Owner of a {0}
 {0} 지금 싸우는 상대가 없다,{0} has no one to fight right now
 {0} 지도를 펼쳐 보고 새 소문을 적었다,{0} Studied a chart and noted new rumours
@@ -1195,7 +1193,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 {0}월,Month {0}
 "{0}으로 길을 잡는다, {1}시간","Setting out for {0}, {1} h"
 {0}을 군영에 돌려주었다,Handed {0} back to the barracks
-"{0}을 이끌고 출전한다, 지도에서 진군할 곳을 고른다","Taking the field with {0}, pick where to march on the map"
 {0}을(를) {1}단으로 키웠다,Grew {0} to tier {1}
 "{0}을(를) 거둔다, {1}일 동안 다시 펼 수 없다","Revoking {0}, it cannot be enacted again for {1} days"
 "{0}을(를) 샀다, 펼쳐 보면 소문이 지도에 오른다","Bought {0}, its rumours go on your map once studied"
@@ -1623,7 +1620,6 @@ Space로 멈추거나 다시 흐르게 하고 1~4로 속도를 고른다,Space p
 "국경 전쟁, 가을","Border War, Autumn"
 국고가 비었다: 녹봉을 못 주면 군사가 흩어진다,The treasury is empty: unpaid soldiers will scatter
 국고의 은,Silver in the treasury
-국밥 한 그릇에 몸이 풀린다,A bowl of hot soup eases the body
 국법,Laws
 군,The army
 군대,Armies
@@ -2249,7 +2245,6 @@ E {0}에게 인사한다,E Greet {0}
 말 경주 내기는 궁정의 도읍에서만 걸 수 있다,Race bets are taken only at a court's seat
 말 사기,Buy Horse
 말 짝짓기,Breed Horses
-말린 밥과 장을 꾸러미에 넣었다,Dried rice and paste go into the bundle
 맑음,Clear
 "망아지, {0}일 뒤 다 자람","foal, grown in {0} days"
 망아지가 들어설 자리가 없다 (말 {0}마리까지),No room for a foal (up to {0} horses)
@@ -2383,7 +2378,6 @@ E {0}에게 인사한다,E Greet {0}
 문은 북쪽,door north
 문은 서쪽,door west
 문전박대,Turned away
-문패를 달았다 — 여기가 집이다,The nameplate is up — this is home
 문화,Culture
 "문화, {0}","Culture, {0}"
 장수 기술 1,General skill 1
@@ -2451,7 +2445,6 @@ E {0} 사냥터,E {0} hunting ground
 방어선,Hold the line
 방어선을 쳐라!,Hold the line!
 "방원진 (측후방 없음, 돌격 반감, 느림)","Ring (no flank or rear, halves charges, slow)"
-방을 잡아 두었다 ({0}일까지),A room is kept (until day {0})
 방진,Square
 "방진: 사방을 본다, 옆과 뒤가 없고 돌격을 반으로 꺾지만, 절반 속도에 화살을 더 맞는다","Square: faces every way, no flank or rear and halves charges, but moves at half speed and takes more arrows"
 방침,Focus
@@ -2905,7 +2898,6 @@ E {0} 사냥터,E {0} hunting ground
 고을을 떠나면 수련이 끊긴다,Leaving town ends the course
 "사범과 겨뤄 이기면 간판과 명성, 은을 얻는다. 지면 {0}일 뒤 다시 도전할 수 있다.","Beat the master for the hall's signboard, renown and silver. If you lose, try again in {0} days."
 수련장,Yard
-"{0}, 도장 {1}곳","{0}, {1} training halls"
 도장 수련을 본다,Compare training courses
 이곳에서 할 일을 본다,See what you can do here
 수련하기,Train
@@ -3061,7 +3053,6 @@ Y로 서약을 살펴본다. {0}을 지키면 보수 은 {1}이 추가 구호에
 ", 지역 질서 최대 +{0}",", up to +{0} local order"
 길손도 맡을 수 있다. 다른 이가 먼저 구호하면 의뢰는 거둬진다.,Independent travelers can take this job. The court will withdraw it if relief arrives first.
 "〔구호〕 {0}, {1}일 남음","〔Relief〕 {0}, {1} days left"
-"심부름, 호위, 천거","Errands, escorts, recommendations"
 "십자키, 메뉴 고르기","D-pad, Move through menus"
 싸우는 중에는 격문을 읽을 수 없다,You cannot read a proclamation in the middle of battle
 싸우는 중에는 의병을 부를 수 없다,You cannot call volunteers in the middle of battle
@@ -3109,7 +3100,6 @@ E 물때표 읽기,E Read tide staff
 아는 이 {0}명,{0} know
 아들,son
 아래로,Down
-아무 데서나 (가장 이름난 떠돌이),Anywhere (the most renowned drifter)
 아무 일 없음,nothing happened
 아버지,father
 아씨,Lady
@@ -3216,7 +3206,6 @@ E 물때표 읽기,E Read tide staff
 여기,here
 여기 없음,Not here
 여기가 이미 집이다,This is home already
-"여기가 집이다, 잠자리는 공짜","This is home, the bed is free"
 {0}\n잠자리는 무료다. 식구와 함께 쉬면 사이가 가까워지고 시름이 줄어든다.,{0}\nYour bed is free. Resting with family strengthens your bonds and eases stress.
 내 집,My home
 지금 이곳에서는 집을 쓸 수 없다.,You cannot use your home here now.
@@ -3450,7 +3439,6 @@ E 싸움터 위령비,E Battlefield memorial
 위신,Prestige
 "위신: 가문의 이름값. 해마다 어른 수, 다스리는 자리, 가보만큼 쌓이고, 야망을 이루거나 큰 공을 세우면 오른다","Prestige: a house's standing. It grows each year with its grown members, its seat and its heirlooms, and rises with fulfilled ambitions and great deeds"
 위험,Dangerous
-윗방을 잡았다,Took the upstairs room
 유랑,Drifter
 "유랑 중, {0}","Wandering, {0}"
 유랑객,Drifters
@@ -3917,9 +3905,7 @@ D 가능한 만큼 보태기,D Give as much as needed
 장터 파동: {0} ({1}일 남음),Market shock: {0} ({1} days left)
 장터가 있어야 한다,Needs a market
 "장터에 잡은 것을 넘겼다, 은 {0}","Sold the catch at market, {0} silver"
-"{0}, 은 {1}, 여행 식량 {2}/{3}","{0}, {1} silver, road rations {2}/{3}"
 장터 소식 보기,Read market news
-"여행 식량 한 끼 구입, 은 {0}","Buy one road ration, {0} silver"
 장터 일거리 보기,Browse market work
 다른 행동 찾기,Find other actions
 장터에서 털어 온 은 {0},Silver plundered from markets: {0}
@@ -4547,7 +4533,6 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 "하루 세수 은 {0}, 유지비 {1}, 새어 나간 돈 {2}, 나라에 올린 은 {3} ({4}%)","Daily taxes {0} silver, upkeep {1}, skimmed {2}, sent to the court {3} ({4}%)"
 하루 수지,Daily balance
 하루에 {0}씩 는다,Grows by {0} a day
-하룻밤 은 {0},{0} silver a night
 학구,Scholarly
 학문,Learning
 학문{0},learning {0}
@@ -4602,7 +4587,6 @@ R로 추천 일과를 받아 보고 Space로 달을 시작한다.,Press R for a 
 향 냄새가 배었네,I smell of incense
 향촌,Village
 허기,Hunger
-"허기 {0}, 피로 {1}, {2}시, 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}","Hunger {0}, Fatigue {1}, {2}h, road food {7}\n\n1  Eat a meal ({3} silver) — hunger fades and some of the stress with it\n2  Stay the night ({4} silver) — you lie down on your own at {5}h\n3  Lie down now — eight hours, rough if you have no room\n4  Pack road food ({8} silver a meal, up to {9}) — eaten on the road, with a fire on the way at night\n5  Buy a house in this town ({10} silver) — a free bed every time you come back\n\n{6}"
 "허기, 높을수록 배가 고프다. 주막이나 길양식으로 채운다","Hunger, the higher, the hungrier you are. Eat at an inn or from your rations"
 허리를 굽혀 거둔다…,You bend to gather…
 허물거나 새로 지을 수 없는 건물이다,This building cannot be built or pulled down by hand

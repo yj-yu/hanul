@@ -1,6 +1,7 @@
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -21,10 +22,297 @@ public partial class CampaignScene
     private int _battleReviewIndex;
     private bool _hideBattleReviewsOnResume;
 
+    private Panel? _witnessLetter;
+    private bool _resumeKitchen;
+
+    // Keep the signatory's response beside the casualty report while the map is paused.
+    private void PresentWitnessLetter(CampaignRun run, IReadOnlyList<CampaignEvent> fresh)
+    {
+        if (_witnessLetter is not null && (run.Time.Running || run.AwaitingBattle is not null))
+        {
+            _witnessLetter.QueueFree();
+            _witnessLetter = null;
+            _resumeKitchen = false;
+        }
+        if (_resumeKitchen && !CampaignOverlayOpen)
+        {
+            _resumeKitchen = false;
+            _witnessLetter?.Show();
+        }
+
+        PresentKitchenVisit(run, fresh);
+        PresentPassOrder(run);
+        PresentPassExile(run);
+        PresentHearth(run);
+        CampaignEvent? pledge = fresh.LastOrDefault(e => e.Kind is CampaignEventKind.BattlePledgeKept or CampaignEventKind.BattlePledgeBroken);
+        if (pledge is null && (_witnessLetter is not null || run.Time.Running || !run.HeroMode
+            || run.AwaitingBattle is not null || CampaignOverlayOpen))
+            return;
+
+        // When a save is opened the live event has gone, but the unanswered offer is still in the world.
+        FieldKitchenOffer? kitchen = run.HeroMode ? run.World.FieldKitchenFor(run.HeroId) : null;
+        if (pledge is null && kitchen is null)
+            return;
+        int commander = pledge?.CharacterA ?? run.HeroId;
+        int signer = pledge?.CharacterB ?? kitchen!.Value.Witness;
+        int region = pledge?.Region ?? kitchen!.Value.Region;
+        if (kitchen is { } pending && (pending.Commander != commander || pending.Witness != signer || pending.Region != region))
+            kitchen = null;
+        string verdict = pledge is null ? Loc.F("{0} 전투 뒤 아직 군량을 나누지 않았습니다.", run.RegionName(region))
+            : run.PledgeVerdict(pledge);
+        if (_hudView is null || run.AwaitingBattle is not null || run.World.CharacterById(signer) is not { } witness
+            || SoulText.PledgeGreeting(run, witness.Id, commander) is not { } words)
+        {
+            _menu?.Toast(verdict);
+            return;
+        }
+
+        _witnessLetter?.QueueFree();
+        bool kept = pledge is null ? run.World.RememberedPledge(signer, commander)?.Kind == MemoryKind.WitnessedBattlePledgeKept
+            : pledge.Kind == CampaignEventKind.BattlePledgeKept;
+        Color trim = kept ? UiPalette.Jade : UiPalette.Vermilion.Lightened(0.28f);
+        PassCommand? watch = kitchen is { } meal && run.World.PassCommandAgainst(commander) is { Order: PassOrder.Deciding } enemy
+            && enemy.Battle == meal.Battle && enemy.Loser == meal.Army && enemy.Region == meal.Region ? enemy : null;
+        const int width = 420;
+        int height = watch.HasValue ? 213 : kitchen.HasValue ? 175 : 87;
+        var letter = Widgets.Panel("panel_title", new Vector2(MapFrame.GetCenter().X - width / 2f, MapFrame.End.Y - height - 5),
+            new Vector2(width, height));
+        _resumeKitchen = false;
+        _witnessLetter = letter;
+        letter.Name = "WitnessLetter";
+        letter.MouseFilter = Control.MouseFilterEnum.Stop;
+        _hudView.AddChild(letter);
+
+        var portrait = FaceArt.ForHud(PortraitArt.ForCharacter(run.World, witness, run.HeroId, 48));
+        letter.AddChild(Widgets.Portrait(portrait, 48, trim, new Vector2(10, 9), maxHeight: 48));
+        letter.AddChild(Widgets.Text(Loc.F("증인 {0}의 전갈", run.PersonName(witness.Id)), TextStyle.Heading,
+            new Vector2(73, 7), new Vector2(312, 15), UiPalette.GoldHi));
+        Label quote = Widgets.Text($"“{words}”", TextStyle.Small, new Vector2(73, 26), new Vector2(336, 28), UiPalette.Cream);
+        quote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        quote.ClipText = true;
+        quote.TooltipText = quote.Text;
+        quote.MouseFilter = Control.MouseFilterEnum.Pass;
+        letter.AddChild(quote);
+        Label outcome = Widgets.Text(verdict, TextStyle.Small, new Vector2(73, 55), new Vector2(337, 13), trim);
+        outcome.ClipText = true;
+        letter.AddChild(outcome);
+        string consequence = kept ? Loc.T("이후 60일간 군령 신뢰 +2")
+            : Loc.T("군령 신뢰 -4. 생환 약속을 지키거나 60일이 지나야 이 증인이 승전에 서명합니다.");
+        if (kept && run.HeroId == commander && run.World.PledgeSurveyor(commander, region) is not null)
+            consequence = Loc.T("군령 신뢰 +2. 이 고을에서 다시 싸우면 증인이 귀환병의 야전 약도를 전합니다.");
+        letter.AddChild(Widgets.Text(consequence, TextStyle.Small, new Vector2(73, 69), new Vector2(337, 13), UiPalette.CreamLo));
+        Button people = Widgets.Button(Loc.T("인물 관계"), new Vector2(7, 64), new Vector2(60, 17), small: true, padding: 1);
+        people.Name = "WitnessRelations";
+        people.Pressed += () =>
+        {
+            if (_run == run && !CampaignOverlayOpen && _peoplePanel?.OpenRelations(run, witness.Id) == true)
+            {
+                _resumeKitchen = (kitchen.HasValue && run.World.FieldKitchenFor(run.HeroId) is not null)
+                    || (watch is { } scout && run.World.PassCommandAgainst(run.HeroId) is { Order: PassOrder.Deciding } live
+                        && live.Battle == scout.Battle);
+                letter.Hide();
+            }
+        };
+        letter.AddChild(people);
+        if (kitchen is { } offer)
+            AddFieldKitchen(run, letter, quote, offer, watch);
+        letter.AddChild(PanelChrome.CloseButton(width, "Esc", letter.Hide));
+        UiFx.PopIn(letter);
+    }
+
+    private void AddFieldKitchen(CampaignRun run, Panel letter, Label quote, FieldKitchenOffer offer, PassCommand? watch)
+    {
+        letter.AddChild(new ColorRect
+        {
+            Color = UiPalette.Line, Position = new Vector2(11, 87), Size = new Vector2(398, 1),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
+        string region = run.RegionName(offer.Region);
+        KitchenAdvice advice = run.World.KitchenAdvice(offer);
+        Label title = Widgets.Text(Loc.F("귀환길의 한 끼    군량 {0}일 중 하루치", offer.FoodDays), TextStyle.Heading,
+            new Vector2(12, 92), new Vector2(395, 15), UiPalette.GoldHi);
+        letter.AddChild(title);
+        Label market = Widgets.Text(Loc.F("장터 식량 {0}% → {1}%", advice.Coverage, advice.AfterCoverage), TextStyle.Small,
+            new Vector2(295, 94), new Vector2(112, 14), UiPalette.Jade);
+        market.ClipText = true;
+        market.Visible = offer.CanShare;
+        letter.AddChild(market);
+        string tend = Loc.F("중상병 {0}명 돌보기", offer.Wounded);
+        string share = Loc.F("마을에 {0}인분 나누기", offer.Portions);
+        string explanation = offer.CanTend
+            ? Loc.F("죽을 끓이면 사기 +{0}, 피로 −{1}. 주민 몫은 {2} 장터에 보탭니다.", offer.Morale, offer.Fatigue, region)
+            : Loc.F("치료 부담이 없습니다. {0} 장터에 곡식을 보탤 수 있습니다.", region);
+        if (!offer.CanShare)
+            explanation = Loc.F("근처에 장터가 없습니다. 죽을 끓이면 사기 +{0}, 피로 −{1}.", offer.Morale, offer.Fatigue);
+        if (offer.Wounded == 0 && run.World.KitchenVisitFor(offer.Commander) is { Stage: KitchenVisitStage.Waiting } back
+            && back.From == back.To && back.Army == offer.Army)
+        {
+            tend = Loc.T("새 중상자 없음");
+            explanation = Loc.F("새 중상자는 없습니다. 앞서 다친 {0}명은 {1} 관아에서 돌볼 예정입니다.",
+                back.Wounded, run.RegionName(back.To));
+        }
+        Label note = Widgets.Text(explanation, TextStyle.Small, new Vector2(12, 109), new Vector2(396, 15), UiPalette.Cream);
+        letter.AddChild(note);
+
+        string request = advice.Preferred switch
+        {
+            FieldKitchenChoice.Tend => Loc.T("“다친 사람들부터 한 술 먹여 주세요.”"),
+            FieldKitchenChoice.Share when advice.Relative >= 0 => Loc.F("“제 가족 {0}도 이 고을에 남았어요. 그 집에도 한 그릇 부탁드려요.”",
+                run.PersonName(advice.Relative)),
+            FieldKitchenChoice.Share => Loc.T("“마을에 곡식이 모자랍니다. 떠난 이들이 돌아오려면 밥부터 있어야죠.”"),
+            _ when offer.FoodDays <= 2 => Loc.T("“다음 끼니도 빠듯해요. 행군을 위해 남겨 두세요.”"),
+            _ => Loc.T("“그 군량은 돌아가는 길에 쓰세요.”"),
+        };
+        Label appeal = Widgets.Text(request, TextStyle.Small, new Vector2(12, 125), new Vector2(396, 15), UiPalette.GoldHi);
+        letter.AddChild(appeal);
+        var row = new Control { Position = new Vector2(10, 144), Size = new Vector2(400, 22) };
+        letter.AddChild(row);
+        Action? afterMeal = watch is { } scout ? AddPassLookout(run, letter, scout, offer.CanShare) : null;
+        AddOption(FieldKitchenChoice.Tend, tend, 0, 132, offer.CanTend);
+        AddOption(FieldKitchenChoice.Share, share, 136, 145, offer.CanShare);
+        AddOption(FieldKitchenChoice.Keep, Loc.T("행군에 남기기"), 285, 115, true);
+
+        void AddOption(FieldKitchenChoice choice, string caption, int x, int width, bool enabled)
+        {
+            Button button = Widgets.Button(caption, new Vector2(x, 0), new Vector2(width, 22), small: true, padding: 2);
+            button.Name = $"Kitchen{choice}";
+            button.Disabled = !enabled;
+            row.AddChild(button);
+            button.Pressed += () =>
+            {
+                if (_run != run || CampaignOverlayOpen || !row.Visible)
+                    return;
+                if (!run.ServeKitchen(offer, choice))
+                {
+                    letter.QueueFree();
+                    _witnessLetter = null;
+                    _menu?.Toast(Loc.T("부대 사정이 달라져 군량을 나누지 못했습니다."));
+                    return;
+                }
+
+                row.Hide();
+                market.Visible = choice == FieldKitchenChoice.Share;
+                market.Position = new Vector2(295, 148);
+                appeal.Text = choice switch
+                {
+                    FieldKitchenChoice.Share when advice.Relative >= 0 =>
+                        Loc.F("{0}에게도 한 끼가 돌아갔습니다.", run.PersonName(advice.Relative)),
+                    FieldKitchenChoice.Share when advice.Coverage == 100 =>
+                        Loc.T("이미 식량이 충분해 나눠 준 곡식은 장터에 비축합니다."),
+                    _ => "",
+                };
+                title.Text = choice switch
+                {
+                    FieldKitchenChoice.Tend => Loc.F("중상병 {0}명에게 따뜻한 죽을 건넸습니다.", offer.Wounded),
+                    FieldKitchenChoice.Share => Loc.F("{0} 장터에 군량 {1}인분을 보탰습니다.", region, offer.Portions),
+                    _ => Loc.T("다음 행군을 위해 군량을 남겼습니다."),
+                };
+                note.Text = choice == FieldKitchenChoice.Tend ? Loc.F("사기 +{0}    피로 −{1}", offer.Morale, offer.Fatigue)
+                    : choice == FieldKitchenChoice.Share ? Loc.T("장터의 곡식은 주민의 식량과 귀향 여건에 반영됩니다.")
+                    : Loc.T("병사와 주민에게 나눈 군량은 없습니다.");
+                if (SoulText.PledgeGreeting(run, offer.Witness, offer.Commander) is { } reply)
+                    quote.Text = quote.TooltipText = $"“{reply}”";
+                int remaining = run.World.ArmyById(offer.Army)?.Food.FloorToInt() ?? 0;
+                letter.AddChild(Widgets.Text(Loc.F("남은 군량 {0}일    Z 연대기", remaining), TextStyle.Overlay,
+                    new Vector2(12, 148), new Vector2(396, 15), UiPalette.Jade));
+                if (choice == FieldKitchenChoice.Share && run.World.KitchenVisitFor(offer.Commander) is { } visit
+                    && run.World.OffersKitchenShelter(visit))
+                {
+                    market.Position = new Vector2(295, 94);
+                    note.Text = Loc.F("“{0} 관아를 열어 두겠습니다. 회군하시면 한 시간 곁을 지키지요.”", region);
+                    appeal.Text = Loc.F("회군하면 {0} 방면의 행군을 멈춥니다.", run.RegionName(visit.To));
+                    AddMarchOrder(visit, true);
+                    AddMarchOrder(visit, false);
+                }
+                afterMeal?.Invoke();
+                GameAudio.Play("confirmation_001", -8f, 300);
+            };
+        }
+
+        void AddMarchOrder(KitchenVisit visit, bool turnBack)
+        {
+            Button order = Widgets.Button(turnBack ? Loc.F("회군  {0}", region) : Loc.T("행군 계속"),
+                new Vector2(turnBack ? 161 : 288, 144), new Vector2(122, 22), small: true, padding: 2);
+            order.Name = turnBack ? "ReturnToHall" : "ContinueMarch";
+            order.Pressed += () =>
+            {
+                if (_run != run || CampaignOverlayOpen || run.Time.Running || !letter.Visible
+                    || !run.World.OffersKitchenShelter(visit))
+                    return;
+                if (turnBack)
+                    run.ReturnToHall(visit);
+                else
+                    run.Time.Resume();
+                letter.Hide();
+            };
+            letter.AddChild(order);
+        }
+    }
+
+    // The enemy has seen the column withdraw. Show what the scouts can observe, never the outcome in advance.
+    private Action AddPassLookout(CampaignRun run, Panel letter, PassCommand scout, bool canShare)
+    {
+        Color ink = UiPalette.Vermilion.Lightened(0.32f);
+        letter.AddChild(new ColorRect
+        {
+            Color = UiPalette.Line, Position = new Vector2(11, 170), Size = new Vector2(398, 1),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        });
+        var portrait = FaceArt.ForHud(PortraitArt.ForCharacter(run.World, run.World.CharacterById(scout.General), run.HeroId, 24));
+        letter.AddChild(Widgets.Portrait(portrait, 24, ink, new Vector2(10, 175), maxHeight: 24, animate: false));
+        string name = PeopleText.Subject(run.PersonName(scout.General));
+        var heading = Widgets.Text(Loc.F("적장 {0} 지켜보고 있습니다.", name), TextStyle.Heading,
+            new Vector2(46, 175), new Vector2(256, 15), ink);
+        heading.ClipText = true;
+        heading.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        heading.TooltipText = heading.Text;
+        heading.MouseFilter = Control.MouseFilterEnum.Pass;
+        letter.AddChild(heading);
+        string hint = canShare
+            ? Loc.T("마을에 군량을 나누면 성문에 머물 수도 있습니다. 그냥 떠나면 추격할지 모릅니다.")
+            : Loc.T("적군이 회군하는 병사들을 뒤쫓을 수 있습니다.");
+        var line = Widgets.Text(hint, TextStyle.Small, new Vector2(46, 191), new Vector2(362, 14), UiPalette.Cream);
+        letter.AddChild(line);
+
+        return () =>
+        {
+            if (run.World.PassCommandAgainst(run.HeroId) is not { Order: PassOrder.Deciding } live || live.Battle != scout.Battle)
+            {
+                heading.Hide();
+                line.Text = Loc.T("적장의 움직임을 더는 살필 수 없습니다.");
+                return;
+            }
+            line.Text = Loc.T("시간을 조금 흘려 적장이 어디로 향하는지 살펴봅니다.");
+            line.Size = new Vector2(256, 14);
+            Button wait = Widgets.Button(Loc.T("적장 살피기"), new Vector2(307, 179), new Vector2(102, 22), small: true, padding: 2);
+            wait.Name = "WaitForPassOrder";
+            wait.Pressed += () =>
+            {
+                if (_run != run || CampaignOverlayOpen || run.Time.Running || !letter.Visible
+                    || run.World.PassCommandAgainst(run.HeroId) != live)
+                    return;
+                run.WaitForPassOrder(live);
+                letter.Hide();
+            };
+            letter.AddChild(wait);
+        };
+    }
+
     private void PresentPlayerBattleReview(CampaignRun run)
     {
         if (run.AwaitingBattle is not null || run.AutoResolvingBattle is not null)
         {
+            // Selecting a pledge gives the witness and kitchen priority on return.
+            if (run.AwaitingBattle is { } battle)
+            {
+                if (run.PledgeFor(battle) != null) run.FieldBattleId = null;
+                else if (run.FieldBattleId != battle.Id && WalkingField && _fieldView is { Peek: false }
+                    && run.Hero is { IsAlive: true, Army: >= 0 } hero
+                    && (hero.Army == battle.ArmyA || hero.Army == battle.ArmyB)
+                    && World.ArmyById(hero.Army) is { AtSea: false } army && army.General == hero.Id
+                    && CampaignBattles.AssaultOf(World, battle) == null)
+                    run.FieldBattleId = battle.Id;
+            }
             HideBattleReviewNotice();
             return;
         }
@@ -43,7 +331,47 @@ public partial class CampaignScene
 
         _shownBattleReviews = reports;
         _hideBattleReviewsOnResume = true;
+        int? fieldBattle = run.FieldBattleId;
+        run.FieldBattleId = null;
+        if (reports.Length == 1 && fieldBattle == reports[0].BattleId)
+        {
+            ReturnToFieldArmy(run, reports[0]);
+            // The gate already shows who was captured. Keep its roads and
+            // dialogue clear on release. Next Up can still open this review.
+            if (WalkingField && run.HeroInCustody && reports[0].Commander == run.HeroId
+                && reports[0].CommanderStatus == BattleReviewCommanderStatus.Captured)
+                return;
+        }
         ShowBattleReview(run, 0, automatic: true);
+    }
+
+    private void ReturnToFieldArmy(CampaignRun run, SavedBattleReview report)
+    {
+        // Auto-resolve keeps the current view. Only a new scene needs to read
+        // the survivors' live leg (which may now point back down the road).
+        if (ExploringLocally || _fieldView == null
+            || run.Hero is not { IsAlive: true } hero || report.Commander != hero.Id
+            || World.FieldKitchenFor(hero.Id) != null) return;
+
+        // Captivity dissolves the file. Return to the actual place of capture
+        // even if the encounter overlay has not closed on the first frame.
+        // It keeps input priority until dismissed (FieldView.WorldInputBlocked).
+        if (report.CommanderStatus == BattleReviewCommanderStatus.Captured && run.HeroInCustody
+            && hero.Region == report.Region && World.HasTown(hero.Region))
+        {
+            _fieldView.Enter(run, _sprites);
+            return;
+        }
+
+        if (CampaignOverlayOpen || report.CommanderStatus != BattleReviewCommanderStatus.None || report.Remaining <= 0
+            || report.Army != hero.Army
+            || World.ArmyById(report.Army) is not { IsAlive: true, AtSea: false } army
+            || army.General != hero.Id || !run.Commands(army))
+            return;
+
+        if (ArmyRoad.Current(run) != null
+            || army is { State: ArmyState.Idle, Node: >= 0 } && !World.IsSea(army.Node))
+            _fieldView.Enter(run, _sprites);
     }
 
     private void OpenBattleReview(CampaignRun run, SavedBattleReview review)
@@ -90,7 +418,7 @@ public partial class CampaignScene
         string text = BattleReviewText(run, review);
         Label label = _battleReviewLabel!;
         label.Text = text;
-        label.TooltipText = JoinHint(text, BattleWoundText(review), TechniqueReviewText(review));
+        label.TooltipText = JoinHint(text, CompanyReview(run, review), BattleWoundText(review), TechniqueReviewText(review));
         label.HorizontalAlignment = multiple ? HorizontalAlignment.Left : HorizontalAlignment.Center;
         Font font = label.GetThemeFont("font");
         int fontSize = label.GetThemeFontSize("font_size");
@@ -402,9 +730,33 @@ public partial class CampaignScene
         return Loc.F("{0} 전투 {1}, 병력 {2} → {3}", run.RegionName(review.Region), result, review.Deployed, review.Remaining);
     }
 
+    private static string CompanyReview(CampaignRun run, SavedBattleReview review)
+    {
+        return string.Join("\n", review.Company.Select(entry =>
+        {
+            string fate = entry.Fate switch
+            {
+                CompanionFate.Fallen => Loc.IsEnglish ? "Fell in battle" : "전사",
+                CompanionFate.Captured => Loc.IsEnglish ? "Taken prisoner" : "포로",
+                _ => Loc.IsEnglish ? "Survived" : "생존",
+            };
+            return $"{run.PersonName(entry.Person)}  {fate}";
+        }));
+    }
+
     private static string BattleReviewText(CampaignRun run, SavedBattleReview review)
     {
         string summary = BattleReviewSummary(run, review);
+        var losses = review.Company.Where(c => c.Fate != CompanionFate.Survived).ToArray();
+        if (losses.Length > 0)
+        {
+            string name = run.PersonName(losses[0].Person);
+            string fate = losses[0].Fate == CompanionFate.Fallen
+                ? Loc.IsEnglish ? "fell" : "전사"
+                : Loc.IsEnglish ? "captured" : "포로";
+            summary += $"  {name} {fate}";
+            if (losses.Length > 1) summary += $" +{losses.Length - 1}";
+        }
         if (review.CommanderStatus == BattleReviewCommanderStatus.Killed)
             return $"{summary}, {Loc.F("{0} 사망", run.PersonName(review.Commander))}";
         if (review.CommanderStatus == BattleReviewCommanderStatus.Captured)

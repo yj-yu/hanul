@@ -19,8 +19,19 @@ public partial class CampaignScene
 
     private TownSpatialView? AdjustableExplorationCamera => _townView?.AdjustableCamera ?? _fieldView?.AdjustableCamera;
 
+    // Sample the road the atlas actually drew. Work before screen rounding
+    // so one notch of zoom cannot turn a distant road into a staircase.
+    private Vector2 AtlasRoadBearing(int from, int to, float progress)
+    {
+        if ((uint)from >= (uint)_regionPixels.Length || (uint)to >= (uint)_regionPixels.Length
+            || !MapKnowsRegion(from) || !MapKnowsRegion(to)) return default;
+        float along = Mathf.Clamp(progress, .23f, .77f);
+        return MapTravelPoint(from, to, along + .23f) - MapTravelPoint(from, to, along - .23f);
+    }
+
     private void BuildExplorationCameraPanel()
     {
+        _fieldView!.AtlasRoadBearing = AtlasRoadBearing;
         var panel = new PanelContainer
         {
             Name = "ExplorationCameraPanel",

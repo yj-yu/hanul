@@ -17,6 +17,8 @@ public partial class BattleResultPanel : CanvasLayer
 {
     private const int Width = 456;
     private const int Height = 278;
+    private const int ObjectiveMargin = 640 - Width - 14;
+    internal const float ObjectiveCentreX = ObjectiveMargin * .5f;
     private const int CardTop = 104;
     private const int Portrait = 64;
     private const int SideWidth = 206;
@@ -143,13 +145,26 @@ public partial class BattleResultPanel : CanvasLayer
         }
     }
 
+    private static void FitSideTitle(Label title)
+    {
+        var font = title.GetThemeFont("font");
+        int size = title.GetThemeFontSize("font_size");
+        while (size > PixelFont.SmallSize && font.GetStringSize(title.Text, fontSize: size).X > SideWidth - 16)
+            size--;
+        title.AddThemeFontSizeOverride("font_size", size);
+        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        title.TooltipText = title.Text;
+    }
+
     private Panel CreateDetailCard(int side, Color accent, string caption, out VBoxContainer rows)
     {
         float x = side == 0 ? 12 : Width - 12 - SideWidth;
         int height = Height - CardTop - 34 + (_isSiege ? SiegeSummaryHeight : 0);
         Panel card = Widgets.Panel("card", new Vector2(x, CardTop), new Vector2(SideWidth, height));
-        card.AddChild(Widgets.Text(_sideTitles[side]!.Text, TextStyle.Heading, new Vector2(8, 4),
-            new Vector2(SideWidth - 16, 14), accent));
+        Label title = Widgets.Text(_sideTitles[side]!.Text, TextStyle.Heading, new Vector2(8, 4),
+            new Vector2(SideWidth - 16, 14), accent);
+        FitSideTitle(title);
+        card.AddChild(title);
         card.AddChild(Widgets.Text(caption, TextStyle.Small, new Vector2(8, 21),
             new Vector2(SideWidth - 16, 12), UiPalette.CreamLo));
         var scroll = new ScrollContainer
@@ -354,10 +369,12 @@ public partial class BattleResultPanel : CanvasLayer
         }
     }
 
-    private void PresentSiegeSummary(BattleWorld world)
+    private void ArrangeResult(BattleWorld world, bool showObjective)
     {
         int extra = world.IsSiege ? SiegeSummaryHeight : 0;
-        _panel!.Position = new Vector2((640 - Width) / 2f, (360 - Height - extra) / 2f);
+        float x = showObjective ? ObjectiveMargin : (640 - Width) / 2f;
+        _dim!.Color = new Color(UiPalette.Void, showObjective ? .18f : .6f);
+        _panel!.Position = new Vector2(x, (360 - Height - extra) / 2f);
         _panel.Size = new Vector2(Width, Height + extra);
         _footerDivider!.Position = new Vector2(10, Height + extra - 28);
         _footer!.Position = new Vector2(12, Height + extra - 25);
@@ -415,13 +432,13 @@ public partial class BattleResultPanel : CanvasLayer
     /// Fills the card from a finished world and shows it. <paramref name="footer"/> lists the ways on as
     /// "Enter:words|Esc:words"; each becomes a button that presses its key (the first is the primary one).
     /// </summary>
-    public void Present(BattleWorld world, ContentDatabase content, IReadOnlyDictionary<int, ContentId> sideCulture, int localSide, string footer)
+    public void Present(BattleWorld world, ContentDatabase content, IReadOnlyDictionary<int, ContentId> sideCulture, int localSide, string footer, bool showObjective = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(sideCulture);
         _isSiege = world.IsSiege;
-        PresentSiegeSummary(world);
+        ArrangeResult(world, showObjective);
         foreach (Control old in _tacticsCards.Concat(_squadCards))
         {
             _panel!.RemoveChild(old);
@@ -430,7 +447,31 @@ public partial class BattleResultPanel : CanvasLayer
         _tacticsCards.Clear();
         _squadCards.Clear();
 
-        string NameOf(int side) => sideCulture.TryGetValue(side, out ContentId id) ? Loc.Of(content.GetCulture(id).Names) : Loc.F("{0}편", side);
+        // Neighbours with the same culture can be enemies. Use the same
+        // army as the encounter and portraits, including reversed setups.
+        string NameOf(int side)
+        {
+            if (CampaignHandoff.Run is { } run && CampaignHandoff.ArmyOnSide(side) is { } army)
+            {
+                if (army.Free && !army.Outlaw && army.Employer >= 0)
+                {
+                    string court = run.FactionName(army.Employer);
+                    return Loc.IsEnglish ? $"{court} mercenaries" : $"{court} 용병대";
+                }
+                return run.ArmyLabel(army.Id);
+            }
+            return sideCulture.TryGetValue(side, out ContentId id) ? Loc.Of(content.GetCulture(id).Names) : Loc.F("{0}편", side);
+        }
+        Color SideAccent(int side)
+        {
+            if (CampaignHandoff.Run is { } run && CampaignHandoff.ArmyOnSide(side) is { } army)
+            {
+                if (army.Outlaw) return UiPalette.Vermilion;
+                if (army.Free && army.Employer >= 0)
+                    return new Color(content.GetCulture(run.World.Factions[army.Employer].Culture).Palette.Accent1);
+            }
+            return sideCulture.TryGetValue(side, out ContentId id) ? new Color(content.GetCulture(id).Palette.Accent1) : UiPalette.Cream;
+        }
 
         bool draw = world.Winner == 2;
         bool won = !draw && (localSide < 0 || world.Winner == localSide);
@@ -469,7 +510,7 @@ public partial class BattleResultPanel : CanvasLayer
                 continue;
             }
 
-            Color accent = new Color(content.GetCulture(id).Palette.Accent1);
+            Color accent = SideAccent(side);
             float x = side == 0 ? 14 : Width - 14 - Portrait - 6;
             Control frame = PortraitArt.BattleFrame(side, id, Portrait, accent, new Vector2(x, 12));
             _panel!.AddChild(frame);
@@ -485,9 +526,10 @@ public partial class BattleResultPanel : CanvasLayer
         for (int side = 0; side < 2; side++)
         {
             (Losses losses, int veterans) = SideLosses(world, side);
-            Color accent = sideCulture.TryGetValue(side, out ContentId cid) ? new Color(content.GetCulture(cid).Palette.Accent1) : UiPalette.Cream;
+            Color accent = SideAccent(side);
             _sideTitles[side]!.Text = localSide < 0 ? NameOf(side)
                 : side == localSide ? Loc.F("{0} (아군)", NameOf(side)) : Loc.F("{0} (적군)", NameOf(side));
+            FitSideTitle(_sideTitles[side]!);
             Color heading = accent.Lerp(UiPalette.Cream, 0.35f);
             _sideTitles[side]!.AddThemeColorOverride("font_color", heading);
             Label body = _sideBodies[side]!;

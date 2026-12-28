@@ -13,6 +13,10 @@ namespace Hanul.Client.Campaign;
 /// </summary>
 public sealed class MapLife
 {
+    // Use the same discovery mask as the 3D roofs, roads and forests.
+    internal IReadOnlyList<bool>? KnownRegions { get; set; }
+    private bool Known(int region) => KnownRegions == null || KnownRegions[region];
+
     private const int MaxCaravans = 40;
     private const int MaxShips = 50;
     private const int FlockCount = 7;
@@ -166,6 +170,7 @@ public sealed class MapLife
             {
                 Traveller c = _caravans[i];
                 (int a, int b, Vector2? bend) = _roads[c.Link];
+                if (!Known(a) || !Known(b)) continue;
                 float t = c.Back ? 1f - c.T : c.T;
                 Vector2 fit = OnRoad(regionFit[a], regionFit[b], bend, t);
                 Vector2 p = screen(fit).Round();
@@ -190,6 +195,7 @@ public sealed class MapLife
             {
                 Traveller s = _ships[i];
                 (int a, int b) = _lanes[s.Link];
+                if (!Known(a) || !Known(b)) continue;
                 float t = s.Back ? 1f - s.T : s.T;
                 Vector2 p = screen(regionFit[a].Lerp(regionFit[b], t)).Round();
                 if (!view.HasPoint(p))
@@ -393,6 +399,7 @@ public sealed class MapLife
         for (int i = 0; i < _towns.Count; i++)
         {
             int r = _towns[i];
+            if (!Known(r)) continue;
             Vector2 town = projectedRegions[r];
             if (!view.Grow(-4).HasPoint(town))
             {

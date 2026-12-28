@@ -19,6 +19,8 @@ public sealed partial class DoorCard : Panel
     private const float RowHeight = 17f;
     private const float BodyTop = 25f;
     internal float BodyMaxHeight { get; init; } = 42f;
+    // A card that moves as it grows has more room than its current Y suggests.
+    internal float? AvailableHeight { get; init; }
 
     private readonly List<Button> _rows = new();
     private Label? _title;
@@ -29,11 +31,13 @@ public sealed partial class DoorCard : Panel
     private Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)>? _provider;
     private IReadOnlyList<DoorChoice> _choices = Array.Empty<DoorChoice>();
     private int _selected;
+    private Vector2? _restingPointer;
     private double _refreshIn;
     private double _noticeLeft;
 
     /// <summary>Raised when the card closes.</summary>
     public event Action? Closed;
+    internal event Action? BlockedPick;
 
     public bool IsOpen => Visible;
 
@@ -64,7 +68,19 @@ public sealed partial class DoorCard : Panel
             row.ClipText = true;
             row.Pressed += () => Pick(index);
             if (SelectOnHover)
-                row.MouseEntered += () => Select(index);
+            {
+                row.MouseEntered += () =>
+                {
+                    if (_restingPointer != GetGlobalMousePosition()) Select(index);
+                };
+                row.GuiInput += e =>
+                {
+                    if (_restingPointer is not { } initial || e is not InputEventMouseMotion
+                        || initial == GetGlobalMousePosition()) return;
+                    _restingPointer = null;
+                    Select(index);
+                };
+            }
             AddChild(row);
             _rows.Add(row);
         }
@@ -86,20 +102,23 @@ public sealed partial class DoorCard : Panel
 
         close.TooltipText = Loc.T("↑↓ 고르기, Enter/숫자 하기, Esc 닫기");
         AddChild(close);
+        if (CounterTop != null) PrepareCounter();
         Visible = false;
     }
 
     /// <summary>Opens the card on a door; the provider is asked for the title, the lines and the choices on every refresh.</summary>
-    public void Open(Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)> provider, int selected = 0)
+    public void Open(Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)> provider, int selected = 0,
+        bool requirePointerMotion = false)
     {
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
         _selected = selected;
+        _restingPointer = requirePointerMotion ? GetGlobalMousePosition() : null;
         _notice!.Text = string.Empty;
         _notice.TooltipText = string.Empty;
         _noticeLeft = 0;
         Visible = true;
         Refresh();
-        UiFx.PopIn(this);
+        if (CounterTop == null) UiFx.PopIn(this);
         GameAudio.Play("bookOpen", -8f, 100);
     }
 
@@ -208,6 +227,7 @@ public sealed partial class DoorCard : Panel
         DoorChoice choice = _choices[index];
         if (choice.Blocked is { } why)
         {
+            BlockedPick?.Invoke();
             Notice(why);
             GameAudio.Play("error_004", -12f, 120);
             Refresh();
@@ -236,6 +256,8 @@ public sealed partial class DoorCard : Panel
         string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
         row.Text = $"{mark}{index + 1}  {choice.Label}{(SelectedHintHeight > 0 ? string.Empty : reason)}";
         row.TooltipText = choice.Label + reason;
+        if (SelectedHintHeight > 0) row.AccessibilityDescription = choice.Blocked ?? choice.Hint ?? string.Empty;
+        if (CounterTop != null) HighlightCounterRow(row, index == _selected);
     }
 
     private void UpdateSelectedHint()
@@ -245,6 +267,7 @@ public sealed partial class DoorCard : Panel
         DoorChoice? choice = _choices.Count == 0 ? null : _choices[_selected];
         _selectedHint.Text = choice?.Blocked ?? choice?.Hint ?? string.Empty;
         _selectedHint.TooltipText = _selectedHint.Text;
+        if (CounterTop != null) UpdateCounterHint(choice);
     }
 
     private void Refresh()
@@ -262,6 +285,11 @@ public sealed partial class DoorCard : Panel
         _title.TooltipText = title;
         _body!.Text = body;
         _body.TooltipText = body;
+        if (CounterTop != null)
+        {
+            LayoutCounter(CounterTop());
+            return;
+        }
         float rowTop = BodyTop;
         _well!.Visible = _body.Visible = !string.IsNullOrWhiteSpace(body);
         if (_body.Visible)
@@ -302,7 +330,8 @@ public sealed partial class DoorCard : Panel
         if (_notice.Visible)
         {
             float noticeHeight = height + _notice.Size.Y;
-            if (_body.Visible && GetParent() is Control { ClipContents: true } host && Position.Y + noticeHeight > host.Size.Y)
+            if (_body.Visible && GetParent() is Control { ClipContents: true } host
+                && noticeHeight > (AvailableHeight ?? host.Size.Y - Position.Y))
             {
                 _body.Visible = false;
                 _notice.Position = _body.Position;

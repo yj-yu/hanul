@@ -190,6 +190,7 @@ public sealed partial class BattleWorld : SimWorld
         _fieldSize = setup.FieldSize;
         _fieldMax = Fix64.FromInt(setup.FieldSize);
         _field = setup.Field;
+        GuardCart = setup.GuardCart;
         _weather = setup.Weather;
         // Unit stats and weather are fixed for the battle. Select the current ground and climb cost each tick.
         _soldierGroundStats = new (Fix64 Pace, Fix64 Range)[unitTypes.Length * Battlefield.GroundKinds];
@@ -701,6 +702,12 @@ public sealed partial class BattleWorld : SimWorld
         hasher.Add(_winner);
         hasher.Add(_lastHurtTick);
         hasher.Add(_endTick);
+        if (GuardCart)
+        {
+            hasher.Add(CartDamage == 0 ? CartTag : DamagedCartTag);
+            hasher.Add(CartDangerTicks);
+            if (CartDamage > 0) hasher.Add(CartDamage);
+        }
     }
 
     private static void WriteSkills(SimWriter writer, IReadOnlyList<GeneralSkill> skills)
@@ -913,6 +920,12 @@ public sealed partial class BattleWorld : SimWorld
         WriteFieldOfficers(writer);
         WriteChargeBreak(writer);
         WriteChargeBreakSources(writer);
+        if (GuardCart)
+        {
+            writer.WriteUInt32(CartDamage == 0 ? CartTag : DamagedCartTag);
+            writer.WriteInt32(CartDangerTicks);
+            if (CartDamage > 0) writer.WriteByte((byte)CartDamage);
+        }
         WriteTechniqueTallies(writer);
     }
 
@@ -1120,6 +1133,9 @@ public sealed partial class BattleWorld : SimWorld
         _gateBraceBuilt = false;
         _gateBraceHp = 0;
         ClearGateBraceWork();
+        GuardCart = false;
+        CartDangerTicks = 0;
+        CartDamage = 0;
         ReadBattleExtensions(reader);
     }
 
@@ -1188,6 +1204,21 @@ public sealed partial class BattleWorld : SimWorld
             tag = reader.ReadUInt32();
         }
 
+        if (tag is CartTag or DamagedCartTag)
+        {
+            GuardCart = true;
+            CartDangerTicks = reader.ReadInt32();
+            if ((uint)CartDangerTicks > CartLossTicks) throw new InvalidDataException("Invalid wagon clock.");
+            // A legacy clock alone is not evidence of lost cargo.
+            if (tag == DamagedCartTag)
+            {
+                CartDamage = reader.ReadByte();
+                if (CartDamage is < 1 or > MaxCartDamage) throw new InvalidDataException("Invalid wagon damage.");
+            }
+            if (reader.EndOfData) return;
+            tag = reader.ReadUInt32();
+        }
+
         if (tag is not (TechniqueTallySnapshotTag or TechniqueTreatmentSnapshotTag or TechniqueMoraleSnapshotTag
             or TechniqueTriageSnapshotTag or TechniqueChargeSnapshotTag))
         {
@@ -1204,6 +1235,18 @@ public sealed partial class BattleWorld : SimWorld
             case SquadOrderCommand order:
             {
                 Squad squad = RequireSquad(order.SquadId);
+                if (order.Order == SquadOrderKind.Extract)
+                {
+                    if (!IsSiege && squad.IsFighting)
+                    {
+                        squad.Order = SquadOrderKind.Extract;
+                        squad.TargetPosition = new FixVec2(squad.Side == 0 ? Fix64.Zero : _fieldMax, squad.Anchor.Y);
+                        squad.TargetSquadId = -1;
+                        squad.ClearPath();
+                    }
+                    break;
+                }
+
                 if (order.Order == SquadOrderKind.BraceGate)
                 {
                     StartGateBrace(squad);
@@ -1354,6 +1397,7 @@ public sealed partial class BattleWorld : SimWorld
         UpdateEngines();
         UpdateSpells();
         ApplyPendingHits();
+        FinishExtractions();
         CompleteTechniqueTallies();
         UpdateDuels();
 
@@ -1517,6 +1561,10 @@ public sealed partial class BattleWorld : SimWorld
 
         switch (squad.Order)
         {
+            case SquadOrderKind.Extract:
+                squad.Facing = squad.Side == 0 ? Fix64.Pi : Fix64.Zero;
+                break;
+
             case SquadOrderKind.BurnEngine:
             case SquadOrderKind.SabotageEngine:
             case SquadOrderKind.RecallSortie:
@@ -1883,6 +1931,12 @@ public sealed partial class BattleWorld : SimWorld
         if (squad.State == SquadState.Routing || s.State == SoldierState.Routing)
         {
             Flee(ref s, squad, unit, pace);
+            return;
+        }
+
+        if (squad.Order == SquadOrderKind.Extract)
+        {
+            RunForRear(ref s, squad, unit, pace);
             return;
         }
 
@@ -2358,6 +2412,60 @@ public sealed partial class BattleWorld : SimWorld
         _projectiles.RemoveAll(static p => p.TicksLeft <= 0);
     }
 
+    // Scratch only. Soldiers run down their own lanes at terrain speed, diverting around rock
+    // faces when necessary. They give up all attacks and cannot bank charge ticks on the way out.
+    private readonly List<FixVec2> _exitDetour = new();
+
+    private void RunForRear(ref Soldier s, Squad squad, UnitType unit, Fix64 pace)
+    {
+        FixVec2 before = s.Position;
+        Fix64 rear = squad.TargetPosition.X;
+        Fix64 sprint = Fix64.Min(pace * 3, MaxMovePerTick);
+        Fix64 step = Fix64.Clamp(rear - before.X, -sprint, sprint);
+        s.Position = AvoidCliffs(before, new FixVec2(before.X + step, before.Y));
+        if (step != Fix64.Zero && s.Position == before
+            && _paths.Find(before, new FixVec2(rear, before.Y), IsMounted(unit), _exitDetour))
+        {
+            MoveTowards(ref s, _exitDetour[0], sprint, precise: true);
+        }
+        s.TargetId = -1;
+        s.MovingTicks = s.Position == before ? 0 : 1;
+    }
+
+    private void FinishExtractions()
+    {
+        // An arrow or blow on the last step still counts, whichever side moved first.
+        foreach (Squad squad in _squads)
+        {
+            if (squad.Order != SquadOrderKind.Extract || !squad.IsFighting)
+                continue;
+
+            int end = squad.FirstSoldier + squad.SoldierCount;
+            for (int i = squad.FirstSoldier; i < end; i++)
+            {
+                ref Soldier s = ref _soldiers[i];
+                if (s.IsAlive && s.Position.X == squad.TargetPosition.X)
+                {
+                    // A successful exit isn't a casualty at the next morale check.
+                    squad.AliveAtLastCheck--;
+                    LeaveField(ref s, squad);
+                }
+            }
+            squad.Anchor = squad.Alive == 0 ? squad.TargetPosition : Centroid(squad);
+        }
+    }
+
+    private static void LeaveField(ref Soldier s, Squad squad)
+    {
+        s.State = SoldierState.Fled;
+        squad.Alive--;
+        squad.Fled++;
+        if (squad.Alive == 0)
+        {
+            squad.State = SquadState.Destroyed;
+        }
+    }
+
     private void Flee(ref Soldier s, Squad squad, UnitType unit, Fix64 pace)
     {
         int enemy = NearestEnemySoldier(s.Position, s.Side, FleeSearchRadius);
@@ -2373,14 +2481,7 @@ public sealed partial class BattleWorld : SimWorld
         if (s.Position.X <= Fix64.Zero || s.Position.X >= _fieldMax || s.Position.Y <= Fix64.Zero || s.Position.Y >= _fieldMax)
         {
             s.Position = ClampToField(s.Position);
-            s.State = SoldierState.Fled;
-            squad.Alive--;
-            squad.Fled++;
-            if (squad.Alive == 0)
-            {
-                squad.State = SquadState.Destroyed;
-            }
-
+            LeaveField(ref s, squad);
             return;
         }
 
@@ -3123,6 +3224,10 @@ public sealed partial class BattleWorld : SimWorld
         {
             _winner = !left && !right ? DrawWinner : !left ? 1 : 0;
             _endTick = Tick;
+        }
+        else if (GuardCart)
+        {
+            CheckCart();
         }
         else if (Tick - _lastHurtTick >= StalemateTicks && !SiegeApproachMayContinue())
         {

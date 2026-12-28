@@ -7,6 +7,7 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float FieldMinZoom = 0.76f;
+    private const float RoomSurveyZoom = .46f;
     private const float FieldMaxZoom = 1.8f;
     private const float DefaultCameraFov = 28f;
     private const float ScenicCameraFov = 40f;
@@ -22,26 +23,67 @@ internal sealed partial class TownSpatialView
     private float _framing = 1f;
     private Vector3 _followFocus;
     private bool _followReady;
+    private float _marchYaw;
+    private float _marchTilt;
+    private float _bankBlend;
     private float _orbitYaw;
     private float _orbitTilt;
+    // The command is kept in _orbitYaw/_orbitTilt. The remainder belongs
+    // only to the live lens, so repeating a key never loses a turn.
+    private Vector2 _orbitRemainder, _orbitVelocity;
+    internal static bool SteadyCamera => Ui.UiFx.Still || GameOptions.ReduceCameraMotion;
     private float _storedOrbitTilt;
     private bool _scenicView;
     private float _fieldZoom = 1f;
+
     private float _opticalZoom = 1f;
     private bool _orbitDragging;
     private (Vector3 Degrees, Vector3 Radians, Basis Basis)? _appliedCameraOrbit;
     private Vector2 _cameraGroundCentre = Vector2.Inf;
     private float _cameraGroundZoom;
+    private float _cameraGroundBankBlend;
     private float _cameraGroundOpticalZoom;
     private Vector3 _cameraGroundTarget;
 
+    // Scenery and occlusion follow the live lens. Resident placement and
+    // simulation continue to use the town's stable foreground direction.
+    internal Vector2 StreetForeground => ReliefForegroundAt(_baseCameraYaw + CameraAngles.Yaw);
+
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
-    internal Vector2 FieldZoomLimits => new(FieldMinZoom, RoomView ? 1f : FieldMaxZoom);
+    internal Vector2 FieldZoomLimits => RoomView
+        ? new(_roomGroundMap == null ? FieldMinZoom : RoomSurveyZoom, 1f)
+        : new(FieldMinZoom, FieldMaxZoom);
 
     internal void SetFieldZoom(float zoom) => _fieldZoom = Mathf.Clamp(zoom, FieldZoomLimits.X, FieldZoomLimits.Y);
 
+    // This is an offset to the usual ground target, below any explicit
+    // screen anchor. Returning through a doorway can still pin the feet.
+    internal Vector2 StreetLook(GateSurvey street)
+    {
+        float depth = street.Front.Y - street.GateWard.Position.Y;
+        float room = Mathf.SmoothStep(96f, 200f, depth);
+        return (Vector2.Up * Mathf.Min(49f, depth * .23f) - _focusOffset) * (room / _fieldZoom);
+    }
+
     private int _framedTown = -1;
+
+    internal void LiftOverEaves(float amount, float delta)
+    {
+        // Relinquish the automatic lift gradually when the player turns
+        // the camera under a roof. A hard reset snaps the pitch by up to 20°.
+        if (SteadyCamera || !_followReady) _marchTilt = 0f;
+        else
+        {
+            bool manual = _scenicView || _orbitDragging || _orbitTilt != 0f || _orbitYaw != 0f;
+            // A high view carried out of a room may already clear the eaves.
+            // Count it towards the same pitch limit as the camera controls.
+            float lift = manual ? 0f : 20f * amount;
+            if (lift > 0f && _gateTurn.HasValue)
+                lift = Mathf.Clamp(OrbitTiltLimits.Y - _baseCameraTilt - GateTurnOffset().Y, 0f, lift);
+            _marchTilt = Mathf.MoveToward(_marchTilt, lift, 19f * delta);
+        }
+    }
 
     private void ConfigureTownCamera(TownPlan plan, int tile, Terrain terrain, int region)
     {
@@ -52,18 +94,31 @@ internal sealed partial class TownSpatialView
             ResetCamera();
         }
 
+        (_baseCameraYaw, _baseCameraTilt, _framing, _focusOffset) = TownLens(plan, tile, terrain, region);
+    }
+
+    // Residents are placed before the first viewport is presented. Use the
+    // same shore and harbour bearing, even when coming from another region.
+    internal static Vector2 ArrivalForeground(TownPlan plan, int tile, Terrain terrain, int region) =>
+        ReliefForegroundAt(TownLens(plan, tile, terrain, region).Yaw);
+
+    private static (float Yaw, float Tilt, float Framing, Vector2 Offset) TownLens(
+        TownPlan plan, int tile, Terrain terrain, int region)
+    {
         float variation = (int)(TownGround.Hash(plan.CenterX, plan.CenterY, (ulong)region) % 13) - 6f;
-        (_baseCameraYaw, _baseCameraTilt, _framing) = terrain switch
+        var (yaw, tilt, framing) = terrain switch
         {
             Terrain.Forest or Terrain.Jungle => (24f + variation, 29f, 0.94f),
             Terrain.Mountain or Terrain.Hills => (35f + variation, 28f, 1.04f),
             Terrain.Coast or Terrain.River => (26f + variation, 30f, 1.02f),
             _ => (31f + variation, 33f, 0.98f),
         };
-        _focusOffset = new Vector2(0f, -14f);
+        // Leave a strip of street visible between the near eaves and the next doorway.
+        tilt += 5f;
+        var offset = new Vector2(0f, -14f);
         if (terrain is not (Terrain.Coast or Terrain.River))
         {
-            return;
+            return (yaw, tilt, framing, offset);
         }
 
         Vector2 square = new(plan.CenterX + 0.5f, plan.CenterY + 0.5f);
@@ -82,7 +137,7 @@ internal sealed partial class TownSpatialView
         }
         if (count <= 0f)
         {
-            return;
+            return (yaw, tilt, framing, offset);
         }
         Vector2 shore = (water / count - square) * tile;
         if (shore.LengthSquared() >= 9f)
@@ -90,22 +145,33 @@ internal sealed partial class TownSpatialView
             float direction = Mathf.RadToDeg(Mathf.Atan2(shore.X, shore.Y * DepthScale));
             if (HasOpenHarbour(plan))
             {
-                _baseCameraYaw = Mathf.Wrap(direction + 126f + variation * 1.4f, -180f, 180f);
-                _baseCameraTilt = 29f;
-                _focusOffset = shore.Normalized() * 28f;
-                _framing = 1.10f;
-                return;
+                yaw = Mathf.Wrap(direction + 126f + variation * 1.4f, -180f, 180f);
+                tilt = 34f;
+                offset = shore.Normalized() * 28f;
+                framing = 1.10f;
+                return (yaw, tilt, framing, offset);
             }
-            _focusOffset += shore.Normalized() * 17f;
-            _baseCameraYaw = Mathf.Abs(Mathf.Wrap(direction - _baseCameraYaw, -180f, 180f)) < 70f
-                ? _baseCameraYaw - 15f : _baseCameraYaw + 12f;
+            offset += shore.Normalized() * 17f;
+            yaw = Mathf.Abs(Mathf.Wrap(direction - yaw, -180f, 180f)) < 70f
+                ? yaw - 15f : yaw + 12f;
         }
+        return (yaw, tilt, framing, offset);
     }
 
     private void ConfigureFieldCamera(Vector2 bearing, Vector2 shore, bool travelWay)
     {
+        // A held threshold belongs to the previous terrain. A fresh
+        // departure, if any, is installed after this field is surveyed.
+        if (_gateTurn.HasValue)
+        {
+            _gateTurn = null;
+            EndRoomReturn();
+        }
+        _marchYaw = _marchTilt = _bankBlend = 0f;
         float heading = Mathf.RadToDeg(Mathf.Atan2(bearing.Y * DepthScale, bearing.X));
-        _baseCameraYaw = Azimuth + heading;
+        // Keep the gate oblique, but leave the four regional exits in
+        // their atlas quadrants before an order picks a particular road.
+        _baseCameraYaw = travelWay ? Azimuth + heading : 12f;
         (_baseCameraTilt, _framing) = _fieldBiome switch
         {
             Terrain.Desert => (33f, 1.06f),
@@ -133,7 +199,7 @@ internal sealed partial class TownSpatialView
         }
         else if (_fieldBiome == Terrain.River)
         {
-            _baseCameraYaw = travelWay ? 54f : 32f;
+            _baseCameraYaw = 32f;
             _baseCameraTilt = travelWay ? 27f : 30f;
             _focusOffset = new Vector2(-11f, -13f);
         }
@@ -143,6 +209,46 @@ internal sealed partial class TownSpatialView
             // Give the opposing shore room to appear over the bank while following the road.
             _baseCameraTilt = Mathf.Min(_baseCameraTilt, 25f);
         }
+    }
+
+    // The same road uses regional coordinates at the gate and a local X axis
+    // in the wilderness. At the focus, the projected heading is proportional to
+    // (cos(a + yaw), sin(a + yaw) * sin(tilt)), where a includes depth scaling.
+    // Rotating both input directions by 180 degrees leaves the correction intact.
+    internal void SetMarchLens(Vector2 tangent, Vector2 bearing, float weight, float delta, float turnWeight)
+    {
+        if (GameOptions.ReduceCameraMotion) turnWeight = 0f;
+        float turn = 0f;
+        float pitch = 0f;
+        _bankBlend = 0f;
+        if (!tangent.IsZeroApprox() && !bearing.IsZeroApprox())
+        {
+            // Undo the apparent shortening of depth at this pitch before
+            // solving for yaw. The map direction is already in screen space.
+            // Preserve the view across a cliff edge and the far bank of a ford.
+            bool cliff = _fieldRelief is { MountainPass: true } || _fieldBiome == Terrain.Coast;
+            bool bank = !cliff && (_fieldRelief?.TravelBank != null || _fieldBiome == Terrain.River);
+            float blend = cliff ? weight : bank ? Mathf.Lerp(.5f, 1f, weight) : 1f;
+            float tilt = cliff ? _baseCameraTilt : Mathf.Lerp(_baseCameraTilt, 41f, blend);
+            tangent.Y *= DepthScale;
+            bearing.Y /= Mathf.Sin(Mathf.DegToRad(tilt));
+            float target = Mathf.RadToDeg(tangent.AngleTo(bearing));
+            float difference = Mathf.Wrap(target - _baseCameraYaw, -180f, 180f);
+            float limit = cliff ? 8f : bank ? 45f : 58f;
+            // A switchback around the far wall may initially face away from
+            // the destination. Never orbit behind the wall to force a match.
+            float strength = 1f - Mathf.SmoothStep(64f, 102f, Mathf.Abs(difference));
+            turn = Mathf.Clamp(difference, -limit, limit) * strength * (cliff ? blend : 1f);
+            pitch = (tilt - _baseCameraTilt) * strength;
+            if (bank) _bankBlend = blend * strength;
+        }
+
+        // Enter a loaded road in its final pose. Only ease a change to the
+        // live scene, leaving the player's own orbit and zoom independent.
+        float dt = LensDelta(delta);
+        _marchYaw = EaseLens(_marchYaw, turn * turnWeight, dt);
+        _marchTilt = EaseLens(_marchTilt, pitch * turnWeight, dt);
+        _bankBlend *= turnWeight;
     }
 
     private Rect2? _visibleGroundBounds;
@@ -156,30 +262,113 @@ internal sealed partial class TownSpatialView
         _visibleGroundBounds = null;
     }
 
+    // A reused viewport may still hold a half-finished scenic transition.
+    // Settle every lens component together before projecting the first frame.
+    private float LensDelta(float delta) => _followReady && !SteadyCamera ? delta : 0f;
+
+    private (Vector2 Door, Vector2 Pixel, float Zoom, float Age, bool Gate)? _fromRoom;
+
+    internal bool CrossingThreshold => _fromRoom.HasValue;
+
+    internal void EndRoomReturn() => _fromRoom = null;
+
+    private static Vector2 DoorPixel(Vector2 pixel) => pixel.Clamp(new Vector2(30f, 44f),
+        new Vector2(TownView.Width - 30f, TownView.Height - 20f));
+
+    internal void ReturnFromRoom(Vector2 door, Vector2 pixel, float pixelsPerUnit, bool throughGate = false)
+    {
+        // Frame the door, not the moving hero. The first step away from it
+        // must already travel on screen, even while the view is pulling back.
+        pixel = throughGate
+            ? pixel.Clamp(new Vector2(72f, 48f), new Vector2(TownView.Width - 72f, TownView.Height - 28f))
+            : DoorPixel(pixel);
+        float zoom = Mathf.Min(2.2f, pixelsPerUnit * _framing);
+        _fromRoom = (door, pixel, zoom, 0f, throughGate);
+    }
+
     private bool TrackCamera(Vector2 centre, float zoom, float delta)
     {
+        float lensDelta = LensDelta(delta);
         bool lensChanged = false;
         if (_outdoorEnvironment is not null && !RoomView)
         {
-            float fov = EaseLens(_viewFov, _scenicView ? ScenicCameraFov : DefaultCameraFov, delta);
+            float fov = EaseLens(_viewFov, _scenicView ? ScenicCameraFov : DefaultCameraFov, lensDelta);
             if (fov != _viewFov)
             {
                 SetCameraFov(fov);
                 lensChanged = true;
             }
         }
-        Transform3D cameraTransform = ApplyCameraOrbit(delta);
+        if (_gateTurn is { } turn)
+        {
+            if (turn.Age >= turn.Duration)
+            {
+                if (turn.RestYaw == 0f) _gateTurn = null;
+            }
+            else if (!turn.Held && SteadyCamera)
+            {
+                // Switching motion back on later must not resume a pan from
+                // a gate left behind. Home and manual controls remain live.
+                turn.Held = true;
+                _gateTurn = turn;
+            }
+            // Keep the last room bearing through the zoom off the steps.
+            // The street can ease back once the walker is clear of the door.
+            else if (_followReady && !turn.Held && !turn.Walk.HasValue && _fromRoom is not { Gate: false })
+            {
+                // Keep the approach in profile while clearing the opening.
+                // Still drift to the normal lens if the player stops here.
+                float clearance = Mathf.SmoothStep(30f, 61f, centre.DistanceTo(turn.Entry));
+                turn.Age += lensDelta * Mathf.Lerp(.19f, 1f, Mathf.Max(clearance, Mathf.SmoothStep(.1f, .5f, turn.Age)));
+                _gateTurn = turn;
+            }
+        }
+        Transform3D cameraTransform = ApplyCameraOrbit(lensDelta);
         Vector3 previousFocus = _followFocus;
         float commandedZoom = zoom * _fieldZoom;
-        if (!_followReady || delta <= 0f)
+        var feet = _anchorFeet;
+        var pixel = _anchorPixel;
+        float weight = _anchorWeight;
+        if (weight == 0f && _gateTurn is { Quiet: { } hold } held)
+        {
+            (pixel, feet, weight) = hold;
+            // In reduced motion, only walking changes the framing. The
+            // player's zoom multiplier stays independent of the gate.
+            if (held.QuietZoom is float scale) commandedZoom = Mathf.Lerp(zoom, scale, weight) * _fieldZoom;
+        }
+        if (_fromRoom is { } step)
+        {
+            if (weight > 0f || SteadyCamera || _orbitDragging || step.Age >= .55f)
+                EndRoomReturn();
+            else
+            {
+                feet = step.Door;
+                pixel = step.Pixel;
+                // A late first draw doesn't consume the pan. Limit only the
+                // lens step, so a slow renderer never slows the walker down.
+                if (!step.Gate) step.Age += Mathf.Min(lensDelta, .075f);
+                weight = 1f - Mathf.SmoothStep(0f, .55f, step.Age);
+                commandedZoom = Mathf.Lerp(commandedZoom, step.Zoom, weight);
+                if (step.Gate) step.Age += delta;
+                _fromRoom = step;
+            }
+        }
+        if (lensDelta <= 0f)
         {
             _opticalZoom = commandedZoom;
         }
         else if (_opticalZoom != commandedZoom)
         {
-            _opticalZoom = Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * delta));
+            _opticalZoom = Mathf.Lerp(_opticalZoom, commandedZoom, 1f - Mathf.Exp(-12f * lensDelta));
         }
         Vector3 target = CameraGroundTarget(centre, zoom);
+        if (weight > 0f)
+        {
+            var basis = cameraTransform.Basis;
+            var screen = pixel - new Vector2(TownView.Width, TownView.Height) * .5f;
+            var offset = (basis.X * screen.X - basis.Y * screen.Y) * (_framing / _opticalZoom);
+            target = target.Lerp(GroundActorSpatial(feet) - offset, weight);
+        }
         Vector3 difference = target - _followFocus;
         if (!_followReady || difference.LengthSquared() > 180f * 180f)
         {
@@ -238,14 +427,15 @@ internal sealed partial class TownSpatialView
 
     private Vector3 CameraGroundTarget(Vector2 centre, float zoom)
     {
-        // The led point and trail clamp only depend on the centre and both zooms while the field is unchanged.
-        if (centre == _cameraGroundCentre && zoom == _cameraGroundZoom && _opticalZoom == _cameraGroundOpticalZoom
+        // The led point and trail clamp depend on the centre, bank offset and both zooms while the field is unchanged.
+        if (centre == _cameraGroundCentre && zoom == _cameraGroundZoom
+            && _opticalZoom == _cameraGroundOpticalZoom && _bankBlend == _cameraGroundBankBlend
             && _fieldRelief is not null)
         {
             return _cameraGroundTarget;
         }
 
-        Vector3 target = GroundSpatial(centre + _focusOffset * (zoom / _opticalZoom));
+        Vector3 target = GroundSpatial(centre + _focusOffset * ((1f - _bankBlend) * zoom / _opticalZoom));
         if (_fieldRelief is { } relief)
         {
             if (relief.MountainPass)
@@ -255,6 +445,7 @@ internal sealed partial class TownSpatialView
             }
             _cameraGroundCentre = centre;
             _cameraGroundZoom = zoom;
+            _cameraGroundBankBlend = _bankBlend;
             _cameraGroundOpticalZoom = _opticalZoom;
             _cameraGroundTarget = target;
         }
@@ -268,8 +459,8 @@ internal sealed partial class TownSpatialView
         delta <= 0f || Mathf.Abs(target - current) < 0.03f
             ? target : Mathf.Lerp(current, target, 1f - Mathf.Exp(-12f * delta));
 
-    private float OrbitBaseTilt => _scenicView ? ScenicTilt : _baseCameraTilt;
-    private Vector2 OrbitYawLimits => RoomView ? new(-48f, 35f)
+    private float OrbitBaseTilt => _scenicView ? ScenicTilt : _baseCameraTilt + _marchTilt;
+    private Vector2 OrbitYawLimits => RoomView ? RoomTurnLimits
         : _fieldRelief is { MountainPass: true } ? new(-52f, 52f) : new(-180f, 180f);
     private Vector2 OrbitTiltLimits => _fieldRelief is { MountainPass: true } ? new(ScenicTilt, 56f)
         : new(_scenicView ? 16f : 26f, 68f);
@@ -279,7 +470,12 @@ internal sealed partial class TownSpatialView
         get
         {
             Vector2 tilt = OrbitTiltLimits;
-            return (_orbitYaw, Mathf.Clamp(OrbitBaseTilt + _orbitTilt, tilt.X, tilt.Y), OrbitYawLimits, tilt);
+            Vector2 gate = GateTurnOffset() + _orbitRemainder;
+            Vector2 turn = OrbitYawLimits;
+            float yaw = _orbitYaw + gate.X;
+            if (turn.Y == 180f && Mathf.Abs(yaw) > 180f) yaw = Mathf.Wrap(yaw, -180f, 180f);
+            return (Mathf.Clamp(yaw, turn.X, turn.Y),
+                Mathf.Clamp(OrbitBaseTilt + _orbitTilt + gate.Y, tilt.X, tilt.Y), turn, tilt);
         }
     }
 
@@ -287,21 +483,64 @@ internal sealed partial class TownSpatialView
     internal bool ScenicViewActive => _scenicView;
     internal void SetCameraYaw(float yaw)
     {
+        TakeOverOrbit();
         Vector2 limits = OrbitYawLimits;
         _orbitYaw = Mathf.Clamp(yaw, limits.X, limits.Y);
     }
-    internal void SetCameraTilt(float tilt) => ChangeCameraOrbit(0f, tilt - OrbitBaseTilt - _orbitTilt);
+    internal void SetCameraTilt(float tilt)
+    {
+        TakeOverOrbit();
+        ChangeCameraOrbit(0f, tilt - OrbitBaseTilt - _orbitTilt);
+    }
+
+    private void TakeOverOrbit()
+    {
+        TakeOverGateTurn();
+        _orbitYaw += _orbitRemainder.X;
+        _orbitTilt += _orbitRemainder.Y;
+        _orbitVelocity = _orbitRemainder = Vector2.Zero;
+    }
+
+    private void EaseOrbit(float delta)
+    {
+        float arc = _orbitRemainder.Length();
+        if (delta <= 0f || arc < .02f || _orbitDragging || SteadyCamera)
+        {
+            _orbitVelocity = _orbitRemainder = Vector2.Zero;
+            return;
+        }
+        // Exact critically damped step, with a lower frequency for a long
+        // return to Home. Preserve angular velocity across repeated keys.
+        float rate = Mathf.Min(21f, 345f / arc);
+        float decay = Mathf.Exp(-rate * delta);
+        var change = (_orbitVelocity + rate * _orbitRemainder) * delta;
+        _orbitRemainder = (_orbitRemainder + change) * decay;
+        _orbitVelocity = (_orbitVelocity - rate * change) * decay;
+    }
+
+    private void StepOrbit(float yaw, float tilt)
+    {
+        TakeOverGateTurn();
+        Vector2 previous = new(_orbitYaw, _orbitTilt);
+        ChangeCameraOrbit(yaw, tilt);
+        if (!_followReady || SteadyCamera || _orbitDragging) return;
+        _orbitRemainder.X += Mathf.Wrap(previous.X - _orbitYaw, -180f, 180f);
+        _orbitRemainder.Y += previous.Y - _orbitTilt;
+    }
 
     private Transform3D ApplyCameraOrbit(float delta = 0f)
     {
+        EaseOrbit(delta);
         bool mountain = _fieldRelief is { MountainPass: true };
-        float yaw = mountain ? Mathf.Clamp(_orbitYaw, -52f, 52f) : _orbitYaw;
+        float yaw = _orbitYaw + _orbitRemainder.X;
+        if (mountain) yaw = Mathf.Clamp(yaw, -52f, 52f);
         Vector2 pitch = OrbitTiltLimits;
-        float targetTilt = Mathf.Clamp(OrbitBaseTilt + _orbitTilt, pitch.X, pitch.Y);
+        float targetTilt = Mathf.Clamp(OrbitBaseTilt + _orbitTilt + _orbitRemainder.Y, pitch.X, pitch.Y);
         float tilt = _scenicView || _viewFov != DefaultCameraFov
             ? EaseLens(-(_appliedCameraOrbit?.Degrees.X ?? -targetTilt), targetTilt, _orbitDragging ? 0f : delta)
             : targetTilt;
-        var degrees = new Vector3(-tilt, _baseCameraYaw + yaw, 0f);
+        Vector2 gate = GateTurnOffset();
+        var degrees = new Vector3(-tilt - gate.Y, _baseCameraYaw + _marchYaw + yaw + gate.X, 0f);
         Transform3D transform = _camera.Transform;
         // Compare the live camera as well as the last command. Preview views can position it directly.
         if (_appliedCameraOrbit is not { } applied || applied.Degrees != degrees ||
@@ -316,6 +555,7 @@ internal sealed partial class TownSpatialView
 
     private void ChangeCameraOrbit(float yaw, float tilt)
     {
+        TakeOverGateTurn();
         Vector2 turn = OrbitYawLimits;
         Vector2 pitch = OrbitTiltLimits;
         _orbitYaw = turn.Y == 180f ? Mathf.Wrap(_orbitYaw + yaw, turn.X, turn.Y)
@@ -326,14 +566,24 @@ internal sealed partial class TownSpatialView
 
     internal void EndCameraDrag() => _orbitDragging = false;
 
-    internal void ResetCamera()
+    internal void ResetCamera(bool fromInput = false)
     {
+        bool ease = fromInput && !SteadyCamera && _followReady && !RoomView && !EstateView;
+        _orbitRemainder = ease && _appliedCameraOrbit is { } live
+            ? new Vector2(Mathf.Wrap(live.Degrees.Y - _baseCameraYaw - _marchYaw, -180f, 180f),
+                -live.Degrees.X - _baseCameraTilt - _marchTilt)
+            : Vector2.Zero;
+        _orbitVelocity = Vector2.Zero;
         _orbitDragging = false;
+        _roomEntry = null;
+        _gateTurn = null;
+        EndRoomReturn();
         _orbitYaw = 0f;
         _orbitTilt = 0f;
         _storedOrbitTilt = 0f;
         _scenicView = false;
         _fieldZoom = 1f;
+        if (ease) return;
         _followReady = false;
         _appliedCameraOrbit = null;
     }
@@ -344,6 +594,7 @@ internal sealed partial class TownSpatialView
         {
             bool wasDragging = _orbitDragging;
             _orbitDragging = middle.Pressed && inView;
+            if (_orbitDragging) TakeOverOrbit();
             return wasDragging || _orbitDragging;
         }
 
@@ -377,13 +628,14 @@ internal sealed partial class TownSpatialView
 
         if (key.Keycode == Key.Home)
         {
-            ResetCamera();
+            ResetCamera(fromInput: true);
             return true;
         }
         if (key.Keycode == Key.F7 && CanUseScenicView)
         {
             if (!key.Echo)
             {
+                TakeOverOrbit();
                 if (_scenicView)
                 {
                     _orbitTilt = _storedOrbitTilt;
@@ -402,7 +654,7 @@ internal sealed partial class TownSpatialView
         {
             bool increase = key.PhysicalKeycode == Key.Bracketright || key.Keycode == Key.Bracketright;
             float sign = increase ? 1f : -1f;
-            ChangeCameraOrbit(key.ShiftPressed ? 0f : 8f * sign, key.ShiftPressed ? 4f * sign : 0f);
+            StepOrbit(key.ShiftPressed ? 0f : 8f * sign, key.ShiftPressed ? 4f * sign : 0f);
             return true;
         }
         return false;

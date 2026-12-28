@@ -56,7 +56,8 @@ public sealed partial class BattleWorld
         {
             Squad squad = _squads[i];
             UnitSpell? spell = _unitTypes[squad.UnitIndex].Spell;
-            if (spell is null || squad.SpellCooldown > 0 || !squad.IsFighting || squad.Alive == 0 || squad.BlindTicks > 0)
+            if (spell is null || squad.SpellCooldown > 0 || !squad.IsFighting || squad.Alive == 0 || squad.BlindTicks > 0
+                || squad.Order == SquadOrderKind.Extract)
             {
                 continue;
             }

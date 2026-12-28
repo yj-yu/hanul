@@ -20,6 +20,33 @@ public partial class ProloguePlayer : Control
     private readonly List<ProloguePanel> _panels = new();
     private int _year = Hanul.Sim.Campaign.CampaignWorld.FirstStrifeYear;
     private readonly Dictionary<string, Texture2D?> _scenes = new();
+    // Only a fresh traveller has a live view. Other stories and replays
+    // keep the illustrated plates, including custom content packs.
+    internal Func<int, (Texture2D? View, Material? Colour)>? RoadView { get; set; }
+    private Func<bool>? _prepareRoad;
+    private bool _roadFrameDrawn;
+    internal Func<bool>? PrepareRoad
+    {
+        get => _prepareRoad;
+        set
+        {
+            if (_prepareRoad != null) RenderingServer.FramePostDraw -= RoadFrameDrawn;
+            _prepareRoad = value;
+            _roadFrameDrawn = false;
+            if (value != null) RenderingServer.FramePostDraw += RoadFrameDrawn;
+        }
+    }
+
+    // Manual draws can leave Engine.GetFramesDrawn() unchanged. Give the
+    // whole prologue one preparation step per completed, visible picture.
+    private void RoadFrameDrawn() => _roadFrameDrawn = IsVisibleInTree();
+    public override void _ExitTree() => PrepareRoad = null;
+
+    internal Action<int, float>? RoadMotion { get; set; }
+    internal Action? RoadClosed { get; set; }
+    internal Rect2 RoadFrame { get; set; }
+    private bool _onRoad;
+    private int _roadShot;
     private int _index;
     private float _typed;
     private float _shown;
@@ -32,6 +59,7 @@ public partial class ProloguePlayer : Control
     private Label? _count;
     private Button? _back;
     private Button? _next;
+    private Button? _skip;
 
     /// <summary>Raised once when the last panel is passed or the prologue is skipped.</summary>
     public event Action? Finished;
@@ -46,11 +74,13 @@ public partial class ProloguePlayer : Control
         ArgumentNullException.ThrowIfNull(panels);
         if (panels.Count == 0)
         {
+            PrepareRoad = null;
             Finished?.Invoke();
             return;
         }
 
         _panels.Clear();
+        _selectedRoad = default;
         _panels.AddRange(panels);
         if (_picture is null)
         {
@@ -113,9 +143,9 @@ public partial class ProloguePlayer : Control
         _text.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
         AddChild(_text);
 
-        Button skip = Widgets.Button(Loc.T("건너뛰기"), new Vector2(36, 318), new Vector2(76, 20), small: true);
-        skip.Pressed += Finish;
-        AddChild(skip);
+        _skip = Widgets.Button(Loc.T("건너뛰기"), new Vector2(36, 318), new Vector2(76, 20), small: true);
+        _skip.Pressed += Finish;
+        AddChild(_skip);
         _count = Widgets.Text(string.Empty, TextStyle.Muted, new Vector2(270, 325), new Vector2(100, 12), align: HorizontalAlignment.Center);
         AddChild(_count);
         _back = Widgets.Button(Loc.T("이전"), new Vector2(446, 318), new Vector2(66, 20), small: true);
@@ -165,16 +195,28 @@ public partial class ProloguePlayer : Control
 
     private void ShowPanel(int index, bool instant)
     {
+        // Let the input that changed the page paint it first. A single
+        // completed frame is enough, even when the reader advances quickly.
+        _roadFrameDrawn = false;
         _index = index;
         ProloguePanel panel = _panels[index];
-        Texture2D? next = Scene(panel.Scene);
+        bool wasOnRoad = _onRoad;
+        _roadShot = index == _homePanel ? 0 : panel.Scene switch { "road" => 1, "road_inn" => 2, _ => -1 };
+        var landscape = _roadShot >= 0 ? RoadView?.Invoke(_roadShot) : null;
+        _onRoad = landscape?.View != null;
+        if (wasOnRoad && !_onRoad) RoadClosed?.Invoke();
+        if (_onRoad) PrepareRoad = null;
+        Texture2D? next = landscape?.View ?? Scene(panel.Scene);
         _transition?.Kill();
-        if (!instant && !UiFx.Still && _picture!.Texture is not null && next is not null)
+        _previous!.Modulate = Colors.White;
+        if (!instant && !UiFx.Still && _picture!.Texture is not null && next is not null
+            && !(wasOnRoad && _onRoad))
         {
             // Keep the previous plate opaque behind the incoming one, so the backdrop cannot flash through.
             if (_picture.Modulate.A >= 0.5f || _previous!.Texture is null)
             {
                 _previous!.Texture = _picture.Texture;
+                _previous.Material = _picture.Material;
                 _previous.TextureFilter = _picture.TextureFilter;
                 _previous.Position = _picture.Position;
                 _previous.Size = _picture.Size;
@@ -182,6 +224,8 @@ public partial class ProloguePlayer : Control
             _picture.Modulate = new Color(1f, 1f, 1f, 0f);
             _transition = CreateTween();
             _transition.TweenProperty(_picture, "modulate:a", 1f, 0.46).SetTrans(Tween.TransitionType.Sine);
+            if (_onRoad)
+                _transition.Parallel().TweenProperty(_previous, "modulate:a", 0f, 0.46).SetTrans(Tween.TransitionType.Sine);
             _transition.TweenCallback(Callable.From(() => _previous!.Texture = null));
         }
         else
@@ -191,27 +235,44 @@ public partial class ProloguePlayer : Control
         }
 
         _picture.Texture = next;
-        _picture.TextureFilter = next?.GetWidth() > ViewWidth ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
-        float aspect = next is null ? ViewWidth / (float)ViewHeight : next.GetWidth() / (float)next.GetHeight();
-        float width = Mathf.Max(ViewWidth + 40f, aspect * 330f);
-        _picture.Size = new Vector2(width, width / aspect);
+        _picture.Material = _onRoad ? landscape?.Colour : null;
+        if (_onRoad)
+        {
+            // The same viewport, pixel sampling, projection and foot position
+            // that take over when the player closes the last page.
+            _picture.TextureFilter = TextureFilterEnum.Linear;
+            _picture.Position = RoadFrame.Position;
+            _picture.Size = RoadFrame.Size;
+        }
+        else
+        {
+            _picture.TextureFilter = next?.GetWidth() > ViewWidth ? TextureFilterEnum.Linear : TextureFilterEnum.Nearest;
+            float aspect = next is null ? ViewWidth / (float)ViewHeight : next.GetWidth() / (float)next.GetHeight();
+            float width = Mathf.Max(ViewWidth + 40f, aspect * 330f);
+            _picture.Size = new Vector2(width, width / aspect);
+        }
         _shown = 0f;
         _typed = UiFx.Still ? 9999f : 0f;
         _text!.Text = SagaText.Prologue(panel.Text.Local(), _year);
         _text.VisibleCharacters = UiFx.Still ? -1 : 0;
-        string caption = panel.Caption is { } c ? SagaText.Prologue(c.Local(), _year) : string.Empty;
+        string caption = _onRoad && index == _homePanel ? _homeland
+            : panel.Caption is { } c ? SagaText.Prologue(c.Local(), _year) : string.Empty;
         _caption!.Text = caption;
         _caption.Visible = caption.Length > 0;
         _captionRule!.Visible = _caption.Visible;
         _count!.Text = $"{index + 1} / {_panels.Count}";
         _back!.Disabled = index == 0;
         _next!.Text = index == _panels.Count - 1 ? Loc.T("시작") : Loc.T("다음");
-        Pan(0f);
+        ShowFirstRoad();
+        Pan(StillCamera ? 0.5f : 0f);
     }
+
+    private static bool StillCamera => UiFx.Still || GameOptions.LowGraphics || GameOptions.ReduceCameraMotion;
 
     /// <summary>Lays the picture a little larger than the screen and slides it across over the panel's time.</summary>
     private void Pan(float t)
     {
+        if (_onRoad) return;
         float slack = _picture!.Size.X - ViewWidth;
         // Even panels drift right to left, odd ones left to right, so a run of them reads as one long scroll.
         float x = _index % 2 == 0 ? -slack * t : -slack * (1f - t);
@@ -226,7 +287,21 @@ public partial class ProloguePlayer : Control
         }
 
         _shown += (float)delta;
-        Pan(UiFx.Still || GameOptions.LowGraphics ? 0.5f : Math.Min(1f, _shown / PanSeconds));
+        if (_roadFrameDrawn && PrepareRoad is { } prepare)
+        {
+            _roadFrameDrawn = false;
+            try
+            {
+                if (prepare()) PrepareRoad = null;
+            }
+            catch
+            {
+                PrepareRoad = null;
+                throw;
+            }
+        }
+        if (_onRoad) RoadMotion?.Invoke(_roadShot, (float)delta);
+        else if (!StillCamera) Pan(Math.Min(1f, _shown / PanSeconds));
         if (_text!.VisibleCharacters >= 0)
         {
             _typed += (float)delta * CharsPerSecond;
@@ -277,6 +352,16 @@ public partial class ProloguePlayer : Control
         _previous!.Texture = null;
         _picture!.Texture = null;
         _scenes.Clear();
+        HideFirstRoad();
+        _firstField = null;
+        _homePanel = -1;
+        PrepareRoad = null;
+        RoadClosed?.Invoke();
+        _onRoad = false;
+        RoadView = null;
+        RoadClosed = null;
+        RoadMotion = null;
+        _previous.Material = _picture.Material = null;
         Visible = false;
         GameAudio.Play("bookClose", -8f, 100);
         Finished?.Invoke();
@@ -284,9 +369,13 @@ public partial class ProloguePlayer : Control
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+        if (@event is InputEventMouseMotion motion && _roadMarks is { Visible: true })
         {
-            Advance();
+            AimFirstRoad(motion.Position);
+        }
+        else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
+        {
+            if (!ChooseFirstRoad(FirstRoadAt(click.Position))) Advance();
             AcceptEvent();
         }
         else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
@@ -303,6 +392,10 @@ public partial class ProloguePlayer : Control
         {
             return false;
         }
+
+        if (key is { Pressed: true, Echo: false, CtrlPressed: false, AltPressed: false,
+            ShiftPressed: false, MetaPressed: false, Keycode: Key.E or Key.B }
+            && ChooseFirstRoad(key.Keycode == Key.E ? _gateMark : _wayMark)) return true;
 
         switch (key.Keycode)
         {

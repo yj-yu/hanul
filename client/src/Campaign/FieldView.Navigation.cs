@@ -7,14 +7,86 @@ public partial class FieldView
     private const int WalkGridSize = 6;
     private readonly Queue<Vector2> _exitSteps = new();
 
+    // A manual step or a ground click can interrupt a marching escort.
+    // At the milestone the same input still stands the company down.
+    private void InterruptFieldWalk()
+    {
+        if (_rallyWalk != null && _onTownRoad && _walkTo.HasValue) HaltRallyWalk();
+        else CancelFieldWalk();
+    }
+
     private void CancelFieldWalk()
     {
+        _walkingFromGate = false;
+        _crossingPorters = false;
+        _rejoiningCart = false;
+        if (_rallyWalk != null)
+        {
+            _rallyWalk = null;
+            _rallyCart = null;
+            ClearRallyTrail();
+        }
+        _followingSwallow = false;
+        _onTownRoad = false;
+        _seeking = null;
+        _followingCarp = false;
+        _carpFeet = null;
+        _walkingWithGuide = false;
         _walkTo = null;
         _resuming = false;
+        _turnAtRoad = null;
         _exitSteps.Clear();
         _fieldArrival = null;
+        _bond = null;
+        _terms = null;
         _pendingBeast = null;
         _pendingNode = null;
+    }
+
+    private Vector2[] BranchLane(int index)
+    {
+        // Each branch owns only its part beyond the fork. Recover the shared
+        // approach as far as this branch, not as far as the last junction.
+        Vector2[] branch = _roads[index];
+        int split = _gateApproach == null ? 0 : Array.IndexOf(_gateApproach, branch[0]);
+        return split > 0 ? [.. _gateApproach!.AsSpan(0, split), .. branch] : branch;
+    }
+
+    private bool WalkAlongLane(Vector2[] lane)
+    {
+        CancelFieldWalk();
+        // After a detour, rejoin the nearest part of the road, even round the back of the wall.
+        float nearest = float.PositiveInfinity;
+        int join = 1;
+        Vector2 foot = _hero;
+        for (int i = 1; i < lane.Length; i++)
+        {
+            Vector2 point = Geometry2D.GetClosestPointToSegment(_hero, lane[i - 1], lane[i]);
+            float distance = point.DistanceSquaredTo(_hero);
+            if (distance >= nearest) continue;
+            nearest = distance;
+            join = i;
+            foot = point;
+        }
+
+        var previous = _hero;
+        bool AddStep(Vector2 point)
+        {
+            if (point.DistanceSquaredTo(previous) < 0.01f) return true;
+            if (!CanWalkStraight(previous, point)) return false;
+            _exitSteps.Enqueue(point);
+            previous = point;
+            return true;
+        }
+
+        bool clear = AddStep(foot);
+        for (int i = join; clear && i < lane.Length; i++) clear = AddStep(lane[i]);
+        if (clear && _exitSteps.TryDequeue(out var first)) _walkTo = first;
+        // Some mountain tracks end on a ledge or have an obstacle across the lane.
+        // Use the same bounded walk planner as a click, without its departure callback.
+        else if (!WalkToFieldPoint(lane[^1], approach: true)) return false;
+
+        return true;
     }
 
     private bool WalkToFieldPoint(Vector2 target, Action? arrival = null, bool approach = false)
@@ -25,8 +97,9 @@ public partial class FieldView
             target = ClosestFieldFooting(target);
         }
 
-        if (Walkable(target) && (CanWalkStraight(_hero, target) || PlanFieldWalk(target)))
+        if (Walkable(target) && (CanWalkStraight(_hero, target) || PlanFieldWalk(target, _exitSteps)))
         {
+            if (_exitSteps.Count == 0) PlanPastHaltedCart(target);
             _walkTo = _exitSteps.TryDequeue(out Vector2 first) ? first : target;
             _fieldArrival = arrival;
             return true;
@@ -41,7 +114,7 @@ public partial class FieldView
         var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
         Vector2 desired = entrance is { } exit
             ? exit.Point + (centre - exit.Point).Normalized() * 28
-            : _hasTown ? _gate + new Vector2(0, 18) : centre;
+            : _hasTown ? _landingSurvey?.FieldFoot ?? _gate + new Vector2(0, 18) : centre;
         Vector2 footing = ClosestFieldFooting(desired, 64);
         if (Walkable(footing))
         {
@@ -74,7 +147,9 @@ public partial class FieldView
         return origin;
     }
 
-    private bool PlanFieldWalk(Vector2 target)
+    private bool PlanFieldWalk(Vector2 target, Queue<Vector2> steps) => PlanFieldWalk(_hero, target, steps);
+
+    private bool PlanFieldWalk(Vector2 origin, Vector2 target, Queue<Vector2> steps)
     {
         int columns = (FieldWidth + WalkGridSize - 1) / WalkGridSize;
         int rows = (FieldHeight + WalkGridSize - 1) / WalkGridSize;
@@ -86,17 +161,17 @@ public partial class FieldView
         var open = new PriorityQueue<int, (float Score, int Cell)>();
         Vector2 Point(int cell) => new((cell % columns) * WalkGridSize, (cell / columns) * WalkGridSize);
         float Estimate(Vector2 point) => point.DistanceTo(target);
-        int startX = Mathf.RoundToInt(_hero.X / WalkGridSize);
-        int startY = Mathf.RoundToInt(_hero.Y / WalkGridSize);
+        int startX = Mathf.RoundToInt(origin.X / WalkGridSize);
+        int startY = Mathf.RoundToInt(origin.Y / WalkGridSize);
         for (int y = Math.Max(0, startY - 2); y <= Math.Min(rows - 1, startY + 2); y++)
         {
             for (int x = Math.Max(0, startX - 2); x <= Math.Min(columns - 1, startX + 2); x++)
             {
                 int cell = y * columns + x;
                 Vector2 point = Point(cell);
-                if (CanWalkStraight(_hero, point))
+                if (CanWalkStraight(origin, point))
                 {
-                    cost[cell] = _hero.DistanceTo(point);
+                    cost[cell] = origin.DistanceTo(point);
                     open.Enqueue(cell, (cost[cell] + Estimate(point), cell));
                 }
             }
@@ -119,7 +194,7 @@ public partial class FieldView
                     path.Add(Point(step));
                 }
                 path.Reverse();
-                EnqueueFieldWalk(path);
+                EnqueueFieldWalk(origin, path, steps);
                 return true;
             }
 
@@ -147,9 +222,8 @@ public partial class FieldView
         return false;
     }
 
-    private void EnqueueFieldWalk(List<Vector2> path)
+    private void EnqueueFieldWalk(Vector2 from, List<Vector2> path, Queue<Vector2> steps)
     {
-        Vector2 from = _hero;
         int next = 0;
         while (next < path.Count)
         {
@@ -159,7 +233,7 @@ public partial class FieldView
                 visible--;
             }
             from = path[visible];
-            _exitSteps.Enqueue(from);
+            steps.Enqueue(from);
             next = visible + 1;
         }
     }

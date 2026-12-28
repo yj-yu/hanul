@@ -14,6 +14,65 @@ public sealed partial class CampaignRun
     private RoadWakeLeg? _roadWakeWait;
     private RoadWakeLeg? _finishedRoadWake;
     private int _familyRoadWaitStoppedAt = -1;
+    private (int Hero, int Town, int CheckedAt, int Wake, int Level, int Stops)? _townRest;
+
+    // Remember a single wake-up after a confirmed night indoors. A loaded
+    // game must remain paused until the player chooses to resume.
+    internal void BeginTownRest(int region, int sleeper, bool loading = false)
+    {
+        if (_townRest.HasValue || sleeper != HeroId
+            || !Time.PlayerPaused || Time.LastStop != AutoPauseKind.None
+            || !HeroMode || Autoplay || Hero is not { IsAlive: true } hero
+            || region < 0 || StationaryTownOf(hero) != region
+            || World.DailyOf(hero.Id) is not { } day || day.SleepUntil <= World.Tick)
+            return;
+
+        _townRest = (hero.Id, region, World.Tick, day.SleepUntil, Time.Level, Time.Stops);
+        if (!loading) Time.Resume();
+    }
+
+    private void CheckTownRest()
+    {
+        if (_townRest is not { } rest) return;
+        if (Autoplay || Time.Stops != rest.Stops || Time.Level != rest.Level || Time.PlayerPaused
+            || HeroId != rest.Hero || Hero is not { IsAlive: true } hero)
+        {
+            _townRest = null;
+            return;
+        }
+
+        // The wake event is hourly, but a night can start between hours. Use
+        // the exact deadline and never follow a replacement sleep into day two.
+        if (World.Tick < rest.Wake && hero.Region == rest.Town && hero.TravelTo < 0
+            && World.DailyOf(hero.Id)?.SleepUntil == rest.Wake)
+        {
+            rest.CheckedAt = World.Tick;
+            _townRest = rest;
+            return;
+        }
+
+        _townRest = null;
+        Time.Pause();
+    }
+
+    // This is a wait at the counter, never a queued handover. At its end
+    // the army, commander and town may all be different.
+    private (int Hero, int Town, int Until)? _musterWait;
+
+    internal void WaitForMuster(int town, int until)
+    {
+        if (!CanWaitAtSettlement(town) || Sleeping || Autoplay || until <= World.Tick
+            || World.LifeOf(HeroId)?.BusyUntil != until || OngoingConversation(HeroId) < 0) return;
+        _musterWait = (HeroId, town, until);
+        Time.Resume();
+    }
+
+    internal void StopMusterWait()
+    {
+        if (_musterWait == null) return;
+        _musterWait = null;
+        Time.Pause();
+    }
 
     private readonly record struct RoadWakeLeg(int Hero, int From, int To, int Wake);
 
@@ -251,12 +310,40 @@ public sealed partial class CampaignRun
         }
     }
 
+    // An optional reminder follows one phase only. It issues no orders and never fast-forwards past a battle.
+    private KitchenVisit? _watchReminder;
+
+    internal bool WatchingVisit(KitchenVisit visit) => _watchReminder == visit;
+
+    internal void ReturnToHall(KitchenVisit visit)
+    {
+        if (Time.Running || AwaitingBattle is not null || AutoResolvingBattle is not null
+            || visit.Commander != HeroId || !World.OffersKitchenShelter(visit))
+            return;
+        March(visit.Army, World.RegionData(visit.From).Id);
+        _watchReminder = visit;
+        Time.Resume();
+    }
+
+    internal void ToggleVisitReminder(KitchenVisit visit)
+    {
+        if (World.KitchenVisitFor(HeroId) != visit || AwaitingBattle is not null || AutoResolvingBattle is not null)
+            return;
+        _watchReminder = WatchingVisit(visit) ? null : visit;
+        if (_watchReminder.HasValue)
+            Time.Resume();
+    }
+
     private bool AdvanceClockTick()
     {
         SavedFamilyVisit? family = FamilyVisitForRoadWait();
         if (StopObsoleteFamilyRoadWait(family))
             return false;
 
+        int departing = HeroMode ? World.LastPassCommand(HeroId)?.Exile ?? -1 : -1;
+        int freshBeforeStep = _fresh.Count;
+        int wardArmy = WardRoadArmy();
+        bool toKitchen = HeroMode && World.LetterFor(HeroId) is { } l && MarchingToKitchen(l);
         if (!StepOnce(wait: false))
         {
             if (_seasonalRoadWait is not null && (AwaitingBattle is not null || AutoResolvingBattle is not null))
@@ -282,6 +369,10 @@ public sealed partial class CampaignRun
         }
         CheckSeasonalRoadWait();
         CheckBanditDusk();
+        CheckFishFire();
+        if (_musterWait is { } roll && (World.Tick >= roll.Until || HeroId != roll.Hero
+            || !CanWaitAtSettlement(roll.Town) || Sleeping || Autoplay
+            || World.LifeOf(roll.Hero)?.BusyUntil != roll.Until)) StopMusterWait();
         if (_roadWakeWait is { } rest)
         {
             bool sameLeg = StillOnWakeLeg(rest);
@@ -295,6 +386,18 @@ public sealed partial class CampaignRun
             }
         }
         CheckTrainingWait();
+        CheckPassArrival(departing);
+        CheckHearthArrival();
+        CheckPayWatch();
+        CheckLetter(toKitchen, freshBeforeStep);
+        CheckWatch(freshBeforeStep);
+        CheckTestimony();
+        CheckWardRoad(freshBeforeStep);
+        CheckWardHome(wardArmy);
+        // End a fast batch on the waking tick. Account for any season/year
+        // change in this frame before restoring the player's pause.
+        if (_townRest is { } night && World.Tick >= night.Wake)
+            WatchCalendar(night.CheckedAt, World.Tick);
         return true;
     }
 
@@ -363,19 +466,20 @@ public sealed partial class CampaignRun
 
     private void WatchCalendar(int fromTick, int toTick)
     {
-        if (Autoplay || !Time.Running)
+        if (!Autoplay && Time.Running)
         {
-            return;
+            AutoPauseKind turned = AutoPauseRules.Calendar(World, fromTick, toTick) & AutoPause;
+            if (Delegates(CampaignDelegation.Routine))
+                turned &= ~AutoPauseKind.Month;
+            if (turned != AutoPauseKind.None)
+            {
+                Time.StopFor(AutoPauseRules.Foremost(turned));
+                StoppedBy = null;
+            }
         }
 
-        AutoPauseKind turned = AutoPauseRules.Calendar(World, fromTick, toTick) & AutoPause;
-        if (Delegates(CampaignDelegation.Routine))
-            turned &= ~AutoPauseKind.Month;
-        if (turned != AutoPauseKind.None)
-        {
-            Time.StopFor(AutoPauseRules.Foremost(turned));
-            StoppedBy = null;
-        }
+        // Auto-battle results can also advance a tick while the clock is held.
+        if (_townRest.HasValue) CheckTownRest();
     }
 
     /// <summary>The happening that last stopped the clock by itself (null for a turn of the calendar).</summary>

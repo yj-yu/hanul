@@ -229,6 +229,7 @@ public sealed class FieldFollowerMotionTests
         Assert.Contains("AdvanceFieldStride(travelled.Length());\n        if (manualLocal)\n        {\n"
             + "            // Manual ground steps use the same bounded follower arc as click routes.\n"
             + "            _localRouteTravelled = travelled.Length();\n"
+            + "            CrossMoonStone(from, _hero);\n"
             + "            FieldFollowerMotion.RecordManualStep(_trail, from, _hero,", field);
         Assert.Contains("this, static (view, a, b) => view.CanWalkStraight(a, b));\n            return;", field);
     }

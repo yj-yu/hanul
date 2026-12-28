@@ -23,15 +23,17 @@ public sealed class SenseTransformer : ISentenceEncoder, IDisposable
     private static readonly byte[] Magic = "HSNV"u8.ToArray();
 
     private readonly InferenceSession _session;
+    private readonly CancellationToken _shutdown;
     private readonly Dictionary<string, int> _index = new(StringComparer.Ordinal);
     private readonly float[] _scores;
     private readonly long[] _prefix;
     private readonly int _longest;
     private readonly bool _types;
 
-    private SenseTransformer(InferenceSession session, string[] pieces, float[] scores)
+    private SenseTransformer(InferenceSession session, string[] pieces, float[] scores, CancellationToken shutdown)
     {
         _session = session;
+        _shutdown = shutdown;
         _scores = scores;
         int longest = 1;
         for (int k = 4; k < pieces.Length; k++)
@@ -55,8 +57,13 @@ public sealed class SenseTransformer : ISentenceEncoder, IDisposable
     public float Baseline => 0.35f;
 
     /// <summary>Opens the model and its vocabulary; throws when either is missing or broken, or ONNX Runtime cannot load.</summary>
-    public static SenseTransformer Load(byte[] model, ReadOnlySpan<byte> vocab, int threads = 1)
+    public static SenseTransformer Load(byte[] model, ReadOnlySpan<byte> vocab, int threads = 1) =>
+        Load(model, vocab, threads, default);
+
+    /// <summary>Stops preparing new batches on shutdown. Join all callers before disposing the session.</summary>
+    public static SenseTransformer Load(byte[] model, ReadOnlySpan<byte> vocab, int threads, CancellationToken shutdown)
     {
+        shutdown.ThrowIfCancellationRequested();
         if (vocab.Length < 12 || !vocab[..4].SequenceEqual(Magic))
         {
             throw new InvalidDataException("not a sense vocabulary");
@@ -75,14 +82,26 @@ public sealed class SenseTransformer : ISentenceEncoder, IDisposable
             at += 4;
         }
 
-        var options = new SessionOptions { IntraOpNumThreads = Math.Max(1, threads), InterOpNumThreads = 1 };
+        shutdown.ThrowIfCancellationRequested();
+        using var options = new SessionOptions { IntraOpNumThreads = Math.Max(1, threads), InterOpNumThreads = 1 };
         options.GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL;
-        return new SenseTransformer(new InferenceSession(model, options), pieces, scores);
+        var session = new InferenceSession(model, options);
+        try
+        {
+            shutdown.ThrowIfCancellationRequested();
+            return new SenseTransformer(session, pieces, scores, shutdown);
+        }
+        catch
+        {
+            session.Dispose();
+            throw;
+        }
     }
 
     /// <summary>The piece numbers of a text: the begin mark, the "query: " prefix, the pieces, the end mark.</summary>
     public List<long> Tokenize(string text)
     {
+        _shutdown.ThrowIfCancellationRequested();
         var ids = new List<long> { Begin };
         ids.AddRange(_prefix);
         foreach (string raw in SenseModel.Normalize(text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
@@ -140,6 +159,7 @@ public sealed class SenseTransformer : ISentenceEncoder, IDisposable
         var result = new float[texts.Count][];
         for (int start = 0; start < order.Length; start += batch)
         {
+            _shutdown.ThrowIfCancellationRequested();
             int[] group = order.Skip(start).Take(batch).ToArray();
             int width = group.Max(i => tokens[i].Count);
             var ids = new DenseTensor<long>(new[] { group.Length, width });
@@ -165,7 +185,11 @@ public sealed class SenseTransformer : ISentenceEncoder, IDisposable
                 inputs.Add(NamedOnnxValue.CreateFromTensor("token_type_ids", types));
             }
 
+            // The host waits for this batch, including disposal of its
+            // native tensors. Never close the session from a cancellation callback.
+            _shutdown.ThrowIfCancellationRequested();
             using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = _session.Run(inputs);
+            _shutdown.ThrowIfCancellationRequested();
             Tensor<float> hidden = outputs.First().AsTensor<float>();
             for (int b = 0; b < group.Length; b++)
             {

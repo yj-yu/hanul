@@ -18,6 +18,8 @@ public partial class EncounterDialog : Panel
     private const int MaxOptions = 6;
     private const int FirstChoiceY = 115;
     private const int ChoicePitch = 22;
+    private const int RoadInset = 164;
+    private const int RoadExtraHeight = 33;
 
     private CampaignRun? _run;
     private int _encounter = -1;
@@ -29,6 +31,8 @@ public partial class EncounterDialog : Panel
     private Label? _where;
     private Label? _text;
     private Label? _footer;
+    private Panel? _well;
+    private RoadsideMiniature? _roadside;
     private ScrollContainer? _story;
     private Button? _continue;
     private readonly List<(Button Button, Label Caption, Label Detail)> _options = new();
@@ -52,7 +56,8 @@ public partial class EncounterDialog : Panel
         _where = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(15, 29), new Vector2(DialogWidth - 44, 12), UiPalette.Muted);
         _where.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         AddChild(_where);
-        AddChild(Widgets.Panel("well", new Vector2(12, 47), new Vector2(DialogWidth - 24, 61)));
+        _well = Widgets.Panel("well", new Vector2(12, 47), new Vector2(DialogWidth - 24, 61));
+        AddChild(_well);
         _story = new ScrollContainer
         {
             Position = new Vector2(19, 53),
@@ -293,7 +298,6 @@ public partial class EncounterDialog : Panel
         _faceOf = other;
         Character? person = world.CharacterById(other);
         Texture2D? picture = PortraitArt.ForCharacter(world, person, _run!.HeroId, 64, bust: true);
-        float textWidth = DialogWidth - 38;
         if (picture is not null && person is not null)
         {
             Color trim = new Color(world.Content.GetCulture(person.Culture).Palette.Accent1);
@@ -302,10 +306,33 @@ public partial class EncounterDialog : Panel
             ShaderMaterial? alive = PortraitLife.MaterialOf(_face);
             alive?.SetShaderParameter("motes", 1f);
             PortraitLife.Speak(alive, this, 2.6);
-            textWidth -= 57;
+        }
+    }
+
+    private void LayoutStory(bool roadside)
+    {
+        if (roadside && _roadside is null)
+        {
+            _roadside = new RoadsideMiniature { Position = new Vector2(12, 47) };
+            AddChild(_roadside);
         }
 
-        _story!.Size = new Vector2(textWidth, _story.Size.Y);
+        if (_roadside is not null)
+        {
+            _roadside.Visible = roadside;
+            _roadside.Stage = 0;
+        }
+
+        int inset = roadside ? RoadInset : 0;
+        int extra = roadside ? RoadExtraHeight : 0;
+        _well!.Position = new Vector2(12 + inset, 47);
+        _well.Size = new Vector2(DialogWidth - 24 - inset, 61 + extra);
+        _story!.Position = new Vector2(19 + inset, 53);
+        _story.Size = new Vector2(DialogWidth - 38 - inset - (_face is null ? 0 : 57), 49 + extra);
+        _text!.SizeFlagsVertical = roadside ? SizeFlags.ExpandFill : SizeFlags.Fill;
+        _text.VerticalAlignment = roadside ? VerticalAlignment.Center : VerticalAlignment.Top;
+        for (int i = 0; i < _options.Count; ++i)
+            _options[i].Button.Position = new Vector2(12, FirstChoiceY + extra + i * ChoicePitch);
     }
 
     private void Refresh()
@@ -338,8 +365,13 @@ public partial class EncounterDialog : Panel
 
         _where!.Text = Loc.F("{0}{1}, {2}까지", other, _run.RegionName(active.Region), _run.DayText(active.ExpiresDay));
         ShowFace(world, active.Other);
+        LayoutStory(active.Other < 0 && def.Id.Value == "core:encounter/wounded_soldier"
+            && active.Region >= 0 && world.RegionData(active.Region).Id.Value == "core:region/huinmoe");
         string said = LatestFresh(world, hero);
-        _text!.Text = (said.Length > 0 ? said + "\n\n" : string.Empty) + LifeText.Fill(_run, scene.Text.Local(), active.Other, active.Region);
+        string story = LifeText.Fill(_run, scene.Text.Local(), active.Other, active.Region);
+        if (_roadside is { Visible: true })
+            story = story.Replace(". ", ".\n", StringComparison.Ordinal);
+        _text!.Text = (said.Length > 0 ? said + "\n\n" : string.Empty) + story;
         for (int i = 0; i < _options.Count; i++)
         {
             (Button button, Label caption, Label detail) = _options[i];
@@ -391,12 +423,13 @@ public partial class EncounterDialog : Panel
 
     private void SizeCard(int choices)
     {
-        int height = FirstChoiceY + choices * ChoicePitch + (_outcome ? 42 : 21);
+        int extra = _roadside is { Visible: true } ? RoadExtraHeight : 0;
+        int height = FirstChoiceY + extra + choices * ChoicePitch + (_outcome ? 42 : 21);
         Position = new Vector2((640 - DialogWidth) / 2f, (360 - height) / 2f - 12);
         Size = new Vector2(DialogWidth, height);
         PivotOffset = Size / 2f;
         _footer!.Position = new Vector2(14, height - 19);
-        _continue!.Position = new Vector2(DialogWidth - 77, height - 8 - _continue.Size.Y);
+        _continue!.Position = new Vector2(DialogWidth - 12 - _continue.Size.X, height - 8 - _continue.Size.Y);
     }
 
     /// <summary>What the hero's last answer brought, when it was given from this card.</summary>
@@ -437,10 +470,17 @@ public partial class EncounterDialog : Panel
         }
 
         EncounterOption option = def.Scenes[note.Detail].Options[note.Option];
+        // The rider illustrates the route the soldier describes after receiving care.
+        if (_outcome && _roadside is { Visible: true } && note.Success
+            && def.Id.Value == "core:encounter/wounded_soldier"
+            && option.Effects.Any(e => e.Kind == LifeEffectKind.Skill && e.Skill?.Value == "core:skill/medicine"))
+            _roadside.Stage = 1;
         LocalizedText? said = note.Success ? option.Text : option.FailText ?? option.Text;
         string verdict = option.Check is null ? string.Empty : note.Success ? Loc.T("[성공] ") : Loc.T("[실패] ");
         string numbers = LifeText.Deltas(note with { Silver = note.Silver - option.Cost });
         string body = said is null ? string.Empty : LifeText.Fill(_run!, said.Local(), note.Other, note.Region);
+        if (_outcome && _roadside is { Visible: true } && body.Length > 0 && numbers.Length > 0)
+            return $"{verdict}{body}\n\n({numbers})";
         return $"{verdict}{body}{(numbers.Length > 0 ? $" ({numbers})" : string.Empty)}";
     }
 

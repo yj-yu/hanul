@@ -5,6 +5,57 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    // Keep foliage tight to the upright figure. This is an opaque cutout, so
+    // the original lit sprite, its feet and the paving behind it stay visible.
+    private const string StreetTreeCut = """
+        #ifdef STREET_VIEW
+        if (!IN_SHADOW_PASS && street_cut(VERTEX, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.85, 1.35))) discard;
+        #endif
+        """;
+
+    private const string StreetBarkShader = """
+        shader_type spatial;
+        render_mode cull_disabled, diffuse_toon, specular_disabled;
+        uniform sampler2D bark : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform vec2 bark_scale;
+        """ + "\n" + StreetSightShader + "\n" + """
+        void fragment() {
+            ALBEDO = texture(bark, UV * bark_scale).rgb;
+            ROUGHNESS = 1.0;
+        """ + "\n" + StreetTreeCut + "\n" + """
+        }
+        """;
+
+    private readonly List<ShaderMaterial> _streetTrees = new();
+    private Shader? _streetBarkShader;
+    private static readonly Dictionary<string, Shader> TreePrograms = new(StringComparer.Ordinal);
+
+    private ShaderMaterial TreeMaterial(ref Shader? shader, string code)
+    {
+        // The cutout is dormant until this material receives street_hero.
+        // Only the program is shared, never a tree's season or line of sight.
+        if (shader is null)
+        {
+            string source = EstateView || RoomView || PreviewSize != Vector2I.Zero ? code : "#define STREET_VIEW\n" + code;
+            if (!TreePrograms.TryGetValue(source, out shader))
+                TreePrograms.Add(source, shader = new Shader { Code = source });
+        }
+        var material = new ShaderMaterial { Shader = shader };
+        if (_townGround is not null) _streetTrees.Add(material);
+        return material;
+    }
+
+    private Material? BranchMaterial(TreeBark kind)
+    {
+        var shared = TreeBarkMaterials.Of(kind);
+        if (_townGround is null || shared is null) return shared;
+        // The bark atlas is shared with battles. Keep the moving sight line local to this town.
+        var material = TreeMaterial(ref _streetBarkShader, StreetBarkShader);
+        material.SetShaderParameter("bark", shared.AlbedoTexture);
+        material.SetShaderParameter("bark_scale", new Vector2(shared.Uv1Scale.X, shared.Uv1Scale.Y));
+        return material;
+    }
+
     private void AddBroadleafTrees(IEnumerable<(Vector2 Feet, float Height, uint Seed)> trees, Material bark, bool onField, Func<Vector2, float>? heightAt = null)
     {
         bool forest = onField && _fieldBiome == Terrain.Forest;
@@ -17,13 +68,16 @@ internal sealed partial class TownSpatialView
         foreach ((Vector2 feet, float height, uint seed) in trees)
         {
             Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet, heightAt?.Invoke(feet) ?? 0f);
-            if (forest)
+            float turn = onField && _fieldSurvey is { } gate && gate.GroveSites.ContainsKey(seed)
+                ? gate.Inward.X * Mathf.Pi * .5f : 0f;
+            if (forest && turn == 0f)
             {
                 AddForestBroadleaf(root, height, seed, atlas is not null, Branch, shade, sun, warm, sprays);
                 continue;
             }
 
-            float phase = seed % 93 * 0.073f;
+            // A positive yaw moves +X towards -Z, opposite to the planar branch angles.
+            float phase = seed % 93 * 0.073f - turn;
             Vector2 lean = Vector2.FromAngle(phase) * (height * (0.045f + seed % 5 * 0.013f));
             bool narrow = seed % 6 == 1;
             bool spreading = seed % 6 is 2 or 4;
@@ -45,7 +99,7 @@ internal sealed partial class TownSpatialView
                 {
                     float yaw = theta + (i % 2 == 0 ? 0.65f : -0.58f);
                     float slope = (i & 1) == 0 ? 0.38f : -0.31f;
-                    var spread = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, slope);
+                    var spread = new Basis(Vector3.Up, yaw + 2f * turn) * new Basis(Vector3.Right, slope);
                     var transform = spread.ScaledLocal(new Vector3(height * (spreading ? 1.01f : 0.87f),
                         height * (narrow ? 0.67f : 0.62f), height * 0.67f));
                     Vector3 radial = new(Mathf.Cos(theta), 0f, Mathf.Sin(theta));
@@ -67,7 +121,7 @@ internal sealed partial class TownSpatialView
                     {
                         radius *= twig == 0 ? 0.72f : 0.63f;
                     }
-                    var crown = new Basis(Vector3.Up, theta).ScaledLocal(new Vector3(radius * (spreading ? 1.72f : 1.37f),
+                    var crown = new Basis(Vector3.Up, theta + 2f * turn).ScaledLocal(new Vector3(radius * (spreading ? 1.72f : 1.37f),
                         radius * (narrow ? 1.66f : spreading ? 0.73f : 1.08f), radius * 1.36f));
                     band.Add(new Transform3D(crown, centre));
                     if (twig == 1 && i % 2 == 0)
@@ -78,20 +132,11 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6,
-            Material = TreeBarkMaterials.Of(TreeBark.Broadleaf) ?? bark };
-        if (forest)
-        {
-            branch.Rings = 0;
-        }
-        if (!onField && limbs.Count >= 256)
-        {
-            AddFieldSections(branch, limbs);
-        }
-        else
-        {
-            AddFieldInstances(branch, limbs);
-        }
+        if (limbs.Count == 0) return;
+        // Each bend already starts a new limb. The straight taper between joints needs no extra rings.
+        var branch = new CylinderMesh { Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 6, Rings = 0,
+            Material = BranchMaterial(TreeBark.Broadleaf) ?? bark };
+        AddFieldSections(branch, limbs, splitDepth: true, splitAt: 128);
         AddCanopyBatches(Foliage("#3e5938", "#486042"), shade);
         AddCanopyBatches(Foliage(atlas is null ? "#6e8348" : "#5d7442", "#70854a"), sun);
         AddCanopyBatches(Foliage("#a36e39", "#96783f"), warm);
@@ -113,19 +158,17 @@ internal sealed partial class TownSpatialView
         Mesh Foliage(string hex, string forestHex)
         {
             Material material = FoliageMaterial(new Color(forest ? forestHex : hex), seasonal: !onField, autumn: true);
-            return forest ? ForestCrownMesh(material) : CanopyVolume(material);
+            return forest ? ForestCrownMesh(material) : CanopyVolume(material, underLeaves: atlas is not null);
         }
     }
 
+    // Crowns have more triangles per instance than limbs. Allow for the leaf shader's wind bend.
     private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns)
     {
-        if (crowns.Count < 256)
-        {
-            AddFieldInstances(mesh, crowns);
-            return;
-        }
-
-        // The leaf shader bends the local vertices in the wind.
-        AddFieldSections(mesh, crowns, boundsPadding: 4f);
+        // A side of the town can contain only a few trees yet span the whole street.
+        if (_townGround != null && _builtStreet == null && crowns.Count >= 12)
+            AddStreetBatch(mesh, crowns, casts: true, wind: 4f);
+        else
+            AddFieldSections(mesh, crowns, boundsPadding: 4f, splitDepth: true, splitAt: 64);
     }
 }

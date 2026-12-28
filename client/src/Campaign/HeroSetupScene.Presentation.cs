@@ -17,9 +17,16 @@ public partial class HeroSetupScene
     private readonly int[] _drawnLooks = new int[Looks.GeneCount];
     private readonly List<Button> _createButtons = new();
     private (int Culture, Sex Sex, int Age, int Face, int Tone)? _drawnAppearance;
+    private JourneyVista? _vista;
+    private Label? _place;
+    private Button? _west, _east;
     private Label? _heroName;
     private Label? _heroOrigin;
     private Label? _choiceImpact;
+    private Control? _resident;
+    private TextureRect? _residentFace;
+    private Label? _residentPlace, _residentName, _residentLife, _residentDetails;
+    private int _drawnResident = -1;
     private Panel? _pickMarker;
     private Button? _createTab;
     private Button? _existingTab;
@@ -31,7 +38,9 @@ public partial class HeroSetupScene
         var root = new Control { Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(root);
         root.AddChild(new ColorRect { Size = root.Size, Color = UiPalette.Void, MouseFilter = Control.MouseFilterEnum.Ignore });
-        if (KeyArt.Load(KeyArt.HeroCreation) is { } backdrop)
+        if (TownSpatialView.ExplorationEnabled)
+            _vista = JourneyVista.Attach(root, setup: true);
+        else if (KeyArt.Load(KeyArt.HeroCreation) is { } backdrop)
         {
             root.AddChild(new TextureRect
             {
@@ -116,14 +125,32 @@ public partial class HeroSetupScene
 
     private void BuildCreation(Control root)
     {
-        Panel nameplate = Widgets.Panel("panel_glass", new Vector2(20, 269), new Vector2(202, 43));
+        Panel nameplate = Widgets.Panel("panel_glass", new Vector2(12, 274), new Vector2(221, 39));
         root.AddChild(nameplate);
-        _heroName = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(6, 3), new Vector2(190, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _heroName = Widgets.Text(string.Empty, TextStyle.Title, new Vector2(6, 2), new Vector2(209, 20), UiPalette.GoldHi, HorizontalAlignment.Center);
         _heroName.ClipText = true;
+        _heroName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         nameplate.AddChild(_heroName);
-        _heroOrigin = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 24), new Vector2(190, 14), UiPalette.Cream, HorizontalAlignment.Center);
+        _heroOrigin = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 21), new Vector2(209, 14), UiPalette.Cream, HorizontalAlignment.Center);
         _heroOrigin.ClipText = true;
         nameplate.AddChild(_heroOrigin);
+
+        var place = Widgets.Panel("panel_glass", new Vector2(12, 38), new Vector2(221, 30));
+        root.AddChild(place);
+        _place = Widgets.Text("", TextStyle.Heading, new(32, 6), new(157, 18), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _place.ClipText = true;
+        _place.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        place.AddChild(_place);
+        _west = Step(-1, 4, "◀");
+        _east = Step(1, 191, "▶");
+        Button Step(int delta, int x, string arrow)
+        {
+            var button = Widgets.Button(arrow, new(x, 4), new(26, 22), small: true, padding: 1);
+            button.Pressed += () => { _row = Row.Origin; Adjust(delta); };
+            button.AccessibilityName = $"{Loc.T("출신 고을")} {arrow}";
+            place.AddChild(button);
+            return button;
+        }
 
         Panel editor = Widgets.Panel("panel_glass", new Vector2(245, 50), new Vector2(383, 262));
         root.AddChild(editor);
@@ -234,7 +261,7 @@ public partial class HeroSetupScene
     {
         var button = Widgets.Button(mark, at, new Vector2(17, 17), small: true, padding: 1);
         button.Name = $"Hero{row}{(delta > 0 ? "Increase" : "Decrease")}";
-        button.TooltipText = title;
+        button.AccessibilityName = $"{title} {mark}";
         button.Pressed += () => { _row = row; Adjust(delta); };
         editor.AddChild(button);
     }
@@ -256,9 +283,35 @@ public partial class HeroSetupScene
 
     private void BuildPick(Control root)
     {
-        _pickPanel = Widgets.Panel("panel", new Vector2(12, 50), new Vector2(Width - 24, 250));
+        _resident = new Control { Size = new(240, 320), MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.AddChild(_resident);
+        var place = Widgets.Panel("panel_glass", new(12, 38), new(221, 30));
+        _resident.AddChild(place);
+        _residentPlace = Center(place, TextStyle.Heading, 6, UiPalette.GoldHi);
+        _residentFace = new TextureRect
+        {
+            Position = new(6, 161), Size = new(119, 113),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = TextureFilterEnum.Nearest, MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _resident.AddChild(_residentFace);
+        var plate = Widgets.Panel("panel_glass", new(12, 274), new(221, 39));
+        _resident.AddChild(plate);
+        _residentName = Center(plate, TextStyle.Title, 1, UiPalette.GoldHi);
+        _residentLife = Center(plate, TextStyle.Small, 19, UiPalette.Cream);
+        static Label Center(Panel owner, TextStyle style, int y, Color tint)
+        {
+            var text = Widgets.Text("", style, new(6, y), new(209, 19), tint, HorizontalAlignment.Center);
+            text.ClipText = true;
+            text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            owner.AddChild(text);
+            return text;
+        }
+
+        _pickPanel = Widgets.Panel("panel_glass", new(245, 50), new(383, 262));
         root.AddChild(_pickPanel);
-        _pickMarker = Widgets.Panel("card_selected", Vector2.Zero, new Vector2(604, 13), 0.85f);
+        _pickMarker = Widgets.Panel("card_selected", Vector2.Zero, new Vector2(373, 13), 0.85f);
         _pickPanel.AddChild(_pickMarker);
         for (int i = 0; i <= PickRows; i++)
         {
@@ -266,7 +319,7 @@ public partial class HeroSetupScene
             var cells = new List<Label>();
             for (int c = 0; c < ColumnX.Length; c++)
             {
-                float width = (c + 1 < ColumnX.Length ? ColumnX[c + 1] : 609) - ColumnX[c] - 5;
+                float width = (c + 1 < ColumnX.Length ? ColumnX[c + 1] : 379) - ColumnX[c] - 5;
                 Label cell = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(ColumnX[c], 8 + i * 13), new Vector2(width, 12), i == 0 ? UiPalette.Muted : UiPalette.Cream);
                 cell.ClipText = true;
                 cell.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -279,7 +332,7 @@ public partial class HeroSetupScene
 
             var hit = new Control
             {
-                Position = new Vector2(5, 8 + i * 13), Size = new Vector2(604, 13),
+                Position = new Vector2(5, 8 + i * 13), Size = new Vector2(373, 13),
                 MouseFilter = Control.MouseFilterEnum.Stop, MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             };
             hit.GuiInput += input =>
@@ -301,6 +354,11 @@ public partial class HeroSetupScene
             _pickPanel.AddChild(hit);
             _pickHits.Add(hit);
         }
+        var below = Widgets.Panel("well", new(8, 220), new(367, 34));
+        _pickPanel.AddChild(below);
+        _residentDetails = Widgets.Text("", TextStyle.Small, new(7, 4), new(353, 27), UiPalette.Cream);
+        _residentDetails.ClipText = true;
+        below.AddChild(_residentDetails);
     }
 
     private void Refresh()
@@ -315,6 +373,7 @@ public partial class HeroSetupScene
         _hint!.Text = creating ? Loc.T("↑↓ 항목  ←→ 조절") : Loc.T("↑↓ 선택  PgUp/PgDn 넘기기");
         _createPanel!.Visible = creating;
         _pickPanel!.Visible = !creating;
+        _resident!.Visible = !creating && _candidates.Count > 0;
         foreach (Button button in _createButtons)
             button.Visible = creating;
         if (creating)
@@ -359,17 +418,41 @@ public partial class HeroSetupScene
         _heroName!.Text = (culture.NameRules.FamilyFirst
             ? _family + culture.NameRules.Separator + _given
             : _given + culture.NameRules.Separator + _family).Trim();
-        _heroOrigin!.Text = $"{origin}  /  {culture.Names.Local()}";
+        Region? region = _origins.Count == 0 ? null : _origins[_origin];
+        _vista?.Visit(region);
+        _west!.Disabled = _east!.Disabled = _origins.Count < 2;
+        _place!.Text = origin;
+        var home = new List<string> { culture.Names.Local() };
+        if (region != null)
+        {
+            home.Add(CampaignScene.TerrainName(region.Terrain));
+            if (region.Port) home.Add(Loc.IsEnglish ? "Port" : "항구");
+            if (region.Capital) home.Add(Loc.T("도읍"));
+            if (region.Goods.Count != 0) home.Add(_content!.GetGood(region.Goods[0]).Names.Local());
+        }
+        _heroOrigin!.Text = string.Join("    ", home);
         _choiceImpact!.Text = _row switch
         {
             Row.TraitA => TraitText(_traitA),
             Row.TraitB => TraitText(_traitB),
-            Row.Origin => Loc.F("{0}에서 시작한다. 소지금 은 {1}.", origin, StartingSilver),
+            Row.Origin => FirstRoads(region, origin),
             >= Row.Valour and <= Row.Charm => StrengthText((Ability)((int)_row - (int)Row.Valour)),
             Row.Look or Row.Shape => $"{LookText()}   {ShadeText()}",
             _ => StrengthText(),
         };
         RefreshPortrait(culture);
+    }
+
+    // 보행을 시작했을 때 성문 밖에 나오는 실제 이웃 고을을 먼저 보여 준다.
+    private string FirstRoads(Region? home, string origin)
+    {
+        string line = Loc.F("{0}에서 시작한다. 소지금 은 {1}.", origin, StartingSilver);
+        if (home == null) return line;
+        var neighbours = home.Neighbours
+            .Select(link => _setup!.Regions.FirstOrDefault(r => r.Id == link.Region))
+            .Where(r => r is { IsSea: false }).Take(3).Select(r => r!.Names.Local());
+        string roads = string.Join("    ", neighbours);
+        return roads.Length == 0 ? line : $"{line}\n{Loc.T("길목")}    {roads}";
     }
 
     private int StartingSilver => HeroSetup.StartingSilver + Achievements.Ledger(_content!).SilverBonus;
@@ -394,8 +477,8 @@ public partial class HeroSetupScene
         {
             Name = "HeroPreview",
             Texture = face,
-            Position = new Vector2(39, 56),
-            Size = new Vector2(169, 178),
+            Position = new Vector2(4, 155),
+            Size = new Vector2(122, 120),
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             TextureFilter = TextureFilterEnum.Nearest,

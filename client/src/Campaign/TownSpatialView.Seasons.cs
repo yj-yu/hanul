@@ -72,8 +72,8 @@ internal sealed partial class TownSpatialView
         """;
 
     private readonly List<ShaderMaterial> _seasonRoofs = new();
-    private Shader? _snowShader;
     private Shader? _puddleShader;
+    private Shader PuddleProgram => _puddleShader ??= new Shader { Code = PuddleShader };
     private ArrayMesh? _seasonGroundShape;
     private MeshInstance3D? _snowTown;
     private MeshInstance3D? _snowRim;
@@ -89,12 +89,6 @@ internal sealed partial class TownSpatialView
 
     private void PrepareTownSeasons(ArrayMesh terrain)
     {
-        _snowShader ??= new Shader { Code = SnowShader };
-        _puddleShader ??= new Shader { Code = PuddleShader };
-        _snowTownMaterial ??= new ShaderMaterial { Shader = _snowShader, RenderPriority = -8 };
-        _snowRimMaterial ??= new ShaderMaterial { Shader = _snowShader, RenderPriority = -8 };
-        _snowRimMaterial.SetShaderParameter("outskirts", true);
-        _puddleMaterial ??= new ShaderMaterial { Shader = _puddleShader, RenderPriority = -6 };
         _seasonGroundShape = terrain;
         _snowTown = null;
         _snowRim = null;
@@ -113,14 +107,14 @@ internal sealed partial class TownSpatialView
             old.QueueFree();
             _townFloodPools = null;
         }
-        if (pools.Count == 0 || _puddleShader is null)
+        if (pools.Count == 0 || _seasonGroundShape is null)
         {
             return;
         }
 
         if (_townFloodMaterial is null)
         {
-            _townFloodMaterial = new ShaderMaterial { Shader = _puddleShader, RenderPriority = -7 };
+            _townFloodMaterial = new ShaderMaterial { Shader = PuddleProgram, RenderPriority = -7 };
             _townFloodMaterial.SetShaderParameter("wetness", 1f);
             _townFloodMaterial.SetShaderParameter("standing_water", true);
         }
@@ -157,25 +151,31 @@ internal sealed partial class TownSpatialView
         {
             return;
         }
-        if (snow > 0.015f && _snowTown is null)
+        bool addSnow = snow > 0.015f && _snowTown is null;
+        if (addSnow)
         {
-            _snowTown = CreateSnowLayer(terrain, 0, _snowTownMaterial!);
-            _snowRim = CreateSnowLayer(terrain, terrain.GetSurfaceCount() - 1, _snowRimMaterial!);
+            if (_snowTownMaterial is null)
+            {
+                var shader = new Shader { Code = SnowShader };
+                _snowTownMaterial = new ShaderMaterial { Shader = shader, RenderPriority = -8 };
+                _snowRimMaterial = new ShaderMaterial { Shader = shader, RenderPriority = -8 };
+                _snowRimMaterial.SetShaderParameter("outskirts", true);
+            }
+            _snowTown = CreateSnowLayer(terrain, 0, _snowTownMaterial);
+            _snowRim = CreateSnowLayer(terrain, TownRimLayer, _snowRimMaterial!);
         }
         bool newAtlas = _currentSnowTexture != snowAtlas;
         if (newAtlas)
         {
             _currentSnowTexture = snowAtlas;
-            if (snowAtlas is not null)
-            {
-                _snowTownMaterial!.SetShaderParameter("snow_atlas", snowAtlas);
-            }
             _seasonPuddles?.QueueFree();
             _seasonPuddles = null;
         }
         bool wet = wetness > 0.015f;
-        if (wet && _seasonPuddles is null && puddles.Count > 0)
+        bool addPuddles = wet && _seasonPuddles is null && puddles.Count > 0;
+        if (addPuddles)
         {
+            _puddleMaterial ??= new ShaderMaterial { Shader = PuddleProgram, RenderPriority = -6 };
             var instances = new List<Transform3D>(puddles.Count);
             foreach (Vector2 at in puddles)
             {
@@ -188,7 +188,7 @@ internal sealed partial class TownSpatialView
                 instances, castShadows: false);
         }
 
-        if (snow != _townSnow || newAtlas)
+        if (snow != _townSnow || newAtlas || addSnow)
         {
             _townSnow = snow;
             if (_streetPlanting is { } planting)
@@ -197,11 +197,16 @@ internal sealed partial class TownSpatialView
             }
             if (_snowTown is not null)
             {
+                // The atlas can arrive before the snow reaches the display threshold.
+                if ((newAtlas || addSnow) && snowAtlas is not null)
+                {
+                    _snowTownMaterial!.SetShaderParameter("snow_atlas", snowAtlas);
+                }
                 _snowTown.Visible = snowAtlas is not null && snow > 0.015f;
                 _snowRim!.Visible = snow > 0.015f;
+                _snowTownMaterial!.SetShaderParameter("snow_amount", snow);
+                _snowRimMaterial!.SetShaderParameter("snow_amount", snow * 0.88f);
             }
-            _snowTownMaterial!.SetShaderParameter("snow_amount", snow);
-            _snowRimMaterial!.SetShaderParameter("snow_amount", snow * 0.88f);
             foreach (ShaderMaterial roof in _seasonRoofs)
             {
                 roof.SetShaderParameter("roof_snow", snow);
@@ -211,14 +216,14 @@ internal sealed partial class TownSpatialView
                 canopy.SetShaderParameter("leaf_snow", snow);
             }
         }
-        if (wetness != _townWetness || newAtlas)
+        if (wetness != _townWetness || newAtlas || addPuddles)
         {
             _townWetness = wetness;
             if (_seasonPuddles is { } patches)
             {
                 patches.Visible = wet;
+                _puddleMaterial!.SetShaderParameter("wetness", wetness);
             }
-            _puddleMaterial!.SetShaderParameter("wetness", wetness);
             foreach (ShaderMaterial roof in _seasonRoofs)
             {
                 roof.SetShaderParameter("roof_wetness", wetness);

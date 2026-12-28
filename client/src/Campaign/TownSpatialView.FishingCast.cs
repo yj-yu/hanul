@@ -29,13 +29,15 @@ internal sealed partial class TownSpatialView
 
     internal void ShowFishingCast(Vector2 at, bool mainChannel)
     {
+        float level = _fieldRelief?.TravelBank?.IsFordWater(at) == true ? FordWaterLevel
+            : mainChannel ? TravelChannelLevel : 0.23f;
         var material = new ShaderMaterial { Shader = _fishingRippleShader ??= new Shader { Code = FishingRippleShader } };
         material.SetShaderParameter("still", UiFx.Still);
         var ripple = new MeshInstance3D
         {
             Name = "FishingCastRipples",
             Mesh = _fishingRipplePlane ??= new PlaneMesh { Size = new Vector2(23f, 23f) },
-            Position = Spatial(at, (mainChannel ? TravelChannelLevel : 0.23f) + 0.09f),
+            Position = Spatial(at, level + 0.09f),
             MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };

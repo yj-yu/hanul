@@ -1355,6 +1355,19 @@ public sealed partial class CampaignWorld
         return PurseOf(manor) < PromotionPrice ? ManorObstacle.Silver : null;
     }
 
+    private void SetCommonerAbilities(Character person, Commoner commoner)
+    {
+        person.Set(Ability.Valour, Math.Min(95, 20 + commoner.Brawn * 3));
+        person.Set(Ability.Command, Math.Min(95, 15 + (commoner.Brawn + commoner.Wits) * 3 / 2));
+        person.Set(Ability.Wisdom, Math.Min(95, 15 + commoner.Wits * 3));
+        person.Set(Ability.Governance, Math.Min(95, 15 + (commoner.Craft + commoner.Wits) * 3 / 2));
+        person.Set(Ability.Charm, 20 + _manorRandom.NextInt(25));
+        int first = _manorRandom.NextInt(TraitCount);
+        int second = _manorRandom.NextInt(TraitCount - 1);
+        person.TraitA = (CharacterTrait)first;
+        person.TraitB = (CharacterTrait)(second >= first ? second + 1 : second);
+    }
+
     private void PromoteCommoner(PromoteCommonerCommand command)
     {
         Manor? manor = Managed(command.PlayerId, command.Manor);
@@ -1374,15 +1387,7 @@ public sealed partial class CampaignWorld
             Faction = lord.Faction,
             Region = manor.Region,
         };
-        person.Set(Ability.Valour, Math.Min(95, 20 + commoner.Brawn * 3));
-        person.Set(Ability.Command, Math.Min(95, 15 + (commoner.Brawn + commoner.Wits) * 3 / 2));
-        person.Set(Ability.Wisdom, Math.Min(95, 15 + commoner.Wits * 3));
-        person.Set(Ability.Governance, Math.Min(95, 15 + (commoner.Craft + commoner.Wits) * 3 / 2));
-        person.Set(Ability.Charm, 20 + _manorRandom.NextInt(25));
-        int first = _manorRandom.NextInt(TraitCount);
-        int second = _manorRandom.NextInt(TraitCount - 1);
-        person.TraitA = (CharacterTrait)first;
-        person.TraitB = (CharacterTrait)(second >= first ? second + 1 : second);
+        SetCommonerAbilities(person, commoner);
         if (lord.Faction >= 0)
         {
             // Raised as a courtier: the court gives them an army or a region as it sees fit.
@@ -1428,6 +1433,7 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
+            ApplyForHearthWork(manor);
             Raise(manor);
             Raided(manor);
             Work(manor, harvest);
@@ -2009,21 +2015,31 @@ public sealed partial class CampaignWorld
             return;
         }
 
-        for (int w = 0; w < _wareDefs.Length; w++)
+        bool protectedHomes = SparedThisCapture(region);
+        if (protectedHomes)
         {
-            manor.Stores[w] /= 2;
+            // Disarm the garrison, but leave the households and their stores alone.
+            manor.People.RemoveAll(c => c.Job == CommonerJob.Soldier);
         }
-
-        manor.People.RemoveAll(c => c.Job == CommonerJob.Soldier);
-        int flee = manor.People.Count / 4;
-        for (int i = 0; i < flee && manor.People.Count > 0; i++)
+        else
         {
-            manor.People.RemoveAt(manor.People.Count - 1);
-        }
+            for (int w = 0; w < _wareDefs.Length; w++)
+            {
+                manor.Stores[w] /= 2;
+            }
 
-        manor.Buildings.RemoveAll(b => !b.Standing);
-        manor.HarmDay = Day;
-        manor.Happiness = Math.Min(manor.Happiness, 35);
+            manor.People.RemoveAll(c => c.Job == CommonerJob.Soldier);
+            int flee = manor.People.Count / 4;
+            FollowPassHousehold(manor, flee, captor);
+            for (int i = 0; i < flee && manor.People.Count > 0; i++)
+            {
+                manor.People.RemoveAt(manor.People.Count - 1);
+            }
+
+            manor.Buildings.RemoveAll(b => !b.Standing);
+            manor.HarmDay = Day;
+            manor.Happiness = Math.Min(manor.Happiness, 35);
+        }
         if (manor.Kind != ManorKind.Holding)
         {
             manor.Holder = -1;
@@ -2033,7 +2049,8 @@ public sealed partial class CampaignWorld
 
         _defenseCache.Remove(manor.Id);
         Rehouse(manor);
-        _events.Add(new CampaignEvent(Tick, CampaignEventKind.ManorSacked, region, -1, -1, captor, manor.Lord, Value: manor.Id));
+        if (!protectedHomes)
+            _events.Add(new CampaignEvent(Tick, CampaignEventKind.ManorSacked, region, -1, -1, captor, manor.Lord, Value: manor.Id));
     }
 
     /// <summary>A dead person's holding passes to the house heir, else the eldest child, else the spouse; with nobody, it falls to the land's court.</summary>

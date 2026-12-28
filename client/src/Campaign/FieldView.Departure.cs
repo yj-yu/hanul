@@ -108,6 +108,21 @@ public partial class FieldView
 
     private void ApproachExit(Exit exit)
     {
+        // Keep this walk on the bearer's lane. Once at the sign, commit
+        // on the input frame just like E, before the guide is dismissed.
+        if (TownWalkAllowed && SearchRoad is { } road && road.Exit == exit)
+        {
+            if (!road.Landed)
+            {
+                if (!_followingSwallow) ToggleSwallowWalk();
+                return;
+            }
+            if (_nearExit == exit)
+            {
+                StartDirectRide(exit, () => Depart(exit));
+                return;
+            }
+        }
         CancelFieldWalk();
         if (_run?.Hero is not { } hero || ExitObstacle(_run, hero, exit.Region) is not null)
         {
@@ -158,6 +173,8 @@ public partial class FieldView
 
     private void StartFieldRide(CampaignRun run, Character hero, Exit exit, bool cliffPath)
     {
+        bool market = _guide is { Landed: true, Returning: false, Directions: { Market: true } tip } guide
+            && guide.Exit == exit && tip.To == exit.Region && run.CanLeadMarketRoad(tip);
         run.RequestTravel(exit.Region, cliffPath, () =>
         {
             StepPausedField(run);
@@ -174,7 +191,7 @@ public partial class FieldView
             {
                 GameAudio.UiConfirm();
             }
-        });
+        }, marketGuide: market);
     }
 
     private static void StepPausedField(CampaignRun run)

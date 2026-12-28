@@ -39,6 +39,7 @@ public partial class BattleWeatherFx : Node2D
     /// <summary>The painted weather particles; plain shapes are drawn without them.</summary>
     public FxArt? Art { get; set; }
     internal bool HasDepthFog { get; init; }
+    internal bool Night { get; init; }
 
     /// <summary>Throws a forked bolt down the sky for a moment (the scene flashes the light and shakes the camera).</summary>
     public void Strike()
@@ -114,6 +115,7 @@ public partial class BattleWeatherFx : Node2D
             BattleWeather.Rain => 260,
             BattleWeather.Snow => 300,
             BattleWeather.Fog => 6,
+            BattleWeather.Clear when HasDepthFog && !GameOptions.LowGraphics => 38,
             _ => 0,
         };
         _drops = new Vector2[count];
@@ -155,6 +157,17 @@ public partial class BattleWeatherFx : Node2D
             Vector2 p = _drops[i] - parallax;
             switch (_weather)
             {
+                case BattleWeather.Clear:
+                    // The camera moves less against the distant layer. Near petals tumble faster.
+                    float depth = _speeds[i] * _speeds[i];
+                    p = _drops[i] - pan * depth;
+                    if (!still)
+                    {
+                        float sway = MathF.Sin(_time * 1.9f + _phases[i]);
+                        float fall = Night && i % 3 != 0 ? -4f + 8f * sway : 18f + 6f * sway;
+                        p += new Vector2(78f * wind + sway * 10f, fall) * depth * dt;
+                    }
+                    break;
                 case BattleWeather.Rain:
                     p += new Vector2(95f * wind, 420f) * _speeds[i] * dt;
                     if (p.Y > Height || _random.Next(220) == 0)
@@ -186,7 +199,7 @@ public partial class BattleWeatherFx : Node2D
                     break;
             }
 
-            float horizontalMargin = fog ? 240f : 160f;
+            float horizontalMargin = fog ? 240f : _weather == BattleWeather.Clear ? 10f : 160f;
             p.X = Wrap(p.X, -horizontalMargin, Width + horizontalMargin);
             p.Y = fog ? Wrap(p.Y, -100f, Height + 100f) : Wrap(p.Y, -10f, Height + 10f);
 
@@ -212,6 +225,14 @@ public partial class BattleWeatherFx : Node2D
 
     public override void _Draw()
     {
+        if (_weather == BattleWeather.Clear)
+        {
+            if (!GameOptions.LowGraphics)
+            {
+                DrawDrift();
+            }
+            return;
+        }
         if (_weather == BattleWeather.Fog)
         {
             DrawFog();
@@ -255,6 +276,29 @@ public partial class BattleWeatherFx : Node2D
                 }
 
                 break;
+        }
+    }
+
+    private void DrawDrift()
+    {
+        float time = UiFx.Still ? 0f : _time;
+        for (int i = 0; i < _drops.Length; i++)
+        {
+            Vector2 p = _drops[i].Round();
+            float depth = _speeds[i] * _speeds[i];
+            float phase = _phases[i] + time * (1.4f + depth);
+            if (Night && i % 3 != 0)
+            {
+                float pulse = depth * (0.56f + 0.43f * MathF.Sin(phase));
+                DrawCircle(p, 5f * depth, new Color(1f, 0.57f, 0.11f, 0.13f * pulse));
+                DrawCircle(p, 2.8f * depth, new Color(1f, 0.71f, 0.24f, 0.33f * pulse));
+                DrawRect(new Rect2(p, Vector2.One * (depth > 0.73f ? 2f : 1f)), new Color(1f, 0.94f, 0.51f, pulse));
+            }
+            else
+            {
+                Vector2 edge = new Vector2(4f * MathF.Cos(phase), 2f * MathF.Sin(phase * 2f)) * depth;
+                DrawLine(p, p + edge, new Color(1f, 0.55f, 0.37f, 0.72f * depth), depth > 0.75f ? 2f : 1f);
+            }
         }
     }
 

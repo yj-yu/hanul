@@ -30,11 +30,17 @@ public partial class TownView
 
     private readonly record struct RoomPatron(Vector2 Feet, Vector2 Heading, int Look, int Dye, string? Trade);
 
+    private bool _steppingIn;
+    // Both “walk over” and “talk” belong to the same counter. Once in reach,
+    // clicking the raised caption should not start a walk behind the speaker.
+    private bool ShouldOfferRoomKeeper => Inside && !InnOpen && (NearKeeper || _fixture < 0 && !RoomExitInReach)
+        && !_moving && _walkPath.Count == 0 && AcceptsWorldInput;
+
     private bool Inside => _inside is not null;
 
     private static float RoomWidth => RoomCols * Tile;
 
-    private int RoomKeeperWorkPose(ContentId culture, string? venue) => VenueWorkPose(culture, venue, _nearKeeperFeet == _keeper);
+    private int RoomKeeperWorkPose(ContentId culture, string? venue) => VenueWorkPose(culture, venue, (_pendingKeeper ?? _nearKeeperFeet) == _keeper);
 
 
     private int VenueWorkPose(ContentId culture, string? venue, bool close, float phase = 0f)
@@ -63,13 +69,16 @@ public partial class TownView
     }
 
     private Vector2 RoomKeeperHeading(string? venue) =>
-        venue == "smithy" && !NearKeeper ? Vector2.Right : _hero - _keeper;
+        venue == "smithy" && !NearKeeper && _pendingKeeper == null ? Vector2.Right : _hero - _keeper;
+
+    private Vector2 RoomPatronHeading(RoomPatron patron) =>
+        (_pendingKeeper ?? _nearKeeperFeet) == patron.Feet ? _hero - patron.Feet : patron.Heading;
 
     private int RoomPatronWorkPose(ContentId culture, RoomPatron patron)
     {
         if (patron.Trade == "market" && culture.Name == "misttower")
         {
-            return VenueWorkPose(culture, patron.Trade, close: KeeperInReach(patron.Feet), phase: 5f);
+            return VenueWorkPose(culture, patron.Trade, close: _pendingKeeper == patron.Feet || KeeperInReach(patron.Feet), phase: 5f);
         }
 
         if (patron.Trade != RoomPractice || UiFx.Still || Hour is < 6f or >= 20f ||
@@ -85,29 +94,54 @@ public partial class TownView
 
     private static float RoomHeight => RoomWall + RoomRows * Tile;
 
-    private void EnterInterior(Placed venue)
+    private void EnterInterior(Placed venue, bool meetInstructor = false)
     {
+        RecheckMusterAtSill(venue);
+        _doorExitView = null;
+        BeginRoomLens(venue);
+        TakeThreshold(venue);
         ForgetInteriorFloor();
         _inside = venue;
+        if (venue.Venue == "barracks") RememberGateDuty();
         _townActionCaption!.Hide();
         _streetHero = _hero;
-        _streetZoom = _zoom;
+        _streetZoom = _beforeSpeechZoom ?? _zoom;
         ClearWalk();
         _moving = false;
-        _hero = new Vector2(RoomWidth / 2f, RoomHeight - 6);
+        _hero = RoomExitPoint + Vector2.Down * (_spatialDetails == null ? -4f : TownSpatialView.LastRoomStep);
         _faceLeft = false;
-        _faceRear = false;
-        _heroHeading = Vector2.Down;
-        _heroScreenFacing = null;
-        Furnish(venue.Venue ?? "tavern");
-        Adorn(venue.Venue ?? "tavern");
+        _faceRear = true;
+        _heroHeading = Vector2.Up;
+        _fixture = -1;
+        _fixtureFx.Clear();
+        RememberThresholdPose(_streetLens.HasValue);
+        UseRoom(TakeRoomLayout(venue));
+        GatherHousehold();
+        PrepareShiftPartner();
+        ReceiveWorker(venue);
+        BeginTableWalk();
+        if (_innBreak is { } visit && VisitingInn(visit.Person, venue)) WelcomeRoomHand(visit.Person);
+        BeginHallEscort();
+        // A return from the road continues to the instructor on the same
+        // cancellable path as a click. Keep the usual landing if no path exists.
+        bool walking = meetInstructor ? WalkToRoomKeeper() : WalkToMarketLoad();
+        if (!walking)
+        {
+            Vector2 aisle = RoomExitPoint + new Vector2(venue.Venue == "tavern" ? 18f : 0f, -23f);
+            WalkInsideTo(aisle, null);
+            _steppingIn = _walkPath.Count > 0;
+        }
         _roomPresented = false;
         ZoomTo(_zoom);
         GameAudio.Play("creak1", -12f, 150);
     }
 
-    private void LeaveInterior()
+    private void LeaveInterior(bool bedtime = false, bool walkedOut = false)
     {
+        var lastStep = DoorFrame(TownActorAtlasSize * RoomPersonScale);
+        EndTableWalk();
+        _clerkLine = null;
+        ForgetRoomHands();
         ForgetInteriorFloor();
         if (_inside is { Door: { } door })
         {
@@ -118,54 +152,91 @@ public partial class TownView
             _hero = _streetHero;
         }
 
+        var outward = _inside == null ? Vector2.Down : DoorOutward(_inside);
+        if (_inside?.Venue == "barracks" && _outboundRoad?.Sortie is int id && TownCompany is { } army && army.Id == id)
+            StartStreetFile(army, outward);
+        _hallEscort = null;
+        _doorApproach = Vector2.Zero;
+        // The same local +Y exit can point up or sideways on screen.
+        // Carry only a real outward stride, never a sidestep or Escape.
+        _crossingKey = walkedOut ? HeldDirection() : Vector2.Zero;
+        if (_crossingKey != Vector2.Zero)
+        {
+            Vector2 exit = CameraView?.FieldDirection(Vector2.Down) ?? Vector2.Down;
+            if (_crossingKey.Normalized().Dot(exit.Normalized()) < .7f) _crossingKey = Vector2.Zero;
+        }
+        _crossingDirection = outward;
+        RememberMusterAtSill();
+        if (_inside?.Venue == "barracks") SendRelief();
+        _run?.StopMusterWait();
         _inside = null;
-        _heroScreenFacing = null;
+        _musterForNews = null;
+        _barracksPost = null;
+        _roomPartner = null;
+        _soloLoad = null;
+        RememberThresholdPose(!bedtime && lastStep.HasValue);
+        FaceHero(outward);
+        _townActionCaption!.Hide();
         ClearWalk();
         _moving = false;
+        if (BlockedAt(_hero)) _hero = TileCentre(NearestStreet(TileOf(_hero)));
         ZoomTo(_streetZoom);
+        if (bedtime) return;
+        if (lastStep is { } frame)
+            _doorExitView = (_hero, outward, frame.Pixel, frame.Height / SpriteSize);
         GameAudio.Play("creak1", -14f, 120);
     }
 
     /// <summary>Lays out the room for the venue: its furniture, where its keeper stands and where townsfolk sit.</summary>
-    private void Furnish(string venue)
+    private void Furnish(RoomLayout layout, Placed place, string venue)
     {
-        _furniture.Clear();
-        _patrons.Clear();
-        _nearKeeperFeet = _secondKeeper = null;
         ContentId culture = _run!.World.RegionData(_region).Culture;
         var outfits = new HashSet<ImageTexture>();
-        int keeperLook = RoomLook(_region, _inside?.Lot?.Id ?? 0, 7);
+        int keeperLook = RoomLook(_region, place.Lot?.Id ?? 0, 7);
         if (PersonArt(culture, null, keeperLook, rear: false, moving: false, 0f, venue).Sheet is { } keeper)
         {
             outfits.Add(keeper);
         }
         bool femaleFirst = venue == "market" && _sprites is { } sprites && keeperLook >= 0
             ? sprites.FolkLooks[keeperLook].Sex != "female" : (_region & 1) != 0;
-        void Put(string piece, float x, float y, bool solid = true) => _furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
+        void Put(string piece, float x, float y, bool solid = true) => layout.Furniture.Add(new Furnishing("f_" + piece, new Vector2(x, RoomWall + y), solid));
         void Sit(float x, float y, Vector2? toward = null, string? role = null)
         {
-            int place = _patrons.Count;
-            int dye = RoomPatronSeed(place);
-            string? trade = role ?? (venue == "market" && place == 0 ? "market" : null);
-            int look = RoomPatronLook(culture, femaleFirst ^ (place % 2 == 1), dye, trade, outfits);
+            int placeIndex = layout.Patrons.Count;
+            int dye = RoomPatronSeed(placeIndex, place);
+            string? trade = role ?? (venue == "market" && placeIndex == 0 ? "market" : null);
+            int look = RoomPatronLook(culture, femaleFirst ^ (placeIndex % 2 == 1), dye, trade, outfits);
             var seat = new Vector2(x, y);
-            Vector2 heading = toward is { } landmark ? landmark - seat : new Vector2(place % 2 == 1 ? -1 : 1, 0.35f);
-            _patrons.Add(new RoomPatron(seat + new Vector2(0, RoomWall), heading, look, dye, trade));
+            Vector2 heading = toward is { } landmark ? landmark - seat : new Vector2(placeIndex % 2 == 1 ? -1 : 1, 0.35f);
+            layout.Patrons.Add(new RoomPatron(seat + new Vector2(0, RoomWall), heading, look, dye, trade));
         }
         float mid = RoomWidth / 2f;
         switch (venue)
         {
+            case "home":
+                // The quilt is the destination of the same reach and path
+                // queries as a counter. There is no invisible shopkeeper.
+                layout.Keeper = new Vector2(mid - 39f, RoomWall + 73f);
+                Put("hearth", 48, 18);
+                Put("jars", 93, 12);
+                Put("shelf", RoomWidth - 51, 12);
+                Put("lantern", mid, 7, solid: false);
+                Put("table", mid + 48, 79);
+                Put("lantern", mid + 92, 71, solid: false);
+                break;
             case "tavern":
                 Put("shelf", 40, 10);
                 Put(_sheets?.Piece("f_tea_counter") is null ? "counter" : "tea_counter", 40, 40);
-                _keeper = new Vector2(46, RoomWall + 26);
+                layout.Keeper = new Vector2(46, RoomWall + 26);
                 Put("hearth", RoomWidth - 40, 12);
                 Put("jars", 80, 14);
                 foreach ((float x, float y) in new[] { (130f, 66f), (200f, 66f), (250f, 104f), (150f, 116f) })
                 {
                     Put("table", x, y);
-                    Put("stool", x - 16, y + 2, solid: false);
-                    Put("stool", x + 16, y + 2, solid: false);
+                    // The seat centre is 3.8 behind its sprite foot. Leave
+                    // the diner's boots 1.2 ahead of the cushion's centre.
+                    Put("stool", x - 16, y + 5.6f, solid: false);
+                    Put("stool", x + 16, y + 5.6f, solid: false);
                     Sit(x - 16, y + 3, new Vector2(x, y));
                 }
 
@@ -189,7 +260,7 @@ public partial class TownView
 
                 Put(counter, 64, 40);
                 Put("counter", RoomWidth - 64, 40);
-                _keeper = new Vector2(64, RoomWall + 26);
+                layout.Keeper = new Vector2(64, RoomWall + 26);
                 Put("shelf", 30, 10);
                 Put("shelf", RoomWidth - 30, 10);
                 string shopLamp = _sheets?.Piece("f_cloudtower_market_lamp") is null ? "lantern" : "cloudtower_market_lamp";
@@ -201,7 +272,7 @@ public partial class TownView
                 if (culture.Name == "misttower")
                 {
                     Sit(RoomWidth - 64, 26, new Vector2(RoomWidth - 65, 40));
-                    _secondKeeper = _patrons[0].Feet;
+                    layout.SecondKeeper = layout.Patrons[0].Feet;
                 }
                 else
                 {
@@ -213,7 +284,7 @@ public partial class TownView
             case "smithy":
                 Put("forge", mid, 22);
                 Put("anvil", mid, 60);
-                _keeper = new Vector2(mid - 18, RoomWall + 60);
+                layout.Keeper = new Vector2(mid - 18, RoomWall + 60);
                 Put("rack", 40, 30);
                 Put("rack", RoomWidth - 40, 30);
                 Put("crates", 60, 110);
@@ -223,7 +294,7 @@ public partial class TownView
             case "temple":
                 Put("idol", mid, 26);
                 Put("altar", mid, 46);
-                _keeper = new Vector2(mid + 26, RoomWall + 50);
+                layout.Keeper = new Vector2(mid + 26, RoomWall + 50);
                 Put("banner", 50, 4, solid: false);
                 Put("banner", RoomWidth - 50, 4, solid: false);
                 Put("lantern", mid - 50, 6, solid: false);
@@ -237,7 +308,7 @@ public partial class TownView
                 Put("scrolls", 36, 14);
                 Put("scrolls", RoomWidth - 36, 14);
                 Put("desk", mid, 40);
-                _keeper = new Vector2(mid, RoomWall + 28);
+                layout.Keeper = new Vector2(mid, RoomWall + 28);
                 for (int row = 0; row < 2; row++)
                 {
                     for (int col = 0; col < 4; col++)
@@ -253,8 +324,9 @@ public partial class TownView
             case "yard":
                 Put(_sheets?.Piece("f_hanmoe_training_rack") is null ? "rack" : "hanmoe_training_rack", 34, 30);
                 Put("rack", 64, 30);
-                _keeper = new Vector2(mid, RoomWall + 40);
-                foreach (float x in new[] { 110f, 170f, 230f, 270f })
+                layout.Keeper = new Vector2(mid, RoomWall + 40);
+                // Keep the approach to the instructor clear in both the wide and conversation views.
+                foreach (float x in new[] { 110f, 190f, 230f, 270f })
                 {
                     Put("dummy", x, 84);
                 }
@@ -273,7 +345,7 @@ public partial class TownView
             case "office":
                 Put("maptable", mid, 50);
                 Put("desk", mid, 24);
-                _keeper = new Vector2(mid, RoomWall + 14);
+                layout.Keeper = new Vector2(mid, RoomWall + 14);
                 Put("banner", mid - 40, 2, solid: false);
                 Put("banner", mid + 40, 2, solid: false);
                 Put("chest", 40, 30);
@@ -290,14 +362,14 @@ public partial class TownView
                 Put("rack", mid, 30);
                 Put("chest", mid - 40, 30);
                 Put("banner", mid + 34, 2, solid: false);
-                _keeper = new Vector2(mid, RoomWall + 56);
-                Put("table", 90, 100);
-                Sit(74, 102);
-                Sit(250, 90);
+                layout.Keeper = new Vector2(mid, RoomWall + 56);
+                Put("table", 82, 115);
+                Sit(66, 117);
+                Sit(242, 115);
                 break;
             case "harbour":
                 Put("counter", 60, 40);
-                _keeper = new Vector2(60, RoomWall + 26);
+                layout.Keeper = new Vector2(60, RoomWall + 26);
                 bool hasChart = _run?.World.RegionData(_region).Port == true && _sheets?.Piece(HarbourChartPiece) is not null;
                 Put(hasChart ? "haein_chart" : "maptable", RoomWidth - 70, 50);
                 Put("crates", 140, 100);
@@ -315,7 +387,7 @@ public partial class TownView
                 Put("crates", RoomWidth - 40, 20);
                 Put("lantern", 110, 30, solid: false);
                 Put("lantern", 220, 30, solid: false);
-                _keeper = new Vector2(mid, RoomWall + 40);
+                layout.Keeper = new Vector2(mid, RoomWall + 40);
                 Sit(90, 72);
                 Sit(130, 72);
                 Sit(200, 74);
@@ -323,13 +395,19 @@ public partial class TownView
                 break;
         }
 
-        _furniture.Sort((a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
+        layout.Furniture.Sort((a, b) => a.Feet.Y.CompareTo(b.Feet.Y));
     }
 
     private void MoveInside(float delta)
     {
         Vector2 keys = WalkDirection();
         Vector2 move = WalkStep(keys);
+        // The last step can settle the hero on the quilt during Arrive.
+        if (_settled.HasValue) return;
+        // With a slightly turned camera, a sideways key has a small
+        // outward component. Let the player cross the step without exiting.
+        if (keys != Vector2.Zero && _hero.Y >= RoomHeight && move.Y is > 0f and < .3f)
+            move = new Vector2(Mathf.Sign(move.X), 0f);
         _moving = move != Vector2.Zero;
         if (_moving)
         {
@@ -339,14 +417,24 @@ public partial class TownView
             if (_moving)
             {
                 FaceHero(step);
+                _benchGuest = null;
+                _shownMeal = null;
                 AdvanceTownStride(distance);
             }
         }
 
-        // Out of the door at the bottom of the room, back into the street.
-        if (_hero.Y > RoomHeight - 2 && Math.Abs(_hero.X - RoomWidth / 2f) < Tile)
+        // Entry starts on the last tread. Only an outward step can return
+        // to the street, even when an overlay pauses the walk on this frame.
+        float edge = RoomHeight + (_spatialDetails == null ? 0f : TownSpatialView.RoomStreetEdge);
+        if (move.Y > 0f && _hero.Y > edge - 2f && Math.Abs(_hero.X - RoomWidth / 2f) < Tile)
         {
-            LeaveInterior();
+            var dispatch = _outboundRoad;
+            var home = _homeWalk;
+            DoorTurn turn = _exitCrossing;
+            LeaveInterior(walkedOut: keys.Y >= .3f);
+            if (home is { } walk) WalkHomeOnStreet(walk);
+            else if (dispatch is { Guided: true }) BeginDeparture(dispatch);
+            else TurnOntoStreet(_crossingDirection, turn);
             return;
         }
 
@@ -360,25 +448,74 @@ public partial class TownView
         }
 
         FindFixture();
+        HandleMarketLoad(delta);
     }
 
     private void UpdateRoomActionCaption()
     {
-        if (InnOpen)
+        if (ShowShiftWalk() || ShowMissionWalk() || ShowBench()) return;
+        if (InnOpen || _steppingIn)
         {
             _townActionCaption!.Hide();
         }
+        else if (_pausedSortie is { Sortie: not null } paused)
+        {
+            ShowHaltedCompany(paused);
+        }
+        else if (_pendingKeeper.HasValue)
+        {
+            ShowKeeperWalk(_inside?.Venue, walking: true);
+        }
         else if (_nearKeeperFeet is { } counter)
         {
-            PlaceTownAction(Loc.T("대화"), ToView(counter) - new Vector2(0f, SpriteSize + 2f), keyed: true, below: false);
+            if (InsideHome)
+            {
+                PlaceTownAction(Loc.IsEnglish ? "Rest at home" : "집에서 쉬기",
+                    ToView(counter) - Vector2.Down * 21f, keyed: true, below: false);
+                return;
+            }
+            // Leave the keeper's reply legible. The talk key and pointer stay
+            // active at the visitor's feet until the speech bubble clears.
+            if (_callingHand != null || _clerkLine != null && _time < _clerkUntil)
+            {
+                PlaceTownAction(Loc.T("대화"), ToView(_hero) + Vector2.Down * 8f, keyed: true, below: true);
+                return;
+            }
+            var head = CameraView is { } room
+                ? KeeperCaptionTip(room, counter)
+                : ToView(counter) - Vector2.Down * SpriteSize * _zoom;
+            PlaceTownAction(Loc.T("대화"), head - Vector2.Down * 2f, keyed: true, below: false);
         }
         else if (_fixture >= 0)
         {
             ShowTownAction(FixturePrompt(), ToView(_furniture[_fixture].Feet) - new Vector2(0f, 28f));
         }
-        else if (RoomExitInReach)
+        else if (RoomExitInReach && !_moving)
         {
-            PlaceTownAction(Loc.T("거리로 나가기"), ToView(RoomExitPoint) + new Vector2(0f, 3f), keyed: true, below: true);
+            Vector2 exit = ToView(RoomExitPoint);
+            bool above = false;
+            if (CameraView is { } view)
+            {
+                exit = view.GroundToView(RoomExitPoint + Vector2.Down * TownSpatialView.RoomStreetEdge);
+                above = view.FieldDirection(Vector2.Down).Y < 0f;
+                if (above)
+                    exit.Y = Mathf.Min(exit.Y, view.ProjectRoomSpeech(_hero, TownActorAtlasSize * RoomPersonScale).Y);
+                // At either edge a clamped caption could cover the walker.
+                if (above ? exit.Y < 34f : exit.Y > Height - 34f)
+                    exit.X += exit.X > Width / 2 ? -62f : 62f;
+            }
+            PlaceTownAction(Loc.T("거리로 나가기"), exit + Vector2.Down * (above ? -4f : 4f), keyed: true, below: !above);
+        }
+        else if (OfferedHand is { } hand)
+        {
+            ShowTownAction(RoomHandAction(hand), ToView(_hero) + Vector2.Down * 10f, below: true);
+        }
+        else if (ShouldOfferRoomKeeper)
+        {
+            string action = KeeperWalkAction(_inside?.Venue);
+            // Keep the bench and the workers' faces clear for direct clicks.
+            var anchor = _roomHands.Count == 0 ? _keeper : _hero;
+            PlaceTownAction(action, ToView(anchor) + Vector2.Down * 10f, keyed: true, below: true);
         }
         else
         {
@@ -394,6 +531,14 @@ public partial class TownView
         {
             return true;
         }
+
+        // Include the occupied stool in the same path and floor queries.
+        float stoolGap = 8f + clearance;
+        if (TableSeated && feet.DistanceSquaredTo(TableSeat) < stoolGap * stoolGap) return true;
+        // Occupied seats are part of the room layout. Use the same gap for
+        // route finding and direct steering, leaving the empty stools free.
+        foreach (RoomPatron seated in _patrons)
+            if (feet.DistanceSquaredTo(seated.Feet) < stoolGap * stoolGap) return true;
 
         float keeperClearance = 6f + clearance;
         if (feet.DistanceSquaredTo(_keeper) < keeperClearance * keeperClearance
@@ -419,10 +564,25 @@ public partial class TownView
 
     private void InteractInside()
     {
+        if (OfferedHand is { } hand)
+        {
+            CallRoomHand(hand);
+            return;
+        }
+        if (_pendingKeeper.HasValue)
+        {
+            ClearWalk();
+            return;
+        }
+        if (_steppingIn || (!NearKeeper && _fixture < 0 && !RoomExitInReach))
+        {
+            WalkToRoomKeeper();
+            return;
+        }
         if (RoomExitInReach)
         {
             ClearWalk();
-            WalkInsideTo(RoomExitPoint, null);
+            WalkDownSteps();
             return;
         }
 
@@ -436,11 +596,18 @@ public partial class TownView
             return;
         }
 
-        if (!NearKeeper || _inside?.Venue is not { } venue)
+        if (InsideHome && NearKeeper)
+        {
+            FaceHero(_keeper - _hero);
+            Card.Open(HomeDoorChoices);
+            return;
+        }
+        if (_nearKeeperFeet is not { } feet || _inside?.Venue is not { } venue)
         {
             return;
         }
 
+        FaceHero(feet - _hero);
         if (venue == "tavern")
         {
             OpenInn();
@@ -488,6 +655,7 @@ public partial class TownView
             }
         }
 
+        PaintRoomFootsteps(canvas);
         var order = new List<(float Y, Action Draw)>();
         foreach (Furnishing thing in _furniture)
         {
@@ -513,6 +681,9 @@ public partial class TownView
         }
 
         QueueAdornments(canvas, props, order);
+        QueueShiftPartner(canvas, order);
+        QueueRoomHands(canvas, order);
+        MusterHall(null, Colors.White, canvas, order);
         ContentId culture = _run.World.RegionData(_region).Culture;
         int keeperLook = RoomLook(_region, _inside!.Lot?.Id ?? 0, 7);
         string? trade = _inside!.Venue;
@@ -520,9 +691,12 @@ public partial class TownView
         bool keeperLeft = RoomKeeperHeading(trade).X < 0;
         order.Add((_keeper.Y, () => DrawPerson(canvas, culture, _keeper, faceLeft: keeperLeft,
             0, moving: false, look: keeperLook, trade: trade, workPose: workPose)));
+        if (TableGuest != null)
+            order.Add((TableFeet.Y, () => StageTableGuest(null, canvas, Colors.White, SupperSetting())));
         foreach (RoomPatron patron in _patrons)
         {
-            (bool left, bool rear) = FacingAlong(patron.Heading, left: false, rear: false);
+            if (TableGuest != null && patron.Feet == GuestBench) continue;
+            (bool left, bool rear) = FacingAlong(RoomPatronHeading(patron), left: false, rear: false);
             order.Add((patron.Feet.Y, () => DrawPerson(canvas, culture, patron.Feet, left, 0, moving: false,
                 look: patron.Look, trade: patron.Trade, rear: rear, workPose: RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye)));
         }
@@ -530,7 +704,8 @@ public partial class TownView
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
+            if (AtGuestBench) order.Add((_hero.Y + .1f, () => StageTableHero(null, canvas, Colors.White)));
+            else order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
         }
 
         order.Sort((a, b) => a.Y.CompareTo(b.Y));
@@ -545,13 +720,14 @@ public partial class TownView
         canvas.DrawRect(new Rect2(RoomWidth / 2f + Tile, RoomHeight - 2, RoomWidth / 2f - Tile, 6), band);
         canvas.DrawRect(new Rect2(-4, 0, 4, RoomHeight + 4), band);
         canvas.DrawRect(new Rect2(RoomWidth, 0, 4, RoomHeight + 4), band);
-        if (_nearKeeperFeet is { } counter)
+        if ((_pendingKeeper ?? _nearKeeperFeet) is { } counter)
         {
-            float pulse = 0.5f + 0.3f * Mathf.Sin(_time * 5f);
+            float pulse = UiFx.Still ? 0.65f : 0.5f + 0.3f * Mathf.Sin(_time * 5f);
             canvas.DrawArc(counter - new Vector2(0, 1), 8f * PersonScale, 0, Mathf.Tau, 16, new Color(1f, 0.85f, 0.4f, pulse), 1f);
         }
-
-
+        PaintShiftGreeting(canvas);
+        PaintKeeperSpeech(canvas);
+        DrawTableReply(canvas);
     }
 
     private void PaintInteriorGlow(Node2D canvas)
@@ -588,7 +764,7 @@ public partial class TownView
                     Vector2 projected = camera.ProjectHeight(feet, sprite.Height - light.Y);
                     p = (projected - canvas.Position) / _zoom + new Vector2(light.X - sprite.Width / 2f, 0f);
                 }
-                float r = (8f + light.Z * 7f) * (1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));
+                float r = (8f + light.Z * 7f) * (UiFx.Still ? 1f : 1f + 0.07f * Mathf.Sin(_time * (4f + light.Z) + p.X));
                 canvas.DrawTextureRect(_glowTexture, new Rect2(p - new Vector2(r, r), new Vector2(r * 2, r * 2)), false, new Color(1f, 0.7f, 0.35f, 0.35f * strength));
             }
         }

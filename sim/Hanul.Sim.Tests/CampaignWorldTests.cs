@@ -212,7 +212,7 @@ public sealed class CampaignWorldTests
         simulation.Step();
         Assert.False(militia.IsAlive);
         Assert.Equal(5, world.Regions[nakunseong].Recruits);
-        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ArmyDisbanded && e.ArmyA == militia.Id);
+        Assert.Contains(world.Events, e => e.Kind == CampaignEventKind.ArmyDisbanded && e.ArmyA == militia.Id && e.Amount == 5);
         Assert.Equal(ArmyState.Idle, world.Armies[0].State);
 
         // Too few recruits remain to rise again, so the capture now runs its course.
