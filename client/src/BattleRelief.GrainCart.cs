@@ -5,7 +5,20 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    internal bool HitsGrainCart(Vector2 canvas, Texture2D flag)
+    internal Vector2? VisibleGrainAxle()
+    {
+        if (!_visibleWorld.HasArea() || _grainCart is not { } cart || !cart.Root.IsVisibleInTree()
+            || cart.Root.IsQueuedForDeletion()) return null;
+        Vector3 axle = cart.AxleCentre;
+        if (_camera.IsPositionBehind(axle)) return null;
+        Vector2 uv = _camera.UnprojectPosition(axle) / (Vector2)_renderSize;
+        Vector2 point = _visibleWorld.GetCenter()
+            + ((uv - Vector2.One * .5f) * _visibleWorld.Size).Rotated(Mathf.DegToRad(_yaw));
+        // A flag alone can take orders, but cannot stand in for the wagon.
+        return HitsGrainCart(point, flag: null) ? point : null;
+    }
+
+    internal bool HitsGrainCart(Vector2 canvas, Texture2D? flag)
     {
         if (!_visibleWorld.HasArea() || _grainCart is not { } cart || !cart.Root.IsVisibleInTree())
             return false;
@@ -29,12 +42,13 @@ public partial class BattleRelief
 
         // The same submitted transforms decide the outline of the pennant
         // and which people are standing in front of it or the cart.
-        if (_terrainTroops.TryGetValue(flag, out var pennant))
+        if (flag != null && _terrainTroops.TryGetValue(flag, out var pennant))
             hit = pennant.InkHit(flag, camera, origin, ray, forward, hit, pennant: true) ?? hit;
         if (hit >= far || GroundInFrontOfCart(origin, origin + ray * hit)) return false;
 
         foreach (var (sheet, batch) in _terrainTroops)
-            if (sheet != flag && batch.InkHit(sheet, camera, origin, ray, forward, hit).HasValue) return false;
+            if (sheet != flag && batch.InkHit(sheet, camera, origin, ray, forward, hit,
+                    cachedOnly: flag == null).HasValue) return false;
         return true;
     }
 
@@ -43,7 +57,7 @@ public partial class BattleRelief
         private Bitmap? _cartMask;
 
         internal float? InkHit(Texture2D sheet, Basis camera, Vector3 origin, Vector3 ray, float forward, float hit,
-            bool pennant = false)
+            bool pennant = false, bool cachedOnly = false)
         {
             // Read the last submitted poses, including interpolation and the
             // commander's depth bias. Horizontal foot marks never write depth.
@@ -71,6 +85,9 @@ public partial class BattleRelief
                 int y = (int)((_uploaded[i + 17] + v * _uploaded[i + 19]) * _atlasSize.Y);
                 if (_cartMask == null)
                 {
+                    // Skip the optional camera match if an untested sprite
+                    // overlaps it. Only actual orders may read a new sheet.
+                    if (cachedOnly) return distance;
                     using var image = sheet.GetImage();
                     _cartMask = new Bitmap();
                     _cartMask.CreateFromImageAlpha(image, TownSpatialView.BillboardAlphaThreshold);

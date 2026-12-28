@@ -40,6 +40,7 @@ public static partial class SceneFade
         };
         private readonly List<CanvasLayer> _layers = new();
         private CampaignScene _road = null!;
+        private FieldView _field = null!;
         private BattleScene _battle = null!;
         private Rect2 _street;
         private ProcessModeEnum _normal;
@@ -49,6 +50,7 @@ public static partial class SceneFade
         {
             _busy = true;
             _road = road;
+            _field = field;
             _normal = road.ProcessMode;
             road.ProcessMode = ProcessModeEnum.Disabled;
             field.OutdoorView?.PauseOpeningFrame();
@@ -88,6 +90,28 @@ public static partial class SceneFade
             return new Rect2(corner.Clamp(screen.End - size, screen.Position), size);
         }
 
+        private Rect2 ReturnFrame(Rect2 screen)
+        {
+            if (TownSpatialView.SteadyCamera) return _street;
+            var gate = Cover(screen, _street.GetCenter(), screen.GetCenter());
+            if (_battle.RallyReturnAxle() is not { } aim || _field.ReturningCartUv() is not { } uv)
+                return gate;
+
+            // Each side of the axle must reach the corresponding screen
+            // edge. Ordinary Cover clamps away most of the vertical match.
+            Vector2 before = _street.Size * uv;
+            Vector2 after = _street.Size - before;
+            if (before.X < 1f || before.Y < 1f || after.X < 1f || after.Y < 1f
+                || !screen.HasPoint(_street.Position + before)) return gate;
+            Vector2 leftTop = (aim - screen.Position) / before;
+            Vector2 rightBottom = (screen.End - aim) / after;
+            float zoom = Mathf.Max(Mathf.Max(leftTop.X, leftTop.Y), Mathf.Max(rightBottom.X, rightBottom.Y));
+            Vector2 size = _street.Size * zoom;
+            // A cart at the far edge would leave very little of the road.
+            if (size.X > gate.Size.X * 1.5f) return gate;
+            return new Rect2(aim - before * zoom, size);
+        }
+
         private void Frame(Tween tween, Rect2 target, double duration)
         {
             tween.TweenProperty(_landscape, "position", target.Position, duration).SetTrans(Tween.TransitionType.Sine);
@@ -111,6 +135,9 @@ public static partial class SceneFade
             tree.Root.AddChild(_battle);
             tree.CurrentScene = _battle;
 
+            // When the picture fills the screen, fade only that picture.
+            // A second fading background would darken both scenes halfway.
+            if (!GameOptions.ReduceCameraMotion) _curtain.Color = new Color(UiPalette.Void, 0f);
             // As in Go, only start revealing once the incoming scene is ready.
             var reveal = CreateTween();
             // The shared scene already has its terrain in view. Leave the
@@ -134,10 +161,17 @@ public static partial class SceneFade
             }
 
             _busy = true;
-            // The survivors are by the gate, not at their departure marker.
-            var screen = _road.GetViewportRect();
-            var gate = GameOptions.ReduceCameraMotion
-                ? _street : Cover(screen, _street.GetCenter(), screen.GetCenter());
+            // Keep the last displayed result still while the two pictures
+            // overlap, even if Enter arrived during the automatic close-up.
+            _battle.SetProcess(false);
+            if (_field.OutdoorView is { } view)
+            {
+                view.HoldOpeningFrame();
+                _landscape.Texture = view.LandscapeTexture;
+                _landscape.Material = view.RallyGrade(_landscape.Material as ShaderMaterial);
+            }
+            var gate = ReturnFrame(_road.GetViewportRect());
+            _curtain.Color = new Color(UiPalette.Void, TownSpatialView.SteadyCamera ? 1f : 0f);
             _landscape.Position = gate.Position;
             _landscape.Size = gate.Size;
             Show();
@@ -156,9 +190,10 @@ public static partial class SceneFade
             tree.Root.RemoveChild(_battle);
             _road.Show();
             foreach (var layer in _layers) layer.Show();
+            _curtain.Color = new Color(UiPalette.Void, 1f);
             var reveal = CreateTween();
             reveal.TweenProperty(_curtain, "color:a", 0f, UiTheme.Slow);
-            if (!GameOptions.ReduceCameraMotion)
+            if (!TownSpatialView.SteadyCamera)
                 Frame(reveal.Parallel(), _street, UiTheme.Slow);
             reveal.TweenCallback(Callable.From(() =>
             {

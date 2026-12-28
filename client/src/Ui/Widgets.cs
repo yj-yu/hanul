@@ -85,21 +85,18 @@ public static class Widgets
     {
         var label = new Label
         {
-            Text = text,
             Position = position,
             HorizontalAlignment = align,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        if (size is Vector2 s)
-        {
-            label.Size = s;
-        }
 
         // New labels only need one layout pass for the complete font,
         // outline and spacing. Live restyling may be batched by its caller.
         label.BeginBulkThemeOverride();
         Style(label, style, color);
         label.EndBulkThemeOverride();
+        label.Text = text;
+        if (size is Vector2 s) label.Size = s;
         return label;
     }
 
@@ -141,9 +138,7 @@ public static class Widgets
         string baseName = primary ? "button_primary" : "button";
         var button = new Button
         {
-            Text = text,
             Position = position,
-            Size = size,
             PivotOffset = size / 2f,
             FocusMode = Control.FocusModeEnum.None,
             Alignment = HorizontalAlignment.Center,
@@ -171,6 +166,10 @@ public static class Widgets
         }
 
         button.EndBulkThemeOverride();
+        // Setting Size asks for the minimum width immediately. Shape once
+        // with the game font, including on buttons built outside the tree.
+        button.Text = text;
+        button.Size = size;
         if (padding.HasValue)
         {
             button.SetDeferred(Control.PropertyName.Size, size);

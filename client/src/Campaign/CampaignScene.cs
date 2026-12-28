@@ -189,11 +189,11 @@ public partial class CampaignScene : Node2D
 
     private CampaignWorld World => _run!.World;
 
-    private readonly OpeningWalkCode.DailyWindow _dayCode = new();
+    private readonly OpeningWalkCode.QuietWindow _idleCode = new();
 
     public override void _ExitTree()
     {
-        _dayCode.Stop();
+        _idleCode.Stop();
         _regionLabels.Release();
     }
 
@@ -996,8 +996,8 @@ public partial class CampaignScene : Node2D
         }
 
         HoldClock();
-        if (_dayCode.Pending)
-            _dayCode.Update(delta, _run.Time.PlayerPaused && !_run.Autoplay && _screenshotPath == null
+        if (_idleCode.Pending)
+            _idleCode.Update(delta, _run.Time.PlayerPaused && !_run.Autoplay && _screenshotPath == null
                 && (_run.Time.Holds is ClockHold.None or ClockHold.Story)
                 && !_run.FightingElsewhere && _run.AwaitingBattle == null && _run.AutoResolvingBattle == null
                 && !SceneFade.Busy && !CampaignHandoff.Active && !_dragging && !Input.IsAnythingPressed());
@@ -1235,8 +1235,8 @@ public partial class CampaignScene : Node2D
         }
 
         // A menu key can pause the scene tree before the next idle check.
-        if (_dayCode.Pending && (@event is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
-            _dayCode.Stop();
+        if (_idleCode.Pending && (@event is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
+            _idleCode.Stop();
 
         if (@event is InputEventKey { Pressed: true } deploymentKey
             && _hudView?.HandleDeployment(deploymentKey) == true)

@@ -138,7 +138,7 @@ internal sealed partial class TownSpatialView
     internal bool HitsWatchCart(Vector2 screen, bool includeHand = true) =>
         HitsCart(_watchCart, screen, field: false, includeHand: includeHand);
 
-    private bool HitsCart(WatchCart? cart, Vector2 screen, bool field, bool includeHand = false)
+    private bool HitsCart(WatchCart? cart, Vector2 screen, bool field, bool includeHand = false, bool cachedOnly = false)
     {
         if (!Visible || RoomView || cart == null || !AttachedToField(cart.Bed)
             || cart.Bed.IsQueuedForDeletion() || !cart.Bed.Visible)
@@ -149,7 +149,7 @@ internal sealed partial class TownSpatialView
         if (!atGate || _gateCartBounds.IntersectsSegment(camera.Origin + ray * CameraNear,
             camera.Origin + ray * CameraFar))
             hit = CartHit(cart, camera.Origin, ray, -camera.Basis.Z, CameraNear, CameraFar);
-        if (field) return hit is { } road && !FieldCartObscured(camera, ray, pixel, road);
+        if (field) return hit is { } road && !FieldCartObscured(camera, ray, pixel, road, cachedOnly: cachedOnly);
         if (atGate)
         {
             // The parked banner and its guard invite the same walk as in

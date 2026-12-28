@@ -24,8 +24,8 @@ public partial class FieldView
         if (!visible.HasArea()) return false;
 
         landscape = view.LandscapeTexture;
-        tint = view.Material;
-        if (view.RallyWheelFoot() is { } axle && visible.HasPoint(canvas * axle))
+        tint = view.RallyGrade();
+        if (view.RallyAnchor(returning: false) is { } axle && visible.HasPoint(canvas * axle))
         {
             focus = canvas * axle;
             followsCart = true;
@@ -35,6 +35,15 @@ public partial class FieldView
         else
             focus = visible.GetCenter();
         return true;
+    }
+
+    internal Vector2? ReturningCartUv()
+    {
+        // The battle still owns the root canvas. Use the restaged field's
+        // own logical coordinates, independent of its render density.
+        if (_spatialDirty || Peek || _rallyReport is not { Won: true, Local: false }
+            || OutdoorView?.RallyAnchor(returning: true) is not { } axle) return null;
+        return axle / new Vector2(Width, Height);
     }
 
     internal void AlignRallyRoad(Tween crossing, double duration)
@@ -49,26 +58,31 @@ public partial class FieldView
 
 internal sealed partial class TownSpatialView
 {
-    internal Vector2? RallyWheelFoot()
+    private bool AutomaticRallyView => !SteadyCamera && !_scenicView && !_orbitDragging
+        && _orbitYaw == 0f && _orbitTilt == 0f && _orbitRemainder.IsZeroApprox()
+        && _fieldZoom == 1f && !_fromRoom.HasValue;
+
+    internal Vector2? RallyAnchor(bool returning)
     {
-        if (_fieldCart is not { } cart || !AttachedToField(cart.Bed)
-            || cart.Bed.IsQueuedForDeletion() || !cart.Bed.IsVisibleInTree()) return null;
+        if (returning && !AutomaticRallyView) return null;
+        if (_fieldCart is not { } cart || !AttachedToField(cart.Bed) || cart.Bed.IsQueuedForDeletion()
+            || !cart.Bed.Visible || !returning && !cart.Bed.IsVisibleInTree()) return null;
 
         // FieldCartPose has already settled this origin between the wheels
         // on the actual slope. Test the solid bed, not the gap under the axle.
         var pose = cart.Bed.GlobalTransform;
         var bounds = new Rect2(Vector2.Zero, RenderSize);
-        if (_camera.IsPositionBehind(pose.Origin)) return null;
-        var foot = ProjectToView(pose.Origin);
+        var anchor = returning ? cart.Axle.GlobalPosition : pose.Origin;
+        if (_camera.IsPositionBehind(anchor)) return null;
+        var point = ProjectToView(anchor);
         var bed = ProjectToView(pose * new Vector3(0, 7f, 0));
-        return bounds.HasPoint(foot) && bounds.HasPoint(bed) && HitsFieldCart(bed) ? foot : null;
+        return bounds.HasPoint(point) && bounds.HasPoint(bed)
+            && HitsCart(cart, bed, field: true, cachedOnly: returning) ? point : null;
     }
 
     internal void TurnRallyRoad(Tween crossing, double duration, Vector2 hero, float bearing)
     {
-        if (SteadyCamera || _scenicView || _orbitDragging || _orbitYaw != 0f || _orbitTilt != 0f
-            || !_orbitRemainder.IsZeroApprox() || _fieldZoom != 1f || _fromRoom.HasValue
-            || _fieldCart is not { } cart || !AttachedToField(cart.Bed)) return;
+        if (!AutomaticRallyView || _fieldCart is not { } cart || !AttachedToField(cart.Bed)) return;
 
         // Measure the projected road through the shafts, including the hill's
         // grade. Either end may lead into battle. Never turn the long way round.
@@ -98,7 +112,7 @@ internal sealed partial class TownSpatialView
         try
         {
             _camera.GlobalTransform = At(turn);
-            if (RallyWheelFoot() == null || OpeningAnchor(hero, 11f) == null) return;
+            if (RallyAnchor(returning: false) == null || OpeningAnchor(hero, 11f) == null) return;
         }
         finally { _camera.GlobalTransform = original; }
 

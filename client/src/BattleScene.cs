@@ -431,6 +431,10 @@ public partial class BattleScene : Node2D
         hudLayer.AddChild(_oddsCard);
         _hud = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(640 - 4 - 160, 232), new Vector2(160, 40), new Color(UiPalette.Muted, 0.7f), HorizontalAlignment.Right);
         _help = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Size = new Vector2(640, 360) };
+        // Help and vanguard place themselves from their translated, themed
+        // minimum sizes. That measurement needs a parent inside the tree.
+        hudLayer.AddChild(_hud);
+        hudLayer.AddChild(_help);
         BuildBattleControls();
         _help.AddChild(BuildOrderBar());
         _help.AddChild(BuildCommandColumn());
@@ -461,8 +465,6 @@ public partial class BattleScene : Node2D
             _swallowLeft = true;
         };
         _topHud.SlotClicked += OnSkillSlotClicked;
-        hudLayer.AddChild(_hud);
-        hudLayer.AddChild(_help);
         BuildTerrainInspector(hudLayer);
         if (prepareSiege)
             BuildSiegePanel();

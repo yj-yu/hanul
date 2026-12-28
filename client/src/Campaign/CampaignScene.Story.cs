@@ -36,6 +36,7 @@ public partial class CampaignScene
             run.Time.Pause();
             if (run.AwaitingInitialClaim) run.StepOnce(wait: false);
             if (run.AwaitingBattle != null || run.World.QuoteRally(hero) != offer) return;
+            _idleCode.Stop(); // A retained road stays in the tree through the battle.
             Autosave();
             if (CampaignHandoff.OpenRally(run, offer))
                 SceneFade.LeaveRoad(this, _fieldView);

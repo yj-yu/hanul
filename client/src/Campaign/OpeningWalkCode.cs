@@ -4,7 +4,7 @@ using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
-// Compile the first walk and the overnight rules on one worker while the player reads.
+// Compile the first walk, overnight rules and first battle on one worker while the player reads.
 // Never construct a node, call a view method, touch simulation state or wait for this work.
 internal static class OpeningWalkCode
 {
@@ -30,16 +30,18 @@ internal static class OpeningWalkCode
         return stop;
     }
 
-    private static volatile bool _dayReady;
-    private static volatile DailyWindow? _requested;
+    private static volatile bool _idleReady;
+    private static volatile QuietWindow? _requested;
     private static MethodInfo[]? _daily;
+    private static MethodInfo[]? _battle;
+    private static bool _dayReady;
     private static int _next;
 
     // One window per scene. The worker uses its identity only and owns the method cursor.
-    internal sealed class DailyWindow
+    internal sealed class QuietWindow
     {
         private double _quiet;
-        internal bool Pending => Supported && !_dayReady;
+        internal bool Pending => Supported && !_idleReady;
 
         internal void Update(double delta, bool idle)
         {
@@ -53,7 +55,7 @@ internal static class OpeningWalkCode
             _quiet += Math.Clamp(delta, 0d, .05d);
             if (_quiet < .2d) return;
             _requested = this;
-            Queue(PrepareDay);
+            Queue(() => PrepareIdle(beforeWalk: false));
         }
 
         internal void Stop()
@@ -79,26 +81,66 @@ internal static class OpeningWalkCode
     private static bool CanPrepare(MethodInfo method) => !method.IsSpecialName && !method.IsAbstract
         && !method.ContainsGenericParameters && !method.IsDefined(typeof(CompilerGeneratedAttribute), false);
 
-    private static void PrepareDay()
+    // A handful of entry points account for most of the native code on the way
+    // from the road to a first order. Bindings differ between editor and export.
+    // Compile available bodies, never instantiate the scene or invoke a binding.
+    private static IEnumerable<MethodInfo> BattleMethods()
     {
-        if (_dayReady || _requested is not { } window) return;
+        foreach (var type in new[] { typeof(BattleScene), typeof(BattleRelief), typeof(BattleGround),
+            typeof(BattleHud), typeof(BattleTopHud), typeof(BattleHorizon), typeof(BattleWeatherFx),
+            typeof(BattleResultPanel), typeof(GroundArt), typeof(BattleFx) })
+        {
+            foreach (var method in type.GetMethods(Local))
+            {
+                if (method.Name is "_Ready" or "_Process" or "_Draw" or "_UnhandledInput"
+                    or "InvokeGodotClassMethod" or "HasGodotClassMethod" or "GetGodotClassPropertyValue"
+                    or "GetGodotPropertyList" or "GetGodotMethodList"
+                    or "BuildBattleControls" or "BuildOrderBar" or "BuildCommandColumn" or "BuildOrderReview"
+                    or "BuildPledgeHud" or "BuildFieldScreen" or "BuildBattleCameraControls"
+                    or "BuildMesh" or "FieldMaterial" or "Present" or "PresentScenery" or "PresentHamlets"
+                    or "UpdateHud" or "UpdateCommandColumn" or "UpdateSiegePanel" or "PresentAbilityPreview"
+                    or "DrawUnits" or "DrawSquadBanner" or "DrawCommandOverlay" or "DrawMarchPreview" or "Advance")
+                    yield return method;
+            }
+        }
+    }
+
+    private static void PrepareIdle(bool beforeWalk)
+    {
+        if (_idleReady || _requested is not { } window) return;
         try
         {
-            _daily ??= DayMethods().Where(CanPrepare).ToArray();
-            while (_next < _daily.Length)
+            if (!_dayReady)
             {
-                if (_requested != window) return;
-                RuntimeHelpers.PrepareMethod(_daily[_next++].MethodHandle);
+                _daily ??= DayMethods().Where(CanPrepare).ToArray();
+                if (!Compile(_daily, window)) return;
+                _daily = null;
+                _dayReady = true;
             }
+            // The first walk can interrupt a quiet window. Only the day boundary
+            // takes priority over it. The same queue resumes the battle afterwards.
+            if (beforeWalk || _requested != window) return;
+            _battle ??= BattleMethods().Where(CanPrepare).ToArray();
+            if (!Compile(_battle, window)) return;
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
-            // An unsupported runtime can compile the remaining rules normally.
             System.Diagnostics.Debug.WriteLine(failure);
         }
-        _daily = null;
-        _dayReady = true;
+        _daily = _battle = null;
+        _idleReady = true;
         _requested = null;
+    }
+
+    private static bool Compile(MethodInfo[] methods, QuietWindow window)
+    {
+        while (_next < methods.Length)
+        {
+            if (_requested != window) return false;
+            RuntimeHelpers.PrepareMethod(methods[_next++].MethodHandle);
+        }
+        _next = 0;
+        return true;
     }
 
     private static void Prepare(CancellationToken stop)
@@ -113,7 +155,7 @@ internal static class OpeningWalkCode
                     if (stop.IsCancellationRequested) return;
                     // The walk takes much longer than one day pass. Service a new request
                     // between view methods. The queued call covers the end of the walk.
-                    if (_requested != null) PrepareDay();
+                    if (!_dayReady && _requested != null) PrepareIdle(beforeWalk: true);
                     if (!CanPrepare(method) || method.Name.Contains("Godot", StringComparison.Ordinal)) continue;
                     RuntimeHelpers.PrepareMethod(method.MethodHandle);
                 }

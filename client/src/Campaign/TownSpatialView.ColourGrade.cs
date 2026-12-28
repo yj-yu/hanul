@@ -7,10 +7,7 @@ internal sealed partial class TownSpatialView
     // This pass draws the opaque landscape viewport into the panel. The
     // sprites, glass and shadows have already blended inside the viewport.
     // HUD text and the prologue's separate crossfade still blend normally.
-    private const string WorldColourGrade = """
-        shader_type canvas_item;
-        render_mode unshaded, blend_disabled;
-
+    private const string WorldGradeBody = """
         uniform float amount;
         uniform bool exploration_grade = false;
         varying vec4 scene_modulate;
@@ -57,8 +54,26 @@ internal sealed partial class TownSpatialView
         }
         """;
 
-    private static readonly Lazy<Shader> SharedWorldGrade = new(() => new Shader { Code = WorldColourGrade });
+    private static readonly Lazy<Shader> SharedWorldGrade = new(() => new Shader
+    {
+        Code = "shader_type canvas_item;\nrender_mode unshaded, blend_disabled;\n\n" + WorldGradeBody,
+    });
+    // Only the borrowed field image needs to blend over the battle. Keep
+    // the ordinary viewport opaque and share all the sampling and grading.
+    private static readonly Lazy<Shader> SharedRallyGrade = new(() => new Shader
+    {
+        Code = "shader_type canvas_item;\nrender_mode unshaded, blend_mix;\n" + WorldGradeBody,
+    });
     private bool _explorationGrade;
+
+    internal ShaderMaterial RallyGrade(ShaderMaterial? overlay = null)
+    {
+        overlay ??= new ShaderMaterial { Shader = SharedRallyGrade.Value };
+        overlay.SetShaderParameter("amount", 1f);
+        overlay.SetShaderParameter("moonlight", _nightStrength);
+        overlay.SetShaderParameter("exploration_grade", _explorationGrade);
+        return overlay;
+    }
 
     internal void SetExplorationGrade(bool spatial)
     {

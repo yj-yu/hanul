@@ -11,6 +11,23 @@ public partial class BattleScene
     private bool _manualCartZoom;
     private bool _frameCartResult;
 
+    internal Vector2? RallyReturnAxle()
+    {
+        // Finish has released the campaign hand-off. The displayed battle
+        // still owns its winning side, submitted poses and camera transform.
+        if (!_resultShown || !_frameCartResult || !World.IsOver || World.Winner != LocalSide
+            || !Mathf.IsEqualApprox(_viewYaw, _defaultBattleYaw)
+            || !Mathf.IsEqualApprox(_viewPitch, _defaultBattlePitch)
+            || !Mathf.IsEqualApprox(_viewYawTarget, _defaultBattleYaw)
+            || !Mathf.IsEqualApprox(_viewPitchTarget, _defaultBattlePitch)
+            || _groundLayer?.Relief?.VisibleGrainAxle() is not { } axle) return null;
+
+        Vector2 screen = GetCanvasTransform() * axle;
+        // Enter is valid while the camera is still moving behind the card.
+        return GetViewportRect().HasPoint(screen) && screen.X < 2f * BattleResultPanel.ObjectiveCentreX
+            ? screen : null;
+    }
+
     private Vector2 FrameCartResult(BattleRelief relief)
     {
         // Keep the live field beside the result. Enter and Escape still

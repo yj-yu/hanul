@@ -99,7 +99,8 @@ internal sealed partial class TownSpatialView
         return new(slope, centre);
     }
 
-    private bool FieldCartObscured(Transform3D camera, Vector3 ray, Vector2 pixel, float nearest, bool exactGate = false)
+    private bool FieldCartObscured(Transform3D camera, Vector3 ray, Vector2 pixel, float nearest,
+        bool exactGate = false, bool cachedOnly = false)
     {
         // Field actors can be staged after the hero. Test only the ink of
         // closer frames, including the puller between the two handles.
@@ -110,7 +111,12 @@ internal sealed partial class TownSpatialView
             if (depth <= CameraNear || depth >= nearest) continue;
             Vector3 gap = camera.Origin + ray * depth - sprite.Feet;
             Vector2 point = new Vector2(gap.Dot(camera.Basis.X), -gap.Dot(camera.Basis.Y)) / sprite.PixelSize;
-            if (StreetInk(sprite, point - sprite.Offset + sprite.Source.Size * .5f)) return true;
+            Vector2 at = point - sprite.Offset + sprite.Source.Size * .5f;
+            // A transition can retreat to the gate instead of fetching a new
+            // mask from the GPU. A real click still tests the exact outline.
+            if (cachedOnly && sprite.Sheet is { } sheet && new Rect2(Vector2.Zero, sprite.Source.Size).HasPoint(at)
+                && !DeliveryMasks.TryGetValue(sheet, out _)) return true;
+            if (StreetInk(sprite, at)) return true;
         }
 
         if (exactGate)
