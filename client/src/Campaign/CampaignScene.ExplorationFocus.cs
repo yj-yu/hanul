@@ -16,6 +16,15 @@ public sealed partial class CampaignRun
         && (!World.IsAfloat(hero) || World.WildOf(World.Ways[way]).Tidal
             && !World.IsSea(hero.Region) && !World.IsSea(hero.TravelTo));
 
+    internal bool OnPersonalVoyage => HeroMode && !Autoplay && Hero is { IsAlive: true, Army: < 0, TravelTo: >= 0 } hero
+        && !HeroInCustody && FieldVoyage.OnLink(World, hero);
+
+    // The passenger can still be asleep on deck between legs. There is no
+    // destination here, so this must stay separate from the route marker.
+    internal bool OnPersonalAnchorage => HeroMode && !Autoplay
+        && Hero is { IsAlive: true, Army: < 0, Follows: < 0, TravelTo: < 0, Region: >= 0 } hero
+        && hero.Region < World.RegionCount && World.IsSea(hero.Region) && !HeroInCustody;
+
     // Rebuild the view from the live commander. Never preserve a walk,
     // an old screen coordinate or an unchosen destination in a save.
     internal Army? PersonalGarrison => Hero is { IsAlive: true, Army: >= 0 } hero
@@ -84,15 +93,18 @@ public partial class CampaignScene
 
     private (Vector2 Centre, float Zoom, int From, int To)? _localAtlas;
     private bool _waitingForMapPointer;
-    private bool _resumeOnRoad;
+    private bool _resumePersonalField;
 
-    private bool OnPersonalRoad() => _run?.OnPersonalRoad == true;
+    // The atlas can reopen a voyage. Camp and work orders still require
+    // CampaignRun.OnPersonalRoad, which excludes open water.
+    private bool OnPersonalJourney() => _run is { OnPersonalRoad: true } or { OnPersonalVoyage: true };
+    private bool CanReopenPersonalField => OnPersonalJourney() || _run?.OnPersonalAnchorage == true;
 
-    // Rebuild from the current leg. EnterFields also announces a departure
+    // Rebuild from the live location. EnterFields also announces a departure
     // and dismisses panels, neither of which belongs to a load or a map glance.
-    private bool ShowPersonalRoad()
+    private bool ReopenPersonalField()
     {
-        if (!OnPersonalRoad() || ExploringLocally || CampaignHandoff.Active || CampaignOverlayOpen
+        if (!CanReopenPersonalField || ExploringLocally || CampaignHandoff.Active || CampaignOverlayOpen
             || _run!.AwaitingBattle != null || _fieldView is not { Peek: false } field) return false;
         field.Enter(_run, _sprites);
         return field.Active;
@@ -145,8 +157,8 @@ public partial class CampaignScene
     {
         Ready -= OpenLocalAtlas;
         bool opening = _run!.TakeOpeningMap();
-        bool resume = _resumeOnRoad;
-        _resumeOnRoad = false;
+        bool resume = _resumePersonalField;
+        _resumePersonalField = false;
         if (_screenshotPath != null || _fieldsPeek || _pingOnStart >= 0 || _prologueFrom >= 0
             || Array.Exists(OS.GetCmdlineUserArgs(), a => a.StartsWith("--zoom=", StringComparison.Ordinal)
                 || a.StartsWith("--look=", StringComparison.Ordinal) || a.StartsWith("--select=", StringComparison.Ordinal)))
@@ -166,11 +178,11 @@ public partial class CampaignScene
             {
                 // A settings page opened on load pauses the tree before Ready.
                 // Leave this one return pending until the menu releases input.
-                if (_menu is { IsOpen: true }) _resumeOnRoad = true;
-                else if (ShowPersonalRoad() && !_openNextUp && _run.AutoResolvingBattle == null)
+                if (_menu is { IsOpen: true }) _resumePersonalField = true;
+                else if (!_openNextUp && ReopenPersonalField())
                 {
                     // A replacement scene can draw before its first process turn.
-                    // Present the restored road without advancing the clock or orders.
+                    // Present the restored journey without advancing the clock or orders.
                     _clip?.Hide();
                     ShowTime(0f);
                     PresentExplorationFocus(openingRoad: true);
@@ -194,7 +206,7 @@ public partial class CampaignScene
         int from = leg?.From ?? World.LocationOf(hero);
         int to = leg?.To ?? hero.TravelTo;
         if ((uint)from >= (uint)_regionPixels.Length || !MapKnowsRegion(from)
-            || (to < 0 && run.StationaryTownOf(hero) != from)
+            || (to < 0 && !run.OnPersonalAnchorage && run.StationaryTownOf(hero) != from)
             || (to >= 0 && ((uint)to >= (uint)_regionPixels.Length || !MapKnowsRegion(to)))) return;
 
         if (army != null)
@@ -426,7 +438,7 @@ public partial class CampaignScene
         if (World.Tick < site.ReturnAfterWork)
             _finishingOnAtlas = job;
         else if (last == job && CanPlanOnAtlas && site.CanReturnAfterWork(World, _run.HeroId))
-            ShowPersonalRoad();
+            ReopenPersonalField();
     }
 
     private int _approachingTown = -1;
@@ -498,10 +510,10 @@ public partial class CampaignScene
 
     private void UpdateExplorationFocus()
     {
-        if (_resumeOnRoad && _menu is not { IsOpen: true })
+        if (_resumePersonalField && _menu is not { IsOpen: true })
         {
-            _resumeOnRoad = false;
-            if (_selectedArmy < 0 && _run?.PendingArmyManeuver() == null) ShowPersonalRoad();
+            _resumePersonalField = false;
+            if (!_openNextUp && _selectedArmy < 0 && _run?.PendingArmyManeuver() == null) ReopenPersonalField();
         }
         FollowWorkHome();
         PrepareTownApproach();

@@ -1,6 +1,7 @@
 using System.Numerics;
 using Hanul.Shared.Presentation;
 using Xunit;
+using static Hanul.Sim.Tests.ClientSource;
 
 namespace Hanul.Sim.Tests;
 
@@ -56,6 +57,26 @@ public sealed class FieldFollowerMotionTests
         Assert.Equal(Vector2.Zero, Sample(leader, trail, 2 * spacing).Feet);
         Assert.Equal(24f, FieldFollowerMotion.Spacing(new Vector2(72, 0), [Vector2.Zero], 3, 24f, Vector2.Distance));
         Assert.Equal(20f, FieldFollowerMotion.Spacing(leader, trail, 1, 24f, Vector2.Distance));
+    }
+
+    [Fact]
+    public void AFullTurningTrailFitsUnequalGapsWithoutStackingTheLastPair()
+    {
+        Vector2 leader = new(20, -20);
+        Vector2[] trail = Enumerable.Range(1, 40)
+            .Select(i => i <= 20 ? new Vector2(20 - i, -20) : new Vector2(0, i - 40)).ToArray();
+        float[] gaps = [18f, 38f, 24f];
+        float desired = gaps.Sum();
+        float available = FieldFollowerMotion.Spacing(leader, trail, 1, desired, Vector2.Distance);
+        Assert.Equal(40f, available);
+        float behind = 0f;
+        var feet = new List<Vector2>();
+        foreach (float gap in gaps)
+        {
+            behind += gap * (available / desired);
+            feet.Add(Sample(leader, trail, behind).Feet);
+        }
+        Assert.Equal(new[] { new Vector2(11, -20), new Vector2(0, -12), Vector2.Zero }, feet.ToArray());
     }
 
     [Fact]
@@ -222,16 +243,36 @@ public sealed class FieldFollowerMotionTests
     [Fact]
     public void ManualTrailUsesAcceptedPositionAfterCollisionAndStaysLocal()
     {
-        string field = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign",
-            "FieldView.cs")).Replace("\r\n", "\n");
-        Assert.Contains("bool manualLocal = !travelling && _way < 0 && !_sea && move != Vector2.Zero;", field);
-        Assert.Contains("Vector2 travelled = _hero - from;", field);
-        Assert.Contains("AdvanceFieldStride(travelled.Length());\n        if (manualLocal)\n        {\n"
-            + "            // Manual ground steps use the same bounded follower arc as click routes.\n"
-            + "            _localRouteTravelled = travelled.Length();\n"
-            + "            CrossMoonStone(from, _hero);\n"
-            + "            FieldFollowerMotion.RecordManualStep(_trail, from, _hero,", field);
-        Assert.Contains("this, static (view, a, b) => view.CanWalkStraight(a, b));\n            return;", field);
+        string move = CampaignMethod("FieldView.cs", "private void MoveHero(");
+        InOrder(move, "bool manualLocal = !travelling && _way < 0 && !_sea && move != Vector2.Zero;",
+            "InterruptFieldWalk();", "if (travelling || CanWalkStraight(_hero, next))",
+            "Vector2 travelled = _hero - from;", "AdvanceFieldStride(travelled.Length());",
+            "if (manualLocal)", "_localRouteTravelled = travelled.Length();", "CrossMoonStone(from, _hero);",
+            "FieldFollowerMotion.RecordManualStep(_trail, from, _hero,",
+            "this, static (view, a, b) => view.CanWalkStraight(a, b));", "return;", "_trail.Add(from);");
+    }
+
+    [Fact]
+    public void CancellingAnEscortParksTheCartAndKeepsTheWalkedTrail()
+    {
+        string interrupt = CampaignMethod("FieldView.Navigation.cs", "private void InterruptFieldWalk(");
+        Assert.Contains("if (_rallyWalk != null && _onTownRoad && _walkTo.HasValue) HaltRallyWalk();", interrupt);
+        Assert.Contains("else CancelFieldWalk();", interrupt);
+        Assert.Contains("RallyKey(key)", CampaignMethod("FieldView.cs", "public bool HandleKey("));
+        string keys = CampaignMethod("FieldView.Rally.cs", "private bool RallyKey(");
+        InOrder(keys, "Key.Escape", "if (!key.Echo) HaltRallyWalk();");
+        string halt = CampaignMethod("FieldView.Rally.cs", "private void HaltRallyWalk(");
+        InOrder(halt, "CaptureRallyTrail();", "_waitingCart = (offer, _hero);", "_rallyWalk = null;", "CancelFieldWalk();");
+        string cancel = CampaignMethod("FieldView.Navigation.cs", "private void CancelFieldWalk(");
+        Assert.Contains("_walkTo = null;", cancel);
+        Assert.Contains("_exitSteps.Clear();", cancel);
+        Assert.Contains("_fieldArrival = null;", cancel);
+        foreach (string method in new[] { interrupt, halt, cancel })
+        {
+            Assert.DoesNotContain("ResetFieldTrail(", method);
+            Assert.DoesNotContain("_trail.Clear(", method);
+            Assert.DoesNotContain("_followerMotion", method);
+        }
     }
 
     [Fact]
@@ -430,43 +471,79 @@ public sealed class FieldFollowerMotionTests
     [Fact]
     public void LocalTrailDistanceIsFrameScopedAndClearedOnRegionReset()
     {
-        string field = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign",
-            "FieldView.cs")).Replace("\r\n", "\n");
-        Assert.Contains("public override void _Process(double delta)\n    {\n        _localRouteTravelled = 0f;", field);
-        Assert.Contains("private void ResetFieldTrail()\n    {\n        _localRouteTravelled = 0f;", field);
-        Assert.Contains("if (_moving)\n        {\n            _localRouteTravelled = travelled;", field);
-        Assert.Equal(2, field.Split("_localRouteTravelled = travelled;", StringSplitOptions.None).Length);
-        Assert.Equal(2, field.Split("_localRouteTravelled = travelled.Length();", StringSplitOptions.None).Length);
-        Assert.Contains("if (!travelling && _way < 0)", field);
-        Assert.Contains("if (AcceptsWorldInput && !InteractionOpen)", field);
+        string process = CampaignMethod("FieldView.cs", "public override void _Process(");
+        string reset = CampaignMethod("FieldView.cs", "private void ResetFieldTrail(");
+        string route = CampaignMethod("FieldView.cs", "private void WalkLocalFieldRoute(");
+        Assert.StartsWith("public override void _Process(double delta)\n    {\n        _localRouteTravelled = 0f;", process);
+        Assert.StartsWith("private void ResetFieldTrail()\n    {\n        _localRouteTravelled = 0f;", reset);
+        Assert.Contains("if (_moving)\n        {\n            _localRouteTravelled = travelled;", route);
+        string field = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "FieldView.cs"));
+        AssertOnce(field, "_localRouteTravelled = travelled;");
+        AssertOnce(field, "_localRouteTravelled = travelled.Length();");
+        Assert.Contains("if (!travelling && _way < 0)", CampaignMethod("FieldView.cs", "private void MoveHero("));
+        InOrder(process, "if (AcceptsWorldInput && !InteractionOpen && !_voyage.HasValue)", "MoveHero((float)delta, travelling);");
+    }
+
+    [Fact]
+    public void CompanySpacingAndArcUseTheCurrentOccupantAndTheAcceptedStep()
+    {
+        string companions = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "FieldView.Companions.cs"));
+        Assert.Contains("private const float FollowerGap = 24f;", companions);
+        string gap = CampaignMethod("FieldView.Companions.cs", "private float SetFollowerGap(");
+        InOrder(gap, "_followerMotion[slot].Gait.Person == person.Id", "if (!same)", "place = default;",
+            "if (loss != null) return 0f;", "true => 18f, false => 38f, null => FollowerGap", "return place.Gap;");
+        string motion = CampaignMethod("FieldView.cs", "private bool UpdateFollowerMotion(");
+        InOrder(motion, "if (!_sea)", "VisualFollowers(world, hero);", "desired += SetFollowerGap(i, delta);",
+            "FieldFollowerMotion.Spacing(_hero, _trail, 1, desired,", "_trail.Count >= 40 && desired > 0 ? available / desired : 1f",
+            "var (slot, person, loss) = _companyFile[rank];", "occupied |= 1 << slot;", "ref var motion = ref _followerMotion[slot];",
+            "float gap = _joiningFeet[slot].Gap * fit;", "behind += gap;", "_trail.Count < 40 && available < behind",
+            "JoiningFollower(rank,", "FieldFollowerMotion.Sample(_hero, _trail, behind,", "JoinCompanyStep(slot, sample, delta);",
+            "sample.Index >= 0 && (_fastRoadTrailRecorded || _localRouteTravelled > 0f)", "&& motion.Gait.Person == person.Id",
+            "FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,",
+            "_fastRoadTrailRecorded ? float.PositiveInfinity : _localRouteTravelled", "(motion.Feet, motion.Index) = sample;",
+            "motion.Gait.Update(person.Id, motion.Feet.X, motion.Feet.Y, pathDistance);",
+            "if ((occupied & (1 << i)) != 0) continue;", "_followerMotion[i] = default;");
+        string way = CampaignMethod("FieldView.Way.cs", "private bool ProcessWay(");
+        InOrder(way, "_fastRoadTrailRecorded = false;", "_fastRoadTrailRecorded = TryRecordFastRoadStep(_hero, at);",
+            "_fastRoadTrailRecorded = fast && TryRecordFastRoadStep(previous, _hero);", "_trail.Add(previous);");
     }
 
     [Fact]
     public void BothRenderersReadOneMotionSnapshotAndTrailResetClearsIt()
     {
-        string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
-        string field = File.ReadAllText(Path.Combine(root, "FieldView.cs"));
-        string way = File.ReadAllText(Path.Combine(root, "FieldView.Way.cs"));
-        string spatial = File.ReadAllText(Path.Combine(root, "FieldView.Spatial.cs"));
-        Assert.Contains("changed |= UpdateFollowerMotion(world, hero);", field);
-        Assert.Contains("Array.Clear(_followerMotion);", field);
-        Assert.Contains("if (!_sea && _trail.Count > 0)", field);
-        Assert.Contains("_trail.Add(from);", field);
-        Assert.Contains("_trail.Add(previous);", way);
-        Assert.Contains("FieldFollowerMotion.Spacing(_hero, _trail, followers.Count, 24f,", field);
-        Assert.Contains("FieldFollowerMotion.Sample(_hero, _trail, slot * spacing,", field);
-        Assert.Contains("(_fastRoadTrailRecorded || _localRouteTravelled > 0f)", field);
-        Assert.Contains("&& motion.Gait.Person == person.Id", field);
-        Assert.Contains("_fastRoadTrailRecorded ? float.PositiveInfinity : _localRouteTravelled", field);
-        Assert.Contains("FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,", field);
-        Assert.Contains("_fastRoadTrailRecorded = false;", way);
-        Assert.Contains("_fastRoadTrailRecorded = fast && TryRecordFastRoadStep(previous, _hero);", way);
-        foreach (string source in new[] { field, way, spatial })
+        string process = CampaignMethod("FieldView.cs", "public override void _Process(");
+        InOrder(process, "ProcessWay((float)delta, hero)", "MoveHero((float)delta, travelling);",
+            "changed |= UpdateFollowerMotion(world, hero, (float)delta);", "UpdateSpatial(world,", "QueueFieldFrame(");
+        AssertOnce(process, "UpdateFollowerMotion(");
+        InOrder(CampaignMethod("FieldView.cs", "internal void PresentLoadedRoad("),
+            "UpdateFollowerMotion(world, hero, 0f);", "UpdateSpatial(world, 0f, visualStateChanged: true);");
+        string reset = CampaignMethod("FieldView.cs", "private void ResetFieldTrail(");
+        Assert.Contains("_trail.Clear();", reset);
+        Assert.Contains("_visualFollowerWorld = null;", reset);
+        Assert.Contains("_companyFile.Clear();", reset);
+        Assert.Contains("Array.Clear(_joiningFeet);", reset);
+        Assert.Contains("Array.Clear(_followerMotion);", reset);
+
+        string field = CampaignMethod("FieldView.cs", "public override void _Draw(");
+        string way = CampaignMethod("FieldView.Way.cs", "private void DrawWay(");
+        string flat = CampaignMethod("FieldView.Companions.cs", "private void OrderFieldCompany(");
+        string spatial = CampaignMethod("FieldView.Spatial.cs", "private void StageFieldActors(");
+        Assert.Contains("StageFieldActors(_spatial, world, clock.ActorTint, delta);",
+            CampaignMethod("FieldView.Spatial.cs", "private void UpdateSpatial("));
+        Assert.Contains("if (!_sea) OrderFieldCompany(order, o, hero);", field);
+        Assert.Contains("OrderFieldCompany(order, o, hero);", way);
+        InOrder(flat, "VisualFollowers(_run!.World, hero)", "_followerMotion[++slot]", "motion.Gait.Person != person.Id) continue;",
+            "Order(person, motion.Feet, facing.Left, facing.Rear, motion.Gait.Phase, motion.Gait.Moving);");
+        InOrder(spatial, "VisualFollowers(world, hero)", "_followerMotion[++follower]", "motion.Gait.Person != person.Id",
+            "continue;", "Vector2 feet = motion.Feet;", "AddActor(person, follower, feet, heading, motion.Gait.Phase, motion.Gait.Moving);");
+        foreach (string source in new[] { field, way, flat, spatial })
         {
-            Assert.Contains("motion.Gait.Person != person.Id", source);
-            Assert.Contains("motion.Gait.Phase", source);
-            Assert.Contains("motion.Gait.Moving", source);
-            Assert.DoesNotContain("_walked + follower * 3", source);
+            Assert.DoesNotContain("UpdateFollowerMotion(", source);
+            Assert.DoesNotContain("Gait.Update(", source);
+        }
+        foreach (string file in new[] { "FieldView.cs", "FieldView.Way.cs", "FieldView.Companions.cs", "FieldView.Spatial.cs" })
+        {
+            Assert.DoesNotContain("_walked + follower * 3", File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", file)));
         }
     }
 }

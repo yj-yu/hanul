@@ -105,55 +105,81 @@ public sealed class TownWalkDistanceTests
     [Fact]
     public void TownCollisionLoopKeepsHeldDirectionActive()
     {
-        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "TownView.cs"));
-        Assert.Contains("targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);", source);
+        string floor = ClientSource.CampaignMethod("TownView.cs",
+            "private Vector2 WalkOnTownFloor(Vector2 move, float speed, float delta, bool heldDirection, bool inside,");
+        Assert.Contains("bool follow = !inside && !heldDirection && FollowingResident;", floor);
+        Assert.Contains("while (timeLeft > 0f && (heldDirection || targetLeft > 0f))", floor);
+        Assert.Contains("float stepTime = Math.Min(timeLeft, 4f / speed);", floor);
+        Assert.Contains("float distance = TownWalkDistance.Step(speed, stepTime, targetLeft, heldDirection);", floor);
+        const string collision = "\n            if (inside ? !RoomBlocked(next) : !HeroBlocked(next))\n            {\n                _hero = next;";
+        Assert.Contains("Vector2 next = _hero + new Vector2(step.X, 0f);" + collision, floor);
+        Assert.Contains("next = _hero + new Vector2(0f, step.Y);" + collision, floor);
+        Assert.Contains("if (_hero == previous)\n            {\n                break;", floor);
+        Assert.Contains("targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);", floor);
+
+        // A resident can turn mid-frame. Only consume a reached intermediate stone.
+        Assert.Contains("previousLegs = 0f;", floor);
+        Assert.Contains("Vector2 legStart = _hero;", floor);
+        Assert.Contains("timeLeft -= follow && targetLeft == 0f ? distance / speed : stepTime;", floor);
+        Assert.Contains("if (!follow || targetLeft > 0f || timeLeft <= 0f || _walkPath.Count < 2\n                || !_hero.IsEqualApprox(_walkPath[0])) continue;", floor);
+        Assert.Contains("_walkPath.RemoveAt(0);\n            previousLegs += legStart.DistanceTo(_hero);\n            legStart = _hero;", floor);
+        Assert.Contains("return _hero - legStart;", floor);
+        Assert.DoesNotContain("AdvanceTownStride(", floor);
     }
 
     [Fact]
     public void TownMovementStopsUnderLocalCardsAndCampaignOverlays()
     {
-        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "TownView.cs"))
-            .Replace("\r\n", "\n");
-        const string start = "public override void _Process(double delta)";
-        const string end = "private float Hour";
-        string process = source.Split(start, StringSplitOptions.None)[1].Split(end, StringSplitOptions.None)[0];
+        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "TownView.cs"));
+        Assert.Contains("public bool InnOpen => _card is { Visible: true } || _counterCard is { Visible: true };", source);
+        Assert.Contains("private bool AcceptsWorldInput => !RestingInTown && WorldInputBlocked?.Invoke() != true;", source);
+        string process = ClientSource.CampaignMethod("TownView.cs", "public override void _Process(");
 
         Assert.Contains("_moving = false;\n        bool canWalk = !InnOpen && AcceptsWorldInput;", process);
-        Assert.Contains("if (Inside)\n        {\n            if (canWalk)\n            {\n                MoveInside((float)delta);", process);
+        Assert.Contains("if (Inside)\n        {\n            MoveShiftPartner((float)delta);\n            if (canWalk) MoveInside((float)delta);", process);
+        Assert.Contains("if (canWalk)\n                {\n                    StepStreetOutside((float)delta);\n                    StepTableWalk((float)delta);", process);
         Assert.Contains("else if (canWalk)\n        {\n            MoveHero((float)delta);", process);
-        Assert.DoesNotContain("ClearWalk();", process);
+        string[] lines = process.Split('\n');
+        Assert.Single(lines, line => line.Contains("MoveInside(", StringComparison.Ordinal));
+        Assert.Single(lines, line => line.Contains("MoveHero(", StringComparison.Ordinal));
+
+        // Cards pause a route. Only a pending battle on the way home or an invalid sortie can cancel it.
+        Assert.Equal(new[]
+        {
+            "if (WalkingHomeToRest && _run.AwaitingBattle != null) ClearWalk();",
+            "if (_pausedSortie is { } trip && !CanContinue(trip)) ClearWalk();",
+        }, lines.Where(line => line.Contains("ClearWalk(", StringComparison.Ordinal)).Select(line => line.Trim()).ToArray());
+        Assert.DoesNotContain("_walkPath.Clear(", process);
         Assert.Contains("MoveNpcs((float)delta);", process);
-        Assert.Contains("UpdateSpatialTown(at, hour, (float)delta);", process);
+        Assert.Contains("PresentTownFrame(delta);", process);
+        string present = ClientSource.CampaignMethod("TownView.cs", "private void PresentTownFrame(");
+        Assert.Contains("UpdateSpatialTown(at, hour, (float)delta);", present);
     }
 
     [Fact]
     public void IndoorAndOutdoorWalkingShareQuietDistanceDrivenFootfalls()
     {
-        string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
-        string town = File.ReadAllText(Path.Combine(root, "TownView.cs")).Replace("\r\n", "\n");
-        string interior = File.ReadAllText(Path.Combine(root, "TownView.Interior.cs")).Replace("\r\n", "\n");
-        string outsideMove = town.Split("private void MoveHero(float delta)", StringSplitOptions.None)[1]
-            .Split("private void AdvanceTownStride", StringSplitOptions.None)[0];
-        string insideMove = interior.Split("private void MoveInside(float delta)", StringSplitOptions.None)[1]
-            .Split("private void UpdateRoomActionCaption", StringSplitOptions.None)[0];
-        Assert.Contains("float distance = travelled.Length();", outsideMove);
-        Assert.Contains("float distance = step.Length();", insideMove);
-        Assert.Contains("if (_moving)\n        {\n            FaceHero(travelled);\n            AdvanceTownStride(distance);", outsideMove);
-        Assert.Contains("if (_moving)\n            {\n                FaceHero(step);\n                AdvanceTownStride(distance);", insideMove);
+        string outsideMove = ClientSource.CampaignMethod("TownView.cs", "private void MoveHero(");
+        string insideMove = ClientSource.CampaignMethod("TownView.Interior.cs", "private void MoveInside(");
+        Assert.Contains("Vector2 travelled = WalkOnTownFloor(move, speed, delta, keys != Vector2.Zero, false, out float previousLegs);", outsideMove);
+        Assert.Contains("float distance = travelled.Length();\n        distance += previousLegs;\n        _moving = distance > 0.001f;", outsideMove);
+        Assert.Contains("Vector2 step = WalkOnTownFloor(move, HeroSpeed, delta, heldDirection: keys != Vector2.Zero, inside: true);", insideMove);
+        Assert.Contains("float distance = step.Length();\n            _moving = distance > 0.01f;", insideMove);
+        Assert.Matches(@"if \(_moving\)\s*\{[^{}]*FaceHero\(travelled\);[^{}]*AdvanceTownStride\(distance\);", outsideMove);
+        Assert.Matches(@"if \(_moving\)\s*\{[^{}]*FaceHero\(step\);[^{}]*AdvanceTownStride\(distance\);", insideMove);
+        Assert.Single(outsideMove.Split('\n'), line => line.Contains("AdvanceTownStride(", StringComparison.Ordinal));
+        Assert.Single(insideMove.Split('\n'), line => line.Contains("AdvanceTownStride(", StringComparison.Ordinal));
+        Assert.DoesNotContain("_walked =", outsideMove);
         Assert.DoesNotContain("_walked =", insideMove);
-        string stride = town.Split("private void AdvanceTownStride(float distance)", StringSplitOptions.None)[1]
-            .Split("private int Index", StringSplitOptions.None)[0];
-        Assert.Contains("FieldStepCadence.Advance(ref _walked, distance, onLand: true)", stride);
-        Assert.Contains("GameAudio.PlayOneOf(\"footstep0\", 4, -28f, 180, 0.06f, first: 0)", stride);
+        string stride = ClientSource.CampaignMethod("TownView.cs", "private void AdvanceTownStride(");
+        Assert.Contains("_distanceFromLanding += distance;", stride);
+        Assert.Contains("if (FieldStepCadence.Advance(ref _walked, distance, onLand: true))\n        {\n            GameAudio.PlayOneOf(\"footstep0\", 4, -28f, 180, 0.06f, first: 0);", stride);
     }
 
     [Fact]
     public void PavingConfirmsWithoutUsingWalkingCooldown()
     {
-        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
-            "client", "src", "Campaign", "TownView.Builder.cs")).Replace("\r\n", "\n");
-        string act = source.Split("private void Act(bool primary)", StringSplitOptions.None)[1]
-            .Split("private void Demolish()", StringSplitOptions.None)[0];
+        string act = ClientSource.CampaignMethod("TownView.Builder.cs", "private void Act(bool primary)");
         Assert.Contains("if (_run is null || _plan is null || !_plan.InBounds(_cursor.X, _cursor.Y))", act);
         string paving = act.Split("if (_paving)", StringSplitOptions.None)[1]
             .Split("if (!primary)", StringSplitOptions.None)[0];

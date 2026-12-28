@@ -35,7 +35,7 @@ public partial class CampaignScene
         if (_run is null) return;
         // A departure or turn can also change the active leg while paused.
         (int From, int To, Vector2 Feet)? personal = null;
-        if (_selectedArmy < 0 && ShowArmyBanners && OnPersonalRoad() && _run.Hero is { } traveller)
+        if (_selectedArmy < 0 && ShowArmyBanners && OnPersonalJourney() && _run.Hero is { } traveller)
         {
             int from = World.LocationOf(traveller), to = traveller.TravelTo;
             if ((uint)from < (uint)_regionPixels.Length && (uint)to < (uint)_regionPixels.Length

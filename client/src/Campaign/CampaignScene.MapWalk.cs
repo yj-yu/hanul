@@ -72,17 +72,20 @@ public partial class CampaignScene
 
     private bool TryMapWalk(Vector2 point)
     {
-        // The rider is drawn over the route. Test that same curved position
-        // even when a town or an unrelated company is underneath the figure.
-        if (OnPersonalRoad() && !ExploringLocally && !_dragging && _selectedArmy < 0
+        // Match DrawHero. At anchor the figure is above the region pin,
+        // while a travelling rider is on the curve itself.
+        if (CanReopenPersonalField && !ExploringLocally && !_dragging && _selectedArmy < 0
             && _pickingMarchArmy < 0 && _pickingWaypointArmy < 0 && !_marchWaypoint.HasValue
             && MapFrame.HasPoint(point) && _fitScale * _zoom >= 0.3f && _run!.Hero is { } rider)
         {
             int from = World.LocationOf(rider);
-            if ((uint)from < (uint)_regionPixels.Length)
+            if ((uint)from < (uint)_regionPixels.Length && rider.TravelTo < _regionPixels.Length)
             {
-                Vector2 feet = Screen(MapTravelPoint(from, rider.TravelTo, HeroLinkProgress(rider, from)));
-                if (RoadHeroBounds(feet).HasPoint(point)) return ShowPersonalRoad();
+                bool anchored = rider.TravelTo < 0;
+                Vector2 feet = anchored ? Screen(_regionPixels[from]) + Vector2.Up * 16
+                    : Screen(MapTravelPoint(from, rider.TravelTo, HeroLinkProgress(rider, from)));
+                Rect2 bounds = anchored ? new Rect2(feet.X - 8, feet.Y - 18, 16, 24) : RoadHeroBounds(feet);
+                if (bounds.HasPoint(point)) return ReopenPersonalField();
             }
         }
         int here = MapWalkOrigin();

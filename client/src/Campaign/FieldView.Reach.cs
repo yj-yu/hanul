@@ -113,6 +113,7 @@ public partial class FieldView
     }
 
     private FieldSite? _chart;
+    private bool _seaChart;
 
     // The chart and the awakened monument are separate guides. A new hero can
     // follow a known entrance without diverting the courier or learning a secret.
@@ -139,6 +140,13 @@ public partial class FieldView
 
     private void ChartClick(InputEvent input)
     {
+        if (_seaChart && input is InputEventMouseButton { Pressed: true, DoubleClick: false, ButtonIndex: MouseButton.Left }
+            && CanGlanceAtMap && AcceptsWorldInput && !InteractionOpen)
+        {
+            _headerFacts!.AcceptEvent();
+            LeaveField(mapGlance: true);
+            return;
+        }
         if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }
             || _chart == null || ChartDestination() != _chart) return;
         _headerFacts!.AcceptEvent();

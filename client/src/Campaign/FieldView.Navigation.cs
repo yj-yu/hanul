@@ -17,6 +17,7 @@ public partial class FieldView
 
     private void CancelFieldWalk()
     {
+        _chosenMooring = null;
         _walkingFromGate = false;
         _crossingPorters = false;
         _rejoiningCart = false;

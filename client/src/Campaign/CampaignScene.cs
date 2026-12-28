@@ -654,7 +654,7 @@ public partial class CampaignScene : Node2D
         if (CampaignHandoff.Run is { } resumed)
         {
             _run = resumed;
-            _resumeOnRoad = OnPersonalRoad();
+            _resumePersonalField = CanReopenPersonalField;
             _scenarioName = CampaignHandoff.ScenarioName ?? _scenarioName;
         }
         else
@@ -1753,7 +1753,7 @@ public partial class CampaignScene : Node2D
 
                 break;
             case "hero.fields":
-                if (OnPersonalRoad()) ShowPersonalRoad();
+                if (CanReopenPersonalField) ReopenPersonalField();
                 else EnterFields();
                 break;
             case "hero.journal":
@@ -2327,7 +2327,7 @@ public partial class CampaignScene : Node2D
         };
         _fieldView.Left += () =>
         {
-            if (!OnPersonalRoad()) _run?.Note(Loc.T("들판을 떠나 지도로 돌아왔다"));
+            if (!CanReopenPersonalField) _run?.Note(Loc.T("들판을 떠나 지도로 돌아왔다"));
         };
         _fieldView.JournalWanted += OpenJournal;
         _fieldView.OpenFieldRoadPlan = region => _run is { } run && _peoplePanel?.OpenSeasonalFieldRoad(run, region) == true;
@@ -4386,6 +4386,9 @@ public partial class CampaignScene : Node2D
             case CharacterPost.Drifter:
                 if (TimeText.ShoreStatus(World, hero) is { } crossing)
                     text.Append(crossing).Append(", ").Append(where);
+                else if (hero.TravelTo < 0 && at >= 0 && World.IsSea(at))
+                    text.Append(World.SeaRestUntil(hero) is not null ? Loc.T("선상 휴식 중") : Loc.T("정박 중"))
+                        .Append(", ").Append(where);
                 else
                     text.Append(World.IsAfloat(hero) ? Loc.F("항해 중, {0}", where) : Loc.F("유랑 중, {0}", where));
                 if (hero.TravelTo >= 0)

@@ -6,6 +6,8 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
+    private PendingFieldDeparture? _pendingDeparture;
+
     private Army? ExitBand(CampaignWorld world, Character hero) =>
         hero.Army >= 0 && world.ArmyById(hero.Army) is { IsAlive: true } band ? band : null;
 
@@ -87,7 +89,8 @@ public partial class FieldView
             return $"{title}\n{detail}";
         }
 
-        string departure = IsSailingExit(world, exit)
+        string departure = _sea ? Loc.F("E {0} 방면으로 항해", name)
+            : IsSailingExit(world, exit)
             ? Loc.F("E {0}행 배를 탄다", name)
             : Loc.F("E {0} 방면으로 출발", name);
         string text = $"{departure}\n{QuoteText(quote, null)}";
@@ -127,6 +130,14 @@ public partial class FieldView
         if (_run?.Hero is not { } hero || ExitObstacle(_run, hero, exit.Region) is not null)
         {
             Depart(exit);
+            return;
+        }
+        if (_sea)
+        {
+            // Draw alongside the float. Stopping short also keeps the mast off the passenger.
+            if (_nearExit == exit || exit.Point.DistanceSquaredTo(_hero) <= 18f * 18f) Depart(exit);
+            else if (WalkToFieldPoint(exit.Point + (_hero - exit.Point).Normalized() * 16f, () => Depart(exit)))
+                _chosenMooring = exit;
             return;
         }
         WalkToFieldPoint(exit.Point, () => Depart(exit), approach: true);
@@ -175,24 +186,38 @@ public partial class FieldView
     {
         bool market = _guide is { Landed: true, Returning: false, Directions: { Market: true } tip } guide
             && guide.Exit == exit && tip.To == exit.Region && run.CanLeadMarketRoad(tip);
-        run.RequestTravel(exit.Region, cliffPath, () =>
-        {
-            StepPausedField(run);
-            if (hero.TravelTo != exit.Region || cliffPath)
-                return;
-
-            CampaignWorld world = run.World;
-            int hours = world.TravelHoursLeft(hero);
-            FieldDepartureFeedback feedback = DepartureFeedback(world, exit);
-            Toast(feedback.Sailing
-                ? Loc.F("{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours)
-                : Loc.F("{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.", run.RegionName(exit.Region), hours));
-            if (feedback.PlayUiConfirm)
-            {
-                GameAudio.UiConfirm();
-            }
-        }, marketGuide: market);
+        run.RequestTravel(exit.Region, cliffPath, () => AwaitFieldDeparture(run, hero, exit), marketGuide: market);
     }
+
+    private void AwaitFieldDeparture(CampaignRun run, Character hero, Exit exit)
+    {
+        // The callback confirms submission, not acceptance. Capture the terrain before the road replaces it.
+        _pendingDeparture = new(hero, hero.Region, exit.Region, run.World.Tick, DepartureFeedback(run.World, exit));
+        StepPausedField(run);
+    }
+
+    private void ConfirmFieldDeparture(CampaignWorld world, Character hero)
+    {
+        if (PendingFieldDeparture.Take(ref _pendingDeparture, hero, world.Tick) is not { } feedback
+            || world.IsFollowingCliffDetour(hero)) return;
+
+        if (world.OnFoxRoad(hero))
+        {
+            ConfirmFoxRoad(world, hero);
+            return;
+        }
+
+        string destination = _run!.RegionName(hero.TravelTo);
+        int hours = world.TravelHoursLeft(hero);
+        string notice = feedback.Sailing
+            ? Loc.F("{0} 방면으로 배를 타고 떠났다. 약 {1}시간 남았다.", destination, hours)
+            : Loc.F("{0} 방면으로 길을 떠났다. 약 {1}시간 남았다.", destination, hours);
+        AddDepartureNotice(notice);
+        if (feedback.PlayUiConfirm) GameAudio.UiConfirm();
+    }
+
+    private void AddDepartureNotice(string notice) =>
+        _fieldReceipt = _fieldReceipt == null ? notice : $"{_fieldReceipt}\n{notice}";
 
     private static void StepPausedField(CampaignRun run)
     {

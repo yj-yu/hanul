@@ -351,6 +351,7 @@ public partial class FieldView : Control
     public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null)
     {
         ArgumentNullException.ThrowIfNull(run);
+        _pendingDeparture = null;
         ForgetWaitingCart();
         IncomingGate = null;
         bool sameRun = ReferenceEquals(_run, run);
@@ -383,6 +384,7 @@ public partial class FieldView : Control
         int way = world.WayOfTraveller(hero);
         bool held = InCustody;
         bool opening = TakeOpeningLandscape(run, !held && entrance == null && way < 0 ? at : -1);
+        _voyage = null;
         bool wasMarch = _march != null;
         _march = null;
         ContactEnemy = null;
@@ -408,6 +410,10 @@ public partial class FieldView : Control
                 _hero = RestoreRoadFooting(progress);
             }
         }
+        else if (!held && FieldVoyage.OnLink(world, hero))
+        {
+            BeginVoyage(world, hero);
+        }
         else if (at >= 0)
         {
             if (!opening) LayOut(at);
@@ -426,7 +432,8 @@ public partial class FieldView : Control
         _boatWakeStrength = 0f;
         _faceLeft = false;
         _faceRear = false;
-        if (OnWay) FaceFord();
+        if (_voyage is { } voyage) PlaceVoyage(world, hero, voyage);
+        else if (OnWay) FaceFord();
         else if (OnGateMarch)
         {
             GatePoint(GateDistance, out var heading);
@@ -483,6 +490,7 @@ public partial class FieldView : Control
 
     private void CloseFieldActivities(bool mapGlance = false)
     {
+        _pendingDeparture = null;
         EndArchive();
         EndSeal();
         EndGrain();
@@ -497,7 +505,9 @@ public partial class FieldView : Control
         _turnButton?.Hide();
     }
 
-    private bool CanGlanceAtMap => OnWay && MarchArmy == null && !Peek && !_postcardFrame && _run?.OnPersonalRoad == true;
+    private bool CanGlanceAtMap => !Peek && !_postcardFrame && MarchArmy == null
+        && (OnWay && _run?.OnPersonalRoad == true || _voyage.HasValue && _run?.OnPersonalVoyage == true
+            || _sea && _run?.OnPersonalAnchorage == true);
 
     public void Leave() => LeaveField(mapGlance: false);
 
@@ -892,13 +902,17 @@ public partial class FieldView : Control
                 return;
             }
 
-            foreach (Exit exit in _exits)
+            // At sea the projected tag or the mast above is the only target.
+            if (!_sea)
             {
-                bool clickedBoat = SpatialActive && _spatialLandingBoats.TryGetValue(exit.Region, out Vector2 boat)
-                    && _spatial!.TryProjectFieldGround(boat, out Vector2 anchor)
-                    && anchor.DistanceSquaredTo(click.Position) < 13f * 13f;
-                if (clickedBoat || exit.Point.DistanceTo(at) < 18)
+                if (PointedLanding(click.Position) is { } landing)
                 {
+                    ApproachExit(landing);
+                    return;
+                }
+                foreach (Exit exit in _exits)
+                {
+                    if (exit.Point.DistanceTo(at) >= 18f) continue;
                     ApproachExit(exit);
                     return;
                 }
@@ -920,6 +934,7 @@ public partial class FieldView : Control
         _localRouteTravelled = 0f;
         if (!Active || !Visible || _run is null || _run.Hero is not { } hero)
         {
+            _pendingDeparture = null;
             return;
         }
 
@@ -933,6 +948,7 @@ public partial class FieldView : Control
         bool held = InCustody;
         if (held)
         {
+            _pendingDeparture = null;
             int region = world.LocationOf(hero);
             if (region < 0)
             {
@@ -943,8 +959,9 @@ public partial class FieldView : Control
         }
         _showingCustody = held;
         RoadGuide? departing = _guide;
-        bool wasOnJourney = JourneyHeader;
+        bool wasOnJourney = JourneyHeader || _voyage.HasValue;
         bool onWay = !held && ProcessWay((float)delta, hero);
+        UpdateVoyage(world, hero, onWay, held);
         bool spreading = AdvanceSortie((float)delta, onWay);
         if (Active && !wasOnJourney && OnGateMarch) StartOrderReturn(before._hero, departing);
         else spreading |= AdvanceOrderReturn((float)delta);
@@ -953,7 +970,7 @@ public partial class FieldView : Control
         float mist = onWay && _waySea ? _run.SeaFogOn(_way, hero) : 0f;
         _seaMist = UiFx.Still || GameOptions.LowGraphics || !onWay || !_waySea
             ? mist : Mathf.MoveToward(_seaMist, mist, (float)delta * 0.95f);
-        int at = world.LocationOf(hero);
+        int at = _voyage.HasValue ? -1 : world.LocationOf(hero);
         if (!onWay && at >= 0 && at != _region)
         {
             _shoreDepartureCard?.Close();
@@ -986,7 +1003,7 @@ public partial class FieldView : Control
                 RefreshWayCard();
             }
         }
-        else if (travelling)
+        else if (travelling && !_voyage.HasValue)
         {
             Exit? way = _exits.Find(e => e.Region == hero.TravelTo);
             CancelFieldWalk();
@@ -1015,7 +1032,7 @@ public partial class FieldView : Control
         else if (!onWay)
         {
             _moving = false;
-            if (AcceptsWorldInput && !InteractionOpen)
+            if (AcceptsWorldInput && !InteractionOpen && !_voyage.HasValue)
             {
                 MoveHero((float)delta, travelling);
                 if (!Active || !Visible) return; // A gate callback can suspend this view immediately.
@@ -1029,8 +1046,11 @@ public partial class FieldView : Control
                 TendSeal();
                 if (_vein == null && _grain == null && _sealScene == null) TendMoonTrail();
             }
-            UpdateNear();
-            UpdateHeader(world, hero);
+            if (!_voyage.HasValue)
+            {
+                UpdateNear();
+                UpdateHeader(world, hero);
+            }
             if (_cardSite is not null && CardOpen)
             {
                 RefreshCard();
@@ -1062,6 +1082,7 @@ public partial class FieldView : Control
         }
 
         if (_teaBirds.Count > 0) journalNotice = null;
+        if (_pendingDeparture.HasValue) ConfirmFieldDeparture(world, hero);
         if (_fieldReceipt is { } receipt)
         {
             Toast(journalNotice is null ? receipt : $"{receipt}\n{journalNotice}");
@@ -1078,7 +1099,8 @@ public partial class FieldView : Control
         }
 
         FrameFieldCamera(world, onWay, (float)delta);
-        bool sailing = _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
+        bool sailing = _voyage.HasValue ? _run.Time.Running
+            : _sea && before._region == _region && _hero.DistanceSquaredTo(before._hero) > 0.000001f;
         _boatWakeStrength = _sea ? Mathf.MoveToward(_boatWakeStrength, sailing ? 1f : 0f, (float)delta * (sailing ? 5f : 1.9f)) : 0f;
         bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);
         changed |= guideChanged || spreading || _stranded is { Moving: true };
@@ -1090,6 +1112,7 @@ public partial class FieldView : Control
         if (onWay && _march == null) RememberFooting(world, hero);
         changed |= TendFishRack(world, hero, (float)delta);
         CheckCrossroads();
+        changed |= FocusMooring();
         changed |= UpdateRally(world);
         changed |= FollowSearchParty(world, hero);
         changed |= TendTraveller(world, hero, (float)delta);
@@ -1109,8 +1132,16 @@ public partial class FieldView : Control
     // issuing a halt, walking to a job or recording a new position in the save.
     internal void PresentLoadedRoad()
     {
-        if (!OnWay || _run is not { Hero: { } hero } run) return;
+        if (_run is not { Hero: { } hero } run) return;
         CampaignWorld world = run.World;
+        if (_voyage.HasValue || _sea && run.OnPersonalAnchorage)
+        {
+            UpdateHeader(world, hero);
+            FrameFieldCamera(world, onWay: false, delta: 0f);
+            UpdateSpatial(world, 0f, visualStateChanged: true);
+            return;
+        }
+        if (!OnWay) return;
         int? restUntil = world.RoadRestUntil(hero);
         bool busy = world.IsBusy(hero);
         if (SearchingAtWreck(world, hero)) FaceTravel((_roadWreckFoot ?? _workedNode!.Feet) - _hero);
@@ -1157,7 +1188,8 @@ public partial class FieldView : Control
             float zoom = _spatial.FieldZoom;
             // Keep the column in frame behind its leader. A lone rider looks ahead.
             float look = MarchArmy == null || OnContact ? 58f : -39f * (1f - approach);
-            Vector2 lead = OnGateMarch ? GateFraming()
+            Vector2 lead = _voyage.HasValue ? _fieldHeading * (30f / zoom)
+                : OnGateMarch ? GateFraming()
                 : onWay ? new Vector2((_reverseFord ? -look : look) / zoom, 0f)
                 : TownRoadLook(delta, zoom);
             if (OnWay && _marchView.Weight > 0f)
@@ -1292,7 +1324,15 @@ public partial class FieldView : Control
         _flatRegionRiver = null;
         var centre = new Vector2(FieldWidth / 2f, FieldHeight / 2f);
 
-        // Exits: one per neighbour, on the border in the neighbour's direction.
+        if (_sea)
+        {
+            foreach (int next in world.TravelLinksOf(region))
+                _exits.Add(new Exit(next, centre, world.IsSea(next), false));
+            LayOutMoorings(world, centre);
+            return;
+        }
+
+        // Land exits: one per neighbour, on the border in the neighbour's direction.
         foreach (int next in world.TravelLinksOf(region))
         {
             MapPoint a = data.Position;
@@ -1313,11 +1353,6 @@ public partial class FieldView : Control
             point = point.Clamp(new Vector2(20, 24), new Vector2(FieldWidth - 20, FieldHeight - 24));
             bool toSea = world.IsSea(next);
             _exits.Add(new Exit(next, point, toSea, !toSea && world.IsRoad(region, next)));
-        }
-
-        if (_sea)
-        {
-            return;
         }
 
         // The sea beside a coast: a broad bay behind each exit to open water, a boat at the shore.
@@ -2207,7 +2242,8 @@ public partial class FieldView : Control
             }
         }
 
-        float nearestExit = 20f * 20f;
+        // Steering brings the bow, not the centre of the hull, to the light.
+        float nearestExit = _sea ? 30f * 30f : 20f * 20f;
         foreach (Exit exit in _exits)
         {
             float distance = exit.Point.DistanceSquaredTo(_hero);
@@ -2420,6 +2456,8 @@ public partial class FieldView : Control
         if (_searchLead is { } searcher) AvoidFeet(searcher.Feet, 23f);
         if (_searchWalker is { } walking) AvoidFeet(walking.Feet, 23f);
         if (_marketWalk is { } bearer) AvoidFeet(bearer.Feet, 23f);
+        if (SpatialActive)
+            foreach (var boat in _spatialLandingBoats) AvoidFeet(boat, 40f);
 
         void AvoidFeet(Vector2 ground, float clearance = 12f)
         {
@@ -2470,13 +2508,13 @@ public partial class FieldView : Control
 
     private void UpdateHeader(CampaignWorld world, Character hero)
     {
-        if (SailingPastField)
+        bool sailing = SailingPastField;
+        if (sailing || _sea && _run!.OnPersonalAnchorage)
         {
-            bool resting = world.SeaRestUntil(hero) is not null;
-            SetFieldHeader(_run!.RegionName(hero.TravelTo), resting ? Loc.T("선상 휴식 중") : Loc.T("항해 중"),
-                Loc.F("{0}시간 남음", world.TravelHoursLeft(hero)), resting ? UiPalette.Gold : UiPalette.Cream);
+            ShowSeaHeading(world, hero, sailing);
             return;
         }
+        _seaHeading = null;
 
         Region data = world.RegionData(_region);
         string where = _run!.RegionName(_region);
@@ -2532,13 +2570,15 @@ public partial class FieldView : Control
         return label;
     }
 
-    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null, string? titleHint = null, FieldSite? chart = null)
+    private void SetFieldHeader(string title, string state, string facts, Color stateColor, string? stateHint = null, string? titleHint = null, FieldSite? chart = null, bool seaChart = false)
     {
-        if (_chart != chart)
+        if (_chart != chart || _seaChart != seaChart)
         {
             _chart = chart;
-            _headerFacts!.MouseDefaultCursorShape = chart != null ? CursorShape.PointingHand : CursorShape.Arrow;
-            _headerFacts.AddThemeColorOverride("font_color", chart != null ? UiPalette.GoldHi : UiTheme.JourneySecondary);
+            _seaChart = seaChart;
+            bool interactive = chart != null || seaChart;
+            _headerFacts!.MouseDefaultCursorShape = interactive ? CursorShape.PointingHand : CursorShape.Arrow;
+            _headerFacts.AddThemeColorOverride("font_color", interactive ? UiPalette.GoldHi : UiTheme.JourneySecondary);
         }
         stateHint ??= string.Empty;
         titleHint ??= string.Empty;
@@ -3119,7 +3159,7 @@ public partial class FieldView : Control
             else DrawFlatRoadRibbon(o);
         }
 
-        if (!OnGateMarch) DrawExitMarkers(o);
+        if (!OnGateMarch && !_voyage.HasValue) DrawExitMarkers(o);
         if (!PotSongPlaying) DrawMoonTrail(o);
         var order = _drawOrder;
         order.Clear();
@@ -3221,6 +3261,7 @@ public partial class FieldView : Control
 
         if (!SpatialActive) DrawJourneyWing(o);
         DrawNight(o);
+        if (_voyage.HasValue) return;
         if (OnGateMarch)
         {
             DrawDepartureAction();
@@ -3376,6 +3417,7 @@ public partial class FieldView : Control
 
     private void DrawExitMarkers(Vector2 o)
     {
+        _drawnMoorings.Clear();
         foreach (Exit exit in _exits)
         {
             if (!ExitInView(exit))
@@ -3385,7 +3427,13 @@ public partial class FieldView : Control
             Vector2 at = FieldPoint(exit.Point, o);
             if (_sea)
             {
-                DrawArc(at, 10, 0, Mathf.Tau, 16, new Color(1f, 1f, 1f, 0.5f), 1f);
+                _drawnMoorings.Add((exit, at, SpatialActive ? _spatial!.MooringTop(exit.Point, exit == _returnMooring) : at));
+                bool focused = exit == _nearExit || exit == _pointedMooring || exit == _chosenMooring;
+                if (focused || !SpatialActive)
+                {
+                    Color tint = focused || exit == _returnMooring ? UiPalette.GoldHi : UiPalette.Cream;
+                    DrawArc(at, focused ? 10f : 6f, 0f, Mathf.Tau, 16, tint, 1f);
+                }
             }
             else if (!SpatialActive || !_spatialExitRegions.Contains(exit.Region))
             {
@@ -3412,10 +3460,11 @@ public partial class FieldView : Control
             // The action already names the road. A second clickable badge can
             // hide the traveller when the meal offer moves the prompt aside.
             if (exit == _nearExit && _foxPost == exit && _fieldActionCaption is { Visible: true }) continue;
+            if (_sea && exit == _nearExit && _fieldActionCaption is { Visible: true }) continue;
             if (_surveyRoads && SignFor(exit) is { } sign && sign.Bounds.HasArea()) continue;
             if (ExitInView(exit))
             {
-                float priority = exit == _nearExit ? -1f : exit.Point.DistanceSquaredTo(_hero);
+                float priority = _sea ? MooringPriority(exit) : exit == _nearExit ? -1f : exit.Point.DistanceSquaredTo(_hero);
                 _exitTagCandidates.Add((exit, priority));
             }
         }
@@ -3427,17 +3476,18 @@ public partial class FieldView : Control
 
         foreach (var candidate in _exitTagCandidates)
         {
+            if (_sea && _drawnExitTags.Count >= 4) break;
             Exit exit = candidate.Exit;
             bool seasonClosed = !OnWay && _run is { Hero: { } hero } run
                 && run.World.SeasonalCrossingSeason(_region, exit.Region) is not null
                 && ExitObstacle(run, hero, exit.Region) == "seasonal_crossing";
             Rect2 anchor = ExitTag(exit, FieldPoint(exit.Point, offset), seasonClosed);
-            if (!PlaceExitTag(anchor, top, clock, notice, out Rect2 bounds))
+            if (!PlaceExitTag(anchor, top, clock, notice, out Rect2 bounds, exit))
             {
                 continue;
             }
 
-            bool near = exit == _nearExit;
+            bool near = exit == _nearExit || _sea && (exit == _returnMooring || exit == _pointedMooring || exit == _chosenMooring);
             StyleBoxFlat surface = near
                 ? (_nearExitTagSurface ??= UiTheme.Flat(UiTheme.SurfaceRaised, new Color(UiPalette.Gold, 0.44f), UiTheme.RadiusSmall))
                 : (_exitTagSurface ??= UiTheme.Flat(UiTheme.Surface, UiTheme.HairlineStrong, UiTheme.RadiusSmall));
@@ -3447,9 +3497,12 @@ public partial class FieldView : Control
         }
     }
 
-    private bool PlaceExitTag(Rect2 anchor, float top, Rect2 clock, Rect2 notice, out Rect2 bounds)
+    private bool PlaceExitTag(Rect2 anchor, float top, Rect2 clock, Rect2 notice, out Rect2 bounds, Exit? exit = null)
     {
         Vector2 feet = FieldPoint(_hero, -_camera);
+        if (_sea && exit != null)
+            return PlaceMooringTag(exit, anchor.Size, top, new(feet - new Vector2(26, 38), new Vector2(52, 53)),
+                clock, notice, out bounds);
         Rect2 traveller = new(feet - new Vector2(11, 25), new Vector2(22, 31));
         // A single-line destination can stand in for a fare board at a crowded gate.
         Rect2 invitation = !OnWay && _travellerHint.HasArea() ? _travellerHint.Grow(3f) : default;
@@ -3516,7 +3569,7 @@ public partial class FieldView : Control
                 return drawn.Exit;
             }
         }
-        return null;
+        return PickMooring(pointer);
     }
 
 
@@ -3526,7 +3579,12 @@ public partial class FieldView : Control
     {
         string language = Loc.Language;
         string name = _run!.RegionName(exit.Region);
-        if (seasonClosed)
+        if (_sea)
+        {
+            if (exit == _returnMooring)
+                name = exit.ToSea ? Loc.F("{0} 복귀", name) : Loc.F("{0} 귀항", name);
+        }
+        else if (seasonClosed)
         {
             name = Loc.F("{0} (계절길 닫힘)", name);
         }
@@ -3845,6 +3903,8 @@ public partial class FieldView : Control
         public Vector2 Point { get; set; }
 
         public Vector2? Roost { get; set; }
+
+        public TownSpatialView.Landing? Landing { get; set; }
 
         public bool ToSea { get; }
 

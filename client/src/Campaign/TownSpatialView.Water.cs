@@ -324,6 +324,17 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private void TrackCoastalLight(ShaderMaterial material)
+    {
+        _fieldCoastalOptics.Add(material);
+        // The live sun can differ from the last light passed to the existing water.
+        _fieldCoastalSun = null;
+        material.SetShaderParameter("coastal_day", _fieldCoastalDay);
+        material.SetShaderParameter("coastal_sun", _sun.Basis.Z.Normalized());
+        material.SetShaderParameter("coastal_moon", _coastalMoonDirection);
+        material.SetShaderParameter("coastal_moonlight", CoastalMoonlight);
+    }
+
     private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null,
         TerrainMaterial? bed = null, bool quietPool = false, bool sideChannel = false, bool coastalOptics = false,
         bool freshwaterChannel = false, bool harbourHorizon = false)
@@ -363,14 +374,8 @@ internal sealed partial class TownSpatialView
         material.SetShaderParameter("flow_direction", direction ?? Vector2.Down);
         if (coastalOptics)
         {
-            _fieldCoastalOptics.Add(material);
-            // The live sun can differ from the last light passed to the existing water.
-            _fieldCoastalSun = null;
             material.SetShaderParameter("coastal_optics", true);
-            material.SetShaderParameter("coastal_day", _fieldCoastalDay);
-            material.SetShaderParameter("coastal_sun", _sun.Basis.Z.Normalized());
-            material.SetShaderParameter("coastal_moon", _coastalMoonDirection);
-            material.SetShaderParameter("coastal_moonlight", CoastalMoonlight);
+            TrackCoastalLight(material);
         }
         return material;
     }

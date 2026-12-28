@@ -29,6 +29,7 @@
     <Compile Include="../../client/src/AudioVoicePolicy.cs" Link="Client/AudioVoicePolicy.cs" />
     <Compile Include="../../client/src/Campaign/FieldStepCadence.cs" Link="Client/FieldStepCadence.cs" />
     <Compile Include="../../client/src/Campaign/FieldDepartureFeedback.cs" Link="Client/FieldDepartureFeedback.cs" />
+    <Compile Include="../../client/src/Campaign/FieldVoyage.cs" Link="Client/FieldVoyage.cs" />
   </ItemGroup>
 
 </Project>

@@ -52,9 +52,17 @@ public sealed class CampaignQuestTests
         simulation.Step();
         Assert.Equal(-1, hero.TravelTo);
 
+        void Ride(int destination)
+        {
+            simulation.Submit(new TravelCommand
+            {
+                Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = destination,
+            });
+            simulation.Step();
+        }
+
         int started = world.Tick;
-        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = to });
-        simulation.Step();
+        Ride(to);
         Assert.Equal(to, hero.TravelTo);
         Assert.Equal(started + ticks, hero.ArriveTick);
         Assert.Equal(from, hero.Region);
@@ -79,18 +87,37 @@ public sealed class CampaignQuestTests
         StepDays(simulation, 1);
         Assert.Equal(to, friend.Region);
 
-        // Naming the region they stand in turns a rider back; raising a band ends the lone road.
+        // Turning back leaves the company free to ride the very same road again.
         int next = world.LinksOf(to)[0];
-        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = next });
-        simulation.Step();
+        Ride(next);
         Assert.Equal(next, hero.TravelTo);
-        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = to });
-        simulation.Step();
+        Ride(to);
         Assert.Equal(-1, hero.TravelTo);
         Assert.Equal(to, hero.Region);
-        simulation.Submit(new TravelCommand { Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++, Region = next });
-        simulation.Step();
+
+        // The departure town is still recorded while riding, but cannot sell the rider troops remotely.
+        UnitType unit = FootUnit(world, to);
+        Assert.Null(world.RaiseObstacle(hero, unit.Id, 1));
+        Ride(next);
         Assert.Equal(next, hero.TravelTo);
+        Assert.Equal("busy", world.RaiseObstacle(hero, unit.Id, 1));
+        var before = (hero.ArriveTick, hero.Silver, world.Regions[to].Recruits);
+        simulation.Submit(new RaiseBandCommand
+        {
+            Tick = world.Tick, PlayerId = CampaignWorld.HeroPlayerId(hero.Id), Sequence = sequence++,
+            CharacterId = hero.Id, Unit = unit.Id, Count = 1,
+        });
+        simulation.Step();
+        Assert.Equal(CharacterPost.Drifter, hero.Post);
+        Assert.Equal(next, hero.TravelTo);
+        Assert.Equal(before, (hero.ArriveTick, hero.Silver, world.Regions[to].Recruits));
+
+        // Naming the departure town turns the company back. Only then can a band form there.
+        Ride(to);
+        Assert.Equal(-1, hero.TravelTo);
+        Assert.Equal(to, hero.Region);
+        Assert.Equal(to, world.LocationOf(friend));
+        Assert.Null(world.RaiseObstacle(hero, unit.Id, 1));
         Army band = RaiseBand(simulation, hero, 6, ref sequence);
         Assert.Equal(CharacterPost.Captain, hero.Post);
         Assert.Equal(-1, hero.TravelTo);

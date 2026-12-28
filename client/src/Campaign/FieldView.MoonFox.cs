@@ -201,14 +201,15 @@ public partial class FieldView
             return;
         }
 
-        StartDirectRide(post, () => run.RequestTravel(post.Region, foxRoad: offer, afterSubmit: () =>
-        {
-            StepPausedField(run);
-            if (!run.World.OnFoxRoad(hero)) return;
-            GameAudio.Play("bong_001", -8f, 180);
-            int left = run.World.DailyOf(hero.Id)?.Rations ?? 0;
-            Toast(Loc.IsEnglish ? $"The fox took a meal. Rations left  {left}" : $"달여우가 한 끼를 물고 앞장선다. 남은 길양식 {left}끼");
-        }));
+        StartDirectRide(post, () => run.RequestTravel(post.Region, foxRoad: offer,
+            afterSubmit: () => AwaitFieldDeparture(run, hero, post)));
+    }
+
+    private void ConfirmFoxRoad(CampaignWorld world, Character hero)
+    {
+        GameAudio.Play("bong_001", -8f, 180);
+        int left = world.DailyOf(hero.Id)?.Rations ?? 0;
+        AddDepartureNotice(Loc.IsEnglish ? $"The fox took a meal. Rations left  {left}" : $"달여우가 한 끼를 물고 앞장선다. 남은 길양식 {left}끼");
     }
 
     private static string RideRemaining(CampaignWorld world, Character hero)

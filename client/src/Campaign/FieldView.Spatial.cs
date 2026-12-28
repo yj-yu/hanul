@@ -20,7 +20,7 @@ public partial class FieldView
     private readonly List<(FieldSite Site, Node3D Model, bool Visible)> _spatialLandmarks = new();
     private readonly Dictionary<int, Aabb?> _spatialLandmarkBounds = new();
     private readonly HashSet<int> _spatialExitRegions = new();
-    private readonly Dictionary<int, Vector2> _spatialLandingBoats = new();
+    private readonly List<Vector2> _spatialLandingBoats = new();
     private bool _spatialDirty = true;
     private MarchView _marchView;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
@@ -179,6 +179,8 @@ public partial class FieldView
         float together = !OnWay && _hasTown && !_sea && !Peek && MarchArmy == null && _gateGuide == null
             && (InCustody || _rescueFocus) ? 1f - Mathf.SmoothStep(45f, 120f, _hero.DistanceTo(_gate)) : 0f;
         lens = Mathf.Lerp(lens, 1.84f, together);
+        if (_voyage.HasValue) lens = 1.39f;
+        else if (_sea && _exits.Count > 9) lens = .83f;
         // Frame the home ranks, keeping the exits, commander and the
         // nearest stretch of road visible. No time-driven camera movement.
         if (!OnWay && _gateGuide == null && GateArmy() != null)
@@ -523,6 +525,8 @@ public partial class FieldView
         spatial.ResetGateLights();
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
         spatial.SurveyField(MeasureGate());
+        if (_voyage is { } passage) spatial.BuildPassage(passage);
+        else if (_sea) spatial.BuildMoorings(_exits.Select(e => (e.Point, e.ToSea, e == _returnMooring)));
         if (!onWay && !_sea)
         {
             if (_hasTown) spatial.PrepareGateSack();
@@ -545,7 +549,7 @@ public partial class FieldView
             {
                 Vector2 inland = (size * 0.5f - centre).Normalized();
                 spatial.AddFieldSurf(centre, radii, coast: true);
-                spatial.AddCoastalHeadland(centre, radii, inland, onWay, _spatialLandingBoats.Values);
+                spatial.AddCoastalHeadland(centre, radii, inland, onWay, _spatialLandingBoats);
             }
         }
         if (onWay && _tideFork is { } stones)
@@ -803,7 +807,8 @@ public partial class FieldView
             _spatialExitRegions.Add(exit.Region);
             return;
         }
-        // The command target is the dry path. The model can extend past it to the first wet part of the bay.
+        // The command target stays on the dry path. Find an angle that fits
+        // both ends of the moored boat inside the bay.
         for (float radius = 4f; radius <= 36f; radius += 4f)
         {
             for (int fan = 0; fan < 5; fan++)
@@ -815,16 +820,25 @@ public partial class FieldView
                 {
                     continue;
                 }
-                Vector2 mooring = shore + direction * 9f;
-                Vector2 along = direction.Orthogonal();
-                Vector2[] berths = { mooring + along * 12f, mooring - along * 12f, mooring, shore };
-                Vector2 boat = berths.First(IsInBay);
-                view.AddFieldLanding(exit.Point, shore, boat);
-                _spatialLandingBoats.Add(exit.Region, boat);
+                if (!TownSpatialView.FitsLanding(exit.Point, shore, IsInBay)) continue;
+                var landing = view.AddFieldLanding(exit.Point, shore);
+                exit.Landing = landing;
+                _spatialLandingBoats.Add(landing.Feet);
                 _spatialExitRegions.Add(exit.Region);
                 return;
             }
         }
+    }
+
+    private Exit? PointedLanding(Vector2 pointer)
+    {
+        if (!SpatialActive || _spatialLandingBoats.Count == 0) return null;
+        var ray = _spatial!.FieldRayAt(pointer);
+        float distance = ray.Far;
+        Exit? best = null;
+        foreach (var exit in _exits)
+            if (exit.Landing is { } berth && berth.Nearer(ray, ref distance)) best = exit;
+        return best;
     }
 
     private (TownSpatialView.GateTarget? Roof, FieldSite? Site, bool Hit) PointedFieldModel(Vector2 point)
@@ -1160,11 +1174,13 @@ public partial class FieldView
         }
         if (_sea)
         {
-            Vector3 deck = view.MoveTravellerBoat(_hero, _time, delta, _boatWakeStrength * (world.IsNight ? 0.55f : 1f));
+            Vector2? course = _voyage.HasValue ? _fieldHeading : null;
+            Vector3 deck = view.MoveTravellerBoat(_hero, _time, delta, _boatWakeStrength * (world.IsNight ? 0.55f : 1f), course);
             var (sheet, source) = FieldPersonArt(world, hero.Culture, hero, walked: 0f, moving: false);
             if (sheet is not null)
             {
-                view.AddBoatPassenger(sheet, source, deck, tint, ProjectFacing(hero.Id, 0, _fieldHeading).Left);
+                view.AddBoatPassenger(sheet, source, deck, tint, ProjectFacing(hero.Id, 0, _fieldHeading).Left,
+                    markOcclusion: true);
             }
             return;
         }

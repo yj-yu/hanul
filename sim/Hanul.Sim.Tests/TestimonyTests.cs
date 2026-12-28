@@ -11,7 +11,7 @@ namespace Hanul.Sim.Tests;
 
 public sealed class TestimonyTests
 {
-    // Play the crossing and the winter defence once. Every test restores its own campaign.
+    // Play the winter defence once. Every test restores its own campaign.
     private static readonly Lazy<byte[]> Kitchen = new(ReachKitchen);
     private static readonly Lazy<byte[]> Porridge = new(() => ReachPeace(FieldKitchenChoice.Tend));
     private static readonly Lazy<byte[]> Market = new(() => ReachPeace(FieldKitchenChoice.Share));
@@ -29,19 +29,18 @@ public sealed class TestimonyTests
 
     private static byte[] ReachKitchen()
     {
-        var run = Start();
+        // Start from Watch 8, forty ticks before contact. The newer court AI need not replay
+        // the same winter offensive months after the crossing covered by SpouseVisitTests.
+        var run = PassCommandTests.Load(OfflineCheonchuFixture.Import("Maenaru-514160"));
         var world = run.World;
-        var offer = Assert.IsType<VisitOffer>(world.VisitOfferFor(run.Hero));
-        run.Step(new StandWatchCommand
-        {
-            Tick = world.Tick, PlayerId = Player(run), Sequence = 12, Offer = offer, Host = offer.Carer,
-        });
-        run.Step(March(run, offer.From));
+        Assert.Equal(514160, world.Tick);
+        var visit = Assert.IsType<SpouseVisit>(world.SpouseVisitFor(run.Hero));
+        Assert.Equal((VisitStage.Home, 1, true, Letter(run).Guest), (visit.Stage, visit.Round, visit.Broken, visit.Cover));
         AdvanceTo(run, 514200);
         var battle = Assert.Single(world.PendingBattles);
         var pledge = new PledgeChoice(run.Column.Id, BattlePledge.Homecoming);
         var terms = Assert.IsType<PledgeOffer>(world.PledgeFor(battle, pledge));
-        Assert.Equal((offer.From, 72, 95), (battle.Region, terms.Required, terms.Deployed));
+        Assert.Equal((visit.From, 72, 95), (battle.Region, terms.Required, terms.Deployed));
         run.Step(CampaignBattles.FightHeadless(world, battle, 12000, -1, battle.Id, pledge: pledge));
         var kitchen = Assert.IsType<FieldKitchenOffer>(world.FieldKitchenFor(run.Hero));
         Assert.Equal((terms.Witness, 5, 16), (kitchen.Witness, kitchen.Wounded, kitchen.Portions));

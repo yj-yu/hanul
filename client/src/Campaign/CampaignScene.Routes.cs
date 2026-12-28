@@ -263,7 +263,7 @@ public partial class CampaignScene
 
     private bool DrawRoadHeroRing(CanvasItem canvas, Vector2 feet)
     {
-        if (!OnPersonalRoad()) return false;
+        if (!OnPersonalJourney()) return false;
         Vector2 centre = feet + Vector2.Up * 8;
         // Backlight the original walking frame. An opaque rim keeps the
         // silhouette readable against both a dark roof and a sunlit road.
@@ -398,11 +398,11 @@ public partial class CampaignScene
             high = high.Max(_regionPixels[region]);
         }
 
-        // Only the automatic return to a personal road requests sign room.
+        // Only the automatic return to a personal journey requests sign room.
         // Leave space between both roofs for a moving figure on short links.
         // Include the bend so the same view covers the entire trip.
         float preferred = Math.Max(1.5f, _zoom);
-        if (signRoom > 0 && OnPersonalRoad() && _run?.Hero is { } traveller)
+        if (signRoom > 0 && OnPersonalJourney() && _run?.Hero is { } traveller)
         {
             preferred = Math.Max(preferred, 144f / Math.Max(1f, low.DistanceTo(high)));
             if (_wayMarks?.BendOf(origin, traveller.TravelTo) is { } bend)

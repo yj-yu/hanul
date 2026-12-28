@@ -59,20 +59,19 @@ public sealed partial class ClientSoundTests
     [Fact]
     public void MapMarchOrderConfirmsInputWithoutManufacturingFootsteps()
     {
-        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
-            "client", "src", "Campaign", "CampaignScene.MarchPreview.cs")).Replace("\r\n", "\n");
-        string order = source.Split("private bool OrderMapMarch(int armyId, int target, int via = -1)", StringSplitOptions.None)[1]
-            .Split("private bool DrawPendingArmyRoute", StringSplitOptions.None)[0];
-        string[] submission = order.Split("_run!.March(armyId, World.RegionData(target).Id, via >= 0 ? World.RegionData(via).Id : null);", StringSplitOptions.None);
-
-        // The cue acknowledges a queued order, not physical movement. Rejected orders stay silent.
-        Assert.Equal(2, submission.Length);
-        string before = submission[0];
-        Assert.Contains("if (!CanPreviewArmy(army))", before);
-        Assert.Contains("if ((uint)target >= (uint)World.RegionCount || !MapKnowsRegion(target) || !PlanPreview(army!, target, via, refresh: true))", before);
-        Assert.Equal(2, before.Split("return false;", StringSplitOptions.None).Length - 1);
-        Assert.DoesNotContain("GameAudio.", before);
-        Assert.Equal("GameAudio.UiConfirm();\n        return true;\n    }", submission[1].Trim());
+        string order = ClientSource.CampaignMethod("CampaignScene.MarchPreview.cs", "private bool OrderMapMarch(");
+        // A rejected order, including a refused reversal, must never play the success cue.
+        string reverse = ClientSource.Block(order, "if (_marchKey.Reverse)");
+        ClientSource.InOrder(reverse, "if (!_run!.TurnMarchBack(army!))", "return false;");
+        Assert.DoesNotContain(".March(", reverse);
+        ClientSource.AssertOnce(order, "GameAudio.");
+        ClientSource.AssertOnce(order, "_run!.March(");
+        ClientSource.InOrder(order,
+            "if (!CanPreviewArmy(army))", "return false;",
+            "if ((uint)target >= (uint)World.RegionCount || !MapKnowsRegion(target) || !PlanPreview(army!, target, via, refresh: true))",
+            "return false;", reverse, "else",
+            "_run!.March(armyId, World.RegionData(target).Id, via >= 0 ? World.RegionData(via).Id : null);",
+            "GameAudio.UiConfirm();", "return true;");
     }
 
     private static IEnumerable<string> Wanted(string line, bool insideGameAudio = false)

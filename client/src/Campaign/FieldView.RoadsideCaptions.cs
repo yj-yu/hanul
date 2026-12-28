@@ -92,6 +92,9 @@ public partial class FieldView
 
     private void ClearFieldPlaces()
     {
+        _returnMooring = _pointedMooring = _chosenMooring = null;
+        _seaHeading = null;
+        _drawnMoorings.Clear();
         foreach (Exit exit in _exits)
         {
             exit.Caption?.Line.Dispose();

@@ -436,7 +436,7 @@ internal sealed partial class TownSpatialView
         bool atGate = !sea && fromBiome is null && toBiome is null && from is null && to is null;
         bool regional = atGate && biome is not (Terrain.Mountain or Terrain.River)
             && relief is { MountainPass: false, River: null, ForestBank: null, TravelBank: null, VolcanicRidge: null };
-        Material material = sea ? WaterMaterial(new Color("#306f82"), coastalOptics: true) : TiledFieldMaterial(terrain,
+        Material material = sea ? OpenSeaMaterial() : TiledFieldMaterial(terrain,
             new Color("#6a894e"), regional, from, to, size.X, FieldGroundGrade(biome),
             fromBiome is { } origin ? FieldGroundGrade(origin) : null,
             toBiome is { } destination ? FieldGroundGrade(destination) : null);

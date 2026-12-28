@@ -6,6 +6,7 @@ internal sealed partial class TownSpatialView
 {
     internal static readonly Color BoatWakeFoam = new("#aedcd0");
     private Node3D? _travellerBoat;
+    private TravellerRig? _travellerRig;
     private MeshInstance3D? _travellerWake;
     private StandardMaterial3D? _wakeMaterial;
     private ArrayMesh? _wakeMesh;
@@ -27,14 +28,58 @@ internal sealed partial class TownSpatialView
         return at;
     }
 
-    internal void AddFieldLanding(Vector2 gate, Vector2 shore, Vector2 boat)
+    /// <summary>Both craft and pier use their actual local axes. Keep the ray
+    /// parameter in camera units when undoing the boat's nonuniform scale.</summary>
+    internal readonly record struct Landing(Vector2 Feet, Transform3D IntoBoat, Transform3D IntoPier, float Length)
+    {
+        private static readonly Aabb[] Vessel =
+        [
+            new(new(-16f, 0f, -5f), new(32f, 4.7f, 10f)),            // hull
+            new(new(-5.3f, 2.6f, -3.9f), new(10.6f, 4.5f, 7.8f)),    // deck cover
+            new(new(-5.6f, 6.7f, -.6f), new(17f, 11.5f, 2.8f)),      // lowered sail
+            new(new(7.2f, 1f, -.65f), new(1.2f, 26.7f, 1.3f)),       // mast
+            new(new(-1.2f, 23.5f, -1.5f), new(9.6f, 4.2f, 1.8f)),   // pennant
+            new(new(12.1f, 5.7f, -1.6f), new(3.2f, 4.1f, 3.2f)),    // lantern
+        ];
+
+        internal bool Nearer(FieldPickRay ray, ref float nearest)
+        {
+            FieldPickRay Local(Transform3D inv) => new(inv * ray.Origin, inv.Basis * ray.Direction, ray.Far);
+            bool hit = Local(IntoPier).Nearer(new Aabb(new(-3f, -.3f, -5.5f), new(Length, 2.6f, 11f)), ref nearest);
+            var local = Local(IntoBoat);
+            foreach (Aabb box in Vessel) hit |= local.Nearer(box, ref nearest);
+            return hit;
+        }
+    }
+
+    // Moor with the stern by the pier so a traveller coming down the
+    // middle of the lane is not hidden by the sail at the default angle.
+    private const float PierBeyondShingle = 32f;
+    private static Vector3 LandingBerth(Vector2 gate, Vector2 shore) =>
+        Spatial(shore) + new Basis(Vector3.Up, TravelYaw(shore - gate)) * new Vector3(PierBeyondShingle + 5.7f, .23f, -18f);
+
+    internal static bool FitsLanding(Vector2 gate, Vector2 shore, Func<Vector2, bool> wet)
+    {
+        Vector3 berth = LandingBerth(gate, shore);
+        var frame = new Basis(Vector3.Up, TravelYaw(shore - gate));
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Vector3 end = berth + frame * new Vector3(-7.5f, 0f, side * 23.2f);
+            if (!wet(new(end.X, end.Z / DepthScale))) return false;
+        }
+        return true;
+    }
+
+    internal Landing AddFieldLanding(Vector2 gate, Vector2 shore)
     {
         Vector2 forward = (shore - gate).Normalized();
         var landing = new Node3D { Position = GroundSpatial(gate), Rotation = Vector3.Up * TravelYaw(forward) };
         _fortifications.AddChild(landing);
         Material stone = _travelStone ??= FieldMaterial(new Color("#817d66"));
-        float distance = Mathf.Clamp(WorldDistance(gate, shore), 5f, 30f) + 7.5f;
-        int steps = Mathf.Clamp(Mathf.CeilToInt(distance / 2.8f), 4, 14);
+        // The shingle continues under the first waves. Reach past it and
+        // tie the hull across the last two posts, clear of the walking lane.
+        float distance = WorldDistance(gate, shore) + PierBeyondShingle;
+        int steps = Mathf.Clamp(Mathf.CeilToInt(distance / 2.8f), 4, 26);
         float plank = distance / steps;
         var boards = new List<Transform3D>(steps + 4);
         var ties = new List<Transform3D>(3);
@@ -56,24 +101,34 @@ internal sealed partial class TownSpatialView
             footings.Add(Box(new Vector3(end * 0.48f, -0.75f, z), new Vector3(1.6f, 2.9f, 1.6f)));
         }
         ties.Add(Box(new Vector3(end - 0.62f, 0.23f, 0f), new Vector3(1.17f, 0.96f, 10.38f)));
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = TravelTimber() }, boards, landing);
+        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#b88853")) }, boards, landing);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(new Color("#604d39")) }, ties, landing);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, footings, landing);
-        var vessel = NewSmallBoat(Spatial(boat, 0.14f), TravelYaw(forward) + Mathf.Pi / 2f);
+        // A low lamp on the outer bollard leaves the walking lane in view.
+        _gateLights.Add(new Transform3D(landing.Basis.ScaledLocal(Vector3.One * .67f),
+            landing.Transform * new Vector3(end - 1f, 1.15f, 5f)));
+        Vector3 berth = LandingBerth(gate, shore);
+        var vessel = NewSmallBoat(berth, TravelYaw(forward) + Mathf.Pi / 2f);
+        RigMooredBoat(vessel);
         _fortifications.AddChild(vessel);
+        return new Landing(new(berth.X, berth.Z / DepthScale), vessel.Transform.AffineInverse(),
+            landing.Transform.AffineInverse(), distance);
 
         static Transform3D Box(Vector3 at, Vector3 size) => new(Basis.Identity.ScaledLocal(size), at);
     }
 
-    internal Vector3 MoveTravellerBoat(Vector2 at, float animationTime, float delta, float wakeStrength)
+    internal Vector3 MoveTravellerBoat(Vector2 at, float animationTime, float delta, float wakeStrength, Vector2? course = null)
     {
+        // A crossing has a bearing even on a paused frame or before the next travel tick.
+        // Use the same field-to-world projection as the landing and free steering.
+        float? courseYaw = course is { } bearing && bearing.IsFinite() && bearing != Vector2.Zero
+            ? TravelYaw(bearing) : null;
         if (_travellerBoat is not { } boat || !GodotObject.IsInstanceValid(boat) || boat.GetParent() != _fortifications)
         {
-            _travellerBoat = NewSmallBoat(Spatial(at, 0.23f), Mathf.Pi * 0.18f);
-            _travellerBoat.Scale = new Vector3(1.45f, 1.35f, 1.5f);
-            Material timber = TravelTimber();
-            AddPiece(_travellerBoat, new Vector3(6.3f, 11.1f, 0f), new Vector3(0.64f, 21.2f, 0.64f), timber);
-            AddSailingCanvas(_travellerBoat, timber);
+            _boatHeading = courseYaw ?? Mathf.Pi * 0.18f;
+            _travellerBoat = NewSmallBoat(Spatial(at, 0.23f), _boatHeading);
+            _travellerBoat.Scale = TravellerScale;
+            (_travellerRig ??= new TravellerRig()).Fit(_travellerBoat, _fortifications);
             _fortifications.AddChild(_travellerBoat);
             _travellerWake = new MeshInstance3D
             {
@@ -84,15 +139,19 @@ internal sealed partial class TownSpatialView
             };
             _fortifications.AddChild(_travellerWake);
             _boatLastPoint = at;
-            _boatHeading = Mathf.Pi * 0.18f;
         }
 
         Vector2 movement = at - _boatLastPoint;
-        if (movement.LengthSquared() > 0.003f)
+        if (courseYaw is { } heading)
+        {
+            _boatHeading = heading;
+        }
+        else if (movement.LengthSquared() > 0.003f)
         {
             _boatHeading = Mathf.LerpAngle(_boatHeading, TravelYaw(movement), 1f - Mathf.Exp(-9f * delta));
         }
         _boatLastPoint = at;
+        if (Ui.UiFx.Still || GameOptions.LowGraphics) animationTime = 0f;
         float bob = 0.12f * Mathf.Sin(animationTime * 1.42f);
         _travellerBoat.Position = Spatial(at, 0.23f + bob);
         _travellerBoat.Rotation = new Vector3(Mathf.Sin(animationTime * 1.5f) * 0.020f, _boatHeading,
@@ -109,21 +168,26 @@ internal sealed partial class TownSpatialView
                 _wakeMaterial.AlbedoColor = tint;
             }
         }
-        return _travellerBoat.Transform * new Vector3(-9.5f, 1.2f, 0f);
+        Transform3D hull = _travellerBoat.Transform;
+        _travellerRig!.Place(hull, _boatHeading, _camera, _nightStrength, _lastDaylight);
+        return hull * new Vector3(-9.5f, 1.2f, 0f);
     }
+
+    private static StandardMaterial3D RippleMaterial(Color tint) => new()
+    {
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
+        VertexColorUseAsAlbedo = true,
+        VertexColorIsSrgb = true,
+        AlbedoColor = tint,
+    };
 
     private ArrayMesh BuildBoatWake()
     {
-        _wakeMaterial = new StandardMaterial3D
-        {
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
-            VertexColorUseAsAlbedo = true,
-            AlbedoColor = BoatWakeFoam,
-        };
-        var surface = FieldSurface();
+        _wakeMaterial = RippleMaterial(BoatWakeFoam);
+        using var surface = FieldSurface();
         // Distance behind the hull, spread to one side, and opacity at the crest.
         Vector3[] profile =
         {
@@ -154,40 +218,6 @@ internal sealed partial class TownSpatialView
             }
         }
         return FinishFieldSurface(surface, _wakeMaterial);
-    }
-
-    private static void AddSailingCanvas(Node3D boat, Material timber)
-    {
-        var cloth = FieldSurface();
-        cloth.SetMaterial(FieldMaterial(new Color("#b69c68")));
-        const int panels = 5;
-        const int sections = 6;
-        for (int i = 0; i < panels; i++)
-        {
-            float from = i / (float)panels;
-            float to = (i + 1) / (float)panels;
-            for (int j = 0; j < sections; j++)
-            {
-                float left = j / (float)sections;
-                float right = (j + 1) / (float)sections;
-                AddQuad(cloth, Point(left, from), Point(right, from), Point(left, to), Point(right, to), flip: false);
-            }
-            Vector3 a = Point(0f, from);
-            Vector3 b = Point(1f, from);
-            AddPiece(boat, (a + b) * 0.5f - new Vector3(0f, 0f, 0.04f),
-                new Vector3(a.DistanceTo(b) + 0.56f, 0.27f, 0.52f), timber);
-        }
-        cloth.GenerateNormals();
-        boat.AddChild(new MeshInstance3D { Mesh = cloth.Commit() });
-
-        static Vector3 Point(float across, float high)
-        {
-            float sweep = high * high * 0.9f;
-            float x = Mathf.Lerp(-3.4f + high * 5.8f, 10.7f - high * 1.6f, across);
-            float y = 6.8f + 13.9f * high + Mathf.Sin(Mathf.Pi * across) * 0.20f;
-            float curve = Mathf.Sin(Mathf.Pi * across) * (0.40f + 1.25f * Mathf.Sin(Mathf.Pi * high));
-            return new Vector3(x, y, sweep + curve);
-        }
     }
 
     private Material TravelTimber() => _travelTimber ??= WeatheredTimber() ?? FieldMaterial(new Color("#8b7354"));

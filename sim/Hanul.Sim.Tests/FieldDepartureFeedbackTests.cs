@@ -1,4 +1,5 @@
 using Hanul.Client.Campaign;
+using Hanul.Sim.Campaign.People;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -30,30 +31,104 @@ public sealed class FieldDepartureFeedbackTests
         Assert.Equal(!sailing, feedback.PlayUiConfirm);
     }
 
-    [Fact]
-    public void DepartureConfirmsOnlyInsideAcceptedLandCallback()
+    private static Character Rider() => new(7, default, default, "솔", "한", true, "", 0) { Region = 3 };
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 1)]
+    [InlineData(false, 5)]
+    [InlineData(true, 8)]
+    public void PendingTravelWaitsForTheWorldAndConfirmsOnlyOnce(bool sailing, int ticks)
     {
-        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
-            "client", "src", "Campaign", "FieldView.Departure.cs")).Replace("\r\n", "\n");
-        string[] methods = source.Split("private void StartFieldRide(", StringSplitOptions.None);
-        Assert.Equal(2, methods.Length);
-        string[] parts = methods[1].Split("private static void StepPausedField(", StringSplitOptions.None);
-        Assert.Equal(2, parts.Length);
-        string[] callback = parts[0].Split("run.RequestTravel(exit.Region, cliffPath, () =>", StringSplitOptions.None);
-        Assert.Equal(2, callback.Length);
-        Assert.DoesNotContain("GameAudio.", callback[0]);
-        string[] accepted = callback[1].Split("if (hero.TravelTo != exit.Region || cliffPath)\n                return;",
-            StringSplitOptions.None);
-        Assert.Equal(2, accepted.Length);
-        Assert.Contains("StepPausedField(run);", accepted[0]);
-        Assert.DoesNotContain("GameAudio.", accepted[0]);
-        Assert.Contains("FieldDepartureFeedback feedback = DepartureFeedback(world, exit);", accepted[1]);
-        Assert.Contains("Toast(feedback.Sailing", accepted[1]);
-        Assert.EndsWith("if (feedback.PlayUiConfirm)\n            {\n                GameAudio.UiConfirm();\n            }\n        });\n    }",
-            accepted[1].TrimEnd());
-        Assert.DoesNotContain("GameAudio.", methods[0]);
-        Assert.DoesNotContain("GameAudio.", parts[1]);
-        Assert.DoesNotContain("\"footstep", source);
-        Assert.Equal(2, source.Split("GameAudio.", StringSplitOptions.None).Length);
+        Character hero = Rider();
+        var feedback = new FieldDepartureFeedback(sailing);
+        PendingFieldDeparture? pending = new(hero, hero.Region, 12, 46, feedback);
+
+        // A moving clock or background battle can keep an accepted request queued for several frames.
+        Assert.Null(PendingFieldDeparture.Take(ref pending, hero, 46));
+        Assert.Null(PendingFieldDeparture.Take(ref pending, hero, 46));
+        Assert.NotNull(pending);
+        hero.TravelTo = 12;
+        Assert.Equal(feedback, PendingFieldDeparture.Take(ref pending, hero, 46 + ticks));
+        Assert.Null(PendingFieldDeparture.Take(ref pending, hero, 46 + ticks));
+        Assert.Null(PendingFieldDeparture.Take(ref pending, hero, 47 + ticks));
+    }
+
+    [Theory]
+    [InlineData(3, -1, 47)] // rejected
+    [InlineData(3, 10, 47)] // redirected
+    [InlineData(8, 12, 47)] // different origin
+    [InlineData(3, 12, 45)] // clock reset
+    public void AnUnmatchedRequestCannotBeReplayed(int origin, int target, int tick)
+    {
+        Character hero = Rider();
+        PendingFieldDeparture? pending = new(hero, hero.Region, 12, 46, new(false));
+        hero.Region = origin;
+        hero.TravelTo = target;
+        Assert.Null(PendingFieldDeparture.Take(ref pending, hero, tick));
+        hero.Region = 3;
+        hero.TravelTo = 12;
+        Assert.Null(PendingFieldDeparture.Take(ref pending, hero, 48));
+    }
+
+    [Fact]
+    public void ReplacingTheWorldOrLosingTheRiderDiscardsEvenAnIdenticalJourney()
+    {
+        Character hero = Rider();
+        Character replacement = Rider();
+        replacement.TravelTo = 12;
+        PendingFieldDeparture? pending = new(hero, hero.Region, 12, 46, new(false));
+        Assert.Null(PendingFieldDeparture.Take(ref pending, replacement, 47));
+        Assert.Null(pending);
+        pending = new(hero, hero.Region, 12, 46, new(false));
+        hero.TravelTo = 12;
+        hero.DeathDay = 1;
+        Assert.Null(PendingFieldDeparture.Take(ref pending, hero, 47));
+        Assert.Null(pending);
+    }
+
+    [Fact]
+    public void DepartureCuesUseTheRouteTheHeroActuallyTook()
+    {
+        string file = "FieldView.Departure.cs";
+        string ride = ClientSource.CampaignMethod(file, "private void StartFieldRide(");
+        string queue = ClientSource.CampaignMethod(file, "private void AwaitFieldDeparture(");
+        string step = ClientSource.CampaignMethod(file, "private static void StepPausedField(");
+        string confirm = ClientSource.CampaignMethod(file, "private void ConfirmFieldDeparture(");
+        ClientSource.InOrder(ride, "run.RequestTravel(", "() => AwaitFieldDeparture(");
+        ClientSource.InOrder(queue, "_pendingDeparture = new(", "DepartureFeedback(run.World, exit)", "StepPausedField(run);");
+        Assert.DoesNotContain("GameAudio.", ride + queue + step);
+        ClientSource.InOrder(step, "if (!run.Time.Running)", "run.StepOnce(wait: false);");
+        ClientSource.InOrder(confirm, "PendingFieldDeparture.Take(", "world.IsFollowingCliffDetour(hero)", "return;",
+            "world.OnFoxRoad(hero)", "ConfirmFoxRoad(world, hero);", "return;", "feedback.Sailing", "AddDepartureNotice(notice);",
+            "if (feedback.PlayUiConfirm)", "GameAudio.UiConfirm();");
+        ClientSource.AssertOnce(confirm, "GameAudio.");
+        string process = ClientSource.CampaignMethod("FieldView.cs", "public override void _Process(");
+        ClientSource.InOrder(process, "ProcessWay(", "ConfirmFieldDeparture(world, hero)", "if (_fieldReceipt is");
+        string fox = ClientSource.CampaignMethod("FieldView.MoonFox.cs", "private void VisitFox(");
+        Assert.Contains("AwaitFieldDeparture(run, hero, post)", fox);
+        Assert.DoesNotContain("GameAudio.", fox);
+    }
+
+    [Fact]
+    public void RefusedTravelNeverInvokesTheDepartureCallback()
+    {
+        string request = ClientSource.CampaignMethod("CampaignRun.TrainingWait.cs", "internal void RequestTravel(");
+        Assert.Contains("if (Hero is not { } hero || !CanDepart())\n            return;", request);
+        Assert.Contains("World.TravelObstacle(hero, region) is null", request);
+        Assert.Contains("confirm(course, region, SubmitDeparture, afterSubmit);\n"
+            + "        else if (SubmitDeparture())\n            afterSubmit?.Invoke();", request);
+        Assert.Equal(2, request.Split("afterSubmit?.Invoke()", StringSplitOptions.None).Length);
+        Assert.DoesNotContain("GameAudio.", request);
+
+        // A training decision can be accepted later, after the original travel quote has changed.
+        string submit = ClientSource.Block(request, "bool SubmitDeparture()");
+        Assert.Contains("hero.TravelTo != previousDestination || !CanDepart()", submit);
+        Assert.Contains("World.CourseOf(hero.Id) != course))\n            {\n                return false;", submit);
+        string review = ClientSource.CampaignMethod("CampaignScene.Dojos.cs", "private void OpenTrainingDeparture(");
+        Assert.Contains("if (ReferenceEquals(_run, run) && submit())\n                {\n"
+            + "                    review.Close();\n                    afterSubmit?.Invoke();", review);
+        Assert.Equal(2, review.Split("afterSubmit?.Invoke()", StringSplitOptions.None).Length);
+        Assert.DoesNotContain("GameAudio.", review);
     }
 }

@@ -28,6 +28,7 @@ public sealed class OfflineCheonchuSaveTests
 {
     [Theory]
     [InlineData("Maenaru-60900", 1, 10)]
+    [InlineData("Maenaru-514160", 12, 3)]
     [InlineData("Baeksu-565200", 37, 4)]
     [InlineData("Taegyeong-573334", 37, 4)]
     [InlineData("Taegyeong-583201", 37, 4)]
@@ -52,6 +53,11 @@ public sealed class OfflineCheonchuSaveTests
         {
             Assert.Contains(new Memory(0, MemoryKind.BattlePledgeKept, 0, 1, (int)BattlePledge.Homecoming), hero);
             Assert.Contains(new Memory(0, MemoryKind.BattlePledgeBroken, 5, 6, (int)BattlePledge.Victory), hero);
+            Assert.Contains(new Memory(0, MemoryKind.KitchenWatchReceived, 5, 6, 6), hero);
+        }
+        else if (name == "Maenaru-514160")
+        {
+            Assert.Contains(new Memory(0, MemoryKind.WitnessedKitchenVillage, 2, 1, 33), world.SoulOf(0)!.Memories);
             Assert.Contains(new Memory(0, MemoryKind.KitchenWatchReceived, 5, 6, 6), hero);
         }
         else

@@ -53,58 +53,72 @@ public sealed class FieldStepCadenceTests
     [Fact]
     public void FieldStrideUsesVesselStateRatherThanCoastalScenery()
     {
-        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
-            "client", "src", "Campaign", "FieldView.cs"));
-        Assert.Contains("FieldStepCadence.Advance(ref _walked, distance, onLand: !_sea)", source);
+        string stride = ClientSource.CampaignMethod("FieldView.cs", "private void AdvanceFieldStride(");
+        Assert.Contains("if (FieldStepCadence.Advance(ref _walked, distance, onLand: !_sea))\n"
+            + "        {\n            GameAudio.PlayOneOf(\"footstep0\",", stride);
+        Assert.Equal(2, stride.Split("GameAudio.", StringSplitOptions.None).Length);
+    }
+
+    private static void AssertNoStride(string source)
+    {
+        Assert.DoesNotContain("\"footstep", source);
+        Assert.DoesNotContain("AdvanceFieldStride(", source);
+        Assert.DoesNotContain("_walked", source);
     }
 
     [Fact]
     public void RegionalArrivalDoesNotManufactureAFootContact()
     {
-        string root = Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign");
-        string field = File.ReadAllText(Path.Combine(root, "FieldView.cs"));
-        string arrival = field.Split("if (!onWay && at >= 0 && at != _region)", StringSplitOptions.None)[1]
-            .Split("bool travelling = hero.TravelTo >= 0;", StringSplitOptions.None)[0];
+        string process = ClientSource.CampaignMethod("FieldView.cs", "public override void _Process(");
+        string arrival = ClientSource.Block(process, "if (!onWay && at >= 0 && at != _region)");
 
         // A location change snaps to the new area's arrival point, including after sailing.
         Assert.Contains("_hero = RegionalArrival(back);", arrival);
         Assert.Contains("ResetFieldTrail();", arrival);
         Assert.DoesNotContain("GameAudio.", arrival);
-        Assert.DoesNotContain("AdvanceFieldStride(", arrival);
-        Assert.DoesNotContain("_walked", arrival);
+        AssertNoStride(arrival);
     }
 
     [Fact]
     public void RoadArrivalAlsoRepositionsWithoutAFootContact()
     {
-        string way = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot, "client", "src", "Campaign", "FieldView.Way.cs"));
-        string arrival = way.Split("else if (travelWay < 0 && _way >= 0)", StringSplitOptions.None)[1]
-            .Split("if (_way < 0)", StringSplitOptions.None)[0];
-
-        Assert.Contains("_hero = RegionalArrival(exit);", arrival);
+        string way = ClientSource.CampaignMethod("FieldView.Way.cs", "private bool ProcessWay(");
+        string arrival = ClientSource.Block(way, "else if (travelWay < 0 && previousWay >= 0)");
+        // A traveller enters by the road. A returning column has already walked to the garrison.
+        Assert.Contains("int previousWay = _march?.Way ?? _way;", way);
+        Assert.Contains("bool leftColumn = previousArmy != null;", way);
+        Assert.Contains("var arrived = leftColumn ? GateArmy() : null;", arrival);
+        Assert.Contains("_hero = RegionalArrival(arrived != null ? null : exit);", arrival);
         Assert.Contains("ResetFieldTrail();", arrival);
+        Assert.EndsWith("return false;\n        }", arrival);
         Assert.DoesNotContain("GameAudio.", arrival);
-        Assert.DoesNotContain("AdvanceFieldStride(", arrival);
-        Assert.DoesNotContain("_walked", arrival);
+        AssertNoStride(arrival);
+    }
+
+    [Fact]
+    public void RoadStrideFollowsTheDistanceActuallyMoved()
+    {
+        string way = ClientSource.CampaignMethod("FieldView.Way.cs", "private bool ProcessWay(");
+        Assert.Contains("Vector2 step = visualPosition - _hero;\n            _hero += step;", way);
+        Assert.Contains("AdvanceFieldStride(step.Length());", way);
+        Assert.Equal(2, way.Split("AdvanceFieldStride(", StringSplitOptions.None).Length);
+        Assert.DoesNotContain("\"footstep", way);
+        Assert.DoesNotContain("_walked", way);
     }
 
     [Fact]
     public void StationaryGatheringDoesNotConsumeWalkingAudio()
     {
-        string way = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
-            "client", "src", "Campaign", "FieldView.Way.cs"));
-        string press = way.Split("private void WayPress(bool spare)", StringSplitOptions.None)[1]
-            .Split("private void OnWayEvent", StringSplitOptions.None)[0];
+        string press = ClientSource.CampaignMethod("FieldView.Way.cs", "private void WayPress(bool spare)");
         string gather = press.Split("else if (_cardNode is { } node)", StringSplitOptions.None)[1];
 
         // Gathering is stationary; only measured movement should consume the footstep cadence.
-        Assert.DoesNotContain("\"footstep", gather);
-        Assert.DoesNotContain("AdvanceFieldStride(", gather);
-        Assert.DoesNotContain("_walked", gather);
+        AssertNoStride(gather);
         Assert.Contains("_run.GatherWild(_way, node.Def);", gather);
         string beforeSubmit = gather.Split("_run.GatherWild(_way, node.Def);", StringSplitOptions.None)[0];
         Assert.Contains("if (world.GatherObstacle(hero, _way, node.Def) is { } why)", beforeSubmit);
         Assert.Contains("return;", beforeSubmit);
+        Assert.DoesNotContain("GameAudio.", beforeSubmit);
         Assert.Contains("node.Used = true;", gather);
         Assert.Contains("model.Hide();", gather);
         string fish = gather.Split("if (node.Look == \"fish\")", StringSplitOptions.None)[1];
@@ -116,10 +130,7 @@ public sealed class FieldStepCadenceTests
     [Fact]
     public void SiteActionConfirmsWithoutManufacturingFootsteps()
     {
-        string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
-            "client", "src", "Campaign", "FieldView.cs")).Replace("\r\n", "\n");
-        string press = source.Split("private void PressOn(bool survey = false, bool detour = false)", StringSplitOptions.None)[1]
-            .Split("private void WalkOut()", StringSplitOptions.None)[0];
+        string press = ClientSource.CampaignMethod("FieldView.cs", "private void PressOn(bool survey = false, bool detour = false)");
         string[] submission = press.Split("_run.ExploreSite(site, press: true, survey: survey, detour: detour);", StringSplitOptions.None);
         Assert.Equal(2, submission.Length);
         string before = submission[0];
@@ -134,10 +145,11 @@ public sealed class FieldStepCadenceTests
         }
         Assert.Equal(8, before.Split("return;", StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain("GameAudio.", before);
-        Assert.DoesNotContain("\"footstep", press);
-        Assert.DoesNotContain("AdvanceFieldStride(", press);
-        Assert.DoesNotContain("_walked", press);
-        Assert.Equal("GameAudio.UiConfirm();\n    }", submission[1].Trim());
+        AssertNoStride(press);
+        // A paused exploration now resolves the submitted choice before confirming it.
+        string[] submitted = submission[1].Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(new[] { "StepPausedField(_run);", "GameAudio.UiConfirm();", "}" },
+            submitted.Where(line => !line.StartsWith("//", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -145,20 +157,22 @@ public sealed class FieldStepCadenceTests
     {
         string source = File.ReadAllText(Path.Combine(RepoPaths.RepoRoot,
             "client", "src", "Campaign", "FieldView.cs")).Replace("\r\n", "\n");
-        string process = source.Split("public override void _Process(double delta)", StringSplitOptions.None)[1]
-            .Split("private void DrawBoatWake", StringSplitOptions.None)[0];
-
-        Assert.Contains("if (!onWay)\n        {\n            _moving = false;\n"
-            + "            if (AcceptsWorldInput && !InteractionOpen)\n"
+        string process = ClientSource.CampaignMethod("FieldView.cs", "public override void _Process(double delta)");
+        Assert.Contains("bool held = InCustody;", process);
+        Assert.Contains("bool onWay = !held && ProcessWay((float)delta, hero);", process);
+        Assert.Contains("bool travelling = !held && hero.TravelTo >= 0;", process);
+        Assert.Contains("if (held)\n        {\n            ShowCustody(_run, hero);\n        }\n"
+            + "        else if (!onWay)\n        {\n            _moving = false;\n"
+            + "            if (AcceptsWorldInput && !InteractionOpen && !_voyage.HasValue)\n"
             + "            {\n                MoveHero((float)delta, travelling);", process);
+        Assert.Equal(2, process.Split("MoveHero(", StringSplitOptions.None).Length);
         // A walk-to-idle change must repaint even if the camera, route and position are unchanged.
         Assert.Contains("var before = (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);", process);
         Assert.Contains("bool changed = before != (_region, _way, _camera, _hero, _faceLeft, _faceRear, _walkTo, _moving);", process);
         Assert.Contains("UpdateSpatial(world, (float)delta, changed || _moving || world.Tick != _paintedWorldTick);", process);
         Assert.Contains("QueueFieldFrame(delta, world.Tick, changed);", process);
-        Assert.Contains("bool onWay = ProcessWay((float)delta, hero);", process);
-        string local = process.Split("if (!onWay)\n        {\n            _moving = false;", StringSplitOptions.None)[1]
-            .Split("UpdateNear();", StringSplitOptions.None)[0];
+        string local = ClientSource.Block(process, "else if (!onWay)");
+        Assert.Contains("UpdateNear();", local);
         Assert.DoesNotContain("CancelFieldWalk()", local);
         string interaction = source.Split("internal bool InteractionOpen =>", StringSplitOptions.None)[1]
             .Split(';')[0];

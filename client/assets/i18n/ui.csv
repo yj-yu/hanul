@@ -5582,6 +5582,11 @@ E {0} 방면 해안길 고르기,E Choose a coastal route to {0}
 "선상 휴식 중, 항해 {0}시간 남음","Resting aboard, {0}h to sail"
 항해 {0}시간 남음,{0}h sailing remaining
 항해 중,Under sail
+정박 중,At anchor
+{0} 해도,{0} Chart
+{0} 귀항,Back to {0}
+{0} 복귀,Back to {0}
+E {0} 방면으로 항해,E Sail to {0}
 "항해 중, {0}","Under sail, {0}"
 선상 휴식 중,Resting aboard
 {0}까지 항해,Sailing to {0}
