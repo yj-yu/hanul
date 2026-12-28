@@ -3826,6 +3826,9 @@ Home:장수 보기|F8:전장 시점,Home:Find general|F8:Camera angle
 언덕,Hill
 도로,Road
 여울,Ford
+여울 통행 불가,Ford closed
+얼음길,Ice road
+얼음길 통행 불가,Ice road closed
 "선택 부대, 깊은 물 {0}/{1}명","Selected squad, Deep water {0}/{1}"
 물,Water
 습지,Marsh
