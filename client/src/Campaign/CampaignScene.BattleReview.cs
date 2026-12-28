@@ -740,7 +740,7 @@ public partial class CampaignScene
                 CompanionFate.Captured => Loc.IsEnglish ? "Taken prisoner" : "포로",
                 _ => Loc.IsEnglish ? "Survived" : "생존",
             };
-            return $"{run.PersonName(entry.Person)} · {fate}";
+            return $"{run.PersonName(entry.Person)}  {fate}";
         }));
     }
 
@@ -754,7 +754,7 @@ public partial class CampaignScene
             string fate = losses[0].Fate == CompanionFate.Fallen
                 ? Loc.IsEnglish ? "fell" : "전사"
                 : Loc.IsEnglish ? "captured" : "포로";
-            summary += $" · {name} {fate}";
+            summary += $"  {name} {fate}";
             if (losses.Length > 1) summary += $" +{losses.Length - 1}";
         }
         if (review.CommanderStatus == BattleReviewCommanderStatus.Killed)

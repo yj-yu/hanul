@@ -55,6 +55,6 @@ internal static class RearGuard
             return Name(en ? $"{guard.Strength} militia on guard" : $"향병 {guard.Strength}명 수비 중");
         return null;
 
-        string Name(string status) => $"{run.RegionName(home)} · {status}";
+        string Name(string status) => $"{run.RegionName(home)}  {status}";
     }
 }

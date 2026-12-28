@@ -826,7 +826,7 @@ public partial class HeroSetupScene : Node2D
             _residentPlace!.Text = home?.Names.Local() ?? "—";
             _residentName!.Text = who.Shown();
             string age = Loc.F("{0}살", who.AgeAt(world.Day, world.DaysPerYear));
-            _residentLife!.Text = $"{_content!.GetCulture(who.Culture).Names.Local()}  ·  {PeopleText.Post(who.Post)}  ·  {age}";
+            _residentLife!.Text = $"{_content!.GetCulture(who.Culture).Names.Local()}    {PeopleText.Post(who.Post)}    {age}";
         }
         _pickMarker.Position = new Vector2(5, 8 + (_pick - _scroll + 1) * 13);
         for (int i = 0; i < PickRows; i++)
@@ -853,7 +853,7 @@ public partial class HeroSetupScene : Node2D
                 $"{p.Get(Ability.Valour),2} {p.Get(Ability.Wisdom),2} {p.Get(Ability.Command),2} {p.Get(Ability.Governance),2} {p.Get(Ability.Charm),2}",
                 p.Fame.ToString(CultureInfo.InvariantCulture),
             };
-            string description = $"{cells[0]}  ·  {faction}  ·  {Loc.T("은전")} {p.Silver}\n{PeopleText.Traits(p)}";
+            string description = $"{cells[0]}    {faction}    {Loc.T("은전")} {p.Silver}\n{PeopleText.Traits(p)}";
             hit.AccessibilityName = description;
             if (at == _pick) _residentDetails!.Text = description;
             Color colour = at == _pick ? UiPalette.GoldHi : p.Post == CharacterPost.Drifter ? UiPalette.Cream : UiPalette.CreamLo;

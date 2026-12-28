@@ -48,7 +48,7 @@ public partial class CampaignScene
                 var current = world.DojoDefs[active];
                 int remaining = Math.Max(0, course.DueDay - world.Day);
                 string left = Loc.IsEnglish && remaining == 1 ? "1 day left" : Loc.F("{0}일 남음", remaining);
-                string progress = Loc.IsEnglish ? $"In training · {left}" : $"수련 중 · {left}";
+                string progress = Loc.IsEnglish ? $"In training  {left}" : $"수련 중  {left}";
                 var done = new DoorChoice(Loc.IsEnglish ? "End conversation" : "대화를 마친다", null,
                     () => { }, Loc.T("고을을 떠나면 수련이 끊긴다"));
                 return (title, $"{current.Names.Local()}\n{current.Master.Local()}\n{progress}", [done, compare, other]);
@@ -65,7 +65,7 @@ public partial class CampaignScene
             string lesson = $"{PeopleText.Ability(ability)} {score} → {score + gain}";
             if (gain == 0 && world.DojoPracticeOf(hero, hall) is { } practice)
                 lesson = Loc.F("{0} 수련 +{1}", world.SkillList[practice.Skill].Names.Local(), practice.Points);
-            string terms = $"{hall.Names.Local()}\n{hall.Master.Local()}\n{lesson} · {days} · {cost}";
+            string terms = $"{hall.Names.Local()}\n{hall.Master.Local()}\n{lesson}  {days}  {cost}";
             string? blocked = Blocked(fee);
             if (reviewedScore != score || blocked is not null)
                 reviewedScore = null;

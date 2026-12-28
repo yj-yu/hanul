@@ -171,7 +171,7 @@ public partial class FieldView
         if (lead.Market)
             return Loc.IsEnglish ? "E Walk to the market" : "E 장터까지 걷기";
         string who = lead.News is { } report ? run.PersonName(report.Speaker) : lead.Who;
-        return Loc.IsEnglish ? $"E {who}’s directions · {goal}" : $"E {who}의 길안내 · {goal}";
+        return Loc.IsEnglish ? $"E {who}’s directions  {goal}" : $"E {who}의 길안내  {goal}";
     }
 
     private void TakeSuggestedWalk()

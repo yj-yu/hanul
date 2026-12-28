@@ -855,8 +855,8 @@ public partial class BattleTopHud : Control
                 ? Loc.IsEnglish ? $"Lost in {danger}s" : $"탈취까지 {danger}초"
                 : Loc.IsEnglish ? $"Guard {hold}s" : $"수레 엄호 {hold}초";
             goal.Text = Loc.IsEnglish
-                ? $"{task} · {sacks} {(sacks == 1 ? "sack" : "sacks")} · {regroup} Regroup"
-                : $"{task} · 쌀 {sacks}자루 · {regroup} 집결";
+                ? $"{task}  {sacks} {(sacks == 1 ? "sack" : "sacks")}  {regroup} Regroup"
+                : $"{task}  쌀 {sacks}자루  {regroup} 집결";
             goal.Modulate = world.CartDangerTicks > 0 ? new Color("#ff9c74") : Colors.White;
         }
         _clock!.Text = time;

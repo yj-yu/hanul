@@ -38,7 +38,7 @@ public partial class TownView
     private void ShowSquareWalk()
     {
         string name = SquareName(SquareWalk);
-        ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  {name}" : $"E 멈춤  ·  {name}",
+        ShowTownAction(Loc.IsEnglish ? $"E Stop    {name}" : $"E 멈춤    {name}",
             ToView(_hero) + Vector2.Down * 10f, below: true);
     }
 

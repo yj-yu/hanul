@@ -100,7 +100,7 @@ internal sealed partial class RoadTale : Control
                 _ => run.PersonName(entry.Hero),
             };
             _marching = false;
-            _title = $"{who}  ·  {beat.Names.Local()}";
+            _title = $"{who}    {beat.Names.Local()}";
             _heading!.Text = _title;
             string body = run.SagaText(_current);
             _heading.TooltipText = _title + "\n" + body;

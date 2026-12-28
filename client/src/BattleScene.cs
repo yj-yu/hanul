@@ -420,7 +420,7 @@ public partial class BattleScene : Node2D
         _topHud = new BattleTopHud
         {
             Location = CampaignHandoff.Rally is { } patrol && CampaignHandoff.Run is { } town
-                ? town.RegionName(patrol.Town) + (Loc.IsEnglish ? " · Grain cart" : " · 수레 호위")
+                ? town.RegionName(patrol.Town) + (Loc.IsEnglish ? "  Grain cart" : "  수레 호위")
                 : CampaignHandoff.Battle is { } fieldBattle && CampaignHandoff.Run is { } run
                 ? run.RegionName(fieldBattle.Region)
                 : null,

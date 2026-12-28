@@ -458,11 +458,11 @@ public partial class FieldView
         string captain = run.PersonName(report.Offer.Hero);
         bool en = Loc.IsEnglish;
         if (report.Won)
-            return en ? $"{captain}’s watch  ·  B Grain at market" : $"{captain} 지휘  ·  B 구휼미가 도착한 장터";
+            return en ? $"{captain}’s watch    B Grain at market" : $"{captain} 지휘    B 구휼미가 도착한 장터";
         if (CanJoinSearch && _searchLead is { } lead)
-            return en ? $"{captain}’s cart lost  ·  Shift+E Search with {SearchName(lead.Id)}"
-                : $"{captain} 지휘  ·  수레 파손  ·  Shift+E {PeopleText.With(SearchName(lead.Id))} 수색";
-        return en ? $"{captain}’s cart lost  ·  B Enter town" : $"{captain} 지휘  ·  수레 파손  ·  B 마을로";
+            return en ? $"{captain}’s cart lost    Shift+E Search with {SearchName(lead.Id)}"
+                : $"{captain} 지휘    수레 파손    Shift+E {PeopleText.With(SearchName(lead.Id))} 수색";
+        return en ? $"{captain}’s cart lost    B Enter town" : $"{captain} 지휘    수레 파손    B 마을로";
     }
 
     private void DrawRally()
@@ -477,21 +477,21 @@ public partial class FieldView
             if (!report.Won && SearchRoad != null) return;
             line = report.Local ? LocalWatchLabel(run, report)
                 : CanJoinSearch && _searchLead is { } lead
-                ? en ? $"Shift+E  Search with {SearchName(lead.Id)}  ·  {back} home"
-                    : $"Shift+E  {PeopleText.With(SearchName(lead.Id))} 수색  ·  {back}명 귀환"
+                ? en ? $"Shift+E  Search with {SearchName(lead.Id)}    {back} home"
+                    : $"Shift+E  {PeopleText.With(SearchName(lead.Id))} 수색    {back}명 귀환"
                 : report.Won
-                ? en ? $"Grain delivered  {report.Grain}  ·  {back} guards home" : $"구휼미 {report.Grain} 도착  ·  {back}명 귀환"
-                : en ? $"Cart lost  ·  {back} guards home" : $"수레를 잃었다  ·  {back}명 귀환";
+                ? en ? $"Grain delivered  {report.Grain}    {back} guards home" : $"구휼미 {report.Grain} 도착    {back}명 귀환"
+                : en ? $"Cart lost    {back} guards home" : $"수레를 잃었다    {back}명 귀환";
         }
         else if (_rallyOffer is { } q)
         {
             var to = run.RegionName(q.To);
             line = RallyReady
-                ? en ? $"B/E  Guard for 30s · {q.Guards} locals   ·   Esc  Stand down" : $"B/E  {q.Guards}명과 30초 방어   ·   Esc  물러서기"
+                ? en ? $"B/E  Guard for 30s  {q.Guards} locals    Esc  Stand down" : $"B/E  {q.Guards}명과 30초 방어    Esc  물러서기"
                 : _waitingCart is { } wait ? !AtFileHead(wait.Stop)
-                    ? en ? $"B  Rejoin escort  ·  {to}" : $"B  호위대에 합류  ·  {to} 방면"
-                    : en ? $"B  Resume escort  ·  {to}" : $"B  호위 계속  ·  {to} 방면"
-                : en ? $"B  Guard the grain cart  ·  {to} road" : $"B  구휼 수레 호위  ·  {to} 방면";
+                    ? en ? $"B  Rejoin escort    {to}" : $"B  호위대에 합류    {to} 방면"
+                    : en ? $"B  Resume escort    {to}" : $"B  호위 계속    {to} 방면"
+                : en ? $"B  Guard the grain cart    {to} road" : $"B  구휼 수레 호위    {to} 방면";
         }
         else return;
 

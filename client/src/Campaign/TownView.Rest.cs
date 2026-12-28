@@ -76,8 +76,8 @@ public partial class TownView
             : en ? "Asleep" : "잠든 중";
         string when = en ? $"Wake at {_wakingAt}" : $"{_wakingAt} 기상";
         string hint = _run!.Time.PlayerPaused
-            ? (en ? "  ·  Space to resume" : "  ·  Space 시간 재개") : string.Empty;
-        ShowTownAction($"{bed}  ·  {when}{hint}", ToView(_hero) + Vector2.Down * 15f, below: true);
+            ? (en ? "    Space to resume" : "    Space 시간 재개") : string.Empty;
+        ShowTownAction($"{bed}    {when}{hint}", ToView(_hero) + Vector2.Down * 15f, below: true);
     }
 
     private readonly int[] _atHome = new int[3];

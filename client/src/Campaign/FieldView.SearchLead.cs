@@ -86,11 +86,11 @@ public partial class FieldView
         if (WalkingSearchHome && _seeking == null && _searchLead is { Homeward: true } bearer)
         {
             var who = SearchName(bearer.Id);
-            return Loc.IsEnglish ? $"E Stop  ·  {who}" : $"E 멈춤  ·  {who}";
+            return Loc.IsEnglish ? $"E Stop    {who}" : $"E 멈춤    {who}";
         }
         if (!CanToggleSearch || _searchLead is not { } lead) return null;
         string name = SearchName(lead.Id);
-        if (_followingSwallow) return Loc.IsEnglish ? $"E Stop  ·  {name}" : $"E 멈춤  ·  {name}";
+        if (_followingSwallow) return Loc.IsEnglish ? $"E Stop    {name}" : $"E 멈춤    {name}";
         return Loc.IsEnglish ? $"E Follow {name}" : $"E {name} 따라가기";
     }
 

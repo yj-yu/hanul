@@ -15,8 +15,8 @@ public partial class TownView
     {
         if (!_walkingToPlaza || _streetWalk == null || _streetDistances == null) return;
         _firstWalkCaption = _returningToLoad != null
-            ? Loc.IsEnglish ? "E Stop  ·  Market cart" : "E 멈춤  ·  장터 수레"
-            : Loc.IsEnglish ? "E Stop  ·  Town square" : "E 멈춤  ·  마을 광장";
+            ? Loc.IsEnglish ? "E Stop    Market cart" : "E 멈춤    장터 수레"
+            : Loc.IsEnglish ? "E Stop    Town square" : "E 멈춤    마을 광장";
         if (id < 0 || _walkPath.Count < 2 || _streetDistances[^1] < HostLead
             || _npcs.Find(n => n.Id == id) is not { } npc || !CanGiveLocalLead(npc))
         {

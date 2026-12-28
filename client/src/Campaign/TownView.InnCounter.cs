@@ -64,10 +64,10 @@ public partial class TownView
         string sleepAction = walkHome
             ? en ? $"Walk home and sleep {CampaignWorld.NightHours}h" : $"집에 가서 {CampaignWorld.NightHours}시간 자기"
             : (en ? $"Sleep {CampaignWorld.NightHours}h" : $"지금 {CampaignWorld.NightHours}시간 자기") + "   " + sleep;
-        string title = (en ? "Tavern" : "주막") + "   ·   " + fee(hero.Silver);
+        string title = (en ? "Tavern" : "주막") + "    " + fee(hero.Silver);
         string body = en
-            ? $"Hunger {daily?.Hunger ?? 0}   Fatigue {daily?.Fatigue ?? 0}\nRations {food}/{CampaignWorld.MaxRations}   ·   {night}"
-            : $"허기 {daily?.Hunger ?? 0}   피로 {daily?.Fatigue ?? 0}\n길양식 {food}/{CampaignWorld.MaxRations}   ·   {night}";
+            ? $"Hunger {daily?.Hunger ?? 0}   Fatigue {daily?.Fatigue ?? 0}\nRations {food}/{CampaignWorld.MaxRations}    {night}"
+            : $"허기 {daily?.Hunger ?? 0}   피로 {daily?.Fatigue ?? 0}\n길양식 {food}/{CampaignWorld.MaxRations}    {night}";
         DoorChoice Order(InnOrder order, string label, string hint)
         {
             string? why = run.InnObstacle(hero, _region, order);
@@ -107,8 +107,8 @@ public partial class TownView
 
     private void ShowWalkHome()
     {
-        string hint = InsideHome ? Loc.IsEnglish ? "E Stop  ·  To bed" : "E 멈춤  ·  잠자리로"
-            : Loc.IsEnglish ? "E Stop  ·  Walk home" : "E 멈춤  ·  집으로";
+        string hint = InsideHome ? Loc.IsEnglish ? "E Stop    To bed" : "E 멈춤    잠자리로"
+            : Loc.IsEnglish ? "E Stop    Walk home" : "E 멈춤    집으로";
         // On the way out the treads are directly below the walker.
         if (Inside && !InsideHome && CameraView is { } room)
             ShowTownAction(hint, room.ProjectRoomSpeech(_hero, TownActorAtlasSize * RoomPersonScale) - Vector2.Down * 2f);

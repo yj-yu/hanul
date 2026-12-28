@@ -135,7 +135,7 @@ public partial class FieldView
     {
         int silver = ride.RationSilver + ride.GateSilver;
         string time = RoadDuration(ride);
-        return silver == 0 ? time : time + (Loc.IsEnglish ? $"  ·  {silver} silver" : $"  ·  은 {silver}");
+        return silver == 0 ? time : time + (Loc.IsEnglish ? $"    {silver} silver" : $"    은 {silver}");
     }
 
     private const float PersonalPostRadius = 9f;

@@ -108,7 +108,7 @@ public partial class FieldView
         var remains = world.WildOf(world.Ways[_way]).Remains!;
         int index = world.CommodityIndexOf(remains.Commodity);
         string item = index >= 0 ? world.CommodityList[index].Names.Local() : remains.Commodity.Name;
-        return Loc.IsEnglish ? $"E Salvage {item} · {remains.Hours}h" : $"E {item} 수색 · {remains.Hours}시간";
+        return Loc.IsEnglish ? $"E Salvage {item}  {remains.Hours}h" : $"E {item} 수색  {remains.Hours}시간";
     }
 
     private void SearchAtFeet()

@@ -14,7 +14,7 @@ public partial class ActionMenu
     {
         int gift = world.HireFee(actor, other);
         int wage = other.Spouse == actor.Id || other.IsSwornTo(actor.Id) ? 0 : world.WageOf(actor, other);
-        return Loc.IsEnglish ? $"If agreed · {gift} silver now · {wage} daily" : $"수락하면 은 {gift}푼 · 날마다 {wage}푼";
+        return Loc.IsEnglish ? $"If agreed  {gift} silver now  {wage} daily" : $"수락하면 은 {gift}푼  날마다 {wage}푼";
     }
 
     // A command may finish immediately when paused or at the next turn of

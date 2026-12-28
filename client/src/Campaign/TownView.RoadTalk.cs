@@ -195,7 +195,7 @@ public partial class TownView
         {
             if (run.World.QuoteRoadDeparture(hero, offer.To) is not { } ride) return;
             string walk = Loc.IsEnglish ? $"Walk to the {place} sign" : $"{place} 이정표로 걷기";
-            _acceptRoad = $"E {walk}  ·  {FieldView.RoadFare(ride)}";
+            _acceptRoad = $"E {walk}    {FieldView.RoadFare(ride)}";
         }
         _roadTalk = offer;
         _chatNpc = speaker;

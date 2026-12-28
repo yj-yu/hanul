@@ -167,8 +167,8 @@ public partial class CampaignScene
             {
                 int minimum = CampaignWorld.MilitiaMinimum;
                 body = Loc.IsEnglish
-                    ? $"{run.ArmyName(led.Id)} · {muster.Count} here\n{recruits} locals · Militia needs {minimum}"
-                    : $"{run.ArmyName(led.Id)} · 주둔 {muster.Count}개 군\n마을 장정 {recruits}명 · 향병은 {minimum}명부터";
+                    ? $"{run.ArmyName(led.Id)}  {muster.Count} here\n{recruits} locals  Militia needs {minimum}"
+                    : $"{run.ArmyName(led.Id)}  주둔 {muster.Count}개 군\n마을 장정 {recruits}명  향병은 {minimum}명부터";
                 _townView.OfferHomecoming(choices, led);
             }
             bool canReturn = led.Node == region && !led.Free && led.Faction == hero.Faction && led.State != ArmyState.InBattle;
@@ -208,8 +208,8 @@ public partial class CampaignScene
                     && owner == hero.Faction && run.OngoingConversation(hero.Id) >= 0)
                 {
                     int until = life.BusyUntil;
-                    choices.Add(new DoorChoice(Loc.IsEnglish ? $"Wait {duration} · {company}"
-                        : $"{duration} 대기 · {company}", null, () => run.WaitForMuster(region, until),
+                    choices.Add(new DoorChoice(Loc.IsEnglish ? $"Wait {duration}  {company}"
+                        : $"{duration} 대기  {company}", null, () => run.WaitForMuster(region, until),
                         Loc.IsEnglish ? "Finish your visit. Press E to check command again." : "교류를 마친 뒤 E로 다시 군을 고른다."));
                     continue;
                 }

@@ -74,7 +74,7 @@ public partial class TownView
         if (_pendingNpc != npc) return false;
         _walkingToPlaza = true;
         string name = run.PersonName(person);
-        _contactCaption = Loc.IsEnglish ? $"E Stop  ·  Meet {name}" : $"E 멈춤  ·  {name} 만나러 가는 길";
+        _contactCaption = Loc.IsEnglish ? $"E Stop    Meet {name}" : $"E 멈춤    {name} 만나러 가는 길";
         return true;
     }
 
@@ -120,7 +120,7 @@ public partial class TownView
             if (next != news.Destination)
             {
                 string goal = run.RegionName(news.Destination);
-                return Loc.IsEnglish ? $"To {goal} via {name}" : $"{goal} 가는 길 · {name} 방면 이정표";
+                return Loc.IsEnglish ? $"To {goal} via {name}" : $"{goal} 가는 길  {name} 방면 이정표";
             }
             return Loc.IsEnglish ? $"Walk to the {name} road" : $"{name} 방면 이정표까지 걷기";
         }
@@ -140,8 +140,8 @@ public partial class TownView
                 _newsSpeaker = speaker;
             }
             if (venue == "barracks")
-                return Loc.IsEnglish ? $"{run.RegionName(news.Destination)} · Muster at barracks"
-                    : $"{run.RegionName(news.Destination)} 원정 준비 · 병영까지 걷기";
+                return Loc.IsEnglish ? $"{run.RegionName(news.Destination)}  Muster at barracks"
+                    : $"{run.RegionName(news.Destination)} 원정 준비  병영까지 걷기";
             return Loc.IsEnglish ? "Walk to market" : "장터까지 걷기";
         }
         return null;

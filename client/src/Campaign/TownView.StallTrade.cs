@@ -73,7 +73,7 @@ public partial class TownView
             if (_marketReturn == null && world.FrontierFoodAidOf(hero, _region, i) is { } aid)
             {
                 string name = good.Names.Local();
-                return new(en ? $"Donate 1 × {name} · {aid.Carried} held" : $"{name} 1개 보태기 · 소지 {aid.Carried}개", Give: aid);
+                return new(en ? $"Donate 1 × {name}  {aid.Carried} held" : $"{name} 1개 보태기  소지 {aid.Carried}개", Give: aid);
             }
             if (city.Stock[i] - city.Desired[i] < 1000) continue;
             surplus = true;
@@ -86,13 +86,13 @@ public partial class TownView
             if (offer.Commodity == offered && consignment is { } arrival)
             {
                 string buyer = _run!.PersonName(arrival.MarketBuyer);
-                return new(en ? $"Buy {name} · {offer.Cost(1)} silver ({buyer})"
-                    : $"{buyer}의 {name} 사기 · 은 {offer.Cost(1)}", Buy: offer);
+                return new(en ? $"Buy {name}  {offer.Cost(1)} silver ({buyer})"
+                    : $"{buyer}의 {name} 사기  은 {offer.Cost(1)}", Buy: offer);
             }
-            return new(en ? $"Buy 1 × {name} · {offer.Cost(1)} silver" : $"{name} 1개 사기 · 은 {offer.Cost(1)}", Buy: offer);
+            return new(en ? $"Buy 1 × {name}  {offer.Cost(1)} silver" : $"{name} 1개 사기  은 {offer.Cost(1)}", Buy: offer);
         }
         if (world.MarketFoodAt(_region).InCrisis)
-            return new(en ? "Food shortage · sales suspended" : "먹을 것이 모자라 판매 중단");
+            return new(en ? "Food shortage  sales suspended" : "먹을 것이 모자라 판매 중단");
         int owner = world.Regions[_region].Owner;
         int service = world.ServiceOf(hero);
         if (owner < 0 || city.Peril >= 2 || hero.Follows >= 0 || service >= 0 && world.AtWar(service, owner)) return closed;
@@ -111,13 +111,13 @@ public partial class TownView
             return new(SackLabel(grain), Pack: true, Sack: sack);
         }
         int count = world.DailyOf(hero.Id)?.Rations ?? 0;
-        return new(en ? $"Buy a ration · {CampaignWorld.MealPrice} silver · {count}/{CampaignWorld.MaxRations}"
-            : $"길양식 한 끼 사기 · 은 {CampaignWorld.MealPrice} · {count}/{CampaignWorld.MaxRations}", Pack: true);
+        return new(en ? $"Buy a ration  {CampaignWorld.MealPrice} silver  {count}/{CampaignWorld.MaxRations}"
+            : $"길양식 한 끼 사기  은 {CampaignWorld.MealPrice}  {count}/{CampaignWorld.MaxRations}", Pack: true);
     }
 
     private static string SackLabel(string grain) => Loc.IsEnglish
-        ? $"Pack from the {grain} sack · {CampaignWorld.MealPrice} silver"
-        : $"{grain}자루 풀어 한 끼 · 은 {CampaignWorld.MealPrice}";
+        ? $"Pack from the {grain} sack  {CampaignWorld.MealPrice} silver"
+        : $"{grain}자루 풀어 한 끼  은 {CampaignWorld.MealPrice}";
 
     // The first key always refers to the same goods and price for the life of
     // this conversation. The last purchase must not turn it into a donation.
@@ -147,10 +147,10 @@ public partial class TownView
                 int held = run.World.WayfarerOf(hero.Id)?.Satchel[commodity] ?? 0;
                 string stock = CityText.Units(goods.Buy?.Stock ?? goods.Give!.Value.Stock);
                 string name = run.World.CommodityList[commodity].Names.Local();
-                hint = en ? $"{name} · {held} in bag · {stock} in town"
-                    : $"{name} · 소지 {held}개 · 장터 {stock}개";
+                hint = en ? $"{name}  {held} in bag  {stock} in town"
+                    : $"{name}  소지 {held}개  장터 {stock}개";
             }
-            string rationLabel = en ? $"Pack a meal · {CampaignWorld.MealPrice} silver" : $"한 끼 싸기 · 은 {CampaignWorld.MealPrice}";
+            string rationLabel = en ? $"Pack a meal  {CampaignWorld.MealPrice} silver" : $"한 끼 싸기  은 {CampaignWorld.MealPrice}";
             if (ration.Sack is { } sack)
             {
                 string grain = run.World.CommodityList[sack.Commodity].Names.Local();

@@ -140,7 +140,7 @@ public partial class TownView
         string? errand = StallErrand(guide);
         string goal = StopPlace(guide, compact: true) is { } place ? $" → {place}" : "";
         string prefix = MarketHallAction + "    Ctrl+E  ";
-        string WithName(string who) => prefix + (errand == null ? who : $"{who} · {errand}") + goal;
+        string WithName(string who) => prefix + (errand == null ? who : $"{who}  {errand}") + goal;
         string line = WithName(name);
         // Keep both choices on the same row as the rice walk. A long
         // romanised name must not push the destination onto the job below.

@@ -173,15 +173,15 @@ public partial class TownView
         {
             string wages = job.Low == job.High ? job.Low.ToString() : $"{job.Low}–{job.High}";
             return _porterLine = Loc.IsEnglish
-                ? $"\nF  Haul alone · {job.Hours}h · {wages} silver"
-                : $"\nF  혼자 짐 나르기 · {job.Hours}시간 · 은 {wages}";
+                ? $"\nF  Haul alone  {job.Hours}h  {wages} silver"
+                : $"\nF  혼자 짐 나르기  {job.Hours}시간  은 {wages}";
         }
         string name = run.PersonName(pair.Partner);
-        string pay = Loc.IsEnglish ? $"{job.Hours}h · {job.Low} silver each" : $"{job.Hours}시간 · 각자 은 {job.Low}";
+        string pay = Loc.IsEnglish ? $"{job.Hours}h  {job.Low} silver each" : $"{job.Hours}시간  각자 은 {job.Low}";
         string action = Loc.IsEnglish ? $"Work with {name}" : $"{PeopleText.With(name)} 짐 나르기";
-        string line = $"F  {action} · {pay}";
+        string line = $"F  {action}  {pay}";
         if (PixelFont.Bold.GetStringSize(line, fontSize: UiTheme.JourneyDetailSize).X > 214f)
-            line = (Loc.IsEnglish ? "F  Haul sacks · " : "F  함께 짐 나르기 · ") + pay;
+            line = (Loc.IsEnglish ? "F  Haul sacks  " : "F  함께 짐 나르기  ") + pay;
         return _porterLine = "\n" + line;
     }
 

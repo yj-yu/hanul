@@ -100,8 +100,8 @@ public partial class TownView
         string label = visit.Kind == BoardVisitKind.Stall
             ? en ? "Walk to the stall with the relief rice" : "구휼미를 내린 좌판으로 간다"
             : !visit.Report.Won
-                ? en ? $"Meet {name} · search party" : $"수색꾼 {name} 만나기"
-                : en ? $"Meet {name} · relief rice" : $"구휼미를 맡은 {name} 만나기";
+                ? en ? $"Meet {name}  search party" : $"수색꾼 {name} 만나기"
+                : en ? $"Meet {name}  relief rice" : $"구휼미를 맡은 {name} 만나기";
         return new DoorChoice(label, null, () =>
         {
             _boardEdition = null;

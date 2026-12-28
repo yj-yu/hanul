@@ -130,7 +130,7 @@ public partial class TownView
         {
             _shownMeal = new TableMeal(run.HeroId, guest.Id, _region, run.World.Day, CarriesRice(guest));
             int cost = CampaignWorld.DinnerPrice;
-            second = english ? $"Share dinner · {cost} silver" : $"함께 먹기 · 은 {cost}";
+            second = english ? $"Share dinner  {cost} silver" : $"함께 먹기  은 {cost}";
         }
         var anchor = ToView(new Vector2(150f, RoomWall + 119f)) + Vector2.Down * 12f;
         PlaceTownAction(second == null ? action : action + "\n" + second, anchor,

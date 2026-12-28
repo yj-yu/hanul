@@ -27,8 +27,8 @@ public partial class TownView
             if (!WalkInFromGate(venue, meetKeeper: false)) continue;
             string name = LifeText.Venue(venue);
             _firstWalkCaption = Loc.IsEnglish
-                ? $"E Stop  ·  Walking to {name}"
-                : $"E 멈춤  ·  {name} 가는 길";
+                ? $"E Stop    Walking to {name}"
+                : $"E 멈춤    {name} 가는 길";
             return;
         }
     }

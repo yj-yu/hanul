@@ -33,7 +33,7 @@ func _process(delta: float) -> bool:
 			45: snap("talk")
 			50:
 				for row: Button in current_scene.find_children("*","Button",true,false):
-					if row.is_visible_in_tree() and ("수레 호위" in row.text or " guards · " in row.text):
+					if row.is_visible_in_tree() and ("수레 호위" in row.text or " guards " in row.text and "Lead " in row.text):
 						print(frame, " selected ", row.text)
 						grain_hit(row.get_global_rect().get_center())
 						left_desk = t

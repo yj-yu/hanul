@@ -30,7 +30,7 @@ public partial class ActionMenu
         var last = run.ConversationsWith(actor.Id, other.Id).FirstOrDefault();
         if (run.RecalledStreetNews(last) is { } recalled)
         {
-            _said!.Text = english ? "Earlier · Ask for news" : "조금 전 · 소식 묻기";
+            _said!.Text = english ? "Earlier  Ask for news" : "조금 전  소식 묻기";
             _said.Show();
             _recalledNews = true;
             return $"“{recalled}”";
@@ -40,7 +40,7 @@ public partial class ActionMenu
             || run.OngoingConversation(actor.Id) == other.Id)
             && english != answer.Any(c => c is >= '가' and <= '힣'))
         {
-            _said!.Text = english ? $"Earlier · {last.Question}" : $"조금 전 · {last.Question}";
+            _said!.Text = english ? $"Earlier  {last.Question}" : $"조금 전  {last.Question}";
             _said.Show();
             return $"“{answer}”";
         }

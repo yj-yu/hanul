@@ -70,7 +70,7 @@ public partial class FieldView
         string who = run.PersonName(offer.Person);
         if (offer.Price == 0)
             return Loc.IsEnglish ? $"{who}\n“I won’t pay your ransom.”" : $"{who}\n“몸값은 내지 않겠소.”";
-        if (guest.Moving) return Loc.IsEnglish ? $"{who} is coming back" : $"{who} · 돌아오는 중";
+        if (guest.Moving) return Loc.IsEnglish ? $"{who} is coming back" : $"{who}  돌아오는 중";
         _shownRescue = offer;
         return Loc.IsEnglish ? $"E Accept {who}’s help\nThey pay {offer.Price} silver and rejoin"
             : $"E {who}의 손을 잡는다\n길벗이 몸값 {offer.Price}푼을 내고 합류";

@@ -430,7 +430,7 @@ public partial class HeroSetupScene
             if (region.Capital) home.Add(Loc.T("도읍"));
             if (region.Goods.Count != 0) home.Add(_content!.GetGood(region.Goods[0]).Names.Local());
         }
-        _heroOrigin!.Text = string.Join("  ·  ", home);
+        _heroOrigin!.Text = string.Join("    ", home);
         _choiceImpact!.Text = _row switch
         {
             Row.TraitA => TraitText(_traitA),
@@ -451,7 +451,7 @@ public partial class HeroSetupScene
         var neighbours = home.Neighbours
             .Select(link => _setup!.Regions.FirstOrDefault(r => r.Id == link.Region))
             .Where(r => r is { IsSea: false }).Take(3).Select(r => r!.Names.Local());
-        string roads = string.Join("  ·  ", neighbours);
+        string roads = string.Join("    ", neighbours);
         return roads.Length == 0 ? line : $"{line}\n{Loc.T("길목")}    {roads}";
     }
 

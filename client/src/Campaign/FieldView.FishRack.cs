@@ -104,8 +104,8 @@ public partial class FieldView
         {
             if (rack.Region != _region) return Loc.F("맡긴 생선은 {0} 성문에 있다.", run.RegionName(rack.Region));
             if (world.Tick < rack.ReadyTick)
-                return world.Day == rack.Day ? Loc.F("{0}마리 말리는 중 · 내일 아침 6시", rack.Units)
-                                            : Loc.F("{0}마리 말리는 중 · 오늘 아침 6시", rack.Units);
+                return world.Day == rack.Day ? Loc.F("{0}마리 말리는 중  내일 아침 6시", rack.Units)
+                                            : Loc.F("{0}마리 말리는 중  오늘 아침 6시", rack.Units);
             int meals = world.FishRackPickup(hero);
             if (meals > 0)
             {
@@ -120,7 +120,7 @@ public partial class FieldView
         {
             _rackQuote = (offer, 0);
             return Loc.F("E 생선 {0}마리 맡기기 (은 {1})", offer.Units, CampaignWorld.FishRackFee)
-                + "\n" + Loc.F("내일 6시 · 비상식량 {0}개", offer.Units);
+                + "\n" + Loc.F("내일 6시  비상식량 {0}개", offer.Units);
         }
         if (FreshCatch(world, hero) == 0) return Loc.T("“생선을 가져오면 밤새 말려 줄게요.”");
         if (hero.Silver < CampaignWorld.FishRackFee) return Loc.T("“소금값으로 은 한 냥이 들어요.”");

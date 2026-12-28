@@ -218,7 +218,7 @@ public partial class TownView
         }
         if (visit.Meal.Served)
             return visit.Cook == null ? null : Loc.F("Shift+E  {0}에게 인사", _run.PersonName(visit.Meal.Cook));
-        return _run.AtFishFire ? Loc.T("생선 익는 중 · Space 멈춤") : Loc.T("Shift+E  불 곁에서 기다리기");
+        return _run.AtFishFire ? Loc.T("생선 익는 중  Space 멈춤") : Loc.T("Shift+E  불 곁에서 기다리기");
     }
 
     private void VisitFishSupper()

@@ -21,13 +21,13 @@ public partial class CampaignScene
         int carried = world.WayfarerOf(hero.Id)?.Carried ?? 0;
         bool en = Loc.IsEnglish;
         string body = en
-            ? $"{hero.Silver} silver · Meals {rations}/{CampaignWorld.MaxRations} · Bag {carried}/{Wayfarer.SatchelSize}"
-            : $"은 {hero.Silver} · 양식 {rations}/{CampaignWorld.MaxRations} · 망태 {carried}/{Wayfarer.SatchelSize}";
+            ? $"{hero.Silver} silver  Meals {rations}/{CampaignWorld.MaxRations}  Bag {carried}/{Wayfarer.SatchelSize}"
+            : $"은 {hero.Silver}  양식 {rations}/{CampaignWorld.MaxRations}  망태 {carried}/{Wayfarer.SatchelSize}";
         MarketFoodStatus food = world.MarketFoodAt(region);
         if (food.Demand > 0 && (food.InCrisis || food.BlockedRoads > 0))
         {
-            body += en ? $"\nFood {food.Coverage}% · Routes blocked {food.BlockedRoads}"
-                : $"\n식량 {food.Coverage}% · 막힌 교역로 {food.BlockedRoads}곳";
+            body += en ? $"\nFood {food.Coverage}%  Routes blocked {food.BlockedRoads}"
+                : $"\n식량 {food.Coverage}%  막힌 교역로 {food.BlockedRoads}곳";
         }
         if (run.RecentFrontierReliefAt(region) is { ReliefCargo: { } cargo } delivered)
         {

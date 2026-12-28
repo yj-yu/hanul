@@ -63,11 +63,11 @@ public partial class FieldView
     {
         var run = _run!;
         string name = run.PersonName(person.Id), court = run.FactionName(person.HeldBy);
-        string held = Loc.IsEnglish ? $"{name} · Held by {court}" : $"{name} · {court}의 포로";
+        string held = Loc.IsEnglish ? $"{name}  Held by {court}" : $"{name}  {court}의 포로";
         int price = run.World.CompanionReleasePrice(run.Hero!, person);
         if (price < 0) return held;
-        return held + (Loc.IsEnglish ? $"\nShift+Q  Approach · Your share {price} silver"
-            : $"\nShift+Q  포승에 다가가기 · 내 몫 {price}푼");
+        return held + (Loc.IsEnglish ? $"\nShift+Q  Approach  Your share {price} silver"
+            : $"\nShift+Q  포승에 다가가기  내 몫 {price}푼");
     }
 
     private void ApproachBond(int rank)
@@ -80,7 +80,7 @@ public partial class FieldView
         if (_followerMotion[slot].Gait.Person != captive.Id) return;
         if (report is not { Captive: true })
         {
-            Toast($"{run.PersonName(captive.Id)} · {Loc.T("전사 소식")}");
+            Toast($"{run.PersonName(captive.Id)}  {Loc.T("전사 소식")}");
             return;
         }
         int price = run.World.CompanionReleasePrice(hero, captive);
@@ -134,7 +134,7 @@ public partial class FieldView
         string name = run.PersonName(offer.Person);
         int shortfall = offer.Price - run.Hero!.Silver;
         if (shortfall > 0)
-            return Loc.IsEnglish ? $"{name} · Need {shortfall} more silver" : $"{name} · 은 {shortfall}푼 부족";
+            return Loc.IsEnglish ? $"{name}  Need {shortfall} more silver" : $"{name}  은 {shortfall}푼 부족";
         int share = offer.Total - offer.Price;
         return Loc.IsEnglish ? $"E Pay {offer.Price} silver\n{name} offers {share}"
             : $"E 몸값 {offer.Price}푼 건네기\n{name}의 몫 {share}푼";

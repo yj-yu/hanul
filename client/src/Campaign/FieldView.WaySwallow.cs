@@ -290,7 +290,7 @@ public partial class FieldView
                 : _run.RegionName(guide.Exit.Region);
             string action = guide.Landed
                 ? Loc.IsEnglish ? $"Back to {goal}" : watcher >= 0 ? $"{goal}에게 돌아가기" : $"{goal} 방면으로 돌아가기"
-                : Loc.T("따라가기") + " · " + goal;
+                : Loc.T("따라가기") + "  " + goal;
             if (watcher < 0 && (guide.Landed || guide.Returning))
             {
                 var course = guide.Landed ? CurrentLesson : guide.ReturnCourse;
@@ -298,8 +298,8 @@ public partial class FieldView
                 {
                     int days = Math.Max(0, course.DueDay - _run.World.Day);
                     action = Loc.IsEnglish
-                        ? $"Back to {LifeText.Venue(venue)} · {days} {(days == 1 ? "day" : "days")} left"
-                        : $"{LifeText.Venue(venue)}으로 돌아가기 · 수련 {days}일 남음";
+                        ? $"Back to {LifeText.Venue(venue)}  {days} {(days == 1 ? "day" : "days")} left"
+                        : $"{LifeText.Venue(venue)}으로 돌아가기  수련 {days}일 남음";
                 }
                 else if (_hasTown) action = Loc.IsEnglish ? $"Back to {goal} square" : $"{goal} 광장까지 돌아가기";
             }

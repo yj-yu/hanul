@@ -100,7 +100,7 @@ public partial class TownView
         string? goal = pause.Destination == null ? SquareName(pause.Square)
             : _inside == pause.Destination ? en ? "Innkeeper" : "주막 주인"
             : TownDoorName(pause.Destination);
-        ShowTownAction(en ? $"E Resume  ·  {goal}" : $"E 계속 걷기  ·  {goal}",
+        ShowTownAction(en ? $"E Resume    {goal}" : $"E 계속 걷기    {goal}",
             ToView(_hero) + Vector2.Down * 10f, below: true);
     }
 }

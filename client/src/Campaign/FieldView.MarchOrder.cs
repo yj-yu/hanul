@@ -240,12 +240,12 @@ public partial class FieldView
                 long until = ((long)run.World.Tick + grace) % CampaignWorld.TicksPerDay;
                 string time = $"{until / CampaignWorld.TicksPerHour:00}:{until % CampaignWorld.TicksPerHour * 60 / CampaignWorld.TicksPerHour:00}";
                 facts += UiTheme.JourneyFactSeparator + (en
-                    ? $"Trailing {who} ({rival.Strength}) · Can engage at {time}"
-                    : $"{who} 뒤를 밟는 중 ({rival.Strength}명) · {time}부터 교전 가능");
+                    ? $"Trailing {who} ({rival.Strength})  Can engage at {time}"
+                    : $"{who} 뒤를 밟는 중 ({rival.Strength}명)  {time}부터 교전 가능");
             }
             else
                 facts += UiTheme.JourneyFactSeparator + (pending != null
-                    ? en ? $"Pursue {who} · queued" : $"{who} 추격 대기"
+                    ? en ? $"Pursue {who}  queued" : $"{who} 추격 대기"
                     : en ? $"Chasing {who} ({rival.Strength})" : $"{who} 추격 중 ({rival.Strength}명)");
         }
         else if (pending is { } order)

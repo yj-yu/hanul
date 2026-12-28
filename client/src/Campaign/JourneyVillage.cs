@@ -167,7 +167,7 @@ internal static class JourneyVillage
             }
         }
 
-        // 바라보는 범위가 남쪽 ±9°라 창살·널판·기와 끝은 두께 없는 면으로 충분하다.
+        // 바라보는 범위가 남쪽 ±9°라 창살, 널판, 기와 끝은 두께 없는 면으로 충분하다.
         void Band(Vector3 a, Vector3 b, float h, Color c)
             => g.Face(a, b, b + Vector3.Down * h, a + Vector3.Down * h, c);
         void Panel(float x, float z, float w, float floor, float top, Color c)

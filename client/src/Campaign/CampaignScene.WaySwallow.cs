@@ -170,11 +170,11 @@ public partial class CampaignScene
             string town = run.RegionName(to);
             _swallowWords = Loc.IsEnglish ? $"Follow the swallow toward {town}" : $"{town} 방면 길제비 따라가기";
             if (muster)
-                _swallowWords = Loc.IsEnglish ? $"Muster for {town} at the barracks" : $"{town} 방면 · 군영까지 걷기";
+                _swallowWords = Loc.IsEnglish ? $"Muster for {town} at the barracks" : $"{town} 방면  군영까지 걷기";
             else if (rider >= 0)
             {
                 string name = run.PersonName(rider);
-                _swallowWords = Loc.IsEnglish ? $"Follow {name}'s trail toward {town}" : $"{town} 방면 · {name}의 자취 따라가기";
+                _swallowWords = Loc.IsEnglish ? $"Follow {name}'s trail toward {town}" : $"{town} 방면  {name}의 자취 따라가기";
             }
             _swallowControl = clickable ? SwallowRoadKey + (Loc.IsEnglish ? " / Left click" : " / 좌클릭") : SwallowRoadKey;
             _swallowKeyWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(_swallowControl, fontSize: 9).X) + 8f;

@@ -1011,12 +1011,12 @@ public partial class FieldView
         else if (busy)
         {
             text = Loc.F("일하는 중… {0}시간", world.BusyHoursLeft(_run.Hero!));
-            if (_run.Time.PlayerPaused) text += Loc.IsEnglish ? "  ·  3 Resume" : "  ·  3 시간 재개";
+            if (_run.Time.PlayerPaused) text += Loc.IsEnglish ? "    3 Resume" : "    3 시간 재개";
         }
         else if (CanChooseStones)
         {
             text = world.FloodAhead(_run.Hero!)
-                ? Loc.IsEnglish ? "B Beat the tide · High path" : "B 밀물을 피해 돌길로"
+                ? Loc.IsEnglish ? "B Beat the tide  High path" : "B 밀물을 피해 돌길로"
                 : Loc.IsEnglish ? "B Take the stone path" : "B 돌길로 걷기";
         }
         else if (FollowingLights)
@@ -1070,7 +1070,7 @@ public partial class FieldView
         string origin = _run!.RegionName(_wayFrom);
         string destination = _run.RegionName(_wayTo);
         if (_directions?.News is { } news && news.Destination != _wayTo && _run.StillNews(news))
-            origin = Loc.IsEnglish ? $"{origin} · toward {_run.RegionName(news.Destination)}" : $"{origin} · {_run.RegionName(news.Destination)} 방면";
+            origin = Loc.IsEnglish ? $"{origin}  toward {_run.RegionName(news.Destination)}" : $"{origin}  {_run.RegionName(news.Destination)} 방면";
         if (_wayOriginLabel!.Text != origin || _wayDestinationLabel!.Text != destination || newJourney)
         {
             _wayOriginLabel.Text = origin;
@@ -1120,7 +1120,7 @@ public partial class FieldView
             : nextCamp is { } camp ? RoadCampHeader(world, ridingHours, camp)
             : RideRemaining(world, hero);
         if (moving && !_resuming && _run.Time.PlayerPaused && !InteractionOpen)
-            state = Loc.IsEnglish ? "3  Ride  ·  " + state : "3  이동  ·  " + state;
+            state = Loc.IsEnglish ? "3  Ride    " + state : "3  이동    " + state;
         var facts = new List<string>(8);
         if (world.OnFoxRoad(hero)) facts.Add(Loc.IsEnglish ? "Moon fox" : "달여우길");
         if (_waySea && _run!.SeaFogOn(_way, hero) > 0f &&

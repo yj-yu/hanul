@@ -81,7 +81,7 @@ public partial class FieldView
             return Loc.IsEnglish ? $"Dig in {wait}" : $"{wait} 뒤에 발굴 가능";
         }
         if (reason != null) return LifeText.Obstacle(reason);
-        return Loc.IsEnglish ? $"E {dig.Names.Local()} · {dig.Hours}h" : $"E {dig.Names.Local()} · {dig.Hours}시간";
+        return Loc.IsEnglish ? $"E {dig.Names.Local()}  {dig.Hours}h" : $"E {dig.Names.Local()}  {dig.Hours}시간";
     }
 
     private void DigAtMark()

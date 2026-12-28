@@ -2230,8 +2230,8 @@ public partial class FieldView : Control
         else if (_nearExit is { } exit)
         {
             text = DirectTownRide(exit) is { } ride
-                ? (Loc.IsEnglish ? $"E Ride to {_run!.RegionName(exit.Region)} · Pause on arrival"
-                    : $"E {_run!.RegionName(exit.Region)} 출발 · 도착 시 정지") + "\n" + QuoteText(ride, null)
+                ? (Loc.IsEnglish ? $"E Ride to {_run!.RegionName(exit.Region)}  Pause on arrival"
+                    : $"E {_run!.RegionName(exit.Region)} 출발  도착 시 정지") + "\n" + QuoteText(ride, null)
                 : _run is { AwaitingInitialClaim: true, Hero: { Army: < 0 } starting } run
                 && !IsSailingExit(run.World, exit) && ExitTerrain(run.World, exit) is not { Tidal: true }
                 && run.World.QuoteRoadDeparture(starting, exit.Region, initialClaim: true) is { } first
@@ -2269,13 +2269,13 @@ public partial class FieldView : Control
             text = GuideRoadPrompt();
         else if (CanFollowGateGuide && text == null && _gateGuide is { Planted: true })
             text = FollowGuidePrompt();
-        if (WalkingCompanyHome) text = Loc.IsEnglish ? "E Stop  ·  Town square" : "E 멈춤  ·  마을 광장";
+        if (WalkingCompanyHome) text = Loc.IsEnglish ? "E Stop    Town square" : "E 멈춤    마을 광장";
         else if (_crossingPorters)
-            text = Loc.IsEnglish ? "E Stop  ·  Bring grain to market" : "E 멈춤  ·  장터로 쌀 나르기";
+            text = Loc.IsEnglish ? "E Stop    Bring grain to market" : "E 멈춤    장터로 쌀 나르기";
         else if (_onTownRoad && _seeking is int id)
-            text = Loc.IsEnglish ? $"E Stop  ·  {_run.PersonName(id)}" : $"E 멈춤  ·  {_run.PersonName(id)}";
+            text = Loc.IsEnglish ? $"E Stop    {_run.PersonName(id)}" : $"E 멈춤    {_run.PersonName(id)}";
         else if (_rejoiningCart)
-            text = Loc.IsEnglish ? "E Stop  ·  Rejoin escort" : "E 멈춤  ·  호위대에 합류";
+            text = Loc.IsEnglish ? "E Stop    Rejoin escort" : "E 멈춤    호위대에 합류";
         else if (_onTownRoad && _rallyWalk != null)
             text = Loc.IsEnglish ? "E Halt escort" : "E 호위대 멈추기";
         else if (_onTownRoad || RallyReady) text = null;

@@ -39,7 +39,7 @@ public partial class FieldView
         var (_, fare) = offer;
         int cost = fare.RationSilver + fare.GateSilver;
         string label = (Loc.IsEnglish ? "Ctrl+B  Take cliff path" : "Ctrl+B  절벽길 출발")
-            + "  ·  " + RoadDuration(fare) + (Loc.IsEnglish ? $"  ·  {cost} silver" : $"  ·  은 {cost}");
+            + "    " + RoadDuration(fare) + (Loc.IsEnglish ? $"    {cost} silver" : $"    은 {cost}");
         var font = PixelFont.Small;
         int size = PixelFont.SmallSize;
         float w = Mathf.Ceil(font.GetStringSize(label, fontSize: size).X) + 14f;

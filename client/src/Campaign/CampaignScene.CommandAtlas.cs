@@ -182,8 +182,8 @@ public partial class CampaignScene
         if (enemy == null) return watch.Fighting ? en ? "Battle" : "격전"
             : watch.Capturing ? en ? "Being captured" : "적이 점령 중" : "";
         string who = en ? $"{QuarryName(enemy)} ({enemy.Strength})" : $"{QuarryName(enemy)} {enemy.Strength}명";
-        if (watch.Fighting) return en ? $"{who} · Battle" : $"{who} · 격전";
-        if (watch.Capturing) return en ? $"{who} · Capturing" : $"{who} · 점령 중";
+        if (watch.Fighting) return en ? $"{who}  Battle" : $"{who}  격전";
+        if (watch.Capturing) return en ? $"{who}  Capturing" : $"{who}  점령 중";
         return en ? $"{who} at gate" : $"{who} 성문 앞";
     }
 
@@ -193,7 +193,7 @@ public partial class CampaignScene
             return Loc.IsEnglish ? $"Chasing {QuarryName(threat)}" : $"{QuarryName(threat)} 추격 중";
         WorldDate date = WorldDate.Of(World, arrival);
         string when = date.Day == World.Day ? $"{date.Hour:00}:{date.Minute:00}" : MarchDate(arrival);
-        return Loc.IsEnglish ? $"{QuarryName(threat)} ETA {when}" : $"{QuarryName(threat)} · {when} 도착 예상";
+        return Loc.IsEnglish ? $"{QuarryName(threat)} ETA {when}" : $"{QuarryName(threat)}  {when} 도착 예상";
     }
 
     private void BuildCommandSigns(Army army, bool queued, int queuedQuarry)
@@ -296,7 +296,7 @@ public partial class CampaignScene
             string alert = "";
             if (behind is { } guard)
             {
-                back += " · " + GateDefence(guard, departed: true);
+                back += "  " + GateDefence(guard, departed: true);
                 alert = GateAlert(guard, rearEnemy);
             }
             if (alert.Length == 0 && _rearInbound != null)
@@ -314,7 +314,7 @@ public partial class CampaignScene
         string warning = "";
         if (ahead is { } front && (!front.EnemyHeld || _gateWatch == front))
         {
-            name += " · " + GateDefence(front, army.Node < 0);
+            name += "  " + GateDefence(front, army.Node < 0);
             warning = GateAlert(front, frontEnemy);
         }
         if (warning.Length == 0 && _inbound != null)
@@ -325,7 +325,7 @@ public partial class CampaignScene
         if (_oncoming is { } approaching)
         {
             string sight = ArmyRoad.Approach(_run, approaching);
-            warning = warning.Length > 0 ? warning + " · " + sight : sight;
+            warning = warning.Length > 0 ? warning + "  " + sight : sight;
         }
         if (leading != null && warning.Length == 0)
         {
@@ -340,7 +340,7 @@ public partial class CampaignScene
             chase = leaving.EdgeTo;
             string enemy = QuarryName(leaving);
             string action = queuedQuarry == leaving.Id
-                ? Loc.IsEnglish ? $"Chase queued · {enemy}" : $"{enemy} 추격 대기"
+                ? Loc.IsEnglish ? $"Chase queued  {enemy}" : $"{enemy} 추격 대기"
                 : army.Pursuing == leaving.Id
                 ? Loc.IsEnglish ? $"Following {enemy}" : $"{enemy} 추격 중"
                 : Loc.IsEnglish ? $"Pursue {enemy}" : $"{enemy} 추격";

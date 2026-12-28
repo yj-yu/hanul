@@ -357,7 +357,7 @@ public partial class TownView
         string road = _run!.RegionName(trip.To);
         string label = trip.Market
             ? Loc.IsEnglish ? $"To {road} market" : $"{road} 장터 동행"
-            : Loc.IsEnglish ? $"Grain escort · {road}" : $"수레 호위 · {road} 방면";
+            : Loc.IsEnglish ? $"Grain escort  {road}" : $"수레 호위  {road} 방면";
         PaintCallAt(canvas, tip, label, false, squareCall: true);
     }
 }

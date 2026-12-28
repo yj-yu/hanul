@@ -237,7 +237,7 @@ public sealed partial class TownView
         bool en = Loc.IsEnglish;
         string town = run.RegionName(trip.To);
         string line = trip.Watch.HasValue
-            ? en ? $"Guard the grain cart · {town} road" : $"{town} 길목의 구휼 수레를 지킨다"
+            ? en ? $"Guard the grain cart  {town} road" : $"{town} 길목의 구휼 수레를 지킨다"
             : en ? $"Follow the trader to {town} market" : $"장꾼을 따라 {town} 장터로 간다";
         string hint = trip.Watch.HasValue
             ? en ? "Decide at the milestone" : "길목에서 출전 결정"

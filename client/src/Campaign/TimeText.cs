@@ -125,7 +125,7 @@ public static class TimeText
     {
         int hours = world.TravelHoursLeft(traveller);
         if (ShoreStatus(world, traveller) is { } crossing)
-            return $"{crossing} · {Loc.F("{0}시간 남음", hours)}";
+            return $"{crossing}  {Loc.F("{0}시간 남음", hours)}";
         return world.SeaRestUntil(traveller) is not null
             ? Loc.F("선상 휴식 중, 항해 {0}시간 남음", hours)
             : Loc.F("항해 {0}시간 남음", hours);

@@ -129,7 +129,7 @@ public partial class FieldView
     private static string CampTime(RoadCampForecast camp)
     {
         int hour = camp.Bedtime % CampaignWorld.TicksPerDay / CampaignWorld.TicksPerHour;
-        return Loc.IsEnglish ? $" · Camp {hour:00}:00" : $" · {hour}시 야영";
+        return Loc.IsEnglish ? $"  Camp {hour:00}:00" : $"  {hour}시 야영";
     }
 
     private void DrawFoxOffer()
@@ -137,14 +137,14 @@ public partial class FieldView
         _foxHint = default;
         if (_foxPost == null || !AtFoxPost) return;
         string action = _foxOffer is { } q
-            ? (Loc.IsEnglish ? "Fox trail · 1 ration · " : "달여우길 · 한 끼 · ") + RoadFare(q.Road)
+            ? (Loc.IsEnglish ? "Fox trail  1 ration  " : "달여우길  한 끼  ") + RoadFare(q.Road)
             : Loc.IsEnglish ? "Fetch a ration for the fox" : "달여우에게 줄 한 끼 사러 가기";
         if (_foxOffer is { } offer && _run is { Hero: { } hero } run)
         {
             if (run.World.ForecastFoxCamp(hero, offer.To) is { } camp)
                 action += CampTime(camp);
             else if (run.World.ForecastRoadCamp(hero, offer.To) != null)
-                action += Loc.IsEnglish ? " · No camp" : " · 야영 없이";
+                action += Loc.IsEnglish ? "  No camp" : "  야영 없이";
         }
         string words = "Shift+E  " + action;
         Vector2 top = _foxFeet is { } fox ? RackPoint(fox, 32) : FieldPoint(_hero, -_camera);

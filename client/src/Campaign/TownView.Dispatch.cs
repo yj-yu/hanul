@@ -54,7 +54,7 @@ public partial class TownView
             string next = run.RegionName(offer.To);
             string time = TimeText.JourneyDuration(run.World.RideTicks(hero, _region, offer.To));
             string title = Loc.IsEnglish ? $"Carry a letter to {next}" : $"{next}행 봉서를 맡는다";
-            string hint = Loc.IsEnglish ? $"{time} · Walk to the milestone" : $"{time} · 이정표까지 걷기";
+            string hint = Loc.IsEnglish ? $"{time}  Walk to the milestone" : $"{time}  이정표까지 걷기";
             // Keep the existing first action on the same key.
             choices.Insert(Math.Min(1, choices.Count), new DoorChoice(title, null, () =>
             {
@@ -132,16 +132,16 @@ public partial class TownView
         if (trip.News is { } news)
         {
             var goalName = _run!.RegionName(news.Destination);
-            ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  To the {goalName} road" : $"E 멈춤  ·  {goalName} 가는 길",
+            ShowTownAction(Loc.IsEnglish ? $"E Stop    To the {goalName} road" : $"E 멈춤    {goalName} 가는 길",
                 ToView(_hero) + Vector2.Down * 10f, below: true);
             return true;
         }
         if (SortieArmy is { } army)
         {
-            string heading = Loc.IsEnglish ? $"To the gate · {army.Strength} troops" : $"성문으로 · {army.Strength}명";
+            string heading = Loc.IsEnglish ? $"To the gate  {army.Strength} troops" : $"성문으로  {army.Strength}명";
             if (trip.To != trip.From)
-                heading = Loc.IsEnglish ? $"{_run!.RegionName(trip.To)} road · {army.Strength} troops"
-                    : $"{_run!.RegionName(trip.To)} 방면 · {army.Strength}명";
+                heading = Loc.IsEnglish ? $"{_run!.RegionName(trip.To)} road  {army.Strength} troops"
+                    : $"{_run!.RegionName(trip.To)} 방면  {army.Strength}명";
             ShowTownAction(heading + (Loc.IsEnglish ? "   E Stop   Esc Map" : "   E 멈춤   Esc 지도"),
                 ToView(_hero) + Vector2.Down * 10f, below: true);
             return true;
@@ -150,7 +150,7 @@ public partial class TownView
         string goal = trip.Watch.HasValue
             ? Loc.IsEnglish ? $"Guard the {town} road" : $"{town} 길목 수레 호위"
             : Loc.IsEnglish ? $"{town} road" : $"{town} 가는 길";
-        ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  {goal}" : $"E 멈춤  ·  {goal}",
+        ShowTownAction(Loc.IsEnglish ? $"E Stop    {goal}" : $"E 멈춤    {goal}",
             ToView(_hero) + Vector2.Down * 10f, below: true);
         return true;
     }

@@ -7,7 +7,7 @@ namespace Hanul.Client.Campaign;
 internal static class MissionSeal
 {
     internal const int Gutter = 14;
-    internal static string Title(string town) => (Loc.IsEnglish ? "Mission · " : "임무 · ") + town;
+    internal static string Title(string town) => (Loc.IsEnglish ? "Mission  " : "임무  ") + town;
 
     internal static void Draw(CanvasItem canvas, Vector2 centre)
     {

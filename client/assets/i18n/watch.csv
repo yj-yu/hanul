@@ -903,13 +903,13 @@ E  제비를 따라 요람으로,E  Follow the swallow to the cradle
 모두 기부 (은 0),Donate all (0 silver)
 R  건조대,R  Fish rack
 맡긴 생선은 {0} 성문에 있다.,Your fish are at the gate of {0}.
-{0}마리 말리는 중 · 내일 아침 6시,Drying {0} · Due tomorrow at 06:00
-{0}마리 말리는 중 · 오늘 아침 6시,Drying {0} · Due today at 06:00
+{0}마리 말리는 중  내일 아침 6시,Drying {0}  Due tomorrow at 06:00
+{0}마리 말리는 중  오늘 아침 6시,Drying {0}  Due today at 06:00
 E 말린 생선 {0}개 중 {1}개 챙기기,E Take {1} of {0} dried fish
 가방이 가득 찼다. {0}개는 여기 맡겨 두자.,Pack full. The salter will keep {0}.
 지금은 건조대에서 일할 수 없다.,The salter cannot trade with you now.
 E 생선 {0}마리 맡기기 (은 {1}),E Cure {0} fish ({1} silver)
-내일 6시 · 비상식량 {0}개,Tomorrow at 06:00 · {0} rations
+내일 6시  비상식량 {0}개,Tomorrow at 06:00  {0} rations
 “생선을 가져오면 밤새 말려 줄게요.”,“Bring me fish. I’ll dry them overnight.”
 “소금값으로 은 한 냥이 들어요.”,“The salt costs one silver.”
 “마을에 소금이 동났어요.”,“The town is out of salt.”
@@ -918,7 +918,7 @@ E 생선 {0}마리 맡기기 (은 {1}),E Cure {0} fish ({1} silver)
 Shift+E  {0} 따라가기,Shift+E  Follow {0}
 Shift+E  {0}의 밥상으로,Shift+E  Visit {0}’s table
 Shift+E  {0}에게 인사,Shift+E  Greet {0}
-생선 익는 중 · Space 멈춤,Fish on the fire · Space to pause
+생선 익는 중  Space 멈춤,Fish on the fire  Space to pause
 Shift+E  불 곁에서 기다리기,Shift+E  Wait by the fire
 따뜻할 때 한 점 드세요. 좋은 건 같이 먹어야죠.,Have a bite while it’s warm. Good things are for sharing.
 아침부터 {0}도 성문을 기웃거리더군요. 오실 줄 알았나 봐요.,{0} kept watching the gate all morning. I think they knew you’d come.
@@ -932,6 +932,289 @@ E {0} 가는 길목까지 걷기,E Walk to the road to {0}
 길잉어가 매듭 아래 숨었다. 안전한 샛길이 없다.,The carp hides under the knot. No safe path remains.
 Shift+E  길잉어 따라 {0} 방면,Shift+E  Follow to {0}
 {0} 길 위험,Danger on the road to {0}
-길 위험 · Shift+E  {0} 방면,Danger · Shift+E  {0}
+길 위험  Shift+E  {0} 방면,Danger  Shift+E  {0}
 {0} 묶은 잉어가 실을 풀고 헤엄친다.,The carp slips free of {0}’s knot and swims ahead.
 E 마을 광장까지 걷기,E Walk to the town square
+수레를 지켰다,Cart safe
+수레를 빼앗겼다,Cart lost
+수레 집결,Rally at cart
+수레 앞에 방어선을 짠다,Form a defensive line in front of the cart
+수레 곁에 모여라!,Rally around the cart!
+  수레 호위,  Cart escort
+Enter:성문으로 돌아가기,Enter:Return to the gate
+Enter:유세로 돌아가기,Enter:Resume campaign
+|산적에게 수레를 빼앗겼다,|The bandits took the cart
+동행을 청했다.,You asked them to join you.
+내 칼도 함께 가겠소. 앞장서시오.,My blade goes with you. Lead on.
+은은 거두시오. 내 칼은 여기 남겠소.,Keep your silver. My blade stays here.
+길은 내가 살피지요. 먼저 걸으세요.,I'll watch the road. You lead.
+같이 갑시다. 바로 뒤따를게요.,Let's go. I'll be right behind you.
+아직 이곳에 마음이 남아 있어요. 먼저 가세요.,I still have ties here. Go on without me.
+함께 가겠소?,Ride with me?
+“품삯도 못 받았는데 더 갈 순 없소. 여기서 일거리를 찾겠소.”,“I can't go on without pay. I'll find work here.”
+“오늘은 빈손으로도 같이 가겠소. 내일은 품삯을 마련해 주시오.”,“I can go a day without pay. Have it ready tomorrow.”
+“같이 가기로 했잖소. 어느 길로 갈까요?”,“I said I'd go with you. Which way?”
+“내 대답은 그대로요. 생각할 시간을 좀 주시오.”,“My answer stands. Give me some time.”
+“군사들이 내가 낸 돈을 세는 동안 숨도 못 쉬었소. 그대 포승이 풀리고야 숨이 트였지.”,“I held my breath as the guards counted my silver. I only breathed again when they untied you.”
+장꾼,Trader
+대요,", they say"
+ 소식이래요, is the latest news
+통행 불가,Road closed
+전사,Fallen
+생존,Survived
+적 점령지,Enemy-held
+향병 없음,No militia
+빈 성문,Unguarded gate
+격전,Heavy fighting
+적이 점령 중,Enemy taking over
+↩ 회군 대기,↩ Return queued
+↩ 회군,↩ Turn back
+먼저 자세부터 잡아 보게.,Start with your stance.
+첫 두루마리를 펴 보게.,Open the first scroll.
+대화를 마친다,End conversation
+수련을 청한다,Ask to train
+호위대가 출발하지 못했다.,The escort could not set out.
+지휘권을 돌려주지 못했다.,You could not hand back command.
+교류를 마친 뒤 E로 다시 군을 고른다.,"Finish your visit, then press E to choose an army again."
+군을 인수하지 못했다.,You could not take command.
+추격 대기,Pursuit queued
+추격 중,In pursuit
+추격,Pursue
+적이 길을 바꿔도 따라간다,Follow even if the enemy changes course
+"가장 빠른 조우 ","Earliest clash "
+식량 시세와 수량 보기,View food prices and stock
+달여우길,Fox trail
+ / 좌클릭, / Left click
+\nB  돌길로 걷기,\nB  Take the stone path
+포승에 묶여 처분을 기다린다,Bound and awaiting judgment
+옥중,In jail
+Space 시간 진행   1~4 속도   Esc 지도,Space Resume   1~4 Speed   Esc Map
+Space 정지   1~4 속도   Esc 지도,Space Pause   1~4 Speed   Esc Map
+E 봉서를 들고 관아까지 걷기,E Take the sealed letter to the office
+E 장터까지 걷기,E Walk to the market
+군영까지 걷기,Walk to the barracks
+지금 이곳에서 맡을 의뢰가 없소.,No contracts here right now.
+E 산적이 된다\n의뢰 해지  모든 궁정과 적대,E Turn outlaw\nBreak contract  All courts hostile
+E 산적이 된다\n모든 궁정과 적대,E Turn outlaw\nAll courts turn against you
+성문 앞에 멈춰 군기를 살피시오.,Stop at the gate and check the standard.
+상황이 바뀌었소. 군기를 다시 살피시오.,Things have changed. Check the standard again.
+  산적행,  Turn outlaw
+지금 걷는 길로 되돌아가며 이후 행군과 추격을 취소한다.,Retrace this road and cancel further marches and pursuits.
+Esc  작전 지도,Esc  War map
+지도에서 행군 경로를 바꾼다.,Change your route on the map.
+이후 행군과 추격을 취소한다.,Cancel further marches and pursuits.
+회군 대기,Return queued
+"목표 ","Target "
+도착 임박,Almost there
+조우,Contact
+  재개,  Resume
+다음 지점까지 남은 거리,Distance to the next stop
+"달여우길  한 끼  ","Fox trail  1 ration  "
+달여우에게 줄 한 끼 사러 가기,Buy a ration for the fox
+  야영 없이,  No camp
+달여우가 길을 바꿨다.,The fox took a different path.
+  군영,  Barracks
+길벗을 맞을 자리가 없소.,Your company is full.
+   Shift+Q 포승,   Shift+Q Ransom
+기다릴 테니 모자란 돈을 구해 오시오.,I can wait. Come back with the rest.
+E 잔해 곁에 멈추기,E Stop by the wreckage
+Ctrl+B  절벽길 출발,Ctrl+B  Take the cliff path
+    Esc 혼자 가기,  Esc Go alone
+    3 시간 재개,  3 Resume
+B 밀물을 피해 돌길로,B Take the stone path to avoid the tide
+B 돌길로 걷기,B Take the stone path
+E 따라가기 멈추기,E Stop following
+E 수색대 등불 따라가기,E Follow the search party's lanterns
+"3  이동    ","3  Move  "
+E 짐꾼들과 장터까지 걷기,E Walk to market with the porters
+E 멈춤    마을 광장,E Stop  Town square
+E 멈춤    장터로 쌀 나르기,E Stop  Carry rice to market
+E 멈춤    호위대에 합류,E Stop  Rejoin escort
+E 호위대 멈추기,E Halt escort
+Esc 지도,Esc Map
+항구,Port
+군 복무 중이다,On army duty
+"임무  ","Mission  "
+수비대 교전,Defenders fighting
+돌길,Stone path
+밀물 대기,High tide delay
+갯길 휴식,Resting ashore
+갯길,Shore path
+길목에서 출전 결정,Decide at the milestone
+이정표까지 걷기,Walk to the milestone
+구휼미를 내린 좌판으로 간다,Go to the stall with the relief rice
+돌아오셨군요. 국은 데워 뒀어요.,Welcome back! I kept the soup hot.
+속부터 데우세요. 한 그릇 낼까요?,A bowl of soup to warm you up?
+"주무실래요, 드실래요?",A bed or a meal?
+짐은 벽 쪽에 두시오.,Set the sacks by the wall.
+"옮겨 준 곡식, 잘 받았소.",Thanks for bringing the grain.
+광이 거의 비었소.,The granary's nearly empty.
+길에 뭘 챙겨 가시겠소?,What do you need for the road?
+오늘도 연습하러 왔나?,Back for more practice?
+"어디, 자세 좀 볼까.",Let me see your stance.
+이리 와 창가에 앉게.,Come sit by the window.
+"우리 자루에서 푼 끈, 제가 챙겨 뒀어요.",I saved the cord from our sack.
+우리 짐은 안쪽 벽에 붙여 뒀어요.,I left our load by the back wall.
+마지막 자루를 묶고 있어요.,I'm tying up the last sack.
+우리 짐은 제가 묶어 뒀어요. 이젠 수레에서 안 미끄러질 거예요.,I tied our load down. It won't slip off the cart now.
+E 멈춤,E Stop
+봉인이 온전하군. 잘 받았소.,The seal is intact. Thank you.
+길이 달라졌다. 마을 길잡이를 살펴보자.,The route has changed. Check the town guide.
+   E 멈춤   Esc 지도,   E Stop   Esc Map
+주막 주인,Innkeeper
+새벽에 여기다 그릇 돌려놨어요. 또 출출하시죠?,I brought the bowl back here at dawn. Hungry again?
+점심 먹는 새 문서가 또 얼마나 쌓였을까요?,How much paperwork piled up over lunch?
+곧 배가 들어올 테니 밧줄부터 챙겨야겠어요.,The boat's due soon. I'd better get the ropes ready.
+이제 다시 풀무를 밟아야겠어요.,Time to work the bellows again.
+이 바구니만 내려놓고 다시 좌판을 펴야죠.,I'll set this basket down and reopen the stall.
+아이들이 벌써 책을 펴고 있을까요?,I wonder if the children have their books open yet.
+등잔에 기름을 좀 더 채워야겠어요.,I'd best top up the lamp oil.
+배가 든든하니 방패도 가뿐하네요!,Even my shield feels light on a full stomach!
+잘 먹었으니 이제 일하러 가야죠!,That was a good meal. Back to work!
+여기가 우리 집이에요. 이제 좀 쉬어야죠.,Here's my house. Time to put my feet up.
+여기까지 국 냄새가 나네요!,I can smell the broth from here!
+좌판에 뭐가 남았나 좀 볼까요?,Shall we see what's left at the stall?
+여기 광장에서 잠깐 숨 좀 돌려요.,Let's catch our breath here in the square.
+여기서 좀 기다려야겠어요.,I'll have to wait here a while.
+Shift+E  먹거리 좌판,Shift+E  Food stall
+Shift+E  장터 안으로,Shift+E  Market hall
+쌀 한 되,Rice
+그릇,Bowls
+배식,Meals
+수색꾼,Searcher
+일터 복귀,Work
+점심길,Lunch
+퇴근길,Off duty
+만나기,Meet
+쌀 내리는 중,Unloading rice
+    Ctrl+E  함께 걷기,    Ctrl+E  Walk together
+E 멈춤    장터 수레,E Stop  Market cart
+집에서는 방값 없이 쉴 수 있다.,You can rest at home for free.
+인원이 달라졌소. 다시 세어 보겠소.,The count's changed. Let me check again.
+우리 집,At home
+빈방 있음,Room available
+야숙,Outdoors
+국밥 한 그릇,Hot rice soup
+한 시간 식사한다. 허기가 가시고 피로가 풀린다.,Eat for an hour to ease hunger and fatigue.
+하루 더 묵기,One more night
+하룻밤 묵기,Stay the night
+집에서 돈을 내지 않고 잔다. 걷는 중 E로 멈춘다.,Sleep free at home. Press E to stop walking.
+지붕 아래서 잔다. 더 낼 돈은 없다.,Sleep indoors at no extra cost.
+방값을 내고 바로 잠자리에 든다.,Pay for a room and go straight to bed.
+한데서 잔다. 도둑을 만날 수 있다.,Sleep outside. Thieves may come.
+길에서 먹거나 밤길에 불을 피울 때 쓴다.,Eat it on the road or light a fire at night.
+이 고을에 집 사기,Buy a home here
+돌아올 집을 이 고을로 옮긴다. 잠자리가 무료다.,Make this town your home and sleep here free.
+주막 둘러보기,Around the tavern
+Enter로 주막의 다른 일을 살펴본다.,Press Enter for other tavern services.
+조건이 바뀌었어요. 다시 확인해 주세요.,The terms have changed. Please check again.
+E 멈춤    잠자리로,E Stop  To bed
+E 멈춤    집으로,E Stop  Walk home
+뜨거우니 천천히 드세요.,"Easy now, it's hot."
+윗방에 이불을 펴 뒀어요.,Your bedding's ready upstairs.
+길에서 안 풀리게 묶었어요.,I've tied it tight for the road.
+문패를 달았어요. 잘 오셨어요.,Your name's on the door. Welcome home.
+집에서 쉬기,Rest at home
+제가 보낸 경비대가 수레를 지켰어요. 쌀은 좌판에 내렸습니다.,The watch I sent saved the cart. The rice is at the stall.
+쌀은 다 내려놨어요. 좌판으로 모실까요?,The rice is unloaded. Shall I take you to the stall?
+이 자루는 제가 멜게요. 장터까지 같이 가실래요?,I'll carry this sack. Walk with me to the market?
+수레를 잃었어요.,We lost the cart.
+한 명이 안 돌아왔어요.,One guard hasn't come back.
+구휼미를 지킨다. 길목에서 출전을 결정한다.,Guard the relief rice. Decide at the milestone.
+장터에서 그 쌀을 기다립니다.,They're waiting for that rice at the market.
+지금은 이곳에서 만날 수 없다.,You can't meet here right now.
+장터까지 걷기,Walk to the market
+방(榜),Notice board
+먹거리 노점,Food stall
+그릇이 아직 따뜻하죠? 오는 내내 두 손으로 감싸 쥐었어요.,"Still warm, isn't it? I held the bowl in both hands all the way home."
+"솥이 빈 줄 알았는데, 제 몫으로 누룽지까지 긁어 주셨어요.",I thought the pot was empty. They scraped up the crispy rice just for me.
+F  노점 일손 구함,F  Ask about stall work
+"F  함께 짐 나르기  ","F  Haul together  "
+장터 일 신청 중,Shift requested
+지금은 일할 수 없다,Shift unavailable
+객실,Guest room
+    Space 시간 재개,  Space to resume
+구휼미 행렬,Grain porters
+등불 수색대,Search party
+E 좌판으로 돌아가기,E Back to the stall
+E 장터까지 함께 걷기,E Walk to market together
+낟알 따라 장터로,Follow the rice to market
+수색대 따라 길목으로,Follow the search party
+Ctrl+E 만나기,Ctrl+E Meet
+Ctrl+E 따라가기,Ctrl+E Follow
+등은 내려놨어요. 비워 둔 좌판에 물건부터 다시 펴야죠.,I’ve put the lantern away. Time to set up my stall again.
+등은 껐어요. 이번엔 부엌에 불을 지펴야죠.,The lantern’s out. Time to light the kitchen fire.
+이제 아이들한테 큰길에서 길 잃지 않는 법도 가르쳐야겠어요.,I’ll teach the children how to find their way on the road.
+길에서 쓰던 등잔에 기름을 채워 두고 있어요.,I’m topping up the oil in our travel lamp.
+큰길에서 본 걸 적어 두려고요. 다음 당번이 읽을 수 있게요.,I’m writing down what we saw on the road for the next watch.
+"하나, 둘, 영차!","One, two, heave!"
+지난번처럼 이쪽에 쌓죠.,Let’s stack them here again.
+이쪽에 자루를 쌓을게요.,I’ll stack the sacks here.
+장사 마감,Stall closed
+거래 접수 중,Order pending
+먹을 것이 모자라 판매 중단,Food shortage  Sales suspended
+길양식을 다 채웠다,Rations full
+장터 여유분,Market surplus
+남는 식량이 없다,No food to spare
+거래 조건이 바뀌었다. 다시 말을 걸자.,The offer changed. Ask again.
+한 끼 포장 완료,Meal packed
+고맙소. 나눠 먹겠소.,Thank you. We’ll share it.
+방금 들여온 곡식으로 쌌소.,I used the grain you just brought in.
+길에서 드시게 싸 뒀소.,I packed you a meal for the road.
+망태에 담아 드렸소.,It’s in your satchel.
+멈춤,Stop
+일어서기,Stand up
+그릇은 제가 치울게요. 다리 좀 쉬세요.,I’ll clear the bowls. Rest your feet.
+밥 냄새 나죠? 경비대가 지켜 낸 쌀이에요.,Smell that rice? The town watch kept it safe.
+밥 냄새 나죠? 같이 들여온 쌀이에요.,Smell that rice? We hauled it in together.
+남은 곡식은 아껴야 해요.,We need to make the grain last.
+오늘은 혼자 먹을게요.,I’d rather eat alone today.
+기다리는 사람이 있어요.,Someone’s waiting for me.
+잠자리로 가기,Go to bed
+상인에게 가기,Go to the merchant
+주막 주인에게 가기,Go to the innkeeper
+다가가서 말 걸기,Walk over and talk
+교관에게 돌아가기,Back to the officer
+성문으로,To the gate
+화덕 곁에서 쉬어요. 술병은 제가 챙길게요.,Warm up by the fire. I’ll fetch a jug.
+좌판은 제가 볼게요. 오는 길은 어땠어요?,I’ll mind the stall. How was the road?
+지도에 어느 길을 표시할까요?,Which road should I mark on the map?
+아이들에게 길 찾은 얘기 좀 해 줘요.,Tell the children how you found your way.
+아직 길에 있는 분들 몫도 밝혀 둬야죠.,I’ll keep a lamp lit for those still on the road.
+잠깐 있어요. 일하면서 들을게요.,Stay a moment. I can listen while I work.
+잘 먹었어요. 오늘은 제가 첫 당번이에요!,Thanks for supper. I’m on the early shift!
+잠깐만요. 먹이 덜 말랐어요.,Hold on. The ink’s still wet.
+불똥 튀어요. 한 발만 물러서요!,Stand back from the sparks!
+무거운 건 제가 들게요.,Leave the heavy ones to me.
+솥이 뜨거워요. 조심하세요.,"Careful, the pot’s hot!"
+잠깐이라면 괜찮아요. 일하는 중이라서요.,I’ve only got a moment. I’m on duty.
+잘 먹었어요. 이따 봐요!,That hit the spot. See you later!
+국 한 그릇 먹고 갈게요.,I’ll have a bowl of soup before I go.
+E 멈춤    수레 호위,E Stop  Guard the cart
+E 주막 들어가기,E Enter the inn
+E 멈춤  안으로 짐 나르기,E Stop  Carry sacks inside
+Shift+E  짐 보러 가기,Shift+E  Check sacks
+문 안으로 장터 가는 길이 보인다.,"Just inside the gate, a street leads to the market."
+ 길 위의 삶이 여기서 시작된다., Your life on the road begins here.
+직접 걷기,Explore
+등불 따라가기,Follow the lantern
+마을 들어가기,Enter town
+수레 호위,Guard the cart
+동행하기,Join the traveller
+그 소식은 이제 옛말이다.,That lead has gone cold.
+조금 전  소식 묻기,Earlier  Ask for news
+"“졌다고 고개 숙이지 말아요. 얼굴 좀 봐요, 다친 덴 없어요?”","“One defeat is no shame, love. Let me see. Are you hurt?”"
+"“당신, 끼니는 언제 챙겼어요? 배고파 보이는데.”","“When did you last eat, love? You look famished.”"
+“당신 얘기부터 듣고 싶어요. 오늘은 어땠어요?”,"“You first, love. How was your day?”"
+“우리 사이에 못 할 말이 어디 있소. 털어놓아 보시오.”,“You can tell me anything. What’s on your mind?”
+"“주군, 밤이 깊었습니다. 무슨 걱정이 있으십니까?”","“It’s late, my liege. What troubles you?”"
+"“주군, 마을에서 궁금하신 일이라도 있으십니까?”","“My liege, what would you like to know about the town?”"
+“내 칼이 필요하오? 누구 피를 보려는지부터 말하시오.”,“Need my sword? First tell me whose blood you’re after.”
+“누가 날 찾아보라 했소?”,“Who sent you looking for me?”
+“칼 쓸 사람을 찾으셨소? 누구를 지켜야 하오?”,“Need a sword? Who am I guarding?”
+“길을 짚어 보시오. 달리 들어갈 수도 있을 테니.”,“Show me the road. There may be another way in.”
+“난 내 사람들을 살려 데려오오. 물러설 때도 내게 맡기겠소?”,“I bring my people home alive. Will you let me call the retreat?”
+“난 양곡부터 헤아리오. 먹여 살릴 입이 몇이오?”,“I count the grain first. How many mouths must it feed?”
+“칼 뽑기 전에 내가 먼저 말을 건네 보리다.”,“Let me talk to them before anyone draws steel.”
+카메라 동작 줄이기,Reduce camera motion
+인물을 만들며 고른다,Choose at character creation

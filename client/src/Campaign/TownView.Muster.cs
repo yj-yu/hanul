@@ -25,8 +25,8 @@ public partial class TownView
             || !run.CanLeadRally(watch)) return null;
 
         string town = run.RegionName(watch.To);
-        string title = Loc.IsEnglish ? $"Lead {watch.Guards} guards · {town} road"
-            : $"{town} 길목 수레 호위 · {watch.Guards}명";
+        string title = Loc.IsEnglish ? $"Lead {watch.Guards} guards  {town} road"
+            : $"{town} 길목 수레 호위  {watch.Guards}명";
         string hint = Loc.IsEnglish ? "Defend the grain cart. Decide at the milestone."
             : "구휼미를 지킨다. 길목에서 출전을 결정한다.";
         return new DoorChoice(title, null, () =>

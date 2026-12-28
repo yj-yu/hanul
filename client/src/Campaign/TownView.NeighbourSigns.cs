@@ -59,7 +59,7 @@ public partial class TownView
     {
         string? name = TownDoorName(destination);
         if (name == null || CameraView is not { } room) return;
-        ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  {name}" : $"E 멈춤  ·  {name}",
+        ShowTownAction(Loc.IsEnglish ? $"E Stop    {name}" : $"E 멈춤    {name}",
             room.ProjectRoomSpeech(_hero, TownActorAtlasSize * RoomPersonScale) - Vector2.Down * 2f);
     }
 }

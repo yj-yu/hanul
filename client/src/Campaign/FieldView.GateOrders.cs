@@ -84,12 +84,12 @@ public partial class FieldView
         string danger = seen.Danger == 0 ? "" : en ? $"\n{seen.Danger} foes within reach" : $"\n바로 앞 적군 {seen.Danger}명";
         return seen.Order switch
         {
-            StandardOrder.Outlaw when seen.Band.Employer >= 0 => (en ? "E Turn outlaw\nBreak contract · All courts hostile"
-                : "E 산적이 된다\n의뢰 해지 · 모든 궁정과 적대") + danger,
+            StandardOrder.Outlaw when seen.Band.Employer >= 0 => (en ? "E Turn outlaw\nBreak contract  All courts hostile"
+                : "E 산적이 된다\n의뢰 해지  모든 궁정과 적대") + danger,
             StandardOrder.Outlaw => (en ? "E Turn outlaw\nAll courts turn against you" : "E 산적이 된다\n모든 궁정과 적대") + danger,
             StandardOrder.Quit => en ? $"E Leave {court}\nGive up army pay" : $"E {court} 의뢰 해지\n급료를 포기한다",
-            _ => (en ? $"E Fight for {court}\n{CampaignWorld.ContractDays} days · {seen.Pay} silver/day"
-                : $"E {court} 편에 선다\n{CampaignWorld.ContractDays}일 · 하루 은 {seen.Pay}") + danger,
+            _ => (en ? $"E Fight for {court}\n{CampaignWorld.ContractDays} days  {seen.Pay} silver/day"
+                : $"E {court} 편에 선다\n{CampaignWorld.ContractDays}일  하루 은 {seen.Pay}") + danger,
         };
     }
 

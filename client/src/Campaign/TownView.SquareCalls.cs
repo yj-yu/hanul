@@ -26,7 +26,7 @@ public partial class TownView
         Rect2 occupied = default, pointer = default;
         bool guardLeft = guard.X <= trader.X;
         _squareCall = guardFeet == null ? default : Place(guard, guardLeft, "B",
-            Loc.IsEnglish ? $"Escort · {guardRoad}" : $"수레 호위 · {guardRoad}", market: false);
+            Loc.IsEnglish ? $"Escort  {guardRoad}" : $"수레 호위  {guardRoad}", market: false);
         _tradeCall = Place(trader, !guardLeft, guardFeet == null ? "B" : "Ctrl+B",
             Loc.IsEnglish ? $"{traderRoad} market" : $"{traderRoad} 장터", market: true);
 

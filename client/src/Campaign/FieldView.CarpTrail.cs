@@ -202,7 +202,7 @@ public partial class FieldView
         var run = _run!;
         string text = !route.Note.Blocked ? Loc.F("Shift+E  길잉어 따라 {0} 방면", run.RegionName(route.Note.Beyond))
             : route.Goal < 0 ? Loc.F("{0} 길 위험", run.RegionName(route.Note.Beyond))
-            : Loc.F("길 위험 · Shift+E  {0} 방면", run.RegionName(route.Goal));
+            : Loc.F("길 위험  Shift+E  {0} 방면", run.RegionName(route.Goal));
         if (_trailLabel is not { } caption || caption.Text != text || caption.Language != Loc.Language)
         {
             _trailLabel?.Line.Dispose();

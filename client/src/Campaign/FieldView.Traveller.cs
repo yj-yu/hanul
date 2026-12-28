@@ -134,28 +134,28 @@ public partial class FieldView
             || walk.Road != _guide || walk.Road.Returning) return null;
         bool en = Loc.IsEnglish;
         string name = run.PersonName(walk.Id);
-        if (_followingSwallow) return en ? $"E Stop  ·  {name}" : $"E 멈춤  ·  {name}";
+        if (_followingSwallow) return en ? $"E Stop    {name}" : $"E 멈춤    {name}";
         if (!walk.Road.Landed)
-            return en ? $"E Follow {name}  ·  Esc Part ways" : $"E {name} 다시 따라가기  ·  Esc 헤어지기";
+            return en ? $"E Follow {name}    Esc Part ways" : $"E {name} 다시 따라가기    Esc 헤어지기";
         if (!TravellerAtPost(walk)) return null;
         int to = walk.Offer.To;
         if (walk.WatchingTide && run.RoadEbbDestination == to && run.RoadEbbOpensAt is int opens)
         {
             string time = run.Clock(opens);
             return run.Time.PlayerPaused
-                ? en ? $"E Resume wait  ·  {time}" : $"E 기다리기 계속  ·  {time}"
-                : en ? $"E Stop waiting  ·  Low tide {time}" : $"E 기다리기 중단  ·  썰물 {time}";
+                ? en ? $"E Resume wait    {time}" : $"E 기다리기 계속    {time}"
+                : en ? $"E Stop waiting    Low tide {time}" : $"E 기다리기 중단    썰물 {time}";
         }
         if (run.World.QuoteRoadDeparture(hero, to, initialClaim: run.AwaitingInitialClaim) is not { } ride) return null;
         string where = run.RegionName(to);
         if (!run.World.GateTravellerReady(walk.Offer))
-            return en ? $"E Wait with {name} for low tide\n{where}  ·  Esc Go alone"
-                : $"E {PeopleText.With(name)} 썰물 기다리기\n{where} 방면  ·  Esc 혼자 가기";
+            return en ? $"E Wait with {name} for low tide\n{where}    Esc Go alone"
+                : $"E {PeopleText.With(name)} 썰물 기다리기\n{where} 방면    Esc 혼자 가기";
         var way = run.World.WayBetween(walk.Offer.From, to);
         bool floods = way >= 0 && run.World.FloodOvertakes(run.World.Ways[way], run.World.Tick, run.World.Tick + ride.TravelTicks);
         string? risk = floods ? Loc.T("도중 밀물 가능") : null;
         return (en ? $"E Set out with {name} for {where}" : $"E {PeopleText.With(name)} {where} 방면 출발")
-            + "\n" + QuoteText(ride, risk) + (en ? "  ·  Esc Go alone" : "  ·  Esc 혼자 가기");
+            + "\n" + QuoteText(ride, risk) + (en ? "    Esc Go alone" : "    Esc 혼자 가기");
     }
 
     private bool TravellerKey(InputEventKey key)
@@ -241,7 +241,7 @@ public partial class FieldView
         _travellerHint = default;
         if (_traveller is not { Joined: false } walk || !_surveyRoads || !TownWalkAllowed || _run is not { } run) return;
         string name = run.PersonName(walk.Id), town = run.RegionName(walk.Offer.To);
-        string call = Loc.IsEnglish ? $"B  Follow {name}  ·  {town}" : $"B  {name} 따라가기  ·  {town} 방면";
+        string call = Loc.IsEnglish ? $"B  Follow {name}    {town}" : $"B  {name} 따라가기    {town} 방면";
         var point = FieldPoint(walk.Feet, -_camera);
         var centre = point + Vector2.Down * 27;
         float half = PixelFont.Small.GetStringSize(call, fontSize: PixelFont.SmallSize).X / 2f + 9;

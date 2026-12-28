@@ -56,6 +56,6 @@ public partial class FieldView
         string origin = _run.RegionName(offer.Home);
         string caption = Loc.IsEnglish ? $"Back to {origin}" : $"{origin} 복귀";
         button.Text = caption;
-        button.TooltipText = $"{caption}  ·  {TimeText.Duration(offer.ReturnTicks)}  [Backspace]";
+        button.TooltipText = $"{caption}    {TimeText.Duration(offer.ReturnTicks)}  [Backspace]";
     }
 }

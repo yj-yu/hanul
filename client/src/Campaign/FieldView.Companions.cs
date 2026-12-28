@@ -370,7 +370,7 @@ public partial class FieldView
         {
             string name = _run!.PersonName(report.Person);
             if (report.Fallen)
-                return $"{name}   {Loc.T("전사 소식")} · {_run.RegionName(report.Region)}";
+                return $"{name}   {Loc.T("전사 소식")}  {_run.RegionName(report.Region)}";
             return _bond?.Person == report.Person ? string.Empty : BondTooltip(_companyFile[-slot - 2].Person);
         }
         if (TalkableFieldPerson(slot) is not { } person)

@@ -219,8 +219,8 @@ public partial class CampaignScene
         string action = active ? en ? "In pursuit" : "추격 중" : en ? "Pursue" : "추격";
         var lines = new List<(string Text, Color Colour)>
         {
-            (en ? $"Ours {view.Army.Strength} · Enemy {other.Strength}"
-                : $"아군 {view.Army.Strength}명 · 적군 {other.Strength}명", UiPalette.Cream),
+            (en ? $"Ours {view.Army.Strength}  Enemy {other.Strength}"
+                : $"아군 {view.Army.Strength}명  적군 {other.Strength}명", UiPalette.Cream),
             (en ? "Follow even if they turn" : "적이 길을 바꿔도 따라간다", UiPalette.CreamLo),
         };
         if (_chaseForecast.Value.EarliestClash is int tick)
