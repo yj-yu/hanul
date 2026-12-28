@@ -98,10 +98,12 @@ public partial class FieldView : Control
     private double _idleFieldPaintTime;
     private int _paintedWorldTick = -1;
     private FieldSite? _nearSite;
+    private (CampaignRoadPlan Plan, int Stop)? _directLeg;
     private RoadDepartureQuote? DirectTownRide(Exit exit)
     {
         if (_run is not { Time.PlayerPaused: true, Autoplay: false, Sleeping: false, AwaitingBattle: null,
-                RoadPlan: null, Hero: { Army: < 0, TravelTo: < 0 } hero } run || OnWay
+                Hero: { Army: < 0, TravelTo: < 0 } hero } run || OnWay
+            || run.RoadPlan != null && !AtPlannedPost(exit)
             || run.Time.Holds != Hanul.Shared.Time.ClockHold.None || IsSailingExit(run.World, exit)
             || !run.World.HasTown(exit.Region) || ExitTerrain(run.World, exit) is { Tidal: true }
             || run.World.QuoteRoadDeparture(hero, exit.Region, cliffPath: true) != null) return null;
@@ -118,7 +120,10 @@ public partial class FieldView : Control
         submit();
         if (direct && run.Hero?.TravelTo == exit.Region && run.Time.Stops == stops
             && run.Time.Holds == Hanul.Shared.Time.ClockHold.None && run.AwaitingBattle == null)
+        {
+            if (run.RoadPlan != null) _directLeg = (run.RoadPlan, exit.Region);
             run.Time.SetLevel(3);
+        }
     }
 
     private Exit? _nearExit;
@@ -478,6 +483,7 @@ public partial class FieldView : Control
                 FollowDirections(true, null);
             }
         }
+        _checkNextPost = !JourneyHeader && !held && entrance == null;
         if (!resuming) GameAudio.Play("open_001", -10f, 150);
         _paintedWorldTick = -1;
         QueueRedraw();
@@ -992,14 +998,21 @@ public partial class FieldView : Control
 
         if (!held) FollowDirections(wasOnJourney, departing);
 
-        // Only settle a fast, unplanned arrival in the actively walked field. Leave
-        // ordinary time, multi-leg itineraries, autoplay, and other screens alone.
+        // A ride from a sign promises to stop, even if it also pins the next road.
+        // Do not interrupt an unrelated multi-leg itinerary or a deliberate wait.
         if (wasOnJourney && !onWay && _hasTown && !_sea && !Peek && AcceptsWorldInput
-            && hero.TravelTo < 0 && !_run.Autoplay && !_run.Sleeping && _run.RoadPlan == null
+            && hero.TravelTo < 0 && !_run.Autoplay && !_run.Sleeping
+            && (_run.RoadPlan == null || _directLeg is { } leg && ReferenceEquals(_run.RoadPlan, leg.Plan) && leg.Stop == at)
             && _run.Time.Running && _run.Time.Level >= 3) _run.Time.Pause();
+        if (!onWay && hero.TravelTo < 0) _directLeg = null;
 
         bool guideChanged = !held && !OnGateMarch && TendGateGuide(world, hero, (float)delta);
         guideChanged |= !held && !OnGateMarch && CheckCarpTrail(world, hero, wasOnJourney && !onWay);
+        if (_checkNextPost || wasOnJourney && !onWay)
+        {
+            _checkNextPost = false;
+            guideChanged |= !held && !OnGateMarch && PerchAtNextPost();
+        }
         bool travelling = !held && hero.TravelTo >= 0;
         if (onWay)
         {
@@ -1269,6 +1282,9 @@ public partial class FieldView : Control
 
     private void LayOut(int region)
     {
+        _nearExit = null;
+        _nearSite = null;
+        _nearGate = false;
         ForgetWaitingCart();
         ResetSortie();
         _spatialDirty = true;
@@ -2278,6 +2294,8 @@ public partial class FieldView : Control
                 && run.World.QuoteRoadDeparture(starting, exit.Region, initialClaim: true) is { } first
                 ? Loc.F("E {0} 방면으로 출발", run.RegionName(exit.Region)) + "\n" + QuoteText(first, null)
                 : FieldExitPrompt(exit);
+            if (text != null && BeyondPost(exit) is >= 0 and var onward && _run is { } riding)
+                text += Loc.IsEnglish ? $"\nNext road  {riding.RegionName(onward)}" : $"\n다음 길  {riding.RegionName(onward)}";
             if (text != null && _run is { Hero: { Army: < 0 } traveller } active &&
                 active.World.ForecastRoadCamp(traveller, exit.Region) is { } camp)
                 text += CampTime(camp);
@@ -3263,8 +3281,12 @@ public partial class FieldView : Control
 
         if (!_followingSwallow && !_walkingWithGuide && !_followingCarp && !_onTownRoad && _walkTo is { } target && hero is { TravelTo: < 0 })
         {
-            float pulse = 3f + Mathf.Sin(_time * 6f);
-            DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
+            if (ApproachingSeasonBar) DrawSeasonStop(FieldPoint(target, o), 5f);
+            else
+            {
+                float pulse = 3f + Mathf.Sin(_time * 6f);
+                DrawArc(FieldPoint(target, o), pulse + 2, 0, Mathf.Tau, 12, new Color(1f, 0.9f, 0.5f, 0.7f), 1f);
+            }
         }
 
         if (!SpatialActive) DrawJourneyWing(o);
@@ -3458,6 +3480,7 @@ public partial class FieldView : Control
             return;
         }
 
+        if (!SpatialActive) StageSeasonBars(null, offset);
         Transform2D local = GetGlobalTransformWithCanvas().AffineInverse();
         Rect2 clock = _captionClockBounds;
         Rect2 notice = ExitTagObstacle(_fieldNotice, local);
@@ -3486,9 +3509,7 @@ public partial class FieldView : Control
         {
             if (_sea && _drawnExitTags.Count >= 4) break;
             Exit exit = candidate.Exit;
-            bool seasonClosed = !OnWay && _run is { Hero: { } hero } run
-                && run.World.SeasonalCrossingSeason(_region, exit.Region) is not null
-                && ExitObstacle(run, hero, exit.Region) == "seasonal_crossing";
+            bool seasonClosed = SeasonClosed(exit);
             Rect2 anchor = ExitTag(exit, FieldPoint(exit.Point, offset), seasonClosed);
             if (!PlaceExitTag(anchor, top, clock, notice, out Rect2 bounds, exit))
             {
@@ -3776,7 +3797,8 @@ public partial class FieldView : Control
         if (ring)
         {
             // In the spatial pass the back of the ring would run across the bound wrists.
-            DrawArc(feet - new Vector2(0, 1), 7f, 0, HasCaptiveCord(person) ? Mathf.Pi : Mathf.Tau, 16, new Color("#f2c23a"), 1f);
+            if (ApproachingSeasonBar && !HasCaptiveCord(person)) DrawSeasonStop(feet - Vector2.Down, 7f);
+            else DrawArc(feet - Vector2.Down, 7f, 0, HasCaptiveCord(person) ? Mathf.Pi : Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         }
 
         if (staged) return;

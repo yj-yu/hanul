@@ -66,6 +66,7 @@ internal sealed partial class TownSpatialView
         render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled;
         uniform float night;
         uniform vec2 bearing;
+        uniform bool barred = false;
         varying vec2 paving;
         void vertex() {
             paving = VERTEX.xz;
@@ -78,12 +79,21 @@ internal sealed partial class TownSpatialView
             float ahead = dot(paving, bearing);
             float across = abs(dot(paving, vec2(bearing.y, -bearing.x)));
             float tip = max(7.9 - ahead, ahead + 1.7 * across - 12.2);
+            vec3 light = vec3(1.0, 0.53, 0.12);
+            vec3 face = vec3(1.0, 0.76, 0.32);
+            if (barred) {
+                // Replace the arrowhead with a crossbar clear of the walker's feet.
+                tip = max(abs(ahead - 10.0) - 0.9, across - 4.4);
+                stroke -= 0.42;
+                light = vec3(1.0, 0.07, 0.04);
+                face = tip < stroke ? vec3(1.0, 0.94, 0.8) : vec3(1.0, 0.13, 0.08);
+            }
             float ink = min(stroke - 0.15, tip);
             float gold = 1.0 - smoothstep(0.0, edge, ink);
             float rim = 1.0 - smoothstep(0.65, 0.65 + edge, ink);
             float glow = night * (1.0 - smoothstep(0.0, 15.0, radius));
-            vec3 backing = mix(vec3(1.0, 0.53, 0.12), vec3(0.10, 0.06, 0.025), rim);
-            ALBEDO = mix(backing, vec3(1.0, 0.76, 0.32), gold);
+            vec3 backing = mix(light, vec3(0.10, 0.06, 0.025), rim);
+            ALBEDO = mix(backing, face, gold);
             ALPHA = max(0.21 * glow, 0.38 * rim + 0.50 * gold);
         }
         """;
@@ -94,6 +104,7 @@ internal sealed partial class TownSpatialView
     private ShaderMaterial? _wayfinderPaint;
     private Vector2 _wayfinderBearing;
     private float _wayfinderNight;
+    private bool _wayfinderBarred;
 
     private MeshInstance3D CreateWayfinder()
     {
@@ -117,7 +128,7 @@ internal sealed partial class TownSpatialView
         return ring;
     }
 
-    internal void UpdateWayfinder(Vector2 hero, Vector2 walk, float moon, bool building, bool field = false)
+    internal void UpdateWayfinder(Vector2 hero, Vector2 walk, float moon, bool building, bool field = false, bool barred = false)
     {
         if (building)
         {
@@ -126,6 +137,11 @@ internal sealed partial class TownSpatialView
         }
         _wayfinder ??= CreateWayfinder();
         _wayfinder.Show();
+        if (_wayfinderBarred != barred)
+        {
+            _wayfinderPaint!.SetShaderParameter("barred", barred);
+            _wayfinderBarred = barred;
+        }
         // Sit just above the crown of the road. On a slope the back half
         // must follow the same rise as the traveller, including a bridge.
         Basis basis = field ? SlopeFrame(hero, 5f)

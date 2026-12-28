@@ -165,7 +165,20 @@ public partial class CampaignScene
     private void DrawMarchPreview(CanvasItem canvas)
     {
         if (_swallowInk is { Visible: true } && !_swallowPerched)
-            DrawMapRouteLeg(canvas, _swallowFrom, _swallowTo, _swallowThread, 2f, 0f, preview: false);
+        {
+            bool closed = _swallowCaption is { SeasonalClosed: true };
+            DrawMapRouteLeg(canvas, _swallowFrom, _swallowTo, _swallowThread, 2f, 0f, preview: closed);
+            if (closed)
+            {
+                // Stay on the real bend and below the gate, army and label layers.
+                Vector2 stop = Screen(MapTravelPoint(_swallowFrom, _swallowTo, .5f));
+                Vector2 a = new(4, 4), b = new(4, -4);
+                canvas.DrawLine(stop - a, stop + a, UiPalette.Void, 5);
+                canvas.DrawLine(stop - b, stop + b, UiPalette.Void, 5);
+                canvas.DrawLine(stop - a, stop + a, _swallowThread, 2);
+                canvas.DrawLine(stop - b, stop + b, _swallowThread, 2);
+            }
+        }
 
         DrawMarchWaypoint(canvas);
         DrawCommandAtlas(canvas);

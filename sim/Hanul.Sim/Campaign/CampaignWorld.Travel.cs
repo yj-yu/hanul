@@ -286,6 +286,21 @@ public sealed partial class CampaignWorld
         };
     }
 
+    /// <summary>A local sign can point around a closed crossing through one neighbouring town.
+    /// The first leg still needs a normal travel order. No sea, tidal or seasonal shortcuts.</summary>
+    public bool CanMarkCrossingBypass(Character hero, int via, int destination)
+    {
+        ArgumentNullException.ThrowIfNull(hero);
+        if (hero.Army >= 0 || hero.TravelTo >= 0 || via == destination || !HasTown(hero.Region)
+            || TravelObstacle(hero, destination) != "seasonal_crossing"
+            || TravelObstacle(hero, via) != null || !HasTown(via)) return false;
+        return OrdinaryLand(hero.Region, via) && OrdinaryLand(via, destination);
+
+        bool OrdinaryLand(int from, int to) =>
+            !_sea[from] && !_sea[to] && SeasonalCrossingSeason(from, to) == null
+            && WayBetween(from, to) is >= 0 and var way && WildOf(_ways[way]) is { Sea: false, Tidal: false };
+    }
+
     private void Travel(TravelCommand command)
     {
         Character? hero = CharacterById(HeroOf(command.PlayerId));
@@ -315,6 +330,16 @@ public sealed partial class CampaignWorld
         if (command.MarketGuide && (!IsHero(hero.Id) || hero.TravelTo >= 0 || command.ReliefEscort.HasValue
             || command.BanditHunt.HasValue || command.FoxRoad.HasValue || command.Fellow.HasValue))
             return;
+
+        if (command.MarkedCrossing != -1)
+        {
+            if (!IsHero(hero.Id) || command.CliffPath || command.ReliefEscort.HasValue || command.BanditHunt.HasValue
+                || command.FoxRoad.HasValue || command.Fellow.HasValue || command.MarketGuide
+                || !CanMarkCrossingBypass(hero, command.Region, command.MarkedCrossing)) return;
+            // At the first departure the explorer has only just been created. Remember the
+            // witnessed place by name, without opening the crossing or visiting its sites.
+            See(ExplorerFor(hero), command.MarkedCrossing, RegionKnowledge.Known);
+        }
 
         if (hero.TravelTo >= 0)
             ReleaseReliefEscort(hero);

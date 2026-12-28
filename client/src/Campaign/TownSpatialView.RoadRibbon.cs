@@ -13,6 +13,7 @@ internal sealed partial class TownSpatialView
         uniform float phase;
         uniform float span;
         uniform float passed = -1.0;
+        uniform bool barred = false;
 
         void fragment() {
             float along = UV.y;
@@ -26,22 +27,34 @@ internal sealed partial class TownSpatialView
             float surge = 0.5 + 0.5 * cos(along * 0.047 - phase);
             float wave = surge * surge;
 
-            // In each impression the wings rake backwards from the beak.
-            // Leave air between the strokes so the underlying ruts stay visible.
             float y = mod(along, 37.0) - 18.5;
-            float wing = max(abs(y + 0.72 * across - 2.0) - (1.7 - 0.18 * across), across - 5.5);
-            float keel = max(1.1 * across + 0.32 * abs(y) - 1.5, abs(y) - 4.1);
-            float fleck = abs(y + 9.5) + across - 1.65;
-            float ink = min(wing, min(keel, fleck));
+            float ink;
+            vec3 glow_color;
+            vec3 ink_color;
+            if (barred) {
+                // Repeat the crossed wood and straw knot on the actual posts.
+                vec2 arms = abs(vec2(UV.x + y, UV.x - y)) * 0.707;
+                float wood = max(min(arms.x, arms.y) - 0.89, max(arms.x, arms.y) - 5.7);
+                float knot = abs(UV.x) + abs(y) - 1.8;
+                ink = min(wood, knot);
+                glow_color = vec3(0.53, 0.086, 0.048);
+                ink_color = knot < wood ? vec3(1.0, 0.83, 0.52) : vec3(0.96, 0.37, 0.28);
+            } else {
+                // Leave air between the wings so the underlying ruts stay visible.
+                float wing = max(abs(y + 0.72 * across - 2.0) - (1.7 - 0.18 * across), across - 5.5);
+                float keel = max(1.1 * across + 0.32 * abs(y) - 1.5, abs(y) - 4.1);
+                float fleck = abs(y + 9.5) + across - 1.65;
+                ink = min(wing, min(keel, fleck));
+                glow_color = mix(vec3(1.0, 0.50, 0.07), vec3(1.0, 0.69, 0.16), wave);
+                ink_color = mix(vec3(1.0, 0.78, 0.25), vec3(1.0, 0.98, 0.70), 0.28 + 0.72 * surge);
+            }
             float edge = clamp(fwidth(ink), 0.38, 1.25);
             float gilt = 1.0 - smoothstep(-0.2, edge, ink);
             float rim = 1.0 - smoothstep(0.55, edge + 0.9, ink);
             float bloom = (1.0 - smoothstep(0.0, 8.2, across))
                 * (0.19 + 0.27 * wave + 0.26 * (1.0 - smoothstep(1.0, 15.0, abs(y))));
-            vec3 amber = mix(vec3(1.0, 0.50, 0.07), vec3(1.0, 0.69, 0.16), wave);
-            vec3 gold = mix(vec3(1.0, 0.78, 0.25), vec3(1.0, 0.98, 0.70), 0.28 + 0.72 * surge);
-            ALBEDO = mix(mix(amber, vec3(0.52, 0.22, 0.045), rim * 0.68), gold, gilt);
-            ALPHA = fade * max(bloom, 0.43 * rim + 0.53 * gilt);
+            ALBEDO = mix(mix(glow_color, vec3(0.52, 0.22, 0.045), rim * 0.68), ink_color, gilt);
+            ALPHA = fade * max(barred ? bloom * 0.52 : bloom, 0.43 * rim + 0.53 * gilt);
         }
         """;
 
@@ -52,8 +65,9 @@ internal sealed partial class TownSpatialView
     private float _ribbonPhase = -1f;
     internal const float StreetRibbonScale = 0.74f;
     private float _ribbonPassed = -1f;
+    private bool _ribbonBarred;
 
-    internal void ShowRoadRibbon(IReadOnlyList<Vector2>? path, float time, float streetProgress = -1f)
+    internal void ShowRoadRibbon(IReadOnlyList<Vector2>? path, float time, float streetProgress = -1f, bool barred = false)
     {
         // Present and PresentField unparent and free the old terrain, including its ribbon.
         if (_roadRibbon is { } old && (!GodotObject.IsInstanceValid(old) || old.IsQueuedForDeletion()))
@@ -88,7 +102,12 @@ internal sealed partial class TownSpatialView
             _ribbonPassed = streetProgress;
             _roadRibbonPaint.SetShaderParameter("passed", streetProgress / StreetRibbonScale);
         }
-        float phase = GameOptions.LowGraphics || UiFx.Still ? 0f : time * 3.8f;
+        if (_ribbonBarred != barred)
+        {
+            _roadRibbonPaint.SetShaderParameter("barred", barred);
+            _ribbonBarred = barred;
+        }
+        float phase = barred || GameOptions.LowGraphics || UiFx.Still ? 0f : time * 3.8f;
         if (_ribbonPhase != phase)
         {
             _ribbonPhase = phase;

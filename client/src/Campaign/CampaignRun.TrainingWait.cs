@@ -183,7 +183,7 @@ public sealed partial class CampaignRun
     /// <summary>Requests a player-directed departure, with the view's follow-up deferred until departure is accepted.</summary>
     internal void RequestTravel(int region, bool cliffPath = false, Action? afterSubmit = null,
         ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null, FoxRoadOffer? foxRoad = null,
-        GateTraveller? fellow = null, bool marketGuide = false)
+        GateTraveller? fellow = null, bool marketGuide = false, int markedCrossing = -1)
     {
         if (Hero is not { } hero || !CanDepart())
             return;
@@ -224,7 +224,8 @@ public sealed partial class CampaignRun
                     Region = region, AbandonTraining = course is not null, FoxRoad = foxRoad, Fellow = fellow,
                 });
             }
-            else Travel(region, cliffPath, abandonTraining: course is not null, reliefEscort: reliefEscort, banditHunt: banditHunt, marketGuide: marketGuide);
+            else Travel(region, cliffPath, abandonTraining: course is not null, reliefEscort: reliefEscort,
+                banditHunt: banditHunt, marketGuide: marketGuide, markedCrossing: markedCrossing);
             return true;
         }
     }

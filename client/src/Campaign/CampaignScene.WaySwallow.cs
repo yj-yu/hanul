@@ -16,7 +16,7 @@ public partial class CampaignScene
     private bool _swallowPerched;
     private ulong _swallowLift;
     private Color _swallowThread;
-    private (int To, int Rider, string Language, bool Clickable, bool Muster)? _swallowCaption;
+    private (int From, int To, int Rider, string Language, bool Clickable, bool Muster, bool SeasonalClosed)? _swallowCaption;
     private string _swallowWords = "", _swallowControl = "";
     private float _swallowWidth, _swallowKeyWidth;
 
@@ -159,23 +159,32 @@ public partial class CampaignScene
             tower = reply.Tower;
             rider = reply.Rider;
         }
-        _swallowThread = tower ? SwallowTowerKnot : SwallowCottageKnot;
         bool clickable = !perched && CanClickMapRoad(GetLocalMousePosition());
         bool muster = !perched && run.Hero is { Army: < 0 } && _musterRoads.Contains(to)
             && _atlasQuote?.From == from && _atlasQuote?.Tick == World.Tick;
-        var caption = (to, rider, Loc.Language, clickable, muster);
+        bool closed = !perched && !muster && _selectedArmy < 0 && run is { Autoplay: false, Hero: { Army: < 0 } hero }
+            && ClosedAtlasCrossing(hero, from, to);
+        _swallowThread = closed ? MapRegionLabels.ClosedInk : tower ? SwallowTowerKnot : SwallowCottageKnot;
+        var caption = (from, to, rider, Loc.Language, clickable, muster, closed);
         if (caption != _swallowCaption)
         {
             _swallowCaption = caption;
             string town = run.RegionName(to);
-            _swallowWords = Loc.IsEnglish ? $"Follow the swallow toward {town}" : $"{town} 방면 길제비 따라가기";
-            if (muster)
+            if (closed)
+            {
+                bool ice = World.IsIceRoad(from, to);
+                _swallowWords = Loc.IsEnglish
+                    ? (ice ? "Ice road closed" : "Ford closed") + $"  Check the way to {town}"
+                    : (ice ? "얼음길 통행 불가" : "여울 통행 불가") + $"  {town} 방면 길 살피기";
+            }
+            else if (muster)
                 _swallowWords = Loc.IsEnglish ? $"Muster for {town} at the barracks" : $"{town} 방면  군영까지 걷기";
             else if (rider >= 0)
             {
                 string name = run.PersonName(rider);
                 _swallowWords = Loc.IsEnglish ? $"Follow {name}'s trail toward {town}" : $"{town} 방면  {name}의 자취 따라가기";
             }
+            else _swallowWords = Loc.IsEnglish ? $"Follow the swallow toward {town}" : $"{town} 방면 길제비 따라가기";
             _swallowControl = clickable ? SwallowRoadKey + (Loc.IsEnglish ? " / Left click" : " / 좌클릭") : SwallowRoadKey;
             _swallowKeyWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(_swallowControl, fontSize: 9).X) + 8f;
             _swallowWidth = Mathf.Ceil(PixelFont.Small.GetStringSize(_swallowWords, fontSize: 9).X) + _swallowKeyWidth + 12f;
@@ -187,6 +196,13 @@ public partial class CampaignScene
     private void DrawSwallowRoad()
     {
         if (_swallowInk is not { Visible: true } ink || _swallowCaption is not { } caption || _swallowTo < 0) return;
+        // Keep the exit inspectable with the same key and mouse gesture.
+        // A closed crossing has a barrier on the road instead of a flying guide.
+        if (caption.SeasonalClosed)
+        {
+            DrawSwallowPrompt(ink, closed: true);
+            return;
+        }
         Vector2 OnRoad(float t) => Screen(MapTravelPoint(_swallowFrom, _swallowTo, t));
         Vector2 leg = OnRoad(1f) - OnRoad(0f);
         float distance = leg.Length();
@@ -229,13 +245,17 @@ public partial class CampaignScene
             ink.DrawArc(knot, 2, 0, Mathf.Tau, 4, _swallowThread, 1);
         }
 
-        if (_swallowPerched) return;
+        if (!_swallowPerched) DrawSwallowPrompt(ink, closed: false);
+    }
+
+    private void DrawSwallowPrompt(Node2D ink, bool closed)
+    {
         float right = _marchCard is { Visible: true } card ? card.Position.X : MapFrame.End.X;
         float centre = (MapFrame.Position.X + right) * .5f;
         var tag = new Rect2(Mathf.Round(centre - _swallowWidth * .5f), MapFrame.End.Y - 23, _swallowWidth, 17);
         tag = _regionLabels.ClearOfRoads(tag, right);
         ink.DrawRect(tag.Grow(2), UiPalette.Ink);
-        ink.DrawRect(tag.Grow(1), UiPalette.Gold);
+        ink.DrawRect(tag.Grow(1), closed ? MapRegionLabels.ClosedInk : UiPalette.Gold);
         ink.DrawRect(tag, new Color(UiPalette.Void, .95f));
         ink.DrawRect(new Rect2(tag.Position + new Vector2(2, 2), new Vector2(_swallowKeyWidth, 13)), _swallowThread);
         ink.DrawString(PixelFont.Bold, tag.Position + new Vector2(6, 12), _swallowControl,

@@ -12,7 +12,8 @@ internal readonly record struct FieldDepartureFeedback(bool Sailing)
 }
 
 /// <summary>One field request. The world may advance zero or several ticks before the next frame.</summary>
-internal readonly record struct PendingFieldDeparture(Character Rider, int From, int To, int Tick, FieldDepartureFeedback Feedback)
+internal readonly record struct PendingFieldDeparture(Character Rider, int From, int To, int Tick,
+    FieldDepartureFeedback Feedback, int Beyond = -1)
 {
     internal static FieldDepartureFeedback? Take(ref PendingFieldDeparture? pending, Character hero, int tick)
     {

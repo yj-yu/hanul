@@ -10,10 +10,25 @@ public sealed partial class CampaignRun
     private bool _openedMap;
     private SavedLocalStep? _loadedStep;
 
+    // The pinned itinerary already records the next stop. A separate local save needs
+    // only the feet and the camera, never a queued walk, ride or confirmation.
+    internal int IntermediateStop
+    {
+        get
+        {
+            if (RoadPlan is not { Stops.Count: > 1 } plan || plan.Hero != HeroId ||
+                Hero is not { Army: < 0, TravelTo: < 0 } hero) return -1;
+            for (int i = 0; i + 1 < plan.Stops.Count; i++)
+                if (plan.Stops[i] == hero.Region) return i;
+            return -1;
+        }
+    }
+
     internal bool CanResumeWalk => HeroMode && !Autoplay && !HeroInCustody && !Sleeping
         && Hero is { IsAlive: true, Follows: < 0, TravelTo: < 0, Army: < 0 }
         && AwaitingBattle == null && AutoResolvingBattle == null && !FightingElsewhere
-        && RoadPlan == null && !WaitingForRoadWake && !ReadyAfterRoadWake
+        && (RoadPlan == null || IntermediateStop >= 0 && RoadPlan.Shelter == null)
+        && !WaitingForRoadWake && !ReadyAfterRoadWake
         && SeasonalRoadDestination == null && RoadEbbDestination == null
         && !WaitingForTraining && WaitingForPractice == null && PendingArmyManeuver() == null;
 

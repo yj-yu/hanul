@@ -1,6 +1,7 @@
 using Godot;
 using Hanul.Client.Ui;
 using Hanul.Sim.Campaign;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -14,10 +15,13 @@ public partial class FieldView
         // Escort stationing always counts outwards from the gate.
         public readonly Vector2[] Lane = lane;
         public Vector2[]? HomeLane;
+        public Vector2[]? ArrivalLane;
+        public CampaignRoadPlan? Plan;
         public TownDirections? Directions;
         public int? ResumeAfterTideChoice;
         public bool Landed, Returning;
         public int Watcher = -1;
+        public int Beyond = -1;
         public DojoCourse? ReturnCourse;
         public Vector2 Feet, Heading;
         public Vector2? Hit;
@@ -27,13 +31,61 @@ public partial class FieldView
 
     private RoadGuide? _guide;
     private bool _followingSwallow;
+    private bool _checkNextPost;
 
-    private void BeginSwallowRoad(int region)
+    // At an intermediate stop, wait by the road the rider will actually take.
+    // V accepts the walk. It never accepts the ride, even after loading mid-journey.
+    private bool PerchAtNextPost()
+    {
+        if (!OnTownGround || _guide != null || _walkTo != null || _directions != null
+            || _gateGuide != null || _carpRoute != null || !GuideInput || InteractionOpen
+            || _run is not { Autoplay: false, AwaitingBattle: null, Hero: { Army: < 0 } hero,
+                RoadPlan: { Stops.Count: > 1 } plan } run || hero.Id != plan.Hero
+            || _exits.Count != _roads.Count) return false;
+
+        int i = run.IntermediateStop;
+        if (i < 0 || plan.Stops[i] != _region) return false;
+        int from = i == 0 ? plan.Origin : plan.Stops[i - 1];
+        int next = plan.Stops[i + 1];
+        int target = _exits.FindIndex(e => e.Region == next);
+        if (target < 0 || IsSailingExit(run.World, _exits[target])
+            || run.Explorer?.Regions[next] == RegionKnowledge.Unknown
+            || run.World.LocationOf(hero) != _region) return false;
+        int entrance = _exits.FindIndex(e => e.Region == from);
+        Vector2[] branch = BranchLane(target);
+        Vector2[] path = entrance < 0 || entrance == target || _hero.DistanceTo(_gate) < 70f
+            ? branch : JoinFieldRoads(BranchLane(entrance).Reverse().ToArray(), branch);
+        var (join, foot) = NearestLaneStep(path);
+        float lead = 51f;
+        Vector2 heading = _hero.DirectionTo(foot);
+        while (join < path.Length && lead > 0f)
+        {
+            Vector2 step = path[join++] - foot;
+            if (step.IsZeroApprox()) continue;
+            heading = step.Normalized();
+            foot += heading * Math.Min(lead, step.Length());
+            lead -= step.Length();
+        }
+        Exit exit = _exits[target];
+        bool landed = _hero.DistanceSquaredTo(exit.Point) < 20f * 20f;
+        if (landed)
+        {
+            foot = exit.Roost ?? exit.Point + heading.Orthogonal() * 21f;
+            heading = foot.DirectionTo(_hero);
+        }
+        _guide = new RoadGuide(exit, branch)
+        {
+            Plan = plan, ArrivalLane = path, Feet = foot, Heading = heading, Landed = landed,
+        };
+        return true;
+    }
+
+    private void BeginSwallowRoad(int region, int beyond = -1)
     {
         int index = _exits.FindIndex(e => e.Region == region);
         if (index < 0 || index >= _roads.Count) return;
 
-        var guide = new RoadGuide(_exits[index], BranchLane(index));
+        var guide = new RoadGuide(_exits[index], BranchLane(index)) { Beyond = beyond };
         if (!FollowSwallow(guide)) return;
         _guide = guide;
         UpdateWaySwallow();
@@ -41,7 +93,7 @@ public partial class FieldView
 
     private bool FollowSwallow(RoadGuide guide)
     {
-        if (!WalkAlongLane(guide.HomeLane ?? guide.Lane)) return false;
+        if (!WalkAlongLane(guide.HomeLane ?? guide.ArrivalLane ?? guide.Lane)) return false;
         _followingSwallow = true;
         LightPlannedWalk();
         _fieldArrival = ReachSwallow;
@@ -144,6 +196,7 @@ public partial class FieldView
         if (_guide is not { } guide || _run is not { } run) return false;
         if (_way >= 0 || _archive != null || run.Hero is not { TravelTo: < 0 } hero ||
             run.StationaryTownOf(hero) != _region ||
+            (guide.Plan != null && !guide.Returning && !ReferenceEquals(guide.Plan, run.RoadPlan)) ||
             (!guide.Returning && guide.Directions?.News is { } news && !run.StillNews(news)))
         {
             if (_followingSwallow) CancelFieldWalk();
@@ -240,6 +293,7 @@ public partial class FieldView
 
     private void StageWaySwallow(TownSpatialView view)
     {
+        StageSeasonBars(view);
         view.ShowCacheMark(CacheMark);
         if (TryJourneyWing(out var feet, out var heading, out var rise, out var scale))
             view.ShowWaySwallow(feet, heading, _time, UiFx.Still || GameOptions.LowGraphics, rise: rise, scale: scale);
@@ -290,7 +344,9 @@ public partial class FieldView
                 : _run.RegionName(guide.Exit.Region);
             string action = guide.Landed
                 ? Loc.IsEnglish ? $"Back to {goal}" : watcher >= 0 ? $"{goal}에게 돌아가기" : $"{goal} 방면으로 돌아가기"
-                : Loc.T("따라가기") + "  " + goal;
+                : !guide.Returning && SeasonClosed(guide.Exit)
+                    ? Loc.IsEnglish ? $"Check the way to {goal}" : $"{goal} 방면 길 살피기"
+                    : Loc.T("따라가기") + "  " + goal;
             if (watcher < 0 && (guide.Landed || guide.Returning))
             {
                 var course = guide.Landed ? CurrentLesson : guide.ReturnCourse;

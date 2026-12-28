@@ -32,6 +32,7 @@ internal sealed class MapRegionLabels
 
     private const int NameSize = 9;
     private static readonly Color Outline = new("#19201f");
+    internal static readonly Color ClosedInk = new("#ff9683");
     private readonly Rect2 _bounds;
     private readonly Dictionary<string, Caption> _captions = new(StringComparer.Ordinal);
     private readonly List<Candidate> _candidates = new();
@@ -40,7 +41,7 @@ internal sealed class MapRegionLabels
     private StyleBox? _pinSurface;
     internal readonly record struct Road(int Region, Vector2 Point, float Radius, string Name, string Duration,
         Vector2? MissionOrigin, bool March = false, bool Origin = false, int Quarry = -1, Vector2? NextGate = null,
-        Vector2? Standard = null, Vector2? Departure = null)
+        Vector2? Standard = null, Vector2? Departure = null, bool SeasonalClosed = false)
     {
         public bool Mission => MissionOrigin.HasValue;
     }
@@ -246,9 +247,10 @@ internal sealed class MapRegionLabels
             // label to the actual stop beneath the army and hero sprites.
             Rect2 box = _placed[0].Bounds;
             Vector2 stem = errand.Point.Clamp(box.Position, box.End);
+            Color thread = errand.SeasonalClosed ? ClosedInk : UiPalette.GoldHi;
             canvas.DrawLine(stem, errand.Point, UiPalette.Ink, 3);
-            canvas.DrawLine(stem, errand.Point, UiPalette.GoldHi, 1);
-            canvas.DrawArc(errand.Point, 4, 0, Mathf.Tau, 4, UiPalette.GoldHi, 1);
+            canvas.DrawLine(stem, errand.Point, thread, 1);
+            canvas.DrawArc(errand.Point, 4, 0, Mathf.Tau, 4, thread, 1);
         }
         Rid item = canvas.GetCanvasItem();
         foreach (Placement label in _placed)
@@ -262,7 +264,8 @@ internal sealed class MapRegionLabels
                 if (start.DistanceSquaredTo(end) > 4f)
                 {
                     canvas.DrawLine(start, end, UiPalette.Void, 3);
-                    canvas.DrawLine(start, end, local.Region == PointedRoad ? new Color("#63ffe3") : UiPalette.Gold, 1);
+                    Color thread = local.SeasonalClosed ? ClosedInk : local.Region == PointedRoad ? new Color("#63ffe3") : UiPalette.Gold;
+                    canvas.DrawLine(start, end, thread, 1);
                 }
             }
             if ((label.Priority <= Rank.Destination) != pins)
@@ -443,9 +446,10 @@ internal sealed class MapRegionLabels
             }
             return;
         }
-        Color accent = pointed ? new Color("#63ffe3") : UiPalette.GoldHi;
-        Color border = road.Mission && !pointed ? UiPalette.Vermilion : accent;
-        bool bright = pointed || road.Mission;
+        Color accent = road.SeasonalClosed ? ClosedInk : pointed ? new Color("#63ffe3") : UiPalette.GoldHi;
+        Color border = road.SeasonalClosed ? (pointed ? UiPalette.Cream : UiPalette.Vermilion)
+            : road.Mission && !pointed ? UiPalette.Vermilion : accent;
+        bool bright = pointed || road.Mission || road.SeasonalClosed;
         canvas.DrawRect(box, new Color(UiPalette.Void, bright ? .98f : .83f));
         canvas.DrawRect(box, new Color(border, bright ? 1f : .62f), filled: false, width: 1);
         Caption duration = Shape(road.Duration);
@@ -457,6 +461,15 @@ internal sealed class MapRegionLabels
             MissionSeal.Draw(canvas, nameAt + new Vector2(-8, label.Caption.Size.Y * .5f));
         }
         Vector2 timeAt = new(Mathf.Round(centre - duration.Size.X * .5f), nameAt.Y + label.Caption.Size.Y + 1);
+        if (road.SeasonalClosed)
+        {
+            // Use the existing ten pixels of padding. Neither the sign nor
+            // its click target moves when the pointer highlights the crossing.
+            timeAt.X += 3;
+            Vector2 mark = (timeAt + new Vector2(-5, duration.Size.Y * .5f)).Round();
+            canvas.DrawLine(mark + new Vector2(-2, -2), mark + new Vector2(2, 2), ClosedInk, 1);
+            canvas.DrawLine(mark + new Vector2(-2, 2), mark + new Vector2(2, -2), ClosedInk, 1);
+        }
         label.Caption.Line.Draw(canvas.GetCanvasItem(), nameAt, Colors.White);
         duration.Line.Draw(canvas.GetCanvasItem(), timeAt, accent);
     }

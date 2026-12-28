@@ -73,14 +73,7 @@ public partial class FieldView
         if (target >= 0 && target < _roads.Count)
         {
             lane = BranchLane(target);
-            if (target != from)
-            {
-                // Stop retracing the incoming road where the target branch joins it.
-                int split = 0;
-                while (split + 1 < lane.Length && split + 1 < incoming.Length
-                    && lane[split + 1] == incoming[^(split + 2)]) split++;
-                lane = [.. incoming.AsSpan(0, incoming.Length - split - 1), .. lane.AsSpan(split)];
-            }
+            if (target != from) lane = JoinFieldRoads(incoming, lane);
         }
         return new(note, entrance, fork, lane);
     }

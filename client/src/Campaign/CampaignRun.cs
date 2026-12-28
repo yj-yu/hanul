@@ -1157,7 +1157,8 @@ public sealed partial class CampaignRun
 
     /// <summary>A lone hero rides to a neighbouring region, or turns back when it is the one they stand in.</summary>
     public void Travel(int region, bool cliffPath = false, bool abandonTraining = false,
-        ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null, bool marketGuide = false)
+        ReliefEscortDeparture? reliefEscort = null, BanditHuntOffer? banditHunt = null, bool marketGuide = false,
+        int markedCrossing = -1)
     {
         if (HeroMode)
         {
@@ -1167,7 +1168,7 @@ public sealed partial class CampaignRun
             {
                 Tick = World.Tick, PlayerId = CampaignWorld.HeroPlayerId(HeroId), Sequence = _sequence++,
                 Region = region, CliffPath = cliffPath, AbandonTraining = abandonTraining, ReliefEscort = reliefEscort, BanditHunt = banditHunt,
-                MarketGuide = marketGuide,
+                MarketGuide = marketGuide, MarkedCrossing = markedCrossing,
             });
         }
     }

@@ -20,6 +20,8 @@ public partial class FieldView
         internal string? Report;
         internal bool AtEdge;
         internal bool Closed;
+        internal bool SeasonalClosed;
+        internal string? ClosedShortcut;
         internal Army? Quarry;
         internal string? Pursuit;
         internal Rect2 PursuitBounds;
@@ -30,7 +32,7 @@ public partial class FieldView
     private (int Tick, int Hero, string Language, int MissionStop)? _pricedSigns;
     private RoadSign? _pointedRoad, _missionSign, _foxSign;
     private bool _surveyRoads;
-    private StyleBoxFlat? _signInk, _signGlow, _signSeal;
+    private StyleBoxFlat? _signInk, _signGlow, _signSeal, _closedSignGlow;
 
     private void ClearCrossroads()
     {
@@ -86,16 +88,24 @@ public partial class FieldView
             for (int i = 0; i < _exits.Count; i++)
             {
                 Exit exit = _exits[i];
-                if (run.Explorer?.Regions[exit.Region] == RegionKnowledge.Unknown) continue;
+                // A barred trail is marked on the ground even before the traveller knows
+                // the far bank. Its name is learned by reading the post and leaving via a detour.
+                bool unnamed = run.Explorer?.Regions[exit.Region] == RegionKnowledge.Unknown;
+                if (unnamed && !SeasonClosed(exit))
+                {
+                    if (SignFor(exit) is { } lost) _roadSigns.Remove(lost);
+                    continue;
+                }
                 RoadSign? sign = SignFor(exit);
                 if (sign == null)
                 {
                     sign = new RoadSign(exit, BranchLane(i));
                     _roadSigns.Add(sign);
                 }
-                sign.Title = run.RegionName(exit.Region);
+                sign.Title = unnamed ? CrossingName(run.World, exit) : run.RegionName(exit.Region);
                 var quote = run.World.QuoteRoadDeparture(hero, exit.Region, initialClaim: run.AwaitingInitialClaim);
                 sign.Closed = !quote.HasValue;
+                sign.SeasonalClosed = sign.Closed && SeasonClosed(exit);
                 if (!sign.Closed && next == exit.Region)
                 {
                     _missionSign = sign;
@@ -107,9 +117,15 @@ public partial class FieldView
                 if (market && (_foxSign == null || sign == _missionSign)
                     && run.World.FoxWaitsAt(hero, exit.Region)) _foxSign = sign;
                 float gutter = sign == _missionSign ? MissionSeal.Gutter : 0;
+                // Measure the actual slot so holding Alt cannot move the clickable sign.
+                int slot = sign.SeasonalClosed ? _roadSigns.IndexOf(sign) + 1 : 0;
+                sign.ClosedShortcut = slot is >= 1 and <= 9
+                    ? (Loc.IsEnglish ? $"Alt+{slot}  Closed" : $"Alt+{slot}  닫힘") : null;
+                float fareWidth = PixelFont.Small.GetStringSize(sign.Fare, fontSize: 9).X;
+                if (sign.ClosedShortcut is { } shortcut)
+                    fareWidth = Mathf.Max(fareWidth, PixelFont.Small.GetStringSize(shortcut, fontSize: 9).X);
                 sign.Size = new Vector2(16f + Mathf.Ceil(Mathf.Max(
-                    PixelFont.Title.GetStringSize(sign.Title, fontSize: 11).X + gutter,
-                    PixelFont.Small.GetStringSize(sign.Fare, fontSize: 9).X)), 30f);
+                    PixelFont.Title.GetStringSize(sign.Title, fontSize: 11).X + gutter, fareWidth)), 30f);
             }
         }
         _surveyRoads = _roadSigns.Count > 0;
@@ -219,10 +235,22 @@ public partial class FieldView
     private void LightPlannedWalk() =>
         _litSteps = _walkTo is { } first ? [_hero, first, .. _exitSteps] : null;
 
+    private void DrawSeasonStop(Vector2 point, float radius)
+    {
+        Vector2 a = new Vector2(1, 1) * (radius * .72f);
+        Vector2 b = a.Orthogonal();
+        DrawLine(point - a, point + a, UiPalette.Void, 3.8f);
+        DrawLine(point - b, point + b, UiPalette.Void, 3.8f);
+        DrawLine(point - a, point + a, MapRegionLabels.ClosedInk, 2f);
+        DrawLine(point - b, point + b, MapRegionLabels.ClosedInk, 2f);
+        DrawRect(new Rect2(point - Vector2.One, Vector2.One * 2), UiPalette.Cream);
+    }
+
     private void DrawFlatRoadRibbon(Vector2 offset)
     {
         var ribbon = LitRoad;
         if (DrawReturnTrail(null, ribbon, offset) || _postcardFrame || ribbon is not { Length: > 1 } lane) return;
+        bool barred = ApproachingSeasonBar;
         float next = 18.5f;
         for (int i = 1; i < lane.Length; i++)
         {
@@ -234,6 +262,11 @@ public partial class FieldView
             for (; next < length; next += 37f)
             {
                 Vector2 point = lane[i - 1] + offset + next * forward;
+                if (barred)
+                {
+                    DrawSeasonStop(point, 5f);
+                    continue;
+                }
                 Vector2 tail = point - forward * 4;
                 DrawLine(tail - wing, point, UiPalette.Void, 3f);
                 DrawLine(tail + wing, point, UiPalette.Void, 3f);
@@ -281,14 +314,17 @@ public partial class FieldView
             Rect2 rect = sign.Bounds;
             if (sortie || sign.AtEdge) _regionalPlaques.Add(rect.Grow(3f));
             bool lit = sign == _pointedRoad;
-            Color brass = returning ? ReturnInk : lit ? UiPalette.GoldHi : sign.Closed ? UiPalette.Muted : new Color("#f3c57f");
+            bool barred = !sortie && !returning && sign.SeasonalClosed;
+            Color brass = barred ? MapRegionLabels.ClosedInk : returning ? ReturnInk
+                : lit ? UiPalette.GoldHi : sign.Closed ? UiPalette.Muted : new Color("#f3c57f");
             Vector2 anchor = sign.Foot;
             if (!sign.AtEdge)
             {
                 Vector2 stem = anchor.Clamp(rect.Position, rect.End);
                 DrawLine(stem, anchor, UiPalette.Void, 2.4f);
                 DrawLine(stem, anchor, brass, 1f);
-                DrawRoadArrow(anchor, sign.Outward, brass);
+                if (barred) DrawSeasonStop(anchor.Round(), 5f);
+                else DrawRoadArrow(anchor, sign.Outward, brass);
             }
             DrawSetTransform(rect.Position, 0, Vector2.One / Scale);
             if (returning)
@@ -297,13 +333,17 @@ public partial class FieldView
             }
             else
             {
-                DrawStyleBox(lit ? _signGlow : mission ? _signSeal : _signInk, new Rect2(Vector2.Zero, sign.Size));
+                var plate = lit ? _signGlow : mission ? _signSeal : _signInk;
+                if (barred)
+                    plate = lit ? (_closedSignGlow ??= UiTheme.Flat(new Color("#431b25f8"), MapRegionLabels.ClosedInk, 4)) : _signSeal;
+                DrawStyleBox(plate, new Rect2(Vector2.Zero, sign.Size));
                 float gutter = mission ? MissionSeal.Gutter : 0;
                 if (mission) MissionSeal.Draw(this, new Vector2(12, 8));
                 DrawString(PixelFont.Title, new Vector2(gutter, sortie ? 15 : 13), sign.Title, HorizontalAlignment.Center,
-                    sign.Size.X - gutter, sortie ? UiTheme.JourneyPlaceSize : 11, lit ? UiPalette.GoldHi : UiPalette.Cream);
+                    sign.Size.X - gutter, sortie ? UiTheme.JourneyPlaceSize : 11, lit && !barred ? UiPalette.GoldHi : UiPalette.Cream);
                 DrawString(PixelFont.Small, new Vector2(0, sortie ? 29 : 25),
-                    shortcuts && index < 9 ? "Alt + " + (index + 1) : sign.Fare, HorizontalAlignment.Center, sign.Size.X,
+                    shortcuts && index < 9 ? sign.ClosedShortcut ?? "Alt + " + (index + 1) : sign.Fare,
+                    HorizontalAlignment.Center, sign.Size.X,
                     sortie ? SortieActionSize : 9, brass);
             }
             if (sign.Report != null)

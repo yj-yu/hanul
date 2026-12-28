@@ -68,6 +68,12 @@ public partial class FieldView
                 string forecast = PeoplePanel.SeasonalDepartureText(run, opens, world.IsIceRoad(_region, destination));
                 return Loc.F("E {0} 가는 길 확인", name) + "\n" + forecast;
             }
+            if (why == "seasonal_crossing" && SeasonBypass(run, hero, exit) is { } via)
+            {
+                string road = run.RegionName(via.Region);
+                string walk = Loc.IsEnglish ? $"E Walk to the {road} road" : $"E {road} 쪽 우회로로 걷기";
+                return walk + "\n" + FieldExitNotice(world, destination, why);
+            }
             return Loc.F("{0} 방면", name) + "\n" + FieldExitNotice(world, destination, why);
         }
 
@@ -126,6 +132,16 @@ public partial class FieldView
                 return;
             }
         }
+        if (TownWalkAllowed && SeasonClosed(exit) && _nearExit != exit && _guide?.Directions == null)
+        {
+            BeginSwallowRoad(exit.Region);
+            return;
+        }
+        if (_nearExit == exit && (BeyondPost(exit) >= 0 || AtPlannedPost(exit)))
+        {
+            StartDirectRide(exit, () => Depart(exit));
+            return;
+        }
         CancelFieldWalk();
         if (_run?.Hero is not { } hero || ExitObstacle(_run, hero, exit.Region) is not null)
         {
@@ -162,6 +178,12 @@ public partial class FieldView
                 return;
             }
 
+            if (why == "seasonal_crossing" && exit == _nearExit && TownWalkAllowed
+                && SeasonBypass(run, hero, exit) is { } via)
+            {
+                BeginSwallowRoad(via.Region, destination);
+                return;
+            }
             Toast(FieldExitNotice(world, destination, why));
             return;
         }
@@ -186,18 +208,22 @@ public partial class FieldView
     {
         bool market = _guide is { Landed: true, Returning: false, Directions: { Market: true } tip } guide
             && guide.Exit == exit && tip.To == exit.Region && run.CanLeadMarketRoad(tip);
-        run.RequestTravel(exit.Region, cliffPath, () => AwaitFieldDeparture(run, hero, exit), marketGuide: market);
+        int beyond = BeyondPost(exit);
+        if (beyond >= 0 && !run.World.CanMarkCrossingBypass(hero, exit.Region, beyond)) beyond = -1;
+        run.RequestTravel(exit.Region, cliffPath, () => AwaitFieldDeparture(run, hero, exit, beyond),
+            marketGuide: market, markedCrossing: beyond);
     }
 
-    private void AwaitFieldDeparture(CampaignRun run, Character hero, Exit exit)
+    private void AwaitFieldDeparture(CampaignRun run, Character hero, Exit exit, int beyond = -1)
     {
         // The callback confirms submission, not acceptance. Capture the terrain before the road replaces it.
-        _pendingDeparture = new(hero, hero.Region, exit.Region, run.World.Tick, DepartureFeedback(run.World, exit));
+        _pendingDeparture = new(hero, hero.Region, exit.Region, run.World.Tick, DepartureFeedback(run.World, exit), beyond);
         StepPausedField(run);
     }
 
     private void ConfirmFieldDeparture(CampaignWorld world, Character hero)
     {
+        var sent = _pendingDeparture;
         if (PendingFieldDeparture.Take(ref _pendingDeparture, hero, world.Tick) is not { } feedback
             || world.IsFollowingCliffDetour(hero)) return;
 
@@ -207,6 +233,7 @@ public partial class FieldView
             return;
         }
 
+        if (sent is { Beyond: >= 0 } request) KeepBypass(world, hero, request);
         string destination = _run!.RegionName(hero.TravelTo);
         int hours = world.TravelHoursLeft(hero);
         string notice = feedback.Sailing

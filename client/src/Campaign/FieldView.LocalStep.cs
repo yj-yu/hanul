@@ -14,10 +14,12 @@ public partial class FieldView
     internal SavedLocalStep? CaptureLocalStep()
     {
         // A save panel can already own input. An ordinary walk saves only the feet, never its destination.
+        bool onPlan = _guide is { Returning: false, Plan: { } plan } && ReferenceEquals(_run?.RoadPlan, plan);
         if (!Active || !Visible || !OnTownGround || JourneyHeader || OnContact || _voyage.HasValue
             || _postcardFrame || InteractionOpen || InPassage || _run is not { } run
-            || _pendingDeparture.HasValue || _pendingNode != null || _pendingBeast != null || _fieldArrival != null
-            || _rallyWalk != null || _waitingCart != null || _guide != null || _directions != null || _cacheRequest >= 0
+            || _pendingDeparture.HasValue || _pendingNode != null || _pendingBeast != null
+            || _fieldArrival != null && !(onPlan && _followingSwallow && _fieldArrival == ReachSwallow)
+            || _rallyWalk != null || _waitingCart != null || _guide != null && !onPlan || _directions != null || _cacheRequest >= 0
             || _bond != null || _terms != null || _exchanging != null
             || _archive != null || _grain != null || _vein != null || _sealScene != null || AtPotWithLetter
             || _teaBirds.Count != 0 || !_hero.IsFinite() || !Walkable(_hero)

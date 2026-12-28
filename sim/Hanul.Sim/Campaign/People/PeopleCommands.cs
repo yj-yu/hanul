@@ -261,6 +261,8 @@ public sealed record TravelCommand : SimCommand
     public FoxRoadOffer? FoxRoad { get; init; }
     public GateTraveller? Fellow { get; init; }
     public bool MarketGuide { get; init; }
+    /// <summary>The closed seasonal road read at the sign before taking this land detour.</summary>
+    public int MarkedCrossing { get; init; } = -1;
 
     /// <summary>The hero has agreed to give up the course before riding out.</summary>
     public bool AbandonTraining { get; init; }

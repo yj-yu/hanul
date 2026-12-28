@@ -53,9 +53,18 @@ public partial class FieldView
         return split > 0 ? [.. _gateApproach!.AsSpan(0, split), .. branch] : branch;
     }
 
-    private bool WalkAlongLane(Vector2[] lane)
+    // From the entrance turn onto the next branch at the first common bend. Never
+    // backtrack to the gate along the part the roads share, or cut across the river.
+    private static Vector2[] JoinFieldRoads(Vector2[] incoming, Vector2[] outgoing)
     {
-        CancelFieldWalk();
+        int split = 0;
+        while (split + 1 < outgoing.Length && split + 1 < incoming.Length
+            && outgoing[split + 1] == incoming[^(split + 2)]) split++;
+        return [.. incoming.AsSpan(0, incoming.Length - split - 1), .. outgoing.AsSpan(split)];
+    }
+
+    private (int Join, Vector2 Foot) NearestLaneStep(Vector2[] lane)
+    {
         // After a detour, rejoin the nearest part of the road, even round the back of the wall.
         float nearest = float.PositiveInfinity;
         int join = 1;
@@ -69,7 +78,13 @@ public partial class FieldView
             join = i;
             foot = point;
         }
+        return (join, foot);
+    }
 
+    private bool WalkAlongLane(Vector2[] lane)
+    {
+        CancelFieldWalk();
+        var (join, foot) = NearestLaneStep(lane);
         var previous = _hero;
         bool AddStep(Vector2 point)
         {

@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
 
@@ -8,6 +9,25 @@ public partial class CampaignScene
     private (int Tick, int Hero, int From, string Language, int MissionStop)? _atlasQuote;
     private readonly HashSet<int> _musterRoads = new();
     private readonly Dictionary<int, string> _roadTimes = new();
+    private (int Tick, int Hero, int From)? _crossingQuote;
+    private readonly Dictionary<int, bool> _closedCrossings = new();
+
+    // A distant pin can be pointed at even when there are no local signs.
+    // Use the rider's full crossing window without asking for a march table.
+    private bool ClosedAtlasCrossing(Character hero, int from, int to)
+    {
+        var key = (World.Tick, hero.Id, from);
+        if (_crossingQuote != key)
+        {
+            _crossingQuote = key;
+            _closedCrossings.Clear();
+        }
+        if (_closedCrossings.TryGetValue(to, out bool closed)) return closed;
+        closed = World.SeasonalCrossingSeason(from, to) != null
+            && World.TravelObstacle(hero, to) == "seasonal_crossing";
+        _closedCrossings.Add(to, closed);
+        return closed;
+    }
 
     // Keep the street sign and atlas on the same departure quote. Panning and
     // zooming move the labels, but never ask the world to recalculate the fare.
@@ -51,9 +71,10 @@ public partial class CampaignScene
                         : Loc.IsEnglish ? "Closed" : "통행 불가";
                     _roadTimes.Add(to, time);
                 }
+                bool closed = !_musterRoads.Contains(to) && ClosedAtlasCrossing(hero, here, to);
                 bool seat = World.RegionData(to).Capital || _seats.Contains(to);
                 var sign = new MapRegionLabels.Road(to, at, seat ? 11 : 8, run.RegionName(to), time,
-                    to == next ? from : null, Departure: from);
+                    to == next ? from : null, Departure: from, SeasonalClosed: closed);
                 if (!sign.Mission)
                 {
                     _atlasRoads.Add(sign);
@@ -63,7 +84,7 @@ public partial class CampaignScene
                 // Reserve the next stop first. Follow the same bend as the physical
                 // road, without replacing the player's own pinned itinerary.
                 _atlasRoads.Insert(0, sign);
-                if (local && !shortRoad && _peoplePanel?.PinnedRoad(run, hero, here) is not { Leg: >= 0 })
+                if (!closed && local && !shortRoad && _peoplePanel?.PinnedRoad(run, hero, here) is not { Leg: >= 0 })
                 {
                     Vector2 mid = Screen(MapTravelPoint(here, to, .5f));
                     Vector2 ahead = Screen(MapTravelPoint(here, to, .61f));

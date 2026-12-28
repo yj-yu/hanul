@@ -165,7 +165,8 @@ public partial class FieldView
             ribbon = null;
         }
         else if (DrawReturnTrail(_spatial, ribbon)) ribbon = null;
-        _spatial.ShowRoadRibbon(_postcardFrame ? null : ribbon, _time, OnGateMarch ? GatePathPassed : -1f);
+        bool barred = ApproachingSeasonBar;
+        _spatial.ShowRoadRibbon(_postcardFrame ? null : ribbon, _time, OnGateMarch ? GatePathPassed : -1f, barred);
         _spatial.UpdateAutumnLeaves(clock.Season);
         string? visualSeason = TownView.SeasonOverride ?? clock.Season;
         _spatial.UpdateFieldGroundSeason(visualSeason);
@@ -405,7 +406,7 @@ public partial class FieldView
             || HasCaptiveCord(leader);
         Vector2 nextStep = _walkTo is { } next && !ReturningOrder ? next - footmark.Feet
             : footmark.Moving ? footmark.Heading : Vector2.Zero;
-        _spatial.UpdateWayfinder(footmark.Feet, nextStep, clock.Moon, hideMark, field: true);
+        _spatial.UpdateWayfinder(footmark.Feet, nextStep, clock.Moon, hideMark, field: true, barred: barred);
         StageWorkBundle(_spatial);
         _spatial.EndGateSack();
         StageFieldBeasts(_spatial, world, clock.Tint);
