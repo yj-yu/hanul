@@ -7,14 +7,70 @@ internal sealed partial class TownSpatialView
     // Merchants prop the cover up on delivery days. Keep the original
     // counter, lamp and basket heights, and leave a real gap for picking.
     private const float MarketLift = 13f;
+    private const float RollerHeight = MarketLift + 25.5f, RollerDepth = -12f;
     private sealed record FoodStall(MeshInstance3D Stand, MeshInstance3D Stock, bool Raised)
     {
         public float Lift => Raised ? MarketLift : 0f;
         public Vector2 Centre { get; set; } = Vector2.Inf;
+        public Aabb Bounds { get; set; }
         public (int Filled, bool Shortage, MarketCloth Cargo) Display { get; set; } = (-1, false, MarketCloth.None);
     }
 
     private FoodStall? _foodStall;
+
+    // A wall-sized opening would cut away an entire stall. Keep the same
+    // depth test and stippled edge, but only open a slit around the walker.
+    private static readonly Vector2 StallSight = new(3.05f, 1.92f);
+    private static readonly Lazy<Shader> StallProgram = new(() => new Shader
+    {
+        Code = "#define STREET_VIEW\n" + """
+            shader_type spatial;
+            render_mode cull_disabled, diffuse_lambert, specular_disabled;
+            uniform vec2 stall_sight;
+            uniform bool street_lit;
+            uniform vec4 lamp_paper : source_color;
+            varying vec3 timber;
+            varying float elevation;
+            """ + "\n" + StreetSightShader + "\n" + """
+            void vertex() {
+                timber = VERTEX;
+                elevation = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+            }
+            void fragment() {
+                if (!IN_SHADOW_PASS && elevation > 1.2 &&
+                        street_cut(VERTEX, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.0, 1.14) * stall_sight)) discard;
+                vec3 dye = COLOR.rgb;
+                if (!OUTPUT_IS_SRGB) dye = pow(dye, vec3(2.2));
+                // Paper glows, the striped cotton and the fruit catch the
+                // light only close to the two lanterns on the front posts.
+                vec3 delta = vec3(abs(timber.x), timber.yz) - vec3(14.0, 12.4, 3.0);
+                float pool = max(0.0, 1.0 - dot(delta, delta) / 182.0);
+                bool lamp = COLOR.a < 0.5;
+                ALBEDO = lamp ? lamp_paper.rgb * 0.60 : dye * vec3(0.85, 0.78, 0.74);
+                if (street_lit) {
+                    EMISSION = lamp ? mix(lamp_paper.rgb, vec3(1.0, 0.93, 0.82), 0.17)
+                        : dye * vec3(0.33, 0.19, 0.08) * pool * pool;
+                }
+                ROUGHNESS = 1.0;
+            }
+            """,
+    });
+
+    private ShaderMaterial MarketDye()
+    {
+        var dye = new ShaderMaterial { Shader = StallProgram.Value };
+        dye.SetShaderParameter("stall_sight", StallSight);
+        dye.SetShaderParameter("lamp_paper", _lanternPaper.Emission);
+        dye.SetShaderParameter("street_lit", _lampMapLit ?? _lanternEmitting);
+        if (_streetSight is { } sight)
+        {
+            dye.SetShaderParameter("street_hero", _wallHero);
+            dye.SetShaderParameter("street_guest", _wallGuest);
+            dye.SetShaderParameter("street_cart", sight.Cart);
+        }
+        _streetSurfaces.Add(dye);
+        return dye;
+    }
 
     internal void ShowFoodStall(Vector2? feet, int filled, bool shortage, MarketCloth cargo, bool raised = false)
     {
@@ -43,6 +99,9 @@ internal sealed partial class TownSpatialView
         stall.Display = (filled, shortage, cargo);
         stall.Stock.Mesh = filled == 0 && !shortage && cargo == MarketCloth.None
             ? null : FillFoodBaskets(filled, shortage, cargo, stall.Lift);
+        // Unpacked cloth can hang past the lip of the counter.
+        stall.Bounds = stall.Stand.GetAabb();
+        if (stall.Stock.Mesh is { } goods) stall.Bounds = stall.Bounds.Merge(goods.GetAabb());
     }
 
     private MeshInstance3D? _foodParcel;
@@ -77,28 +136,19 @@ internal sealed partial class TownSpatialView
 
     internal bool HitsFoodStall(Vector2 screen, float maxDepth = float.PositiveInfinity)
     {
-        if (_foodStall is not { } stall || !AttachedToField(stall.Stand) || !stall.Stand.Visible) return false;
         if (RoomView) return HitsCourt(screen, maxDepth, board: false);
-        // Test in the stall's frame so the empty corners of its rotated footprint
-        // and the gap beneath the awning remain walkable through a camera orbit.
-        Transform3D local = stall.Stand.GlobalTransform.AffineInverse();
-        Vector2 pixel = screen * _renderDensity;
-        Vector3 ray = _camera.ProjectRayOrigin(pixel);
-        Vector3 start = local * ray;
-        float reach = Mathf.Min(_camera.Far, maxDepth - _camera.Near);
-        Vector3 end = local * (ray + _camera.ProjectRayNormal(pixel) * reach);
-        float lift = stall.Lift;
-        if (new Aabb(-17f, 15f + lift, -11f, 34f, 8f, 14f).IntersectsSegment(start, end)
-            || stall.Display.Shortage && new Aabb(-5f, 11f + lift, 3f, 10f, 10f, 2f).IntersectsSegment(start, end)
-            || new Aabb(-15f, 0f, -4f, 30f, 11f, 14f).IntersectsSegment(start, end)) return true;
-        for (int side = -1; side <= 1; side += 2)
-        {
-            float x = side * 14f;
-            if (new Aabb(x - 1, 0, -10, 2, 20 + lift, 2).IntersectsSegment(start, end)
-                || new Aabb(x - 1, 0, 0, 2, 20 + lift, 2).IntersectsSegment(start, end)
-                || new Aabb(x - 2, 9, 1, 4, 7, 4).IntersectsSegment(start, end)) return true;
-        }
-        return false;
+        var (pixel, camera, ray) = StreetRay(screen);
+        if (MarketDepth(camera, ray, Mathf.Min(maxDepth, CameraFar), pixel) is not { } depth) return false;
+        if (float.IsFinite(maxDepth)) return true;
+        return !CoversDelivery(camera.Origin, ray, depth) && !StreetMeshInFront(camera, ray, pixel, depth - .025f);
+    }
+
+    private float MarketOpening(Transform3D camera, Vector3 ray, Vector2 pixel)
+    {
+        // Only rescale the two dot products measuring the projected opening.
+        // Keep the original ray and forward axis for all depth comparisons.
+        camera.Basis = camera.Basis.ScaledLocal(new Vector3(StallSight.X, StallSight.Y, 1f));
+        return StreetCutaway(camera, ray, pixel).Wall;
     }
 
     private ArrayMesh MarketFrame(bool raised)
@@ -128,16 +178,26 @@ internal sealed partial class TownSpatialView
                 Beam(x, 16, z, 2.1f, 0.7f, 2.1f, gilt);
             }
             Beam(x, 17.8f + lift, -3, 1.6f, 1.3f, 13, cedar);
-            Beam(x, 20.7f + lift, -4.5f, 1.4f, 5f, 1.4f, gilt);
+            if (raised)
+            {
+                // The rear uprights now bear the axle. The front stays
+                // clear for a laden shoulder passing between the posts.
+                Beam(x, RollerHeight - 3.7f, -9f, 1.5f, 6f, 1.5f, cedar);
+                Beam(x, RollerHeight - 1.95f, -10.55f, 2f, 1.15f, 4.9f, ochre);
+                Beam(x, RollerHeight - .9f, -9f, 2.1f, .65f, 2.1f, gilt);
+            }
+            else Beam(x, 20.7f, -4.5f, 1.4f, 5f, 1.4f, gilt);
             // The lamp paper shares the town's dusk switch, even on low graphics.
-            Beam(x, 16, 3, 0.65f, 4, 0.65f, ink);
+            Beam(x, 16 + lift * .5f, 3, 0.65f, 4 + lift, 0.65f, ink);
             Beam(x, 14.8f, 3, 3.6f, 1, 3.6f, ink);
             Beam(x, 10, 3, 3.6f, 1, 3.6f, ink);
             Beam(x, 8.7f, 3, 1.1f, 2, 1.1f, new("#ca3933"));
-            RackBox(lamp, new(x, 12.4f, 3), new(3.2f, 4, 3.2f), Colors.White);
+            // Street dye reads this vertex channel as the paper marker.
+            RackBox(lamp, new(x, 12.4f, 3), new(3.2f, 4, 3.2f), new Color(1, 1, 1, 0));
         }
 
-        SewMarketAwning(stand, lift);
+        if (raised) Beam(0, RollerHeight, RollerDepth, 36.4f, 1.35f, 1.35f, ochre);
+        SewMarketAwning(stand, raised);
         for (int i = 0; i < 6; i++) WeaveFoodBasket(stand, FoodBasketSeat(i));
         stand.GenerateNormals();
         ArrayMesh mesh = FinishFieldSurface(stand, RackMaterial(0.19f));
@@ -149,10 +209,14 @@ internal sealed partial class TownSpatialView
 
     private FoodStall BuildFoodStall(bool raised)
     {
+        // Keep a moving counter out of the static building pick index.
+        // The inn's orthographic view already has its own light and sight lines.
+        ShaderMaterial? dye = RoomView ? null : MarketDye();
         var root = new MeshInstance3D
         {
             Name = "FoodMarket",
             Mesh = MarketFrame(raised),
+            MaterialOverride = dye,
             Rotation = Vector3.Up * Mathf.DegToRad(_baseCameraYaw),
         };
         _fortifications.AddChild(root);
@@ -163,29 +227,68 @@ internal sealed partial class TownSpatialView
             Scale = new Vector3(3f, 1f, 3f),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
-        var stock = new MeshInstance3D { Name = "Produce" };
+        var stock = new MeshInstance3D { Name = "Produce", MaterialOverride = dye };
         root.AddChild(stock);
         return new FoodStall(root, stock, raised);
     }
 
-    private static void SewMarketAwning(SurfaceTool cloth, float lift)
+    private static void SewMarketAwning(SurfaceTool cloth, bool rolled)
     {
         // Sag between the two end posts, with a raised ridge and upturned corners.
         Vector3 Fold(int across, int seam)
         {
             float t = across / 5f - 1f;
             float y = seam switch { 0 => 18f, 1 => 19.2f, 2 => 21f, 3 => 18.7f, _ => 17.4f };
-            return new(t * 17, y + lift + t * t * 2f - (across & 1) * 0.42f, seam * 3.5f - 11);
+            return new(t * 17, y + t * t * 2f - (across & 1) * 0.42f, seam * 3.5f - 11);
         }
-        Color sea = new("#17858d"), jade = new("#54c5b4"), hem = new("#143c56"), gold = new("#ffd677");
+        // Wind the very same ten strips onto an octagonal roll. Leave the
+        // last handspan of border loose, visible even in a rear view.
+        Vector3 Roll(int across, int seam)
+        {
+            float angle = (seam & 7) * Mathf.Pi / 4f;
+            float radius = 1.78f - (across & 1) * .13f;
+            return new((across - 5) * 3.4f, RollerHeight - Mathf.Sin(angle) * radius,
+                RollerDepth + Mathf.Cos(angle) * radius);
+        }
+        Color sea = new("#336474"), jade = new("#61a197"), hem = new("#253f58"), gold = new("#d6ad63");
+        if (rolled)
+        {
+            // The ends expose the layers of cotton around the wooden pin.
+            foreach (int end in new[] { 0, 10 })
+            {
+                Vector3 pin = new((end - 5) * 3.4f, RollerHeight, RollerDepth);
+                for (int j = 0; j < 8; ++j)
+                {
+                    Vector3 a = Roll(end, j), b = Roll(end, j + 1);
+                    if (end == 0) (a, b) = (b, a);
+                    ColoredQuad(cloth, a, b, a.Lerp(pin, .27f), b.Lerp(pin, .27f), hem);
+                    ColoredQuad(cloth, a.Lerp(pin, .27f), b.Lerp(pin, .27f), a.Lerp(pin, .68f), b.Lerp(pin, .68f), jade);
+                }
+            }
+        }
         for (int i = 0; i < 10; i++)
         {
             Color stripe = i is 0 or 9 ? hem : i is 1 or 8 ? gold : (i & 1) == 0 ? jade : sea;
-            for (int j = 0; j < 4; j++)
-                ColoredQuad(cloth, Fold(i, j), Fold(i + 1, j), Fold(i, j + 1), Fold(i + 1, j + 1), stripe);
-            Vector3 a = Fold(i, 4), b = Fold(i + 1, 4);
-            Vector3 c = a + Vector3.Down * (i % 2 == 0 ? 1.2f : 2.8f);
-            Vector3 d = b + Vector3.Down * (i % 2 == 0 ? 2.8f : 1.2f);
+            if (rolled)
+            {
+                for (int j = 0; j < 8; ++j)
+                {
+                    Color shade = j is 5 or 6 ? stripe.Lightened(.12f) : j is 1 or 2 ? stripe.Darkened(.24f) : stripe;
+                    ColoredQuad(cloth, Roll(i, j), Roll(i + 1, j), Roll(i, j + 1), Roll(i + 1, j + 1), shade);
+                }
+            }
+            else
+            {
+                for (int j = 0; j < 4; j++)
+                {
+                    Color shade = j == 1 ? stripe.Lightened(.1f) : j == 3 ? stripe.Darkened(.12f) : stripe;
+                    ColoredQuad(cloth, Fold(i, j), Fold(i + 1, j), Fold(i, j + 1), Fold(i + 1, j + 1), shade);
+                }
+            }
+            Vector3 a = rolled ? Roll(i, 1) : Fold(i, 4), b = rolled ? Roll(i + 1, 1) : Fold(i + 1, 4);
+            float drop = rolled ? .54f : 1f;
+            Vector3 c = a + Vector3.Down * ((i % 2 == 0 ? 1.2f : 2.8f) * drop);
+            Vector3 d = b + Vector3.Down * ((i % 2 == 0 ? 2.8f : 1.2f) * drop);
             ColoredQuad(cloth, a, b, c, d, hem);
             ColoredQuad(cloth, c, d, c + Vector3.Down * 0.65f, d + Vector3.Down * 0.65f, gold);
         }
@@ -234,9 +337,10 @@ internal sealed partial class TownSpatialView
         // A tied red sash is visible in profile and changes the outline for colour-blind players.
         if (shortage)
         {
+            Vector3 knot = lift > 0 ? new(13.5f, 16 + lift, 4.25f) : new(0, 16, 3.7f);
             for (int side = -1; side <= 1; side += 2)
-                RackBox(goods, new(side * 1.5f, 16 + lift, 3.7f), new(2.6f, 8, 1), new("#eb4037"), side * 0.48f);
-            RackBox(goods, new(0, 16.5f + lift, 4.2f), new(2.9f, 2.9f, 1.2f), new("#ffe49b"), 0.78f);
+                RackBox(goods, knot + new Vector3(side * 1.5f, 0, 0), new(2.6f, 8, 1), new("#eb4037"), side * 0.48f);
+            RackBox(goods, knot + new Vector3(0, .5f, .5f), new(2.9f, 2.9f, 1.2f), new("#ffe49b"), 0.78f);
         }
         goods.GenerateNormals();
         return FinishFieldSurface(goods, RackMaterial(0.38f));

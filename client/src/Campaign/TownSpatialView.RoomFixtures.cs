@@ -69,6 +69,9 @@ internal sealed partial class TownSpatialView
         new(prop.Feet.X, Mathf.Max(prop.Feet.Y - 3.8f, _roomBounds.Position.Y + 3.8f));
 
     private static float FixtureWidth(RoomProp prop) => Mathf.Clamp(prop.SpriteSize.X * .90f, 5.5f, 41f);
+    internal const float DiningTop = 9f;
+    private const float DishInset = 1.5f;
+    internal static float PlateOffset => DishInset / DepthScale;
     private static float TableDepth(string name) => name == "f_stool" ? 5.8f : name == "f_counter" ? 9.7f : 12f;
     private static Vector2 TableFoot(Vector2 at, float width, float depth, int side, int edge) =>
         at + new Vector2(side * width * .34f, edge * depth * .22f);
@@ -122,6 +125,7 @@ internal sealed partial class TownSpatialView
         var shelves = new RoomParts();
         var bottles = new RoomParts();
         var herbs = new RoomParts();
+        int occupied = 0;
         MisttowerMarketGoods? marketGoods = venue == "market" && style?.Culture.Name == "misttower" &&
             fixtures.Count(prop => prop.Name == "f_counter") == 2 ? new MisttowerMarketGoods(FieldMaterial(bronze), wood) : null;
 
@@ -177,6 +181,15 @@ internal sealed partial class TownSpatialView
                     }
                     else AddTable("f_counter", at, width, tall);
                     break;
+                case RoomModel.Table when prop.Name is "f_table" or "f_stool":
+                    // The two guests can arrive independently, with their own
+                    // servings. Only the other patrons have a fixed meal.
+                    int course = venue == "tavern" && prop.Name == "f_table"
+                        && !prop.Feet.IsEqualApprox(TownView.SupperTableFoot) ? occupied++ : -1;
+                    AddDiningJoinery(boxes, vessels, at, width, prop.Name, wood, fabric, course);
+                    if (prop.Name == "f_table")
+                        OilDish(at + Vector2.Up * (3.9f / DepthScale), DiningTop, .79f);
+                    break;
                 case RoomModel.Table:
                     AddTable(prop.Name, at, width, tall);
                     break;
@@ -230,6 +243,17 @@ internal sealed partial class TownSpatialView
                                 top + 2f, new(3.1f, 3.5f, 3.1f));
                             Batch(jars, oldPaper, at + new Vector2(width * .20f, 1.6f),
                                 top + 1.4f, new(2.65f, 2.5f, 2.65f));
+                            if (venue == "tavern" && width >= 20f)
+                            {
+                                // Keep the serving jars in the shelf's own
+                                // batch so the entire setting cuts away.
+                                Vector2 jar = at + new Vector2(-width * .25f, 1.6f);
+                                Batch(jars, row == 1 ? oldPaper : bronze, jar, top + 3.98f, new(1.84f, .55f, 1.84f));
+                                Vector2 stack = at + new Vector2(0, 1.6f);
+                                for (int i = 0; i <= row + 1; ++i)
+                                    Batch(jars, i % 2 == 0 ? blue : new Color("#c4ddc5"),
+                                        stack, top + .94f + i * .83f, new(4.32f, .98f, 4.32f));
+                            }
                         }
                     }
                     break;
@@ -265,6 +289,22 @@ internal sealed partial class TownSpatialView
                     Box(at, 3f, new Vector3(width, 6f, 11f), stone);
                     Box(at + Vector2.Up * 2.7f, 8f, new Vector3(width * 0.78f, 8f, 6f), stone);
                     Pot(at + Vector2.Down * 1.4f, 6.4f, 7f, 1.2f, ember);
+                    if (venue == "tavern" && width >= 10f)
+                    {
+                        // A lidded pot above the coals. Open space under the
+                        // trivet keeps the fire visible at a seated angle.
+                        var fire = at + Vector2.Down * 1.4f;
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            Box(fire + Vector2.Right * (side * 2.72f), 6.97f, new(.86f, 2.02f, 5.1f), iron);
+                            Box(fire + Vector2.Right * (side * 3.41f), 10.32f, new(1.98f, .78f, 1.62f), bronze);
+                        }
+                        Pot(fire, 8.2f, 6.24f, .61f, iron);
+                        Pot(fire, 9.57f, 6.36f, 2.3f, blue);
+                        Pot(fire, 10.86f, 6.33f, .54f, bronze);
+                        Pot(fire, 11.34f, 5.45f, .57f, iron);
+                        Pot(fire, 11.91f, 1.64f, .69f, bronze);
+                    }
                     AddRoomFixtureLight(at + Vector2.Down, 8f, new Color("#f2a25b"), 58f, 0.65f);
                     break;
                 case RoomModel.Light when prop.Name == "ir_lantern_stand" && (style?.Culture.Name is "eldmark" or "seorihol")
@@ -448,7 +488,7 @@ internal sealed partial class TownSpatialView
 
         void AddTable(string name, Vector2 at, float width, float height)
         {
-            float top = name == "f_stool" ? 4.4f : Mathf.Clamp(height, 8f, 15f);
+            float top = Mathf.Clamp(height, 8f, 15f);
             float depth = TableDepth(name);
             bool solid = name == "f_counter";
             if (solid)
@@ -464,20 +504,10 @@ internal sealed partial class TownSpatialView
                         new Vector3(1.6f, top, 1.65f), wood);
                 }
             }
-            if (name != "f_stool")
-            {
-                // Set the apron back beneath the lip, keeping the leg contact
-                // and the exact serving height used by the supper interaction.
-                Box(at, top - 1.08f, new Vector3(width * .82f, 1.74f, depth * .70f), wood);
-                Box(at + Vector2.Down * ((depth * .5f - .20f) / DepthScale), top + 1.10f,
-                    new Vector3(width, .64f, .82f), bronze);
-            }
+            Box(at, top - 1.08f, new Vector3(width * .82f, 1.74f, depth * .70f), wood);
+            Box(at + Vector2.Down * ((depth * .5f - .20f) / DepthScale), top + 1.10f,
+                new Vector3(width, .64f, .82f), bronze);
             Box(at, top + 0.6f, new Vector3(width, 1.9f, depth), plank);
-            if (name == "f_table")
-            {
-                // Two places beside the lamp remain free for a real invitation.
-                OilDish(at + Vector2.Up * (3.9f / DepthScale), top + 1.55f, .79f);
-            }
             if (name is "f_maptable" or "f_desk" or "f_dice")
             {
                 Box(at + new Vector2(width * 0.10f, 0f), top + 1.65f, new Vector3(width * 0.47f, 0.36f, depth * 0.58f), oldPaper);

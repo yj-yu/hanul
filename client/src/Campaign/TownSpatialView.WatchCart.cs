@@ -83,9 +83,10 @@ internal sealed partial class TownSpatialView
 
         // Use the carrier's actual parcel and pick shape. Its lashing stays
         // turquoise even when a different crew repaints the market pallet.
-        var canvas = RackMaterial(.36f);
-        var tie = RackMaterial(WatchTieGlow);
-        tie.AlbedoColor = new("#58d7d4");
+        if (!field) bed.MaterialOverride = axle.MaterialOverride = shafts.MaterialOverride = WatchOak.Value;
+        var canvas = field ? RackMaterial(.36f) : WatchStraw.Value;
+        var tie = field ? RackMaterial(WatchTieGlow) : WatchCord.Value;
+        if (field) tie.AlbedoColor = new("#58d7d4");
         // The first porter takes a sack before entering town. On the road
         // split the rear bay in two so every knot keeps its own seat.
         var rear = field ? Parcel(new(-4.12f, 7.5f, 2.84f), new(.86f, .95f, .62f), .06f)
@@ -127,19 +128,44 @@ internal sealed partial class TownSpatialView
         _streetWatch.Add(bounds.Grow(1f));
     }
 
-    internal bool HitsWatchCart(Vector2 screen) => HitsCart(_watchCart, screen, field: false);
+    internal bool HitsWatchCart(Vector2 screen, bool includeHand = true) =>
+        HitsCart(_watchCart, screen, field: false, includeHand: includeHand);
 
-    private bool HitsCart(WatchCart? cart, Vector2 screen, bool field)
+    private bool HitsCart(WatchCart? cart, Vector2 screen, bool field, bool includeHand = false)
     {
         if (!Visible || RoomView || cart == null || !AttachedToField(cart.Bed)
             || cart.Bed.IsQueuedForDeletion() || !cart.Bed.Visible)
             return false;
         var (pixel, camera, ray) = StreetRay(screen);
-        if (CartHit(cart, camera.Origin, ray, -camera.Basis.Z, CameraNear, CameraFar) is not { } nearest)
-            return false;
-        if (field) return !FieldCartObscured(camera, ray, pixel, nearest);
+        float? hit = CartHit(cart, camera.Origin, ray, -camera.Basis.Z, CameraNear, CameraFar);
+        if (field) return hit is { } road && !FieldCartObscured(camera, ray, pixel, road);
+        if (includeHand) hit = WatchHandDepth(camera, ray, hit ?? CameraFar) ?? hit;
+        if (hit is not { } nearest) return false;
         return !CoversDelivery(camera.Origin, ray, nearest)
+            && !WatchDepotDepth(camera, ray, nearest).HasValue
+            && !DeliveryInFrontOfWatch(camera, ray, nearest)
             && !StreetMeshInFront(camera, ray, pixel, nearest);
+    }
+
+    // The carry arc crosses the cart's rim and then the stack. Use the
+    // displayed parcel's transform, including its tilt and changing scale.
+    private float? WatchHandDepth(Transform3D camera, Vector3 ray, float limit) =>
+        AttachedToField(_watchParcel) && _watchParcel is { } hand
+            && !hand.IsQueuedForDeletion() && hand.IsVisibleInTree()
+            ? WatchLoadDepth(hand, SackPart.Value, camera.Origin, ray, -camera.Basis.Z, CameraNear, limit)
+            : null;
+
+    private bool DeliveryInFrontOfWatch(Transform3D camera, Vector3 ray, float limit)
+    {
+        if (_delivery is not { } load || !AttachedToField(load.Pallet) || !load.Pallet.Visible) return false;
+        return Covers(load.Pallet, PalletPart, UnboundPallet)
+            || load.Sack.Visible && Covers(load.Sack, SackPart, FoldedSack);
+
+        bool Covers(MeshInstance3D piece, Lazy<DeliveryPart> full, Lazy<DeliveryPart> opened)
+        {
+            var part = opened.IsValueCreated && piece.Mesh == opened.Value.Mesh ? opened.Value : full.Value;
+            return WatchLoadDepth(piece, part, camera.Origin, ray, -camera.Basis.Z, CameraNear, limit).HasValue;
+        }
     }
 
     // Street rays advance by camera depth, battle rays by world distance.
@@ -147,7 +173,6 @@ internal sealed partial class TownSpatialView
     private static float? CartHit(WatchCart cart, Vector3 origin, Vector3 ray, Vector3 axis, float near, float far)
     {
         float nearest = far;
-        Vector3 from = origin + ray * near;
         Test(cart.Bed, WatchBed.Value);
         Test(cart.Axle, cart.AxlePart);
         Test(cart.Shafts, WatchShafts.Value);
@@ -157,15 +182,22 @@ internal sealed partial class TownSpatialView
         void Test(MeshInstance3D piece, DeliveryPart part)
         {
             if (!piece.Visible) return;
-            var world = piece.GlobalTransform;
-            var local = world.AffineInverse();
-            Vector3 start = local * from;
-            Vector3 end = local * (origin + ray * nearest);
-            if (!piece.GetAabb().IntersectsSegment(start, end)) return;
-            using var hit = part.Shape.IntersectSegment(start, end);
-            if (hit.Count != 0)
-                nearest = (world * hit["position"].AsVector3() - origin).Dot(axis);
+            nearest = WatchLoadDepth(piece, part, origin, ray, axis, near, nearest) ?? nearest;
         }
+    }
+
+    private static float? WatchLoadDepth(MeshInstance3D piece, DeliveryPart part, Vector3 origin,
+        Vector3 ray, Vector3 axis, float near, float limit)
+    {
+        var world = piece.GlobalTransform;
+        var local = world.AffineInverse();
+        Vector3 start = local * (origin + ray * near);
+        Vector3 end = local * (origin + ray * limit);
+        if (!piece.GetAabb().IntersectsSegment(start, end)) return null;
+        using var hit = part.Shape.IntersectSegment(start, end);
+        if (hit.Count == 0) return null;
+        float depth = (world * hit["position"].AsVector3() - origin).Dot(axis);
+        return depth >= near && depth < limit ? depth : null;
     }
 
     private static DeliveryPart PickableCartPart(ArrayMesh mesh) => new(mesh, mesh.GenerateTriangleMesh());

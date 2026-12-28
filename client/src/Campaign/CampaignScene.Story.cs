@@ -37,7 +37,8 @@ public partial class CampaignScene
             if (run.AwaitingInitialClaim) run.StepOnce(wait: false);
             if (run.AwaitingBattle != null || run.World.QuoteRally(hero) != offer) return;
             Autosave();
-            if (CampaignHandoff.OpenRally(run, offer)) SceneFade.Go(GetTree(), Main.BattleScenePath);
+            if (CampaignHandoff.OpenRally(run, offer))
+                SceneFade.LeaveRoad(this, _fieldView);
         };
         _loreToast = new LoreToast();
         layer.AddChild(_loreToast);

@@ -74,6 +74,43 @@ internal sealed partial class TownSpatialView
         };
     }
 
+    internal bool ArrivingOnStreet => CrossingThreshold
+        || _gateTurn is { Walk: null, Held: false } gate && gate.Age < gate.Duration;
+
+    // Compare a few nearby bearings once, using the stones the walkers
+    // will actually reach. Don't steer again when a porter steps in front.
+    internal void ApproachCounter(Vector2 feet, Vector2 goal, Vector2 stall, Vector2 giver,
+        Vector2? customer, float distance, float pace)
+    {
+        float run = distance - 5f;
+        if (run < .6f * pace || !CanReturnThroughGate || !_followReady || ArrivingOnStreet) return;
+        Vector2 current = GateTurnOffset();
+        float limit = Mathf.Min(24f, 18f * run / pace);
+        float step = 0f, best = Clearance(0f);
+        for (int i = -3; i <= 3; i++)
+        {
+            float turn = limit * i / 3f;
+            float score = Clearance(turn) - .13f * Mathf.Abs(turn);
+            if (score <= best) continue;
+            (step, best) = (turn, score);
+        }
+        if (step == 0f) return;
+        _gateTurn = new GateTurn(new Vector2(-step, current.Y), run, feet, current.X + step)
+        {
+            Walk = (goal, feet)
+        };
+
+        float Clearance(float turn)
+        {
+            float yaw = Mathf.DegToRad(_baseCameraYaw + current.X + turn);
+            var right = new Vector2(Mathf.Cos(yaw), -Mathf.Sin(yaw) * DepthScale);
+            float Gap(Vector2 a, Vector2 b) => Mathf.Min(16f, Mathf.Abs((a - b).Dot(right)));
+            float room = Gap(stall, goal);
+            return customer is { } receiver ? room + 2f * Gap(giver, receiver)
+                + Mathf.Min(Gap(goal, giver), Gap(goal, receiver)) : room;
+        }
+    }
+
     internal void FollowNextDoor(Vector2 feet, Vector2? goal, float maxStep = float.PositiveInfinity)
     {
         if (_gateTurn is not { Held: false, Walk: { } walk } turn || turn.Age >= turn.Duration) return;

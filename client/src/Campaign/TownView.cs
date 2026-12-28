@@ -705,7 +705,7 @@ public partial class TownView : Node2D
         {
             GetViewport().SetInputAsHandled();
             if (Inside) ClearWalk();
-            else ConfirmDoorWalk();
+            else ConfirmDoorWalk(keeper: _townActionLayout is { Post: true } && !OnLocalAction(local));
             return;
         }
 
@@ -817,7 +817,13 @@ public partial class TownView : Node2D
         if (ClickStandard(local)) return;
         // Doorways and the counter can project across a walker. Visible
         // ink in front wins. A near miss still belongs to the scenery.
-        Npc? direct = NpcAtView(local, direct: true);
+        Npc? direct = NpcAtView(local, direct: true, out int picked);
+        if (direct != null && picked >= 0 && picked == _offeredMeasureSlot && AtFoodStall && _atMeasure
+            && _shownStallCompanion?.Person == direct)
+        {
+            FollowStallCompanion();
+            return;
+        }
         if (_cartPorter is { Indoors: false } carrier && (direct == carrier || CartLift > 0f && CameraView?.HitsCarriedSack(local) == true))
         {
             WalkIntoMarketHall(allowRoad: false);
@@ -933,6 +939,8 @@ public partial class TownView : Node2D
         // Starting another line with the same walker cancels a route, not the meeting.
         if (_lastVisitor != _chatNpc) _lastVisitor = null;
         _walkingToBench = null;
+        _tableEntry = null;
+        _seatOnArrival = false;
         _houseWalk = _houseVisit = -1;
         _errandWalk = null;
         _restPartner = null;
@@ -1026,6 +1034,7 @@ public partial class TownView : Node2D
         bool gate = _pendingGate;
         var crossing = _gateCrossing;
         var bench = _walkingToBench;
+        var sitWith = _seatOnArrival ? GuestAtSill : null;
         Vector2? keeper = _pendingKeeper;
         bool board = _pendingBoard;
         bool tideStaff = _pendingTideStaff;
@@ -1077,6 +1086,8 @@ public partial class TownView : Node2D
         {
             if (worker != null && !AtPost(worker, door)) return;
             Interact(meetInstructor);
+            if (sitWith != null && _inside == door && TableGuest == sitWith && _steppingIn)
+                WalkToBench(sitWith);
             if (worker != null && _inside == door) WelcomeRoomHand(worker);
             if (_inside == door && (lead.HasValue || post != null))
             {
@@ -2724,7 +2735,8 @@ public partial class TownView : Node2D
         }
         if (NearGuidedDoor && !_meetInstructor)
         {
-            ShowKeeperWalk(_pendingDoor?.Venue, _meetOnArrival);
+            if (GuestAtSill is { } diner) ShowTableEntry(diner);
+            else ShowKeeperWalk(_pendingDoor?.Venue, _meetOnArrival);
             return;
         }
         if (_joinedWatch && CarryGrain && _walkingToPlaza && _walkPath.Count > 0 && !InnOpen)

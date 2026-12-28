@@ -20,9 +20,12 @@ internal sealed partial class TownSpatialView
         Texture2D load = PorterTexture(grain, lead);
         // Bias only in camera depth. The hand and the carrier share the same footing,
         // but the shoulder strap must not fight the actor's cutout in the depth buffer.
-        Vector3 hand = SpriteOrigin(feet) + _camera.GlobalTransform.Basis.Z * .25f;
+        Basis camera = _camera.GlobalTransform.Basis;
+        Vector3 hand = SpriteOrigin(feet) + camera.Z * .25f;
+        if (grain)
+            AddContact(feet + GroundOffset(camera.X) * 7f, field: _fieldRelief != null, scale: .56f);
         AddBillboard(load, new Rect2(Vector2.Zero, load.GetSize()), hand, PorterOffset(grain, lead),
-            Colors.White, flip: false, markOcclusion: false);
+            grain ? new Color(.84f, .84f, .88f) : Colors.White, flip: false, markOcclusion: false);
     }
 
     private static ImageTexture PaintPorterLoad(bool grain, bool lead)
@@ -43,17 +46,17 @@ internal sealed partial class TownSpatialView
         string[] load = grain ?
         [
             "....kgk.gk....",
-            "....kwgggk....",
-            "....kcttsk....",
-            "....khghgtk...",
-            "...khggtchakt.",
-            "..khghtcggakcs",
-            ".kgggtcggawk.s",
-            ".kgatcgagaak..",
-            "khwtcggaawwk..",
-            "kwdcaawwddk...",
-            ".kbbddddbk....",
-            "...kkkkkk.....",
+            "...kwhgggwk...",
+            "....kcttck....",
+            "...kwghggwk...",
+            "..kghhghgawk..",
+            ".kwgggggggawk.",
+            ".kwaaaaaaaawk.",
+            ".kctsssssstck.",
+            ".kbccccccccbk.",
+            "kffaaaaaaaafk.",
+            ".kkbdwwwwdbk..",
+            "...kkkkkkkk...",
         ] :
         [
             "....kgkkkkkk..",
@@ -73,14 +76,16 @@ internal sealed partial class TownSpatialView
             ".......rc.s...",
             ".......s......",
         ];
-        const string ink = "kbdwaghtcsr";
+        const string ink = "kbdwaghtcsrf";
         Color[] colours =
         [
             new("#19182b"), new("#502837"), new("#894032"), new("#cb7941"),
-            new("#f9ab46"), new("#ffdb76"), new("#fff8c6"),
-            grain ? new("#86fff3") : new("#ff8760"),
-            grain ? new("#2eaadb") : new("#f33435"),
-            grain ? new("#1d4687") : new("#98203d"), new("#f7552d")
+            grain ? new("#ac6639") : new("#f9ab46"),
+            grain ? new("#d19b59") : new("#ffdb76"),
+            grain ? new("#ead1a1") : new("#fff8c6"),
+            grain ? new("#80c2ba") : new("#ff8760"),
+            grain ? new("#34778e") : new("#f33435"),
+            grain ? new("#21566b") : new("#98203d"), new("#f7552d"), new("#f3b681")
         ];
         using var art = Image.CreateEmpty(load[0].Length, load.Length + (lead ? pennant.Length : 0), false, Image.Format.Rgba8);
         int y = 0;

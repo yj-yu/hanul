@@ -138,10 +138,10 @@ internal sealed partial class TownSpatialView
     private float _anchorWeight;
     private bool _followingArch;
 
-    internal void SetScreenAnchor(Vector2 feet, Vector2 pixel, float weight, bool arch = false)
+    internal void SetScreenAnchor(Vector2 feet, Vector2 pixel, float weight, bool arch = false, bool continuous = false)
     {
         _followingArch = arch && weight > .85f;
-        if (_anchorWeight == 0f && weight > 0f && !arch) _followReady = false;
+        if (_anchorWeight == 0f && weight > 0f && !arch && !continuous) _followReady = false;
         _anchorFeet = feet;
         _anchorPixel = pixel;
         _anchorWeight = weight;

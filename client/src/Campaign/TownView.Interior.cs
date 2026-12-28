@@ -233,8 +233,10 @@ public partial class TownView
                 foreach ((float x, float y) in new[] { (130f, 66f), (200f, 66f), (250f, 104f), (150f, 116f) })
                 {
                     Put("table", x, y);
-                    Put("stool", x - 16, y + 2, solid: false);
-                    Put("stool", x + 16, y + 2, solid: false);
+                    // The seat centre is 3.8 behind its sprite foot. Leave
+                    // the diner's boots 1.2 ahead of the cushion's centre.
+                    Put("stool", x - 16, y + 5.6f, solid: false);
+                    Put("stool", x + 16, y + 5.6f, solid: false);
                     Sit(x - 16, y + 3, new Vector2(x, y));
                 }
 
@@ -702,7 +704,7 @@ public partial class TownView
         Character? hero = _run.Hero;
         if (hero is not null)
         {
-            if (TogetherAtBench) order.Add((_hero.Y + .1f, () => StageTableHero(null, canvas, Colors.White)));
+            if (AtGuestBench) order.Add((_hero.Y + .1f, () => StageTableHero(null, canvas, Colors.White)));
             else order.Add((_hero.Y + 0.1f, () => DrawPerson(canvas, hero.Culture, _hero, _faceLeft, _walked, _moving, ring: true, person: hero, rear: _faceRear)));
         }
 

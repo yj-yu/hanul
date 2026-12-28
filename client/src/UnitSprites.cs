@@ -45,8 +45,15 @@ public sealed class UnitSprites
 
     public IReadOnlyList<string> Frames { get; }
 
+    // The map, street and battle all read the same art on the main thread.
+    // Reuse decoded and stabilised sheets across a scene hand-off, but don't
+    // root a campaign's entire wardrobe and recoloured portraits at the title.
+    private static WeakReference<UnitSprites>? _liveAtlas;
+
     public static UnitSprites Load()
     {
+        if (_liveAtlas != null && _liveAtlas.TryGetTarget(out var live)) return live;
+
         string json = Godot.FileAccess.GetFileAsString(Root + "atlas.json");
         if (string.IsNullOrEmpty(json))
         {
@@ -72,7 +79,9 @@ public sealed class UnitSprites
             }
         }
 
-        return new UnitSprites(frameSize, frames, paths, looks.ToArray());
+        var sprites = new UnitSprites(frameSize, frames, paths, looks.ToArray());
+        _liveAtlas = new WeakReference<UnitSprites>(sprites);
+        return sprites;
     }
 
     public ImageTexture? ForUnit(ContentId unit) => Sheet(unit.Value);

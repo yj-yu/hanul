@@ -239,6 +239,17 @@ public partial class FieldView
             if (ReturningOrder) FrameOrderReturn(ref lens, gate);
             else _spatial.SetScreenAnchor(_hero, new Vector2(Width * .5f, Height * .61f), gate);
         }
+        else if (entry == 0f && _rallyWalk is { } patrol && ColumnCartFeet is { } axle
+            && !OnWay && !Peek && !OnContact && _gateGuide == null && !TownSpatialView.SteadyCamera)
+        {
+            // On the last stretch reveal the escort on the same side as the
+            // first battle frame. The road and axle stay under the pointer
+            // while waiting for orders. No timer runs at the meeting point.
+            var exit = _exits.Find(e => e.Region == patrol.To);
+            float weight = exit == null ? 0f : 1f - Mathf.SmoothStep(8f, 220f, _hero.DistanceTo(exit.Point));
+            lens = Mathf.Lerp(lens, 1.66f, weight);
+            _spatial.SetScreenAnchor(axle, new Vector2(Width * .31f, Height * .49f), weight);
+        }
         else if (together > 0f && entry == 0f)
             _spatial.SetScreenAnchor(_hero, new Vector2(Width * .5f, Height * .56f), together);
         else if (entry == 0f && WalkingSearchHome && _spatial.CanGuideGate)

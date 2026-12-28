@@ -313,14 +313,14 @@ public partial class TownView
             "smithy" => PaintInteriorStone(floor, new Color("#777574"), 37, 23),
             "temple" => PaintInteriorStone(floor, new Color("#9e9783"), 52, 27),
             "yard" => PaintInteriorStone(floor, new Color("#8c8274"), 41, 20),
-            "market" => PaintInteriorTimber(floor, style, new Color("#a48568"), 13, 79),
-            "tavern" => PaintInteriorTimber(floor, style, new Color("#9d7958"), 16, 92),
-            "home" => PaintInteriorTimber(floor, style, new Color("#ac805c"), 14, 90),
-            "school" => PaintInteriorTimber(floor, style, new Color("#ac9277"), 12, 90),
-            "office" => PaintInteriorTimber(floor, style, new Color("#927a63"), 15, 100),
-            "barracks" => PaintInteriorTimber(floor, style, new Color("#8c806a"), 17, 97),
-            "harbour" => PaintInteriorTimber(floor, style, new Color("#8a8574"), 14, 74),
-            "alley" => PaintInteriorTimber(floor, style, new Color("#876b58"), 15, 70),
+            "market" => PaintInteriorTimber(floor, style, new Color("#a48568"), 10, 56),
+            "tavern" => PaintInteriorTimber(floor, style, new Color("#9d7958"), 10, 64),
+            "home" => PaintInteriorTimber(floor, style, new Color("#ac805c"), 11, 68),
+            "school" => PaintInteriorTimber(floor, style, new Color("#ac9277"), 9, 62),
+            "office" => PaintInteriorTimber(floor, style, new Color("#927a63"), 11, 72),
+            "barracks" => PaintInteriorTimber(floor, style, new Color("#8c806a"), 12, 71),
+            "harbour" => PaintInteriorTimber(floor, style, new Color("#8a8574"), 10, 55),
+            "alley" => PaintInteriorTimber(floor, style, new Color("#876b58"), 11, 52),
             _ => false,
         };
     }
@@ -342,17 +342,19 @@ public partial class TownView
         var pixels = new byte[width * height * 4];
         if (style is { } culture && Color.FromString(culture.Colors.Trim, Colors.Transparent) is { A: > 0f } trim)
         {
-            baseTint = baseTint.Lerp(trim.Lightened(0.15f), 0.31f);
+            baseTint = baseTint.Lerp(trim.Lightened(0.15f), 0.22f);
         }
 
         for (int y = 0; y < height; y++)
         {
             int row = y / boardDepth;
             int edge = y % boardDepth;
-            int offset = (row * 43 + 11) % boardLength;
+            // Break the joints over alternate joists, leaving a little
+            // variation between courses without a diagonal staircase.
+            int offset = (row & 1) * (boardLength / 2) + 4 + (int)(TownGround.Hash(0, row, 6414) & 15);
             // Follow the long fibres of one saw cut between joints. Each
             // plank keeps its own stain, grain and wear in both room views.
-            int grainX = 0, grainY = 0, worn = 0;
+            int grainX = 0, grainY = 0, worn = 0, knot = -1, ring = 0;
             float stain = 0f;
             for (int x = 0; x < width; x++)
             {
@@ -363,21 +365,32 @@ public partial class TownView
                     uint cut = TownGround.Hash(along / boardLength, row, 6415);
                     grainX = (int)(cut & 255);
                     grainY = (int)((cut >> 8) & 255);
-                    stain = ((cut >> 16) & 255) * (.135f / 255f) - .0675f;
+                    stain = ((cut >> 16) & 255) * (.15f / 255f) - .075f;
                     worn = (int)(cut >> 24);
+                    // A few elongated, broken rings follow the grain. Compute
+                    // the scanline once per board, including partial end cuts.
+                    knot = (worn & 7) == 0 ? 10 + grainX % (boardLength - 20) : -12;
+                    ring = Math.Abs(edge - (3 + grainY % (boardDepth - 5)));
                 }
                 int ox = (edge + grainX) % grainWidth;
                 int oy = (join + grainY) % grainHeight;
                 int sample = (oy * grainWidth + ox) * 4;
                 float figure = (source[sample] + source[sample + 1] + source[sample + 2]) / (3f * 255f);
-                float shade = .87f + figure * .52f + stain;
-                if (edge == 0 || join == 0) shade *= .74f;
-                else if (edge == 1 || join == 1) shade *= 1.11f;
+                float shade = .785f + figure * .78f + stain;
+                if (edge == 0 || join == 0) shade *= .79f;
+                else if (edge == 1 || join == 1) shade *= 1.09f;
                 else if (edge == boardDepth - 1) shade *= .94f;
-                else if ((join == 3 || join == boardLength - 3) && (edge == 3 || edge == boardDepth - 3))
-                    shade *= .63f;
-                else if ((edge + worn) % 6 == 0 && ((join + worn) % 37) < 12)
-                    shade *= 1.07f;
+                else if ((join == 3 || join == boardLength - 3) && edge == ((worn & 1) == 0 ? 3 : boardDepth - 3))
+                    shade *= .60f;
+                else if (ring <= 2 && Math.Abs(join - knot) < 9)
+                {
+                    int alongRing = Math.Abs(join - knot) + ring * 3;
+                    if (alongRing <= 1) shade *= .82f;
+                    else if (alongRing is >= 4 and <= 6) shade *= .91f;
+                    else if (alongRing < 8) shade *= 1.06f;
+                }
+                else if ((edge + worn) % 5 == 0 && ((join + grainX) % 29) < 10)
+                    shade *= 1.10f;
                 int at = (y * width + x) * 4;
                 pixels[at] = (byte)Mathf.Clamp(baseTint.R * shade * 255f, 0f, 255f);
                 pixels[at + 1] = (byte)Mathf.Clamp(baseTint.G * shade * 255f, 0f, 255f);
@@ -386,8 +399,7 @@ public partial class TownView
             }
         }
 
-        using Image timber = Image.CreateFromData(width, height, false, Image.Format.Rgba8, pixels);
-        floor.BlitRect(timber, new Rect2I(Vector2I.Zero, new Vector2I(width, height)), Vector2I.Zero);
+        floor.SetData(width, height, false, Image.Format.Rgba8, pixels);
         return true;
     }
 
@@ -442,24 +454,29 @@ public partial class TownView
         if (InsideHome) StageHousehold(view, tint);
         else AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, keeperRear, trade, workPose: workPose);
+        view.LightSharedTable(TogetherAtBench, (GuestBench + TableSeat) * .5f, delta);
         StageTableGuest(view, null, tint, SupperSetting());
         foreach (RoomPatron patron in _patrons)
         {
             if (TableGuest != null && patron.Feet == GuestBench) continue;
             Vector2 heading = RoomPatronHeading(patron);
-            (bool left, bool rear) = FacingAlong(view.FieldDirection(heading), heading.X < 0, false);
-            AddSpatialPerson(view, culture, patron.Feet, left, 0f, false, tint, patron.Look, null, rear,
-                trade: patron.Trade, workPose: RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye);
+            Vector2 projected = view.FieldDirection(heading);
+            (bool left, bool rear) = FacingAlong(projected, heading.X < 0, false);
+            var (patronSheet, patronSource) = PersonArt(culture, null, patron.Look, rear, false, 0f,
+                patron.Trade, RoomPatronWorkPose(culture, patron), paletteSeed: patron.Dye);
+            if (trade == "tavern" && patronSheet != null)
+                SeatAtTable(view, null, patron.Feet, patronSheet, patronSource, left, projected, tint);
+            else StageSpatialPerson(view, patronSheet, patronSource, patron.Feet, left, tint);
         }
         StageRoomHands(view, tint);
         StageShiftPartner(view, tint);
         MusterHall(view, tint);
         view.ExchangeFoodParcel(speaker, _hero, _counterGift, UiFx.Still ? 0 : _parcelUntil - _time);
         view.UpdateWayfinder(_hero, Vector2.Zero, view.BeyondDoor.Moon,
-            _run.Hero == null || TogetherAtBench || _settled.HasValue);
+            _run.Hero == null || AtGuestBench || _settled.HasValue);
         if (_run.Hero is { } hero && !_settled.HasValue)
         {
-            if (TogetherAtBench)
+            if (AtGuestBench)
             {
                 view.HideWorkBundle();
                 StageTableHero(view, null, tint);

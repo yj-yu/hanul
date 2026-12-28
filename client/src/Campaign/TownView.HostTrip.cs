@@ -5,11 +5,16 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
+    private const float RicePickupSeconds = 2.4f;
+
     // Follow the actual resident's route. Replacing that route (a shift,
     // a watch, a new appointment) also ends the invitation and the luggage.
     private sealed record HostTrip(Npc Walker, List<Vector2I> Path, bool Packed, string? Venue,
         bool Rice = false, bool Returning = false)
     {
+        // Only a live handoff has a measure to lift at the market.
+        public Vector2? PickupFeet { get; init; }
+        public float PickupLeft { get; set; } = RicePickupSeconds;
         public float MealLeft { get; set; }
         public float RetryAt { get; set; }
         public (List<Vector2I> Path, string? Venue)? NextStop { get; set; }
@@ -77,20 +82,24 @@ public partial class TownView
         if (_hostTrip != null && (!rice || _hostTrip.Path.Count != 0)
             || _gateHost != null || _run == null
             || ResidentStop(npc, rice) is not { } next) return false;
+        Vector2? pickup = rice && _rice?.Neighbour == npc && _riceLanding is { } landing
+            && landing.Share == _rice && landing.At == npc.Position ? landing.Feet : null;
         if (rice) ReleaseRice();
-        StartHostTrip(npc, next.Path, next.Venue, rice);
+        StartHostTrip(npc, next.Path, next.Venue, rice, pickupFeet: pickup);
         return true;
     }
 
-    private void StartHostTrip(Npc npc, List<Vector2I> route, string? venue, bool rice, bool returning = false)
+    private void StartHostTrip(Npc npc, List<Vector2I> route, string? venue, bool rice, bool returning = false,
+        Vector2? pickupFeet = null)
     {
         var run = _run!;
         _hostTick = run.World.Tick;
         npc.Path = route;
         npc.Jitter = Vector2.Zero;
-        npc.Wait = IsTownExit(TileOf(npc.Position)) ? 0f : rice || returning ? 2.4f : 1.25f;
+        npc.Wait = IsTownExit(TileOf(npc.Position)) ? 0f : rice || returning ? RicePickupSeconds : 1.25f;
         npc.FaceAlong(TileCentre(route[0]) - npc.Position);
-        _hostTrip = new(npc, route, !returning && !rice && run.ArrivedTogether(npc.Id, _region), venue, rice, returning);
+        _hostTrip = new(npc, route, !returning && !rice && run.ArrivedTogether(npc.Id, _region), venue, rice, returning)
+            { PickupFeet = pickupFeet };
         run.LastHostStop = new(run.HeroId, Math.Max(-1, npc.Id), _region, run.World.Day, _signature, route[^1].X, route[^1].Y, venue);
         if (rice) TraceRiceWalk(npc);
     }
@@ -110,6 +119,10 @@ public partial class TownView
             _hostTrip = null;
             return;
         }
+        // Speaking can replace Wait with 999 seconds and then a short
+        // farewell. It must never lower the measure back onto the street.
+        if (trip.PickupFeet.HasValue && trip.PickupLeft > 0f)
+            trip.PickupLeft = Mathf.Min(trip.PickupLeft, npc.Wait);
         if (_run!.World.Tick == _hostTick) return;
         _hostTick = _run.World.Tick;
         if (npc.Id < 0)

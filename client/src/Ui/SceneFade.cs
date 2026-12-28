@@ -6,7 +6,7 @@ namespace Hanul.Client.Ui;
 /// A short dip to dark between scenes (title, map, battlefield), so a change of screen reads as one motion instead of
 /// a cut. The veil lives on the tree's root, outside both scenes, and swallows clicks while it is up.
 /// </summary>
-public static class SceneFade
+public static partial class SceneFade
 {
     private static bool _busy;
     internal static bool Busy => _busy;

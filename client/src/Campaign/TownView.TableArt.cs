@@ -7,26 +7,37 @@ public partial class TownView
 {
     private enum TableSetting { Invitation, Sharing, Finished, Refused }
 
-    private static readonly ImageTexture?[] BowlFrames = new ImageTexture?[5];
+    internal static Vector2 SupperTableFoot => new(150f, RoomWall + 116f);
+    private static readonly ImageTexture?[] BowlFrames = new ImageTexture?[13];
     private readonly List<(ImageTexture Art, Rect2 Bounds, float Depth)> _dishHits = new(2);
     private Npc? _dishOwner;
+    private int _guestStart, _dishStart;
+    private (ImageTexture Sheet, Rect2 Source, bool Left, float Forward)? _flatSeat;
 
     private void StageTableGuest(TownSpatialView? view, Node2D? flat, Color tint, TableSetting setting)
     {
         _dishHits.Clear();
+        _flatSeat = null;
+        _guestStart = _dishStart = view?.StreetSpriteCount ?? 0;
         _dishOwner = TableGuest;
         if (_dishOwner is not { } guest) return;
 
         Vector2 feet = TableFeet;
         int dye = guest.Id >= 0 ? guest.Id : guest.Serial;
-        Vector2 heading = view?.FieldDirection(TableHeading) ?? TableHeading;
+        Vector2 gaze = TableHeading;
+        if (TableSeated && !TogetherAtBench && setting != TableSetting.Sharing &&
+            (_streetSpeaker == guest || _dinnerReply != null && _dinnerReplyUntil > _time))
+            gaze = feet.DirectionTo(_hero);
+        Vector2 heading = view?.FieldDirection(gaze) ?? gaze;
         var (left, rear) = FacingAlong(heading, TableHeading.X < 0, false);
         var person = _run!.World.CharacterById(guest.Id);
         if (TableSeated)
         {
             var (sheet, source) = PersonArt(guest.Culture, person, guest.Look, rear, false,
                 0f, guest.CostumeTrade, paletteSeed: dye);
-            if (sheet != null) SeatAtTable(view, flat, feet, sheet, source, left, tint);
+            if (sheet != null) SeatAtTable(view, flat, feet, sheet, source, left, heading, tint);
+            if (view != null) _dishStart = view.StreetSpriteCount;
+            else if (sheet != null) _flatSeat = (sheet, source, left, heading.Normalized().X);
         }
         else if (view != null)
         {
@@ -58,28 +69,25 @@ public partial class TownView
         // measure gives way to the two servings only once supper is shared.
         if (setting is TableSetting.Sharing or TableSetting.Finished)
         {
-            int frame = setting == TableSetting.Finished ? 1 : still ? 2 : 2 + (int)(_time * 4f) % 3;
-            Bowl(-5.2f, frame);
-            Bowl(5.2f, frame);
+            // In the flat room the hero is drawn later, so the bowl in
+            // their hands must also be painted after their sleeves.
+            if (view != null || !TogetherAtBench)
+                ServeBowl(view, flat, tint, setting, hero: true);
+            ServeBowl(view, flat, tint, setting, hero: false);
         }
         else
         {
-            if (rice) Place(RiceMeasures[1] ??= PaintRiceMeasure(true), 5f, .79f);
-            if (setting == TableSetting.Invitation) Bowl(-5.2f, 0);
+            if (rice) Place(RiceMeasures[1] ??= PaintRiceMeasure(true), 5.2f, .56f);
+            if (setting == TableSetting.Invitation) Place(BowlFrames[0] ??= PaintTableBowl(0), -5.2f, BowlScale);
         }
-
-        void Bowl(float x, int frame) => Place(BowlFrames[frame] ??= PaintTableBowl(frame), x, .85f);
 
         void Place(ImageTexture art, float x, float scale)
         {
             // Match the centre and top of the f_table plank in AddRoomFixtures.
-            var at = new Vector2(150f + x, RoomWall + 116f);
+            var at = SupperTableFoot + Vector2.Right * x;
             if (view != null)
             {
-                at.Y -= 3.8f;
-                float height = _sheets?.Piece("f_table")?.Source.Size.Y ?? 16f;
-                float top = Mathf.Clamp(height * .68f, 8f, 15f) + 1.55f;
-                _dishHits.Add(view.StageTableDish(art, at, top, scale, tint));
+                _dishHits.Add(view.StageTableDish(art, at, scale, tint));
             }
             else Dish(art, at, Vector2.Zero, 8f + art.GetHeight() * scale * .5f, scale, carried: false);
         }
@@ -112,28 +120,39 @@ public partial class TownView
         if (flat != null)
             flat.DrawArc(_hero - Vector2.Down, 7f * PersonScale, 0f, Mathf.Tau, 16, new Color("#f2c23a"), 1f);
         var (sheet, source) = PersonArt(hero.Culture, hero, -1, rear, false, 0f);
-        if (sheet != null) SeatAtTable(view, flat, _hero, sheet, source, left, tint);
+        if (sheet != null) SeatAtTable(view, flat, _hero, sheet, source, left, heading, tint);
+        if (flat != null)
+        {
+            var setting = SupperSetting();
+            if (setting is TableSetting.Sharing or TableSetting.Finished)
+                ServeBowl(null, flat, tint, setting, hero: true);
+        }
     }
 
-    private static void SeatAtTable(TownSpatialView? view, Node2D? flat, Vector2 feet,
-        ImageTexture sheet, Rect2 source, bool left, Color tint)
-    {
-        // Fold the trouser rows above the boots. Keep the face and hem
-        // at their original pixel size and the soles on the floor.
-        if (view != null) view.AddContact(feet, scale: RoomPersonScale);
-        else if (flat != null) WorldContactShadow.Draw(flat, feet, PersonScale);
-        Row(0f, 30f, -18f);
-        Row(34f, 6f, 0f);
+    // The boot soles stay on the same floor as the walking sprite. Pull
+    // the thigh and shin forward separately so the knees clear the seat.
+    private static readonly (int Start, int Length, int Top, int Forward)[] SeatedRows =
+    [
+        (0, 26, -31, 0), (29, 3, -5, 2), (35, 5, -2, 5),
+    ];
 
-        void Row(float start, float height, float y)
+    private static void SeatAtTable(TownSpatialView? view, Node2D? flat, Vector2 feet,
+        ImageTexture sheet, Rect2 source, bool left, Vector2 heading, Color tint)
+    {
+        float forward = heading.Normalized().X;
+        var layers = view?.SeatLayers() ?? default;
+        if (view != null) view.AddContact(feet + view.RiceGroundRight * (forward * 3f * RoomPersonScale), scale: RoomPersonScale);
+        else if (flat != null) WorldContactShadow.Draw(flat, feet + Vector2.Right * (forward * 3f * PersonScale), PersonScale);
+        foreach (var (start, height, top, advance) in SeatedRows)
         {
+            Vector2 offset = new(Mathf.Round(forward * advance), top + height * .5f);
             var slice = new Rect2(source.Position + Vector2.Down * start, new Vector2(source.Size.X, height));
             if (view != null)
-                view.AddSprite(sheet, slice, feet, Vector2.Down * y, tint, left, pixelSize: RoomPersonScale);
+                view.AddSeatRow(sheet, slice, feet, offset, tint, left, start == 0 ? layers.Body : layers.Legs);
             else if (flat != null)
             {
                 Vector2 size = slice.Size * PersonScale;
-                Vector2 corner = (feet + Vector2.Down * (y * PersonScale) - size * .5f).Round();
+                Vector2 corner = feet.Round() + offset * PersonScale - size * .5f;
                 if (left) slice = new Rect2(slice.End.X, slice.Position.Y, -slice.Size.X, slice.Size.Y);
                 flat.DrawTextureRectRegion(sheet, new Rect2(corner, size), slice);
             }
@@ -145,10 +164,34 @@ public partial class TownView
         if (_dishOwner == null || _dishOwner != TableGuest) return false;
         foreach (var (art, bounds, depth) in _dishHits)
         {
-            if (!bounds.HasPoint(pointer) || HeroCoversDish(pointer, depth)) continue;
+            if (!bounds.HasPoint(pointer)) continue;
+            if (TableSeated && CameraView is { } room)
+                return room.AtSupperInk(pointer, _dishStart, _dishStart + _dishHits.Count);
+            if (HeroCoversDish(pointer, depth)) continue;
             var size = art.GetSize();
             if (FlatGearInk(art, new Rect2(Vector2.Zero, size), (pointer - bounds.Position) * size / bounds.Size, false))
                 return true;
+        }
+        return false;
+    }
+
+    private bool TableGuestAt(Vector2 pointer)
+    {
+        if (!TableSeated) return OverKeeper(pointer, TableFeet);
+        if (_dishOwner != TableGuest) return false;
+        if (CameraView is { } room)
+        {
+            if (!room.TrySpritePixel(pointer, TableSeat, new Vector2(52, 34) * RoomPersonScale,
+                    Vector2.Up * (14 * RoomPersonScale), out _, out _)) return false;
+            return room.AtSupperInk(pointer, _guestStart, _dishStart);
+        }
+        if (_flatSeat is not { } shown) return false;
+        Vector2 local = (ToWorld(pointer) - TableSeat.Round()) / PersonScale;
+        foreach (var (start, height, top, advance) in SeatedRows)
+        {
+            if (local.Y < top || local.Y >= top + height) continue;
+            Vector2 pixel = new(local.X + TownActorAtlasSize * .5f - Mathf.Round(shown.Forward * advance), start + local.Y - top);
+            return FlatGearInk(shown.Sheet, shown.Source, pixel, shown.Left);
         }
         return false;
     }
@@ -170,13 +213,25 @@ public partial class TownView
             var corner = (_hero + PersonSpriteOffset * PersonScale - Vector2.One * (SpriteSize * .5f)).Round();
             pixel = (ToWorld(pointer) - corner) / PersonScale;
         }
-        if (TogetherAtBench && pixel.Y < 34f) pixel.Y -= 4f;
-        var (sheet, source) = PersonArt(hero.Culture, hero, -1, rear, _moving && !TogetherAtBench, _walked);
+        if (AtGuestBench)
+        {
+            float forward = CameraView?.FieldDirection(Vector2.Right).Normalized().X ?? 1f;
+            float row = pixel.Y + PersonSpriteOffset.Y - TownActorAtlasSize * .5f;
+            foreach (var (start, height, top, advance) in SeatedRows)
+            {
+                if (row < top || row >= top + height) continue;
+                pixel = new Vector2(pixel.X - Mathf.Round(forward * advance), start + row - top);
+                break;
+            }
+            if (row < SeatedRows[0].Top) return false;
+        }
+        var (sheet, source) = PersonArt(hero.Culture, hero, -1, rear, _moving && !AtGuestBench, _walked);
         return sheet != null && FlatGearInk(sheet, source, pixel, left);
     }
 
     private static ImageTexture PaintTableBowl(int frame)
     {
+        if (frame >= 5) return PaintTableSpoon(frame);
         // Earthenware with a blue glaze. The spoon leans towards the
         // open seat, the rim shows once the last grain is gone.
         bool hot = frame >= 2;
@@ -225,8 +280,52 @@ public partial class TownView
 
 internal sealed partial class TownSpatialView
 {
-    internal (ImageTexture, Rect2, float) StageTableDish(ImageTexture art, Vector2 at, float top, float scale, Color tint) =>
-        TableBillboard(art, Spatial(at, top + .15f), art.GetHeight() * scale * .5f, scale, tint);
+    // The room camera is orthographic. Move only along its ray, keeping
+    // the soles and their contact shadow at the same projected position.
+    // The top of a stool is 4.4 high, 7.2 wide and 5.8 deep. Its centre
+    // lies 1.2 floor units behind the seated diner's feet.
+    internal (Vector3 Body, Vector3 Legs) SeatLayers()
+    {
+        Basis axes = _camera.GlobalTransform.Basis;
+        Vector3 n = axes.Z;
+        float lip = 3.6f * Mathf.Abs(n.X) + 2.9f * Mathf.Abs(n.Z) - 1.2f * DepthScale * n.Z + 4.4f * n.Y;
+        // Only the lower rows can overlap the near edge of the cushion.
+        // Limit the torso and wrists to its depth at the hem so foreground
+        // tables still hide them when looking across the room.
+        float hem = (4.4f - 5f * TownView.RoomPersonScale * axes.Y.Y) / Mathf.Max(.01f, n.Y);
+        return (n * (Mathf.Min(lip, hem) + .06f), n * (lip + .06f));
+    }
+
+    internal void AddSeatRow(ImageTexture sheet, Rect2 source, Vector2 feet, Vector2 offset,
+        Color tint, bool left, Vector3 layer) =>
+        AddBillboard(sheet, source, SpriteOrigin(feet) + layer, offset, tint, left, markOcclusion: false,
+            pixelSize: TownView.RoomPersonScale);
+
+    // Restrict picking to the sprites actually presented. A bowl can
+    // pass behind a sleeve, and either seat can be behind the table.
+    internal bool AtSupperInk(Vector2 pointer, int first, int end)
+    {
+        var ray = SamplePointer(pointer);
+        var hit = PointerInk(ray, 0);
+        if (hit.Slot < first || hit.Slot >= end) return false;
+        Vector3 stop = ray.Eye + ray.Ray * (hit.Depth - .025f);
+        return !RoomWallInFront(ray.Eye, stop) && !HallFurnitureInFront(ray.Eye, stop);
+    }
+
+    internal (ImageTexture, Rect2, float) StageTableDish(ImageTexture art, Vector2 at, float scale, Color tint,
+        Vector2 holder = default, Vector2 grip = default, float reach = 0f, bool rear = false)
+    {
+        at.Y += PlateOffset - 3.8f;
+        Vector3 anchor = Spatial(at, DiningTop + .15f);
+        if (reach > 0f)
+        {
+            var camera = _camera.GlobalTransform.Basis;
+            var palm = SpriteOrigin(holder) + SeatLayers().Body + camera.X * grip.X - camera.Y * grip.Y
+                + camera.Z * (rear ? -.35f : .35f);
+            anchor = anchor.Lerp(palm, reach) + Vector3.Up * (reach * (1f - reach) * 9f);
+        }
+        return TableBillboard(art, anchor, art.GetHeight() * scale * .5f, scale, tint);
+    }
 
     internal (ImageTexture, Rect2, float) StageHeldMeasure(ImageTexture art, Vector2 feet, Vector2 side, bool rear, float lift, float scale, Color tint)
     {

@@ -14,6 +14,7 @@ public partial class TownView
     private Vector2 _focusCentre;
     private Vector2 _streetLook;
     private Placed? _bearingDoor;
+    private Vector2? _bearingMarket;
     private float _bearingPace;
 
     private bool ApproachingDoor => _walkingToPlaza && _pendingDoor?.Door != null && _walkPath.Count > 0;
@@ -30,6 +31,24 @@ public partial class TownView
         var following = _streetNeighbour ?? (_pausedDoor is { Room: null } pause ? pause.Destination
             : ApproachingDoor && _firstWalkCaption == null && _pendingDoor is { Venue: not null } ? _pendingDoor : null);
         Vector2? goal = following?.Door is { } doorstep ? TileCentre(doorstep) : null;
+        if (!goal.HasValue && _walkingToStall && _walkPath.Count > 0 && _stall is { } stall)
+        {
+            goal = _walkPath[^1];
+            if (_bearingMarket != goal && !view.ArrivingOnStreet)
+            {
+                _bearingMarket = goal;
+                if (!_manualFocus && !HasDetour && view.CanGuideGate)
+                {
+                    var time = _run!.Time;
+                    _bearingPace = (_joinedWatch ? 41f : HeroSpeed) * (time.Running ? time.LocalWalkMultiplier : 1.28f);
+                    var share = _joinedWatch ? _rice : null;
+                    Vector2 giver = share != null && WatchSpeaker is { } leader
+                        ? leader.Path.Count > 0 ? TileCentre(leader.Path[^1]) : leader.Position : goal.Value;
+                    view.ApproachCounter(_hero, goal.Value, stall, giver, share?.Place, StreetDistanceLeft(), _bearingPace);
+                }
+            }
+        }
+        else _bearingMarket = null;
         // The same door survives an explicit stop and resume. Decide only
         // once, so Home or a drag cannot restart the pan on the next frame.
         if (following != _bearingDoor)
@@ -249,8 +268,11 @@ public partial class TownView
         return nearest;
     }
 
-    private Npc? NpcAtView(Vector2 screen, bool direct = false)
+    private Npc? NpcAtView(Vector2 screen, bool direct = false) => NpcAtView(screen, direct, out _);
+
+    private Npc? NpcAtView(Vector2 screen, bool direct, out int slot)
     {
+        slot = -1;
         if (StreetCaptionAt(screen)) return null;
         if (!SpatialActive)
         {
@@ -264,7 +286,7 @@ public partial class TownView
             return TryPurseOwner(screen, out var owner) ? owner : NpcAt(ToWorld(screen));
         }
         if (_streetNpcSlots.Count == 0) return null;
-        int slot = _spatial!.StreetSpriteAt(screen, direct);
+        slot = _spatial!.StreetSpriteAt(screen, direct);
         return _streetNpcSlots.TryGetValue(slot, out var npc) && !npc.Indoors && _npcs.Contains(npc)
             && !_conversationCutaway.Contains(npc) ? npc : null;
     }
@@ -559,6 +581,7 @@ public partial class TownView
         view.TrackQuietGate(_hero);
         FollowStreetDoor(view, delta);
         float lens = FrameStreetConversation(view, delta);
+        FrameStreetMarket(view, delta);
         // Look over the eaves gradually on a shared walk. Keep the lane
         // visible as the two walkers turn to speak in the same place.
         var partner = StreetPartner ?? WatchCompanion ?? _framedSpeaker;
@@ -640,7 +663,19 @@ public partial class TownView
             subject = bearer;
             radius = Math.Min(48f, 41f + bearer.DistanceTo(_companyFile[_companySize - 1].Feet) * .25f);
         }
-        else if (subject == null && !Building && WatchCompanion is { } watchLeader && MeasureFocus == null)
+        else if (!Building && MeasureFocus is { } rice)
+        {
+            // The last bend can pass a different house. Keep the opening
+            // over the hands once the last sack has reached the counter.
+            subject = rice;
+            radius = 37f;
+            if (_watchTrail?.Depot is { } bay && rice.DistanceTo(bay) < 54f)
+            {
+                subject = rice.Lerp(bay, .4f);
+                radius = 32f + rice.DistanceTo(bay) * .4f;
+            }
+        }
+        else if (subject == null && !Building && WatchCompanion is { } watchLeader)
         {
             subject = watchLeader.Position.Lerp(_hero, .4f);
             radius = Math.Min(54f, 31f + watchLeader.Position.DistanceTo(_hero) * .3f);
@@ -663,11 +698,6 @@ public partial class TownView
                 subject = lamps.Lerp(paving, .35f);
                 radius = Math.Min(54f, 31f + lamps.DistanceTo(paving) * .4f);
             }
-        }
-        else if (MeasureFocus is { } rice)
-        {
-            subject = rice;
-            radius = 37f;
         }
         else if (WatchSpeaker is { } lead && (subject == null || _chatNpc == lead) && !AtFoodStall)
         {
@@ -814,6 +844,7 @@ public partial class TownView
         _basketHits.Clear();
         _purseHits.Clear();
         _streetNpcSlots.Clear();
+        _offeredMeasureSlot = -1;
         _stackSlot = -1;
         Array.Fill(_sillSlots, -1);
         _roadBundleSlot = -1;
@@ -907,11 +938,11 @@ public partial class TownView
                 if (sheet != null && HasBasket(npc)) StageBasket(view, npc, npc.Position, left, rear);
                 if (porter && sheet != null && HasWatchLoad(npc))
                 {
-                    // Pick visible lantern pixels with their owner, even on
+                    // Pick visible sacks and lanterns with their owner, even on
                     // the last displayed frame in low graphics mode.
-                    int lamp = view.StreetSpriteCount;
+                    int loadSlot = view.StreetSpriteCount;
                     view.ShowPorter(npc.Position, CarryGrain, npc == WatchSpeaker);
-                    if (!CarryGrain && view.StreetSpriteCount > lamp) _streetNpcSlots[lamp] = npc;
+                    if (view.StreetSpriteCount > loadSlot) _streetNpcSlots[loadSlot] = npc;
                 }
                 else if (carriesLantern)
                 {
@@ -944,7 +975,7 @@ public partial class TownView
                     _purseHits.Add((npc, npc.Position, hand));
                     if (hand.LengthSquared() <= 15 * 15) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
                 }
-                if (sheet != null && (porter || carriesLantern)) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
+                if (sheet != null && carriesLantern) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
             }
         }
         if (!hostLit) view.HideHostLantern();

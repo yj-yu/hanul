@@ -11,12 +11,12 @@ public partial class BattleRelief
     // ground projection as the walls, including the lift when the lens tilts.
     internal void ShowGrainCart(Vector2 feet, int sacks, bool threatened, bool lost)
     {
+        const float scale = 2.05f;
         if (_grainCart == null)
         {
             RegisterReliefCover(feet);
             var road = CreateGroundedRoot();
             _grainCart = new(road);
-            const float scale = 2.05f;
             const float halfAxle = TownSpatialView.BattleCart.HalfAxle * scale;
             var wheel = Vector2.Down * (halfAxle / MeshStretch);
             float near = HeightAt(feet + wheel), far = HeightAt(feet - wheel);
@@ -30,10 +30,15 @@ public partial class BattleRelief
             var pose = new GroundedTransform(rest, elevation);
             _groundedModels[road].Pieces.Add((_grainCart.Root, pose));
             _grainCart.Root.Transform = Lift(pose);
-            // The soft shadow under the chassis turns with the axle and stays
-            // on the road when the raiders overturn the bed.
-            AddModel(_grainCart.Root, EquipmentShade(), Vector3.Up * .18f, new Vector3(35, 1, 31));
         }
-        if (_grainCart.Update(sacks, threatened, lost)) RefreshTerrain();
+        if (!_grainCart.Update(sacks, threatened, lost)) return;
+        // A plane through the axle can sink into either triangle under the
+        // wheels. Put the contact patch on the ground itself, in cart units.
+        if (_terrain.MaterialOverride is ShaderMaterial material)
+        {
+            float rim = TownSpatialView.BattleCart.HalfAxle;
+            material.SetShaderParameter("cart_bed", new Vector4(feet.X, feet.Y, 1f / scale, lost ? -rim : rim));
+        }
+        RefreshTerrain();
     }
 }

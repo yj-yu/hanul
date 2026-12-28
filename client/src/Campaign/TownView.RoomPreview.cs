@@ -11,6 +11,7 @@ public partial class TownView
         public readonly Placed Door = door;
         public readonly RoomLayout Layout = layout;
         public readonly bool Compact = GameOptions.LowGraphics;
+        public Vector2I? CompanionTile;
         public int Submitted = Engine.GetFramesDrawn();
         public bool Built, Posed, Done;
     }
@@ -34,20 +35,49 @@ public partial class TownView
         _preparedRoom = null;
     }
 
+    // A resident stops beside a door, not on its threshold. Let the walk
+    // warm the room and keep it while the visitor decides whether to enter.
+    private Placed? CompanionRoom(out Vector2I? doorstep)
+    {
+        doorstep = null;
+        if (_hostTrip is not { Venue: { } venue, Walker: var person, NextStop: null } trip
+            || person.Path != trip.Path || person.Indoors || person.PaidMarketShift
+            || _run?.LastHostStop is not { } stop || stop.Day != _run.World.Day
+            || stop.Region != _region || stop.Person != person.Id || stop.Venue != venue) return null;
+        var tile = new Vector2I(stop.X, stop.Y);
+        if (FollowingResident && _errandWalk!.Leader == person)
+        {
+            if (trip.Path.Count > 0 && trip.Path[^1] != tile) return null;
+        }
+        else if (_walkPath.Count > 0 || trip.Path.Count > 0 || TileOf(person.Position) != tile
+            || person.Position.DistanceSquaredTo(_hero) > ChatReach * ChatReach) return null;
+        if (_preparedRoom is { } room && room.Door.Venue == venue && room.CompanionTile == tile)
+            return room.Door;
+        foreach (var door in _townDoors)
+        {
+            if (door.Venue != venue || !Doorsteps(door).Contains(tile)) continue;
+            doorstep = tile;
+            return door;
+        }
+        return null;
+    }
+
     private void AdvanceRoomPreview(TownLayer details, float hour)
     {
         if (_visitedRoom) return;
+        Vector2I? doorstep = null;
         Placed? target = Building || _walkingToStall ? null :
-            _walkPath.Count != 0 ? _pendingDoor : !_moving ? _atDoor : null;
+            _pendingDoor ?? CompanionRoom(out doorstep) ?? (_walkPath.Count == 0 && !_moving ? _atDoor : null);
         if (_preparedRoom is { } cached && (cached.Door != target || cached.Compact != GameOptions.LowGraphics))
             DiscardRoomPreview();
         if (target is not { Door: { } tile } || _plan == null) return;
         if (_preparedRoom == null)
         {
-            _preparedRoom = new PreparedRoom(target, PlanRoom(target));
+            _preparedRoom = new PreparedRoom(target, PlanRoom(target)) { CompanionTile = doorstep };
             return;
         }
         var ahead = _preparedRoom;
+        if (doorstep.HasValue) ahead.CompanionTile = doorstep;
         if (ahead.Done) return;
         // Keep at least one normal street frame between hidden submissions.
         // The simulation can run several times without a new displayed frame.

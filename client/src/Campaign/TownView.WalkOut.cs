@@ -121,9 +121,9 @@ public partial class TownView
             Hero: { IsAlive: true, Army: < 0, TravelTo: < 0 } hero } run
         && run.StationaryTownOf(hero) == _region && run.World.TravelLinksOf(_region).Contains(region);
 
-    private bool WalkOutToRoad(TownDirections tip)
+    private bool WalkOutToRoad(TownDirections tip, List<Vector2I>? route = null)
     {
-        if (!CanReachGate(tip) || _plan == null || GateRoute() is not { } path) return false;
+        if (!CanReachGate(tip) || _plan == null || (route ?? GateRoute()) is not { } path) return false;
         ClearWalk();
         foreach (var tile in path) _walkPath.Add(TileCentre(tile));
         _returnPost = null;

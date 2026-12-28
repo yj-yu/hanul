@@ -24,6 +24,31 @@ public partial class TownView
     private bool OfferingGuestDoor => _townActionCaption is { Visible: true }
         && _townActionLayout is { Keyed: true, Post: true } && GuestDoor != null;
 
+    // Only "enter together" carries the resident's invitation across the
+    // last stretch of street. A visit resumed from a pause is just a door.
+    private HostTrip? _tableEntry;
+    private bool _seatOnArrival;
+    private Npc? GuestAtSill => _tableEntry is { Walker: var guest, Path.Count: 0, NextStop: null } trip
+        && ReferenceEquals(trip, _hostTrip) && guest.Path == trip.Path && !guest.PaidMarketShift
+        && _pendingDoor?.Venue == "tavern" && !_meetOnArrival && _walkingToPlaza
+        && _run?.LastHostStop is { Venue: "tavern" } visit && visit.Day == _run.World.Day
+        && visit.Person == guest.Id && AtTableToday(guest) ? guest : null;
+
+    private string TakeSeatAction(Npc guest)
+    {
+        string name = guest.Id < 0 ? FolkName(guest) : _run!.PersonName(guest.Id);
+        return Loc.IsEnglish ? $"Sit with {name}" : $"{name} 곁에 앉기";
+    }
+
+    private void ShowTableEntry(Npc guest)
+    {
+        string action = _seatOnArrival
+            ? (Loc.IsEnglish ? "Stop" : "멈춤")
+            : TakeSeatAction(guest) + "\n" + KeeperWalkAction("tavern");
+        PlaceTownAction(action, ToView(_hero) + Vector2.Down * 10f,
+            keyed: true, below: true, post: !_seatOnArrival);
+    }
+
     private Npc? _walkingToBench;
     private Npc? _benchGuest;
     private TableMeal? _shownMeal;
@@ -32,7 +57,8 @@ public partial class TownView
     private float _supperUntil;
     private bool _turnedDown;
     private bool ByBench => _hero.DistanceSquaredTo(GuestBench) < 6f * 6f;
-    private bool TogetherAtBench => TableGuest != null && _benchGuest == TableGuest && TableSeated && ByBench;
+    private bool AtGuestBench => TableGuest != null && _benchGuest == TableGuest && ByBench;
+    private bool TogetherAtBench => AtGuestBench && TableSeated;
     private bool SharedTableToday(Npc npc) => _run is { } run && run.World.SharedTableToday(run.HeroId, npc.Id, _region);
 
     private TableSetting SupperSetting()
@@ -68,11 +94,12 @@ public partial class TownView
         _benchGuest = guest;
     }
 
-    private bool OfferBench => TableGuest != null && !LeavingTable && _inside?.Venue == "tavern" && !_steppingIn
+    private bool OfferBench => TableGuest != null && !LeavingTable && _inside?.Venue == "tavern"
         && !InnOpen && AcceptsWorldInput && !NearKeeper && !_pendingKeeper.HasValue
-        && !RoomExitInReach && !_moving && _walkPath.Count == 0 && _pausedSortie == null
-        && (_fixture < 0 || _furniture[_fixture].Feet == new Vector2(150f, RoomWall + 116f))
-        && _hero.DistanceSquaredTo(TableSeat) < 54f * 54f;
+        && _pausedSortie == null
+        && (_steppingIn || (!RoomExitInReach && !_moving && _walkPath.Count == 0
+            && (_fixture < 0 || _furniture[_fixture].Feet == new Vector2(150f, RoomWall + 116f))
+            && _hero.DistanceSquaredTo(TableSeat) < 54f * 54f));
 
     private bool ShowBench()
     {
@@ -84,15 +111,22 @@ public partial class TownView
             return true;
         }
         if (!OfferBench || TableGuest is not { } guest || _run is not { } run) return false;
-        string name = guest.Id < 0 ? FolkName(guest) : run.PersonName(guest.Id);
         bool english = Loc.IsEnglish;
-        string action = TogetherAtBench
-            ? (english ? $"Talk to {name}" : $"{name} 대화")
-            : (english ? $"Sit with {name}" : $"{name} 곁에 앉기");
+        if (!AtGuestBench)
+        {
+            ShowTableEntry(guest);
+            return true;
+        }
+        if (!TableSeated)
+        {
+            PlaceTownAction(english ? "Stand up" : "일어서기", ToView(_hero) + Vector2.Down * 10f,
+                keyed: true, below: true);
+            return true;
+        }
+        string name = guest.Id < 0 ? FolkName(guest) : run.PersonName(guest.Id);
+        string action = english ? $"Talk to {name}" : $"{name} 대화";
         string? second = null;
-        if (!TogetherAtBench)
-            second = KeeperWalkAction("tavern");
-        else if (!SharedTableToday(guest))
+        if (!SharedTableToday(guest))
         {
             _shownMeal = new TableMeal(run.HeroId, guest.Id, _region, run.World.Day, CarriesRice(guest));
             int cost = CampaignWorld.DinnerPrice;
@@ -141,10 +175,14 @@ public partial class TownView
         }
         if (_walkingToBench != null) { ClearWalk(); return true; }
         if (!OfferBench || TableGuest is not { } guest) return false;
-        if (!TogetherAtBench)
+        if (!AtGuestBench)
         {
             if (second) WalkToRoomKeeper();
             else WalkToBench(guest);
+        }
+        else if (!TableSeated)
+        {
+            if (!second) _benchGuest = null;
         }
         else if (second && _shownMeal is { } offer && offer.Guest == guest.Id)
         {
@@ -169,7 +207,7 @@ public partial class TownView
                 GameAudio.Play("handleCoins1", -12f, 100);
             }
         }
-        else MeetAtTable(guest);
+        else if (!second) MeetAtTable(guest);
         return true;
     }
 
@@ -190,7 +228,7 @@ public partial class TownView
             else if (click) WalkToBench(guest);
             return true;
         }
-        if (!OverKeeper(pointer, TableFeet)) return false;
+        if (!TableGuestAt(pointer)) return false;
         if (click) MeetAtTable(guest);
         return true;
     }

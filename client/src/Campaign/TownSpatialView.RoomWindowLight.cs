@@ -59,6 +59,9 @@ internal sealed partial class TownSpatialView
             _roomPanes.Emission = new Color("#6d99c5").Lerp(new Color("#ffdc9e"), daylight);
             _roomPanes.EmissionEnergyMultiplier = Mathf.Lerp(.58f, .90f, daylight);
         }
-        _floorLight?.SetShaderParameter("daylight", daylight);
+        // Moonlight crosses the same panes but leaves a much fainter print
+        // than the daytime sun. Keep both inside the boards' single pass.
+        _floorLight?.SetShaderParameter("window_color", new Color("#80ade0").Lerp(new Color("#ffd696"), daylight));
+        _floorLight?.SetShaderParameter("daylight", Mathf.Lerp(.16f, 1f, daylight));
     }
 }

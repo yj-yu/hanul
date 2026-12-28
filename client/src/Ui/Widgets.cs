@@ -95,7 +95,12 @@ public static class Widgets
             label.Size = s;
         }
 
-        return Style(label, style, color);
+        // New labels only need one layout pass for the complete font,
+        // outline and spacing. Live restyling may be batched by its caller.
+        label.BeginBulkThemeOverride();
+        Style(label, style, color);
+        label.EndBulkThemeOverride();
+        return label;
     }
 
     public const int VerticalScrollbarWidth = 8;
@@ -143,6 +148,7 @@ public static class Widgets
             FocusMode = Control.FocusModeEnum.None,
             Alignment = HorizontalAlignment.Center,
         };
+        button.BeginBulkThemeOverride();
         button.AddThemeStyleboxOverride("normal", UiKit.Box(baseName, padding));
         button.AddThemeStyleboxOverride("hover", UiKit.Box(baseName + "_hover", padding));
         button.AddThemeStyleboxOverride("pressed", UiKit.Box(baseName + "_pressed", padding));
@@ -164,6 +170,7 @@ public static class Widgets
             button.AddThemeConstantOverride("h_separation", 4);
         }
 
+        button.EndBulkThemeOverride();
         if (padding.HasValue)
         {
             button.SetDeferred(Control.PropertyName.Size, size);

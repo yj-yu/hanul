@@ -159,7 +159,7 @@ public partial class TownView
             WalkToGuidedDoor(lunch);
             return;
         }
-        if (ConfirmDoorWalk()) return;
+        if (ConfirmDoorWalk(keeper: enter)) return;
         if (_walkingToPlaza)
         {
             // A deliberate stop retains only a name. Steering or picking
@@ -204,18 +204,25 @@ public partial class TownView
         // Keep the speaker's name readable as the market camera settles.
         // The actual key and its pointer target move together.
         bool dialogue = RoadTalkActive && _speechBounds.HasArea();
+        bool market = !dialogue && OnMarketWalk;
         float bottom = Height - size.Y - 17f;
+        // Keep the prompt below its owner while a post crosses the edge of
+        // the caption. A lateral jump can cover the neighbouring doorway.
         Span<Vector2> slots = stackalloc Vector2[]
         {
             origin, new(feet.X - half, lower), new(feet.X - half, upper),
+            new(origin.X, Mathf.Min(bottom, lower + 21f)),
             new(feet.X - size.X - side, lower), new(feet.X + side, lower),
             new(feet.X - size.X - side, upper), new(feet.X + side, upper),
-            new(feet.X - half, bottom), new(6, bottom), new(Width - size.X - 6, bottom),
+            new((market ? Width * .5f : feet.X) - half, bottom), new(6, bottom), new(Width - size.X - 6, bottom),
         };
         // Stay on the chosen side of a passing patrol while the action
         // remains the same. A resident walking by should not chase the key.
         bool sameAction = _shiftedAction == _townActionLayout?.Text;
-        if (!dialogue) slots = slots[..^3];
+        // The opening between the cart and the recipient is used by the
+        // next porter. Keep both actions below their hands as they pass.
+        if (market) slots = slots[^3..];
+        else if (!dialogue) slots = slots[..^3];
         int previous = sameAction && _actionSlot < slots.Length ? _actionSlot : 0;
         int best = 0, score = int.MaxValue;
         for (int i = 0; i < slots.Length; ++i)
@@ -226,6 +233,9 @@ public partial class TownView
             pos = (pos * Scale).Round() / Scale;
             Rect2 box = new Rect2(pos, size).Grow(2f);
             int cost = box.Intersects(clock) ? 1000 : 0;
+            // Don't move the control across the screen for an incidental
+            // passer-by. A door, stall, or the person we're with still wins.
+            if (market && slot != 0) cost += 8;
             if (dialogue && box.Intersects(_speechBounds)) cost += 10000;
             for (int j = 0; j < (sameAction ? residents : _actionObstacles.Count); j++)
                 if (box.Intersects(_actionObstacles[j])) cost += j < residents ? 100 : 1;

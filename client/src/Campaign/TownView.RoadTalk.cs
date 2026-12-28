@@ -299,8 +299,10 @@ public partial class TownView
     private bool HitsWatchCaller(Vector2 at)
     {
         if (_heardCall || !CanMeetCaller || WatchSpeaker is not { } speaker || SignedDoorAt(at) != null) return false;
-        var target = NpcAtView(at);
-        return target == speaker || ((!SpatialActive || target != null && InWatch(target)) && HitsWatchLoad(at));
+        var target = NpcAtView(at, direct: false, out int slot);
+        return target == speaker || (SpatialActive
+            ? target != null && InWatch(target) && _spatial!.IsPorterLoad(slot)
+            : HitsFlatWatchLoad(at));
     }
 
     private bool RoadTalkHit(Vector2 at) => RoadTalkActive ? TownActionBounds()?.HasPoint(at) == true

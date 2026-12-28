@@ -21,6 +21,7 @@ public partial class TownView
     private const float MeasureTime = 3f;
     private RiceHandoff? _rice;
     private bool _atMeasure;
+    private int _offeredMeasureSlot = -1;
     private Vector2? MeasureFocus => _rice is { } share && WatchSpeaker is { } lead
         && (_atMeasure || _joinedWatch && _hero.DistanceTo(share.Stop) < 53)
         ? share.Place.Lerp(lead.Position, .45f) : null;
@@ -144,6 +145,7 @@ public partial class TownView
     {
         if (_rice is { } share && share.Neighbour.Path == share.Approach) share.Approach.Clear();
         if (_atMeasure) _serving = false;
+        _riceLanding = null;
         _rice = null;
         _atMeasure = false;
     }
@@ -165,8 +167,11 @@ public partial class TownView
             return;
         }
         if (_watchStopped || npc == _chatNpc || npc == _pendingNpc || Inside) return;
-        if (npc.Path.Count != 0 || lead.Path.Count != 0) return;
+        if (npc.Path.Count != 0) return;
+        // The waiting neighbour watches the porter round the last corner.
+        // Keep the street and the transfer clock independent of their pose.
         npc.FaceAlong((share.Served && _atMeasure ? _hero : lead.Position) - npc.Position);
+        if (lead.Path.Count != 0) return;
         if (share.Served)
         {
             // Allow time to meet at the counter. Away from the player the
@@ -224,6 +229,10 @@ public partial class TownView
             || Inside || Building) return;
         int slot = view?.StreetSpriteCount ?? 0;
         StageRiceHands(view, flat, lead.Position, share.Neighbour.Position, (share.Time - .25f) / MeasureTime, share.Served);
-        if (view != null && view.StreetSpriteCount > slot) _streetNpcSlots[slot] = share.Neighbour;
+        if (view != null && view.StreetSpriteCount > slot)
+        {
+            _streetNpcSlots[slot] = share.Neighbour;
+            if (share.Served) _offeredMeasureSlot = slot;
+        }
     }
 }

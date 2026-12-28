@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
 
     internal void ShowWatchDepot(Vector2? feet, bool grain, int units)
     {
+        _watchStored = grain && feet.HasValue ? Math.Clamp(units, 0, 4) : 0;
         if (_watchDepot != null && !AttachedToField(_watchDepot)) _watchDepot = null;
         if (RoomView || feet is not { } at || (grain && units <= 0))
         {
@@ -33,7 +34,7 @@ internal sealed partial class TownSpatialView
             });
         }
         if (_watchDepot.Mesh != _depotLoad.Mesh) _watchDepot.Mesh = _depotLoad.Mesh;
-        var pose = new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(_baseCameraYaw)), GroundActorSpatial(at));
+        var pose = DepotPose(at);
         if (_watchDepot.Transform != pose) _watchDepot.Transform = pose;
         if (!_watchDepot.Visible) _watchDepot.Show();
     }
@@ -50,19 +51,21 @@ internal sealed partial class TownSpatialView
         _streetWatch.Add(new Rect2(start, ProjectToView(centre + half) - start).Grow(1f));
     }
 
+    private float? WatchDepotDepth(Transform3D camera, Vector3 ray, float limit) =>
+        _depotLoad != null && AttachedToField(_watchDepot) && _watchDepot is { } node
+            && !node.IsQueuedForDeletion() && node.IsVisibleInTree()
+            ? WatchLoadDepth(node, _depotLoad, camera.Origin, ray, -camera.Basis.Z, CameraNear, limit)
+            : null;
+
     internal bool HitsWatchDepot(Vector2 screen)
     {
-        if (!Visible || RoomView || _depotLoad == null || !AttachedToField(_watchDepot)
-            || _watchDepot is not { Visible: true } node) return false;
+        if (!Visible || RoomView || _depotLoad == null) return false;
         var (pixel, camera, ray) = StreetRay(screen);
-        var world = node.GlobalTransform;
-        var local = world.AffineInverse();
-        Vector3 start = local * camera.Origin, end = local * (camera.Origin + ray * CameraFar);
-        if (!node.GetAabb().IntersectsSegment(start, end)) return false;
-        using var hit = _depotLoad.Shape.IntersectSegment(start, end);
-        if (hit.Count == 0) return false;
-        float depth = (camera.Origin - world * hit["position"].AsVector3()).Dot(camera.Basis.Z);
-        return depth > CameraNear && !CoversDelivery(camera.Origin, ray, depth)
+        if (WatchDepotDepth(camera, ray, CameraFar) is not { } depth) return false;
+        if (_watchCart is { } cart && AttachedToField(cart.Bed) && cart.Bed.Visible
+            && CartHit(cart, camera.Origin, ray, -camera.Basis.Z, CameraNear, depth).HasValue) return false;
+        return !WatchHandDepth(camera, ray, depth).HasValue && !CoversDelivery(camera.Origin, ray, depth)
+            && !DeliveryInFrontOfWatch(camera, ray, depth)
             && !StreetMeshInFront(camera, ray, pixel, depth);
     }
 
@@ -79,51 +82,44 @@ internal sealed partial class TownSpatialView
         }
         for (int row = -1; row <= 1; row++)
             RackBox(frame, new(0, 1.55f, row * 3.8f), new(15, .9f, 3.55f), row == 0 ? cut : wood);
-        if (grain) StackSacks();
+        if (grain)
+        {
+            // Keep the rear brace below the binding. A low front lip and
+            // the gaps between the slats show through each vacant seat.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                RackBox(frame, new(6.85f * side, 3.8f, -5.6f), new(1.16f, 5.8f, 1.2f), wood);
+                RackBox(frame, new(5.4f * side, 1.5f, 5.72f), new(1, .66f, .34f), ink);
+            }
+            RackBox(frame, new(0, 4.6f, -5.65f), new(14, 1.2f, 1.4f), cut);
+        }
         else HangLights();
         frame.GenerateNormals();
         ArrayMesh mesh = FinishFieldSurface(frame, RackMaterial(.23f));
-        goods.GenerateNormals();
-        goods.SetMaterial(RackMaterial(grain ? .42f : 1.15f));
-        goods.Commit(mesh);
-        return new(mesh, mesh.GenerateTriangleMesh());
-
-        void StackSacks()
+        if (grain)
         {
-            Color gold = new("#ffbc47"), fold = new("#ffe58c"), tie = new("#38dbe2");
-            for (int side = -1; side <= 1; side += 2)
-            {
-                RackBox(frame, new(5.4f * side, 5, -5.6f), new(1.2f, 9, 1.2f), wood, side * .13f);
-                RackBox(frame, new(5.4f * side, 1.5f, 5.72f), new(1, .66f, .34f), ink);
-            }
-            RackBox(frame, new(0, 6.2f, -5.65f), new(14, 1.2f, 1.4f), cut);
+            // Batch all the actual carried sacks into two shared surfaces.
+            // The cached pick shape is generated from the resulting pile.
+            using var cord = FieldSurface();
+            var sack = SackPart.Value.Mesh;
             for (int i = 0; i < count; i++)
             {
-                // Seat odd parcels centrally. A high back row keeps the
-                // turquoise knots visible over the front pair at street level.
-                bool rear = i >= 2;
-                int side = (i & 1) == 0 ? -1 : 1;
-                float x = (i == count - 1 && side < 0) ? 0 : side * 3.5f;
-                var seat = new Vector3(x, 2, count <= 2 ? 0 : rear ? -2.45f : 2.75f);
-                float neck = rear || count <= 2 ? 6.8f : 5.2f;
-                Vector3 Rim(int j, float y, float radius)
-                {
-                    float turn = (j + .5f) * Mathf.Pi / 4;
-                    return seat + new Vector3(Mathf.Cos(turn) * radius * 3.44f, y, Mathf.Sin(turn) * radius * 2.72f);
-                }
-                for (int j = 0; j < 8; j++)
-                {
-                    void Ring(float y, float r, float top, float next, Color c) =>
-                        ColoredQuad(goods, Rim(j, y, r), Rim(j + 1, y, r), Rim(j, top, next), Rim(j + 1, top, next), c);
-                    Ring(0, .77f, 1.3f, 1f, wood);
-                    Ring(1.3f, 1f, neck * .61f, .94f, gold);
-                    Ring(neck * .61f, .94f, neck, .26f, (j & 1) == 0 ? fold : gold);
-                }
-                RackBox(goods, seat + new Vector3(0, neck, 0), new(2.9f, 1.05f, 2.3f), tie);
-                RackBox(goods, seat + new Vector3(0, neck + .95f, 0), new(3.1f, 1.1f, 1.8f), fold, side * .24f);
-                RackBox(goods, seat + new Vector3(0, neck * .47f, 2.46f), new(1.25f, neck * .85f, .74f), tie, -.68f);
+                var seat = DepotSeat(i);
+                goods.AppendFrom(sack, 0, seat);
+                cord.AppendFrom(sack, 1, seat);
             }
+            goods.SetMaterial(WatchStraw.Value);
+            goods.Commit(mesh);
+            cord.SetMaterial(WatchCord.Value);
+            cord.Commit(mesh);
         }
+        else
+        {
+            goods.GenerateNormals();
+            goods.SetMaterial(RackMaterial(1.15f));
+            goods.Commit(mesh);
+        }
+        return new(mesh, mesh.GenerateTriangleMesh());
 
         void HangLights()
         {

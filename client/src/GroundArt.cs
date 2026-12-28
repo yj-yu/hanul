@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using Hanul.Client.Campaign;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Content;
 
@@ -49,16 +50,26 @@ public sealed class GroundArt
         uniform vec3 dry_tint = vec3(0.64, 0.50, 0.27);
         uniform vec3 lush_tint = vec3(0.29, 0.38, 0.21);
         #endif
+        #if COAST_RELIEF
+        const bool ocean = true;
+        const bool farmland = false;
+        const bool rock_ridges = false;
+        const bool alpine = false;
+        #else
         #if LANDSCAPE_DETAIL
         uniform bool farmland = false;
         uniform bool rock_ridges = false;
         #endif
         uniform bool ocean = false;
+        #endif
         #if RELIEF_GROUND
+        uniform float ground_night = 0.0;
         uniform bool has_cliffs = false;
         uniform bool painted_forest = false;
+        #if !COAST_RELIEF
         uniform bool alpine = false;
         uniform bool woodland = false;
+        #endif
         uniform sampler2D shore_tex : filter_linear_mipmap_anisotropic, repeat_enable;
         #endif
         uniform float field_px = 3200.0;
@@ -159,6 +170,18 @@ public sealed class GroundArt
             #if RELIEF_GROUND
             }
             #endif
+            #if RELIEF_GROUND
+            if (ocean) {
+                // The travel atlas already has the sand and the short blades
+                // that grow on it. Let sheltered hollows go green before the
+                // dark line of the trees, keeping the wet foreshore clear.
+                vec3 blades = sample_ground(forest_tex, tuv * 1.76, tile_dx * 1.76, tile_dy * 1.76);
+                float shelter = 1.0 - smoothstep(0.30, 0.67, m2.b + d * 0.06 - m.b * 0.14);
+                float growth = (0.12 + 0.65 * shelter) * (1.0 - smoothstep(0.04, 0.17, m.g));
+                float wood = smoothstep(0.12, 0.76, m.r);
+                col = mix(col * vec3(0.86, 0.91, 0.96), blades * (1.12 - 0.38 * wood), max(growth, wood));
+            } else
+            #endif
             if (m.r + d * 0.35 > 0.5) {
                 col = sample_ground(forest_tex, tuv, tile_dx, tile_dy);
             }
@@ -188,6 +211,22 @@ public sealed class GroundArt
                 yard = mix(yard, vec3(0.59, 0.51, 0.40), court * 0.38);
                 col = mix(col, yard, smoothstep(0.08, 0.54, m2.a) * 0.89);
             }
+            #endif
+            #if RELIEF_GROUND
+            if (m2.g > 0.10) {
+                // The filtered road coverage gives a continuous contour on
+                // both sides of a bend, even on a one-cell trail. Pick out
+                // the wheel runs inside it and let the old soil show between.
+                vec3 gravel = sample_ground(road_tex, tuv, tile_dx, tile_dy);
+                float grit = dot(gravel, vec3(0.25, 0.60, 0.15)) - 0.46;
+                float edge = m2.g + grit * 0.48 + d * 0.12;
+                float shoulder = smoothstep(0.13, 0.72, edge);
+                float wear = smoothstep(0.48, 0.78, edge) * (1.0 - smoothstep(0.78, 0.98, edge));
+                vec3 path = mix(gravel, dry_tint, 0.38) * (0.91 + m2.b * 0.18);
+                path += vec3(0.09, 0.09, 0.075) * wear;
+                col = mix(col, path, shoulder * (0.83 + 0.17 * wear));
+            }
+            #elif LANDSCAPE_DETAIL
             float shoulder = smoothstep(0.12, 0.51, m2.g + d * 0.12);
             if (shoulder > 0.0) {
                 vec3 track = sample_ground(road_tex, tuv, tile_dx, tile_dy) * mix(0.91, 1.15, patch);
@@ -311,7 +350,7 @@ public sealed class GroundArt
 
     private readonly Manifest _manifest;
     private readonly Dictionary<string, ImageTexture?> _tiles = new(StringComparer.Ordinal);
-    private readonly Dictionary<(bool Relief, bool Detail), Shader> _fieldShaders = new();
+    private readonly Dictionary<(bool Relief, bool Detail, bool Coast), Shader> _fieldShaders = new();
 
     private readonly Dictionary<string, (Texture2D Sheet, DecorCell Cell)> _drawn = new(StringComparer.Ordinal);
 
@@ -420,10 +459,15 @@ public sealed class GroundArt
     {
         ArgumentNullException.ThrowIfNull(field);
         bool detail = field.Size < BattleSetup.GrandFieldSize;
-        if (!_fieldShaders.TryGetValue((relief, detail), out Shader? shader))
+        bool coast = relief && field.Terrain == Terrain.Coast;
+        // Keep one extra program for ordinary coastal fields. Its terrain type
+        // cannot change, but cliffs, paint, weather, lights and wakes still can.
+        bool coastProgram = coast && detail;
+        var key = (relief, detail, coastProgram);
+        if (!_fieldShaders.TryGetValue(key, out Shader? shader))
         {
             string code = FieldShaderCode.Replace("shader_type canvas_item;",
-                $"shader_type canvas_item;\n#define LANDSCAPE_DETAIL {(detail ? 1 : 0)}\n#define RELIEF_GROUND {(relief ? 1 : 0)}");
+                $"shader_type canvas_item;\n#define LANDSCAPE_DETAIL {(detail ? 1 : 0)}\n#define RELIEF_GROUND {(relief ? 1 : 0)}\n#define COAST_RELIEF {(coastProgram ? 1 : 0)}");
             if (relief)
             {
                 code = GroundSampling(code);
@@ -434,6 +478,10 @@ public sealed class GroundArt
                         varying vec3 ground_normal;
                         varying float ground_height;
                         varying float slope_open;
+                        varying float lamplight;
+                        uniform int bearer_count;
+                        uniform vec4 bearers[8];
+                        uniform vec4 cart_bed;
                         uniform vec2 water_flow;
                         uniform float moonlight;
                         uniform float wave_clock;
@@ -456,6 +504,16 @@ public sealed class GroundArt
                         px = UV;
                         vec2 slope = vec2(NORMAL.x, NORMAL.z * mesh_stretch);
                         ground_height = VERTEX.y;
+                        // Evaluate light at the corners of each walkable tile.
+                        // Interpolation keeps it on the two actual triangles
+                        // even as the camera tilts, without a per-pixel loop.
+                        lamplight = 0.0;
+                        for (int i = 0; i < bearer_count; i++) {
+                            vec4 torch = bearers[i];
+                            vec2 gap = px - torch.xy;
+                            float pool = max(0.0, 1.0 - dot(gap, gap) * torch.w);
+                            lamplight = max(lamplight, torch.z * pool * pool);
+                        }
                         slope_open = NORMAL.y * inversesqrt(max(0.001, dot(slope, slope) + NORMAL.y * NORMAL.y));
                         ground_normal = vec3(dot(slope, ground_right), NORMAL.y, dot(slope, ground_depth) / ground_stretch);
                         VERTEX.x = dot(px, ground_right);
@@ -480,6 +538,7 @@ public sealed class GroundArt
                         float warmFace = smoothstep(-0.08, 0.43, slopeLight) * sun_strength;
                         vec3 bounced = mix(vec3(0.81, 0.92, 1.0), vec3(1.13, 1.11, 1.08) * sun_tint, warmFace);
                         vec3 lit = col * directional * mix(vec3(1.0), bounced, min(abs(slopeLight) * 0.95, 0.57));
+                        #if !COAST_RELIEF
                         if (w <= 0.28 && alpine) {
                             // A continuous alpine meadow, with slate showing through where the
                             // turf thins. The broad mottling comes from the field, not camera space.
@@ -506,6 +565,7 @@ public sealed class GroundArt
                             vec3 coolShade = vec3(0.77, 0.88, 0.82);
                             lit *= mix(vec3(1.02, 0.99, 0.93), coolShade, canopy * 0.90);
                         }
+                        #endif
                         if (w <= 0.28 && ocean) {
                             float sand = smoothstep(0.024, 0.152, m.g);
                             sand *= 1.0 - max(max(m2.g, m2.a), m.r) * 0.85;
@@ -612,6 +672,32 @@ public sealed class GroundArt
                                 }
                             }
                         }
+                        // The flat road receives no slope lighting. Cool only
+                        // the soil, before the canvas lanterns and unit marks.
+                        // Keep bright wheel tracks and snow easy to follow.
+                        if (w <= 0.28) {
+                            float value = dot(lit, vec3(0.25, 0.60, 0.15));
+                            vec3 dusk = mix(lit, vec3(value), 0.42) * vec3(0.52, 0.77, 0.91);
+                            dusk += vec3(0.068, 0.079, 0.073) * m2.g;
+                            // Let the grass break up the outer fringe, retaining
+                            // the blue of the road in the shadows between lamps.
+                            vec3 amber = lit * vec3(1.08, 0.89, 0.61) + vec3(0.21, 0.139, 0.054);
+                            float glow = lamplight * (0.82 + 0.36 * value);
+                            dusk = mix(dusk, amber, smoothstep(0.0, 0.75, glow));
+                            lit = mix(lit, dusk, ground_night * (1.0 - 0.35 * snow));
+                        }
+                        if (cart_bed.z > 0.0) {
+                            vec2 base = (px - cart_bed.xy) * vec2(1.0, mesh_stretch) * cart_bed.z;
+                            // Keep the load and both wheel contacts planted
+                            // through tilt and orbit. A wreck lies on its side.
+                            vec2 bed = base / vec2(14.0, 11.0);
+                            float shade = 0.59 * (1.0 - smoothstep(0.14, 1.48, dot(bed, bed)));
+                            if (cart_bed.w > 0.0) {
+                                vec2 rim = vec2(base.x, abs(base.y) - cart_bed.w) / vec2(4.8, 2.15);
+                                shade = max(shade, 0.84 * (1.0 - smoothstep(0.18, 1.6, dot(rim, rim))));
+                            }
+                            lit *= 1.0 - shade;
+                        }
                         if (painted_forest && !OUTPUT_IS_SRGB && w <= 0.28) {
                             // The authored ground palette is sRGB. Decode it before linear lighting output.
                             lit *= lit * (lit * 0.305306 + 0.682171) + 0.012523;
@@ -622,7 +708,7 @@ public sealed class GroundArt
             }
 
             shader = new Shader { Code = code };
-            _fieldShaders[(relief, detail)] = shader;
+            _fieldShaders[key] = shader;
         }
 
         var material = new ShaderMaterial { Shader = shader };
@@ -630,26 +716,33 @@ public sealed class GroundArt
         ImageTexture? openSoil = paintedForest ? CachedTile("battle-clearing-v2") ?? CachedTile("forest-open-loam") : null;
         ImageTexture? leafLitter = paintedForest ? CachedTile("battle-litter-v2") ?? CachedTile("forest-leaf-litter") : null;
         ImageTexture? slate = relief && field.Terrain == Terrain.Mountain ? CachedTile("battle-slate-v2") : null;
-        SetTexture(material, "base_tex", openSoil ?? slate ?? Tile(terrain));
-        SetTexture(material, "forest_tex", leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
+        var palette = TerrainMaterialAtlas.Palette(field.Terrain);
+        Texture2D? sand = coast ? TerrainMaterialAtlas.Tile(palette.Ground) : null;
+        Texture2D? scrub = coast ? TerrainMaterialAtlas.Tile(TerrainMaterial.PaintedCoastalGrass) : null;
+        Texture2D? gravel = relief ? TerrainMaterialAtlas.Tile(palette.Road) : null;
+        SetTexture(material, "base_tex", sand ?? openSoil ?? slate ?? Tile(terrain));
+        SetTexture(material, "forest_tex", scrub ?? leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
         SetTexture(material, "shallow_tex", Tile("shallow"));
-        SetTexture(material, "road_tex", Tile("road"));
+        SetTexture(material, "road_tex", gravel ?? Tile("road"));
         SetTexture(material, "marsh_tex", Tile("marsh"));
         bool landscapePigment = detail || relief;
-        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, landscapePigment, relief && field.Terrain == Terrain.Coast);
+        (ImageTexture cells, ImageTexture cells2) = CellTextures(field, landscapePigment, coast);
         material.SetShaderParameter("cells", cells);
         material.SetShaderParameter("cells2", cells2);
         material.SetShaderParameter("field_px", (float)(field.Size * BattleScene.PixelsPerTile));
         material.SetShaderParameter("tile_px", (float)_manifest.Tile);
-        material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
+        if (!coastProgram) material.SetShaderParameter("ocean", field.Terrain == Terrain.Coast);
         if (relief)
         {
             material.SetShaderParameter("water_flow", WaterFlow(field));
             material.SetShaderParameter("has_cliffs", field.HasCliffs);
             material.SetShaderParameter("painted_forest", openSoil is not null && leafLitter is not null);
-            material.SetShaderParameter("alpine", field.Terrain == Terrain.Mountain);
-            material.SetShaderParameter("woodland", field.Terrain == Terrain.Forest);
+            if (!coastProgram)
+            {
+                material.SetShaderParameter("alpine", field.Terrain == Terrain.Mountain);
+                material.SetShaderParameter("woodland", field.Terrain == Terrain.Forest);
+            }
             if (field.Terrain == Terrain.Coast)
             {
                 SetTexture(material, "shore_tex", CachedTile("battle-foreshore-v2") ?? Tile(terrain));
@@ -661,7 +754,7 @@ public sealed class GroundArt
             material.SetShaderParameter("dry_tint", new Vector3(dry.R, dry.G, dry.B));
             material.SetShaderParameter("lush_tint", new Vector3(lush.R, lush.G, lush.B));
         }
-        if (detail)
+        if (detail && !coastProgram)
         {
             material.SetShaderParameter("farmland", field.Terrain == Terrain.Plain);
             material.SetShaderParameter("rock_ridges", field.Terrain is Terrain.Hills or Terrain.Mountain);
@@ -914,7 +1007,7 @@ public sealed class GroundArt
             Mathf.Lerp(lattice[origin + stride], lattice[origin + stride + 1], tx), ty);
     }
 
-    private static void SetTexture(ShaderMaterial material, string name, ImageTexture? texture)
+    private static void SetTexture(ShaderMaterial material, string name, Texture2D? texture)
     {
         if (texture is not null)
         {

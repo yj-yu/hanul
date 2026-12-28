@@ -7,7 +7,7 @@ namespace Hanul.Client;
 
 public partial class BattleScene
 {
-    private const float CartOpeningZoom = .84f;
+    private const float CartOpeningZoom = .76f;
     private bool _manualCartZoom;
     private bool _frameCartResult;
 
@@ -15,7 +15,7 @@ public partial class BattleScene
     {
         // Keep the live field beside the result. Enter and Escape still
         // work from the first frame, even while the lens eases in.
-        if (UiFx.Still) return _camPos;
+        if (UiFx.Still || GameOptions.ReduceCameraMotion) return _camPos;
         _zoomTarget = 1.36f;
         return relief.FrameGroundPoint(ToPixels(BattleWorld.CartPosition),
             (BattleResultPanel.ObjectiveCentreX - GetViewportRect().GetCenter().X) / _zoom);
@@ -28,11 +28,11 @@ public partial class BattleScene
     {
         Vector2 cart = ToPixels(BattleWorld.CartPosition);
         float far = cart.X + 31 * PixelsPerTile;
-        if (!UiFx.Still)
+        if (!UiFx.Still && !GameOptions.ReduceCameraMotion)
         {
             float front = Mathf.Max(leader.X, cart.X + 10 * PixelsPerTile);
             foreach (var squad in World.Squads)
-                if (squad.IsFighting) front = Mathf.Max(front, ToPixels(squad.Anchor).X);
+                if (squad.IsFighting && !Unseen(squad)) front = Mathf.Max(front, ToPixels(squad.Anchor).X);
             foreach (var captain in World.Generals)
                 if (captain.IsAlive) front = Mathf.Max(front, ToPixels(captain.Position).X);
             far = Mathf.Min(cart.X + 41 * PixelsPerTile, front);
@@ -42,10 +42,10 @@ public partial class BattleScene
                 _zoomTarget = Mathf.Clamp(31f * CartOpeningZoom / span, .64f, 1f);
             }
         }
-        var centre = new Vector2((cart.X + far) * .5f + 2.5f * PixelsPerTile, cart.Y);
+        var centre = new Vector2((cart.X + far) * .5f + PixelsPerTile, cart.Y);
         // The road recedes towards the ability strip. Keep the sacks clear
         // of that strip, fading out the offset with the rest of the overview.
-        centre -= Vector2.Down.Rotated(_viewYawRadians) * (42f / _zoom);
+        centre -= Vector2.Down.Rotated(_viewYawRadians) * (51f / _zoom);
         // A commander breaking away from the road takes the camera with them.
         float overview = (1f - Mathf.SmoothStep(1f, 1.15f, _zoom))
             * (1f - Mathf.SmoothStep(210, 390, leader.DistanceTo(centre) * _zoom));
@@ -64,7 +64,7 @@ public partial class BattleScene
         var flag = TownSpatialView.RallyTexture(false, 0, true);
         Vector2 flagFeet = feet + CartPennantOffset;
         if (_groundLayer?.Relief is { } relief)
-            return relief.HitsGrainCart(canvas, flagFeet, flag);
+            return relief.HitsGrainCart(canvas, flag);
 
         var wagon = TownSpatialView.RallyCartTexture(0, offer.Delivery(World.CartDamage), World.CartDangerTicks > 0);
         return TownSpatialView.RallyInk(wagon, canvas - CartCorner(feet, wagon))

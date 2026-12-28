@@ -5,7 +5,8 @@ using Hanul.Sim.Content;
 namespace Hanul.Client;
 
 /// <summary>The light shared by the relief ground, scenery and the air above a battle.</summary>
-internal readonly record struct BattleLighting(Vector3 Direction, Color Sun, Color Sky, Color Haze, float Strength, float Moonlight)
+internal readonly record struct BattleLighting(Vector3 Direction, Color Sun, Color Sky, Color Haze, float Strength,
+    float Moonlight, float Night)
 {
     internal Color DistanceAir(Terrain terrain)
     {
@@ -63,6 +64,9 @@ internal readonly record struct BattleLighting(Vector3 Direction, Color Sun, Col
             _ => 0.21f + dusk * 0.09f,
         };
         float strength = (night ? 0.48f : 0.81f + dusk * 0.16f) * (1f - cloud * 0.62f);
-        return new BattleLighting(direction, sun, sky, new Color(haze, density), strength, night ? 1f - cloud : 0f);
+        // Clouds can hide the reflection on the water. The land still
+        // follows the same twilight curve as the road outside the town.
+        return new BattleLighting(direction, sun, sky, new Color(haze, density), strength, night ? 1f - cloud : 0f,
+            Campaign.TownSpatialView.OutdoorNightStrength(hour));
     }
 }

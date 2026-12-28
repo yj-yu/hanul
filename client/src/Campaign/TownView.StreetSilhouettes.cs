@@ -28,6 +28,32 @@ internal sealed partial class TownSpatialView
 
     internal int StreetSpriteCount => _used;
 
+    internal bool IsPorterLoad(int slot) => (uint)slot < (uint)_visibleBillboards
+        && _billboards[slot].Sheet is ImageTexture held && Array.IndexOf(PorterLoads, held) >= 0;
+
+    // A label over a paper or the standard on its roof would take the
+    // click and send the player down a different road. Reserve the same
+    // geometry for the view from a doorway and the view from the street.
+    internal void ReserveNotice(List<Rect2> occupied)
+    {
+        if (_streetBoard is not { Visible: true } board || !AttachedToField(board)
+            || _boardPosting is not { } sheets) return;
+        ReserveStreetProp(occupied, board.GlobalTransform,
+            _boardEmblem is { } mark ? sheets.Bounds.Merge(mark.Bounds) : sheets.Bounds);
+    }
+
+    private void ReserveStreetProp(List<Rect2> occupied, Transform3D world, Aabb box)
+    {
+        var camera = _camera.GlobalTransform;
+        float depth = (camera.Origin - world.Origin).Dot(camera.Basis.Z);
+        if (depth <= CameraNear || depth >= CameraFar) return;
+        var bounds = new Rect2(ProjectToView(world * box.Position), Vector2.Zero);
+        for (int i = 1; i < 8; ++i)
+            bounds = bounds.Expand(ProjectToView(world * box.GetEndpoint(i)));
+        if (bounds.Intersects(new Rect2(0, 0, TownView.Width, TownView.Height)))
+            occupied.Add(bounds.Grow(1f));
+    }
+
     internal int AppendStreetSilhouettes(List<Rect2> occupied)
     {
         occupied.AddRange(_streetWatch);
@@ -44,6 +70,9 @@ internal sealed partial class TownSpatialView
     {
         _streetWatch.Clear();
         _streetPeople.Clear();
+        ReserveNotice(_streetWatch);
+        if (_foodStall is { Stand.Visible: true } stall && AttachedToField(stall.Stand))
+            ReserveStreetProp(_streetWatch, stall.Stand.GlobalTransform, stall.Bounds);
         Transform3D camera = _camera.GlobalTransform;
         float near = _camera.Near, far = _camera.Far;
         Rect2 screen = new(0, 0, TownView.Width, TownView.Height);
@@ -79,7 +108,7 @@ internal sealed partial class TownSpatialView
             var actor = _billboards[i];
             // Loads and hand lanterns follow their carrier. Keep each load
             // separate so a sign can still fit between distant porters.
-            if (i + 1 < escort && _billboards[i + 1].Sheet is ImageTexture held && Array.IndexOf(PorterLoads, held) >= 0)
+            if (i + 1 < escort && IsPorterLoad(i + 1))
             {
                 Person(_streetWatch, actor);
                 var load = _billboards[++i];

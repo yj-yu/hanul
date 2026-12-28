@@ -15,7 +15,7 @@ public partial class TownView
         internal readonly ContentId Unit = unit.Id;
         internal readonly float Start = start;
         internal Vector2 Feet, Heading;
-        internal float Distance, Roll, Pause;
+        internal float Distance, Roll, Pause, CarryTime;
         internal bool Carrying, Resting;
         internal Vector2 Aside;
         internal int Remaining = sacks;
@@ -82,6 +82,7 @@ public partial class TownView
         {
             // Pick up at the handles and walk the clear stretch to the stack.
             // A sack stays outstanding until it leaves the guard's hands.
+            if (cart.Carrying) cart.CarryTime += delta;
             Vector2 handles = cart.Road.Sample(cart.Road.Length).Puller;
             Vector2 drop = cart.Depot.MoveToward(handles, 10f);
             Vector2 goal = cart.Carrying ? drop : handles;
@@ -99,6 +100,7 @@ public partial class TownView
                 {
                     cart.Pause = 0;
                     if (cart.Carrying) cart.Remaining--;
+                    cart.CarryTime = 0f;
                     cart.Carrying = !cart.Carrying;
                 }
             }
@@ -175,7 +177,9 @@ public partial class TownView
         var (sheet, frame) = PersonArt(guard.Culture, null, -1, rear, guard.Moving, guard.Walked,
             trade: "watch", unit: cart.Unit);
         StageSpatialPerson(view, sheet, frame, guard.Position, left, tint);
-        if (cart.Carrying) view.ShowPorter(guard.Position, true, false);
+        if (cart.Carrying)
+            view.ShowWatchParcel(guard.Position, left, guard.Walked, guard.Moving,
+                cart.Feet, cart.Depot, cart.Pause, cart.Aboard, cart.CarryTime);
     }
 
     private static Rect2 FlatCartBounds(WatchCart cart, Texture2D art)
@@ -186,13 +190,13 @@ public partial class TownView
 
     private bool HitsLocalCartAtStall(Vector2 point) => WatchReport is { Local: true, Won: true }
         && WatchSpeaker is { Indoors: false } lead && _hero.DistanceTo(lead.Position) <= ChatReach
-        && (HitsWatchCart(point) || HitsWatchCart(point + Vector2.Down * 2f)
-            || HitsWatchCart(point + Vector2.Up * 2f));
+        && (HitsWatchCart(point) || HitsWatchCart(point + Vector2.Down * 2f, includeHand: false)
+            || HitsWatchCart(point + Vector2.Up * 2f, includeHand: false));
 
-    private bool HitsWatchCart(Vector2 point)
+    private bool HitsWatchCart(Vector2 point, bool includeHand = true)
     {
         if (Building || _watchCart is not { } cart || cart.Remaining <= 0 && !LocalDelivery) return false;
-        if (SpatialActive) return _spatial!.HitsWatchCart(point);
+        if (SpatialActive) return _spatial!.HitsWatchCart(point, includeHand);
         var art = TownSpatialView.RallyCartTexture(1, cart.Aboard);
         return TownSpatialView.RallyInk(art, (ToWorld(point) - FlatCartBounds(cart, art).Position)
             / TownSpatialView.RallyCartScale);

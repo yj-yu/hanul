@@ -11,6 +11,10 @@ internal sealed partial class TownSpatialView
     internal void BeginMarketLoads()
     {
         BeginErrandBaskets();
+        // The guard is staged after EndMarketLoads. Retire the previous
+        // frame's parcel here, including on a cutaway or a street rebuild.
+        if (_watchParcel != null && !AttachedToField(_watchParcel)) _watchParcel = null;
+        if (_watchParcel is { Visible: true }) _watchParcel.Hide();
         _marketLoadsUsed = 0;
     }
 

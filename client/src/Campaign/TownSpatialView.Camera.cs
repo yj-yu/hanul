@@ -268,6 +268,8 @@ internal sealed partial class TownSpatialView
 
     private (Vector2 Door, Vector2 Pixel, float Zoom, float Age, bool Gate)? _fromRoom;
 
+    internal bool CrossingThreshold => _fromRoom.HasValue;
+
     internal void EndRoomReturn() => _fromRoom = null;
 
     private static Vector2 DoorPixel(Vector2 pixel) => pixel.Clamp(new Vector2(30f, 44f),

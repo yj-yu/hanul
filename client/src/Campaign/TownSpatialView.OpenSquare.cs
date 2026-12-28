@@ -47,9 +47,17 @@ internal sealed partial class TownSpatialView
     private ArrayMesh? _courtCanopy, _courtBasket;
     private TriangleMesh? _canopyFaces, _basketFaces;
 
-    private float? MarketDepth(Transform3D camera, Vector3 ray, float limit)
+    private float? MarketDepth(Transform3D camera, Vector3 ray, float limit, Vector2? streetPixel = null)
     {
         if (_foodStall is not { } stall || !AttachedToField(stall.Stand) || !stall.Stand.Visible) return null;
+        // Produce and awning share a frame. Most street rays miss both,
+        // so reject the joined bounds before any cutaway or triangle work.
+        Transform3D world = stall.Stand.GlobalTransform;
+        Transform3D local = world.AffineInverse();
+        Vector3 origin = local * camera.Origin, direction = local.Basis * ray;
+        if (!stall.Bounds.IntersectsSegment(origin + direction * CameraNear, origin + direction * limit)) return null;
+        float start = streetPixel is { } pixel ? MarketOpening(camera, ray, pixel) : CameraNear;
+        if (limit <= start) return null;
         float best = limit;
         Test(stall.Stand, ref _courtCanopy, ref _canopyFaces);
         Test(stall.Stock, ref _courtBasket, ref _basketFaces);
@@ -58,9 +66,7 @@ internal sealed partial class TownSpatialView
         void Test(MeshInstance3D node, ref ArrayMesh? prior, ref TriangleMesh? faces)
         {
             if (node.Mesh is not ArrayMesh mesh || !node.Visible) return;
-            Transform3D world = node.GlobalTransform;
-            Transform3D local = world.AffineInverse();
-            Vector3 a = local * (camera.Origin + ray * CameraNear), b = local * (camera.Origin + ray * best);
+            Vector3 a = origin + direction * start, b = origin + direction * best;
             if (!mesh.GetAabb().IntersectsSegment(a, b)) return;
             if (prior != mesh)
             {

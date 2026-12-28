@@ -7,6 +7,36 @@ public partial class TownView
 {
     private static readonly ImageTexture?[] RiceMeasures = new ImageTexture?[2];
     private static readonly ImageTexture?[] DishParcels = new ImageTexture?[2];
+    private (RiceHandoff? Share, Vector2 At, Vector2 Feet)? _riceLanding;
+
+    private (Vector2 Feet, float Height) RiceReceivingPose(TownSpatialView? view, Vector2 giver, Vector2 receiver)
+    {
+        // Pick the open side once. Orbiting or looking through a window
+        // must not move a measure already on the stones.
+        if (_riceLanding is { } landing && landing.Share == _rice && landing.At == receiver)
+            return (landing.Feet, 6.5f);
+        Vector2 across = view?.RiceGroundRight ?? Vector2.Right;
+        Vector2 a = view?.GroundToView(giver) ?? giver;
+        Vector2 b = view?.GroundToView(receiver) ?? receiver;
+        Vector2 side = a.X < b.X ? -across : across;
+        float best = float.NegativeInfinity;
+        Vector2 place = receiver.MoveToward(giver, 6f);
+        foreach (int sign in new[] { 1, -1 })
+        {
+            var at = receiver + side * (sign * 9.5f);
+            if (!OpenHostLane(receiver, at, stayInside: true) || FindNearbyDoor(at) != null) continue;
+            Vector2 p = view?.GroundToView(at) ?? at;
+            float room = Mathf.Abs(p.X - a.X);
+            float score = Mathf.Min(room, Mathf.Abs(p.X - b.X)) - .07f * room;
+            if (_watchCart is { } cart && at.DistanceTo(cart.Guard.Position) < 10f) score -= 12f;
+            if (_watchTrail?.Depot is { } rack && at.DistanceTo(rack) < 13f) score -= 12f;
+            if (score <= best) continue;
+            best = score;
+            place = at;
+        }
+        _riceLanding = (_rice, receiver, place);
+        return (place, 6.5f);
+    }
 
     // A short measure of the rice already counted at the gate. Keep the
     // turquoise binding from the porter's sack as the measure changes hands.
@@ -14,13 +44,15 @@ public partial class TownView
         float phase, bool serving)
     {
         if (Building || Inside) return;
-        float t = serving ? 1f : UiFx.Still ? .5f : Mathf.Clamp(phase, 0f, 1f);
-        float reach = Mathf.Min(7f, giver.DistanceTo(receiver) * .29f);
-        Vector2 feet = giver.MoveToward(receiver, reach).Lerp(receiver.MoveToward(giver, reach),
-            Mathf.SmoothStep(.08f, .69f, t));
-        float down = Mathf.SmoothStep(.69f, .98f, t);
-        float lift = 4f * t * (1f - t);
-        float height = 10f + 2.5f * lift - 4.5f * down;
+        float t = serving ? 1f : Mathf.Clamp(phase, 0f, 1f);
+        if (UiFx.Still) t = t < .42f ? 0f : t < .79f ? .64f : 1f;
+        var rest = RiceReceivingPose(view, giver, receiver);
+        float pass = Mathf.SmoothStep(.13f, .60f, t);
+        float down = Mathf.SmoothStep(.71f, .98f, t);
+        var from = giver.MoveToward(receiver, Mathf.Min(7f, giver.DistanceTo(receiver) * .27f));
+        var into = receiver.MoveToward(rest.Feet, 6.8f);
+        Vector2 feet = from.Lerp(into, pass).Lerp(rest.Feet, down);
+        float height = Mathf.Lerp(10.5f + 6f * pass * (1f - pass), rest.Height, down);
         StageRiceMeasure(view, flat, feet, height, down, serving, Colors.White);
     }
 
@@ -28,12 +60,14 @@ public partial class TownView
         bool serving, Color light, Npc? carrier = null, bool rear = false, Vector2? windowFeet = null,
         int given = -1)
     {
-        var art = carrier != null && CarriesDishes(carrier)
+        bool dishes = carrier != null && CarriesDishes(carrier);
+        var art = dishes
             ? given >= 0 ? OpenDishParcel(given) : DishParcel(serving)
             : (RiceMeasures[serving ? 1 : 0] ??= PaintRiceMeasure(serving));
         if (view != null)
         {
             var tint = HandLoadTint(carrier == null ? null : light);
+            if (!dishes) tint = tint.Darkened(.12f);
             float scale = windowFeet.HasValue ? WindowRiceScale : 1f;
             var (_, bounds, depth) = view.ShowRiceMeasure(art, feet, height, down, tint, windowFeet ?? carrier?.Position, rear, scale);
             if (windowFeet.HasValue && carrier != null)
@@ -70,20 +104,20 @@ public partial class TownView
             serving ? "..........kgdk." : "...............",
             serving ? ".........kgdk.." : "...............",
             serving ? "....kkkkkgdk..." : "....kkkkkkk....",
-            "...kwwwhwwgk...",
-            "..kwhwwwwhwhk..",
-            ".kghhwhhhgggdk.",
-            ".kdagggggggadk.",
+            "...khwwhwwhk...",
+            "..khwwhwwhwhk..",
+            "..kgghghgggdk..",
+            "..kdddddddddk..",
             serving ? "..ktsssssssck.." : ".kftssssssscfk.",
-            serving ? "..kgagwwgaadk.." : ".kafagwwgaafdk.",
-            "...kaadddddk...",
+            serving ? "..kgaagggaadk.." : ".kfaagaggaadfk.",
+            "...kaddddddk...",
             "....kkkkkkk....",
         ];
         const string keys = "kdagwhftsc";
         Color[] colors =
         [
-            new("#21172c"), new("#6a312c"), new("#b96132"), new("#ffaf47"),
-            new("#fffbe0"), new("#ffda80"), new("#ffc59a"), new("#95fff1"), new("#27bdcd"), new("#27548c"),
+            new("#201626"), new("#592d32"), new("#a25a3a"), new("#d39853"),
+            new("#e6d7ac"), new("#c1a372"), new("#e1a576"), new("#75bfc0"), new("#28768a"), new("#244160"),
         ];
         return PaintHandLoad(rows, keys, colors);
     }

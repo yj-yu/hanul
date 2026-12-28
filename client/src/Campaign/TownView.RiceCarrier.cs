@@ -41,6 +41,21 @@ public partial class TownView
                 ground = at + side * (10f * scale);
             grip = grip.Lerp(ground, down);
         }
+        else if (_hostTrip is { PickupFeet: { } pickup, PickupLeft: > 0f } trip && CarriesRice(npc))
+        {
+            // Lift the same measure from its last spot during the existing
+            // departure pause. Stopping to talk also stops this gesture.
+            float elapsed = RicePickupSeconds - trip.PickupLeft;
+            down = still || GameOptions.ReduceCameraMotion
+                ? (elapsed < .65f ? 1f : 0f) : 1f - Mathf.SmoothStep(.16f, 1.24f, elapsed);
+            if (down > 0f)
+            {
+                Vector2 ground = pickup;
+                if (windowFeet is { } at && !TryMarketPoint(pickup, out ground))
+                    ground = at + side * (7f * scale);
+                grip = grip.Lerp(ground, down);
+            }
+        }
         float height = Mathf.Lerp(10f + .6f * step, 6.5f, down);
         bool resting = down >= .85f;
         int given = resting && ServingBowls(npc) ? BowlsGiven(npc) : -1;

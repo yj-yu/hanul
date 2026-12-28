@@ -65,9 +65,16 @@ public partial class TownView
         _ => Loc.IsEnglish ? "Walk over and talk" : "다가가서 말 걸기",
     };
 
-    private bool ConfirmDoorWalk(bool toggle = true)
+    private bool ConfirmDoorWalk(bool toggle = true, bool keeper = false)
     {
         if (!NearGuidedDoor || _meetInstructor) return false;
+        if (GuestAtSill != null)
+        {
+            if (_seatOnArrival && toggle) StopGateWalk();
+            else if (keeper) _meetOnArrival = true;
+            else _seatOnArrival = true;
+            return true;
+        }
         if (_meetOnArrival && toggle) StopGateWalk();
         else _meetOnArrival = true;
         return true;

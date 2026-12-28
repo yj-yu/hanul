@@ -47,9 +47,25 @@ public partial class TownView
         _bearerStart = _bearerEnd = 0;
     }
 
+    // The notice by the inn and the actual people on the street must
+    // agree, even when the player has not stepped outside this morning.
+    private (TownDirections? Guide, TownDirections? Trader) SquareOffers(CampaignRun run)
+    {
+        if (!run.HeroMode || run.Autoplay || run.Sleeping || MayArrange()
+            || run.Hero is not { IsAlive: true, Army: < 0, TravelTo: < 0 } hero
+            || run.StationaryTownOf(hero) != _region || run.World.IsBusy(hero)
+            || run.World.IsWorkingMarketShift(hero)) return default;
+        var trader = LocalDelivery || WatchSpeaker == null && _watchTrail == null
+            ? run.MarketRoad(_region) : null;
+        if (run.World.QuoteRally(hero) is { } watch && watch.Town == _region && run.CanLeadRally(watch))
+            return (new TownDirections(_region, watch.To, hero.Id, run.RegionName(watch.To), -1, null)
+                { Watch = watch }, trader);
+        return (trader, null);
+    }
+
     private void UpdateSquareGuide(float delta)
     {
-        if (_run is not { HeroMode: true, Autoplay: false, Hero: { Army: < 0, TravelTo: < 0 } hero } run
+        if (_run is not { HeroMode: true, Autoplay: false, Hero: { Army: < 0, TravelTo: < 0 } } run
             || Inside || Building || _plan is not { } plan)
         {
             ClearSquareGuide();
@@ -80,23 +96,8 @@ public partial class TownView
         if (!OnSquareRoad && _squareGuideTick != run.World.Tick)
         {
             _squareGuideTick = run.World.Tick;
-            TownDirections? trip = null, trade = null;
-            if (!MayArrange())
-            {
-                if (run.World.QuoteRally(hero) is { } offer && offer.Town == _region)
-                {
-                    if (run.CanLeadRally(offer))
-                        trip = new TownDirections(_region, offer.To, hero.Id, run.RegionName(offer.To), -1, null)
-                            { Watch = offer };
-                }
-                if (LocalDelivery || WatchSpeaker == null && _watchTrail == null)
-                {
-                    var market = run.MarketRoad(_region);
-                    if (trip == null) trip = market;
-                    else trade = market;
-                }
-            }
-            if (trip != _streetTrip || trade != _tradeTrip)
+            var (trip, trade) = SquareOffers(run);
+            if (trip != _streetTrip)
             {
                 _vanguard = null;
                 _watchSearch = null;
@@ -104,6 +105,14 @@ public partial class TownView
                 _bearerStart = _bearerEnd = 0;
                 _flatBearer = null;
                 ClearSecondTrader();
+            }
+            else if (trade != _tradeTrip)
+            {
+                // A merchant may take their place after the flag bearer
+                // has set out. Keep the stopped file on its own stones.
+                ClearSecondTrader();
+                if (trade != null && _vanguard != null && _watchSearch is { } square)
+                    _secondTrader = TraderStand(TileCentre(square), _vanguard.Feet);
             }
             _streetTrip = trip;
             _tradeTrip = trade;
@@ -140,16 +149,24 @@ public partial class TownView
         if (_vanguard != null || _watchSearch == TileOf(stop)) return;
         _watchSearch = TileOf(stop);
         if (GateRoute(TileOf(stop)) is not { Count: > 1 } route) return;
+        if (GuidePost(stop, route) is not { } post) return;
+        _vanguard = new PatrolWalk([post]);
+        if (_tradeTrip != null) _secondTrader = TraderStand(stop, post);
+    }
 
+    private Vector2? GuidePost(Vector2 stop, List<Vector2I> route, bool atBoard = false)
+    {
         // Stand on the actual road home, on a stone clear of the host and
         // awning. Orbiting the camera afterwards must not move the guard.
         float best = float.NegativeInfinity;
+        Vector2? post = null;
         for (int i = 0; i < Math.Min(5, route.Count); i++)
         {
             Vector2 feet = TileCentre(route[i]);
             float distance = feet.DistanceTo(stop);
             if (distance is < 22 or > 75 || IsTownExit(route[i]) || _deliveryAt?.DistanceTo(feet) < 18
                 || _stall?.DistanceTo(feet) < 22) continue;
+            if (atBoard && (!OpenBoardPost(route[i], feet) || IsWorkplaceDoor(route[i]) || !ClearOfResidents(feet))) continue;
             Vector2 gap = CameraView is { } lens ? lens.FieldDirection(feet - stop) / lens.ActorZoom : feet - stop;
             float score = Mathf.Abs(gap.X) - Mathf.Abs(distance - 44f) * 1.25f;
             if (Mathf.Abs(gap.X) < 20 && Mathf.Abs(gap.Y) < WatchBearerHeight) score -= 48;
@@ -157,15 +174,26 @@ public partial class TownView
                 if (!npc.Indoors && npc.Position.DistanceSquaredTo(feet) < 15 * 15) score -= 60;
             if (score <= best) continue;
             best = score;
-            _vanguard = new PatrolWalk([feet]);
+            post = feet;
         }
-        if (_tradeTrip != null && _vanguard is { } captain)
-            _secondTrader = TraderStand(stop, captain.Feet);
+        return post;
+    }
+
+    private bool OpenBoardPost(Vector2I tile, Vector2 feet)
+    {
+        if (!_street[Index(tile)] || IsTownExit(tile) || !ClearPost(feet)
+            || _vanguard?.Feet.DistanceTo(feet) < 18 || _secondTrader?.Feet.DistanceTo(feet) < 18) return false;
+        for (int i = 0; i < _squareRanks; i++)
+            if (_squareGuards[i].Feet.DistanceSquaredTo(feet) < 12 * 12) return false;
+        return true;
     }
 
     // Pick a walkable stone across the square from the pennant. Score
     // once at arrival, so turning the camera cannot slide people around.
-    private PatrolWalk? TraderStand(Vector2 stop, Vector2 standard)
+    private PatrolWalk? TraderStand(Vector2 stop, Vector2 standard) =>
+        SidePost(stop, standard) is { } feet ? new PatrolWalk([feet]) : null;
+
+    private Vector2? SidePost(Vector2 stop, Vector2 standard, bool atBoard = false)
     {
         var centre = TileOf(stop);
         var view = CameraView;
@@ -183,6 +211,7 @@ public partial class TownView
                 || !_plan!.InBounds(tile.X, tile.Y) || !_street[Index(tile)] || _blocked[Index(tile)]
                 || !CompanyLane(feet) || IsWorkplaceDoor(tile) || !ClearOfResidents(feet)
                 || _stall?.DistanceTo(feet) < 23 || _deliveryAt?.DistanceTo(feet) < 20) continue;
+            if (atBoard && !OpenBoardPost(tile, feet)) continue;
             Vector2 point = Project(feet);
             float rank = Mathf.Min(96f, Mathf.Abs(point.X - flag.X)) - Mathf.Abs(range - 43f)
                 - Mathf.Abs(point.Y) * .55f - (_stall?.DistanceTo(feet) ?? 0f) * .24f;
@@ -192,30 +221,56 @@ public partial class TownView
             score = rank;
             best = feet;
         }
-        return best is { } at ? new PatrolWalk([at]) : null;
+        return best;
+    }
+
+    private bool CanJoinPostedGuide(TownDirections trip) =>
+        FreeAtNotice && FollowTownRoad != null
+        && _run is { HeroMode: true, Autoplay: false, Sleeping: false,
+            Hero: { IsAlive: true, TravelTo: < 0, Army: < 0 } hero } run
+        && !run.World.IsBusy(hero) && !run.World.IsWorkingMarketShift(hero)
+        && trip.Mission == null && trip.News == null && trip.Sortie == null
+        && (trip.Market ? trip.Watch == null && (LocalDelivery || WatchSpeaker == null && _watchTrail == null)
+            : trip.Watch is { } watch && watch.Town == _region && watch.To == trip.To)
+        && CanContinue(trip);
+
+    private bool JoinPostedGuide(TownDirections trip)
+    {
+        if (!CanJoinPostedGuide(trip)) return false;
+        bool trader = trip.Market && _streetTrip?.Watch != null && _vanguard != null;
+        var scout = trip.Market ? _secondTrader ?? (_streetTrip is { Market: true } ? _vanguard : null)
+            : _streetTrip?.Watch != null ? _vanguard : null;
+        return WalkWithSquareGuide(trip, scout, trader);
     }
 
     private void JoinSquareGuide(bool trader = false)
     {
         if (!(trader ? CanJoinTrader : CanJoinSquareGuide)
             || (trader ? _tradeTrip : _streetTrip) is not { } trip
-            || (trader ? _secondTrader : _vanguard) is not { } scout
-            || _run is not { } run) return;
-        if (!CanContinue(trip) || !WalkOutToRoad(trip))
-        {
-            ClearSquareGuide();
-            DispatchChanged();
-            return;
-        }
-        run.Time.Pause();
+            || (trader ? _secondTrader : _vanguard) is not { } scout) return;
+        if (CanContinue(trip) && WalkWithSquareGuide(trip, scout, trader)) return;
+        _squareGuideTick = -1;
+        DispatchChanged();
+    }
+
+    private bool WalkWithSquareGuide(TownDirections trip, PatrolWalk? scout, bool trader)
+    {
+        if (_run is not { } run || _plan == null || !CanReachGate(trip)
+            || GateRoute() is not { Count: > 0 } route) return false;
+
+        // The notice can be read before the first square update. Only in
+        // that case find a new post. A stopped guide keeps their own feet.
+        var feet = scout?.Feet ?? GuidePost(_hero, route, atBoard: true)
+            ?? SidePost(_hero, _vanguard?.Feet ?? _hero, atBoard: true);
+        if (feet is not { } start || !CompanyGround(start)) return false;
+
         // Rejoin the very same street after a stop, including partway round
         // a bend. Never cut diagonally through lots to catch up to the hero.
-        Vector2 start = scout.Feet;
-        Vector2I from = TileOf(start), gate = TileOf(_walkPath[^1]);
-        var road = PathTo(from, gate);
-        if (road.Count == 0 || road.Any(p => _blocked[Index(p)]))
-            road = PathTo(from, gate, streetsOnly: false);
-        if (road.Count == 0) return;
+        Vector2I from = TileOf(start), gate = route[^1];
+        var road = ClearRoute(from, gate);
+        if (road.Count == 0 && from != gate) return false;
+        if (start != TileCentre(from) && (road.Count == 0 ||
+            (TileCentre(road[0]) - start) is { X: not 0, Y: not 0 })) road.Insert(0, from);
         var lane = new Vector2[road.Count + 1];
         lane[0] = start;
         float length = 0;
@@ -224,9 +279,30 @@ public partial class TownView
             lane[i + 1] = TileCentre(road[i]);
             length += lane[i].DistanceTo(lane[i + 1]);
         }
-        if (trader) _secondTrader = new PatrolWalk(lane);
-        else _vanguard = new PatrolWalk(lane);
+        // Commit only once both paths to this exact gate are open.
+        if (!WalkOutToRoad(trip, route)) return false;
+        run.Time.Pause();
+        if (trader)
+        {
+            _tradeTrip = trip;
+            _secondTrader = new PatrolWalk(lane);
+        }
+        else
+        {
+            if (trip.Watch != null && _streetTrip is { Market: true } market && _vanguard != null)
+            {
+                _tradeTrip = market;
+                _secondTrader = _vanguard;
+                _traderFacing = _watchBearerFacing;
+                _watchBearerFacing = null;
+            }
+            else if (trip.Market && _tradeTrip != null) ClearSecondTrader();
+            _streetTrip = trip;
+            _vanguard = new PatrolWalk(lane);
+            if (scout == null) _watchSearch = TileOf(_hero);
+        }
         _vanguardPace = Mathf.Clamp(length / Mathf.Max(1f, _streetDistances![^1] - Tile), .9f, 1.35f);
+        return true;
     }
 
     private void DrawVanguard(TownSpatialView? view, Node2D? canvas, Color tint)

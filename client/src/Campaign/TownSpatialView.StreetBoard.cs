@@ -3,17 +3,24 @@ using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
 
+internal enum BoardSignal { None, Escort, Trade, Rice, Search }
+
 internal sealed partial class TownSpatialView
 {
     private static readonly Lazy<ArrayMesh> StreetBoardFrame = new(BuildStreetBoard);
     private sealed record BoardPosting(ArrayMesh Mesh, TriangleMesh Shape, Aabb Bounds);
-    private static readonly BoardPosting?[] BoardPostings = new BoardPosting?[8];
+    // A change in the news must not rebuild the standard, or a returning
+    // cart force another copy of the tiles and joinery into the pick cache.
+    private static readonly BoardPosting?[] BoardPostings = new BoardPosting?[4];
+    private static readonly BoardPosting?[] BoardEmblems = new BoardPosting?[2 * ((int)BoardSignal.Search + 1)];
     private MeshInstance3D? _streetBoard;
     private MeshInstance3D _boardPapers = null!;
-    private BoardPosting? _boardPosting;
+    private MeshInstance3D? _boardSign;
+    private BoardPosting? _boardPosting, _boardEmblem;
     private StandardMaterial3D? _streetBoardLight;
 
-    internal void ShowStreetBoard(Vector2? feet, bool focused, float moon, int papers = 3, bool letter = false)
+    internal void ShowStreetBoard(Vector2? feet, bool focused, float moon, int papers = 3, bool letter = false,
+        BoardSignal signal = BoardSignal.None)
     {
         if (_streetBoard != null && !AttachedToField(_streetBoard)) _streetBoard = null;
         if (feet is not { } at)
@@ -22,8 +29,8 @@ internal sealed partial class TownSpatialView
             return;
         }
 
-        // PlaceBoard picks the north edge of an open street tile. Align the
-        // posts to that edge, leaving the footpath under the eaves clear.
+        // Use the same edge of the paving as the street approach and
+        // the view through an open door.
         if (_streetBoard == null)
         {
             _streetBoard = new MeshInstance3D { Name = "StreetBoard", Mesh = StreetBoardFrame.Value };
@@ -31,6 +38,8 @@ internal sealed partial class TownSpatialView
             _boardPapers = new MeshInstance3D { Name = "Notices" };
             _streetBoard.AddChild(_boardPapers);
             _boardPosting = null;
+            _boardSign = null;
+            _boardEmblem = null;
             _streetBoard.AddChild(new MeshInstance3D
             {
                 Mesh = _contactMesh, Position = Vector3.Up * (Deck + .14f), Scale = new(1.86f, 1, 1.04f),
@@ -40,12 +49,23 @@ internal sealed partial class TownSpatialView
         Vector3 position = GroundActorSpatial(at);
         if (_streetBoard.Position != position) _streetBoard.Position = position;
         int count = Math.Clamp(papers, 0, 3);
-        int slot = count + (letter ? 4 : 0);
-        var posting = BoardPostings[slot] ??= BuildBoardPosting(count, letter);
+        var posting = BoardPostings[count] ??= BuildBoardPosting(count);
         if (_boardPosting != posting)
         {
             _boardPapers.Mesh = posting.Mesh;
             _boardPosting = posting;
+        }
+        int slot = 2 * (int)signal + (letter ? 1 : 0);
+        var emblem = slot == 0 ? null : (BoardEmblems[slot] ??= BuildBoardEmblem(signal, letter));
+        if (_boardEmblem != emblem)
+        {
+            if (_boardSign == null)
+            {
+                _boardSign = new MeshInstance3D { Name = "Dispatch" };
+                _streetBoard.AddChild(_boardSign);
+            }
+            _boardSign.Mesh = emblem?.Mesh;
+            _boardEmblem = emblem;
         }
         if (!_streetBoard.Visible) _streetBoard.Show();
 
@@ -95,11 +115,22 @@ internal sealed partial class TownSpatialView
         Transform3D world = board.GlobalTransform, local = world.AffineInverse();
         Vector3 start = local * (camera.Origin + ray * CameraNear);
         Vector3 end = local * (camera.Origin + ray * reach);
-        if (!posting.Bounds.IntersectsSegment(start, end)) return null;
-        using var hit = posting.Shape.IntersectSegment(start, end);
-        if (hit.Count == 0) return null;
-        float depth = (camera.Origin - world * hit["position"].AsVector3()).Dot(camera.Basis.Z);
-        return depth > CameraNear && depth < reach ? depth : null;
+        float best = reach;
+        Test(posting);
+        if (_boardEmblem != null) Test(_boardEmblem);
+        return best < reach ? best : null;
+
+        void Test(BoardPosting part)
+        {
+            if (!part.Bounds.IntersectsSegment(start, end)) return;
+            using var hit = part.Shape.IntersectSegment(start, end);
+            if (hit.Count == 0) return;
+            Vector3 point = hit["position"].AsVector3();
+            float depth = (camera.Origin - world * point).Dot(camera.Basis.Z);
+            if (depth <= CameraNear || depth >= best) return;
+            best = depth;
+            end = point;
+        }
     }
 
     private static ArrayMesh BuildStreetBoard()
@@ -127,7 +158,7 @@ internal sealed partial class TownSpatialView
         return FinishFieldSurface(frame, RackMaterial(.17f));
     }
 
-    private static BoardPosting BuildBoardPosting(int count, bool letter)
+    private static BoardPosting BuildBoardPosting(int count)
     {
         using var paper = FieldSurface();
         Color ink = new("#382534"), hanji = new("#ffedc2"), seal = new("#bd3429");
@@ -154,10 +185,7 @@ internal sealed partial class TownSpatialView
         }
         paper.GenerateNormals();
         ArrayMesh mesh = FinishFieldSurface(paper, RackMaterial(count == 0 ? .15f : .32f));
-        if (letter) HangBoardLetter(mesh);
-
-        // Keep a single ray test for the fixed joinery and the visible
-        // posting. The hanging letter projects past the end of the eave.
+        // Keep a single ray test for the fixed joinery and the visible posting.
         var frame = StreetBoardFrame.Value;
         Vector3[] faces = [.. frame.GetFaces(), .. mesh.GetFaces()];
         var shape = new TriangleMesh();
@@ -165,11 +193,80 @@ internal sealed partial class TownSpatialView
         return new(mesh, shape, frame.GetAabb().Merge(mesh.GetAabb()));
     }
 
-    private static void HangBoardLetter(ArrayMesh mesh)
+    // One draw for the dispatch, even with a letter hanging at the eave.
+    // Keep the signal above the ridge so neither side hides a notice or
+    // extends into the street where the reader and the porter stand.
+    private static BoardPosting BuildBoardEmblem(BoardSignal signal, bool letter)
+    {
+        using var sign = FieldSurface();
+        if (letter) HangBoardLetter(sign);
+        Color timber = new("#643731"), cut = new("#c47645"), gold = new("#ffcf58");
+        if (signal != BoardSignal.None)
+            RackBox(sign, new(0, 21.55f, 0), new(12, .9f, 5.2f), timber);
+        switch (signal)
+        {
+            case BoardSignal.Escort:
+                // The split red standard and rising sun of the outbound rally.
+                RackBox(sign, new(0, 28.4f, 0), new(1.3f, 13.2f, 1.4f), cut);
+                RackBox(sign, new(0, 34.5f, 0), new(16, 1.2f, 1.5f), gold);
+                RackBox(sign, new(0, 36, 0), new(2.1f, 2.1f, 1.8f), gold, Mathf.Pi / 4);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float x = side * 4.1f;
+                    RackBox(sign, new(x, 29.5f, 0), new(5.8f, 9.1f, 1), new("#c52639"));
+                    RackBox(sign, new(x + side * 2.3f, 28.6f, 0), new(1.2f, 11, 1.2f), new("#8e1531"));
+                    RackBox(sign, new(x, 30.3f, 0), new(2.55f, 2.55f, 1.35f), new("#fff4ad"), Mathf.Pi / 4);
+                    RackBox(sign, new(x, 29, 0), new(4.7f, 1, 1.5f), gold);
+                    RackBox(sign, new(x, 25, 0), new(5.7f, 1.1f, 1.3f), new("#f14d42"), side * -.35f);
+                }
+                break;
+            case BoardSignal.Trade:
+                // MarketBearerArt's woven pannier, folded jade cloth and gold ties.
+                RackBox(sign, new(0, 24, 0), new(9, 4, 5), new("#b96832"));
+                RackBox(sign, new(0, 27.8f, 0), new(11, 4.4f, 5.5f), new("#087e8b"));
+                RackBox(sign, new(0, 30, 0), new(8, 2.7f, 4.8f), new("#05c3b3"));
+                RackBox(sign, new(0, 26, 0), new(11.5f, 1.3f, 5.9f), gold);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    RackBox(sign, new(side * 2.4f, 24, 0), new(1.3f, 4.25f, 5.4f), gold, side * -.3f);
+                    RackBox(sign, new(side * 1.55f, 31.95f, 0), new(4.1f, 1.95f, 3), new("#66fbe1"), side * .5f);
+                }
+                RackBox(sign, new(0, 31.4f, 0), new(2.5f, 1.3f, 3.9f), gold);
+                break;
+            case BoardSignal.Rice:
+                // The depot's lashing faces the street. Repeat it on the far side.
+                RackBox(sign, new(0, 26, -2.46f), new(1.8f, 7.1f, .78f), new("#38dbe2"), .68f);
+                break;
+            case BoardSignal.Search:
+                RackBox(sign, new(0, 35.4f, 0), new(16, 1.1f, 1.5f), cut);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    RackBox(sign, new(side * 6.3f, 28.2f, 0), new(1.2f, 13.5f, 1.35f), timber);
+                    float x = side * 3.045f, y = side < 0 ? 32 : 29;
+                    RackBox(sign, new(x, (35.4f + y) * .5f, 0), new(.85f, 35.4f - y, .85f), timber);
+                    for (int end = -1; end <= 1; end += 2)
+                        RackBox(sign, new(x, y + end * 2.37f, 0), new(5.5f, .72f, 4.4f), new("#412237"));
+                }
+                break;
+        }
+        sign.GenerateNormals();
+        // Surface 1 of the watch depot contains the actual goods without
+        // the sled. Reuse its knots, folds, paper and tassels on both roads.
+        if (signal is BoardSignal.Rice or BoardSignal.Search)
+        {
+            bool rice = signal == BoardSignal.Rice;
+            var load = rice ? (WatchLoads[4] ??= MakeWatchLoad(true, 1)) : (WatchLoads[1] ??= MakeWatchLoad(false, 2));
+            Vector3 scale = rice ? new(1.5f, 1.25f, 1) : new(1.75f, 1, 1.35f);
+            sign.AppendFrom(load.Mesh, 1, new Transform3D(Basis.FromScale(scale), Vector3.Up * (rice ? 19.5f : 22)));
+        }
+        var mesh = FinishFieldSurface(sign, RackMaterial(signal == BoardSignal.Search ? 1.15f : .95f));
+        return new(mesh, mesh.GenerateTriangleMesh(), mesh.GetAabb());
+    }
+
+    private static void HangBoardLetter(SurfaceTool packet)
     {
         // MissionSeal's folded flap, gold cord and vermilion wax. The
         // layers pass through a single packet so either road sees the seal.
-        using var packet = FieldSurface();
         Vector3 centre = new(-11.8f, 15.05f, 0);
         Color gold = new("#ffc34a");
         RackBox(packet, new(-10, 18.75f, 0), new(5.35f, .78f, 1.2f), UiPalette.GoldLo);
@@ -182,8 +279,5 @@ internal sealed partial class TownSpatialView
         RackBox(packet, centre, new(1.32f, 5.1f, 1.45f), gold);
         RackBox(packet, centre + Vector3.Down * .5f, new(2.5f, 2.5f, 1.66f), UiPalette.Vermilion);
         RackBox(packet, centre + Vector3.Up * .16f, new(.8f, .7f, 1.8f), UiPalette.Cream);
-        packet.GenerateNormals();
-        packet.SetMaterial(RackMaterial(.95f));
-        packet.Commit(mesh);
     }
 }

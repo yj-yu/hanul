@@ -248,7 +248,13 @@ public partial class TownView
         if (!_watchStopped && npc.Path.Count > 0)
             WalkNpcRoute(npc, _watchStride);
         else if (npc == WatchSpeaker && _rice is { } share && npc.Path.Count == 0 && npc != _chatNpc)
-            npc.FaceAlong(share.Place - npc.Position);
+        {
+            // Follow the actual recipient, then turn back to the remaining
+            // sacks. The neighbour stays available to talk at the counter.
+            var target = share.Served && _watchCart is { Resting: false } cart
+                ? cart.Guard.Position : share.Neighbour.Position;
+            npc.FaceAlong(target - npc.Position);
+        }
         else if (npc == WatchSpeaker && npc.Position.DistanceTo(_hero) < 65f)
             npc.FaceAlong(_hero - npc.Position);
         return true;
@@ -370,7 +376,7 @@ public partial class TownView
         return Math.Clamp(_watchSpacing - WatchGap(lead), 12f * step, pace * step);
     }
 
-    private bool HitsWatchLoad(Vector2 screen)
+    private bool HitsFlatWatchLoad(Vector2 screen)
     {
         foreach (var npc in _watchParty)
         {
@@ -378,8 +384,7 @@ public partial class TownView
             bool lead = npc == WatchSpeaker;
             var size = TownSpatialView.PorterTexture(CarryGrain, lead).GetSize();
             var offset = TownSpatialView.PorterOffset(CarryGrain, lead);
-            if (SpatialActive ? _spatial!.TrySpritePixel(screen, npc.Position, size, offset, out _, out _)
-                : new Rect2(npc.Position + offset - size * .5f, size).HasPoint(ToWorld(screen))) return true;
+            if (new Rect2(npc.Position + offset - size * .5f, size).HasPoint(ToWorld(screen))) return true;
         }
         return false;
     }

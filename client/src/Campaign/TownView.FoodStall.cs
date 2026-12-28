@@ -89,11 +89,33 @@ public partial class TownView
     {
         // A new errand can belong to the same person. Only accept the
         // walk advertised at the last draw, even on a slow frame.
-        if (_shownStallCompanion is { } shown && shown.Person.Path == shown.Route)
+        if (_shownStallCompanion is not { } shown || shown.Person.Path != shown.Route) return;
+        if (!_atMeasure)
+        {
             JoinStallCompanion(shown.Person);
+            return;
+        }
+        // Ask once the grain has changed hands. The resident still chooses
+        // a reachable door, just as when leaving without the traveller.
+        if (!AcceptsWorldInput || !AtFoodStall || shown.Person != ReadyReceiver) return;
+        if (!TryLeaveMeeting(shown.Person, rice: true))
+        {
+            _stallReceipt = Loc.IsEnglish ? "I need to wait here." : "여기서 좀 기다려야겠어요.";
+            _receiptLeft = 1.4f;
+            return;
+        }
+        TryFollowResident(shown.Person);
     }
 
-    private static string MarketHallAction => Loc.IsEnglish ? "Shift+E  Market hall" : "Shift+E  장터 안으로";
+    private Npc? ReadyReceiver => _atMeasure && !_watchStopped && WatchSpeaker is { Path.Count: 0 }
+        && _rice is { Served: true, Neighbour: { Path.Count: 0 } neighbour } && neighbour.Position.DistanceTo(_hero) <= ChatReach
+        && _receiptLeft <= 0f && _gateHost == null && _hostTrip is not { Path.Count: > 0 }
+        && !BusyAtStop(neighbour) && CanWaitForVisitor(neighbour) && CanGiveLocalLead(neighbour)
+        && (neighbour.Id < 0 ? IsRicePorter(neighbour) : CanAccompany(neighbour)) ? neighbour : null;
+
+    private string MarketHallAction => _atMeasure
+        ? Loc.IsEnglish ? "Shift+E  Food stall" : "Shift+E  먹거리 좌판"
+        : Loc.IsEnglish ? "Shift+E  Market hall" : "Shift+E  장터 안으로";
     private static float StallWidth(string text) => PixelFont.Bold.GetStringSize(text, fontSize: UiTheme.JourneyDetailSize).X;
 
     private string? StallErrand(Npc person)
@@ -211,7 +233,7 @@ public partial class TownView
             else if (line == hallLine)
             {
                 float x = (screen.X - panel.Position.X) / panel.Scale.X - label.Position.X;
-                if (_atMeasure || _marketReturn != null || x >= 0 && x < StallWidth(MarketHallAction))
+                if ((!_atMeasure && _marketReturn != null) || (x >= 0 && x < StallWidth(MarketHallAction)))
                     OpenStallDestination();
                 else if (_shownStallCompanion is { } shown && x >= StallWidth(MarketHallAction + "    ")
                     && x < StallWidth(shown.Line)) FollowStallCompanion();
@@ -239,6 +261,34 @@ public partial class TownView
         SpeakToResident(person);
     }
 
+    private float _marketFrame;
+
+    private bool OnMarketWalk => AtFoodStall || MeasureFocus.HasValue
+        || _walkingToPlaza && _walkPath.Count > 0 && (_walkingToStall || _joinedWatch && CarryGrain || _carryingToHall)
+        || _hostTrip is { Rice: true, Walker: var host } && (StreetPartner == host
+            || _nearNpc == host && !_moving && _walkPath.Count == 0 && WithinMeetingGap(host));
+
+    // Keep the street bearing and the player's lens. Ease the coastal
+    // panorama back towards the walkers, leaving space below the counter
+    // for the same action that will open the conversation.
+    private void FrameStreetMarket(TownSpatialView view, float delta)
+    {
+        if (_framedSpeaker != null)
+        {
+            _marketFrame = 0f;
+            return;
+        }
+        bool follow = !Building && !_manualFocus && !view.CrossingThreshold && !TownSpatialView.SteadyCamera;
+        bool market = OnMarketWalk;
+        if (_marketFrame <= 0f && !(follow && market)) return;
+        _marketFrame = follow ? Mathf.MoveToward(_marketFrame, market ? 1f : 0f, delta * 2.4f) : 0f;
+        Vector2 centre = _camera + new Vector2(Width, Height) / (2f * _zoom);
+        if (MeasureFocus is { } hands && _watchTrail?.Depot is { } depot && hands.DistanceTo(depot) < 54f)
+            centre = centre.Lerp(depot, .23f);
+        view.SetScreenAnchor(centre, new Vector2(Width * .5f, Height * .47f),
+            Mathf.SmoothStep(0f, 1f, _marketFrame), continuous: true);
+    }
+
     private void ShowFoodOffer()
     {
         string text;
@@ -263,7 +313,14 @@ public partial class TownView
         }
         string hall = MarketHallAction;
         _shownStallCompanion = null;
-        if (_atMeasure) hall = Loc.IsEnglish ? "Shift+E  Food stall" : "Shift+E  먹거리 좌판";
+        if (_atMeasure)
+        {
+            if (ReadyReceiver is { } neighbour)
+            {
+                hall += Loc.IsEnglish ? "    Ctrl+E  Walk together" : "    Ctrl+E  함께 걷기";
+                _shownStallCompanion = (neighbour, neighbour.Path, hall);
+            }
+        }
         else if (_marketReturn is { } back)
         {
             string goal = _run!.RegionName(back.To);

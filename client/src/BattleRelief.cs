@@ -59,11 +59,31 @@ public partial class BattleRelief : Node2D
         SetView(DefaultPitch, 0f);
     }
 
+    private int _bearerCount;
+    private readonly Vector4[] _litGround = new Vector4[BattleLights.MaxBearers];
+
+    internal void LightGround(Vector4[] bearers, int count)
+    {
+        if ((count == 0 && _bearerCount == 0) || _terrain.MaterialOverride is not ShaderMaterial material) return;
+        if (count != _bearerCount) material.SetShaderParameter("bearer_count", count);
+        else if (bearers.AsSpan(0, count).SequenceEqual(_litGround.AsSpan(0, count))) return;
+        if (count > 0)
+        {
+            Array.Copy(bearers, _litGround, count);
+            material.SetShaderParameter("bearers", _litGround);
+        }
+        _bearerCount = count;
+        RefreshTerrain();
+    }
+
     public void Present(Battlefield field, ShaderMaterial material)
     {
+        if (_bearerCount != 0) material.SetShaderParameter("bearer_count", 0);
+        _bearerCount = 0;
         _terrainLook = field.Terrain;
         if (_grainCart is { } previous)
         {
+            material.SetShaderParameter("cart_bed", Vector4.Zero);
             RemoveGroundedRoot(previous.Root.GetParent<Node3D>());
             _grainCart = null;
         }
@@ -100,6 +120,7 @@ public partial class BattleRelief : Node2D
         material.SetShaderParameter("sun_tint", new Vector3(lighting.Sun.R, lighting.Sun.G, lighting.Sun.B));
         material.SetShaderParameter("sun_strength", lighting.Strength);
         material.SetShaderParameter("moonlight", lighting.Moonlight);
+        material.SetShaderParameter("ground_night", lighting.Night);
         RefreshTerrain();
     }
 
@@ -519,10 +540,15 @@ public partial class BattleRelief : Node2D
         }
     }
 
-    private float HeightAt(Vector2 at)
+    private float HeightAt(Vector2 at) => HeightAt(at, out _);
+
+    // Height change per tile along the map axes, on this exact triangle.
+    // Small contact marks can follow it without four more ground samples.
+    private float HeightAt(Vector2 at, out Vector2 tileRise)
     {
         if (_groundStride < 2)
         {
+            tileRise = Vector2.Zero;
             return 0f;
         }
         Vector2 p = (at / BattleScene.PixelsPerTile).Clamp(Vector2.Zero, Vector2.One * (_groundStride - 1));
@@ -536,8 +562,12 @@ public partial class BattleRelief : Node2D
         float bottomLeft = _groundHeights[row + _groundStride];
         float bottomRight = _groundHeights[row + _groundStride + 1];
         // Same diagonal as the indexed render mesh.
-        return a + b <= 1f
-            ? topLeft + (topRight - topLeft) * a + (bottomLeft - topLeft) * b
-            : bottomRight + (bottomLeft - bottomRight) * (1f - a) + (topRight - bottomRight) * (1f - b);
+        if (a + b <= 1f)
+        {
+            tileRise = new(topRight - topLeft, bottomLeft - topLeft);
+            return topLeft + tileRise.X * a + tileRise.Y * b;
+        }
+        tileRise = new(bottomRight - bottomLeft, bottomRight - topRight);
+        return bottomRight - tileRise.X * (1f - a) - tileRise.Y * (1f - b);
     }
 }

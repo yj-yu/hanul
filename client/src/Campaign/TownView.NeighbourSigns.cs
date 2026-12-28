@@ -22,6 +22,7 @@ public partial class TownView
         _visibleVenueSigns.Clear();
         if (CaptionClock?.CaptionBoundsIn(this) is { } clock && clock.HasArea()) _visibleVenueSigns.Add(clock);
         if (TownActionBounds() is { } action) _visibleVenueSigns.Add(action);
+        if (_courtBoard.HasValue) room.ReserveNotice(_visibleVenueSigns);
         canvas.DrawSetTransform(-canvas.Position / canvas.Scale, 0f, Vector2.One / canvas.Scale);
         if (hover != null) Mark(hover, true);
         if (goal != null && goal != hover) Mark(goal, true);

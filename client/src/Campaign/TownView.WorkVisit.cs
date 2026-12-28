@@ -67,7 +67,9 @@ public partial class TownView
 
     private void FollowThroughDoor(Placed door)
     {
+        var table = _nearNpc is { } guest && TavernWith(guest) == door ? _hostTrip : null;
         if (!TryGuidedDoor(door, useFoodStall: false)) ReportGuideWalkFailure();
+        else _tableEntry = table;
     }
 
     // If we walk away, the neighbour still enters on their own. Do not
