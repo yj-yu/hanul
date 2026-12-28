@@ -745,7 +745,7 @@ internal sealed partial class TownSpatialView : Node2D
     private Vector4 _wallHero, _wallGuest;
 
     internal void RevealStreet(Vector2? hero, float spriteCentre, Vector2? guest, float guestRadius, bool standard,
-        Vector2? wagon, Vector2? waitingTrader = null)
+        Vector2? wagon, Vector2? bystander = null, float bystanderRadius = 23f)
     {
         // Sprite origins include bridge height. Raising the aim along the camera's
         // up axis keeps both feet and head at the correct depth as the lens turns.
@@ -762,7 +762,7 @@ internal sealed partial class TownSpatialView : Node2D
         // Keep the rear wheel visible even after the lead walker has turned.
         // Aim beyond the axle so the near post clears the whole load, without
         // punching a hole in the stretch of wall behind the cart.
-        Vector4 cart = Focus(waitingTrader, 23f, spriteCentre);
+        Vector4 cart = Focus(bystander, bystanderRadius, spriteCentre);
         if (hero.HasValue && wagon is { } axle)
         {
             Vector3 centre = GroundActorSpatial(axle, 9f) - _camera.GlobalTransform.Basis.Z * 11f;

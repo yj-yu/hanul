@@ -278,14 +278,14 @@ public partial class TownView
         bool working = hand.Pose >= 0 && !UiFx.Still && !GameOptions.LowGraphics;
         float reach = working ? Mathf.Sin(Mathf.Pi * hand.Pose / 7f) : 0f;
         float scale = view == null ? 1f : WindowRiceScale;
-        float side = (left ? -1f : 1f) * ((rear ? 8.5f : 7f) + reach * 2.5f) * scale;
-        float height = (hand.Moving ? 11f : 9.5f + reach * (trade == "smithy" ? 5 : 2)) * scale;
+        float side = (left ? -1f : 1f) * (ToolReach(rear, false) + reach * 2.5f) * scale;
+        float height = (hand.Moving ? 8f : 9.5f + reach * (trade == "smithy" ? 5 : 2)) * scale;
         // A departing worker carries the tool beside the shoulder, leaving
         // the face visible and the actual grip available for a click.
         if (hand.Person.LeavingWork)
         {
-            side += (left ? -2.5f : 2.5f) * hand.Packed * scale;
-            height = Mathf.Lerp(9.5f, 15f, hand.Packed) * scale;
+            side = (left ? -1f : 1f) * Mathf.Lerp(ToolReach(rear, false), ToolReach(rear, true), hand.Packed) * scale;
+            height = Mathf.Lerp(7.5f, PackedToolHeight, hand.Packed) * scale;
         }
         else if (_callingHand == hand.Person) height = 6.5f * scale;
         var art = WorkGearArt(trade, left, held: hand.Moving || hand.Packed > 0f);

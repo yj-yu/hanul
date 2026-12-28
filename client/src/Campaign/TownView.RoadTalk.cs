@@ -332,7 +332,7 @@ public partial class TownView
 
     private string? StopPlace(Npc person, bool compact = false)
     {
-        if (WalkingAfterWork(person) || WaitingWithGear(person))
+        if (WalkingAfterWork(person) || CanVisitWorkStop(person))
             return compact && Loc.IsEnglish && person.AfterWorkVenue == "plaza" ? "Square" : AfterWorkPlace(person);
         if (person.Trade is { } trade && WalkingToWork(person)) return LifeText.Venue(trade);
         if (ReturningBowl(person)) return LifeText.Venue("tavern");
@@ -355,7 +355,7 @@ public partial class TownView
     }
 
     private Npc? RejoinWorker => (_searchShift?.Person ?? RememberedWalker) is { } known && !WatchHasPriority && _gateHost == null
-        && ShowsWorkGear(known) && CanAccompany(known) ? known : null;
+        && HasWorkPriority(known) && CanAccompany(known) ? known : null;
 
     private Npc? NearbyWorker()
     {
@@ -371,6 +371,19 @@ public partial class TownView
             float distance = npc.Position.DistanceSquaredTo(_hero);
             if (distance >= nearest || !visible.HasPoint(ToView(npc.Position))
                 || !CanFollowResident(npc) || !OpenHostLane(_hero, npc.Position)) continue;
+            nearest = distance;
+            best = npc;
+        }
+        // Keep Ctrl+E usable after the last step. Give an active lead
+        // and a worker who is still walking the same priority as before.
+        if (best != null || _caller is { Speaker.Indoors: false } call && !_heardCall && LeadStillHere(call))
+            return best;
+        foreach (var npc in _npcs)
+        {
+            if (!AtOrdinaryWorkStop(npc)) continue;
+            float distance = npc.Position.DistanceSquaredTo(_hero);
+            if (distance >= nearest || !visible.HasPoint(ToView(npc.Position))
+                || !CanAccompany(npc) || !OpenHostLane(_hero, npc.Position)) continue;
             nearest = distance;
             best = npc;
         }
@@ -421,7 +434,7 @@ public partial class TownView
             bool known = worker == RememberedWalker || worker == _searchShift?.Person;
             var workerTip = known ? above.Clamp(new Vector2(10, 33), new Vector2(Width - 10, Height - 18)) : above;
             var label = StopLabel(worker);
-            bool waiting = WaitingWithGear(worker);
+            bool waiting = CanVisitWorkStop(worker);
             PaintCallAt(canvas, workerTip, label, false, hostCall: true, waiting: waiting, known: known);
             if (known && !_callBounds.HasArea())
             {

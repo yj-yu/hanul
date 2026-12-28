@@ -64,6 +64,7 @@ public partial class TownView
     private bool StartAfterWorkRoute(Npc npc, List<Vector2I> route, string venue)
     {
         npc.Path = npc.AfterWorkRoute = route;
+        npc.AfterWorkStop = route[^1];
         npc.AfterWorkVenue = venue;
         npc.Jitter = Vector2.Zero;
         npc.Wait = 1.5f;

@@ -115,6 +115,7 @@ public partial class TownView
 
         person.Position = feet;
         person.Path = person.AfterWorkRoute = route;
+        person.AfterWorkStop = stop;
         person.AfterWorkVenue = saved.Venue;
         person.Jitter = Vector2.Zero;
         person.Wait = wait;

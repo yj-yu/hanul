@@ -1534,6 +1534,7 @@ public partial class TownView : Control
         foreach (Npc npc in _npcs)
         {
             npc.Path.Clear();
+            npc.AfterWorkStop = null;
             if (BlockedAt(npc.Position))
             {
                 npc.Position = TileCentre(NearestStreet(TileOf(npc.Position)));
@@ -3627,6 +3628,7 @@ public partial class TownView : Control
         public float StintLength { get; set; }
         public bool LeavingWork { get; set; }
         public List<Vector2I>? AfterWorkRoute { get; set; }
+        public Vector2I? AfterWorkStop { get; set; }
         public string? AfterWorkVenue { get; set; }
         public int WorkPost { get; set; }
         public bool WorkRouteChecked { get; set; }

@@ -14,7 +14,60 @@ public partial class TownView
     // a second walk after the last step.
     private bool WaitingWithGear(Npc npc) => RestingAfterWork(npc) && (npc == RememberedWalker || npc == _searchShift?.Person);
 
-    private bool ShowsWorkGear(Npc npc) => OnWorkWalk(npc) || WaitingWithGear(npc);
+    // Only walkers and the chosen worker get a street shortcut or a
+    // reserved place in a crowded window. Other hands keep their tools.
+    private bool HasWorkPriority(Npc npc) => OnWorkWalk(npc) || WaitingWithGear(npc);
+
+    private bool CanCarryWorkTool(Npc npc) =>
+        npc is { Householder: true, Work: not null, Trade: not null } && CanWaitForVisitor(npc)
+        && !BusyAtStop(npc) && Collecting(npc) == null && npc != _rice?.Neighbour
+        && npc != _hostTrip?.Walker && npc != TableGuest && npc != _searchShift?.Person;
+
+    // A call or a rebuild can empty the route far short of the doorstep.
+    // Match the actual last footfall, never the occupant of a nearby tile.
+    private bool AtOrdinaryWorkStop(Npc npc) =>
+        RestingAfterWork(npc) && npc.AfterWorkStop is { } stop && npc.Position == TileCentre(stop)
+        && (Hour is >= 12f and < 13f or >= 17f and < 19.5f) && CanCarryWorkTool(npc);
+
+    private bool CanVisitWorkStop(Npc npc) => WaitingWithGear(npc) || AtOrdinaryWorkStop(npc);
+
+    // An invitation replaces the street route before the guest walks the
+    // last few steps. CheckIn takes the tool off the shoulder at the sill.
+    private bool CarryingToLunch(Npc npc) =>
+        _innBreak is { } visit && visit.Person == npc && npc.Path == visit.Route && npc.AfterWorkStop.HasValue
+        && Hour is >= 12f and < 13f && CanCarryWorkTool(npc)
+        && (npc.Path.Count > 0 || npc.Position == VenueDoor(visit.Door));
+
+    private bool ShowsWorkGear(Npc npc) => OnWorkWalk(npc) || CanVisitWorkStop(npc) || CarryingToLunch(npc);
+
+    // Use a spare opening in the eaves. A cart or a second traveller
+    // keeps its place. Hover must never move the wall under the pointer.
+    private Vector2? WaitingHandInSight(Vector2? framed, out float radius)
+    {
+        radius = 23f;
+        if (Building || Chatting || Hour is not (>= 12 and < 13 or >= 17 and < 19.5f)) return null;
+        Npc? target = null;
+        float nearest = 68f * 68f;
+        foreach (var npc in _npcs)
+        {
+            if (npc.Position == framed || !AtOrdinaryWorkStop(npc)) continue;
+            float distance = npc.Position.DistanceSquaredTo(_hero);
+            if (distance >= nearest || distance < 13f * 13f) continue;
+            target = npc;
+            nearest = distance;
+        }
+        if (target == null) return null;
+        float span = Mathf.Sqrt(nearest);
+        radius *= Mathf.SmoothStep(13, 22, span) * (1f - Mathf.SmoothStep(52, 68, span));
+        if (!UiFx.Still && !GameOptions.ReduceCameraMotion)
+            radius *= Mathf.SmoothStep(0f, .3f, Mathf.Min(target.Wait, ShiftStopSeconds - target.Wait));
+        return target.Position;
+    }
+
+    // The hand on a held 13px-wide tool is four pixels inside its
+    // centre, one below the midpoint. Reach the sleeve, even in profile.
+    private static float ToolReach(bool rear, bool packed) => (rear ? 7.6f : 7.1f) + (packed ? .6f : 0f);
+    private const float PackedToolHeight = 9.5f;
 
     private void ClearWorkGear() => _workGear.Clear();
 
@@ -29,7 +82,7 @@ public partial class TownView
         }
         float step = npc.Moving && !UiFx.Still && !GameOptions.LowGraphics
             ? .6f * Mathf.Sin(npc.Walked * Mathf.Tau / 24f) : 0f;
-        bool waiting = RestingAfterWork(npc);
+        bool waiting = RestingAfterWork(npc) || npc == _innBreak?.Person;
         bool packed = WalkingAfterWork(npc) || waiting;
         // At talking distance keep the tool clear of the visitor's face.
         if (waiting && !windowFeet.HasValue && npc.Position.DistanceSquaredTo(_hero) <= 23 * 23)
@@ -37,8 +90,8 @@ public partial class TownView
             var away = npc.Position - _hero;
             left = (view?.FieldDirection(away) ?? away).X < 0;
         }
-        float side = (left ? -1f : 1f) * ((rear ? 8.5f : 7f) + (packed ? 2.5f : 0f));
-        var frame = DrawHeldBowl(view, flat, npc, windowFeet ?? npc.Position, side, (packed ? 15f : 11f) + step,
+        float side = (left ? -1f : 1f) * ToolReach(rear, packed);
+        var frame = DrawHeldBowl(view, flat, npc, windowFeet ?? npc.Position, side, (packed ? PackedToolHeight : 8f) + step,
             WorkGearArt(npc.Trade, left), rear, lit, windowFeet.HasValue);
         _workGear[npc] = frame;
     }
@@ -47,7 +100,7 @@ public partial class TownView
     {
         depth = 0f;
         if (!_workGear.TryGetValue(npc, out var frame)
-            || !WaitingWithGear(npc) && (npc != _searchShift?.Person || !WalkingAfterWork(npc))
+            || !CanVisitWorkStop(npc) && (npc != _searchShift?.Person || !WalkingAfterWork(npc))
             || !BowlInk(frame, pointer)) return false;
         depth = frame.Depth;
         return true;
@@ -78,12 +131,21 @@ public partial class TownView
         }
         return front != null && PickTool(front);
 
-        bool PickTool(Npc npc) => OnWorkWalk(npc) ? TryFollowResident(npc) : VisitWaitingWorker(npc);
+        bool PickTool(Npc npc)
+        {
+            if (OnWorkWalk(npc)) return TryFollowResident(npc);
+            if (CarryingToLunch(npc) && _innBreak is { } visit)
+            {
+                WalkToGuidedDoor(visit.Door);
+                return true;
+            }
+            return VisitWaitingWorker(npc);
+        }
     }
 
     private bool VisitWaitingWorker(Npc npc)
     {
-        if (!WaitingWithGear(npc) || !CanAccompany(npc)) return false;
+        if (!CanVisitWorkStop(npc) || !CanAccompany(npc)) return false;
         if (WorkStop(npc) is { } place)
         {
             FollowThroughDoor(place);

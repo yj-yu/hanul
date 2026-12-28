@@ -32,7 +32,9 @@ public partial class TownView
 
         var here = TileOf(person.Position);
         var inn = _townDoors.Find(p => p.Venue == "tavern" && Doorsteps(p, shift: true).Contains(here));
-        if (inn == null || FolkPath(here, TileOf(VenueDoor(inn))) is not { Count: <= 4 } route) return;
+        // The far end of a shift queue is three tiles along the facade.
+        // Stepping out to the lane and back to the sill takes two more.
+        if (inn == null || FolkPath(here, TileOf(VenueDoor(inn))) is not { Count: <= 5 } route) return;
         person.AfterWorkRoute = null;
         person.AfterWorkVenue = null;
         person.Path = route;

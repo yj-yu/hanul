@@ -43,7 +43,7 @@ public partial class TownView
                 if (npc == TableGuest || npc.Indoors || npc.Id == _roomPartner?.Person.Id || InWatch(npc)) continue;
                 bool carrying = CarriesTablewareOrRice(npc);
                 bool working = npc == _cartPorter || npc == _unloader || npc.PaidMarketStand.HasValue || HasBasket(npc)
-                    || carrying || Collecting(npc) != null || ShowsWorkGear(npc) || npc == AtOurDoor;
+                    || carrying || Collecting(npc) != null || HasWorkPriority(npc) || npc == AtOurDoor;
                 if (working != (pass == 0) || !TryMarketPoint(npc.Position, out Vector2 feet)
                     || !WindowSpaceFree(feet) || !view.ClearOfWindowWatch(feet)) continue;
 

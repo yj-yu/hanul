@@ -850,7 +850,9 @@ public partial class TownView
         }
         Vector2? wagon = _watchCart is { } cart && cart.Feet.DistanceSquaredTo(_hero) < 100 * 100
             ? cart.Feet : null;
-        view.RevealStreet(Building ? null : _hero, -PersonSpriteOffset.Y * PersonScale, subject, radius, standard, wagon, waitingTrader);
+        float spareRadius = 23f;
+        Vector2? spare = waitingTrader ?? (wagon == null ? WaitingHandInSight(subject, out spareRadius) : null);
+        view.RevealStreet(Building ? null : _hero, -PersonSpriteOffset.Y * PersonScale, subject, radius, standard, wagon, spare, spareRadius);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
         _firstMovingSprite = view.StreetSpriteCount;
