@@ -697,6 +697,23 @@ public partial class ActionMenu : Control
 
             if (_run?.CompanyGreeting(actor, other) is { } answer) return answer;
 
+            // Named townsfolk speak here. Keep their usual choices and
+            // any interrupted conversation when they take over a cart.
+            if (_personContact == CampaignRun.PersonContact.Town && personalMemorial is null
+                && _run is { } visitRun && visitRun.HeroId == actor.Id
+                && visitRun.MarketGrain(visitRun.World.LocationOf(actor)) is { } crew
+                && (other.Id == crew.Giver || other.Id == crew.Receiver)
+                && visitRun.StationaryTownOf(other) == crew.Town
+                && _street?.SpokenIntroduction(other.Id) == null && visitRun.OngoingConversation(actor.Id) != other.Id
+                && !visitRun.ConversationsWith(actor.Id, other.Id).Any(turn => turn.Tick >= crew.Start))
+            {
+                string mate = visitRun.PersonName(other.Id == crew.Giver ? crew.Receiver : crew.Giver);
+                string line = Loc.F(visitRun.World.Tick < crew.Until
+                    ? "성문에 두고 간 쌀은 {0} 제가 나르고 있어요."
+                    : "성문에 두고 간 쌀은 {0} 제가 장터에 옮겨 뒀어요.", PeopleText.With(mate));
+                return $"“{line}”";
+            }
+
             int relation = other.RelationWith(actor.Id);
             if (_run is { } campaign && HasRecentReunion(campaign, actor, other))
             {

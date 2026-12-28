@@ -125,15 +125,16 @@ public partial class TownView
         if (drop == null || _cartPorter is not { Indoors: true } npc)
         {
             if (_windowGrip is { } grip)
-                view.ShowHallCargo(grip.Feet, DeliveryBand, 1f, grip);
-            else view.ShowHallCargo(drop.HasValue ? ShelfTrace : null, DeliveryBand, opened: _sackOpened);
+                view.ShowHallCargo(grip.Feet, DeliveryBand, 1f, grip, grain: DeliveredGrain);
+            else view.ShowHallCargo(drop.HasValue ? ShelfTrace : null, DeliveryBand, opened: _sackOpened, grain: DeliveredGrain);
             return;
         }
         var (left, rear) = FacingAlong(view.FieldDirection(_hallHeading), _hallHeading.X < 0, false);
         AddSpatialPerson(view, npc.Culture, _hallFeet, left, npc.Walked, _hallMoving, tint, npc.Look,
             HallPerson(npc), rear, npc.CostumeTrade, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
-        if (SackOnShelf) view.ShowHallCargo(ShelfTrace, DeliveryBand, opened: _sackOpened);
-        else view.ShowHallCargo(drop, DeliveryBand, HallLift, new(_hallFeet, left, npc.Walked, _hallMoving));
+        if (SackOnShelf) view.ShowHallCargo(ShelfTrace, DeliveryBand, opened: _sackOpened, grain: DeliveredGrain);
+        else view.ShowHallCargo(drop, DeliveryBand, HallLift, new(_hallFeet, left, npc.Walked, _hallMoving),
+            grain: DeliveredGrain);
     }
 
     private Character? HallPerson(Npc npc) => npc.Id < 0 ? null : _run?.World.CharacterById(npc.Id);
@@ -144,6 +145,6 @@ public partial class TownView
         var (left, rear) = FacingAlong(_hallHeading, _hallHeading.X < 0, false);
         order.Add((_hallFeet.Y, () => DrawPerson(canvas, npc.Culture, _hallFeet, left, npc.Walked, _hallMoving,
             look: npc.Look, person: HallPerson(npc), trade: npc.CostumeTrade, rear: rear, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial)));
-        if (!SackOnShelf) QueueRoomSack(canvas, order, _hallFeet, drop, 1f - HallLift, left);
+        if (!SackOnShelf) QueueRoomSack(canvas, order, _hallFeet, drop, 1f - HallLift, left, grain: DeliveredGrain);
     }
 }

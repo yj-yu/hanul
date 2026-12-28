@@ -135,6 +135,8 @@ public partial class TownView
     private bool WalkInFromGate(string venue, bool meetKeeper)
     {
         if (!CanOpenTownGuide) return false;
+        if (venue == "market" && GateField?.GateDestinationWorker is int hand && WalkToGrainCrew(hand))
+            return true;
         if (GateField?.GateDestinationLot is { } lot
             && _townDoors.Find(place => place.Venue == venue && ReferenceEquals(place.Lot, lot)) is { } selected
             && TryGuidedDoor(selected, useFoodStall: false)) return true;

@@ -36,8 +36,10 @@ public partial class FieldView
     // A local watch has already unloaded inside. Its formation closes round
     // the standard on the old cart footing, without a second load at the gate.
     private bool LocalStandard => _rallyReport is { Local: true, Won: true };
+    private bool CartAtMarket => _rallyReport is { Local: false, Won: true }
+        && _run?.MarketGrain(_region) != null;
     private int CartLoad => _rallyReport is not { } report ? _rallyOffer?.Delivery(0) ?? 0
-        : _run?.ArrivedWatches.GetValueOrDefault(_region) == report
+        : CartAtMarket || _run?.ArrivedWatches.GetValueOrDefault(_region) == report
             || _run?.RecentRiceHandoff(_region)?.Day == report.Offer.Day ? 0
         : report.Grain - (ReturningPorterFeet.HasValue ? 1 : 0);
     private bool CanMeetCart => _rallyCart is { } post && TownWalkAllowed && !_moving && _walkTo == null
@@ -327,12 +329,19 @@ public partial class FieldView
         finally { run.ReturningWithWatch = null; }
     }
 
-    private void VisitLocalWatch(RallyReport report)
+    private void VisitRallyMarket(RallyReport report)
     {
         if (_run?.World.RallyAt(_region) != report || SearchRoad != null || SceneFade.Busy) return;
         string? venue = report.Won ? "market" : null;
-        if (_nearGate) CrossTownGate(_region, square: true, venue: venue);
-        else WalkToTownGate(square: true, venue: venue);
+        int? receiver = CartAtMarket ? _run.MarketGrain(_region)?.Receiver : null;
+        if (!_nearGate)
+        {
+            WalkToTownGate(square: true, venue: venue, worker: receiver);
+            return;
+        }
+        GateDestinationWorker = receiver;
+        try { CrossTownGate(_region, square: true, venue: venue); }
+        finally { GateDestinationWorker = null; }
     }
 
     private bool RallyKey(InputEventKey key)
@@ -347,9 +356,9 @@ public partial class FieldView
         }
         if (key.Keycode != Key.B && !(key.Keycode == Key.E && RallyReady)) return false;
         if (!CanMeetCart) return false;
-        if (_rallyReport is { Local: true } local && SearchRoad == null)
+        if (_rallyReport is { } local && (local.Local || CartAtMarket) && SearchRoad == null)
         {
-            if (!key.Echo) VisitLocalWatch(local);
+            if (!key.Echo) VisitRallyMarket(local);
             return true;
         }
         if (_rallyOffer == null) return false;
@@ -378,7 +387,7 @@ public partial class FieldView
         if (!CanMeetCart || ColumnCartFeet is not { } feet
             || SpatialActive && (_spatialDirty || _spatial!.OrbitDragging)) return false;
         var porters = _run?.ReturningPorters(_region);
-        if (_rallyOffer == null && porters == null && _rallyReport is not { Local: true }) return false;
+        if (_rallyOffer == null && porters == null && _rallyReport is not { Local: true } && !CartAtMarket) return false;
         bool HitCart() => SpatialActive ? _spatial!.HitsFieldCart(at)
             : TownSpatialView.RallyInk(TownSpatialView.RallyCartTexture(CartState, CartLoad),
                 (at - FlatRallyBounds(feet, CartSize, TownSpatialView.RallyCartOffset).Position)
@@ -404,14 +413,15 @@ public partial class FieldView
                 ? PartyAt(at) || local.Won && (PartyAt(at + Vector2.Right) || PartyAt(at + Vector2.Left)
                     || PartyAt(at + Vector2.Up) || PartyAt(at + Vector2.Down))
                 : local.Won && HitFlag() || HitsFlatEscort(at))) return false;
-            VisitLocalWatch(local);
+            VisitRallyMarket(local);
             return true;
         }
         if (!_rallyHit.HasPoint(at) && !HitCart() && !HitFlag()
             && !(WaitingForEscort && (SpatialActive ? _spatial!.HitsFieldParty(at, _watchFirstSlot, _watchEndSlot)
                 : HitsFlatEscort(at)))
             && !(porters != null && HitsReturningPorter(at))) return false;
-        if (porters is { } report) EnterWithPorters(report);
+        if (CartAtMarket && _rallyReport is { } stored) VisitRallyMarket(stored);
+        else if (porters is { } report) EnterWithPorters(report);
         else MeetRally();
         return true;
     }
@@ -476,6 +486,8 @@ public partial class FieldView
             int back = report.Offer.Guards - report.Losses;
             if (!report.Won && SearchRoad != null) return;
             line = report.Local ? LocalWatchLabel(run, report)
+                : CartAtMarket
+                ? en ? $"B  Grain at market    {back} guards home" : $"B  구휼미가 도착한 장터    {back}명 귀환"
                 : CanJoinSearch && _searchLead is { } lead
                 ? en ? $"Shift+E  Search with {SearchName(lead.Id)}    {back} home"
                     : $"Shift+E  {PeopleText.With(SearchName(lead.Id))} 수색    {back}명 귀환"

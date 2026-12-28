@@ -303,6 +303,12 @@ public partial class TownView
                         canvas.DrawRect(new Rect2(at.Round() - new Vector2(3, 4), 12, 2), DeliveryBand);
                         return;
                     }
+                    if (DeliveredGrain)
+                    {
+                        WorldContactShadow.Draw(canvas, at, .8f);
+                        canvas.DrawTexture(GrainSackArt, (at - new Vector2(6, 13)).Round());
+                        return;
+                    }
                     var sack = TownSpatialView.PorterTexture(true, false);
                     canvas.DrawTexture(sack, (at + Vector2.Up * 5 - sack.GetSize() * .5f).Round(), TownSpatialView.SackTint(1f));
                 }));
@@ -319,19 +325,20 @@ public partial class TownView
     }
 
     private void QueueRoomSack(Node2D canvas, List<(float Y, Action Draw)> order, Vector2 feet,
-        Vector2 drop, float progress, bool left, float lift = 0f)
+        Vector2 drop, float progress, bool left, float lift = 0f, bool grain = false)
     {
         float front = Mathf.Lerp(feet.Y, drop.Y, progress);
         if (lift > 0f) front = Mathf.Max(front, _hero.Y);
         order.Add((front + .2f, () =>
         {
-            var sack = TownSpatialView.PorterTexture(true, false);
+            var sack = grain ? GrainSackArt : TownSpatialView.PorterTexture(true, false);
             var hand = feet + new Vector2(left ? -7 : 7, -8);
             var centre = hand.Lerp(drop + Vector2.Up * 5, progress);
             centre = centre.Lerp((_hero + feet) * .5f + Vector2.Up * 8f, lift);
             if (progress >= .9f) WorldContactShadow.Draw(canvas, drop, .65f - .25f * lift);
             var size = sack.GetSize() * .8f;
-            canvas.DrawTextureRect(sack, new Rect2((centre - size * .5f).Round(), size), false, TownSpatialView.SackTint(progress - lift));
+            canvas.DrawTextureRect(sack, new Rect2((centre - size * .5f).Round(), size), false,
+                grain ? Colors.White : TownSpatialView.SackTint(progress - lift));
         }));
     }
 

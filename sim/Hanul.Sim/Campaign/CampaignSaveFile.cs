@@ -56,6 +56,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     public SavedSearchWatch? SearchWatch { get; init; }
     public SavedLocalStep? LocalStep { get; init; }
     public IReadOnlyList<SavedSharedBreak> SharedBreaks { get; init; } = [];
+    public IReadOnlyList<RallyCrew> RallyCrews { get; init; } = [];
 }
 
 /// <summary>Local land coordinates in sixteenths of a pixel. Never advance the paid journey from these.</summary>
@@ -747,7 +748,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = SharedBreakVersion;
+    public const int Version = RallyCrewVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -804,6 +805,7 @@ public static class CampaignSaveFile
     private const int ReturnAfterWorkVersion = 54;
     private const int LocalStepVersion = 55;
     private const int SharedBreakVersion = 56;
+    private const int RallyCrewVersion = 57;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -845,7 +847,9 @@ public static class CampaignSaveFile
         SavedSearchWatch? watch = extras.SearchWatch is { } witness && witness.Fits(world, header.HeroId) ? witness : null;
         SavedLocalStep? local = extras.LocalStep is { } step && step.Fits(world, header.HeroId) ? step : null;
         var sharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, extras.SharedBreaks);
-        int version = sharedBreaks.Count > 0 ? SharedBreakVersion
+        var crews = RallyCrew.Restore(world, header.HeroId, extras.RallyCrews, handoff);
+        int version = crews.Count > 0 ? RallyCrewVersion
+            : sharedBreaks.Count > 0 ? SharedBreakVersion
             : local != null ? LocalStepVersion
             : footing is { ReturnAfterWork: > 0 } ? ReturnAfterWorkVersion
             : world.HasLocalWatch() ? LocalWatchVersion
@@ -1173,6 +1177,18 @@ public static class CampaignSaveFile
             writer.WriteByte((byte)sharedBreaks.Count);
             foreach (var meeting in sharedBreaks) meeting.Write(writer);
         }
+        if (version >= RallyCrewVersion)
+        {
+            writer.WriteInt32(crews.Count);
+            foreach (var crew in crews)
+            {
+                writer.WriteInt32(crew.Town);
+                writer.WriteInt32(crew.Start);
+                writer.WriteInt32(crew.Until);
+                writer.WriteInt32(crew.Giver);
+                writer.WriteInt32(crew.Receiver);
+            }
+        }
         world.Save(writer);
         return writer.ToArray();
     }
@@ -1297,6 +1313,7 @@ public static class CampaignSaveFile
         SavedMarketLeg? market = null;
         SavedLocalStep? local = null;
         List<SavedSharedBreak>? sharedBreaks = null;
+        List<RallyCrew>? crews = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -1486,6 +1503,15 @@ public static class CampaignSaveFile
                 for (int i = 0; i < count; i++)
                     if (SavedSharedBreak.Read(reader) is { } meeting) sharedBreaks.Add(meeting);
             }
+            if (header.Version >= RallyCrewVersion)
+            {
+                int count = reader.ReadInt32();
+                if ((uint)count > world.Regions.Count)
+                    throw new InvalidDataException("Invalid market crew count in save.");
+                crews = new List<RallyCrew>(count);
+                for (int i = 0; i < count; i++)
+                    crews.Add(new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+            }
             world.LoadSnapshot(reader, readMemoryKind);
             delegatedRoutineMonth = Math.Min(delegatedRoutineMonth, world.MonthIndex(world.Day));
             if (battleResults is not null)
@@ -1548,6 +1574,7 @@ public static class CampaignSaveFile
             RoadFooting = footing?.Resolve(world, header.HeroId),
             LocalStep = local != null && local.Fits(world, header.HeroId) ? local : null,
             SharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, sharedBreaks),
+            RallyCrews = RallyCrew.Restore(world, header.HeroId, crews, handoff),
             ShiftWalk = lunch == null && walk != null && walk.Fits(world, header.HeroId) ? walk : null,
         }, world, setup);
     }

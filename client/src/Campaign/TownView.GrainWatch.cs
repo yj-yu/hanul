@@ -58,7 +58,8 @@ public partial class TownView
 
         // A paid crew has already brought in this town's load for the day.
         // An earlier shift must never cancel a new day's cart or a missing-person search.
-        if (!report.Local && report.Won && report.Offer.Hero == hero.Id && UnloadedOn(run, hero) >= report.Offer.Day) return;
+        if (!report.Local && report.Won && report.Offer.Hero == hero.Id
+            && (run.MarketGrain(_region) != null || UnloadedOn(run, hero) >= report.Offer.Day)) return;
 
         // This is the same gate that a traveller uses when following a resident's directions.
         // Walk both groups on the same road, reversing it for the lantern search.

@@ -257,6 +257,7 @@ public partial class TownView : Control
         _arrivalPending = true;
         Callable.From(PresentArrival).CallDeferred();
         Active = true;
+        run.VisitingMarketTown = region;
         Visible = true;
         _card!.Visible = false;
         _counterCard!.Visible = false;
@@ -296,6 +297,7 @@ public partial class TownView : Control
             AssembleWatch(run);
         _deliveryFocusUntil = 0f;
         _rejoining = null;
+        ResumeMarketStands(reserved ?? saved?.Feet);
         RefreshDelivery(entering: resume == null);
         // On a later visit only the bearer explicitly picked on this street
         // can resume the escort. Appointments still take precedence.
@@ -417,6 +419,7 @@ public partial class TownView : Control
         _roomPartner = null;
         ForgetRoomHands();
         Active = false;
+        if (_run?.VisitingMarketTown == _region) _run.VisitingMarketTown = null;
         Visible = false;
         _townActionCaption!.Hide();
         _spatial?.SetActive(false);
@@ -2194,6 +2197,7 @@ public partial class TownView : Control
         _npcs.Clear();
         _barks.Clear();
         CampaignWorld world = _run!.World;
+        _grainCrew = _marketDoor.HasValue ? _run.MarketGrain(_region) : null;
         int count = PlaceStreetPair(_run, entering: true);
         PlaceStreetCompanions();
         if (searcher >= 0 && !_npcs.Exists(n => n.Id == searcher)
@@ -2225,6 +2229,7 @@ public partial class TownView : Control
                 AddNamedResident(partner);
                 count++;
             }
+            count += PlaceGrainCrew(world, ResidentSlots - count);
             foreach (Character person in world.People)
             {
                 if (count >= ResidentSlots)
@@ -3036,6 +3041,7 @@ public partial class TownView : Control
                 if (_doorBowls[i] is { } feet && view.HasPoint(feet)) order.Add((feet.Y, 12, i));
         OrderLunchTool(order, view);
         OrderFishSupper(order);
+        if (!Building) OrderGrainLoad(order, view);
         ClearTraderHit();
         if (!Building) OrderTownCompany(order);
         if (!Building) OrderSquareGuards(order);
@@ -3138,6 +3144,9 @@ public partial class TownView : Control
                     break;
                 case 17:
                     DrawSquareTrader(null, canvas, Colors.White);
+                    break;
+                case 18:
+                    PaintGrainLoad(canvas, index);
                     break;
                 case 16:
                     DrawFlatSquareGuard(canvas, index);

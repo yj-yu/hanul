@@ -36,9 +36,10 @@ public partial class TownView
     // The gate walk still ends on public paving. On a return to work, use
     // the open edge of the square where we can see both hands and the cart.
     // A post, escort or requested contact always owns their own walk.
-    private bool WalkBackToLoad()
+    private bool WalkBackToLoad(bool followGrain = false)
     {
-        if (!_personalLoad || _deliveryAt is not { } goods || _plan == null || !CanOpenTownGuide
+        if (!(_personalLoad || followGrain && DeliveredGrain && _unloader != null)
+            || _deliveryAt is not { } goods || _plan == null || !CanOpenTownGuide
             || WatchSpeaker != null && !LocalDelivery)
             return false;
         var porter = _unloader ?? ReturningWorker();

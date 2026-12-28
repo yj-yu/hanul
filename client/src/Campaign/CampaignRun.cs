@@ -116,6 +116,7 @@ public sealed partial class CampaignRun
         InnLunch = extras.InnLunch;
         ShiftWalk = extras.ShiftWalk;
         SharedBreaks = extras.SharedBreaks;
+        _rallyCrews.AddRange(extras.RallyCrews);
         RoadFooting = extras.RoadFooting;
         _loadedStep = extras.LocalStep;
         _searchWatch = extras.SearchWatch;
@@ -258,6 +259,7 @@ public sealed partial class CampaignRun
                 InnLunch = InnLunch,
                 ShiftWalk = ShiftWalk,
                 SharedBreaks = SharedBreaks,
+                RallyCrews = _rallyCrews,
                 RoadFooting = RoadFooting,
                 LocalStep = localStep ?? _loadedStep,
                 SearchWatch = _searchWatch,
@@ -672,7 +674,9 @@ public sealed partial class CampaignRun
             _simulation.Submit(command);
         }
 
+        var waitingCarts = HeroMode && !Autoplay ? world.RalliesBeforeMarket(HeroId) : [];
         _simulation.Advance();
+        if (waitingCarts.Count != 0 || _rallyCrews.Count != 0) CheckRallyCrews(waitingCarts);
         if (_searchWatch is { } watch && !watch.Fits(world, HeroId)) _searchWatch = null;
         if (world.Tick % CampaignWorld.TicksPerDay == 0) CollectPay();
         CheckNewsLeg();
@@ -1621,6 +1625,7 @@ public sealed partial class CampaignRun
             InnLunch = null;
             ShiftWalk = null;
             SharedBreaks = [];
+            _rallyCrews.Clear();
             RoadFooting = null;
             _searchWatch = null;
             ForgetMarketLeg();

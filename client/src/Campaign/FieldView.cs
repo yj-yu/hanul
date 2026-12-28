@@ -2289,6 +2289,7 @@ public partial class FieldView : Control
                 : _run?.ReturningPorters(_region) != null
                 ? Loc.IsEnglish ? "E Walk to market with the porters" : "E 짐꾼들과 장터까지 걷기"
                 : (_recommendedVenue != null || SoughtContact() != null) && SuggestedWalk() is { } hint ? hint
+                : CartAtMarket ? Loc.T("E 구휼미를 따라 장터까지 걷기")
                 : SearchHomePrompt() ?? Loc.T("E 마을로 들어간다");
         }
         else if (AtCache) text = CachePrompt();
@@ -2729,6 +2730,8 @@ public partial class FieldView : Control
                 CrossTownGate(_region, square: true, venue: "office");
             else if (_run?.ReturningPorters(_region) is { } report)
                 EnterWithPorters(report);
+            else if (CartAtMarket && _rallyReport is { } stored && _recommendedVenue == null && SoughtContact() == null)
+                VisitRallyMarket(stored);
             else if (TownWalkAllowed) CrossTownGate(_region, square: true, venue: _recommendedVenue, seek: SoughtContact());
             else TownEntered?.Invoke();
         }

@@ -19,7 +19,7 @@ public sealed partial class CampaignRun
         if (Autoplay || Sleeping || AwaitingBattle != null || AutoResolvingBattle != null
             || Hero is not { IsAlive: true, Army: < 0, TravelTo: < 0 } hero
             || World.RallyAt(region) is not { Won: true } report || report.Offer.Hero != hero.Id
-            || report.Offer.Day != World.Day || RecentRiceHandoff(region) != null
+            || report.Offer.Day != World.Day || RecentRiceHandoff(region) != null || MarketGrain(region) != null
             || ArrivedWatches.GetValueOrDefault(region) == report
             || World.LocationOf(hero) != region || World.IsWorkingMarketShift(hero)) return null;
         return report;

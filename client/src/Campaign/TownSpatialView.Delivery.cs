@@ -11,6 +11,8 @@ internal sealed partial class TownSpatialView
     private sealed record DeliveryProp(MeshInstance3D Pallet, MeshInstance3D Sack);
     private static readonly Lazy<DeliveryPart> PalletPart = new(() => BuildDeliveryPart(false));
     private static readonly Lazy<DeliveryPart> SackPart = new(() => BuildDeliveryPart(true));
+    private static readonly Lazy<DeliveryPart> GrainSack = new(() => BuildDeliveryPart(true, grain: true));
+    private static readonly Lazy<DeliveryPart> GrainPallet = new(() => BuildDeliveryPart(false, grain: true));
     private static readonly Lazy<DeliveryPart> UnboundPallet = new(() => BuildDeliveryPart(false, opened: true));
     private static readonly Lazy<DeliveryPart> FoldedSack = new(() => BuildDeliveryPart(true, opened: true));
     private StandardMaterial3D? _deliveryDye;
@@ -35,7 +37,8 @@ internal sealed partial class TownSpatialView
     {
         if (node.Mesh == part.Mesh) return;
         node.Mesh = part.Mesh;
-        node.SetSurfaceOverrideMaterial(1, _deliveryDye ??= RackMaterial(.28f));
+        node.SetSurfaceOverrideMaterial(1, GrainSack.IsValueCreated && part == GrainSack.Value
+            ? WatchCord.Value : (_deliveryDye ??= RackMaterial(.28f)));
     }
 
     private void DyeDelivery(Color band)
@@ -88,11 +91,11 @@ internal sealed partial class TownSpatialView
     }
 
     internal void ShowDelivery(Vector2? feet, Color band, Vector2? stand = null, float lift = 0f,
-        DeliveryGrip? hand = null, bool opened = false)
+        DeliveryGrip? hand = null, bool opened = false, bool grain = false)
     {
         if (RoomView)
         {
-            ShowHallCargo(feet, band, lift, hand, opened);
+            ShowHallCargo(feet, band, lift, hand, opened, grain);
             return;
         }
 
@@ -105,11 +108,12 @@ internal sealed partial class TownSpatialView
             return;
         }
 
-        var deck = opened ? UnboundPallet.Value : PalletPart.Value;
+        var deck = opened ? UnboundPallet.Value : grain ? GrainPallet.Value : PalletPart.Value;
+        var parcel = grain && !opened ? GrainSack.Value : SackPart.Value;
         if (_delivery == null)
         {
             var pallet = DeliveryMesh("MarketDelivery", deck);
-            var sack = DeliveryMesh("LastSack", SackPart.Value);
+            var sack = DeliveryMesh("LastSack", parcel);
             _fortifications.AddChild(pallet);
             pallet.AddChild(sack);
             pallet.AddChild(new MeshInstance3D
@@ -121,7 +125,11 @@ internal sealed partial class TownSpatialView
             });
             _delivery = new(pallet, sack);
         }
-        else SetDeliveryPart(_delivery.Pallet, deck);
+        else
+        {
+            SetDeliveryPart(_delivery.Pallet, deck);
+            SetDeliveryPart(_delivery.Sack, parcel);
+        }
         DyeDelivery(band);
 
         // The free seat faces the worker's last step. Keep this orientation
@@ -168,7 +176,7 @@ internal sealed partial class TownSpatialView
     // Only the large sack crosses the threshold. Its origin is the centre
     // of the flat base, so the destination needs no offset for the slats.
     internal void ShowHallCargo(Vector2? drop, Color band, float lift = 0f, DeliveryGrip? hand = null,
-        bool opened = false)
+        bool opened = false, bool grain = false)
     {
         if (!RoomView) return;
         _sackInHand = false;
@@ -182,7 +190,7 @@ internal sealed partial class TownSpatialView
             if (_hallSack is { Visible: true }) _hallSack.Hide();
             return;
         }
-        var cargo = opened && lift <= 0f ? FoldedSack.Value : SackPart.Value;
+        var cargo = opened && lift <= 0f ? FoldedSack.Value : grain ? GrainSack.Value : SackPart.Value;
         if (_hallSack == null)
         {
             _hallSack = DeliveryMesh("HallLastSack", cargo);
@@ -267,7 +275,7 @@ internal sealed partial class TownSpatialView
             if (!part.GetAabb().IntersectsSegment(start, end)) return;
             // The folded canvas lies almost flush with the floor. Never hit
             // the old raised knot or the space above the loose strap.
-            var shape = opened.IsValueCreated && part.Mesh == opened.Value.Mesh ? opened.Value.Shape : full.Value.Shape;
+            var shape = DisplayedDeliveryPart(part, full, opened).Shape;
             using var hit = shape.IntersectSegment(start, end);
             if (hit.Count == 0) return;
             nearest = (eye - world * hit["position"].AsVector3()).Dot(camera.Basis.Z);
@@ -339,7 +347,16 @@ internal sealed partial class TownSpatialView
         return false;
     }
 
-    private static DeliveryPart BuildDeliveryPart(bool sack, bool opened = false)
+    // The camera can retain the preceding low-detail frame. Test its exact
+    // triangle set, even if another crew took over in the meantime.
+    private static DeliveryPart DisplayedDeliveryPart(MeshInstance3D node, Lazy<DeliveryPart> full, Lazy<DeliveryPart> opened)
+    {
+        if (opened.IsValueCreated && node.Mesh == opened.Value.Mesh) return opened.Value;
+        var marked = full == SackPart ? GrainSack : GrainPallet;
+        return marked.IsValueCreated && node.Mesh == marked.Value.Mesh ? marked.Value : full.Value;
+    }
+
+    private static DeliveryPart BuildDeliveryPart(bool sack, bool opened = false, bool grain = false)
     {
         using var goods = FieldSurface();
         using var silk = FieldSurface();
@@ -359,6 +376,14 @@ internal sealed partial class TownSpatialView
             for (int row = -1; row <= 1; row++)
                 RackBox(goods, new(0, 1.48f, row * 3.8f), new(20.4f, 1.1f, 3.55f), row == 0 ? cedar : honey);
             Sack(SmallSackSeat, .8f, 1, new("#ce8242"));
+            if (grain)
+            {
+                // Leave the small lot in the crew's own colour. A short
+                // strip loops over the front slat below the larger sack.
+                RackBox(goods, new(-.4f, 2.13f, 4.54f), new(4.8f, .24f, 2.28f), new("#49b6c1"));
+                RackBox(goods, new(-.4f, 1.51f, 5.64f), new(4.8f, 1.44f, .36f), new("#28768a"));
+                Grains(new(-1.6f, 2.25f, 4.57f));
+            }
             if (opened)
             {
                 // The smaller lot stays tied. The loose end of the team
@@ -370,8 +395,9 @@ internal sealed partial class TownSpatialView
             }
         }
         goods.GenerateNormals();
-        var mesh = FinishFieldSurface(goods, RackMaterial(.13f));
+        var mesh = FinishFieldSurface(goods, RackMaterial(grain ? .48f : .13f));
         silk.GenerateNormals();
+        if (grain && sack) silk.SetMaterial(WatchCord.Value);
         silk.Commit(mesh);
         return new(mesh, mesh.GenerateTriangleMesh());
 
@@ -403,7 +429,7 @@ internal sealed partial class TownSpatialView
 
         void Grains(Vector3 at)
         {
-            Color rice = new("#fff2bd");
+            Color rice = grain ? new("#fffde6") : new("#fff2bd");
             RackBox(goods, at + new Vector3(0, .22f, 0), new(1.14f, .44f, .7f), rice);
             RackBox(goods, at + new Vector3(1.32f, .22f, -.53f), new(.7f, .44f, 1.22f), thread);
             RackBox(goods, at + new Vector3(2.25f, .23f, .58f), new(1f, .46f, .64f), rice);
@@ -431,6 +457,20 @@ internal sealed partial class TownSpatialView
                 Course(silk, 3.1f, 1, 5.7f, .96f, i is 0 or 1 ? Colors.White : new("#d3d3d3"));
                 Course(goods, 5.7f, .96f, 7.3f, .88f, canvas);
                 Course(goods, 7.3f, .88f, 9.6f, .26f, (i & 1) == 0 ? canvas : canvas.Lightened(.26f));
+            }
+
+            if (grain && sack)
+            {
+                // Two raised stitches in the shape of rice on each broad
+                // face. Their backs sit inside the belt as the load tilts.
+                Color rice = new("#fffde6");
+                for (int face = -1; face <= 1; face += 2)
+                {
+                    RackBox(goods, new(-.74f, 4.68f, face * 4.16f), new(1.74f, .96f, .64f), rice, -.42f);
+                    RackBox(goods, new(.91f, 4.18f, face * 4.16f), new(.96f, 1.58f, .64f), rice, -.29f);
+                    RackBox(goods, new(face * 4.43f, 4.68f, -.74f), new(.64f, .96f, 1.74f), rice);
+                    RackBox(goods, new(face * 4.43f, 4.18f, .91f), new(.64f, 1.58f, .96f), rice);
+                }
             }
 
             // Flared corners above the tie and a short tail against the folds.

@@ -851,7 +851,9 @@ public partial class TownView
         Vector2? wagon = _watchCart is { } cart && cart.Feet.DistanceSquaredTo(_hero) < 100 * 100
             ? cart.Feet : null;
         float spareRadius = 23f;
-        Vector2? spare = waitingTrader ?? (wagon == null ? WaitingHandInSight(subject, out spareRadius) : null);
+        Vector2? spare = waitingTrader;
+        if (spare == null && wagon == null)
+            spare = MarketHandsInSight(out spareRadius) ?? WaitingHandInSight(subject, out spareRadius);
         // The axle already has its own opening. When the street admits
         // porters instead, use that same slot for the last sack or lamp.
         if (!Building && wagon == null && spare == null)
@@ -935,7 +937,7 @@ public partial class TownView
                     if (partner is null || npc.Id < partner.Id || partner.Indoors || !visible.HasPoint(partner.Position))
                     {
                         Vector2 at = MarketLoadPosition(npc, partner, out Vector2 outward);
-                        view.PlaceMarketLoad(at, outward, MarketSackLift(npc, partner));
+                        view.PlaceMarketLoad(at, outward, MarketSackLift(npc, partner), SharedGrainLoad(npc, partner));
                     }
                 }
 
@@ -1014,7 +1016,8 @@ public partial class TownView
             }
         }
         if (!hostLit) view.HideHostLantern();
-        view.ShowDelivery(Building ? null : _deliveryAt, DeliveryBand, TileCentre(_deliveryStand), lift, deliveryHand, opened: _sackOpened);
+        view.ShowDelivery(Building ? null : _deliveryAt, DeliveryBand, TileCentre(_deliveryStand), lift, deliveryHand,
+            opened: _sackOpened, grain: DeliveredGrain);
         view.EndMarketLoads();
         StageFishSupper(view, actorTint);
         if (!Building && _lanternWalk is { } walk && visible.HasPoint(walk.Bearer.Position))

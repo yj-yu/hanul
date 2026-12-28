@@ -71,7 +71,8 @@ public partial class TownView
                 if (other != null && other.Id < npc.Id && WindowShows(other)) continue;
                 Vector2 at = MarketLoadPosition(npc, other, out Vector2 facing);
                 if (TryMarketPoint(at, out var load))
-                    view.PlaceMarketLoad(load, new(facing.Dot(across), facing.Dot(depth)), MarketSackLift(npc, other));
+                    view.PlaceMarketLoad(load, new(facing.Dot(across), facing.Dot(depth)), MarketSackLift(npc, other),
+                        SharedGrainLoad(npc, other));
             }
         }
         view.EndMarketLoads();

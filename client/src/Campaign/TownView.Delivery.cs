@@ -37,6 +37,13 @@ public partial class TownView
         if (_returnLoad != null) return _returnLoad;
         if (world.RecentMarketDelivery(hero, _region) is { } ours) return ours;
         _personalLoad = false;
+        // Town news is transient. The crew and both pay records survive a
+        // reload, so use those first when these sacks came through the gate.
+        if (_run?.MarketGrain(_region) is { } crew && world.Tick >= crew.Until
+            && world.CharacterById(crew.Giver) is { } lead
+            && world.RecentMarketDelivery(lead, _region) is { Working: false } grain
+            && grain.Partner == crew.Receiver && grain.Until == crew.Until)
+            return grain;
         var news = world.TownNewsOf(_region);
         for (int i = news.Count - 1; i >= 0; --i)
         {
@@ -136,6 +143,7 @@ public partial class TownView
     private bool AvailableToUnload(Npc npc)
     {
         if (_run is not { } run || !CanWaitForVisitor(npc) || npc == _parted?.Person
+            || !_personalLoad && run.WorkMeeting(_region)?.Contact == npc.Id
             || npc == _approachingLead?.Speaker || run.World.CharacterById(npc.Id) is not { } person
             || !run.CanFinishDelivery(person, _region, _personalLoad)) return false;
         if (person.Follows < 0) return CanGiveLocalLead(npc);

@@ -189,7 +189,7 @@ internal sealed partial class TownSpatialView
 
         bool Covers(MeshInstance3D piece, Lazy<DeliveryPart> full, Lazy<DeliveryPart> opened)
         {
-            var part = opened.IsValueCreated && piece.Mesh == opened.Value.Mesh ? opened.Value : full.Value;
+            var part = DisplayedDeliveryPart(piece, full, opened);
             return WatchLoadDepth(piece, part, camera.Origin, ray, -camera.Basis.Z, CameraNear, limit).HasValue;
         }
     }

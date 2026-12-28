@@ -450,6 +450,7 @@ public partial class TownView
         }
 
         _residentTick = run.World.Tick;
+        _grainCrew = _marketDoor.HasValue ? run.MarketGrain(_region) : null;
         CheckContactWalk();
         int named = 0;
         for (int i = _npcs.Count - 1; i >= 0; i--)
@@ -530,6 +531,7 @@ public partial class TownView
         named += AddSagaResidents(ResidentSlots + VisitorSlots - named);
         if (_marketDoor.HasValue && named < ResidentSlots + VisitorSlots)
         {
+            named += PlaceGrainCrew(run.World, ResidentSlots + VisitorSlots - named);
             IReadOnlyList<LifeNote> news = run.World.TownNewsOf(_region);
             for (int i = news.Count - 1; i >= 0 && named < ResidentSlots + VisitorSlots; i--)
             {

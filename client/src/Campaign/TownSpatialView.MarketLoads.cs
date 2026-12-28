@@ -18,7 +18,7 @@ internal sealed partial class TownSpatialView
         _marketLoadsUsed = 0;
     }
 
-    internal void PlaceMarketLoad(Vector2 at, Vector2 outward, float lift)
+    internal void PlaceMarketLoad(Vector2 at, Vector2 outward, float lift, bool grain)
     {
         if (_marketLoadsUsed == _marketLoads.Count)
         {
@@ -28,6 +28,21 @@ internal sealed partial class TownSpatialView
         (Node3D load, MeshInstance3D sack, Vector3 rest) = _marketLoads[_marketLoadsUsed++];
         load.Position = GroundActorSpatial(at, 0.08f);
         load.Rotation = Vector3.Up * TravelYaw(outward);
+        // Slots are reused across crews and on the other side of the door.
+        // Replace only the lifting parcel. Keep both feet of the pallet down.
+        Mesh canvas = grain ? GrainSack.Value.Mesh : _grainSackMesh!;
+        float scale = grain && RoomView ? TownView.RoomPersonScale / UnitSprites.PersonDisplayScale : 1f;
+        if (sack.Mesh != canvas)
+        {
+            sack.Mesh = canvas;
+            load.Scale = Vector3.One * scale;
+            sack.Scale = grain ? new(.58f, .67f, .59f) : new(4.55f, 4.45f, 4.40f);
+        }
+        if (grain)
+        {
+            rest = new(-1.9f, .65f, .55f);
+            AddContact(at, scale: 1.08f * scale);
+        }
         Vector3 shifted = rest + new Vector3(lift * 0.23f, lift, 0f);
         if (sack.Position != shifted)
         {

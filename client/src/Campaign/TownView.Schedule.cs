@@ -38,16 +38,51 @@ public sealed partial class TownView
         }
     }
 
+    // A shift already under way outside this scene must not restart at the
+    // far end of town on every visit. Keep live arrivals walking and never
+    // displace a guest, the player's partner or a reserved return point.
+    private void ResumeMarketStands(Vector2? reserved)
+    {
+        foreach (var worker in _npcs)
+        {
+            if (worker.PaidMarketStand is not { } stand || worker.Indoors
+                || worker.PaidMarketPartner == _run!.HeroId || !OnOrdinaryRoute(worker)
+                || worker == _searchShift?.Person || worker == _parted?.Person
+                || (reserved is { } spot && TileOf(spot) == stand) || TileOf(_hero) == stand) continue;
+            worker.Path.Clear();
+            worker.Jitter = Vector2.Zero;
+            worker.Position = TileCentre(stand);
+            FaceMarketWork(worker);
+        }
+    }
+
     private void FaceMarketWork(Npc npc)
     {
-        if (npc.PaidMarketStand is null || npc == _chatNpc)
+        if (npc.PaidMarketStand is not { } stand || npc == _chatNpc)
         {
+            return;
+        }
+
+        // Talking on the way clears the route. Resume at the interrupted
+        // stone before rounding another corner, keeping the assigned place.
+        if (!AtMarketStone(npc))
+        {
+            if (!OnOrdinaryRoute(npc) || WaitingForDeliveryTalk(npc) || !IsLocalStop(stand)) return;
+            var from = TileOf(npc.Position);
+            var path = PathTo(from, stand, local: true);
+            if (from != stand && path.Count == 0) { npc.Wait = 1f; return; }
+            npc.Jitter = Vector2.Zero;
+            if (npc.Position != TileCentre(from)) path.Insert(0, from);
+            npc.Path = path;
             return;
         }
 
         Vector2 load = MarketLoadPosition(npc, MarketCoworker(npc), out _);
         npc.FaceAlong(load - npc.Position);
     }
+
+    private static bool AtMarketStone(Npc npc) =>
+        !npc.Indoors && npc.Path.Count == 0 && npc.PaidMarketStand is { } stand && npc.Position == TileCentre(stand);
 
     private Npc? MarketCoworker(Npc npc)
     {
@@ -70,22 +105,21 @@ public sealed partial class TownView
         Vector2 at = TileCentre(lead.PaidMarketStand!.Value);
         Vector2 entrance = TileCentre(door);
         outward = (at - entrance).Normalized();
-        if (other?.PaidMarketStand is { } stand)
+        if (other?.PaidMarketStand is { } stand && SharedMarketSite(door, at, TileCentre(stand), out var midpoint))
         {
-            Vector2 companion = TileCentre(stand);
-            Vector2 midpoint = at.Lerp(companion, 0.5f);
-            Vector2I tile = TileOf(midpoint);
-            TownPlan plan = _plan!;
-            if (at.DistanceSquaredTo(companion) <= Tile * Tile * 2f && tile != door
-                && plan.InBounds(tile.X, tile.Y) && _street[tile.Y * plan.Width + tile.X]
-                && !IsWorkplaceDoor(tile))
-            {
-                outward = (midpoint - entrance).Normalized();
-                return midpoint;
-            }
+            outward = (midpoint - entrance).Normalized();
+            return midpoint;
         }
 
         return at - outward * 8f;
+    }
+
+    private bool SharedMarketSite(Vector2I door, Vector2 at, Vector2 companion, out Vector2 midpoint)
+    {
+        midpoint = at.Lerp(companion, .5f);
+        Vector2I tile = TileOf(midpoint);
+        return at != companion && at.DistanceSquaredTo(companion) <= Tile * Tile * 2f && tile != door
+            && IsLocalStop(tile) && _street[Index(tile)] && !IsWorkplaceDoor(tile);
     }
 
     private bool IsWorkplaceDoor(Vector2I tile)
@@ -102,7 +136,7 @@ public sealed partial class TownView
 
     private int StreetMarketWorkPose(Npc npc)
     {
-        if (!npc.PaidMarketStand.HasValue || npc.Path.Count != 0 || npc == _chatNpc)
+        if (!AtMarketStone(npc) || npc == _chatNpc || npc == _streetSpeaker)
         {
             return -1;
         }
@@ -139,15 +173,24 @@ public sealed partial class TownView
             new(0, 2), new(2, 0), new(-2, 0), new(0, -2),
             new(1, 2), new(-1, 2), new(2, 1), new(-2, 1),
         ];
+        // Prefer a reachable stone beside the other hand. If only distant
+        // places remain, keep the normal assignment without a shared load.
+        Vector2I? mate = OnGrainShift(npc) ? MarketCoworker(npc)?.PaidMarketStand : null;
+        var across = mate.HasValue && _stallHall != null ? DoorOutward(_stallHall).Orthogonal() : Vector2.Right;
+        for (int pass = mate.HasValue ? 0 : 2; pass < 3; pass++)
         foreach (Vector2I offset in shoulders)
         {
             Vector2I at = door + offset;
-            if (!IsLocalStop(at) || !_street[at.Y * plan.Width + at.X]
-                || IsWorkplaceDoor(at)
-                || _npcs.Exists(other => other != npc && other.PaidMarketStand == at))
+            if (!IsLocalStop(at) || !_street[at.Y * plan.Width + at.X] || IsWorkplaceDoor(at)) continue;
+            if (mate is { } other)
             {
-                continue;
+                // The cutaway compresses depth. Side by side, both workers
+                // also fit in the window without moving either street actor.
+                int rank = !SharedMarketSite(door, TileCentre(at), TileCentre(other), out _) ? 2
+                    : across.Dot(at - other) == 0f ? 1 : 0;
+                if (rank != pass) continue;
             }
+            if (_npcs.Exists(worker => worker != npc && worker.PaidMarketStand == at)) continue;
 
             List<Vector2I> path = PathTo(from, at, local: true);
             if (from == at || path.Count > 0)
