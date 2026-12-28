@@ -363,6 +363,7 @@ public partial class TownView : Control
 
     private void LeaveStreet(bool escape)
     {
+        EndStreetOutside();
         CancelFirstStreet();
         // A visit may have gone straight indoors before the first outdoor
         // frame could finish the geometry handed over by Enter.
@@ -1475,6 +1476,7 @@ public partial class TownView : Control
         ResetBowlLine();
         _afterMeeting = null;
         DiscardRoomPreview();
+        EndStreetOutside();
         _plan = plan;
         _signature = signature;
         _defs = world.StructureList;

@@ -4,6 +4,64 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
+    // A visit can begin in a bedroom. Use the same hidden geometry and
+    // material passes as a walk to the gate, one step per indoor frame.
+    // Never walk the hero, advance residents or publish a street camera.
+    private enum OutsidePass { Start, Masonry, Surfaces, Done }
+    private OutsidePass _outsidePass;
+
+    private void PrepareStreetOutside(TownLayer details)
+    {
+        if (_outsidePass == OutsidePass.Done || _inside?.Door is not { } door || _plan == null) return;
+        try
+        {
+            var view = _spatial ??= CreateSpatialTown(details);
+            if (_outsidePass == OutsidePass.Start)
+            {
+                if (_streetReady && view.StreetReadyFor(_region, _ground, _streetSurvey))
+                {
+                    _outsidePass = OutsidePass.Done;
+                    return;
+                }
+                PresentStreetGeometry(view, prepare: true);
+                _outsidePass = OutsidePass.Masonry;
+                return;
+            }
+            if (_outsidePass == OutsidePass.Masonry)
+            {
+                if (!view.AdvanceStreetBuild()) return;
+                if (!view.StreetBuilt)
+                {
+                    _outsidePass = OutsidePass.Done;
+                    return;
+                }
+                view.ShowGateFork(_streetSurvey);
+                _outsidePass = OutsidePass.Surfaces;
+                FrameFirstStreet(view, TileCentre(door));
+                view.BeginFirstView();
+                return;
+            }
+            if (!view.DrawFirstViewSlice()) return;
+            view.PrepareStreetPickIndex();
+            _outsidePass = OutsidePass.Done;
+        }
+        catch (Exception failure) when (failure is not OutOfMemoryException)
+        {
+            EndStreetOutside();
+            _spatial?.CancelStreetBuild();
+            _outsidePass = OutsidePass.Done;
+            GD.PushWarning($"Could not prepare the street outside: {failure}");
+        }
+    }
+
+    private void EndStreetOutside()
+    {
+        // An early exit finishes any pending geometry in Present. Restore
+        // every layer before it rechecks the live plan and attached pieces.
+        if (_outsidePass == OutsidePass.Surfaces) _spatial?.EndFirstView();
+        _outsidePass = OutsidePass.Start;
+    }
+
     // Keep at most the one cutaway already attached to the room viewport.
     // Its anonymous seating chart never includes visitors from a live shift.
     private sealed class PreparedRoom(Placed door, RoomLayout layout)

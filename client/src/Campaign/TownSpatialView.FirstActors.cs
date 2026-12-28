@@ -21,6 +21,7 @@ public partial class TownView
 internal sealed partial class TownSpatialView
 {
     private List<GeometryInstance3D>? _firstStreetPieces;
+    internal bool PreparingStreetActors => _firstStreetPieces != null;
     private (MeshInstance3D Node, float Margin)? _firstYard;
     private bool _firstVisitor;
 
@@ -123,6 +124,10 @@ internal sealed partial class TownSpatialView
         }
         if (_firstStreetPieces is not { } pieces) return;
         _firstStreetPieces = null;
+        // The optional street walker occupies the same pool as live residents.
+        // Keep the slots, but never expose the preview pose to a real visit.
+        BeginActorFrame();
+        EndFrame();
         if (_firstYard is { } yard && GodotObject.IsInstanceValid(yard.Node))
             yard.Node.ExtraCullMargin = yard.Margin;
         _firstYard = null;

@@ -503,20 +503,23 @@ public partial class TownView
         bool roomActive = Inside;
         bool active = !roomActive;
         bool layoutChanged = false;
+        if (roomActive && _roomPresented && _townSpatialDirty)
+            PrepareStreetOutside(details);
         if (roomActive && !_roomPresented)
         {
             PrepareSpatialRoom(details);
         }
         if (active)
         {
+            EndStreetOutside();
             _spatial ??= CreateSpatialTown(details);
             layoutChanged = _townSpatialDirty;
             if (layoutChanged)
             {
                 PresentSpatialTown(_spatial);
             }
-            // A save can open right in bed. Its street and regional lens
-            // exist for the first time here, after the last indoor step.
+            // Only a real step outside places the returning camera, even
+            // if the street was already built while the player slept.
             if (_doorExitView is { } step)
             {
                 _doorExitView = null;

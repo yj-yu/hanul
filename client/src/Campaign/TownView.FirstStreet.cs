@@ -83,7 +83,9 @@ public partial class TownView
         }
 
         if (_streetLayout != null) return AdvanceStreetLayout();
-        if (_streetReady)
+        // A return to the same pavement can have a freshly surveyed gate.
+        // Let Present compare the actual lots and verge once on approach.
+        if (_streetReady && _spatial?.StreetReadyFor(region, _ground, StreetApproach?.Invoke(run, region)) == true)
         {
             CancelFirstStreet();
             return true;
@@ -109,11 +111,16 @@ public partial class TownView
         layout.LoadAmbience();
         layout.LayoutStreetTiles(stamp.Plan);
         layout.LayOut(rosterOnly: true);
-        if (openingSprites != null) CollectOpeningResidents(layout, openingSprites);
+        if (openingSprites != null)
+        {
+            layout._sprites = openingSprites;
+            CollectOpeningResidents(layout, openingSprites);
+        }
         layout._roadGate = layout.LandGate();
         layout.ResolveStreetSurvey();
         var view = _spatial ??= AttachSpatialTown(details);
         layout.PresentStreetGeometry(view, prepare: true);
+        if (!view.StreetBuilt) _streetReady = false;
         return false;
     }
 
@@ -128,6 +135,13 @@ public partial class TownView
         }
         var layout = _streetLayout!;
         view.ShowGateFork(layout._streetSurvey);
+        if (_streetReady)
+        {
+            // The previous street survived. Its materials and picking
+            // index are still live, so skip the hidden viewport passes.
+            CancelFirstStreet();
+            return true;
+        }
         layout.FrameFirstStreet(view);
         view.BeginFirstView();
         _slicingFirstStreet = true;
@@ -136,15 +150,17 @@ public partial class TownView
         return false;
     }
 
-    private void FrameFirstStreet(TownSpatialView view)
+    private void FrameFirstStreet(TownSpatialView view, Vector2? doorway = null)
     {
         var world = _run!.World;
-        var centre = RoadLanding(_roadGate.HasValue ? -1 : 1);
+        var centre = doorway ?? RoadLanding(_roadGate.HasValue ? -1 : 1);
         var offset = new Vector2(Width, Height) * .5f - centre * StreetZoom;
-        float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
+        // Prepare the outdoor light the player will see at the door.
+        int tick = _settled?.Wake ?? world.Tick;
+        float hour = tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
         var sun = TownSpatialView.LightOnStreet(hour, _grade);
         float moon = sun.Moon;
-        view.SetStreetNorth(-90f * (_roadGate?.Inward.X ?? 0));
+        view.SetStreetNorth(-90f * ((doorway.HasValue ? _landGate : _roadGate)?.Inward.X ?? 0));
         view.SetOutdoorNightAmbient(moon);
         view.SetSkyMoon(world.MoonCycleDay, hour);
         // Set up the real camera and its visible street batches, then leave
@@ -157,7 +173,15 @@ public partial class TownView
         finally { view.SetActive(false); }
         var hall = _placed.Find(p => p.Venue == "market" && p.Door.HasValue);
         Vector2? market = hall != null && world.CityAt(_region) != null ? VenueDoor(hall) : null;
-        view.PrepareFirstActors(centre, FirstPlazaLane(centre), hour, moon, SpatialChimneys(), market);
+        // The real room shares pathfinding buffers with the street.
+        // Only the disposable gate layout may try a route to the square.
+        view.PrepareFirstActors(centre, doorway.HasValue ? null : FirstPlazaLane(centre), hour, moon, SpatialChimneys(), market);
+        if (view.PreparingStreetActors && _sprites != null && _run.Hero is { } hero)
+        {
+            var (sheet, pose) = PersonArt(hero.Culture, hero, -1, rear: false, moving: false, 0f);
+            StageSpatialPerson(view, sheet, pose, centre, left: false, sun.People, markOcclusion: true);
+            view.EndFrame();
+        }
     }
 
     private void CancelFirstStreet(bool entering = false)

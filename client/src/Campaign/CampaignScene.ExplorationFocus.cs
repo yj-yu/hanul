@@ -106,6 +106,7 @@ public partial class CampaignScene
     {
         if (!CanReopenPersonalField || ExploringLocally || CampaignHandoff.Active || CampaignOverlayOpen
             || _run!.AwaitingBattle != null || _fieldView is not { Peek: false } field) return false;
+        PrepareWalkCode();
         field.Enter(_run, _sprites);
         return field.Active;
     }
@@ -123,6 +124,7 @@ public partial class CampaignScene
             || run.World.DailyOf(hero.Id) is not { RoughSleep: false } day
             || hero.Region < 0 || (day.Home != hero.Region && day.LodgedRegion != hero.Region)
             || run.StationaryTownOf(hero) != hero.Region || run.PendingArmyManeuver() != null) return false;
+        PrepareWalkCode();
         town.Enter(run, _sprites, hero.Region);
         run.BeginTownRest(hero.Region, hero.Id, loading: true);
         _clip?.Hide();

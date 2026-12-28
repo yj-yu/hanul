@@ -442,6 +442,25 @@ internal sealed partial class TownSpatialView : Node2D
             && (Tiles == null || Tiles.SequenceEqual(Plan.Tiles))
             && GodotObject.IsInstanceValid(Ground) && (Rim == null || GodotObject.IsInstanceValid(Rim));
 
+        // Returning by sea measures a new entrance. The road mesh and its
+        // picking rays are replaced by ShowGateFork. Only its footprint,
+        // posts and shared verge affect the permanent ground and planting.
+        internal bool SameApproach(GateSurvey? next)
+        {
+            if (ReferenceEquals(Approach, next)) return true;
+            if (Approach is not { } old || next == null || !ReferenceEquals(old.Plan, next.Plan)
+                || old.Stamp != next.Stamp || old.Arch != next.Arch || old.Inward != next.Inward
+                || old.Landing != next.Landing || old.Centre != next.Centre || old.FieldFoot != next.FieldFoot
+                || old.Span != next.Span || _forkRevision != next.Fork.Revision
+                || old.Fork.Roads.Count != next.Fork.Roads.Count || !old.Fork.Stones.SequenceEqual(next.Fork.Stones)
+                || !old.GatePosts.SequenceEqual(next.GatePosts) || !old.GroveSites.SequenceEqual(next.GroveSites)
+                || !ReferenceEquals(old.VergeRock, next.VergeRock) || !old.VergeStones.SequenceEqual(next.VergeStones))
+                return false;
+            for (int i = 0; i < old.Fork.Roads.Count; i++)
+                if (!old.Fork.Roads[i].Bands.SequenceEqual(next.Fork.Roads[i].Bands)) return false;
+            return true;
+        }
+
         // Publish to the camera, culling and picking only after the last pass.
         internal ArrayMesh Shape { get; set; } = null!;
         internal Node[] Walls { get; set; } = [];
@@ -450,6 +469,9 @@ internal sealed partial class TownSpatialView : Node2D
     }
     private BuiltStreet? _builtStreet;
     internal bool StreetBuilt => _builtStreet != null;
+    internal bool StreetReadyFor(int region, Texture2D? ground, GateSurvey? approach) =>
+        _builtStreet is { Current: true } street && street.Region == region
+        && ReferenceEquals(street.Ground, ground) && ReferenceEquals(street.Approach, approach);
 
     private sealed class StreetBuild(BuiltStreet street, IEnumerator<bool> steps)
     {
@@ -491,14 +513,15 @@ internal sealed partial class TownSpatialView : Node2D
         Prop[] townProps = props.ToArray();
         bool Matches(BuiltStreet street) =>
             street.Region == region && street.Tile == tile && street.Terrain == terrain
-            && ReferenceEquals(street.Plan, plan) && ReferenceEquals(street.Approach, approach)
+            && ReferenceEquals(street.Plan, plan)
             && ReferenceEquals(street.Ground, texture) && ReferenceEquals(street.Rim, outskirts)
             && ReferenceEquals(street.Style, style) && street.Lantern == lantern && street.Current
             && street.Props.AsSpan().SequenceEqual(townProps) && street.Buildings.SequenceEqual(buildings);
 
         if (_streetBuild is { } pending)
         {
-            if (!Matches(pending.Street) || pending.WallCount > _fortifications.GetChildCount())
+            if (!ReferenceEquals(pending.Street.Approach, approach) || !Matches(pending.Street)
+                || pending.WallCount > _fortifications.GetChildCount())
                 CancelStreetBuild();
             else
             {
@@ -523,7 +546,8 @@ internal sealed partial class TownSpatialView : Node2D
         _fireflies = null;
         _fireflyLight = null;
         _streetSight = null;
-        bool reuse = previous != null && Matches(previous) && previous.Surfaces <= _streetSurfaces.Count
+        bool reuse = previous != null && Matches(previous) && previous.SameApproach(approach)
+            && previous.Surfaces <= _streetSurfaces.Count
             && previous.Batches == _streetBatches.Count
             && previous.Walls.Length <= _fortifications.GetChildCount();
         if (reuse)
@@ -544,7 +568,8 @@ internal sealed partial class TownSpatialView : Node2D
             if (_buildingSamples != null) Array.Clear(_buildingSamples);
             _streetSurfaces.RemoveRange(previous.Surfaces, _streetSurfaces.Count - previous.Surfaces);
             PrepareTownSeasons(previous.Shape);
-            _builtStreet = previous;
+            // The gate cart and lanterns must follow this visit's fork.
+            _builtStreet = ReferenceEquals(previous.Approach, approach) ? previous : previous with { Approach = approach };
             return;
         }
 

@@ -165,8 +165,7 @@ public partial class CampaignScene
             _prologue.RoadFrame = new Rect2(ExplorationPosition, new Vector2(ExplorationWidth, FieldView.Height * scale));
             int home = run.StationaryTownOf(hero);
             _prologue.LinkFirstRoad(_content!, _fieldView, run.RegionName(home));
-            _walkCode = OpeningWalkCode.Begin();
-            if (_walkCode != null) TreeExiting += StopWalkPreparation;
+            PrepareWalkCode();
             bool ready = false;
             bool streetReady = false;
             bool PrepareWalk(bool shown)
@@ -233,6 +232,13 @@ public partial class CampaignScene
 
     private bool _deferredOpeningMonth, _openingWalk;
     private CancellationTokenSource? _walkCode;
+
+    private void PrepareWalkCode()
+    {
+        if (_walkCode != null || !TownSpatialView.ExplorationEnabled) return;
+        _walkCode = OpeningWalkCode.Begin();
+        if (_walkCode != null) TreeExiting += StopWalkPreparation;
+    }
 
     private void StopWalkPreparation()
     {

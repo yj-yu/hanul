@@ -194,9 +194,15 @@ internal sealed partial class TownSpatialView
         if (_forkMesh != null) _forkMesh.Mesh = null;
         if (survey == null || street == null) return;
 
-        _shownFork = (survey.Fork, survey.Fork.Revision, street.Shape);
+        // A failed hidden pass must leave the live entrance free to retry
+        // both the road and its picking faces.
+        var key = (survey.Fork, survey.Fork.Revision, street.Shape);
         var rim = _gateRim = new ForkRim(survey, street);
-        if (survey.Fork.Roads.Count == 0 && survey.Fork.Stones.Count == 0) return;
+        if (survey.Fork.Roads.Count == 0 && survey.Fork.Stones.Count == 0)
+        {
+            _shownFork = key;
+            return;
+        }
         var mesh = new ArrayMesh();
         if (survey.Fork.Roads.Count > 0)
         {
@@ -233,7 +239,11 @@ internal sealed partial class TownSpatialView
                 slabs.Commit(mesh);
             }
         }
-        if (mesh.GetSurfaceCount() == 0) return;
+        if (mesh.GetSurfaceCount() == 0)
+        {
+            _shownFork = key;
+            return;
+        }
         if (_forkMesh == null)
         {
             // Keep this outside the cached fortification list and the deck /
@@ -242,6 +252,7 @@ internal sealed partial class TownSpatialView
             _ground.AddChild(_forkMesh);
         }
         _forkMesh.Mesh = mesh;
+        _shownFork = key;
 
         void Append(bool highway, Texture2D? verge)
         {

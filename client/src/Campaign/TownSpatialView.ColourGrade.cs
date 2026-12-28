@@ -4,9 +4,12 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
+    // This pass draws the opaque landscape viewport into the panel. The
+    // sprites, glass and shadows have already blended inside the viewport.
+    // HUD text and the prologue's separate crossfade still blend normally.
     private const string WorldColourGrade = """
         shader_type canvas_item;
-        render_mode unshaded;
+        render_mode unshaded, blend_disabled;
 
         uniform float amount;
         uniform bool exploration_grade = false;
