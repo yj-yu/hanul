@@ -70,7 +70,7 @@ internal sealed partial class TownSpatialView
 
     // Bake only occupied lots. A rotated row can be compressed to fit a
     // shallow gate, so use its final field footprint rather than town XY.
-    private void BakeGateContact(List<(Rect2 Bounds, float Radius)> lots)
+    private void BakeGateContact(List<(Rect2 Bounds, float Radius)> lots, GateApron? apron)
     {
         if (_gateTerrain is not { } ground || lots.Count == 0) return;
         Rect2 area = lots[0].Bounds;
@@ -80,11 +80,14 @@ internal sealed partial class TownSpatialView
         float step = Mathf.Max(3f, Mathf.Max(span.X, span.Y) / 256f);
         int width = Mathf.CeilToInt(span.X / step);
         int height = Mathf.CeilToInt(span.Y / step);
-        byte[] pixels = new byte[width * height];
-        var contact = new GroundContact(pixels, width, height, span.X / width, span.Y / height, 1, 0);
+        int stride = apron.HasValue ? 2 : 1;
+        byte[] pixels = new byte[width * height * stride];
+        var contact = new GroundContact(pixels, width, height, span.X / width, span.Y / height, stride, 0);
         foreach (var (bounds, radius) in lots)
             contact.Stamp(new Rect2(bounds.Position - area.Position, bounds.Size), radius);
-        using var image = Image.CreateFromData(width, height, false, Image.Format.R8, pixels);
+        if (apron is { } yard) StampGateApron(yard, area, pixels, width, height);
+        using var image = Image.CreateFromData(width, height, false,
+            apron.HasValue ? Image.Format.Rg8 : Image.Format.R8, pixels);
         ground.SetShaderParameter("gate_contact", ImageTexture.CreateFromImage(image));
         ground.SetShaderParameter("gate_shadow_uv", new Vector4(area.Position.X, area.Position.Y,
             1f / area.Size.X, 1f / area.Size.Y));

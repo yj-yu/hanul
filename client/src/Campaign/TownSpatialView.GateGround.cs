@@ -16,10 +16,12 @@ internal sealed partial class TownSpatialView
         uniform sampler2D gate_contact : hint_default_black, filter_linear, repeat_disable;
         uniform vec4 gate_shadow_uv = vec4(0.0);
 
-        vec3 gate_shade(vec2 field) {
+        uniform vec2 gate_apron = vec2(0.0);
+
+        vec2 gate_contact_at(vec2 field) {
             vec2 uv = (field - gate_shadow_uv.xy) * gate_shadow_uv.zw;
-            if (min(uv.x, uv.y) <= 0.0 || max(uv.x, uv.y) >= 1.0) return vec3(1.0);
-            return vec3(1.0) - vec3(0.38, 0.32, 0.24) * textureLod(gate_contact, uv, 0.0).r;
+            if (min(uv.x, uv.y) <= 0.0 || max(uv.x, uv.y) >= 1.0) return vec2(0.0);
+            return textureLod(gate_contact, uv, 0.0).rg;
         }
 
         vec4 gate_pavement(vec2 field, vec2 dx, vec2 dy) {

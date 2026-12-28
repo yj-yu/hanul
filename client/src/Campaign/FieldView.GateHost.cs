@@ -149,11 +149,21 @@ public partial class FieldView
     private bool ClickWaitingHost(Vector2 click)
     {
         if (_waitingFeet is not { } feet || !TownWalkAllowed || _onTownRoad || _guide != null) return false;
-        if (_streetHostSlots.HasValue)
+        bool cameraBusy = SpatialActive && (_spatialDirty || _spatial!.OrbitDragging);
+        if (_streetHostSlots is { } slots)
         {
-            if (PointedStreetHost(click) is not { } id || _run?.GateHostAt(_region) != id) return false;
+            // Hover is disabled during a turn. Still consume a click on the
+            // displayed sprite so it cannot become a walk to the ground below.
+            if (cameraBusy) return _spatial!.HitsFieldParty(click, slots.First, slots.End, exactGate: true);
+            if (PointedStreetHost(click) == null) return false;
         }
         else if (RackPoint(feet, 10).DistanceSquaredTo(click) > 14 * 14) return false;
+
+        // The post or search duty can change between staging and the click.
+        if (cameraBusy || _waitingHost is not { } host || _run is not { } run
+            || _gateGuide?.Person == host || _stranded?.Person == host
+            || _searchLead?.Id == host.Id || _traveller?.Id == host.Id
+            || run.GateHostAt(_region) != host.Id || run.OnSearchShift(_region, host.Id)) return true;
         if (_nearGate) CrossTownGate(_region, square: true, venue: null);
         else WalkToTownGate(square: true);
         return true;

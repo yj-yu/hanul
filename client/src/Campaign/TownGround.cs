@@ -364,7 +364,7 @@ public static class TownGround
     }
 
     /// <summary>The culture's painted floor strip (street, square, lane, open ground), or null when it has none.</summary>
-    private static Image? PaintedFloor(string culture)
+    internal static Image? PaintedFloor(string culture)
     {
         if (!Floors.TryGetValue(culture, out Image? image))
         {

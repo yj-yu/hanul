@@ -15,6 +15,9 @@ public partial class FieldView
         internal readonly Vector2[] Lane = lane;
         internal Rect2 Bounds;
         internal Vector2 Foot, Outward;
+        internal int? RoostSide;
+        internal float NameWidth;
+        internal Rect2 Ink;
         internal (Vector2 Ground, Vector2 Forward, int Side)? PersonalPost;
         internal string Title = "", Fare = "";
         internal string? Report;
@@ -32,6 +35,7 @@ public partial class FieldView
     private (int Tick, int Hero, string Language, int MissionStop)? _pricedSigns;
     private RoadSign? _pointedRoad, _missionSign, _foxSign;
     private bool _surveyRoads;
+    private bool _showRoadFares;
     private StyleBoxFlat? _signInk, _signGlow, _signSeal, _closedSignGlow;
 
     private void ClearCrossroads()
@@ -82,6 +86,7 @@ public partial class FieldView
         if (_pricedSigns != key)
         {
             _pricedSigns = key;
+            _showRoadFares = DisplayServer.IsTouchscreenAvailable();
             _missionSign = _foxSign = null;
             bool market = run.World.HourOfDay is >= 6 and < 18
                 && run.World.RecentMarketDelivery(hero, _region) is { Working: false };
@@ -124,8 +129,9 @@ public partial class FieldView
                 float fareWidth = PixelFont.Small.GetStringSize(sign.Fare, fontSize: 9).X;
                 if (sign.ClosedShortcut is { } shortcut)
                     fareWidth = Mathf.Max(fareWidth, PixelFont.Small.GetStringSize(shortcut, fontSize: 9).X);
-                sign.Size = new Vector2(16f + Mathf.Ceil(Mathf.Max(
-                    PixelFont.Title.GetStringSize(sign.Title, fontSize: 11).X + gutter, fareWidth)), 30f);
+                sign.NameWidth = 16f + Mathf.Ceil(PixelFont.Title.GetStringSize(sign.Title, fontSize: 11).X + gutter);
+                float badge = sign.Closed || sign == _missionSign ? 0f : 12f;
+                sign.Size = new Vector2(Mathf.Max(sign.NameWidth + badge, 16f + Mathf.Ceil(fareWidth)), 30f);
             }
         }
         _surveyRoads = _roadSigns.Count > 0;
@@ -163,10 +169,12 @@ public partial class FieldView
         if (!_surveyRoads || _postcardFrame || !AcceptsWorldInput) return null;
         foreach (RoadSign sign in _roadSigns)
         {
-            // Only the painted arrow is actionable, never the rest of the trail.
+            // Only the letters and the mark painted on top of the post take
+            // a click. A roof or an actor can hide the rest of the timber.
             float radius = _postedSortie == null ? PersonalPostRadius : 6f;
-            if (sign.Bounds.HasArea() && (sign.Bounds.HasPoint(position)
-                || !sign.AtEdge && sign.Foot.DistanceSquaredTo(position) < radius * radius)) return sign;
+            if (!sign.Ink.HasArea()) continue;
+            if (sign.Ink.HasPoint(position)) return sign;
+            if (!sign.AtEdge && sign.Foot.DistanceSquaredTo(position) < radius * radius) return sign;
         }
         return null;
     }
@@ -195,7 +203,8 @@ public partial class FieldView
             TakeSortieRoad(sortie.Army, sign);
             return true;
         }
-        if (!TownWalkAllowed || !_exits.Contains(sign.Exit) || _run?.Hero is not { Army: < 0 }) return false;
+        if (!AtCrossroads || ChoosingSortie || (SpatialActive && (_spatialDirty || _spatial!.OrbitDragging))
+            || !_exits.Contains(sign.Exit) || _run?.Hero is not { Army: < 0 }) return true;
         BeginSwallowRoad(sign.Exit.Region);
         if (_guide != null)
         {
@@ -212,7 +221,7 @@ public partial class FieldView
         if (key.AltPressed && key.Keycode is >= Key.Key1 and <= Key.Key9)
         {
             int slot = (int)key.Keycode - (int)Key.Key1;
-            if (slot < _roadSigns.Count && _roadSigns[slot].Bounds.HasArea())
+            if (slot < _roadSigns.Count && _roadSigns[slot].Ink.HasArea())
                 return key.Echo || TakeRoad(_roadSigns[slot]);
         }
         return false;
@@ -277,14 +286,82 @@ public partial class FieldView
         }
     }
 
+    private static readonly string[] WaymarkKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+    // Paint inside the reserved hit rectangle. The name stays centred on
+    // the post while the fare or keyboard hint unfolds into the spare room.
+    private void PaintWaymark(RoadSign sign, bool lit, bool shortcuts, int index, Color brass, Vector2 inset)
+    {
+        bool closed = sign.Closed;
+        bool details = inset.Y == 0f;
+        float left = inset.X;
+        float width = sign.Size.X - 2f * left;
+        float top = inset.Y;
+        float height = sign.Size.Y - 2f * top;
+        float baseline = top + 13f;
+        Color metal = closed ? MapRegionLabels.ClosedInk : brass;
+        Color ink = closed ? UiTheme.JourneyInk.Lerp(UiPalette.Vermilion, lit ? .23f : .11f)
+            : lit ? UiPalette.OnGold : details ? UiTheme.JourneyInk : UiTheme.Glass;
+
+        // Stepped ends, a narrow sunlit lip and two brass pins. All cuts
+        // land on whole design pixels at the caller's unscaled transform.
+        DrawRect(new Rect2(left + 2, top + height - 2, width - 4, 2), UiPalette.Shadow);
+        DrawRect(new Rect2(left + 2, top + 1, width - 4, height - 3), ink);
+        DrawRect(new Rect2(left, top + 3, 2, height - 7), ink);
+        DrawRect(new Rect2(left + width - 2, top + 3, 2, height - 7), ink);
+        DrawRect(new Rect2(left + 3, top, width - 6, 1), new Color(metal, lit ? .93f : closed ? .67f : .32f));
+        if (details)
+        {
+            DrawRect(new Rect2(left + 2, top + 16, width - 4, height - 18), UiTheme.Sunk);
+            DrawRect(new Rect2(left + 3, top + height - 2, width - 6, 1), new Color(metal, lit ? .72f : .35f));
+        }
+        // Keep the fare visible for a keyboard traveller comparing the roads.
+        bool digit = !closed && shortcuts && (uint)index < (uint)WaymarkKeys.Length;
+        if (digit)
+        {
+            DrawRect(new Rect2(3, 3, 12, 12), metal);
+            DrawString(PixelFont.Small, new Vector2(3, 12), WaymarkKeys[index],
+                HorizontalAlignment.Center, 12f, UiTheme.JourneyDetailSize, UiPalette.OnGold);
+        }
+        else Pin(left + 4);
+        Pin(left + width - 5);
+        float gutter = digit ? 12f : 0f;
+        DrawString(PixelFont.Title, new Vector2(gutter, baseline), sign.Title, HorizontalAlignment.Center,
+            sign.Size.X - gutter, 11, lit && !closed ? UiPalette.GoldHi : UiPalette.Cream);
+        if (!details) return;
+
+        string note = shortcuts && closed && (uint)index < (uint)WaymarkKeys.Length
+            ? sign.ClosedShortcut ?? "Alt + " + WaymarkKeys[index] : sign.Fare;
+        DrawString(PixelFont.Small, new Vector2(0, 25), note, HorizontalAlignment.Center,
+            sign.Size.X, UiTheme.JourneyDetailSize, metal);
+
+        void Pin(float x)
+        {
+            float y = baseline - 5;
+            if (closed)
+            {
+                // Keep the stop mark even when Alt replaces the fare.
+                DrawLine(new Vector2(x - 2, y - 2), new Vector2(x + 2, y + 2), metal, 1f);
+                DrawLine(new Vector2(x - 2, y + 2), new Vector2(x + 2, y - 2), metal, 1f);
+                return;
+            }
+            DrawRect(new Rect2(x - 1, y, 3, 1), metal);
+            DrawRect(new Rect2(x, y - 1, 1, 3), metal);
+        }
+    }
+
     private void PaintCrossroads()
     {
         bool show = !_postcardFrame && AcceptsWorldInput;
         bool sortie = _postedSortie != null;
         foreach (RoadSign sign in _roadSigns)
         {
-            if (!show || !_surveyRoads || sortie) sign.PersonalPost = null;
-            sign.Bounds = sign.PursuitBounds = default;
+            if (!show || !_surveyRoads || sortie)
+            {
+                sign.PersonalPost = null;
+                sign.RoostSide = null;
+            }
+            sign.Ink = sign.Bounds = sign.PursuitBounds = default;
             sign.AtEdge = false;
         }
         if (!show) return;
@@ -317,19 +394,31 @@ public partial class FieldView
             bool barred = !sortie && !returning && sign.SeasonalClosed;
             Color brass = barred ? MapRegionLabels.ClosedInk : returning ? ReturnInk
                 : lit ? UiPalette.GoldHi : sign.Closed ? UiPalette.Muted : new Color("#f3c57f");
+            // Reserve the full quote even for a short name. Hovering or
+            // holding Alt can then reveal details without shifting a branch.
+            bool personal = !sortie && !mission && !returning && sign.Report == null;
+            bool small = personal && !_showRoadFares && !sign.AtEdge && !lit && !shortcuts && !sign.Closed;
+            Vector2 inset = small ? new Vector2(Mathf.Floor((sign.Size.X - sign.NameWidth) * .5f), 6f) : default;
+            Vector2 padding = inset / Scale;
+            sign.Ink = new Rect2(rect.Position + padding, rect.Size - padding * 2f);
             Vector2 anchor = sign.Foot;
             if (!sign.AtEdge)
             {
-                Vector2 stem = anchor.Clamp(rect.Position, rect.End);
+                Vector2 stem = anchor.Clamp(sign.Ink.Position, sign.Ink.End);
                 DrawLine(stem, anchor, UiPalette.Void, 2.4f);
                 DrawLine(stem, anchor, brass, 1f);
                 if (barred) DrawSeasonStop(anchor.Round(), 5f);
-                else DrawRoadArrow(anchor, sign.Outward, brass);
+                else if (!sign.RoostSide.HasValue || lit || shortcuts) DrawRoadArrow(anchor, sign.Outward, brass);
+                else DrawRect(new Rect2(anchor.Round() - Vector2.One, Vector2.One * 2f), brass);
             }
             DrawSetTransform(rect.Position, 0, Vector2.One / Scale);
             if (returning)
             {
                 PaintReturnSign(sign, lit);
+            }
+            else if (personal)
+            {
+                PaintWaymark(sign, lit, shortcuts, index, brass, inset);
             }
             else
             {
@@ -370,6 +459,13 @@ public partial class FieldView
         }
 
         void Person(Vector2 feet) => Reserve(feet, PersonSpriteOffset * PersonScale, Vector2.One * PersonSize);
+        if (_waitingFeet is { } greeter)
+        {
+            if (_streetHostSlots.HasValue)
+                Reserve(greeter, PersonSpriteOffset * PersonScale, new Vector2(30f, PersonSize + 4f));
+            else
+                _regionalPlaques.Add(new Rect2(RackPoint(greeter, 10), Vector2.Zero).Grow(14f));
+        }
         // The rack is drawn after the destinations and uses the very same
         // bounds for the click, so leave its lettering clear ahead of time.
         Rect2 rack = RackSignBounds();
@@ -410,6 +506,18 @@ public partial class FieldView
         bool extended = shoulder != 0;
         bool visibleBranch = false;
         Rect2 blockedPosts = _travellerHint.HasArea() ? _travellerHint.Grow(PersonalPostRadius) : default;
+        // Use the timber post that the swallow will land on. Docks,
+        // special orders and clipped or busy shoulders keep their arrows.
+        int? lastSide = sign.RoostSide;
+        sign.RoostSide = null;
+        if (personal && sign != _missionSign && sign != ReturnSign && !sign.Closed && SpatialActive
+            && !sign.Exit.ToSea && sign.Exit.Roost is { } roost && _spatialExitRegions.Contains(sign.Exit.Region)
+            && branch.Length >= 2)
+        {
+            Vector2 forward = branch[^1] - branch[^2];
+            if (lastSide.HasValue && Place(roost, forward, lastSide, perch: true)) return true;
+            if (Place(roost, forward, perch: true)) return true;
+        }
         // Reproject the previous sample first. A small orbit or a moving
         // lantern must not flip a clear sign between opposite shoulders.
         if (personal && sign.PersonalPost is { } previous)
@@ -440,20 +548,33 @@ public partial class FieldView
         bool Blocked(Rect2 area) => FieldActionOverlaps(area) || _captionClockBounds.Intersects(area)
             || notice.Intersects(area) || LandmarkLabelCrowded(area) || SwallowOverlaps(area);
 
-        bool Place(Vector2 at, Vector2 outward, int? kept = null)
+        bool Place(Vector2 at, Vector2 outward, int? kept = null, bool perch = false)
         {
             Vector2 anchor = at - _camera;
             if (SpatialActive && !_spatial!.TryProjectFieldGround(at, out anchor)) return false;
             if (!space.HasPoint(anchor) || anchor.DistanceSquaredTo(hero) < 51f * 51f) return false;
-            Rect2 post = new Rect2(anchor, Vector2.Zero).Grow(PersonalPostRadius);
-            visibleBranch = true;
-            if (blockedPosts.HasPoint(anchor) || (personal ? Blocked(post) : SortiePostCrowded(anchor, notice))) return false;
+            Vector2 ground = anchor;
+            if (perch)
+            {
+                anchor = _spatial!.RoostTop(at);
+                if (!space.HasPoint(anchor) || anchor.DistanceSquaredTo(hero) < 51f * 51f) return false;
+            }
+            Rect2 post = new Rect2(anchor, Vector2.Zero).Expand(ground).Grow(PersonalPostRadius);
+            if (!perch) visibleBranch = true;
+            if (blockedPosts.HasPoint(anchor) || (perch && post.Intersects(_travellerHint))
+                || (personal ? Blocked(post) : SortiePostCrowded(anchor, notice))) return false;
 
+            // Place names across the projected tangent, not along it. A
+            // quarter turn exchanges the preferred pair of shoulders.
+            Vector2 directionOnScreen = SpatialActive && _spatial!.TryProjectFieldGround(at - outward.LimitLength(8f), out var inward)
+                ? ground - inward : outward;
             bool aboveGate = anchor.Y < hero.Y && Mathf.Abs(anchor.X - hero.X) < 104f;
+            bool horizontal = personal && sign != _missionSign && sign != ReturnSign
+                ? Mathf.Abs(directionOnScreen.Y) > Mathf.Abs(directionOnScreen.X) : aboveGate;
             int options = kept.HasValue ? 1 : extended ? 13 : 4;
             for (int option = 0; option < options; option++)
             {
-                int direction = kept ?? (aboveGate ? (option + 2) % 4 : option);
+                int direction = kept ?? (horizontal ? (option + 2) % 4 : option);
                 Vector2 shift = option >= 4 ? SortieShoulder(option - 4, size) : direction switch
                 {
                     0 => new(-size.X / 2, -size.Y - 10),
@@ -471,17 +592,21 @@ public partial class FieldView
                     // Use the exact endpoints drawn by PaintCrossroads. The
                     // connector is visible but is never a second click target.
                     var stem = new Rect2(anchor, Vector2.Zero).Expand(anchor.Clamp(rect.Position, rect.End)).Grow(1.5f);
-                    if (Blocked(stem)) continue;
+                    if (Blocked(stem) || (perch && rect.Intersects(post))) continue;
                     _regionalPlaques.Add(post);
                     _regionalPlaques.Add(stem);
                     _regionalPlaques.Add(rect.Grow(3f));
-                    sign.PersonalPost = (at, outward, direction);
+                    if (perch)
+                    {
+                        sign.RoostSide = direction;
+                        sign.PersonalPost = null;
+                    }
+                    else sign.PersonalPost = (at, outward, direction);
                 }
                 else if (!ClearSortieStem(anchor, rect, notice)) continue;
                 // Keep the board upright but turn its arrow with the visible stretch
                 // of road, including a post retained across a camera rotation.
-                sign.Outward = SpatialActive && _spatial!.TryProjectFieldGround(at - outward.LimitLength(8f), out var inward)
-                    ? anchor - inward : outward;
+                sign.Outward = directionOnScreen;
                 sign.Bounds = rect;
                 sign.Foot = anchor;
                 return true;

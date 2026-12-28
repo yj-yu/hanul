@@ -693,7 +693,7 @@ public partial class FieldView
                 if (_reachSite != ReachSite.None)
                     spatial.ShowReachSite(_townAt, _gate, (int)_reachSite, _reachAwake);
                 if (spatial.SurveyedGate is { } survey) PlaceGateFurniture(survey);
-                spatial.AddFieldTown(_townPieces, _townAt, _gate, style);
+                spatial.AddFieldTown(_townPieces, _townAt, _gate, style, ApronClearance);
                 foreach (var light in _townLights) spatial.AddGateLight(light.Feet, light.Inward, light.Gate);
             }
         }

@@ -77,9 +77,16 @@ internal sealed partial class TownSpatialView
             vec2 ground_dx = dFdx(ground_px);
             vec2 ground_dy = dFdy(ground_px);
             vec2 painted_px = painted_texels(ground_px, ground_dx, ground_dy);
+            vec2 contact = vec2(0.0);
+            if (gate_shadow_uv.z > 0.0) contact = gate_contact_at(ground_px);
             vec4 gate = vec4(0.0);
             if (gate_limits.w > 0.0) {
                 gate = gate_pavement(ground_px, ground_dx, ground_dy);
+            } else if (gate_apron.x > 0.0 && contact.g > 0.04) {
+                float cover = smoothstep(0.04, gate_apron.y, contact.g)
+                    * (1.0 - smoothstep(0.05, 0.65, abs(altitude)));
+                vec3 stone = ground_brush(left_detail, painted_px, ground_dx, ground_dy, gate_apron.x);
+                gate = vec4(town_ground_tone(stone), cover);
             }
             vec3 color = gate.rgb;
             #ifndef REGIONAL_FLOOR
@@ -296,7 +303,7 @@ internal sealed partial class TownSpatialView
                     color = mix(color, vec3(0.37, 0.46, 0.47), sheen);
                 }
             }
-            if (gate_shadow_uv.z > 0.0) color *= gate_shade(ground_px);
+            color *= vec3(1.0) - vec3(0.38, 0.32, 0.24) * contact.r;
             ALBEDO = color * daylight.rgb;
         }
         """;
@@ -1051,7 +1058,8 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    internal void AddFieldTown(IReadOnlyList<(Vector2 Position, string Piece)> pieces, Vector2 town, Vector2 gate, TownStyleDef? style)
+    internal void AddFieldTown(IReadOnlyList<(Vector2 Position, string Piece)> pieces, Vector2 town, Vector2 gate,
+        TownStyleDef? style, Func<Vector2, float> apronClearance)
     {
         var shader = StreetWalls.Value;
         // Match the street's light and lacquer. Lime plaster belongs on houses,
@@ -1070,6 +1078,7 @@ internal sealed partial class TownSpatialView
         PaintArchitecture(timber, roofStyle == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
         var roof = RoofMaterial(shader, roofColor, roofStyle);
         var footings = new List<(Rect2 Bounds, float Radius)>();
+        GateApron? apron = null;
         if (SurveyedSideGate is { } entry && style != null)
             AddGateWard(entry, shader, style, footings);
         else
@@ -1099,6 +1108,7 @@ internal sealed partial class TownSpatialView
                 buildings.Add(new Building(new Rect2(feet - new Vector2(size.X / 2f, size.Y), size),
                     shape, Facing.South, roofStyle));
             }
+            apron = PrepareGateApron(buildings, town, gate, style, apronClearance);
             IndexGateRoofs(buildings, pieces, gate);
             foreach (var building in buildings) footings.Add((building.Bounds, FootingRadius(building)));
             AddBuildings(buildings, shader, stone, timber, roof, roofColor, style, fieldTown: true);
@@ -1107,7 +1117,7 @@ internal sealed partial class TownSpatialView
         AddFieldGatePiers(gate, style, stone, timber, roof);
         foreach (var (bounds, venue) in _gateRoofs)
             if (venue == "gate") footings.Add((new Rect2(GroundOffset(bounds.Position), GroundOffset(bounds.Size)), 8f));
-        BakeGateContact(footings);
+        BakeGateContact(footings, apron);
     }
 
     internal static bool HasFieldMesh(GroundArt.Decoration piece) =>

@@ -7,6 +7,8 @@ internal sealed partial class TownSpatialView
     internal const float SwallowPerchHeight = 18f;
     private ArrayMesh? _swallowRoostMesh;
 
+    internal Vector2 RoostTop(Vector2 feet) => ProjectToView(GroundActorSpatial(feet, 17f));
+
     // A road running across the screen can put its shoulder directly behind the walker.
     // Slide along the verge until both silhouettes read, using the starting orbit only.
     private Vector2 SwallowRoostFoot(Vector2 feet, Vector2 ahead, Func<Vector2, bool>? clear)
