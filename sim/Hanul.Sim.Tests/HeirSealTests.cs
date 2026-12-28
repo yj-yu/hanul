@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Numerics;
@@ -10,14 +9,8 @@ namespace Hanul.Sim.Tests;
 public sealed class HeirSealTests
 {
     // The pre-seal campaign has 157 days of family history, a shared hearth and an unanswered letter.
-    private static Session AtSupper()
-    {
-        string path = Path.Combine(RepoPaths.RepoRoot, "sim", "Hanul.Sim.Tests", "Fixtures", "Baeksu-565200.hsav.gz");
-        using var compressed = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
-        using var bytes = new MemoryStream();
-        compressed.CopyTo(bytes);
-        return PassCommandTests.Load(bytes.ToArray());
-    }
+    private static Session AtSupper() =>
+        PassCommandTests.Load(OfflineCheonchuFixture.Import("Baeksu-565200"));
 
     private const int Letter = 41;
     private static void Reply(Session run, int option)

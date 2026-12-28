@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -11,14 +10,8 @@ namespace Hanul.Sim.Tests;
 public sealed class ArchiveMealTests
 {
     // Actual arrival at Taegyeong. Reuse the family's history without replaying 159 days.
-    private static Session AtDawn()
-    {
-        string path = Path.Combine(RepoPaths.RepoRoot, "sim", "Hanul.Sim.Tests", "Fixtures", "Taegyeong-573334.hsav.gz");
-        using var compressed = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
-        using var bytes = new MemoryStream();
-        compressed.CopyTo(bytes);
-        return PassCommandTests.Load(bytes.ToArray());
-    }
+    private static Session AtDawn() =>
+        PassCommandTests.Load(OfflineCheonchuFixture.Import("Taegyeong-573334"));
 
     private static ArchiveMealCommand Order(Session run, ArchiveMealOffer offer, bool kitchen) => new()
     {

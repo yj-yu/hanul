@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
@@ -10,14 +9,8 @@ namespace Hanul.Sim.Tests;
 public sealed class SwallowTests
 {
     // The actual pre-swallow save at the cradle, immediately after the father's arrival.
-    private static byte[] AtDawn()
-    {
-        string path = Path.Combine(RepoPaths.RepoRoot, "sim", "Hanul.Sim.Tests", "Fixtures", "Taegyeong-584210-home.hsav.gz");
-        using var compressed = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
-        using var bytes = new MemoryStream();
-        compressed.CopyTo(bytes);
-        return bytes.ToArray();
-    }
+    private static byte[] AtDawn() =>
+        OfflineCheonchuFixture.Import("Taegyeong-584210-home");
 
     private static SendSwallowCommand Send(Session run, SwallowOffer offer, bool tower) => new()
     {

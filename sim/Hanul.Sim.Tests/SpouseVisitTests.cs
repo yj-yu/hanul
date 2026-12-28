@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.IO.Compression;
 using System.Security.Cryptography;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
@@ -88,14 +87,10 @@ public sealed class SpouseVisitTests
     {
         // Round 7 followed the petition and return above, then annexed Baramjae at tick 60899
         // during peace. Preserve that history for returning players without allowing new seizures.
-        string path = Path.Combine(RepoPaths.RepoRoot, "sim", "Hanul.Sim.Tests", "Fixtures", "Maenaru-60900.hsav.gz");
-        using var compressed = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
-        using var buffer = new MemoryStream();
-        compressed.CopyTo(buffer);
-        byte[] bytes = buffer.ToArray();
+        byte[] bytes = OfflineCheonchuFixture.Original("Maenaru-60900");
         Assert.Equal("535354F79C5C80A1D8E883A7D4F9F8EC8A4DFB0B3B89A513ED76458A12048485",
             Convert.ToHexString(SHA256.HashData(bytes)));
-        var run = PassCommandTests.Load(bytes);
+        var run = PassCommandTests.Load(OfflineCheonchuFixture.Import(bytes));
         var letter = Letter(run);
         Assert.Equal(60900, run.World.Tick);
         Assert.Equal(LetterStage.Returned, letter.Stage);

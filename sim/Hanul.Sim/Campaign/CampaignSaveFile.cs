@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
@@ -1164,7 +1165,56 @@ public static class CampaignSaveFile
     }
 
     /// <summary>Rebuilds the saved world and returns it with the header and extras.</summary>
-    public static (CampaignSaveHeader Header, CampaignSaveExtras Extras, CampaignWorld World, CampaignSetup Setup) Restore(ContentDatabase content, ReadOnlyMemory<byte> data)
+    public static (CampaignSaveHeader Header, CampaignSaveExtras Extras, CampaignWorld World, CampaignSetup Setup) Restore(ContentDatabase content, ReadOnlyMemory<byte> data) =>
+        RestoreCore(content, data, null);
+
+    /// <summary>
+    /// Converts a known offline Cheonchu save through round 170 once. Both lines share envelope versions.
+    /// Main, gateward-145 and converted saves must use ordinary Restore.
+    /// </summary>
+    public static byte[] ConvertOfflineCheonchu(ContentDatabase content, ReadOnlyMemory<byte> data)
+    {
+        // Use the normal parser to locate only the kind fields, preserving even noncanonical extras.
+        // Field kitchens validate the last pledge while loading, so decode before their section is read.
+        byte[] converted = data.ToArray();
+        RestoreCore(content, data, ReadOfflineKind);
+        return converted;
+
+        MemoryKind ReadOfflineKind(SimReader reader)
+        {
+            int offset = reader.Position;
+            int id = reader.ReadInt32();
+            if (id is >= 0 and <= 110)
+            {
+                return (MemoryKind)id;
+            }
+
+            // The offline line assigned 111 to the first pledge before main added the inherited accord.
+            MemoryKind kind = id switch
+            {
+                111 => MemoryKind.BattlePledgeKept,
+                112 => MemoryKind.BattlePledgeBroken,
+                113 => MemoryKind.WitnessedBattlePledgeKept,
+                114 => MemoryKind.WitnessedBattlePledgeBroken,
+                115 => MemoryKind.FieldKitchenWounded,
+                116 => MemoryKind.FieldKitchenVillage,
+                117 => MemoryKind.WitnessedKitchenWounded,
+                118 => MemoryKind.WitnessedKitchenVillage,
+                119 => MemoryKind.KitchenRecipient,
+                120 => MemoryKind.KitchenWatchKept,
+                121 => MemoryKind.KitchenWatchReceived,
+                122 => MemoryKind.RescuedByCompanion,
+                123 => MemoryKind.RescuedLeader,
+                124 => MemoryKind.SetOutTogether,
+                _ => throw new InvalidDataException($"Unknown offline Cheonchu memory kind {id}."),
+            };
+            BinaryPrimitives.WriteInt32LittleEndian(converted.AsSpan(offset), (int)kind);
+            return kind;
+        }
+    }
+
+    private static (CampaignSaveHeader Header, CampaignSaveExtras Extras, CampaignWorld World, CampaignSetup Setup)
+        RestoreCore(ContentDatabase content, ReadOnlyMemory<byte> data, Func<SimReader, MemoryKind>? readMemoryKind)
     {
         ArgumentNullException.ThrowIfNull(content);
         var reader = new SimReader(data);
@@ -1396,7 +1446,7 @@ public static class CampaignSaveFile
                 int until = reader.ReadInt32();
                 if (footing is { } feet) footing = feet with { ReturnAfterWork = until };
             }
-            world.Load(reader);
+            world.LoadSnapshot(reader, readMemoryKind);
             delegatedRoutineMonth = Math.Min(delegatedRoutineMonth, world.MonthIndex(world.Day));
             if (battleResults is not null)
             {

@@ -2868,7 +2868,7 @@ public sealed partial class CampaignWorld
         writer.WriteUInt64(state.S3);
     }
 
-    private void LoadSouls(SimReader reader)
+    private void LoadSouls(SimReader reader, Func<SimReader, MemoryKind>? readMemoryKind)
     {
         _souls.Clear();
         int count = reader.ReadInt32();
@@ -2913,7 +2913,9 @@ public sealed partial class CampaignWorld
             int memories = reader.ReadInt32();
             for (int m = 0; m < memories; m++)
             {
-                soul.Memories.Add(new Memory(reader.ReadInt32(), (MemoryKind)reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
+                int day = reader.ReadInt32();
+                MemoryKind kind = readMemoryKind?.Invoke(reader) ?? (MemoryKind)reader.ReadInt32();
+                soul.Memories.Add(new Memory(day, kind, reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32()));
             }
 
             _souls.Add(soul);

@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Hanul.Sim.Numerics;
@@ -10,14 +9,8 @@ namespace Hanul.Sim.Tests;
 public sealed class SideHearthTests
 {
     // Actual campaign save just after filing the keeper's testimony.
-    private static Session AtSideDoor()
-    {
-        string path = Path.Combine(RepoPaths.RepoRoot, "sim", "Hanul.Sim.Tests", "Fixtures", "Taegyeong-583203-filed.hsav.gz");
-        using var compressed = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
-        using var bytes = new MemoryStream();
-        compressed.CopyTo(bytes);
-        return PassCommandTests.Load(bytes.ToArray());
-    }
+    private static Session AtSideDoor() =>
+        PassCommandTests.Load(OfflineCheonchuFixture.Import("Taegyeong-583203-filed"));
 
     private static CookSideHearthCommand Cook(Session run, SideHearthOffer offer, bool shared) => new()
     {

@@ -1396,7 +1396,9 @@ public sealed partial class CampaignWorld : SimWorld
         }
     }
 
-    public override void Load(SimReader reader)
+    public override void Load(SimReader reader) => LoadSnapshot(reader, null);
+
+    internal void LoadSnapshot(SimReader reader, Func<SimReader, MemoryKind>? readMemoryKind)
     {
         ArgumentNullException.ThrowIfNull(reader);
         LoadHeader(reader);
@@ -1527,7 +1529,7 @@ public sealed partial class CampaignWorld : SimWorld
         LoadCities(reader);
         LoadLooks(reader);
         LoadAgendas(reader);
-        LoadSouls(reader);
+        LoadSouls(reader, readMemoryKind);
         LoadSagaState(reader);
         LoadState(reader);
         LoadFaith(reader);

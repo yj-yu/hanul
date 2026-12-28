@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
 using Xunit;
@@ -9,14 +8,8 @@ namespace Hanul.Sim.Tests;
 public sealed class KeeperGateTests
 {
     // The player just asked Dayul for the gatekeeper's address in the actual campaign.
-    private static Session AtGate()
-    {
-        string path = Path.Combine(RepoPaths.RepoRoot, "sim", "Hanul.Sim.Tests", "Fixtures", "Taegyeong-583201.hsav.gz");
-        using var compressed = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);
-        using var bytes = new MemoryStream();
-        compressed.CopyTo(bytes);
-        return PassCommandTests.Load(bytes.ToArray());
-    }
+    private static Session AtGate() =>
+        PassCommandTests.Load(OfflineCheonchuFixture.Import("Taegyeong-583201"));
 
     private static OpenKeeperGateCommand Knock(Session run, KeeperGateOffer offer) => new()
     {
