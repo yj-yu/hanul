@@ -35,7 +35,8 @@ public partial class TownView
         var round = ReturningRound();
         var worker = ReturningHouseholdWorker(homes, looks, round);
         var hand = _run?.SearchHousehold(_region);
-        if (round == null && worker == null && hand == null) return null;
+        if (round == null && worker == null && hand == null)
+            return SeatKnownHands(null, crowd, homes, looks);
 
         var slots = new Household?[crowd];
         if (round != null) SeatBearer(round.First);
@@ -52,7 +53,7 @@ public partial class TownView
                 slot = Array.FindLastIndex(slots, p => p == null);
             if (slot >= 0) slots[slot] = new(h.Serial, h.Look, null, null) { AppearanceOnly = true };
         }
-        return slots;
+        return SeatKnownHands(slots, crowd, homes, looks);
 
         void SeatBearer(SavedBowlBearer bearer)
         {
@@ -119,17 +120,7 @@ public partial class TownView
         // Ordinary workers draw from all homes, including shared doorsteps.
         // Only a bowl delivery needs a private sill.
         if (worker.Home is { } at ? !homes.Contains(new Vector2I(at.X, at.Y)) : homes.Count != 0) return null;
-        var work = new Vector2I(job.X, job.Y);
-        if (!IsLocalStop(work)) return null;
-
-        // A coordinate shared by two trades cannot identify the saved job.
-        string? trade = null;
-        foreach (var (door, venue) in _workplaces)
-        {
-            if (door != work) continue;
-            if (trade != null && trade != venue) return null;
-            trade = venue;
-        }
+        string? trade = HouseholdTrade(job);
         if (trade == null || returningTo != null && returningTo != trade
             || !Agrees(round?.First) || !Agrees(round?.Second)) return null;
         return worker;
@@ -137,6 +128,21 @@ public partial class TownView
         bool Agrees(SavedBowlBearer? bearer) => bearer == null || bearer.Serial != worker.Serial
             || bearer.Look == worker.Look && bearer.Home == worker.Home && bearer.Work == worker.Work
                 && PrivateSill(new Vector2I(bearer.Home.X, bearer.Home.Y), homes);
+    }
+
+    // A coordinate shared by two trades cannot identify the saved job.
+    private string? HouseholdTrade(BowlHome job)
+    {
+        var work = new Vector2I(job.X, job.Y);
+        if (!IsLocalStop(work)) return null;
+        string? trade = null;
+        foreach (var (door, venue) in _workplaces)
+        {
+            if (door != work) continue;
+            if (trade != null && trade != venue) return null;
+            trade = venue;
+        }
+        return trade;
     }
 
     private Npc? FindLunchGuest(SavedInnLunch lunch) =>

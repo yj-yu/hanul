@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private readonly Dictionary<Npc, BowlFrame> _workGear = new();
-    private static readonly Dictionary<(string? Trade, bool Left, bool Held, bool Stand), ImageTexture> WorkTools = new();
+    private static readonly Dictionary<(string? Trade, bool Left, bool Held, bool Stand, bool Knotted), ImageTexture> WorkTools = new();
 
     private bool OnWorkWalk(Npc npc) => WalkingAfterWork(npc) || WalkingToWork(npc);
 
@@ -92,7 +92,7 @@ public partial class TownView
         }
         float side = (left ? -1f : 1f) * ToolReach(rear, packed);
         var frame = DrawHeldBowl(view, flat, npc, windowFeet ?? npc.Position, side, (packed ? PackedToolHeight : 8f) + step,
-            WorkGearArt(npc.Trade, left), rear, lit, windowFeet.HasValue);
+            WorkGearArt(npc.Trade, left, knotted: KnownHand(npc) != null), rear, lit, windowFeet.HasValue);
         _workGear[npc] = frame;
     }
 
@@ -163,9 +163,9 @@ public partial class TownView
 
     // Ten columns for the tool alone. Extend towards the wrist and mirror
     // the whole grip once, so the same object can be set down at the bench.
-    private static ImageTexture WorkGearArt(string? trade, bool left, bool held = true, bool stand = false)
+    private static ImageTexture WorkGearArt(string? trade, bool left, bool held = true, bool stand = false, bool knotted = false)
     {
-        var key = (trade, left, held, stand);
+        var key = (trade, left, held, stand, knotted);
         if (WorkTools.TryGetValue(key, out var texture)) return texture;
         string[] rows = trade switch
         {
@@ -314,6 +314,7 @@ public partial class TownView
                 "...kkkk...",
             ],
         };
+        if (knotted) TieToolKnot(rows, trade);
         for (int y = 0; y < rows.Length; ++y)
         {
             string row = rows[y];
@@ -335,12 +336,13 @@ public partial class TownView
             rows[y] = row;
         }
         if (stand) rows = OnLunchStand(rows);
-        return WorkTools[key] = PaintHandLoad(rows, "kwfayorhbcsnglp",
+        return WorkTools[key] = PaintHandLoad(rows, "kwfayorhbcsnglp" + HandKnotInk,
         [
             new("#22192d"), new("#fff8de"), new("#ffc99d"), new("#b56043"),
             new("#ffde70"), new("#ef9537"), new("#cd393f"), new("#994b2e"),
             new("#582839"), new("#91eee9"), new("#4385aa"), new("#313764"),
             new("#22a27c"), new("#b4eb73"), new("#ff8a99"),
+            KnotCloth, KnotSilk, KnotFold,
         ]);
     }
 }

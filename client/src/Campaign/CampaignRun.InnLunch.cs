@@ -5,6 +5,18 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignRun
 {
     internal SavedShiftWalk? ShiftWalk { get; set; }
+    internal IReadOnlyList<SavedSharedBreak> SharedBreaks { get; private set; } = [];
+
+    internal void ShareLunch(SavedInnLunch visit, string trade)
+    {
+        if (_innLunch is not { } arrival || (visit with { ElapsedMs = arrival.ElapsedMs }) != arrival
+            || !visit.Fits(World, HeroId)) return;
+        // Repeating the greeting on a paused clock or after loading the
+        // chair must not extend the memory or give the worker a second turn.
+        SharedBreaks = SavedSharedBreak.Remember(World, HeroId, SharedBreaks,
+            new(visit.Hero, visit.Region, visit.Layout, visit.Tick, visit.Serial, visit.Look,
+                visit.Home, visit.Work, visit.Inn, trade));
+    }
 
     // Keep the original arrival tick across map visits and saves. Only the
     // part of the walk made with the calendar paused needs a second clock.

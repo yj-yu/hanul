@@ -288,7 +288,8 @@ public partial class TownView
             height = Mathf.Lerp(7.5f, PackedToolHeight, hand.Packed) * scale;
         }
         else if (_callingHand == hand.Person) height = 6.5f * scale;
-        var art = WorkGearArt(trade, left, held: hand.Moving || hand.Packed > 0f);
+        var art = WorkGearArt(trade, left, held: hand.Moving || hand.Packed > 0f,
+            knotted: hand.GuestTrade == null && KnownHand(hand.Person) != null);
         if (view != null)
         {
             var (_, bounds, _) = view.StageHeldMeasure(art, hand.Feet, view.RiceGroundRight * side, rear, height, scale, HandLoadTint(tint));

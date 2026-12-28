@@ -7,10 +7,16 @@ public partial class TownView
 {
     private int _loadedStreetTurn, _loadedRoomTurn;
 
+    // An ordinary street greeting stops the walker without opening a panel.
+    // Keep the same pace while reading a lunch invitation.
+    internal bool OnTownWalk => Active && Visible && !Building && !InnOpen
+        && !_settled.HasValue && !RestingInTown && _plan != null;
+
     internal SavedLocalStep? CaptureLocalStep()
     {
-        if (!Active || !Visible || Building || InnOpen || Chatting || _settled.HasValue || RestingInTown
-            || _run is not { } run || _plan == null || !_hero.IsFinite()) return null;
+        // A street greeting takes place on the same ground. Restore the step,
+        // never the transient speech bubble. Road encounters own their exit.
+        if (!OnTownWalk || RoadTalkActive || _run is not { } run || !_hero.IsFinite()) return null;
         bool CanStand(Vector2 at) => Inside ? !RoomBlocked(at) : IsLocalStop(TileOf(at)) && !HeroBlocked(at);
         if (LocalFoot.Quantise(_hero, CanStand) is not { } foot) return null;
         var step = new SavedLocalStep(run.HeroId, _region, run.World.Tick,
@@ -95,6 +101,7 @@ public partial class TownView
             return;
         }
         _loadedRoomTurn = step.RoomTurn;
+        RecogniseRoomHand(room);
         if (room.Venue == "barracks") RememberGateDuty();
         if (_hero == GuestBench && TableSeated) _benchGuest = TableGuest;
         _nearKeeperFeet = KeeperInReach(_keeper) ? _keeper

@@ -17,9 +17,10 @@ public static class TimeText
     };
 
     /// <summary>How long a day lasts at a level, for tooltips ("하루 14초").</summary>
-    public static string DayLength(int level)
+    public static string DayLength(int level, WorldClock? clock = null)
     {
-        int seconds = CampaignWorld.TicksPerDay / WorldClock.RateOf(level);
+        double rate = clock?.RateFor(level) ?? WorldClock.RateOf(level);
+        int seconds = (int)(CampaignWorld.TicksPerDay / rate);
         return seconds >= 60 ? Loc.F("하루 {0}분 {1}초", seconds / 60, seconds % 60) : Loc.F("하루 {0}초", seconds);
     }
 
@@ -90,8 +91,8 @@ public static class TimeText
         ? Loc.F("{0}일째", date.Day + 1)
         : Loc.IsEnglish ? $"{MonthName(date)}, day {date.DayOfSeason}" : $"{MonthName(date)} {date.DayOfSeason}일";
 
-    /// <summary>"15:30".</summary>
-    public static string HourName(WorldDate date) => $"{date.Hour:00}:{date.Minute / 10 * 10:00}";
+    /// <summary>Never round a promised hour or a clock stopped at the end of a shift.</summary>
+    public static string HourName(WorldDate date) => $"{date.Hour:00}:{date.Minute:00}";
 
     /// <summary>The part of the day the hour falls in (새벽, 아침, 낮, 저녁, 밤).</summary>
     public static string DayPart(int hour) => hour switch

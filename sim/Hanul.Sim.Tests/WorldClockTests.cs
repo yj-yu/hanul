@@ -57,6 +57,63 @@ public sealed class WorldClockTests
     }
 
     [Fact]
+    public void TownWalkGivesLunchARealMinuteAndMatchesTheSavedMeal()
+    {
+        var clock = new WorldClock { TownWalk = true };
+        int noon = 12 * CampaignWorld.TicksPerHour;
+        var meal = new SavedInnLunch(1, 0, 0, noon, 0, 10, 0, null, default, default);
+        int tick = noon;
+        // Each quarter second adds less than one tick. Dropping the fraction
+        // would freeze the clock, rounding it up would end lunch too early.
+        for (int frame = 1; frame <= 240; frame++)
+        {
+            tick += clock.Advance(.25, () => true, () => false);
+            if (frame == 80)
+            {
+                Assert.Equal(20_000, meal.ElapsedAt(tick));
+            }
+        }
+        Assert.Equal(noon + CampaignWorld.TicksPerHour, tick);
+        Assert.Equal(24 * 60d, CampaignWorld.TicksPerDay / clock.RateFor(1));
+        Assert.Equal(1, clock.LocalWalkMultiplier);
+    }
+
+    [Fact]
+    public void TownWalkDropsHeldTimeAndReturnsToMapPaceWithoutACatchUp()
+    {
+        var clock = new WorldClock { TownWalk = true };
+        int Step(double seconds) => clock.Advance(seconds, () => true, () => false);
+        Assert.Equal(0, Step(5));
+        clock.Hold(ClockHold.Event);
+        Assert.Equal(0, Step(5));
+        clock.Release(ClockHold.Event);
+        Assert.Equal(0, Step(.25));
+        clock.StopFor(AutoPauseKind.Family);
+        Assert.Equal(0, Step(5));
+        Assert.Equal(AutoPauseKind.Family, clock.LastStop);
+        clock.Resume();
+        Assert.Equal(0, Step(.25));
+        Assert.Equal(1, Step(.15));
+        clock.TownWalk = false;
+        Assert.Equal(4, Step(.25));
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(3, 0)]
+    [InlineData(4, 0)]
+    [InlineData(1, WorldClock.SleepLevel)]
+    [InlineData(1, WorldClock.Levels)]
+    public void TownWalkKeepsFasterLevelsAndWaitFloors(int level, int floor)
+    {
+        var clock = new WorldClock { TownWalk = true, Floor = floor };
+        clock.SetLevel(level);
+        int ran = clock.Advance(.25, () => true, () => false);
+        Assert.Equal(WorldClock.RateOf(Math.Max(level, floor)) / 4, ran);
+        Assert.Equal(level, clock.LocalWalkMultiplier);
+    }
+
+    [Fact]
     public void APausedClockRunsNothingAndForgetsWhatItOwed()
     {
         var clock = new WorldClock();
@@ -180,6 +237,7 @@ public sealed class WorldClockTests
         ulong slow = RunAt(1, budget: int.MaxValue, Ticks);
         ulong fast = RunAt(4, budget: 2, Ticks);
         Assert.Equal(slow, fast);
+        Assert.Equal(slow, RunAt(1, budget: int.MaxValue, Ticks, townWalk: true));
     }
 
     [Fact]
@@ -312,12 +370,13 @@ public sealed class WorldClockTests
         Assert.Equal(AutoPauseRules.All.Count, Enum.GetValues<AutoPauseKind>().Length - 1);
     }
 
-    private static ulong RunAt(int level, int budget, int ticks)
+    private static ulong RunAt(int level, int budget, int ticks, bool townWalk = false)
     {
         var simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(CampaignSetup.BorderWar(Content.Value, 11, Hanmoe, Cheonwon)));
-        var clock = new WorldClock();
+        var clock = new WorldClock { TownWalk = townWalk };
         clock.SetLevel(level);
-        while (simulation.World.Tick < ticks)
+        // A regression in the fractional rate must fail instead of spinning forever.
+        for (int frame = 0; simulation.World.Tick < ticks && frame < ticks * 60; frame++)
         {
             int left = budget;
             clock.Advance(Frame, () =>
@@ -332,6 +391,7 @@ public sealed class WorldClockTests
             }, () => --left <= 0);
         }
 
+        Assert.Equal(ticks, simulation.World.Tick);
         var hasher = new StateHasher();
         hasher.Add(simulation.World.Tick);
         simulation.World.WriteHash(hasher);

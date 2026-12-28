@@ -27,6 +27,16 @@ public partial class TownView
         };
         var source = new Rect2((int)seal * DoorSealSize, highlighted ? DoorSealSize : 0, DoorSealSize, DoorSealSize);
         canvas.DrawTextureRectRegion(_doorSealAtlas ??= PaintDoorCrests(), bounds, source);
+        if (KnownWorkerAt(placed) != null)
+        {
+            // Fold the same two loops around the bottom edge of the crest.
+            // Its clickable and collision rectangles do not move.
+            var tie = bounds.Position + new Vector2(8f, 10f);
+            canvas.DrawRect(new Rect2(tie, new Vector2(7, 5)), KnotFold);
+            canvas.DrawRect(new Rect2(tie + Vector2.One, new Vector2(5, 2)), KnotCloth);
+            canvas.DrawRect(new Rect2(tie + new Vector2(3, 1), new Vector2(1, 3)), KnotSilk);
+            canvas.DrawRect(new Rect2(tie + new Vector2(5, 3), Vector2.One), KnotCloth);
+        }
     }
 
     // One shared sheet. The lower row lights the brass fittings and edges

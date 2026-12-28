@@ -123,7 +123,8 @@ public partial class TownView
     // The cutaway, the pointer and the first outdoor steps all use the same
     // short stretch of street. Scan again on exit in case the town changed.
     private readonly record struct DoorTurn(int Steps, bool Stall = false, Npc? Resident = null,
-        bool Accompany = false, bool AfterWork = false, Placed? Neighbour = null, bool Board = false);
+        bool Accompany = false, bool AfterWork = false, Placed? Neighbour = null, bool Board = false,
+        int? Contact = null);
     private DoorTurn _exitCrossing;
     private Vector2? _laneStall;
 
@@ -197,6 +198,13 @@ public partial class TownView
     private void TurnOntoStreet(Vector2 outward, DoorTurn turn)
     {
         if (_plan == null) return;
+        if (turn.Contact is int contact)
+        {
+            // Recheck the street after walking through the door. The
+            // person may have left while we were crossing the room.
+            ResumeContact(contact);
+            return;
+        }
         if (turn.Resident is { } person)
         {
             if (turn.AfterWork)

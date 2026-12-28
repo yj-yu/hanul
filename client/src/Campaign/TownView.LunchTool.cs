@@ -18,7 +18,7 @@ public partial class TownView
         "..kkkkkkkkkk..",
     ];
 
-    private sealed record LunchStand(InnBreak Visit, Vector2? Shelf, Vector2? Feet, ImageTexture Art)
+    private sealed record LunchStand(InnBreak Visit, Vector2? Shelf, Vector2? Feet, ImageTexture Art, bool Knotted)
     {
         public int Slot { get; set; } = -1;
     }
@@ -32,9 +32,11 @@ public partial class TownView
         if (Inside || Building || _innBreak is not { } visit || !VisitingInn(visit.Person, visit.Door))
             return _lunchStand = null;
 
-        if (_lunchStand == null || !ReferenceEquals(_lunchStand.Visit, visit) || _lunchStand.Shelf != ReturnStackFeet)
+        bool tied = KnownHand(visit.Person) != null;
+        if (_lunchStand == null || !ReferenceEquals(_lunchStand.Visit, visit) || _lunchStand.Shelf != ReturnStackFeet
+            || _lunchStand.Knotted != tied)
             _lunchStand = new(visit, ReturnStackFeet, FindDoorShoulder(visit.Door, lunch: true),
-                WorkGearArt(visit.Person.Trade, left: false, held: false, stand: true));
+                WorkGearArt(visit.Person.Trade, left: false, held: false, stand: true, knotted: tied), tied);
         _lunchStand.Slot = -1;
         return _lunchStand;
     }

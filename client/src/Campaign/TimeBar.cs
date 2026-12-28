@@ -30,6 +30,7 @@ public sealed partial class TimeBar : Control
     private Label? _dayPart;
     private Label? _day;
     private Label? _hour;
+    private long _shownMinute = -1;
     private Label? _status;
     private WorldClock? _clock;
     private double _progress;
@@ -126,7 +127,16 @@ public sealed partial class TimeBar : Control
 
             _day.AddThemeFontSizeOverride("font_size", size);
         }
-        Set(_hour, TimeText.HourName(date));
+        // While rushing, keep the last legible minute until the next ten-minute
+        // mark. Rounding it down on a change of speed would turn the clock back.
+        long minute = (date.Day * 24L + date.Hour) * 60 + date.Minute;
+        bool precise = !clock.Running || clock.TownWalk && clock.ActiveLevel == 1;
+        if (minute != _shownMinute && (precise || minute < _shownMinute || _shownMinute < 0
+            || minute / 10 != _shownMinute / 10))
+        {
+            Set(_hour, TimeText.HourName(date));
+            _shownMinute = minute;
+        }
 
         string status = TimeText.HeldBy(clock);
         Color tone = UiPalette.GoldHi;
@@ -317,7 +327,7 @@ public sealed partial class TimeBar : Control
         else if (_hover > 0)
         {
             lines.Append(TimeText.LevelName(_hover)).Append("  [").Append(_hover).Append("]\n")
-                .Append(TimeText.DayLength(_hover)).Append('\n');
+                .Append(TimeText.DayLength(_hover, clock)).Append('\n');
         }
         if (era.Length > 0)
         {
@@ -325,7 +335,7 @@ public sealed partial class TimeBar : Control
         }
 
         lines.Append(TimeText.DayName(date)).Append('\n');
-        lines.Append(_dayPart!.Text).Append(' ').Append(TimeText.HourName(date)).Append('\n');
+        lines.Append(_dayPart!.Text).Append(' ').Append(_hour!.Text).Append('\n');
         if (stopLine.Length > 0)
         {
             lines.Append(stopLine).Append('\n');

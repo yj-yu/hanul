@@ -115,6 +115,7 @@ public sealed partial class CampaignRun
         BowlRound = extras.BowlRound;
         InnLunch = extras.InnLunch;
         ShiftWalk = extras.ShiftWalk;
+        SharedBreaks = extras.SharedBreaks;
         RoadFooting = extras.RoadFooting;
         _loadedStep = extras.LocalStep;
         _searchWatch = extras.SearchWatch;
@@ -256,6 +257,7 @@ public sealed partial class CampaignRun
                 BowlRound = BowlRound,
                 InnLunch = InnLunch,
                 ShiftWalk = ShiftWalk,
+                SharedBreaks = SharedBreaks,
                 RoadFooting = RoadFooting,
                 LocalStep = localStep ?? _loadedStep,
                 SearchWatch = _searchWatch,
@@ -570,9 +572,13 @@ public sealed partial class CampaignRun
         }
 
         // A sleeping hero's night passes quickly: the clock runs at least at the sleep speed until they wake.
-        if (Time.PlayerPaused || battle) StopMusterWait();
+        if (Time.PlayerPaused || battle)
+        {
+            StopMusterWait();
+            StopPorterWait();
+        }
         Time.Floor = _musterWait != null || _tideWait is not null || _seasonalRoadWait is not null || WaitingForTraining ? WorldClock.Levels
-            : Sleeping || WaitingForPractice is not null ? WorldClock.SleepLevel : 0;
+            : Sleeping || WaitingForPractice is not null || WaitingForPorter != null ? WorldClock.SleepLevel : 0;
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         long budget = (long)(FrameBudgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0);
         Time.Advance(delta, AdvanceClockTick, () => System.Diagnostics.Stopwatch.GetTimestamp() - started > budget);
@@ -1610,6 +1616,7 @@ public sealed partial class CampaignRun
             BowlRound = null;
             InnLunch = null;
             ShiftWalk = null;
+            SharedBreaks = [];
             RoadFooting = null;
             _searchWatch = null;
             ForgetMarketLeg();

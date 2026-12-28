@@ -245,16 +245,27 @@ public sealed partial class TownView
             return false;
         }
 
-        npc.WorkRouteChecked = true;
-        npc.WorkPost = FreeWorkPost(work);
-        npc.AtWork = true;
-        npc.Indoors = true;
-        npc.LeavingWork = false;
+        // A late arrival must leave the same gap as a restored worker
+        // while the hero is still standing at that bench.
+        int post = _inside?.Door == (work.X, work.Y) && npc.Trade is { } trade
+            && WorkAisles.TryGetValue(trade, out var aisles)
+            ? ClearWorkPost(work, aisles, _hero, share: true) : FreeWorkPost(work);
+        if (post < 0) return false;
+        OccupyWorkPost(npc, post);
         // Keep the old duration draw in the street RNG sequence. A known
         // opening worker has never consumed that draw on arrival or load.
         if (npc.OpeningDay != _run!.World.Day) _ = _rng.NextDouble();
-        npc.StintLength = npc.Stint = AisleAllowance;
         return true;
+    }
+
+    private static void OccupyWorkPost(Npc npc, int post)
+    {
+        npc.WorkRouteChecked = true;
+        npc.WorkPost = post;
+        npc.AtWork = true;
+        npc.Indoors = true;
+        npc.LeavingWork = false;
+        npc.StintLength = npc.Stint = AisleAllowance;
     }
 
     /// <summary>Advance the indoor walk once, including the step onto the street.</summary>

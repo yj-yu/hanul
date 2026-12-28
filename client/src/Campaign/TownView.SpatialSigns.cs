@@ -157,6 +157,7 @@ public partial class TownView
         {
             var (crest, placed) = _doorTargets[index];
             if (TownDoorName(placed) is not { } name) return;
+            if (KnownWorkerAt(placed) is { } worker) name += $" ({FolkName(worker)})";
             var caption = TownSignText(name);
             var size = new Vector2(Mathf.Ceil(caption.Width) + 10f, 13f);
             float centreX = Mathf.Round(crest.GetCenter().X - size.X / 2);

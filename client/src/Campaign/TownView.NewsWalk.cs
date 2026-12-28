@@ -15,7 +15,7 @@ public partial class TownView
     private void ResumeContact(int person)
     {
         _pausedContact = null;
-        if (!WalkToContact(person)) ReportGuideWalkFailure();
+        if (!TryMeeting(person) && !WalkToContact(person)) ReportGuideWalkFailure();
     }
 
     private bool WalkingToContact => _contactCaption != null;

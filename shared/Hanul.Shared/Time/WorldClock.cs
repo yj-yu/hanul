@@ -1,3 +1,5 @@
+using Hanul.Sim.Campaign;
+
 namespace Hanul.Shared.Time;
 
 /// <summary>Why the world clock stands still besides the player's own pause; several can hold it at once.</summary>
@@ -54,6 +56,13 @@ public sealed class WorldClock
 
     /// <summary>Real ticks per second a level asks for (level clamped to 1..<see cref="Levels"/>).</summary>
     public static int RateOf(int level) => Rates[Math.Clamp(level, 1, Levels) - 1];
+
+    /// <summary>Set by the scene while the hero is free to walk in town, including between steps.</summary>
+    public bool TownWalk { get; set; }
+
+    /// <summary>One real second per campaign minute on foot, matching saved lunches and shift walks.</summary>
+    public double RateFor(int level) =>
+        TownWalk && level == 1 ? CampaignWorld.TicksPerHour / 60d : RateOf(level);
 
     /// <summary>The speed the player chose, 1 to <see cref="Levels"/>; it is kept while paused.</summary>
     public int Level
@@ -199,8 +208,11 @@ public sealed class WorldClock
             return 0;
         }
 
-        int rate = RateOf(ActiveLevel);
-        _owed = Math.Min(_owed + Math.Clamp(delta, 0, MaxCatchUpSeconds) * rate, rate * MaxCatchUpSeconds);
+        int level = ActiveLevel;
+        // Clamp elapsed time before scaling. Keep the level's ordinary backlog cap:
+        // a quarter second on foot is less than one tick and must still accumulate.
+        double due = Math.Clamp(delta, 0, MaxCatchUpSeconds) * RateFor(level);
+        _owed = Math.Min(_owed + due, RateOf(level) * MaxCatchUpSeconds);
         int owed = (int)_owed;
         int ran = 0;
         bool waiting = false;

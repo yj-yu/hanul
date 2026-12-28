@@ -120,7 +120,7 @@ public partial class TownView
         PrepareShiftPartner();
         ReceiveWorker(venue);
         BeginTableWalk();
-        if (_innBreak is { } visit && VisitingInn(visit.Person, venue)) WelcomeRoomHand(visit.Person);
+        RecogniseRoomHand(venue);
         BeginHallEscort();
         // A return from the road continues to the instructor on the same
         // cancellable path as a click. Keep the usual landing if no path exists.

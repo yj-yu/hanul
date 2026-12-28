@@ -39,7 +39,7 @@ public partial class TownView
         // trip to the innkeeper. A step or a greeting releases this focus.
         // Use the same clock as their walk so late first frames cannot
         // consume the seven seconds to greet them after they arrive.
-        _handFocusUntil = VisitingInn(person, _inside) ? float.PositiveInfinity
+        _handFocusUntil = VisitingInn(person, _inside) || KnownHand(person) != null ? float.PositiveInfinity
             : IsVisitingHand(person) ? Mathf.Max(VisitorWorkTime, VisitorAisleSeconds) + 7f : _time + 9f;
     }
 
@@ -49,6 +49,8 @@ public partial class TownView
         _handToolSlots.Clear();
         _flatVisitorTool = null;
         _callingHand = _followedWorker = null;
+        _workContact = _workRelease = -1;
+        _familiarReply = null;
     }
 
     private bool CanCallHand(Npc person) => AtPost(person, _inside) || VisitingInn(person, _inside)
@@ -56,11 +58,16 @@ public partial class TownView
 
     private void UpdateHandFocus()
     {
-        if (_callingHand is { } hand && (InnOpen || _time >= _handAnswerUntil || !CanCallHand(hand)))
+        if (_callingHand is { } hand && (InnOpen || _time >= _handAnswerUntil || !CanCallHand(hand)
+            || _moving && _workContact >= 0))
             _callingHand = null;
         if (_followedWorker is { } worker && (!worker.LeavingWork && !CanCallHand(worker) || InnOpen || _moving && !_steppingIn))
             _followedWorker = null;
     }
+
+    private bool CanAnswerWorker => !_steppingIn && !InnOpen && !_moving && _walkPath.Count == 0
+        && _fixture < 0 && !NearKeeper && !RoomExitInReach && _pausedSortie == null && _outboundRoad == null
+        && _roomPartner == null && !_pendingKeeper.HasValue && !OfferBench && ShiftCompanion == null;
 
     // Call across the room once on entry. A guest on break can also be
     // greeted up close, leaving the counter, fixtures and exit available.
@@ -68,11 +75,10 @@ public partial class TownView
     {
         get
         {
-            if (_steppingIn || InnOpen || _moving || _walkPath.Count != 0 || _fixture >= 0 || NearKeeper
-                || RoomExitInReach || _pausedSortie != null || _outboundRoad != null || _roomPartner != null
-                || _pendingKeeper.HasValue || OfferBench) return null;
+            if (!CanAnswerWorker) return null;
             if (_callingHand is { } reply)
-                return reply.Id >= 0 && IsVisitingHand(reply) && TryRoomHand(reply, out _) ? reply : null;
+                return (_workContact >= 0 || reply.Id >= 0 && IsVisitingHand(reply))
+                    && TryRoomHand(reply, out _) ? reply : null;
             if (_followedWorker is { } worker && (IsVisitingHand(worker) ? VisitorWorkTime : _time) < _handFocusUntil
                 && TryRoomHand(worker, out _)) return worker;
             if (_innBreak is { Person: var guest } && VisitingInn(guest, _inside) && TryRoomHand(guest, out var feet)
@@ -80,7 +86,7 @@ public partial class TownView
             // From the threshold, the next E belongs to the keeper after
             // the reply fades. Walking up to the worker offers a new call.
             return VisitingWorker(_inside) is { } hand && hand != _followedWorker && TryRoomHand(hand, out var at)
-                && _hero.DistanceSquaredTo(at) < ChatReach * ChatReach ? hand : null;
+                && _hero.DistanceSquaredTo(at) < ChatReach * ChatReach ? hand : FamiliarHandInReach();
         }
     }
 
@@ -120,12 +126,15 @@ public partial class TownView
         if (_callingHand == person)
         {
             if (IsVisitingHand(person)) MeetWorkingResident(person);
+            else if (_workContact >= 0) AcceptWorkContact(person);
             return;
         }
         FaceHero(feet - _hero);
         _callingHand = person;
-        _handAnswerUntil = _time + (IsVisitingHand(person) ? 5f : 3.2f);
-        _handFocusUntil = 0;
+        AnswerFamiliarHand(person);
+        _handAnswerUntil = _time + (_workContact >= 0 ? 8f : IsVisitingHand(person) || _familiarReply != null ? 5f : 3.2f);
+        if (_innBreak is not { } guest || guest.Person != person || guest.Elapsed >= InnGuestWalkSeconds)
+            _handFocusUntil = 0;
     }
 
     private void PaintHandAnswer(Node2D canvas)
@@ -134,7 +143,7 @@ public partial class TownView
         var tip = CameraView is { } room ? room.ProjectRoomSpeech(feet, TownActorAtlasSize * RoomPersonScale)
             : ToView(feet) - Vector2.Down * SpriteSize * _zoom;
         if (tip.X < 0 || tip.X > Width || tip.Y < HeaderHeight || tip.Y > Height) return;
-        string line = IsVisitingHand(worker)
+        string line = _familiarReply ?? (IsVisitingHand(worker)
             ? WorkReply(_inside?.Venue)
             : _innBreak is { } visit && visit.Person == worker
             ? InnGuestReply(visit)
@@ -152,7 +161,7 @@ public partial class TownView
             ("tavern", false) => "솥이 뜨거워요. 조심하세요.",
             (_, true) => "I've just a moment. I'm on duty.",
             _ => "잠깐이라면 괜찮아요. 일하는 중이라서요."
-        };
+        });
         _font ??= PixelFont.Small;
         _fontSize = PixelFont.SmallSize;
         canvas.DrawSetTransformMatrix(canvas.Transform.AffineInverse());
@@ -169,6 +178,8 @@ public partial class TownView
     {
         if (visit.Elapsed >= InnBreakSeconds - InnGuestWalkSeconds)
             return Loc.IsEnglish ? "That hit the spot. See you!" : "잘 먹었어요. 이따 봐요!";
+        if (visit.Elapsed < InnGuestWalkSeconds)
+            return Loc.T("잠깐만요. 자리에 좀 앉고요.");
         return Loc.IsEnglish ? "I'll have a bowl of soup before I go." : "국 한 그릇 먹고 갈게요.";
     }
 }

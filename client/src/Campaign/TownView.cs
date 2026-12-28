@@ -357,7 +357,9 @@ public partial class TownView : Control
             && WorkStop(returningWorker) is { } workplace)
             BeginWorkVisit(workplace, returningWorker, resumed: true);
         AnimalsIntoStreets();
+        RestoreWorkingHands(resume, saved?.Room);
         if (resume != null && saved is { } landing) RestoreLocalFeet(resume, landing.Feet, landing.Room);
+        OfferSavedMeeting();
         SetBuilderFooter(string.Empty);
         if (resume == null) GameAudio.Play("open_001", -10f, 150);
     }
@@ -843,7 +845,9 @@ public partial class TownView : Control
         if (SignedDoorAt(local) is { } sign)
         {
             if (AtFoodStall && sign == _stallHall) WalkIntoMarketHall(allowRoad: false);
-            else if (sign != _pendingDoor || !ConfirmDoorWalk(toggle: false)) WalkToGuidedDoor(sign);
+            else if (sign != _pendingDoor || !ConfirmDoorWalk(toggle: false))
+                // This is a door, even if the person who tied the knot leaves before we arrive.
+                WalkToGuidedDoor(sign, useFoodStall: KnownWorkerAt(sign) == null);
             return;
         }
         if (SpatialActive && _board is { } notice && BoardAtView(local))
@@ -982,6 +986,7 @@ public partial class TownView : Control
 
     private void ClearWalk()
     {
+        StopWaitingOutside(offerAgain: false);
         _pausedDoor = null;
         _streetNeighbour = null;
         _streetSquare = SquareStop.None;
@@ -1294,6 +1299,7 @@ public partial class TownView : Control
             MoveAnimals((float)delta);
             UpdateTalk((float)delta);
             UpdateSpots((float)delta);
+            CheckWaitingOutside();
         }
 
         if (Building)
@@ -2692,6 +2698,13 @@ public partial class TownView : Control
         }
 
         if (_pausedDoor.HasValue) return;
+        if (_waitingOutside is { } wait)
+        {
+            string visitor = _run!.PersonName(wait.Contact);
+            ShowTownAction(Loc.IsEnglish ? $"E Stop waiting for {visitor}" : $"E {visitor} 기다리기 중단",
+                ToView(_hero) + Vector2.Down * 9f, below: true);
+            return;
+        }
         if (_streetSquare != SquareStop.None && _walkPath.Count != 0)
         {
             ShowSquareWalk();
@@ -2859,7 +2872,10 @@ public partial class TownView : Control
             if (_pausedContact is int person)
             {
                 string contactName = _run!.PersonName(person);
-                ShowRoadChoice(text, Loc.IsEnglish ? $"Meet {contactName}" : $"{contactName} 만나러 가기");
+                string contactAction = _run.WorkMeeting(_region) is { } meeting && meeting.Contact == person
+                    && meeting.MeetingTick > _run.World.Tick ? WaitForName(contactName, meeting.MeetingTick)[2..]
+                    : Loc.IsEnglish ? $"Meet {contactName}" : $"{contactName} 만나러 가기";
+                ShowRoadChoice(text, contactAction);
             }
             else if (_pausedSortie != null) ShowHaltedCompany(_pausedSortie, text);
             else ShowPostActions(text);
@@ -2944,7 +2960,9 @@ public partial class TownView : Control
         else if (ResidentStillHere(npc))
         {
             GreetHost(npc);
-            if ((PassGreeting(npc) ?? FirstHomecomingGreeting(npc) ?? SearchShiftGreeting(npc) ?? DeliveryGreeting(npc)) is { } greeting)
+            var welcome = PassGreeting(npc) ?? FirstHomecomingGreeting(npc) ?? SearchShiftGreeting(npc);
+            if (welcome == null && BeginWorkGreeting(npc)) return;
+            if ((welcome ?? DeliveryGreeting(npc)) is { } greeting)
             {
                 StartChat(npc, greeting);
                 return;

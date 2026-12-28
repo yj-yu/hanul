@@ -50,7 +50,7 @@ public partial class TownView
 
     // Keep the bowl in both hands while eating. The same opaque pixels
     // as an on-duty tool can be clicked, even with animation disabled.
-    private static readonly ImageTexture?[] LunchBowls = new ImageTexture?[2];
+    private static readonly ImageTexture?[] LunchBowls = new ImageTexture?[4];
 
     private void StageLunchBowl(TownSpatialView? view, Node2D? flat, RoomHand hand,
         bool left, Color tint, float seconds)
@@ -61,7 +61,17 @@ public partial class TownView
         // The large serving dish on the street is wider than this
         // diner's shoulders. Keep the steam beside the face at full lift.
         bool curl = sip && phase % 1f < .5f;
-        var bowl = LunchBowls[curl ? 1 : 0] ??= PaintHandLoad(
+        bool knotted = KnownHand(hand.Person) != null;
+        int frame = (curl ? 1 : 0) + (knotted ? 2 : 0);
+        var bowl = LunchBowls[frame] ??= PaintLunchBowl(curl, knotted);
+        var held = DrawHeldBowl(view, flat, hand.Person, hand.Feet, (left ? -1f : 1f) * (2.6f - lift * 1.8f),
+            8.3f + lift * 3f, bowl, false, tint, window: true);
+        if (view != null) _handToolSlots[hand.Person] = (held.Slot, held.Bounds);
+    }
+
+    private static ImageTexture PaintLunchBowl(bool curl, bool knotted)
+    {
+        string[] rows =
         [
             curl ? ".......s." : "......s..",
             curl ? "......s.." : ".......s.",
@@ -71,11 +81,11 @@ public partial class TownView
             "kakccbkak",
             ".kkbcbkk.",
             "...kkk...",
-        ], "kwcbygfas", [new("#291d33"), new("#fff9df"), new("#64ccef"), new("#335595"),
-            new("#ffaa40"), new("#87b951"), new("#ffc292"), new("#bc6240"), new(1f, .94f, .8f, .58f)]);
-        var held = DrawHeldBowl(view, flat, hand.Person, hand.Feet, (left ? -1f : 1f) * (2.6f - lift * 1.8f),
-            8.3f + lift * 3f, bowl, false, tint, window: true);
-        if (view != null) _handToolSlots[hand.Person] = (held.Slot, held.Bounds);
+        ];
+        if (knotted) TieHandKnot(rows, 2, 4, bowl: true);
+        return PaintHandLoad(rows, "kwcbygfas" + HandKnotInk, [new("#291d33"), new("#fff9df"),
+            new("#64ccef"), new("#335595"), new("#ffaa40"), new("#87b951"), new("#ffc292"),
+            new("#bc6240"), new(1f, .94f, .8f, .58f), KnotCloth, KnotSilk, KnotFold]);
     }
 
     // Only a completed walk through the door can survive a scene change.

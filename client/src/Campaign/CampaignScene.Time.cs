@@ -10,7 +10,7 @@ public partial class CampaignScene
     private readonly record struct ClockFrame(CampaignRun Run, int Tick, string Language, int Faction, int CultureAge,
         int Level, int ActiveLevel, bool PlayerPaused, ClockHold Holds, AutoPauseKind LastStop, int Stops,
         CampaignEvent? StoppedBy, bool Sleeping, bool FightingElsewhere, bool PacingLimited, bool StoryShowing,
-        bool StopCardAvailable, bool MapVisible, int? MarketDelivery, bool WaitingForPractice);
+        bool StopCardAvailable, bool MapVisible, int? MarketDelivery, bool WaitingForPractice, bool TownWalk);
 
     private ClockFrame? _shownClock;
 
@@ -33,6 +33,8 @@ public partial class CampaignScene
         clock.HoldWhile(ClockHold.Story, StoryShowing());
         clock.HoldWhile(ClockHold.HeroScreen, _heroScreen is { Visible: true });
         clock.HoldWhile(ClockHold.Menu, _menu is { IsOpen: true } || _retirementDialog is { Visible: true });
+        clock.TownWalk = _townView is { OnTownWalk: true } town && !WalkingField
+            && !CampaignOverlayOpen && _run.CanPaceTownWalk(town.Region);
         _run.AutoPause = GameOptions.AutoPause;
     }
 
@@ -62,7 +64,8 @@ public partial class CampaignScene
         bool waitingForPractice = run.WaitingForPractice is not null;
         var frame = new ClockFrame(run, world.Tick, Loc.Language, faction, age, clock.Level, activeLevel,
             clock.PlayerPaused, clock.Holds, clock.LastStop, clock.Stops, run.StoppedBy, sleeping,
-            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing(), stopCardAvailable, mapVisible, delivery?.Passer, waitingForPractice);
+            run.FightingElsewhere, clock.Lag > 0.34, StoryShowing(), stopCardAvailable, mapVisible, delivery?.Passer,
+            waitingForPractice, clock.TownWalk);
         if (_shownClock == frame && !_timeBar.NeedsRefresh)
         {
             return;

@@ -13,7 +13,7 @@ public partial class TownView
     private DoorPause? PausableDoor()
     {
         if (_run is not { } run || _walkPath.Count == 0 || WalkingHomeToRest || _outboundRoad != null
-            || _exitCrossing.Resident != null || _doorWorker != null || _walkingToBench != null)
+            || _exitCrossing.Resident != null || _exitCrossing.Contact.HasValue || _doorWorker != null || _walkingToBench != null)
             return null;
         if (SquareDestination(SquareWalk) is { } at)
             return new DoorPause(null, _inside, run.HeroId, SquareWalk, at);

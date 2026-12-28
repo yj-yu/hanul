@@ -16,6 +16,18 @@ public sealed partial class CampaignRun
     private int _familyRoadWaitStoppedAt = -1;
     private (int Hero, int Town, int CheckedAt, int Wake, int Level, int Stops)? _townRest;
 
+    // A street can remain visible during a job or an explicit wait. The clock
+    // keeps its normal pace for those, even when no speed floor was requested.
+    internal bool CanPaceTownWalk(int town) =>
+        !Autoplay && Hero is { IsAlive: true, Army: < 0, Follows: < 0, TravelTo: < 0 } hero
+        && hero.Region == town && !HeroInCustody && !World.IsAsleep(hero) && !World.IsBusy(hero)
+        && AwaitingBattle == null && AutoResolvingBattle == null && !FightingElsewhere && RoadPlan == null
+        && _townRest == null && _campWait == null && _musterWait == null && _roadWakeWait == null
+        && _tideWait == null && _seasonalRoadWait == null && _banditDusk == null
+        && _trainingWait == null && _practiceWait == null && _marketWait == null && _escortWait == null
+        && _watchReminder == null && WaitingForPassExile < 0 && !AtFishFire
+        && PayWait == PayWatch.None && HearthLedgerDue == null;
+
     // Remember a single wake-up after a confirmed night indoors. A loaded
     // game must remain paused until the player chooses to resume.
     internal void BeginTownRest(int region, int sleeper, bool loading = false)
@@ -370,6 +382,7 @@ public sealed partial class CampaignRun
         CheckSeasonalRoadWait();
         CheckBanditDusk();
         CheckFishFire();
+        CheckPorterWait();
         if (_musterWait is { } roll && (World.Tick >= roll.Until || HeroId != roll.Hero
             || !CanWaitAtSettlement(roll.Town) || Sleeping || Autoplay
             || World.LifeOf(roll.Hero)?.BusyUntil != roll.Until)) StopMusterWait();

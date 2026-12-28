@@ -132,6 +132,11 @@ public partial class TownView
 
     private void ActivateStreetAction(bool enter)
     {
+        if (_waitingOutside != null)
+        {
+            StopWaitingOutside(offerAgain: true);
+            return;
+        }
         if (WorkTrail != null || CrossingWithBasket)
         {
             ClearWalk();

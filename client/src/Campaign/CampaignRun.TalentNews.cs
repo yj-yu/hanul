@@ -7,7 +7,9 @@ public sealed partial class CampaignRun
 {
     // Check again when the walk ends. A change of employer need not move a
     // resident, and a rider still carries the departure town until landing.
-    internal bool IsNewsContact(Character person, int region) =>
+    internal bool IsNewsContact(Character person, int region) => CanMeetHere(person, region, afterShift: false);
+
+    private bool CanMeetHere(Character person, int region, bool afterShift) =>
         Hero is { } hero && World.HasTown(region) && StationaryTownOf(hero) == region
         && !Autoplay && !Sleeping && AwaitingBattle == null && AutoResolvingBattle == null && RoadPlan == null
         && hero.Post is not (CharacterPost.Prisoner or CharacterPost.Child) && hero.IsAdultAt(World.Day, World.DaysPerYear)
@@ -16,7 +18,8 @@ public sealed partial class CampaignRun
         && person.Id != hero.Id && !World.IsHero(person.Id) && person.Army < 0 && person.Follows < 0
         && !World.IsOfficer(person) && person.Post is not (CharacterPost.Prisoner or CharacterPost.Child)
         && person.IsAdultAt(World.Day, World.DaysPerYear) && StationaryTownOf(person) == region
-        && !World.IsBusy(person) && !World.IsAsleep(person) && World.EncounterOf(person.Id) == null;
+        && !World.IsAsleep(person) && World.EncounterOf(person.Id) == null
+        && (!World.IsBusy(person) || afterShift && MarketRelease(person.Id, region) > World.Tick);
 
     private bool ArrivedForTalent(StreetNews news, int region) =>
         (RumorKind)news.Rumor.Def == RumorKind.Talent && news.Destination == region

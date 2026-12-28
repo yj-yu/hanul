@@ -55,6 +55,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     public SavedRoadFooting? RoadFooting { get; init; }
     public SavedSearchWatch? SearchWatch { get; init; }
     public SavedLocalStep? LocalStep { get; init; }
+    public IReadOnlyList<SavedSharedBreak> SharedBreaks { get; init; } = [];
 }
 
 /// <summary>Local land coordinates in sixteenths of a pixel. Never advance the paid journey from these.</summary>
@@ -273,6 +274,15 @@ public sealed record SavedShiftWalk(int Hero, int Region, ulong Layout, int Tick
     // Keep the on-disk indexes stable. The yard and alley are not workplaces.
     private static readonly string[] Venues = ["home", "plaza", "tavern", "market", "smithy", "temple",
         "school", "office", "harbour", "barracks"];
+
+    // Shared breaks use the existing workplace codes. Home and plaza are destinations only.
+    internal static string? TradeAt(int code) => code is >= 2 and <= 9 ? Venues[code] : null;
+
+    internal static byte? TradeCode(string trade)
+    {
+        int code = Array.IndexOf(Venues, trade);
+        return TradeAt(code) != null ? (byte)code : null;
+    }
 
     public bool Fits(CampaignWorld world, int heroId)
     {
@@ -737,7 +747,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = LocalStepVersion;
+    public const int Version = SharedBreakVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -793,6 +803,7 @@ public static class CampaignSaveFile
     private const int LocalWatchVersion = 53;
     private const int ReturnAfterWorkVersion = 54;
     private const int LocalStepVersion = 55;
+    private const int SharedBreakVersion = 56;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -833,7 +844,9 @@ public static class CampaignSaveFile
         SavedRoadFooting? footing = extras.RoadFooting?.Resolve(world, header.HeroId);
         SavedSearchWatch? watch = extras.SearchWatch is { } witness && witness.Fits(world, header.HeroId) ? witness : null;
         SavedLocalStep? local = extras.LocalStep is { } step && step.Fits(world, header.HeroId) ? step : null;
-        int version = local != null ? LocalStepVersion
+        var sharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, extras.SharedBreaks);
+        int version = sharedBreaks.Count > 0 ? SharedBreakVersion
+            : local != null ? LocalStepVersion
             : footing is { ReturnAfterWork: > 0 } ? ReturnAfterWorkVersion
             : world.HasLocalWatch() ? LocalWatchVersion
             : watch != null ? SearchWatchVersion
@@ -1155,6 +1168,11 @@ public static class CampaignSaveFile
             writer.WriteBool(local != null);
             local?.Write(writer);
         }
+        if (version >= SharedBreakVersion)
+        {
+            writer.WriteByte((byte)sharedBreaks.Count);
+            foreach (var meeting in sharedBreaks) meeting.Write(writer);
+        }
         world.Save(writer);
         return writer.ToArray();
     }
@@ -1278,6 +1296,7 @@ public static class CampaignSaveFile
         SavedSearchWatch? watch = null;
         SavedMarketLeg? market = null;
         SavedLocalStep? local = null;
+        List<SavedSharedBreak>? sharedBreaks = null;
         try
         {
             bool hasPlan = header.Version == RoadPlanVersion;
@@ -1458,6 +1477,15 @@ public static class CampaignSaveFile
             }
             if (header.Version >= LocalStepVersion && reader.ReadBool())
                 local = SavedLocalStep.Read(reader);
+            if (header.Version >= SharedBreakVersion)
+            {
+                int count = reader.ReadByte();
+                if (count > SavedSharedBreak.Limit)
+                    throw new InvalidDataException("Too many shared breaks in the save.");
+                sharedBreaks = new List<SavedSharedBreak>(count);
+                for (int i = 0; i < count; i++)
+                    if (SavedSharedBreak.Read(reader) is { } meeting) sharedBreaks.Add(meeting);
+            }
             world.LoadSnapshot(reader, readMemoryKind);
             delegatedRoutineMonth = Math.Min(delegatedRoutineMonth, world.MonthIndex(world.Day));
             if (battleResults is not null)
@@ -1519,6 +1547,7 @@ public static class CampaignSaveFile
             SearchWatch = watch != null && watch.Fits(world, header.HeroId) ? watch : null,
             RoadFooting = footing?.Resolve(world, header.HeroId),
             LocalStep = local != null && local.Fits(world, header.HeroId) ? local : null,
+            SharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, sharedBreaks),
             ShiftWalk = lunch == null && walk != null && walk.Fits(world, header.HeroId) ? walk : null,
         }, world, setup);
     }

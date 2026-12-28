@@ -11,6 +11,12 @@ public partial class TownView
 
     private string RoomHandAction(Npc person)
     {
+        if (_callingHand == person && _workContact >= 0)
+        {
+            string contact = _run!.PersonName(_workContact);
+            if (_workRelease > _run.World.Tick) return WaitForName(contact, _workRelease);
+            return Loc.IsEnglish ? $"E Meet {contact}" : $"E {contact} 만나러 가기";
+        }
         var name = RoomHandName(person);
         if (_callingHand == person && person.Id >= 0 && IsVisitingHand(person))
             return Loc.IsEnglish ? $"E Talk to {name}" : $"E {name} 대화";

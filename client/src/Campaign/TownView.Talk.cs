@@ -148,7 +148,7 @@ public sealed partial class TownView
         string trade = TradeOf(npc);
         Character? hero = _run!.World.CharacterById(_run.HeroId);
         bool famous = hero is not null && hero.Fame >= FamousAt;
-        if (npc.Talked > 2)
+        if (npc.Talked > 2 && (npc.Id < 0 || pledge == null))
         {
             AddLines("farewell", trade, npc);
         }
@@ -587,6 +587,7 @@ public sealed partial class TownView
 
     private void EndChat()
     {
+        FinishWorkGreeting();
         StopWitnessReaction();
         if (_chatNpc is { } npc)
         {
