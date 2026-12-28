@@ -21,7 +21,19 @@ public partial class FieldView
     private readonly Dictionary<int, Aabb?> _spatialLandmarkBounds = new();
     private readonly HashSet<int> _spatialExitRegions = new();
     private readonly List<Vector2> _spatialLandingBoats = new();
-    private bool _spatialDirty = true;
+    private IEnumerator<bool>? _spatialWarmup;
+    private bool _needsSpatialBuild = true;
+    private bool _spatialDirty
+    {
+        get => _needsSpatialBuild;
+        set
+        {
+            // A new layout, refreshed gate or cancelled departure invalidates
+            // even an unfinished build, for which the flag is already true.
+            if (value) CancelSpatialWarmup();
+            _needsSpatialBuild = value;
+        }
+    }
     private MarchView _marchView;
     private readonly Dictionary<WayNode, Node3D> _spatialGatherModels = new();
     private readonly List<WayNode> _spatialGatherSprites = new();
@@ -71,6 +83,7 @@ public partial class FieldView
     private TownSpatialView CreateSpatial()
     {
         var view = new TownSpatialView { Visible = false, ShowBehindParent = true };
+        view.TreeExiting += CancelSpatialWarmup;
         AddChild(view);
         return view;
     }
@@ -462,7 +475,41 @@ public partial class FieldView
         }
     }
 
+    private void CancelSpatialWarmup()
+    {
+        // PresentField clears the old geometry at the next build. Do not
+        // remove children on tree exit or undo a newer gate measurement.
+        _spatialWarmup?.Dispose();
+        _spatialWarmup = null;
+    }
+
+    // Only the hidden, paused atlas advances one pass at a time. Departure
+    // validates the world, region, clock and graphics setting at each step.
+    private bool AdvanceSpatialWarmup(CampaignWorld world, TownSpatialView spatial)
+    {
+        _spatialWarmup ??= BuildSpatialPasses(world, spatial);
+        bool more = false;
+        try
+        {
+            more = _spatialWarmup.MoveNext();
+            return !more;
+        }
+        finally
+        {
+            if (!more) CancelSpatialWarmup();
+        }
+    }
+
     private void BuildSpatial(CampaignWorld world, TownSpatialView spatial)
+    {
+        // Entering early takes the same layout and finishes it in this call.
+        // A fresh field, journey or voyage always starts from the first pass.
+        using var passes = _spatialWarmup ?? BuildSpatialPasses(world, spatial);
+        _spatialWarmup = null;
+        while (passes.MoveNext()) { }
+    }
+
+    private IEnumerator<bool> BuildSpatialPasses(CampaignWorld world, TownSpatialView spatial)
     {
         PrepareTerrainRoadSegments();
         bool onWay = _way >= 0;
@@ -526,6 +573,8 @@ public partial class FieldView
         spatial.ResetGateLights();
         spatial.PresentField(size, _tile, fromTile, toTile, bearing, _sea, biome, relief, fromBiome, toBiome, towardShore);
         spatial.SurveyField(MeasureGate());
+        yield return true;
+
         if (_voyage is { } passage) spatial.BuildPassage(passage);
         else if (_sea) spatial.BuildMoorings(_exits.Select(e => (e.Point, e.ToSea, e == _returnMooring)));
         if (!onWay && !_sea)
@@ -595,6 +644,7 @@ public partial class FieldView
             }
             spatial.AddFieldBridgeWakes(channel);
         }
+        yield return true;
 
         if (onWay)
         {
@@ -631,6 +681,7 @@ public partial class FieldView
             }
             if (_hasTown)
             {
+                yield return true;
                 if (_roads.Count > 1 && paving is null)
                 {
                     spatial.AddFieldGateApron(_gate);
@@ -642,6 +693,7 @@ public partial class FieldView
                 foreach (var light in _townLights) spatial.AddGateLight(light.Feet, light.Inward, light.Gate);
             }
         }
+        yield return true;
 
         if (!onWay && biome == Terrain.Mountain)
         {
@@ -688,6 +740,7 @@ public partial class FieldView
                 _spatialGatherSprites.Add(node);
             }
         }
+        yield return true;
 
         // The clearing belongs to the road. Its camp can appear or empty while the landscape stays in place.
         Vector2? campClearing = onWay && !_waySea ? CampPos : null;
@@ -793,7 +846,11 @@ public partial class FieldView
         }
         if (spatial.HasScaledGate)
             spatial.PlanGateGrove(biome, _region, decor, meadow, at => ClearGatePlanting(at) && ClearForDecoration(at));
+        yield return true;
+
         spatial.AddFieldNature(decor, biome, towardShore, meadow, at => NearRoad(at, 39f));
+        yield return true;
+
         spatial.AddFieldUnderstory(decor, onWay ? [_wayRoad] : _roads,
             at => Walkable(at) && !IsWater(at) && !NearRoad(at, 11f) && ClearForDecoration(at));
         spatial.AddTerrainDetails(biome, _decor, courtyard, frontage, _onBypass);

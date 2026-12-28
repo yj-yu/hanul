@@ -11,7 +11,12 @@ internal static class OpeningWalkCode
     private const BindingFlags Local = BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic
         | BindingFlags.Instance | BindingFlags.Static;
     private static readonly bool Supported = RuntimeFeature.IsDynamicCodeCompiled && Environment.ProcessorCount >= 2;
-    private static int _started;
+    // Only the worker moves these cursors. A skipped chapter can leave part
+    // of the walk for a later scene without repeating completed methods.
+    private enum WalkPart { Entry, Town, Spatial, Field, Done }
+    private static volatile WalkPart _part;
+    private static MethodInfo[]? _walk;
+    private static int _walkNext;
     private static Task _worker = Task.CompletedTask;
 
     // Only the main thread enqueues work. A cancelled scene must not release the next
@@ -22,7 +27,7 @@ internal static class OpeningWalkCode
 
     internal static CancellationTokenSource? Begin()
     {
-        if (!Supported || Interlocked.Exchange(ref _started, 1) != 0) return null;
+        if (!Supported || _part == WalkPart.Done) return null;
 
         var stop = new CancellationTokenSource();
         var token = stop.Token;
@@ -41,7 +46,17 @@ internal static class OpeningWalkCode
     internal sealed class QuietWindow
     {
         private double _quiet;
-        internal bool Pending => Supported && !_idleReady;
+        private bool _field;
+        internal bool Pending => Supported && (!_idleReady || _field && _part == WalkPart.Entry);
+
+        // Opt in on the bare campaign atlas only. The ordinary idle checks
+        // still own the delay and preemption, even after title work finished.
+        internal void RequestField()
+        {
+            if (!Supported || _field || _part != WalkPart.Entry) return;
+            Stop();
+            _field = true;
+        }
 
         internal void Update(double delta, bool idle)
         {
@@ -55,7 +70,17 @@ internal static class OpeningWalkCode
             _quiet += Math.Clamp(delta, 0d, .05d);
             if (_quiet < .2d) return;
             _requested = this;
-            Queue(() => PrepareIdle(beforeWalk: false));
+            bool field = _field;
+            Queue(() =>
+            {
+                if (_requested != this) return;
+                if (field)
+                {
+                    PrepareIdle(this, beforeWalk: true);
+                    if (_requested == this) Prepare(CancellationToken.None, this);
+                }
+                if (_requested == this) PrepareIdle(this, beforeWalk: false);
+            });
         }
 
         internal void Stop()
@@ -105,9 +130,9 @@ internal static class OpeningWalkCode
         }
     }
 
-    private static void PrepareIdle(bool beforeWalk)
+    private static void PrepareIdle(QuietWindow window, bool beforeWalk)
     {
-        if (_idleReady || _requested is not { } window) return;
+        if (_idleReady || _requested != window) return;
         try
         {
             if (!_dayReady)
@@ -129,7 +154,6 @@ internal static class OpeningWalkCode
         }
         _daily = _battle = null;
         _idleReady = true;
-        _requested = null;
     }
 
     private static bool Compile(MethodInfo[] methods, QuietWindow window)
@@ -143,28 +167,60 @@ internal static class OpeningWalkCode
         return true;
     }
 
-    private static void Prepare(CancellationToken stop)
+    // The hidden atlas already runs LayOut, BuildSpatial and UpdateSpatial.
+    // These entry and first-paint calls still wait for the visible field,
+    // including the large drawers that check for an inactive story inside.
+    private static readonly string[] Entry =
+    [
+        "OpenField", "TakeOpeningLandscape", "UpdateHeader", "TendGateGuide", "MoveHero",
+        "_Draw", "DrawSite", "DrawRally", "PaintCrossroads", "DrawExitTags",
+        "DrawVein", "DrawGrain", "DrawSeal", "DrawArchive",
+    ];
+
+    private static IEnumerable<MethodInfo> WalkMethods(WalkPart part)
     {
-        try
+        if (part == WalkPart.Entry)
         {
-            foreach (var view in new[] { typeof(TownView), typeof(TownSpatialView), typeof(FieldView) })
+            // Ask for these names in walk order, including any overloads.
+            // Avoid reflecting over the whole town for a glance at the map.
+            foreach (string name in Entry)
+                foreach (MethodInfo method in typeof(FieldView).GetMember(name, MemberTypes.Method, Local))
+                    if (CanPrepare(method)) yield return method;
+            yield break;
+        }
+        Type view = part == WalkPart.Town ? typeof(TownView)
+            : part == WalkPart.Spatial ? typeof(TownSpatialView) : typeof(FieldView);
+        foreach (var method in view.GetMethods(Local))
+            if (CanPrepare(method) && !method.Name.Contains("Godot", StringComparison.Ordinal)
+                && (part != WalkPart.Field || !Entry.Contains(method.Name)))
+                yield return method;
+    }
+
+    private static void Prepare(CancellationToken stop, QuietWindow? atlas = null)
+    {
+        while (_part != WalkPart.Done && (atlas == null || _part == WalkPart.Entry))
+        {
+            if (stop.IsCancellationRequested || atlas != null && _requested != atlas) return;
+            try
             {
-                if (stop.IsCancellationRequested) return;
-                foreach (var method in view.GetMethods(Local))
+                _walk ??= WalkMethods(_part).ToArray();
+                while (_walkNext < _walk.Length)
                 {
-                    if (stop.IsCancellationRequested) return;
                     // The walk takes much longer than one day pass. Service a new request
                     // between view methods. The queued call covers the end of the walk.
-                    if (!_dayReady && _requested != null) PrepareIdle(beforeWalk: true);
-                    if (!CanPrepare(method) || method.Name.Contains("Godot", StringComparison.Ordinal)) continue;
-                    RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                    if (atlas == null && !_dayReady && _requested is { } window) PrepareIdle(window, beforeWalk: true);
+                    if (stop.IsCancellationRequested || atlas != null && _requested != atlas) return;
+                    RuntimeHelpers.PrepareMethod(_walk[_walkNext++].MethodHandle);
                 }
             }
-        }
-        catch (Exception failure) when (failure is not OutOfMemoryException)
-        {
-            // A platform without this JIT facility can still run the ordinary first walk.
-            System.Diagnostics.Debug.WriteLine(failure);
+            catch (Exception failure) when (failure is not OutOfMemoryException)
+            {
+                // A platform without this JIT facility can still run the ordinary first walk.
+                System.Diagnostics.Debug.WriteLine(failure);
+            }
+            _walk = null;
+            _walkNext = 0;
+            _part++;
         }
     }
 }

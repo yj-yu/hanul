@@ -5,8 +5,9 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
-    private sealed record DepartureView(CampaignRun Run, UnitSprites? Sprites, int Hero, int Region, bool Compact);
-    private enum DepartureStep { Art, Layout, Camera, Landscape, Ready }
+    private sealed record DepartureView(CampaignRun Run, UnitSprites? Sprites, int Hero, int Region, int Tick,
+        bool Compact, bool Atlas);
+    private enum DepartureStep { Art, Layout, Camera, Landscape, Actors, Ready }
 
     private DepartureView? _openingLandscape;
     private DepartureStep _openingStep;
@@ -17,28 +18,33 @@ public partial class FieldView
     private bool OpeningShown => _openingShot >= 0;
     private static bool HoldOpening => GameOptions.LowGraphics || TownSpatialView.SteadyCamera;
 
-    private bool HasOpeningLandscape(CampaignRun run, int region) =>
+    private bool MatchesDeparture(CampaignRun run, int region) =>
         _openingLandscape is { } scene && scene.Run == run && scene.Hero == run.HeroId
         && scene.Compact == GameOptions.LowGraphics
-        && scene.Region == region && run.World.Tick == 0;
+        && scene.Region == region && scene.Tick == run.World.Tick;
+
+    // A direct town visit from the map must not acquire a field gate from
+    // an unseen preview. Only the story borrows the field before Enter.
+    private bool HasOpeningLandscape(CampaignRun run, int region) =>
+        _openingLandscape is { Atlas: false } && MatchesDeparture(run, region);
 
     // Only the prologue sees the viewport. The field itself stays hidden and
     // inactive, with no input, event subscription or field clock until Enter.
-    private DepartureView? Departure(CampaignRun run, UnitSprites? sprites)
+    private DepartureView? Departure(CampaignRun run, UnitSprites? sprites, bool atlas = false)
     {
         if (!UseSpatial || Active || Visible || Peek || _run != null
             || run is not { HeroMode: true, Autoplay: false, RulesCourt: false, AwaitingBattle: null,
                 HeroInCustody: false, Hero: { Army: < 0, Follows: < 0 } hero }
-            || run.World.Tick != 0 || !run.Time.PlayerPaused) return null;
+            || (!atlas && run.World.Tick != 0) || !run.Time.PlayerPaused) return null;
         var world = run.World;
         int region = run.StationaryTownOf(hero);
         if (region < 0 || world.LocationOf(hero) != region || world.IsSea(region)) return null;
 
-        if (!HasOpeningLandscape(run, region))
+        if (_openingLandscape == null || _openingLandscape.Atlas != atlas || !MatchesDeparture(run, region))
         {
             _spatial?.EndFirstView();
             ReleaseOpeningCamera();
-            _openingLandscape = new(run, sprites, hero.Id, region, GameOptions.LowGraphics);
+            _openingLandscape = new(run, sprites, hero.Id, region, world.Tick, GameOptions.LowGraphics, atlas);
             _openingStep = DepartureStep.Art;
         }
         return _openingLandscape;
@@ -49,14 +55,32 @@ public partial class FieldView
     internal bool PrepareDeparture(CampaignRun run, UnitSprites? sprites)
     {
         if (OpeningShown || Departure(run, sprites) == null) return true;
-        if (_openingStep == DepartureStep.Ready) return _spatial!.DrawFirstViewSlice();
         // The first view is wider than the gate choice. Include the roofline
         // and the far road in the hidden render, at the player's motion setting.
-        DrawOpeningLandscape(OpeningPose(0), oneStep: true);
+        return AdvanceDeparture(OpeningPose(0));
+    }
+
+    internal bool PrepareAtlasField(CampaignRun run, UnitSprites? sprites, int region)
+    {
+        if (_openingLandscape is { Atlas: false }) return true;
+        // A second pause elsewhere must not start another speculative build.
+        if (_openingLandscape != null && !MatchesDeparture(run, region))
+        {
+            CancelDeparture();
+            return true;
+        }
+        if (Departure(run, sprites, atlas: true) == null) return true;
+        return AdvanceDeparture(0f);
+    }
+
+    private bool AdvanceDeparture(float pose)
+    {
+        if (_openingStep == DepartureStep.Ready) return _spatial!.DrawFirstViewSlice();
+        DrawOpeningLandscape(pose, oneStep: true);
         if (_openingStep == DepartureStep.Ready)
         {
             _spatial!.SetActive(false);
-            _spatial.BeginFirstView();
+            _spatial.BeginFirstView(atlas: _openingLandscape is { Atlas: true });
         }
         return false;
     }
@@ -148,17 +172,28 @@ public partial class FieldView
             {
                 FrameFieldCamera(world, onWay: false, delta: 0f);
                 UpdateFollowerMotion(world, scene.Run.Hero!, 0f);
-                StageOpeningRoad();
+                if (!scene.Atlas) StageOpeningRoad();
                 _openingStep = DepartureStep.Landscape;
                 if (oneStep) return;
             }
+            // Keep the first survey and terrain upload on a separate map
+            // frame. The field remains hidden until the camera and actors
+            // have been staged. V can already keep the finished geometry.
+            if (scene.Atlas && _openingStep == DepartureStep.Landscape)
+            {
+                _rankLines = null;
+                if (!AdvanceSpatialWarmup(world, _spatial!)) return;
+                _spatialDirty = false;
+                _openingStep = DepartureStep.Actors;
+                return;
+            }
             _time = _openingSeconds;
-            _spatial!.SetOpeningCamera(pose);
+            if (!scene.Atlas) _spatial!.SetOpeningCamera(pose);
             UpdateSpatial(world, 0f, visualStateChanged: true);
-            if (OpeningShown && HoldOpening) _spatial.HoldOpeningFrame();
+            if (OpeningShown && HoldOpening) _spatial!.HoldOpeningFrame();
             _openingStep = DepartureStep.Ready;
             _openingPose = pose;
-            _openingSize = _spatial.LandscapeTexture.GetSize();
+            _openingSize = _spatial!.LandscapeTexture.GetSize();
         }
         finally
         {
@@ -207,13 +242,25 @@ public partial class FieldView
         _openingFoot = null;
         if (_openingLandscape == null) return false;
         _spatial?.EndFirstView();
-        bool reuse = HasOpeningLandscape(run, region) && _openingStep == DepartureStep.Ready
-            && region == _region && !_spatialDirty && _spatial != null;
-        if (reuse && SpatialActive && _openingPose == 0f) _openingFoot = _hero;
+        // LayOut already surveyed the gate by the time Camera is next.
+        // A skip or a map click can take that layout before the first draw.
+        bool layout = MatchesDeparture(run, region) && region == _region && !Peek
+            && _openingLandscape.Sprites == _sprites
+            && _openingStep is DepartureStep.Camera or DepartureStep.Landscape or DepartureStep.Actors or DepartureStep.Ready;
+        bool ready = layout && _openingStep == DepartureStep.Ready && !_spatialDirty && _spatial != null;
+        if (_openingLandscape.Atlas)
+        {
+            // Resolve the waiting host after the live escort and companions
+            // have claimed their places, even if the map clock never moved.
+            _gateHostTick = -1;
+            _waitingFeet = null;
+            _streetHostSlots = null;
+        }
+        if (ready && SpatialActive && _openingPose == 0f) _openingFoot = _hero;
         ReleaseOpeningCamera();
         _openingLandscape = null;
-        _spatial?.SetActive(reuse);
-        return reuse;
+        _spatial?.SetActive(ready);
+        return layout;
     }
 
     // Let the first strides earn the look ahead. On a slow first frame,

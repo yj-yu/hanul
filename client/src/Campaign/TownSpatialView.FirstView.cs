@@ -30,7 +30,7 @@ internal sealed partial class TownSpatialView
     // The outgoing scene still owns the screen. Keep the real camera,
     // lights and shadow settings. A zero layer mask excludes both colour and
     // shadow passes without hiding a parent carrying other visible meshes.
-    internal void BeginFirstView()
+    internal void BeginFirstView(bool atlas = false)
     {
         // The caller may have just prepared the temporary walkers. They
         // belong to the new view even before Collect has recorded its layers.
@@ -53,9 +53,20 @@ internal sealed partial class TownSpatialView
         }
         else
         {
+            // On the atlas a second viewport already renders every moving
+            // frame. Share a draw between adjacent variants in this case.
+            void AddPass(FirstViewSlice pass)
+            {
+                if (!atlas || view.Slices.Count == 1 || view.Slices[^1].CustomProgram != pass.CustomProgram
+                    || view.Slices[^1].Pieces.Count + pass.Pieces.Count > 12)
+                    view.Slices.Add(pass);
+                else
+                    view.Slices[^1].Pieces.AddRange(pass.Pieces);
+            }
+
             // Prioritise custom programs when the player advances the prologue early.
             foreach (var slice in groups.Values)
-                if (slice.CustomProgram) view.Slices.Add(slice);
+                if (slice.CustomProgram) AddPass(slice);
 
             // The mixed street ground carries both the paving and the apron
             // outside the walls. Give it a turn before combinations of ordinary
@@ -63,7 +74,7 @@ internal sealed partial class TownSpatialView
             if (_townGround != null && view.Deferred.Pieces.Count != 0)
                 view.Slices.Add(view.Deferred);
             foreach (var slice in groups.Values)
-                if (!slice.CustomProgram) view.Slices.Add(slice);
+                if (!slice.CustomProgram) AddPass(slice);
             // A lantern's frame and glowing paper share a mesh. Let the
             // common materials go first, then cover any remaining variants
             // before revealing the wide field.

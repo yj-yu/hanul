@@ -220,6 +220,11 @@ public partial class CampaignScene
         _localAtlas = (_camera, _zoom, -1, -1);
         if (opening)
         {
+            // An explicit walk, a restored local step and a battle return
+            // already have their own entry. Only the bare atlas has time
+            // to prepare a first field while the player studies the map.
+            _prepareAtlasField = TownSpatialView.ExplorationEnabled && !resume && step == null && !_enterTown && !_enterFields
+                && _run is { HeroMode: true, Autoplay: false, RulesCourt: false };
             FramePlayerRoad();
             _waitingForMapPointer = _localAtlas.Value.From >= 0;
             if (!resume && !_enterTown && !_enterFields && _selectedArmy < 0)
@@ -298,6 +303,9 @@ public partial class CampaignScene
     // processes. Grade only the live room or landscape, before the HUD.
     private void SelectExplorationGrade()
     {
+        // Consume at most one preparation step per rendered atlas, including
+        // when several process turns pass without a draw.
+        if (_prepareAtlasField) _atlasFrame = _clip?.IsVisibleInTree() == true;
         var view = GameOptions.LowGraphics && _explorationFocused == true
             ? _townView?.ExplorationView ?? _fieldView?.OutdoorView
             : null;
@@ -501,6 +509,36 @@ public partial class CampaignScene
             ReopenPersonalField();
     }
 
+    private bool _prepareAtlasField, _atlasFrame;
+    private ulong _atlasResume;
+
+    private void PrepareAtlasField()
+    {
+        if (!_prepareAtlasField || _fieldView is not { } field) return;
+        if (field.Active || field.Peek || _openingWalk)
+        {
+            _prepareAtlasField = false;
+            return;
+        }
+        if (!_atlasFrame) return;
+        _atlasFrame = false;
+        if (_run is not { Time.PlayerPaused: true } run || _selectedArmy >= 0 || SceneFade.Busy
+            || _dragging || CampaignOverlayOpen || Input.IsAnythingPressed() || Time.GetTicksMsec() < _atlasResume) return;
+        int region = MapWalkOrigin();
+        if (region < 0 || !run.CanResumeWalk) return;
+        _idleCode.RequestField();
+        try
+        {
+            _prepareAtlasField = !field.PrepareAtlasField(run, _sprites, region);
+        }
+        catch (Exception failure) when (failure is not OutOfMemoryException)
+        {
+            _prepareAtlasField = false;
+            field.CancelDeparture();
+            GD.PushWarning($"Could not prepare the field behind the atlas: {failure}");
+        }
+    }
+
     private int _approachingTown = -1;
     private bool _groundRequested, _approachReady, _approachFailed;
     private int _approachTick = -1;
@@ -581,6 +619,7 @@ public partial class CampaignScene
             if (!_openNextUp && _selectedArmy < 0 && _run?.PendingArmyManeuver() == null) ReopenPersonalField();
         }
         FollowWorkHome();
+        PrepareAtlasField();
         PrepareTownApproach();
         PresentExplorationFocus();
     }

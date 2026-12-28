@@ -1235,6 +1235,8 @@ public partial class CampaignScene : Node2D
         }
 
         // A menu key can pause the scene tree before the next idle check.
+        if (_prepareAtlasField && @event is InputEventMouseMotion or InputEventMouseButton or InputEventKey)
+            _atlasResume = Time.GetTicksMsec() + 150;
         if (_idleCode.Pending && (@event is InputEventKey { Pressed: true } or InputEventMouseButton { Pressed: true }))
             _idleCode.Stop();
 
