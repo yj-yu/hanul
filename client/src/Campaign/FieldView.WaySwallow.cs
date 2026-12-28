@@ -8,7 +8,24 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     // A local walk, never a travel order. The ordinary exit rechecks the world when E is pressed.
-    internal Func<int>? SwallowRoad { get; set; }
+    internal void FollowMapRoad(int road)
+    {
+        if (_run is not { } run || !_exits.Exists(exit => exit.Region == road)) return;
+        if (_guide is { Personal: true, Returning: false } prior && prior.Exit.Region == road)
+        {
+            // Selecting the same pin continues its detour. At the sign it
+            // should never turn the traveller around or pay for the crossing.
+            if (!prior.Landed && !_followingSwallow) ToggleSwallowWalk();
+            return;
+        }
+        run.ForgetNewsLeg();
+        run.ForgetMarketLeg();
+        if (run.CanMusterForRoad(_region, road) && HasGateVenue("barracks"))
+            WalkToTownGate(square: true, venue: "barracks",
+                back: new TownDirections(_region, road, run.HeroId, "", -1, null));
+        if (!_onTownRoad) BeginSwallowRoad(road, personal: true);
+    }
+
     private sealed class RoadGuide(Exit exit, Vector2[] lane)
     {
         public readonly Exit Exit = exit;
@@ -20,6 +37,9 @@ public partial class FieldView
         public TownDirections? Directions;
         public int? ResumeAfterTideChoice;
         public bool Landed, Returning;
+        // Only a sign chosen for oneself. An appointment, companion or
+        // marching order must reconstruct its own guide, or none at all.
+        public bool Personal;
         public int Watcher = -1;
         public int Beyond = -1;
         public DojoCourse? ReturnCourse;
@@ -55,6 +75,15 @@ public partial class FieldView
         Vector2[] branch = BranchLane(target);
         Vector2[] path = entrance < 0 || entrance == target || _hero.DistanceTo(_gate) < 70f
             ? branch : JoinFieldRoads(BranchLane(entrance).Reverse().ToArray(), branch);
+        PlaceGuide(_exits[target], branch, path, plan);
+        return true;
+    }
+
+    // A perched bird shows the next bend, with no motion, cost or order
+    // until the player takes the trail again. Recompute from today's lane.
+    private void PlaceGuide(Exit exit, Vector2[] branch, Vector2[] path, CampaignRoadPlan? plan,
+        SavedWaypost? post = null)
+    {
         var (join, foot) = NearestLaneStep(path);
         float lead = 51f;
         Vector2 heading = _hero.DirectionTo(foot);
@@ -66,8 +95,8 @@ public partial class FieldView
             foot += heading * Math.Min(lead, step.Length());
             lead -= step.Length();
         }
-        Exit exit = _exits[target];
-        bool landed = _hero.DistanceSquaredTo(exit.Point) < 20f * 20f;
+        bool returning = post is { Returning: true };
+        bool landed = !returning && _hero.DistanceSquaredTo(exit.Point) < 20f * 20f;
         if (landed)
         {
             foot = exit.Roost ?? exit.Point + heading.Orthogonal() * 21f;
@@ -75,17 +104,17 @@ public partial class FieldView
         }
         _guide = new RoadGuide(exit, branch)
         {
-            Plan = plan, ArrivalLane = path, Feet = foot, Heading = heading, Landed = landed,
+            Plan = plan, ArrivalLane = plan == null ? null : path, Feet = foot, Heading = heading, Landed = landed,
+            Personal = post != null, Beyond = post?.Beyond ?? -1, Returning = returning, HomeLane = returning ? path : null,
         };
-        return true;
     }
 
-    private void BeginSwallowRoad(int region, int beyond = -1)
+    private void BeginSwallowRoad(int region, int beyond = -1, bool personal = false)
     {
         int index = _exits.FindIndex(e => e.Region == region);
         if (index < 0 || index >= _roads.Count) return;
 
-        var guide = new RoadGuide(_exits[index], BranchLane(index)) { Beyond = beyond };
+        var guide = new RoadGuide(_exits[index], BranchLane(index)) { Beyond = beyond, Personal = personal };
         if (!FollowSwallow(guide)) return;
         _guide = guide;
         UpdateWaySwallow();
@@ -341,7 +370,8 @@ public partial class FieldView
             int watcher = guide.Landed ? SwallowWatcher(guide) : guide.Returning ? guide.Watcher : -1;
             string goal = guide.Landed || guide.Returning
                 ? (watcher >= 0 ? _run.PersonName(watcher) : _run.RegionName(_region))
-                : _run.RegionName(guide.Exit.Region);
+                : _run.Explorer?.Regions[guide.Exit.Region] == RegionKnowledge.Unknown && SeasonClosed(guide.Exit)
+                    ? CrossingName(_run.World, guide.Exit) : _run.RegionName(guide.Exit.Region);
             string action = guide.Landed
                 ? Loc.IsEnglish ? $"Back to {goal}" : watcher >= 0 ? $"{goal}에게 돌아가기" : $"{goal} 방면으로 돌아가기"
                 : !guide.Returning && SeasonClosed(guide.Exit)

@@ -1777,7 +1777,7 @@ public partial class CampaignScene : Node2D
                 break;
             case "hero.fields":
                 if (CanReopenPersonalField) ReopenPersonalField();
-                else EnterFields();
+                else WalkFromAtlas(PointedWalkDestination());
                 break;
             case "hero.journal":
                 OpenJournal();
@@ -2519,7 +2519,7 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>The hero walks out into the open country of the region they stand in.</summary>
-    private void EnterFields(ContentId? entrance = null)
+    private void EnterFields(ContentId? entrance = null, int destination = -1)
     {
         if (_fieldView is null || _run?.Hero is not { IsAlive: true } hero)
         {
@@ -2541,7 +2541,7 @@ public partial class CampaignScene : Node2D
             _townView.Leave();
         }
 
-        _fieldView.Enter(_run, _sprites, entrance);
+        _fieldView.Enter(_run, _sprites, entrance, destination);
         if (at >= 0)
         {
             _run.Note(Loc.F("{0}의 들판으로 나섰다", _run.RegionName(at)));
@@ -2643,6 +2643,7 @@ public partial class CampaignScene : Node2D
         _city?.Close();
         _town?.Close();
         _townView.Enter(_run, _sprites, at);
+        if (_townView.Active) _fieldView?.ForgetMapWaypost();
         _run.Note(Loc.F("{0} 마을로 들어섰다", _run.RegionName(at)));
     }
 

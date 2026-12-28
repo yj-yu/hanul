@@ -6,6 +6,18 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
+    // Esc opens the map. Only a direct return in the same turn can reuse
+    // these feet. A new map destination or any other field entry wins.
+    private SavedLocalStep? _mapWaypost;
+
+    internal void ForgetMapWaypost() => _mapWaypost = null;
+
+    // Cheap enough for the atlas. Recheck the ground and the road on entry.
+    internal SavedLocalStep? MapWaypost(CampaignRun run) =>
+        ReferenceEquals(run, _run) && !Active && run.Time.PlayerPaused && run.RoadPlan == null
+        && _mapWaypost is { Waypost: not null } step && step.Tick == run.World.Tick
+        && step.Hero == run.HeroId && step.Region == run.Hero?.Region ? step : null;
+
     private static bool CanResumeField(CampaignRun run, SavedLocalStep step) =>
         run.CanResumeWalk && run.Hero is { } hero
         && step.Scene == SavedLocalScene.Field && step.Fits(run.World, run.HeroId)
@@ -13,20 +25,25 @@ public partial class FieldView
 
     internal SavedLocalStep? CaptureLocalStep()
     {
-        // A save panel can already own input. An ordinary walk saves only the feet, never its destination.
+        // Save a bend to look toward, never a move or its callback.
         bool onPlan = _guide is { Returning: false, Plan: { } plan } && ReferenceEquals(_run?.RoadPlan, plan);
+        var post = _guide is { Personal: true, Directions: null, Plan: null, Watcher: < 0, ReturnCourse: null } guide
+            && _run is { RoadPlan: null } active && !IsSailingExit(active.World, guide.Exit)
+            ? new SavedWaypost(guide.Exit.Region, guide.Returning ? -1 : guide.Beyond, guide.Returning)
+            : null;
+        bool keepGuide = onPlan || post != null;
         if (!Active || !Visible || !OnTownGround || JourneyHeader || OnContact || _voyage.HasValue
             || _postcardFrame || InteractionOpen || InPassage || _run is not { } run
             || _pendingDeparture.HasValue || _pendingNode != null || _pendingBeast != null
-            || _fieldArrival != null && !(onPlan && _followingSwallow && _fieldArrival == ReachSwallow)
-            || _rallyWalk != null || _waitingCart != null || _guide != null && !onPlan || _directions != null || _cacheRequest >= 0
+            || _fieldArrival != null && !(keepGuide && _followingSwallow && _fieldArrival == ReachSwallow)
+            || _rallyWalk != null || _waitingCart != null || _guide != null && !keepGuide || _directions != null || _cacheRequest >= 0
             || _bond != null || _terms != null || _exchanging != null
             || _archive != null || _grain != null || _vein != null || _sealScene != null || AtPotWithLetter
             || _teaBirds.Count != 0 || !_hero.IsFinite() || !Walkable(_hero)
             || LocalFoot.Quantise(_hero, Walkable) is not { } foot) return null;
 
         var step = new SavedLocalStep(run.HeroId, _region, run.World.Tick, SavedLocalScene.Field, 0, foot.X, foot.Y,
-            OutdoorTurn: _spatial?.LocalTurn ?? 0);
+            OutdoorTurn: _spatial?.LocalTurn ?? 0, Waypost: post);
         return CanResumeField(run, step) ? step : null;
     }
 
@@ -50,6 +67,18 @@ public partial class FieldView
         Vector2 foot = new(step.X16 / 16f, step.Y16 / 16f);
         if (Walkable(foot) && (CanWalkStraight(_hero, foot) || PlanFieldWalk(_hero, foot, new Queue<Vector2>())))
             _hero = foot;
+    }
+
+    private void RestoreWaypost(SavedLocalStep step, SavedWaypost post)
+    {
+        if (_run is not { } run || !OnTownGround || _guide != null || _roads.Count != _exits.Count
+            || _hero != new Vector2(step.X16 / 16f, step.Y16 / 16f)
+            || step.Resolve(run.World, run.HeroId, run.RoadPlan)?.Waypost == null) return;
+        int target = _exits.FindIndex(exit => exit.Region == post.Region);
+        if (target < 0 || IsSailingExit(run.World, _exits[target])) return;
+        Vector2[] branch = BranchLane(target);
+        if (branch.Length < 2) return;
+        PlaceGuide(_exits[target], branch, post.Returning ? branch.Reverse().ToArray() : branch, null, post);
     }
 
     private void PresentLocalStep(CampaignWorld world, Character hero, int turn)

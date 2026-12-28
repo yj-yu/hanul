@@ -134,7 +134,7 @@ public partial class FieldView
         }
         if (TownWalkAllowed && SeasonClosed(exit) && _nearExit != exit && _guide?.Directions == null)
         {
-            BeginSwallowRoad(exit.Region);
+            BeginSwallowRoad(exit.Region, personal: true);
             return;
         }
         if (_nearExit == exit && (BeyondPost(exit) >= 0 || AtPlannedPost(exit)))
@@ -181,7 +181,7 @@ public partial class FieldView
             if (why == "seasonal_crossing" && exit == _nearExit && TownWalkAllowed
                 && SeasonBypass(run, hero, exit) is { } via)
             {
-                BeginSwallowRoad(via.Region, destination);
+                BeginSwallowRoad(via.Region, destination, personal: true);
                 return;
             }
             Toast(FieldExitNotice(world, destination, why));

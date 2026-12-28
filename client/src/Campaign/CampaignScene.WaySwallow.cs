@@ -14,6 +14,7 @@ public partial class CampaignScene
     private ImageTexture? _swallowWings;
     private int _swallowFrom = -1, _swallowTo = -1;
     private bool _swallowPerched;
+    private SavedWaypost? _restingPost;
     private ulong _swallowLift;
     private Color _swallowThread;
     private (int From, int To, int Rider, string Language, bool Clickable, bool Muster, bool SeasonalClosed)? _swallowCaption;
@@ -111,6 +112,7 @@ public partial class CampaignScene
         }
         int here = MapWalkOrigin();
         UpdateAtlasRoads(here);
+        _restingPost = null;
         if (OfferMarchView(run) || (here >= 0 && _selectedArmy >= 0 && run.Hero?.Army == _selectedArmy))
         {
             if (_swallowInk != null) _swallowInk.Hide();
@@ -129,9 +131,14 @@ public partial class CampaignScene
         }
         _regionLabels.PointedRoad = pointed;
         bool perched = pointed < 0;
-        int to = perched && sent is { Stage: SwallowStage.Arrived } old ? old.Offer.To : pointed;
+        // The thread is a local intention. Do not move the map figure or
+        // let a glance at an unnamed, frozen road uncover the far bank.
+        if (perched && here >= 0 && _selectedArmy < 0
+            && _fieldView?.MapWaypost(run)?.Waypost is { } post && KnownMapRoad(here, post.Region))
+            _restingPost = post;
+        int to = _restingPost?.Region ?? (perched && sent is { Stage: SwallowStage.Arrived } old ? old.Offer.To : pointed);
         int from = SwallowOrigin(to);
-        if (from < 0 || (perched && sent?.Offer.From != from))
+        if (from < 0 || (perched && _restingPost == null && sent?.Offer.From != from))
         {
             if (_swallowInk is not null) _swallowInk.Visible = false;
             _swallowTo = -1;
@@ -162,9 +169,11 @@ public partial class CampaignScene
         bool clickable = !perched && CanClickMapRoad(GetLocalMousePosition());
         bool muster = !perched && run.Hero is { Army: < 0 } && _musterRoads.Contains(to)
             && _atlasQuote?.From == from && _atlasQuote?.Tick == World.Tick;
-        bool closed = !perched && !muster && _selectedArmy < 0 && run is { Autoplay: false, Hero: { Army: < 0 } hero }
+        bool closed = (!perched || _restingPost != null) && !muster && _selectedArmy < 0
+            && run is { Autoplay: false, Hero: { Army: < 0 } hero }
             && ClosedAtlasCrossing(hero, from, to);
-        _swallowThread = closed ? MapRegionLabels.ClosedInk : tower ? SwallowTowerKnot : SwallowCottageKnot;
+        _swallowThread = closed ? MapRegionLabels.ClosedInk : _restingPost != null ? UiPalette.GoldHi
+            : tower ? SwallowTowerKnot : SwallowCottageKnot;
         var caption = (from, to, rider, Loc.Language, clickable, muster, closed);
         if (caption != _swallowCaption)
         {
@@ -198,7 +207,7 @@ public partial class CampaignScene
         if (_swallowInk is not { Visible: true } ink || _swallowCaption is not { } caption || _swallowTo < 0) return;
         // Keep the exit inspectable with the same key and mouse gesture.
         // A closed crossing has a barrier on the road instead of a flying guide.
-        if (caption.SeasonalClosed)
+        if (caption.SeasonalClosed && !_swallowPerched)
         {
             DrawSwallowPrompt(ink, closed: true);
             return;
@@ -209,10 +218,12 @@ public partial class CampaignScene
         bool still = UiFx.Still || GameOptions.LowGraphics;
         float age = (Time.GetTicksMsec() - _swallowLift) * .001f;
         float glide = still ? 1 : Mathf.SmoothStep(0f, .8f, age);
-        float t = _swallowPerched || distance < 40 ? .5f : 1 - Mathf.Min(.7f, 74f / distance) * (1f - .43f * glide);
+        float t = _restingPost != null ? .34f : _swallowPerched || distance < 40 ? .5f
+            : 1 - Mathf.Min(.7f, 74f / distance) * (1f - .43f * glide);
         Vector2 ground = OnRoad(t);
         if (_swallowPerched && !MapFrame.Grow(-9).HasPoint(ground)) return;
         Vector2 direction = OnRoad(t + .06f) - OnRoad(t - .06f);
+        if (_restingPost is { Returning: true }) direction = -direction;
         // Companies spread across the map on east/west roads. Fly above
         // their faces, keeping the shadow on the actual bend under the bird.
         float lift = distance < 40 ? 15 : 7;
@@ -232,7 +243,7 @@ public partial class CampaignScene
         bird = bird.Clamp(area.Position, area.End);
         ink.DrawSetTransform(ground, 0f, new Vector2(1f, .35f));
         ink.DrawCircle(Vector2.Zero, 6f, new Color(UiPalette.Void, .52f));
-        ink.DrawSetTransform(bird, direction.Angle(), Vector2.One * (_swallowPerched ? .78f : 1f));
+        ink.DrawSetTransform(bird, direction.Angle(), Vector2.One * (_swallowPerched && _restingPost == null ? .78f : 1f));
         ink.DrawTextureRectRegion(_swallowWings ??= PaintMapSwallow(), new Rect2(-10, -8, 20, 17),
             new Rect2(20 * (1 + Mathf.RoundToInt(flap)), 0, 20, 17));
         ink.DrawSetTransform(Vector2.Zero);

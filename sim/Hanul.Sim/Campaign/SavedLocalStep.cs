@@ -10,10 +10,33 @@ public enum SavedLocalScene : byte
     Room = 3,
 }
 
+/// <summary>A field guide facing a neighbouring sign. Beyond is the barred crossing
+/// shown on a detour. Neither leg is a travel order.</summary>
+public sealed record SavedWaypost(int Region, int Beyond = -1, bool Returning = false)
+{
+    internal bool Fits(CampaignWorld world, Character hero)
+    {
+        if (world.IsBusy(hero) || !world.HasTown(Region) || !world.TravelLinksOf(hero.Region).Contains(Region))
+            return false;
+        // Tidal flats between two towns have a footpath. A boat has no land post.
+        int way = world.WayBetween(hero.Region, Region);
+        if (way >= 0 && world.WildOf(world.Ways[way]) is { Sea: true, Tidal: false }) return false;
+
+        // A closed crossing has an unnamed sign even before the far bank is known.
+        // At the opening the player can still be waiting for their first map.
+        string? obstacle = world.TravelObstacle(hero, Region);
+        if (obstacle is not (null or "seasonal_crossing")
+            || obstacle == null && world.ExplorerOf(hero.Id)?.Regions[Region] == RegionKnowledge.Unknown)
+            return false;
+        return Beyond == -1 || !Returning && world.HasTown(Beyond) && world.CanMarkCrossingBypass(hero, Region, Beyond);
+    }
+}
+
 /// <summary>A stationary hero's feet in sixteenths of a local pixel. Turns are tenths of a degree
-/// relative to the local scene. Never a screen position, a destination or a move.</summary>
+/// relative to the local scene. A guide can be restored without starting a walk.</summary>
 public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalScene Scene, ulong Layout,
-    int X16, int Y16, int Door = -1, bool FromField = false, int OutdoorTurn = 0, int RoomTurn = 0)
+    int X16, int Y16, int Door = -1, bool FromField = false, int OutdoorTurn = 0, int RoomTurn = 0,
+    SavedWaypost? Waypost = null)
 {
     public bool Fits(CampaignWorld world, int heroId)
     {
@@ -41,6 +64,18 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
         };
     }
 
+    /// <summary>Keep valid feet when a guide has gone stale. An existing road plan supplies its own guide.</summary>
+    public SavedLocalStep? Resolve(CampaignWorld world, int heroId, CampaignRoadPlan? road = null)
+    {
+        if (!Fits(world, heroId)) return null;
+        if (Waypost == null) return this;
+        return Scene == SavedLocalScene.Field && road == null && world.CharacterById(Hero) is { } hero
+            && Waypost.Fits(world, hero) ? this : this with { Waypost = null };
+    }
+
+    private const byte HasWaypost = 8;
+    private const byte Returning = 16;
+
     internal void Write(SimWriter writer)
     {
         writer.WriteInt32(Hero);
@@ -53,22 +88,32 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
         writer.WriteInt32(Door);
         // A straight-ahead visit needs no extra view data.
         byte flags = (byte)((FromField ? 1 : 0) | (OutdoorTurn != 0 ? 2 : 0) | (RoomTurn != 0 ? 4 : 0));
+        if (Waypost != null) flags |= HasWaypost;
+        if (Waypost is { Returning: true }) flags |= Returning;
         writer.WriteByte(flags);
         if (OutdoorTurn != 0) writer.WriteInt32(OutdoorTurn);
         if (RoomTurn != 0) writer.WriteInt32(RoomTurn);
+        if (Waypost is { } post)
+        {
+            writer.WriteInt32(post.Region);
+            writer.WriteInt32(post.Beyond);
+        }
     }
 
-    internal static SavedLocalStep Read(SimReader reader)
+    internal static SavedLocalStep Read(SimReader reader, bool allowWaypost)
     {
         var step = new SavedLocalStep(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
             (SavedLocalScene)reader.ReadByte(), reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
         byte flags = reader.ReadByte();
-        if (flags > 7) throw new InvalidDataException("Unknown local view flags.");
+        if (flags > (allowWaypost ? 31 : 7) || (flags & (HasWaypost | Returning)) == Returning)
+            throw new InvalidDataException("Unknown local view flags.");
         return step with
         {
             FromField = (flags & 1) != 0,
             OutdoorTurn = (flags & 2) != 0 ? reader.ReadInt32() : 0,
             RoomTurn = (flags & 4) != 0 ? reader.ReadInt32() : 0,
+            Waypost = (flags & HasWaypost) != 0
+                ? new SavedWaypost(reader.ReadInt32(), reader.ReadInt32(), (flags & Returning) != 0) : null,
         };
     }
 }

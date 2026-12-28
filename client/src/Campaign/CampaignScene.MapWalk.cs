@@ -99,18 +99,45 @@ public partial class CampaignScene
             to = here;
         }
         if (to != here && !KnownMapRoad(here, to)) return false;
-        EnterMapFields(to == here ? -1 : to);
+        WalkFromAtlas(to == here ? -1 : to);
         return true;
     }
 
-    // A click may precede the hover update by a frame. Only the synchronous entry
-    // may use its destination. A value of -1 explicitly requests the local gate.
-    private int? _clickedMapRoad;
+    // Sample the pin once. The atlas stops accepting picks as soon as the
+    // field is visible, even in the frame that accepted the keystroke.
+    private int PointedWalkDestination() =>
+        !_waitingForMapPointer && !_swallowPerched && _swallowInk is { Visible: true }
+        && _swallowTo == HoveredSwallowRoad() ? _swallowTo : -1;
+
+    private void WalkFromAtlas(int destination)
+    {
+        if (_run is not { CanResumeWalk: true } run || _selectedArmy >= 0)
+        {
+            EnterMapFields(-1);
+            return;
+        }
+        // The traveller and V lead back to the bend. A different pin
+        // gives the bird a new direction without moving the traveller.
+        if (_fieldView?.MapWaypost(run) is { Waypost: { } post } step)
+        {
+            bool redirect = destination >= 0 && (post.Returning || post.Region != destination);
+            ResumeLocalStep(redirect ? step with { Waypost = null } : step);
+            if (WalkingField)
+            {
+                if (destination >= 0) _fieldView.FollowMapRoad(destination);
+                return;
+            }
+        }
+        EnterMapFields(destination);
+    }
+
+    // A directed exit from town owns the gate crossing until EnterFields returns.
+    private bool _enteringMapFields;
 
     private void EnterMapFields(int destination)
     {
-        _clickedMapRoad = destination;
-        try { EnterFields(); }
-        finally { _clickedMapRoad = null; }
+        _enteringMapFields = true;
+        try { EnterFields(destination: destination); }
+        finally { _enteringMapFields = false; }
     }
 }

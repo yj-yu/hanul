@@ -353,12 +353,14 @@ public partial class FieldView : Control
     }
 
     /// <summary>Opens the region at the specified road entrance, or at the town gate by default.</summary>
-    public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null)
-        => OpenField(run, sprites, entrance, resuming: false);
+    public void Enter(CampaignRun run, UnitSprites? sprites, ContentId? entrance = null, int destination = -1)
+        => OpenField(run, sprites, entrance, resuming: false, destination: destination);
 
-    private void OpenField(CampaignRun run, UnitSprites? sprites, ContentId? entrance, bool resuming, SavedLocalStep? local = null)
+    private void OpenField(CampaignRun run, UnitSprites? sprites, ContentId? entrance, bool resuming,
+        SavedLocalStep? local = null, int destination = -1)
     {
         ArgumentNullException.ThrowIfNull(run);
+        _mapWaypost = null;
         _pendingDeparture = null;
         ForgetWaitingCart();
         IncomingGate = null;
@@ -460,7 +462,11 @@ public partial class FieldView : Control
         Active = true;
         Visible = true;
         _card!.Visible = false;
-        if (resuming) PresentLocalStep(world, hero, local?.OutdoorTurn ?? 0);
+        if (resuming)
+        {
+            PresentLocalStep(world, hero, local?.OutdoorTurn ?? 0);
+            if (local is { Waypost: { } post }) RestoreWaypost(local, post);
+        }
         else if (JourneyHeader && (run.TrackedNewsRoad ?? run.TrackedMarketRoad) is { } tip && tip.From == _wayFrom && tip.To == _wayTo)
         {
             _directions = tip;
@@ -468,15 +474,7 @@ public partial class FieldView : Control
         }
         else if (!held && entrance == null && !JourneyHeader && !_sea && !Peek)
         {
-            if (SwallowRoad?.Invoke() is int road && road >= 0)
-            {
-                run.ForgetNewsLeg();
-                run.ForgetMarketLeg();
-                if (run.CanMusterForRoad(_region, road) && HasGateVenue("barracks"))
-                    WalkToTownGate(square: true, venue: "barracks",
-                        back: new TownDirections(_region, road, run.HeroId, "", -1, null));
-                if (!_onTownRoad) BeginSwallowRoad(road);
-            }
+            if (destination >= 0) FollowMapRoad(destination);
             else if ((run.NewsArrival ?? run.TrackedMarketRoad) is { } arrival && arrival.To == _region)
             {
                 _directions = arrival;
@@ -706,6 +704,7 @@ public partial class FieldView : Control
                     CancelFieldWalk();
                     return true;
                 }
+                _mapWaypost = _guide is { Personal: true } ? CaptureLocalStep() : null;
                 Leave();
                 return true;
             case Key.E or Key.Enter or Key.KpEnter:

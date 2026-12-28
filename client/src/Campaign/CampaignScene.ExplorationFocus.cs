@@ -372,7 +372,7 @@ public partial class CampaignScene
         {
             // Esc and walking off the street resume the suspended field.
             // Guided departures above reopen it and supply their own frame.
-            if (_clickedMapRoad == null && _fieldView is { Active: true } field && _townView.LeavingGate is { } frame)
+            if (!_enteringMapFields && _fieldView is { Active: true } field && _townView.LeavingGate is { } frame)
                 field.ResumeAtGate(frame);
             RevealMapAfterWalk();
             if (!ExploringLocally && _localAtlas is { From: >= 0 }) _waitingForMapPointer = true;
@@ -381,13 +381,11 @@ public partial class CampaignScene
         _fieldView!.Left += () =>
         {
             RevealMapAfterWalk();
-            if (!_localAtlas.HasValue || _fieldView.Peek) return;
-            FramePlayerRoad();
-            _waitingForMapPointer = _localAtlas.Value.From >= 0;
+            if (_fieldView.Peek) return;
+            if (_localAtlas.HasValue) FramePlayerRoad();
+            _waitingForMapPointer = _localAtlas is { From: >= 0 }
+                || _run is { } run && _fieldView.MapWaypost(run) != null;
         };
-        // Entry from a different panel must not inherit a destination hidden behind it.
-        _fieldView!.SwallowRoad = () => _clickedMapRoad ?? (!_swallowPerched && _swallowInk is { Visible: true }
-            && _swallowTo == HoveredSwallowRoad() ? _swallowTo : -1);
         _explorationControlsDock = Widgets.Panel("map_card", new Vector2(0f, ExplorationDockTop), Vector2.Zero);
         _explorationControlsDock.Visible = false;
         _hudView!.AddChild(_explorationControlsDock);

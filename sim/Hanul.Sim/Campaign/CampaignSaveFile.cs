@@ -748,7 +748,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = RallyCrewVersion;
+    public const int Version = WaypostVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -806,6 +806,7 @@ public static class CampaignSaveFile
     private const int LocalStepVersion = 55;
     private const int SharedBreakVersion = 56;
     private const int RallyCrewVersion = 57;
+    private const int WaypostVersion = 58;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -845,10 +846,11 @@ public static class CampaignSaveFile
             && guide.Fits(world, header.HeroId) ? guide : null;
         SavedRoadFooting? footing = extras.RoadFooting?.Resolve(world, header.HeroId);
         SavedSearchWatch? watch = extras.SearchWatch is { } witness && witness.Fits(world, header.HeroId) ? witness : null;
-        SavedLocalStep? local = extras.LocalStep is { } step && step.Fits(world, header.HeroId) ? step : null;
+        SavedLocalStep? local = extras.LocalStep?.Resolve(world, header.HeroId, extras.RoadPlan);
         var sharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, extras.SharedBreaks);
         var crews = RallyCrew.Restore(world, header.HeroId, extras.RallyCrews, handoff);
-        int version = crews.Count > 0 ? RallyCrewVersion
+        int version = local?.Waypost != null ? WaypostVersion
+            : crews.Count > 0 ? RallyCrewVersion
             : sharedBreaks.Count > 0 ? SharedBreakVersion
             : local != null ? LocalStepVersion
             : footing is { ReturnAfterWork: > 0 } ? ReturnAfterWorkVersion
@@ -1493,7 +1495,7 @@ public static class CampaignSaveFile
                 if (footing is { } feet) footing = feet with { ReturnAfterWork = until };
             }
             if (header.Version >= LocalStepVersion && reader.ReadBool())
-                local = SavedLocalStep.Read(reader);
+                local = SavedLocalStep.Read(reader, header.Version >= WaypostVersion);
             if (header.Version >= SharedBreakVersion)
             {
                 int count = reader.ReadByte();
@@ -1572,7 +1574,7 @@ public static class CampaignSaveFile
                 ? guide : null,
             SearchWatch = watch != null && watch.Fits(world, header.HeroId) ? watch : null,
             RoadFooting = footing?.Resolve(world, header.HeroId),
-            LocalStep = local != null && local.Fits(world, header.HeroId) ? local : null,
+            LocalStep = local?.Resolve(world, header.HeroId, road),
             SharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, sharedBreaks),
             RallyCrews = RallyCrew.Restore(world, header.HeroId, crews, handoff),
             ShiftWalk = lunch == null && walk != null && walk.Fits(world, header.HeroId) ? walk : null,
