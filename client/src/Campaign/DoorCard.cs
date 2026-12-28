@@ -29,11 +29,13 @@ public sealed partial class DoorCard : Panel
     private Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)>? _provider;
     private IReadOnlyList<DoorChoice> _choices = Array.Empty<DoorChoice>();
     private int _selected;
+    private Vector2? _restingPointer;
     private double _refreshIn;
     private double _noticeLeft;
 
     /// <summary>Raised when the card closes.</summary>
     public event Action? Closed;
+    internal event Action? BlockedPick;
 
     public bool IsOpen => Visible;
 
@@ -64,7 +66,19 @@ public sealed partial class DoorCard : Panel
             row.ClipText = true;
             row.Pressed += () => Pick(index);
             if (SelectOnHover)
-                row.MouseEntered += () => Select(index);
+            {
+                row.MouseEntered += () =>
+                {
+                    if (_restingPointer != GetGlobalMousePosition()) Select(index);
+                };
+                row.GuiInput += e =>
+                {
+                    if (_restingPointer is not { } initial || e is not InputEventMouseMotion
+                        || initial == GetGlobalMousePosition()) return;
+                    _restingPointer = null;
+                    Select(index);
+                };
+            }
             AddChild(row);
             _rows.Add(row);
         }
@@ -91,10 +105,12 @@ public sealed partial class DoorCard : Panel
     }
 
     /// <summary>Opens the card on a door; the provider is asked for the title, the lines and the choices on every refresh.</summary>
-    public void Open(Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)> provider, int selected = 0)
+    public void Open(Func<(string Title, string Body, IReadOnlyList<DoorChoice> Choices)> provider, int selected = 0,
+        bool requirePointerMotion = false)
     {
         _provider = provider ?? throw new ArgumentNullException(nameof(provider));
         _selected = selected;
+        _restingPointer = requirePointerMotion ? GetGlobalMousePosition() : null;
         _notice!.Text = string.Empty;
         _notice.TooltipText = string.Empty;
         _noticeLeft = 0;
@@ -209,6 +225,7 @@ public sealed partial class DoorCard : Panel
         DoorChoice choice = _choices[index];
         if (choice.Blocked is { } why)
         {
+            BlockedPick?.Invoke();
             Notice(why);
             GameAudio.Play("error_004", -12f, 120);
             Refresh();
@@ -237,6 +254,7 @@ public sealed partial class DoorCard : Panel
         string reason = choice.Blocked is { } why ? $", {why}" : choice.Hint is { } hint ? $", {hint}" : string.Empty;
         row.Text = $"{mark}{index + 1}  {choice.Label}{(SelectedHintHeight > 0 ? string.Empty : reason)}";
         row.TooltipText = choice.Label + reason;
+        if (SelectedHintHeight > 0) row.AccessibilityDescription = choice.Blocked ?? choice.Hint ?? string.Empty;
         if (CounterTop != null) HighlightCounterRow(row, index == _selected);
     }
 

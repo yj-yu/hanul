@@ -13,8 +13,8 @@ namespace Hanul.Client.Campaign;
 /// paving, its wall with towers and gates, water and bridges, and every structure on its lot turned the way its door
 /// looks, in the culture's own building style. The camera follows the hero over a town larger than the frame; the
 /// people who stand in the region and the townsfolk walk the streets and go home at dusk; windows, lanterns and
-/// forges glow at night and chimneys smoke. Stepping to a venue's door and pressing E goes inside (the tavern opens
-/// the inn card first); the town's holder can press B to arrange it (see TownView.Builder.cs). The view sits over the
+/// forges glow at night and chimneys smoke. Stepping to a venue's door and pressing E goes inside. Talk to the keeper at
+/// the counter for meals and lodging. The town's holder can press B to arrange it (see TownView.Builder.cs). The view sits over the
 /// map frame and the map's clock keeps running underneath.
 /// </summary>
 public partial class TownView : Node2D
@@ -40,6 +40,15 @@ public partial class TownView : Node2D
     private readonly Dictionary<Texture2D, Image?> _sheetImages = new();
     private readonly List<Npc> _npcs = new();
     private Npc? _hoverNpc;
+    private Placed? _pointedDoor;
+    private bool _pointedBoard;
+    private Vector2 _previewAnchor;
+
+    private void ClearStreetPreview()
+    {
+        _pointedDoor = null;
+        _pointedBoard = false;
+    }
     private CampaignRun? _run;
     private UnitSprites? _sprites;
     private TownSheets? _sheets;
@@ -84,11 +93,6 @@ public partial class TownView : Node2D
     private Label? _titleFacts;
     private Control? _townHeader;
     private Panel? _townHeaderPlate;
-    private Panel? _inn;
-    private Label? _innTitle;
-    private Label? _innBody;
-    private Label? _innNotice;
-    private double _noticeLeft;
     private float _time;
     private Random _rng = new(1);
     private TownLayer? _world;
@@ -108,7 +112,7 @@ public partial class TownView : Node2D
     public bool Active { get; private set; }
     private bool _arrivalPending;
 
-    public bool InnOpen => _inn is { Visible: true } || _card is { Visible: true } || _counterCard is { Visible: true };
+    public bool InnOpen => _card is { Visible: true } || _counterCard is { Visible: true };
 
     /// <summary>The card a door opens (office, barracks…); the scene fills it with <see cref="DoorCard.Open"/>.</summary>
     public DoorCard Card => _counterCard is { Visible: true } || (Inside && NearKeeper && CameraView != null)
@@ -117,7 +121,7 @@ public partial class TownView : Node2D
     public int Region => _region;
 
     internal Func<bool>? WorldInputBlocked { get; init; }
-    private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
+    private bool AcceptsWorldInput => !RestingInTown && WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && CameraView is not null && !InnOpen && !Building && _card is not { Visible: true };
     internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? CameraView : null;
@@ -165,10 +169,11 @@ public partial class TownView : Node2D
         _footer = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(6, 1), new Vector2(Width - 12, 12), UiPalette.CreamLo);
         _footerBand.AddChild(_footer);
         BuildBuilder();
-        BuildInnCard();
         _card = new DoorCard();
         AddChild(_card);
-        _card.Position = new Vector2(Width / 2f - 160, 4);
+        _card.Resized += PlaceStreetCard;
+        _card.VisibilityChanged += PlaceStreetCard;
+        PlaceStreetCard();
         _counterCard = new DoorCard
         {
             Name = "AtCounter", CardWidth = 232, SelectedHintHeight = 26,
@@ -176,6 +181,7 @@ public partial class TownView : Node2D
         };
         AddChild(_counterCard);
         _counterCard.VisibilityChanged += ResetKeeperSpeech;
+        _counterCard.BlockedPick += ClearInnReply;
         Visible = false;
         TreeExiting += StopTrackingResidents;
         TreeExiting += ReleaseTownSignText;
@@ -185,7 +191,8 @@ public partial class TownView : Node2D
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, int region)
     {
-        CancelFirstStreet();
+        _settled = null;
+        CancelFirstStreet(entering: true);
         IncomingGate = null;
         _roadGate = null;
         EndTableWalk();
@@ -244,7 +251,6 @@ public partial class TownView : Node2D
         Callable.From(PresentArrival).CallDeferred();
         Active = true;
         Visible = true;
-        _inn!.Visible = false;
         _card!.Visible = false;
         _counterCard!.Visible = false;
         ClearWalk();
@@ -273,9 +279,10 @@ public partial class TownView : Node2D
         _deliveryFocusUntil = 0f;
         _rejoining = null;
         RefreshDelivery(entering: true);
-        // A walk through the gate continues on this resident's street. An
-        // explicit appointment or a later visit never starts a new follow.
-        if (arrival && firstShift && _searchShift is { Person: var hand } && run.WalkToVenue == null
+        // On a later visit only the bearer explicitly picked on this street
+        // can resume the escort. Appointments still take precedence.
+        if (arrival && _searchShift is { Person: var hand } shift && shift.Key == searcher
+            && (firstShift || GateField?.GateDestinationWorker == searcher) && run.WalkToVenue == null
             && run.WalkToContactId == null && run.ReturnToPost == null && TryFollowResident(hand))
             arrival = false;
         // A delivery may already be around the bend on a second visit.
@@ -340,6 +347,7 @@ public partial class TownView : Node2D
     {
         if (!_arrivalPending || !Active || _plan is null) return;
         _arrivalPending = false;
+        SettleForNight();
         if (!Inside)
         {
             if (_walkPath.Count > 0) FaceHero(_walkPath[0] - _hero);
@@ -355,6 +363,9 @@ public partial class TownView : Node2D
     private void LeaveStreet(bool escape)
     {
         CancelFirstStreet();
+        // A visit may have gone straight indoors before the first outdoor
+        // frame could finish the geometry handed over by Enter.
+        _spatial?.CancelStreetBuild();
         RecordShiftWalk();
         _shiftWalk = null;
         EndTableWalk();
@@ -387,7 +398,6 @@ public partial class TownView : Node2D
         _townActionCaption!.Hide();
         _spatial?.SetActive(false);
         _roomSpatial?.SetActive(false);
-        _inn!.Visible = false;
         _card!.Visible = false;
         _counterCard!.Visible = false;
         CloseBuilder();
@@ -416,6 +426,11 @@ public partial class TownView : Node2D
             return false;
         }
 
+        // Leave time controls, system menus and saving available during sleep.
+        if (RestingInTown)
+            return key.Keycode is Key.Enter or Key.KpEnter or Key.E or Key.W or Key.A or Key.S or Key.D
+                or Key.Up or Key.Down or Key.Left or Key.Right or Key.B;
+
         // Holding the talk key must not also buy something or confirm a lesson.
         if (Inside && NearKeeper && InnOpen && key.Echo && key.Keycode is not (Key.Up or Key.Down or Key.W or Key.S))
             return true;
@@ -427,12 +442,6 @@ public partial class TownView : Node2D
         if (_card is { Visible: true } card)
         {
             return card.HandleKey(key);
-        }
-
-        if (InnOpen)
-        {
-            HandleInnKey(key);
-            return true;
         }
 
         if (Building)
@@ -557,6 +566,9 @@ public partial class TownView : Node2D
 
     public override void _Input(InputEvent @event)
     {
+        // A HUD can consume motion before _UnhandledInput gets a turn.
+        if ((_pointedDoor != null || _pointedBoard) && @event is InputEventMouse or InputEventKey { Pressed: true })
+            ClearStreetPreview();
         if (AcceptsWorldInput && Active && Building && @event is InputEventMouse mouse)
         {
             HandleBuilderMouse(mouse);
@@ -608,10 +620,17 @@ public partial class TownView : Node2D
             // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
             Vector2 localPoint = pointer;
             _hoverNpc = inView && !Inside ? NpcAtView(localPoint) : null;
+            bool onStreet = inView && CanOpenTownGuide && !StreetActionAt(localPoint);
+            _pointedDoor = onStreet ? SignedDoorAt(localPoint) : null;
+            _pointedBoard = onStreet && _pointedDoor == null && BoardAtView(localPoint);
+            if (onStreet && !_pointedBoard && _pointedDoor == null && !HitsStall(localPoint)
+                && (_hoverNpc == null || NpcAtView(localPoint, direct: true) == null))
+                _pointedDoor = VenueAtView(localPoint);
+            if (_pointedDoor != null || _pointedBoard) _previewAnchor = PreviewFoot();
             bool live = inView && (AtSpeech(localPoint) || CanVisitLoad(localPoint) || BasketAt(localPoint) != null || HaltCaptionAt(localPoint) || KeeperWalkCaptionAt(localPoint) || StreetActionAt(localPoint) || OnSill(localPoint) || (Inside
                 ? TablePointer(localPoint, click: false) || AtHallOrder(localPoint) || RoomExitAtPointer(localPoint, ToWorld(localPoint)) || KeeperOfferAtPointer(localPoint) || KeeperAtPointer(localPoint) is not null
                     || RoomHandAt(localPoint) != null || (_roomPartner is { } partner && OverKeeper(localPoint, partner.Feet))
-                : TradeChoiceAt(localPoint) || WatchBearerAt(localPoint) || RoadTalkHit(localPoint) || HouseTrackAt(localPoint) >= 0 || WatchTraceAt(localPoint) || AtFoodStall && (HitsWatchSite(localPoint) || HitsLocalCartAtStall(localPoint)) || GatePostAt(localPoint) >= 0 || SignedDoorAt(localPoint) != null || AtStandard(localPoint) || AtDetourMark(localPoint) || HitsStall(localPoint) || FishAtPointer(localPoint) || PointsToLantern(localPoint) || _hoverNpc is not null || VenueAtView(localPoint) is not null
+                : TradeChoiceAt(localPoint) || WatchBearerAt(localPoint) || RoadTalkHit(localPoint) || HouseTrackAt(localPoint) >= 0 || WatchTraceAt(localPoint) || AtFoodStall && (HitsWatchSite(localPoint) || HitsLocalCartAtStall(localPoint)) || GatePostAt(localPoint) >= 0 || _pointedDoor != null || _pointedBoard || AtStandard(localPoint) || AtDetourMark(localPoint) || HitsStall(localPoint) || FishAtPointer(localPoint) || PointsToLantern(localPoint) || _hoverNpc is not null
                     || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint) || PickRoadBeyondGate(localPoint) != null));
             Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
             return;
@@ -771,6 +790,11 @@ public partial class TownView : Node2D
             else if (sign != _pendingDoor || !ConfirmDoorWalk(toggle: false)) WalkToGuidedDoor(sign);
             return;
         }
+        if (SpatialActive && _board is { } notice && BoardAtView(local))
+        {
+            WalkToBoard(notice);
+            return;
+        }
         if (AtFoodStall && !HitsStall(local) && (HitsLocalCartAtStall(local) || LocalDelivery && HitsWatchSite(local)
             && WatchSpeaker is { } speaker && _hero.DistanceTo(speaker.Position) <= ChatReach) && WatchInvitation() is { } localWatch)
         {
@@ -800,20 +824,29 @@ public partial class TownView : Node2D
         int house = direct == null ? HouseTrackAt(local) : -1;
         if (house >= 0) { WalkHouseTrack(house); return; }
         if (direct == null && WatchTraceAt(local)) { FollowWatchTrace(); return; }
-        if ((OnSill(local) || (NearGuidedDoor && NpcAtView(local) == null && VenueAtView(local) == _pendingDoor))
+        var selectedDoor = direct == null ? VenueAtView(local) : null;
+        if ((!SpatialActive && OnSill(local) || (NearGuidedDoor && selectedDoor == _pendingDoor && NpcAtView(local) == null))
             && ConfirmDoorWalk(toggle: false)) return;
         var destination = StreetDestination;
         var sortie = StreetSortie;
-        ClearWalk();
         if (ClickTable(local) || (PointsToLantern(local) && FollowLantern())) return;
 
         if (FishAtPointer(local))
         {
+            ClearWalk();
             VisitFishSupper();
             return;
         }
 
-        if (direct == null && VenueAtView(local) is { Door: { } door } placed)
+        if (SpatialActive && selectedDoor != null)
+        {
+            // Match the signed route while letting a market roof lead
+            // straight inside, past the open stall.
+            WalkToGuidedDoor(selectedDoor, useFoodStall: false);
+            return;
+        }
+        ClearWalk();
+        if (selectedDoor is { Door: { } door } placed)
         {
             _pendingDoor = placed;
             WalkTo(TileCentre(door));
@@ -834,10 +867,9 @@ public partial class TownView : Node2D
             return;
         }
 
-        if (direct == null && _board is { } boardAt && new Rect2(boardAt - new Vector2(10, 22), new Vector2(20, 24)).HasPoint(at))
+        if (!SpatialActive && direct == null && _board is { } boardAt && BoardAtView(local))
         {
-            _pendingBoard = true;
-            WalkTo(boardAt + new Vector2(0, 6));
+            WalkToBoard(boardAt);
             return;
         }
 
@@ -888,6 +920,7 @@ public partial class TownView : Node2D
 
     private void ClearWalk()
     {
+        ClearStreetPreview();
         // Starting another line with the same walker cancels a route, not the meeting.
         if (_lastVisitor != _chatNpc) _lastVisitor = null;
         _walkingToBench = null;
@@ -1022,7 +1055,15 @@ public partial class TownView : Node2D
             return;
         }
 
-        if ((door is not null && _atDoor == door) || (gate && _atGate) || (board && _atBoard) || (spot is not null && _atSpot == spot) || (tideStaff && _atTideStaff))
+        // A notice can share a tile with the neighbour's doorstep. Honour
+        // the board the player touched while still in reading distance.
+        if (board && _board is { } notice && _hero.DistanceTo(notice) < 14f)
+        {
+            FaceHero(notice - _hero);
+            ReadBoard();
+            return;
+        }
+        if ((door is not null && _atDoor == door) || (gate && _atGate) || (spot is not null && _atSpot == spot) || (tideStaff && _atTideStaff))
         {
             if (worker != null && !AtPost(worker, door)) return;
             Interact(meetInstructor);
@@ -1094,6 +1135,7 @@ public partial class TownView : Node2D
         }
 
         _time += (float)delta;
+        SettleForNight();
         if ((_recheck -= delta) <= 0)
         {
             _recheck = 0.3;
@@ -1101,6 +1143,7 @@ public partial class TownView : Node2D
             RefreshResidents();
             RefreshDelivery();
             RefreshHearthNeighbour(_run);
+            if (InsideHome) GatherHousehold();
         }
 
         // A blocked movement frame must show idle, even if the last frame was walking.
@@ -1171,16 +1214,6 @@ public partial class TownView : Node2D
             UpdateSpots((float)delta);
         }
 
-        if (_noticeLeft > 0 && (_noticeLeft -= delta) <= 0 && _innNotice is not null)
-        {
-            _innNotice.Text = string.Empty;
-        }
-
-        if (InnOpen)
-        {
-            RefreshInn();
-        }
-
         if (Building)
         {
             UpdateBuilder();
@@ -1213,10 +1246,8 @@ public partial class TownView : Node2D
         UpdateSquareGuide((float)delta);
         UpdateSquareGuards();
         UpdateSpatialTown(at, hour, (float)delta);
-        if (Inside)
-        {
-            UpdateRoomActionCaption();
-        }
+        if (_settled.HasValue) ShowTownRest();
+        else if (Inside) UpdateRoomActionCaption();
         else
         {
             UpdatePrompts();
@@ -1270,7 +1301,7 @@ public partial class TownView : Node2D
             _ => Loc.T("큰 도성"),
         };
         string name = _run.RegionName(_region);
-        string title = _inside?.Name ?? name;
+        string title = InsideHome ? Loc.T("내 집") : _inside?.Name ?? name;
         var facts = new List<string>(5);
         if (Inside)
         {
@@ -1809,6 +1840,7 @@ public partial class TownView : Node2D
     /// <summary>Centers the street on the hero or fits the room within the playable viewport.</summary>
     public void ZoomTo(float zoom)
     {
+        ClearStreetPreview();
         _spatial?.EndRoomReturn();
         _focusBlend = 0;
         _manualFocus = Active && !Inside && (AtFoodStall || Chatting || ApproachingDoor || _gateHost != null
@@ -2731,7 +2763,7 @@ public partial class TownView : Node2D
         {
             if (door == _homeDoor)
             {
-                OpenHomeDoor();
+                OpenHomeDoor(door);
             }
             else
             {
@@ -2792,149 +2824,6 @@ public partial class TownView : Node2D
             GameAudio.Play("select_001", -12f, 150);
             PersonMet?.Invoke(npc.Id);
         }
-    }
-
-    // ---------------------------------------------------------------- the inn card
-
-    private void BuildInnCard()
-    {
-        _inn = Widgets.Panel("panel_title", new Vector2(Width / 2f - 120, 24), new Vector2(240, 170));
-        _inn.Visible = false;
-        _innTitle = Widgets.Text(string.Empty, TextStyle.Heading, new Vector2(12, 6), new Vector2(216, 14), UiPalette.GoldHi);
-        _inn.AddChild(_innTitle);
-        _inn.AddChild(Widgets.Panel("well", new Vector2(8, 26), new Vector2(224, 116)));
-        _innBody = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(14, 30), new Vector2(212, 110), UiPalette.Cream);
-        _innBody.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _inn.AddChild(_innBody);
-        _innNotice = Widgets.Text(string.Empty, TextStyle.Small, new Vector2(12, 146), new Vector2(216, 12), UiPalette.Jade);
-        _inn.AddChild(_innNotice);
-        _inn.AddChild(Widgets.Text(Loc.T("Enter 주막 안으로, Esc 닫기"), TextStyle.Muted, new Vector2(12, 157), new Vector2(216, 12)));
-        AddChild(_inn);
-    }
-
-    /// <summary>Opens the inn card wherever the hero stands (screenshot tooling).</summary>
-    public void ShowInn() => OpenInn();
-
-    private void OpenInn()
-    {
-        _inn!.Visible = true;
-        RefreshInn();
-        GameAudio.Play("bookOpen", -8f, 100);
-        UiFx.PopIn(_inn);
-    }
-
-    private void RefreshInn()
-    {
-        if (_run?.Hero is not { } hero)
-        {
-            return;
-        }
-
-        CampaignWorld world = _run.World;
-        DailyRecord? daily = world.DailyOf(hero.Id);
-        int hunger = daily?.Hunger ?? 0;
-        int fatigue = daily?.Fatigue ?? 0;
-        int price = world.InnPrice(_region);
-        bool lodged = daily is { } d && d.LodgedRegion == _region && d.LodgedUntilDay >= world.Day;
-        _innTitle!.Text = Loc.F("{0} 주막, 은 {1}", _run.RegionName(_region), hero.Silver);
-        string room = world.HomeOf(hero) == _region ? Loc.T("여기가 집이다, 잠자리는 공짜") : lodged ? Loc.F("방을 잡아 두었다 ({0}일까지)", daily!.LodgedUntilDay + 1) : Loc.F("하룻밤 은 {0}", price);
-        _innBody!.Text = Loc.F("허기 {0}, 피로 {1}, {2}시, 길양식 {7}끼\n\n1  끼니를 든다 (은 {3}) — 허기가 가시고 시름이 조금 준다\n2  하룻밤 묵는다 (은 {4}) — 밤 {5}시에 알아서 눕는다\n3  지금 눕는다 — 여덟 시간, 방이 없으면 한데서 잔다\n4  길양식을 챙긴다 (한 끼 은 {8}, 최대 {9}끼) — 길에서 먹고, 밤길에 불을 피운다\n5  이 고을에 집을 산다 (은 {10}) — 돌아올 때마다 잠자리가 공짜다\n\n{6}",
-            hunger, fatigue, world.HourOfDay, CampaignWorld.DinnerPrice, price, CampaignWorld.BedHour, room, daily?.Rations ?? 0, CampaignWorld.MealPrice, CampaignWorld.MaxRations, world.HomePrice(_region));
-    }
-
-    private void HandleInnKey(InputEventKey key)
-    {
-        if (_run?.Hero is not { } hero)
-        {
-            _inn!.Visible = false;
-            return;
-        }
-
-        CampaignWorld world = _run.World;
-        switch (key.Keycode)
-        {
-            case Key.Escape:
-                _inn!.Visible = false;
-                GameAudio.Play("bookClose", -10f, 100);
-                break;
-            case Key.Enter or Key.KpEnter:
-                _inn!.Visible = false;
-                VenueEntered?.Invoke("tavern");
-                break;
-            case Key.Key1 or Key.Kp1:
-                if (world.DineObstacle(hero) is { } why1)
-                {
-                    Notice(LifeText.Obstacle(why1 == "silver" ? "silver" : why1));
-                }
-                else
-                {
-                    _run.Dine();
-                    GameAudio.Play("handleCoins1", -12f, 100);
-                    Notice(Loc.T("국밥 한 그릇에 몸이 풀린다"));
-                }
-
-                break;
-            case Key.Key2 or Key.Kp2:
-                if (world.LodgeObstacle(hero, 1) is { } why2)
-                {
-                    Notice(LifeText.Obstacle(why2));
-                }
-                else
-                {
-                    _run.Lodge(1);
-                    GameAudio.Play("handleCoins2", -12f, 100);
-                    Notice(Loc.T("윗방을 잡았다"));
-                }
-
-                break;
-            case Key.Key3 or Key.Kp3:
-                if (world.DailyObstacle(hero) is { } why3)
-                {
-                    Notice(LifeText.Obstacle(why3));
-                }
-                else
-                {
-                    _run.Sleep(CampaignWorld.NightHours);
-                    _inn!.Visible = false;
-                    GameAudio.Play("cloth1", -12f, 100);
-                }
-
-                break;
-            case Key.Key4 or Key.Kp4:
-                if (world.PackObstacle(hero) is { } why4)
-                {
-                    Notice(LifeText.Obstacle(why4));
-                }
-                else
-                {
-                    _run.Pack(1);
-                    GameAudio.Play("handleCoins1", -12f, 100);
-                    Notice(Loc.T("말린 밥과 장을 꾸러미에 넣었다"));
-                }
-
-                break;
-            case Key.Key5 or Key.Kp5:
-                if (world.HomeObstacle(hero) is { } why5)
-                {
-                    Notice(LifeText.Obstacle(why5));
-                }
-                else
-                {
-                    _run.BuyHome();
-                    GameAudio.Play("handleCoins2", -12f, 100);
-                    Notice(Loc.T("문패를 달았다 — 여기가 집이다"));
-                }
-
-                break;
-            default:
-                break;
-        }
-    }
-
-    private void Notice(string text)
-    {
-        _innNotice!.Text = text;
-        _noticeLeft = 3;
     }
 
     // ---------------------------------------------------------------- drawing

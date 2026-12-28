@@ -16,7 +16,7 @@ public partial class FieldView
         public readonly float Length = length;
         public int Id => Offer.Person;
         public Vector2 Feet, Heading;
-        public float Stride, Distance;
+        public float Stride, Distance, Invitation;
         public bool Moving, Waiting, Visible, Joined, WatchingTide;
     }
 
@@ -86,6 +86,18 @@ public partial class FieldView
         var before = (walk.Feet, walk.Moving, walk.Waiting, walk.Visible, walk.Heading);
         walk.Visible = true;
         walk.Waiting = walk.Road.Landed;
+        // Finish the greeting on the same footprint as the prologue. The
+        // hero can already move or cancel. Never hold the wayfarer in their path.
+        bool greeted = walk.Invitation > 0f;
+        if (greeted)
+        {
+            float held = Mathf.Min(walk.Invitation, delta);
+            walk.Invitation -= held;
+            if (walk.Invitation > 0f && !walk.Waiting
+                && (!walk.Joined || walk.Feet.DistanceSquaredTo(_hero) > 28f * 28f)) return false;
+            walk.Invitation = 0f;
+            delta -= held;
+        }
         // Stop on the near shoulder at the sign. Advance by travelled arc, so
         // the walker cannot cut diagonally over the water on bends.
         float post = walk.Length - 50f;
@@ -109,7 +121,7 @@ public partial class FieldView
         walk.Moving = step > .01f && !UiFx.Still;
         walk.Stride = walk.Moving ? walk.Stride + step : 0f;
         walk.Heading = walk.Moving ? heading : at.DirectionTo(_hero);
-        return old != walk || before != (walk.Feet, walk.Moving, walk.Waiting, walk.Visible, walk.Heading);
+        return greeted || old != walk || before != (walk.Feet, walk.Moving, walk.Waiting, walk.Visible, walk.Heading);
     }
 
     private bool TravellerAtPost(TravellerWalk walk) =>
@@ -189,6 +201,8 @@ public partial class FieldView
             run.Time.Pause();
             _guide = walk.Road;
             walk.Joined = true;
+            if (_waitingHost is { } host && _waitingFeet is { } feet && host.Id != walk.Id)
+                _farewell = (walk.Road, host.Id, walk.Id, feet);
             UpdateWaySwallow();
             return;
         }

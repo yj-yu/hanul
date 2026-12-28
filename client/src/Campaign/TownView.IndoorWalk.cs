@@ -53,6 +53,12 @@ public partial class TownView
 
     private Vector2? KeeperAtPointer(Vector2 pointer)
     {
+        if (InsideHome)
+        {
+            // The quilt lies along the floor, unlike a standing character.
+            Vector2 distance = (ToWorld(pointer) - _keeper).Abs();
+            return distance.X <= 12f && distance.Y <= 9f ? _keeper : null;
+        }
         if (OverKeeper(pointer, _keeper))
         {
             return _keeper;

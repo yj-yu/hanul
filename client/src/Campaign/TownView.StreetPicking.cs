@@ -99,41 +99,22 @@ internal sealed partial class TownSpatialView
     private TriangleMesh? _streetWalls;
     private TriangleMesh? _sideGateWalls;
 
-    private bool StreetMeshInFront(Transform3D camera, Vector3 ray, Vector2 pixel, float reach)
+    private bool StreetFurnitureInFront(Transform3D camera, Vector3 ray, Vector2 pixel, float reach)
     {
+        if (StreetBoardInFront(camera, ray, reach)) return true;
         if (HitsGateLight(new FieldPickRay(camera.Origin, ray, CameraFar), reach)) return true;
         // HitsFoodStall uses a unit ray and subtracts the near distance.
-        if (HitsFoodStall(pixel / _renderDensity, reach * ray.Length() + CameraNear)) return true;
+        return HitsFoodStall(pixel / _renderDensity, reach * ray.Length() + CameraNear);
+    }
+
+    private bool StreetMeshInFront(Transform3D camera, Vector3 ray, Vector2 pixel, float reach)
+    {
+        if (StreetFurnitureInFront(camera, ray, pixel, reach)) return true;
         if (_streetSurfaces.Count == 0) return false;
-        float start = CameraNear, gallery = CameraNear;
-        // Match StreetSightShader's ordered cutaway. On a given ray the
-        // opening removes only surfaces in front of the hero or guest.
-        if (_streetSight is { } sight && sight.Hero.W > 0)
-        {
-            int row = (int)pixel.Y;
-            float edge = ((((int)pixel.X + row) & 1) * 2 + (row & 1) + .5f) * .25f;
-            float cart = Mathf.Max(CameraNear, Opening(sight.Cart, edge));
-            start = From(_wallHero, _wallGuest);
-            gallery = _sideGateSurfaces.Count == 0 ? start : From(SideGateSight(sight.Hero), SideGateSight(sight.Guest));
-            if (start >= reach && gallery >= reach) return false;
+        var (start, gallery) = StreetCutaway(camera, ray, pixel);
+        if (start >= reach && gallery >= reach) return false;
 
-            float From(Vector4 hero, Vector4 guest)
-            {
-                float cut = Mathf.Max(cart, Mathf.Max(Opening(hero, edge), Opening(guest, edge)));
-                return ray.Y < 0f ? Mathf.Min(cut, (camera.Origin.Y - 1.2f) / -ray.Y) : cut;
-            }
-        }
-
-        // Present replaces the street materials whenever lots are rebuilt.
-        // Index the static geometry once, then query the native BVH only
-        // for hits on billboards or the small margin around a walker.
-        if (!ReferenceEquals(_streetPickLayout, _streetSurfaces[0]))
-        {
-            _streetPickLayout = _streetSurfaces[0];
-            _streetWalls?.Dispose();
-            _sideGateWalls?.Dispose();
-            (_streetWalls, _sideGateWalls) = IndexStreetWalls();
-        }
+        EnsureStreetPickIndex();
         return Blocked(_streetWalls, start) || Blocked(_sideGateWalls, gallery);
 
         bool Blocked(TriangleMesh? walls, float from)
@@ -141,6 +122,36 @@ internal sealed partial class TownSpatialView
             if (walls == null || from >= reach) return false;
             using var hit = walls.IntersectSegment(camera.Origin + ray * from, camera.Origin + ray * reach);
             return hit.Count != 0;
+        }
+    }
+
+    private void EnsureStreetPickIndex()
+    {
+        if (ReferenceEquals(_streetPickLayout, _streetSurfaces[0])) return;
+        _streetWalls?.Dispose();
+        _sideGateWalls?.Dispose();
+        _buildingFaces.Clear();
+        if (_buildingSamples != null) Array.Clear(_buildingSamples);
+        (_streetWalls, _sideGateWalls) = IndexStreetWalls();
+        _streetPickLayout = _streetSurfaces[0];
+    }
+
+    // Match StreetSightShader's ordered cutaway on both sides of the gate.
+    // On a given ray the opening removes only surfaces in front of a walker.
+    private (float Wall, float Gallery) StreetCutaway(Transform3D camera, Vector3 ray, Vector2 pixel)
+    {
+        if (_streetSight is not { } sight || sight.Hero.W <= 0) return (CameraNear, CameraNear);
+        int row = (int)pixel.Y;
+        float edge = ((((int)pixel.X + row) & 1) * 2 + (row & 1) + .5f) * .25f;
+        float cart = Mathf.Max(CameraNear, Opening(sight.Cart, edge));
+        float start = From(_wallHero, _wallGuest);
+        float gallery = _sideGateSurfaces.Count == 0 ? start : From(SideGateSight(sight.Hero), SideGateSight(sight.Guest));
+        return (start, gallery);
+
+        float From(Vector4 hero, Vector4 guest)
+        {
+            float cut = Mathf.Max(cart, Mathf.Max(Opening(hero, edge), Opening(guest, edge)));
+            return ray.Y < 0f ? Mathf.Min(cut, (camera.Origin.Y - 1.2f) / -ray.Y) : cut;
         }
 
         float Opening(Vector4 focus, float threshold)
@@ -158,11 +169,14 @@ internal sealed partial class TownSpatialView
     {
         var faces = new List<Vector3>();
         var gallery = new List<Vector3>();
+        int childIndex = 0;
         foreach (Node child in _fortifications.GetChildren())
         {
-            if (child is MeshInstance3D { Mesh: { } roof } piece && StreetSurface(roof) is { } roofFaces)
-                Append(roofFaces, roof.GetFaces(), piece.GlobalTransform);
-            else if (child is MultiMeshInstance3D { Multimesh: { Mesh: { } mesh } batch } blocks && StreetSurface(mesh) is { } blockFaces)
+            bool building = childIndex >= _firstBuildingPart && childIndex < _pastBuildingParts;
+            childIndex++;
+            if (child is MeshInstance3D { Mesh: { } roof } piece && StreetSurface(roof, building) is { } roofFaces)
+                Append(roofFaces, roof.GetFaces(), piece.GlobalTransform, building);
+            else if (child is MultiMeshInstance3D { Multimesh: { Mesh: { } mesh } batch } blocks && StreetSurface(mesh, building) is { } blockFaces)
             {
                 Vector3[] points = mesh.GetFaces();
                 Transform3D parent = blocks.GlobalTransform;
@@ -172,7 +186,7 @@ internal sealed partial class TownSpatialView
                 var pieces = _streetBatches.Find(group => group.Batch == batch)?.Pieces;
                 int count = pieces?.Count ?? batch.InstanceCount;
                 for (int i = 0; i < count; i++)
-                    Append(blockFaces, points, parent * (pieces?[i] ?? batch.GetInstanceTransform(i)));
+                    Append(blockFaces, points, parent * (pieces?[i] ?? batch.GetInstanceTransform(i)), building);
             }
         }
         return (Index(faces), Index(gallery));
@@ -186,15 +200,22 @@ internal sealed partial class TownSpatialView
             return null;
         }
 
-        List<Vector3>? StreetSurface(Mesh mesh)
+        List<Vector3>? StreetSurface(Mesh mesh, bool building)
         {
-            if (mesh.GetSurfaceCount() != 1 || mesh.SurfaceGetMaterial(0) is not ShaderMaterial material
-                || !_streetSurfaces.Contains(material)) return null;
+            if (mesh.GetSurfaceCount() != 1 || mesh.SurfaceGetMaterial(0) is not ShaderMaterial material) return null;
+            // The three panels have real gaps and a fixed hem. Leave
+            // swaying awnings and additive lamp halos out of static picks.
+            if (building && (mesh == _amanagiIndigoCloth || mesh == _amanagiTeaCloth || _windowPapers.ContainsValue(material)))
+                return faces;
+            if (!_streetSurfaces.Contains(material)) return null;
             return _sideGateSurfaces.Contains(material) ? gallery : faces;
         }
 
-        static void Append(List<Vector3> destination, Vector3[] points, Transform3D transform)
+        void Append(List<Vector3> destination, Vector3[] points, Transform3D transform, bool building)
         {
+            if (building && destination == faces && _buildingAnchors != null
+                && _buildingAnchors.TryGetValue(transform.Origin, out int owner))
+                _buildingFaces.Add((destination.Count / 3, (destination.Count + points.Length) / 3, owner));
             foreach (Vector3 point in points) destination.Add(transform * point);
         }
     }

@@ -43,14 +43,14 @@ internal sealed partial class TownSpatialView
         // Prioritise custom programs when the player advances the prologue early.
         foreach (var (key, slice) in groups)
             if (key is Shader) view.Slices.Add(slice);
-        foreach (var (key, slice) in groups)
-            if (key is not Shader) view.Slices.Add(slice);
 
-        // Some street meshes have both opaque and translucent passes.
-        // Submit that small mixed group after the dedicated shaders, so
-        // arriving at the door isn't the first time the driver sees them.
+        // The mixed street ground carries both the paving and the apron
+        // outside the walls. Give it a turn before combinations of ordinary
+        // materials, even on a short walk from the gate.
         if (_townGround != null && view.Deferred.Pieces.Count != 0)
             view.Slices.Add(view.Deferred);
+        foreach (var (key, slice) in groups)
+            if (key is not Shader) view.Slices.Add(slice);
 
         _firstView = view;
         TreeExiting += EndFirstView;

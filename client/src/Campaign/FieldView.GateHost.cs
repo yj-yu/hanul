@@ -9,6 +9,7 @@ public partial class FieldView
     private int _gateHostTick = -1;
     private Character? _waitingHost;
     private Vector2? _waitingFeet, _hostVerge;
+    private (RoadGuide Road, int Host, int Traveller, Vector2 Feet)? _farewell;
 
     // Resolve this after the watch and muster have claimed their ground.
     // The former companion stays here when the hero walks away. A named
@@ -58,9 +59,15 @@ public partial class FieldView
     private void StageWaitingHost(TownSpatialView? view, Color tint, List<(float Y, Action Draw)>? order)
     {
         _waitingFeet = null;
+        _streetHostSlots = null;
         view?.HideHostLantern();
-        if (_run is not { } run || !_hasTown || _sea || OnWay || OnGateMarch || Peek || _guide != null
-            || SortieProgress != null || _hero.DistanceSquaredTo(_gate) > 120 * 120 || !InView(_gate, 84f)) return;
+        // The same lane can be stopped or retraced, even after parting.
+        // Only somebody already standing here may see that traveller off.
+        if (_farewell?.Road != _guide) _farewell = null;
+        if (_run is not { } run || !_hasTown || _sea || OnWay || OnGateMarch || Peek
+            || SortieProgress != null || _guide != null && _farewell == null) return;
+        if ((_hero.DistanceSquaredTo(_gate) > 120 * 120 || !InView(_gate, 84f))
+            && (_farewell is not { } last || !InView(last.Feet, 32f))) return;
 
         var world = run.World;
         if (_gateHostTick != world.Tick)
@@ -71,10 +78,13 @@ public partial class FieldView
             _hostVerge = _waitingHost == null ? null : WaitingVerge();
         }
         if (_waitingHost is not { } person || _gateGuide?.Person == person || _stranded?.Person == person
+            || _farewell is { } pair && (pair.Host != person.Id || pair.Traveller == person.Id)
             || _searchLead?.Id == person.Id || run.OnSearchShift(_region, person.Id)
-            || _traveller?.Id == person.Id || _hostVerge is not { } feet) return;
+            || _traveller?.Id == person.Id) return;
 
-        var heading = FieldScreenDirection(_gate + Vector2.Down * 26 - feet);
+        var street = HostOnStreet(view, run);
+        if ((street ?? _hostVerge) is not { } feet || _farewell is { } sentry && sentry.Feet != feet) return;
+        var heading = FieldScreenDirection((street.HasValue ? GateApproachFoot : _gate + Vector2.Down * 26) - feet);
         bool left = heading.X < 0;
         var pose = new RoadPose(heading, left, heading.Y < -.1f, 0, false);
         var (sheet, frame) = RoadWalkerArt(world, person, pose);
@@ -85,9 +95,12 @@ public partial class FieldView
         if (view != null)
         {
             view.AddContact(feet, field: true, scale: PersonScale);
+            int first = view.StreetSpriteCount;
             view.AddSprite(sheet, frame, feet, PersonSpriteOffset, ColumnLight(tint), left, pixelSize: PersonScale);
             view.ShowHostLantern(TownView.HostLantern, feet, offset, left);
             if (fellow) ShowTravelPack(view, this, feet, left);
+            if (street.HasValue) _streetHostSlots = (first, view.StreetSpriteCount);
+            if (_openingLandscape != null) _openingHostSlots = (first, view.StreetSpriteCount);
         }
         else order!.Add((feet.Y, () =>
         {
@@ -135,8 +148,12 @@ public partial class FieldView
 
     private bool ClickWaitingHost(Vector2 click)
     {
-        if (_waitingFeet is not { } feet || !TownWalkAllowed || _onTownRoad
-            || RackPoint(feet, 10).DistanceSquaredTo(click) > 14 * 14) return false;
+        if (_waitingFeet is not { } feet || !TownWalkAllowed || _onTownRoad || _guide != null) return false;
+        if (_streetHostSlots.HasValue)
+        {
+            if (PointedStreetHost(click) is not { } id || _run?.GateHostAt(_region) != id) return false;
+        }
+        else if (RackPoint(feet, 10).DistanceSquaredTo(click) > 14 * 14) return false;
         if (_nearGate) CrossTownGate(_region, square: true, venue: null);
         else WalkToTownGate(square: true);
         return true;

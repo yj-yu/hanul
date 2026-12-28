@@ -39,6 +39,8 @@ internal sealed partial class TownSpatialView
         }
         """;
 
+    private Vector2 _roomWorkplace;
+    private StandardMaterial3D? _roomPanes;
     private Shader? _roomWindowFloorShader;
     private ShaderMaterial? _roomWindowFloorMaterial;
     private MeshInstance3D? _roomWindowFloor;
@@ -51,12 +53,21 @@ internal sealed partial class TownSpatialView
         {
             var (nearLeft, nearRight, farLeft, farRight) = RoomWindowProjection(bounds, fraction);
 
-            Vertex(nearLeft, 0f, 0f);
-            Vertex(nearRight, 1f, 0f);
-            Vertex(farLeft, 0f, 1f);
-            Vertex(farLeft, 0f, 1f);
-            Vertex(nearRight, 1f, 0f);
-            Vertex(farRight, 1f, 1f);
+            // Project the horizontal cross rail as a gap in the same mesh.
+            Stripe(0f, .466f);
+            Stripe(.534f, 1f);
+
+            void Stripe(float bottom, float top)
+            {
+                Vector2 a = nearLeft.Lerp(farLeft, bottom), b = nearRight.Lerp(farRight, bottom);
+                Vector2 c = nearLeft.Lerp(farLeft, top), d = nearRight.Lerp(farRight, top);
+                Vertex(a, 0f, bottom);
+                Vertex(b, 1f, bottom);
+                Vertex(c, 0f, top);
+                Vertex(c, 0f, top);
+                Vertex(b, 1f, bottom);
+                Vertex(d, 1f, top);
+            }
         }
 
         _roomWindowFloorShader ??= new Shader { Code = RoomWindowFloorShader };
@@ -76,8 +87,24 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    private void GradeRoomWindow(OmniLight3D lamp, float daylight)
+    {
+        // The window above the keeper doubles as reflected lamplight at
+        // night. Reuse the same three small sources on every graphics tier.
+        Vector2 sill = new(lamp.Position.X, lamp.Position.Z / DepthScale);
+        float work = 1f - Mathf.SmoothStep(28f, 72f, sill.DistanceTo(_roomWorkplace));
+        Color night = new Color("#8ba4cc").Lerp(new Color("#ffb66e"), work);
+        lamp.LightColor = night.Lerp(new Color("#f4dfb3"), daylight);
+        lamp.LightEnergy = Mathf.Lerp(.18f + .58f * work, .53f, daylight);
+    }
+
     private void GradeRoomWindowFloor(float daylight)
     {
+        if (_roomPanes != null)
+        {
+            _roomPanes.Emission = new Color("#6d99c5").Lerp(new Color("#ffdc9e"), daylight);
+            _roomPanes.EmissionEnergyMultiplier = Mathf.Lerp(.58f, .90f, daylight);
+        }
         if (_roomWindowFloor is { } floor)
         {
             floor.Visible = daylight > 0f;

@@ -58,6 +58,7 @@ internal sealed partial class TownSpatialView
             || painted.GetWidth() != survey.Plan.Width * tile || painted.GetHeight() != survey.Plan.Height * tile)
         {
             ground.SetShaderParameter("gate_limits", Vector4.Zero);
+            ground.SetShaderParameter("gate_frontage", Vector4.Zero);
             ground.SetShaderParameter("left_detail", default);
             return;
         }
@@ -81,9 +82,10 @@ internal sealed partial class TownSpatialView
         Vector2 front = survey.Front;
         // Stay inside the town's footprint and end a step short of the first fork.
         Vector2 shift = survey.FieldFoot - front;
-        float span = frontage ? 194f : 114f;
-        float left = span - shift.X, right = span + shift.X;
-        float inner = frontage ? 0f : 112f - shift.Y;
+        Rect2 ward = survey.GateWard;
+        float left = frontage ? 194f - shift.X : front.X - ward.Position.X - 10f;
+        float right = frontage ? 194f + shift.X : ward.End.X - front.X - 10f;
+        float inner = frontage ? 0f : front.Y - ward.Position.Y;
         float outer = (frontage ? 116f : 16f) + shift.Y;
         Vector2 a = survey.ToTown(front - new Vector2(left, inner)) / tile;
         Vector2 b = survey.ToTown(front + new Vector2(right, outer)) / tile;

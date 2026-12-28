@@ -42,7 +42,8 @@ public partial class FieldView
         _roadSigns.Clear();
     }
 
-    private bool AtCrossroads => TownWalkAllowed && !_followingSwallow && _walkTo == null
+    private bool AtCrossroads => TownWalkAllowed && AtJunction;
+    private bool AtJunction => !_followingSwallow && _walkTo == null
         && (!_moving || SortieProgress.HasValue)
         && !_followingCarp && !_walkingWithGuide && _gateGuide == null
         && _hero.DistanceSquaredTo(_gate) <= 54f * 54f && _roads.Count == _exits.Count;
@@ -53,7 +54,13 @@ public partial class FieldView
         if (!AcceptsWorldInput) { _pointedRoad = null; return; }
         if (ChoosingSortie) { CheckSortieRoads(); return; }
         if (_postedSortie != null) ClearCrossroads();
-        _surveyRoads = AtCrossroads
+        SurveyCrossroads(AtCrossroads);
+        _pointedRoad = _surveyRoads ? PointedSign(GetLocalMousePosition()) : null;
+    }
+
+    private void SurveyCrossroads(bool atJunction)
+    {
+        _surveyRoads = atJunction
             // A ruler commanding the local watch has no personal fare.
             // Do not label every road closed over the returning party.
             && _run!.Hero is { Army: < 0 } leader
@@ -105,7 +112,6 @@ public partial class FieldView
             }
         }
         _surveyRoads = _roadSigns.Count > 0;
-        _pointedRoad = PointedSign(GetLocalMousePosition());
     }
 
     private RoadSign? SignFor(Exit exit)

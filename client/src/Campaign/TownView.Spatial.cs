@@ -159,8 +159,26 @@ public partial class TownView
         return VisualPoint(feet, point - feet);
     }
 
+    private Vector2 PreviewFoot() => ToView(_pointedDoor != null ? VenueDoor(_pointedDoor) : _board ?? _hero);
+
     private Placed? VenueAtView(Vector2 screen)
     {
+        // The nearest opaque surface owns this pixel. In particular a
+        // private roof cannot pass a click on to the inn behind it.
+        if (SpatialActive)
+        {
+            var front = _spatial!.StreetBuildingAt(screen, out bool covered);
+            if (front is { } surface)
+            {
+                foreach (Placed door in _townDoors)
+                    if (door.Lot is { } lot && _spatialBuildings.TryGetValue(lot.Id, out var house)
+                        && house == surface)
+                        return door;
+                return null;
+            }
+            if (covered) return null;
+        }
+
         Vector2 ground = ToWorld(screen);
         Placed? nearest = null;
         float bestDepth = float.MinValue;
@@ -179,13 +197,12 @@ public partial class TownView
             Vector2 feet = BillboardFeet(placed);
             Vector2 projected = ToView(feet);
             bool hit;
-            if (placed.Lot is { } lot && _spatialBuildings.TryGetValue(lot.Id, out var building))
+            if (placed.Lot is { } lot && _spatialBuildings.ContainsKey(lot.Id))
             {
-                projected = ToView(new Vector2(building.Bounds.GetCenter().X, building.Bounds.End.Y));
-                hit = building.Bounds.HasPoint(ground)
-                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.Eave))
-                    || building.Bounds.HasPoint(_spatial!.ViewToGround(screen, building.RoofHeight))
-                    || ToView(TileCentre(door)).DistanceTo(screen) <= 10f * _zoom;
+                // The threshold can lie outside the wall mesh. Keep its
+                // target on the paving at the foot of the actual door.
+                projected = ToView(TileCentre(door));
+                hit = projected.DistanceTo(screen) <= 8f * _zoom;
             }
             else if (placed.Flat && placed.SpatialProp is not null && placed.Lot is { } flatLot)
             {
@@ -353,7 +370,7 @@ public partial class TownView
         FitTownHeader();
     }
 
-    private TownStyleDef? PresentStreetGeometry(TownSpatialView view)
+    private TownStyleDef? PresentStreetGeometry(TownSpatialView view, bool prepare = false)
     {
         CampaignWorld world = _run!.World;
         Region region = world.RegionData(_region);
@@ -362,8 +379,8 @@ public partial class TownView
         Vector2? landing = plan.Walled ? RoadLanding(2) : null;
         view.Present(plan, _ground!, Tile, SpatialBuildings(style?.Roof ?? "curved_tile", landing), SpatialProps(landing),
             GroundAtlas?.Tile(region.Terrain.ToString().ToLowerInvariant()), style, _light, region.Terrain, _region,
-            _streetSurvey);
-        view.ShowGateFork(_streetSurvey);
+            _streetSurvey, prepare);
+        if (!prepare) view.ShowGateFork(_streetSurvey);
         return style;
     }
 
@@ -406,6 +423,7 @@ public partial class TownView
                 new Vector2(0f, placed.Position.Y + sprite.Height / 2f - feet.Y)));
         }
         _townSpatialDirty = false;
+        _streetReady = true;
     }
 
     private TownSpatialView AttachSpatialTown(TownLayer details)
@@ -484,10 +502,17 @@ public partial class TownView
         float moon = TownSpatialView.OutdoorNightStrength(hour);
         view.SetGateLights(moon, hour);
         Vector2 walk = _walkPath.Count > 0 && !InnOpen ? _walkPath[0] - _hero : Vector2.Zero;
-        view.UpdateWayfinder(_hero, walk, moon, Building);
-        var entrance = _walkPath.Count == 0 ? _atDoor : NearGuidedDoor ? _pendingDoor : null;
+        view.UpdateWayfinder(_hero, walk, moon, Building || _settled.HasValue);
+        view.ShowBedding(_settled.HasValue ? _hero : null, outside: true);
+        // The camera keeps moving after the pointer stops. A preview
+        // expires with the old projection. A chosen route never does.
+        if ((_pointedDoor != null || _pointedBoard)
+            && (!CanOpenTownGuide || _previewAnchor.DistanceSquaredTo(PreviewFoot()) > 9f))
+            ClearStreetPreview();
+        ShowBoard(view, moon);
+        var entrance = _pendingDoor ?? _pointedDoor ?? (_walkPath.Count == 0 ? _atDoor : null);
         if (!Building && entrance is { Lot: { } lot, Door: not null } && _spatialBuildings.TryGetValue(lot.Id, out var facade))
-            view.ShowSill(facade, VenueDoor(entrance), DoorOutward(entrance));
+            view.ShowSill(facade, VenueDoor(entrance), DoorOutward(entrance), moon);
         else
             view.ShowSill(null);
         Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
@@ -605,6 +630,13 @@ public partial class TownView
             // on the group so the trailing light is visible under the eaves.
             subject = lead.Position.Lerp(_watchParty[^1].Position, 0.44f);
             radius = Math.Clamp(lead.Position.DistanceTo(_watchParty[^1].Position) * 0.65f + 19f, 28f, 55f);
+        }
+        else if (subject == null && !Building && _board is { } board && (_pendingBoard || _atBoard && _walkPath.Count == 0))
+        {
+            // Only open the eave after a choice. Hovering must never
+            // move the surface the player is about to click.
+            subject = board;
+            radius = 26f;
         }
         else if (_stall is { } counter && (AtFoodStall || _walkingToStall))
         {
@@ -915,7 +947,7 @@ public partial class TownView
         }
         else HideStreetFires(view);
         int traveller = view.StreetSpriteCount;
-        if (!Building && _run!.Hero is { } hero)
+        if (!Building && !_settled.HasValue && _run!.Hero is { } hero)
         {
             // Lift the player silhouette separately from the background and townsfolk.
             Color heroLight = actorTint.Lerp(Colors.White, 0.47f * moon);

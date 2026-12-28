@@ -21,6 +21,19 @@ public sealed partial class TownView
         void OnWall(string piece, float x) => _adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall - 4), Flat: false));
         switch (venue)
         {
+            case "home":
+                Rug("rug_long", mid - 39, 73);
+                Rug("rug_round", mid + 48, 77);
+                Add("screen", mid - 39, 38);
+                Add("bookcase", mid + 35, 12);
+                Add("pot", 22, 21);
+                Add("vase", mid - 71, 41);
+                Add("cat", 47, 39);
+                Add("plant", 16, 126);
+                Add("cushions", mid + 48, 98);
+                Add("tea", mid + 91, 83);
+                OnWall("herbs", 72);
+                break;
             case "tavern":
                 Rug("rug_round", 190, 96);
                 Add("kegs", RoomWidth - 78, 16);

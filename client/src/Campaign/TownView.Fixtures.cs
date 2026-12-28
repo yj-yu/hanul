@@ -49,7 +49,7 @@ public partial class TownView
         _fixture = -1;
         _fixtureDeed = null;
         _fixtureWhy = null;
-        if (_run is null || NearKeeper || _run.Hero is not { } hero)
+        if (_run is null || InsideHome || NearKeeper || _run.Hero is not { } hero)
         {
             return;
         }

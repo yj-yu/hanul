@@ -111,7 +111,10 @@ public sealed partial class GameMenu : CanvasLayer
         var padding = new[] { 9, 2, 9, 2 };
         _rowNormal = UiTheme.Flat(UiTheme.Tint, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0, content: padding);
         _rowSelected = UiTheme.Flat(UiTheme.CommandSelected, UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: padding);
-        _toast = Widgets.Text(string.Empty, TextStyle.Overlay, new Vector2(0, 336), new Vector2(Width, 14), UiPalette.GoldHi, HorizontalAlignment.Center);
+        _toast = Widgets.Text(string.Empty, TextStyle.Overlay, Vector2.Zero, Vector2.Zero, UiPalette.GoldHi, HorizontalAlignment.Center);
+        _toast.AddThemeStyleboxOverride("normal", UiTheme.Flat(new Color(UiPalette.Void, .94f),
+            UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: [8, 3, 8, 3]));
+        _toast.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _toast.MouseFilter = Control.MouseFilterEnum.Ignore;
         _toast.Hide();
         AddChild(_toast);
@@ -191,6 +194,15 @@ public sealed partial class GameMenu : CanvasLayer
 
         _toastAnimation?.Kill();
         toast.Text = text;
+        // The quick-save key also works in the field and in town. Reserve
+        // the last row for their action bars, even when the menu is closed.
+        Font font = toast.GetThemeFont("font");
+        int point = toast.GetThemeFontSize("font_size");
+        float width = Math.Min(Width - 12, Mathf.Ceil(font.GetStringSize(text, fontSize: point).X) + 20);
+        float height = Mathf.Ceil(font.GetHeight(point)) + 6f;
+        toast.Size = new Vector2(width, height);
+        toast.Position = new Vector2(Mathf.Floor((Width - width) * .5f), Height - height - (IsOpen ? 2 : 32));
+        toast.AccessibilityDescription = text;
         toast.AddThemeColorOverride("font_color", bad ? UiPalette.Vermilion : UiPalette.GoldHi);
         toast.Modulate = Colors.White;
         toast.Show();

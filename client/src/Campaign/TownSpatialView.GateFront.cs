@@ -37,9 +37,12 @@ internal sealed partial class TownSpatialView
         if (!ward.HasArea()) return;
         Vector3 curtain = CurtainSize(tile), pier = GatePierSize(tile), coping = GateCopingSize(tile);
         Rect2 yard = new(ward.Position.X, ward.Position.Y * DepthScale, ward.Size.X, ward.Size.Y * DepthScale);
-        // MeasureGate reserves a little more depth beside the passage.
+        // Only row zero may extend past the courtyard. The two broad
+        // blockers stop at the same wall ends as the meshes and pick rays.
         Rect2 wing = new(yard.Position.X, yard.Position.Y, yard.Size.X, front.Z + pier.Z * .5f - yard.Position.Y);
-        float a = survey.ToTown(ward.Position).Y, b = survey.ToTown(ward.End).Y;
+        Rect2 frontage = new(survey.GateFrontage.Position.X, wing.Position.Y, survey.GateFrontage.Size.X, wing.Size.Y);
+        Rect2 envelope = ward.Merge(survey.GateFrontage);
+        float a = survey.ToTown(envelope.Position).Y, b = survey.ToTown(envelope.End).Y;
         // Include an overhanging tower or cap one row beyond the crop.
         int first = Math.Max(0, Mathf.FloorToInt(Mathf.Min(a, b) / tile) - 1);
         int last = Math.Min(survey.Plan.Height - 1, Mathf.FloorToInt(Mathf.Max(a, b) / tile) + 1);
@@ -62,7 +65,7 @@ internal sealed partial class TownSpatialView
             // AddTiledGateTown already supplies the two piers of this opening.
             if (row == 0 && across < curtain.X) continue;
             Vector3 size = tall ? pier : curtain;
-            Rect2 bounds = across < Mathf.Max(size.X, coping.X) * .5f ? yard : wing;
+            Rect2 bounds = row == 0 ? frontage : across < Mathf.Max(size.X, coping.X) * .5f ? yard : wing;
             Rect2 baseRect = Footprint(at, size).Intersection(bounds);
             if (!baseRect.HasArea()) continue;
             Block(masonry, baseRect, size.Y * .5f, size.Y);

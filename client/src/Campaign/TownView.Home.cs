@@ -60,10 +60,13 @@ public partial class TownView
         }
     }
 
-    private void OpenHomeDoor()
+    private bool InsideHome => _inside is { Venue: null };
+
+    private void OpenHomeDoor(Placed home)
     {
         ClearWalk();
-        Card.Open(HomeDoorChoices);
+        if (_spatialDetails is not null) EnterInterior(home);
+        else Card.Open(HomeDoorChoices);
     }
 
     private (string Title, string Body, IReadOnlyList<DoorChoice> Choices) HomeDoorChoices()
@@ -86,9 +89,12 @@ public partial class TownView
         };
 
         string body = Loc.F("{0}\n잠자리는 무료다. 식구와 함께 쉬면 사이가 가까워지고 시름이 줄어든다.", family);
-        string? obstacle = world.DailyObstacle(hero);
+        var terms = _run.QuoteInn(hero, _region);
+        string? obstacle = _run.InnObstacle(hero, _region, InnOrder.Sleep);
         var rest = new DoorChoice(Loc.F("집에서 쉰다, {0}시간", CampaignWorld.NightHours),
-            obstacle is null ? null : LifeText.Obstacle(obstacle), () => _run.Sleep(CampaignWorld.NightHours));
+            obstacle is null ? null : LifeText.Obstacle(obstacle), () => OrderFromKeeper(InnOrder.Sleep, terms),
+            family, KeepOpen: true);
+        if (InsideHome) body = Loc.IsEnglish ? "You can sleep here for free." : "집에서는 방값 없이 쉴 수 있다.";
         return (title, body, new[] { rest });
     }
 }

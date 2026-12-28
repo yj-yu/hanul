@@ -59,6 +59,7 @@ public partial class TownView
             choices.Insert(Math.Min(1, choices.Count), new DoorChoice(title, null, () =>
             {
                 if (!run.AcceptDispatch(offer)) { DispatchChanged(); return; }
+                _boardEdition = null;
                 ClerkSays(Loc.IsEnglish ? $"Straight to the clerk in {next}." : $"{next} 관원에게 직접 주시오.");
                 GameAudio.Play("bookOpen", -9f, 110);
                 if (run.CurrentMissionTrail() is { } route) BeginMissionWalk(route);

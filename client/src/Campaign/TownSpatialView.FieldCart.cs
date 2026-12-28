@@ -96,7 +96,7 @@ internal sealed partial class TownSpatialView
         return new(slope, centre);
     }
 
-    private bool FieldCartObscured(Transform3D camera, Vector3 ray, Vector2 pixel, float nearest)
+    private bool FieldCartObscured(Transform3D camera, Vector3 ray, Vector2 pixel, float nearest, bool exactGate = false)
     {
         // Field actors can be staged after the hero. Test only the ink of
         // closer frames, including the puller between the two handles.
@@ -110,7 +110,29 @@ internal sealed partial class TownSpatialView
             if (StreetInk(sprite, point - sprite.Offset + sprite.Source.Size * .5f)) return true;
         }
 
-        if (_fieldGateArms != null)
+        if (exactGate)
+        {
+            // An open market's bounding box can enclose a visible sleeve.
+            // Use the same cutouts and foreground models as a roof click.
+            var pick = new FieldPickRay(camera.Origin, ray, CameraFar);
+            float reach = nearest;
+            // Only a guest's ink seen through the opened lintel may pass
+            // its broad box. The lamp sits a quarter unit ahead of the hand.
+            float gateCut = 0f;
+            if (_streetSight is { Guest.W: > 0 } sight)
+            {
+                var guest = new Vector3(sight.Guest.X, sight.Guest.Y, sight.Guest.Z);
+                float depth = (camera.Origin - guest).Dot(camera.Basis.Z);
+                if (Mathf.Abs(depth - nearest) < .5f)
+                {
+                    var (wall, gallery) = StreetCutaway(camera, ray, pixel);
+                    gateCut = Mathf.Min(wall, gallery);
+                }
+            }
+            GateRoofAt(pick, ref reach, gateCut);
+            if (reach < nearest || HitsGateLight(pick, nearest)) return true;
+        }
+        else if (_fieldGateArms != null)
         {
             var from = camera.Origin + ray * CameraNear;
             var to = camera.Origin + ray * nearest;

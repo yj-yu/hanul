@@ -104,7 +104,7 @@ public partial class TownView
             }
             PrepareLanes(_roomSpatial);
             _roomSpatial.PresentRoom(floor, wall, new Rect2(0, RoomWall, RoomWidth, RoomRows * Tile),
-                fixtures, style, _inside?.Venue, _keeper, _streetLens);
+                fixtures, style, InsideHome ? "home" : _inside?.Venue, _keeper, _streetLens);
             _streetLens = null;
             _roomPresented = true;
         }
@@ -125,7 +125,7 @@ public partial class TownView
         }
         CampaignRun run = _run!;
         var floor = Image.CreateEmpty((int)RoomWidth, RoomRows * Tile, false, Image.Format.Rgba8);
-        string? venue = _inside?.Venue;
+        string? venue = InsideHome ? "home" : _inside?.Venue;
         TownStyleDef? style = run.World.Content.TownStyleOf(run.World.RegionData(_region).Culture);
         bool painted = _sheets?.HasAuthoredInteriorFloor != true && PaintVenueFloor(floor, venue, style);
         if (!painted && _sheets?.Piece("in_floor0") is { } first)
@@ -264,6 +264,7 @@ public partial class TownView
             "yard" => PaintInteriorStone(floor, new Color("#8c8274"), 41, 20),
             "market" => PaintInteriorTimber(floor, style, new Color("#a48568"), 13, 79),
             "tavern" => PaintInteriorTimber(floor, style, new Color("#9d7958"), 16, 92),
+            "home" => PaintInteriorTimber(floor, style, new Color("#ac805c"), 14, 90),
             "school" => PaintInteriorTimber(floor, style, new Color("#ac9277"), 12, 90),
             "office" => PaintInteriorTimber(floor, style, new Color("#927a63"), 15, 100),
             "barracks" => PaintInteriorTimber(floor, style, new Color("#8c806a"), 17, 97),
@@ -298,21 +299,34 @@ public partial class TownView
             int row = y / boardDepth;
             int edge = y % boardDepth;
             int offset = (row * 43 + 11) % boardLength;
+            // Follow the long fibres of one saw cut between joints. Each
+            // plank keeps its own stain, grain and wear in both room views.
+            int grainX = 0, grainY = 0, worn = 0;
+            float stain = 0f;
             for (int x = 0; x < width; x++)
             {
                 int along = x + offset;
-                int board = along / boardLength;
                 int join = along % boardLength;
-                int ox = (y + board * 3) % grainWidth;
-                int oy = (x + row * 7) % grainHeight;
+                if (x == 0 || join == 0)
+                {
+                    uint cut = TownGround.Hash(along / boardLength, row, 6415);
+                    grainX = (int)(cut & 255);
+                    grainY = (int)((cut >> 8) & 255);
+                    stain = ((cut >> 16) & 255) * (.135f / 255f) - .0675f;
+                    worn = (int)(cut >> 24);
+                }
+                int ox = (edge + grainX) % grainWidth;
+                int oy = (join + grainY) % grainHeight;
                 int sample = (oy * grainWidth + ox) * 4;
                 float figure = (source[sample] + source[sample + 1] + source[sample + 2]) / (3f * 255f);
-                float shade = 0.91f + figure * 0.24f + MathF.Sin(board * 2.8f + row * 5.1f) * 0.035f;
-                shade *= edge == 0 ? 0.82f : edge == 1 ? 1.04f : 1f;
-                if (join == 0 && edge > 1)
-                {
-                    shade *= 0.84f;
-                }
+                float shade = .87f + figure * .52f + stain;
+                if (edge == 0 || join == 0) shade *= .74f;
+                else if (edge == 1 || join == 1) shade *= 1.11f;
+                else if (edge == boardDepth - 1) shade *= .94f;
+                else if ((join == 3 || join == boardLength - 3) && (edge == 3 || edge == boardDepth - 3))
+                    shade *= .63f;
+                else if ((edge + worn) % 6 == 0 && ((join + worn) % 37) < 12)
+                    shade *= 1.07f;
                 int at = (y * width + x) * 4;
                 pixels[at] = (byte)Mathf.Clamp(baseTint.R * shade * 255f, 0f, 255f);
                 pixels[at + 1] = (byte)Mathf.Clamp(baseTint.G * shade * 255f, 0f, 255f);
@@ -337,7 +351,7 @@ public partial class TownView
         view.BeginRoomFrame(hour, _hero, delta, TownSpatialView.SteadyCamera, speaker ?? coworker,
             _windowHasPosts || _laneStall.HasValue || AtOurDoor != null,
             guest ?? HandToFrame ?? CargoToFrame ?? (TogetherAtBench ? TableFeet : null),
-            guest.HasValue ? (new Vector2(288, 119) - Position) / Scale : null);
+            guest.HasValue ? (new Vector2(288, 119) - Position) / Scale : null, _settled.HasValue);
         Span<(Vector2 At, Vector2 Ahead)> prints = stackalloc (Vector2, Vector2)[RoomPrintLimit];
         view.ShowMarketPath();
         int count = _exitCrossing.Steps == 0 && !_exitCrossing.Stall
@@ -370,7 +384,9 @@ public partial class TownView
         int workPose = RoomKeeperWorkPose(culture, trade);
         Vector2 keeperHeading = RoomKeeperHeading(trade);
         (bool keeperLeft, bool keeperRear) = FacingAlong(view.FieldDirection(keeperHeading), keeperHeading.X < 0, false);
-        AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
+        view.ShowBedding(RoomQuilt, outside: false, occupied: _settled.HasValue);
+        if (InsideHome) StageHousehold(view, tint);
+        else AddSpatialPerson(view, culture, _keeper, keeperLeft, 0f, false, tint,
             RoomLook(_region, _inside.Lot?.Id ?? 0, 7), null, keeperRear, trade, workPose: workPose);
         StageTableGuest(view, null, tint, SupperSetting());
         foreach (RoomPatron patron in _patrons)
@@ -386,8 +402,8 @@ public partial class TownView
         MusterHall(view, tint);
         view.ExchangeFoodParcel(speaker, _hero, _counterGift, UiFx.Still ? 0 : _parcelUntil - _time);
         view.UpdateWayfinder(_hero, Vector2.Zero, TownSpatialView.OutdoorNightStrength(hour),
-            _run.Hero == null || TogetherAtBench);
-        if (_run.Hero is { } hero)
+            _run.Hero == null || TogetherAtBench || _settled.HasValue);
+        if (_run.Hero is { } hero && !_settled.HasValue)
         {
             if (TogetherAtBench)
             {
@@ -399,6 +415,7 @@ public partial class TownView
                 view.ShowRoomSack(_hero, load.Drop, load.Progress, _heroScreenFacing?.Left ?? _faceLeft, tint);
         }
         else view.HideWorkBundle();
+        PassInnMeal(view, speaker, tint);
         view.EndFrame();
     }
 

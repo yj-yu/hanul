@@ -14,9 +14,11 @@ internal sealed partial record GateSurvey(TownPlan Plan, ulong Stamp, Vector2I A
     public List<TownSpatialView.Prop> Crops { get; init; } = new();
     internal Dictionary<TownSpatialView.Prop, TownSpatialView.Prop?>? RoadsideBeds { get; init; }
     public TownSpatialView.GateFork Fork { get; } = new();
-    // The rectangle already reserved by LayTown. A gate seen from its
-    // field must not grow a new collision beyond the surrounding roads.
+    // Shared by the walking grid, ground, scenery, wall and roof meshes.
     internal Rect2 GateWard { get; init; }
+    // The first straight run of masonry can fit beside an obstacle that
+    // would cut off a whole block behind it. Keep the opening in the middle.
+    internal Rect2 GateFrontage { get; init; }
     internal bool InGateWard(Vector2 townPoint, float margin = 0f) =>
         GateWard.Grow(-margin).HasPoint(ToField(townPoint));
     internal IReadOnlyList<TownSpatialView.Building> Buildings { get; set; } = [];
@@ -82,7 +84,8 @@ public partial class TownView
 
     // Use the same walkability rules as the arriving player. No venue entry,
     // conversations, roster, ambient rolls or first-visit flags during survey.
-    internal static GateSurvey? SurveyGate(CampaignRun run, int region, Vector2 foot, Rect2 ward)
+    internal static GateSurvey? SurveyGate(CampaignRun run, int region, Vector2 foot, Rect2 ward,
+        Func<GateSurvey, GateSurvey> fitWard)
     {
         var world = run.World;
         TownPlan plan = world.TownPlanOf(region);
@@ -119,6 +122,9 @@ public partial class TownView
                 layout.LayOut(rosterOnly: true);
             Vector2 landing = layout.RoadLanding(2);
             survey.Buildings = layout.SpatialBuildings("curved_tile", landing, survey.Lots);
+            survey.RequestedDepth = survey.MeasureFirstStreet();
+            survey = fitWard(survey);
+            layout.SurveyHostStep(survey);
             var furniture = layout.SpatialProps(landing).ToArray();
             survey.CollectGateFurniture(furniture);
             foreach (var prop in furniture)
@@ -147,9 +153,14 @@ public partial class FieldView
     // Stand on the same stone whether the hero started here, walked in
     // from a road, or stepped back outside. Water and terrain still take
     // priority in RegionalArrival. Leave the flat view at its own entrance.
-    private GateSurvey? ReadLanding() =>
-        UseSpatial && !OnWay && _hasTown && !_sea && !Peek && _pierStart >= 0
-            ? TownView.SurveyGate(_run!, _region, GateApproachFoot, TownFootprint) : null;
+    private GateSurvey? ReadLanding(bool rebuild = false)
+    {
+        if (OnWay || !_hasTown || _sea || _pierStart <= 0) return null;
+        var street = UseSpatial && !Peek
+            ? TownView.SurveyGate(_run!, _region, GateApproachFoot, TownFootprint, s => FitGateWard(s, rebuild)) : null;
+        _solid[_pierStart - 1] = street?.GateWard ?? TownFootprint;
+        return street;
+    }
 
     // Apply the measured footprint after generating the roads and local
     // sites. Old saves keep their random stream, routes and gathering spots.
@@ -159,10 +170,10 @@ public partial class FieldView
         var survey = _landingSurvey;
         float centre = survey?.Front.X ?? _gate.X;
         float span = survey?.Span ?? 48f;
-        float face = survey == null ? _gate.Y + 2f :
-            survey.Front.Y + TownSpatialView.GatePierSize(TownGround.Tile).Z / (2f * TownSpatialView.DepthScale);
+        float face = survey?.GateFrontage.End.Y ?? _gate.Y + 2f;
         float back = _gate.Y - 12f;
-        float left = _gate.X - 124f, right = _gate.X + 124f;
+        float left = survey?.GateFrontage.Position.X ?? TownFootprint.Position.X;
+        float right = survey?.GateFrontage.End.X ?? TownFootprint.End.X;
         float east = centre + span * .5f;
         _solid[_pierStart] = new(left, back, centre - span * .5f - left, face - back);
         _solid[_pierStart + 1] = new(east, back, right - east, face - back);
@@ -238,7 +249,7 @@ public partial class FieldView
     internal void RefreshGate()
     {
         if (OnWay || !_hasTown || Peek) return;
-        _landingSurvey = ReadLanding();
+        _landingSurvey = ReadLanding(rebuild: true);
         _spatialDirty = true;
     }
 

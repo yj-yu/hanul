@@ -163,6 +163,7 @@ public partial class CampaignScene
             float scale = ExplorationWidth / FieldView.Width;
             _prologue.RoadFrame = new Rect2(ExplorationPosition, new Vector2(ExplorationWidth, FieldView.Height * scale));
             int home = run.StationaryTownOf(hero);
+            _prologue.LinkFirstRoad(_content!, _fieldView, run.RegionName(home));
             bool ready = false;
             bool PrepareWalk(bool shown)
             {
@@ -191,18 +192,18 @@ public partial class CampaignScene
             }
 
             _prologue.PrepareRoad = () => PrepareWalk(false);
-            _prologue.RoadView = () =>
+            _prologue.RoadView = shot =>
             {
-                var road = _fieldView.OpeningLandscape(run, _sprites);
+                var road = _fieldView.OpeningLandscape(run, _sprites, shot);
                 if (_townView != null) _fieldView.ShareGateFloor(_townView, run.World);
                 return (road, _fieldView.OpeningColour);
             };
             // Revealing the field must not reset the separate street pass.
             // Turning back a page just pauses it. Enter and Leave both own
             // live masks again, even if every remaining panel is skipped.
-            _prologue.RoadMotion = (last, delta) =>
+            _prologue.RoadMotion = (shot, delta) =>
             {
-                _fieldView.AnimateOpeningLandscape(last, delta);
+                _fieldView.AnimateOpeningLandscape(shot, delta);
                 PrepareWalk(true);
             };
             _prologue.RoadClosed = _fieldView.EndOpeningLandscape;
@@ -222,11 +223,16 @@ public partial class CampaignScene
     private void OpenFirstGate()
     {
         _prologue!.Finished -= OpenFirstGate;
+        var choice = _prologue.TakeFirstRoad();
         _openingWalk = false;
         if (!ExploringLocally && !CampaignOverlayOpen && _run is { AwaitingBattle: null, Hero: { } hero } run)
         {
             if (_openingResident != hero.Id)
+            {
                 EnterMapFields(-1);
+                if (choice.Choice != FirstRoadChoice.None && _fieldView is { Active: true } field)
+                    field.FollowOpeningRoad(choice);
+            }
             else if (run.StationaryTownOf(hero) is >= 0 and var home && World.LocationOf(hero) == home)
             {
                 EnterTown();

@@ -17,10 +17,75 @@ public sealed partial class TownView
 
     private Vector2? _board;
     private bool _atBoard;
+    private (int Tick, int Hero)? _boardEdition;
+    private int _paperCount;
+    private bool _sealedLetter;
+    private float _nextBoardCheck;
+
+    private void ShowBoard(TownSpatialView view, float moon)
+    {
+        if (_board == null || _run is not { } run)
+        {
+            view.ShowStreetBoard(null, false, moon);
+            return;
+        }
+        // The painted sheets describe this town's news. Do not format
+        // text or ask the court for a route on every presentation frame.
+        var world = run.World;
+        var edition = (world.Tick, run.HeroId);
+        if (_boardEdition != edition && (_boardEdition == null || _time >= _nextBoardCheck))
+        {
+            _boardEdition = edition;
+            _nextBoardCheck = _time + .5f;
+            _paperCount = CountNotices(world);
+            _sealedLetter = run.LetterFrom(_region).HasValue;
+        }
+        view.ShowStreetBoard(_board, !Building && (_pendingBoard || _atBoard || _pointedBoard), moon,
+            _paperCount, _sealedLetter);
+    }
+
+    // At most three sheets fit between the posts. Scan the same sources
+    // as BoardCard, stopping as soon as the board is full.
+    private int CountNotices(CampaignWorld world)
+    {
+        int count = _festival != null ? 1 : 0;
+        var wanted = world.WantedPosters;
+        for (int i = wanted.Count - 1; i >= 0; --i)
+            if (wanted[i].Status == WantedStatus.Open && ++count >= 3) return 3;
+        if (BoardRelief(world) != null && ++count >= 3) return 3;
+        var news = world.Rumours;
+        for (int i = news.Count - 1; i >= 0 && count < 3; --i)
+            if (!news[i].Debunked && world.RumourKnownAt(news[i], _region)) ++count;
+        return count;
+    }
+
+    private Mission? BoardRelief(CampaignWorld world)
+    {
+        int holder = world.Regions[_region].Owner;
+        var missions = world.Missions;
+        for (int i = 0; i < missions.Count; ++i)
+            if (missions[i] is { State: MissionState.Open, Kind: MissionKind.DeliverRelief } mission
+                && mission.Faction == holder) return mission;
+        return null;
+    }
+
+    // The old painted rectangle lives in map space. A ray through the
+    // far end of an eave can land on that rectangle a whole street away.
+    private bool BoardAtView(Vector2 pointer) => _board is { } at &&
+        (SpatialActive ? _spatial!.HitsStreetBoard(pointer)
+                       : new Rect2(at - new Vector2(10, 22), new Vector2(20, 24)).HasPoint(ToWorld(pointer)));
+
+    private void WalkToBoard(Vector2 board)
+    {
+        ClearWalk();
+        _pendingBoard = true;
+        WalkTo(board + Vector2.Down * 6f);
+    }
 
     /// <summary>Puts the board at the edge of the square, on an open street tile near the centre.</summary>
     private void PlaceBoard()
     {
+        _boardEdition = null;
         _board = null;
         TownPlan plan = _plan!;
         for (int r = 1; r < 6 && _board is null; r++)
@@ -84,8 +149,7 @@ public sealed partial class TownView
         }
 
         int holder = world.Regions[_region].Owner;
-        foreach (Mission delivery in world.Missions.Where(m => m.Faction == holder && m.State == MissionState.Open
-            && m.Kind == MissionKind.DeliverRelief).Take(1))
+        if (BoardRelief(world) is { } delivery)
         {
             lines.Add(Loc.F("〔구호〕 {0}, {1}일 남음", run.MissionTarget(delivery), Math.Max(0, delivery.DueDay - world.Day)));
         }
@@ -95,7 +159,9 @@ public sealed partial class TownView
             lines.Add(Loc.F("〔소문〕 {0}", SoulText.RumourAt(run, rumour, _region)));
         }
 
-        if (lines.Count == 0)
+        _paperCount = Math.Min(3, lines.Count);
+        _sealedLetter = run.LetterFrom(_region).HasValue;
+        if (lines.Count == 0 && !_sealedLetter)
         {
             lines.Add(Loc.T("붙은 방이 없다. 바람에 찢긴 종이 귀퉁이만 펄럭인다."));
         }
@@ -117,6 +183,23 @@ public sealed partial class TownView
     {
         GameAudio.Play("bookFlip2", -10f, 100);
         ClearWalk();
-        _card!.Open(BoardCard);
+        _card!.Open(BoardCard, requirePointerMotion: true);
+    }
+
+    // The board shares the outdoor action card with the hall. A short
+    // notice leaves the clock, the seal and the reader in view.
+    private void PlaceStreetCard()
+    {
+        if (_card is not { } panel) return;
+        Vector2 size = panel.Size;
+        float left = 5f;
+        float top = Mathf.Max(3f, Mathf.Min(HeaderHeight + 2f, Height - size.Y - 3f));
+        if (!Inside && SpatialActive && _atBoard && ToView(_hero).Y < Height * .5f
+            && size.Y < Height * .47f)
+        {
+            left = (Width - size.X) * .5f;
+            top = Height - size.Y - 5f;
+        }
+        panel.Position = new Vector2(left, top).Round();
     }
 }

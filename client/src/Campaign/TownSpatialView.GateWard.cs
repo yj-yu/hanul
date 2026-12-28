@@ -9,85 +9,112 @@ internal sealed partial class TownSpatialView
     // Generate doors, beams, galleries and roofs in the town's coordinate
     // system. Exchanging width and depth before construction changes the
     // ridge direction, window count, tree seeds and even the door position.
-    private void AddGateWard(GateSurvey survey, Vector2 gate, Shader shader, TownStyleDef style)
+    private void AddGateWard(GateSurvey survey, Shader shader, TownStyleDef style)
     {
         var nearby = new List<Building>();
         var frontLots = new List<(TownLot? Lot, string? Venue)>();
-        var distant = new List<Building>();
-        var backLots = new List<(TownLot? Lot, string? Venue)>();
+        var outside = new List<int>();
+        var occupied = new List<Rect2>();
         _gateRoofs.Clear();
         _gateBuildings.Clear();
         var ward = survey.GateWard.Grow(-1f);
         Vector2 centre = survey.Front;
-        float inside = centre.Y - ward.Position.Y;
-        float reach = inside * 1.65f;
-        for (int i = 0; i < survey.Buildings.Count; i++)
-        {
-            if (survey.Lots[i].Venue != "tavern") continue;
-            // Fit the first street up to and including the inn. A large
-            // settlement may have a second ward well beyond that street.
-            Rect2 bounds = survey.Buildings[i].Bounds;
-            float far = Mathf.Min(survey.ToField(bounds.Position).Y, survey.ToField(bounds.End).Y);
-            reach = Mathf.Clamp(centre.Y - far + 8f, reach, inside * 3.1f);
-            break;
-        }
-        float ratio = inside / reach;
+        Rect2? inn = null;
         for (int i = 0; i < survey.Buildings.Count; i++)
         {
             var building = survey.Buildings[i];
-            Rect2 bounds = building.Bounds;
-            Vector2 foot = survey.ToField(bounds.GetCenter());
-            Vector2 half = (foot - survey.ToField(bounds.Position)).Abs();
-            var lot = new Rect2(foot - half, half * 2f);
+            Rect2 lot = survey.FieldLot(building);
             if (ward.Encloses(lot))
             {
                 nearby.Add(building);
                 frontLots.Add(survey.Lots[i]);
+                occupied.Add(lot.Grow(4f)); // roof overhang, or the trunk of a zero-area tree
                 continue;
             }
             if (building.Shape is StructureShape.Tree or StructureShape.Garden or StructureShape.Dock) continue;
-            Vector2 rear = centre + (foot - centre) * ratio;
-            var patch = new Rect2(rear - half * ratio, half * (2f * ratio));
-            if (!ward.Encloses(patch) || centre.Y - patch.End.Y < 34f) continue;
+            if (survey.Lots[i].Venue == "tavern") inn ??= lot;
+            outside.Add(i);
+        }
+        Basis turn = new(Vector3.Up, Mathf.Pi * .5f * survey.Inward.X);
+        BuildRow(nearby, frontLots, turn, centre);
+
+        // Only a road, shoreline or side boundary cutting the first street
+        // short calls for a distant row. Never compress the rest of a city
+        // into the gaps when its first street already fits at full size.
+        float depth = centre.Y - ward.Position.Y;
+        if (outside.Count == 0 || inn == null && depth + 1f >= survey.RequestedDepth) return;
+        float reach = inn is { } target ? centre.Y - target.Position.Y + 10f : survey.RequestedDepth;
+        float ratio = depth / Mathf.Max(depth, reach);
+        if (inn is { } tavern)
+        {
+            if (tavern.Position.X < ward.Position.X)
+                ratio = Mathf.Min(ratio, (centre.X - ward.Position.X) / (centre.X - tavern.Position.X + 4f));
+            if (tavern.End.X > ward.End.X)
+                ratio = Mathf.Min(ratio, (ward.End.X - centre.X) / (tavern.End.X - centre.X + 4f));
+        }
+        if (ratio < 1f / 3f) return;
+        foreach (var prop in survey.CourtFurniture)
+        {
+            bool pergola = prop.Name == "sq_pergola";
+            var feet = survey.ToField(prop.Feet + Vector2.Up * (pergola ? 9f : prop.TradeStall ? 3f : 0f));
+            occupied.Add(new Rect2(feet, Vector2.Zero).Grow(pergola || prop.TradeStall ? 9f : 4f));
+        }
+
+        // Slide the entire far row together, in half-tile steps, only if
+        // the inn would occupy a nearer house, a wall or the gate road.
+        Vector2 anchor = centre;
+        if (inn is { } focus && !Clear(Project(focus, centre)))
+        {
+            for (float x = TownGround.Tile * .5f; x < ward.Size.X; x += TownGround.Tile * .5f)
+            {
+                Vector2 shift = Vector2.Right * x;
+                if (Clear(Project(focus, centre + shift))) { anchor += shift; break; }
+                if (Clear(Project(focus, centre - shift))) { anchor -= shift; break; }
+            }
+        }
+        var distant = new List<Building>();
+        var backLots = new List<(TownLot? Lot, string? Venue)>();
+        foreach (int i in outside)
+        {
+            var building = survey.Buildings[i];
+            if (!Clear(Project(survey.FieldLot(building), anchor))) continue;
             distant.Add(building);
             backLots.Add(survey.Lots[i]);
         }
-        Basis turn = new(Vector3.Up, Mathf.Pi * .5f * survey.Inward.X);
-        BuildRow(nearby, frontLots, turn);
-        BuildRow(distant, backLots, turn.Scaled(new Vector3(ratio, Mathf.Sqrt(ratio), ratio)));
+        BuildRow(distant, backLots, turn.Scaled(new Vector3(ratio, Mathf.Sqrt(ratio), ratio)), anchor);
 
-        void BuildRow(List<Building> row, List<(TownLot? Lot, string? Venue)> plots, Basis basis)
+        Rect2 Project(Rect2 lot, Vector2 at) => new(at + (lot.Position - centre) * ratio, lot.Size * ratio);
+
+        bool Clear(Rect2 patch)
+        {
+            Rect2 roof = patch.Grow(4f * ratio);
+            if (!ward.Encloses(roof) || centre.Y - patch.End.Y < 34f) return false;
+            foreach (Rect2 other in occupied)
+                if (other.Intersects(roof)) return false;
+            Vector2 a = survey.ToTown(patch.Position) / TownGround.Tile;
+            Vector2 b = survey.ToTown(patch.End) / TownGround.Tile;
+            for (int y = Mathf.FloorToInt(Mathf.Min(a.Y, b.Y)); y < Mathf.Max(a.Y, b.Y); y++)
+            for (int x = Mathf.FloorToInt(Mathf.Min(a.X, b.X)); x < Mathf.Max(a.X, b.X); x++)
+                if (!survey.Plan.InBounds(x, y) || survey.Plan[x, y] is not (TownTile.Open or TownTile.Plaza or TownTile.Lane))
+                    return false;
+            return true;
+        }
+
+        void BuildRow(List<Building> row, List<(TownLot? Lot, string? Venue)> plots, Basis basis, Vector2 at)
         {
             if (row.Count == 0) return;
-            Transform3D frame = new(basis, Spatial(centre) - basis * Spatial(survey.Centre));
-            AddGateRow(row, plots, gate, shader, style, survey, frame);
-        }
-    }
-
-    private void AddGateRow(List<Building> buildings, List<(TownLot? Lot, string? Venue)> lots,
-        Vector2 gate, Shader shader, TownStyleDef style, GateSurvey survey, Transform3D frame)
-    {
-        int start = _fortifications.GetChildCount();
-        bool tide = style.Culture.Name == "haein_tidecourt";
-        Color wall = tide ? MaterialColor("#788781")
-            : new Color("#8a7180").Lerp(MaterialColor(style.Colors.Wall), .72f);
-        var stone = WallMaterial(shader, wall, new Vector2(8f, 4f), stagger: true);
-        PaintArchitecture(stone, TerrainMaterial.PaintedMasonry);
-        var trim = new Color("#8f4840").Lerp(MaterialColor(style.Colors.Trim), .62f);
-        var timber = WallMaterial(shader, trim, new Vector2(9f, 28f), stagger: false);
-        PaintArchitecture(timber, TerrainMaterial.PaintedLacquer);
-        Color pigment = MaterialColor(tide ? "#84918a" : style.Colors.Roof);
-        if (_fieldBiome is Terrain.Forest or Terrain.Jungle)
-            pigment = pigment.Lerp(new Color("#455746"), .35f).Darkened(.10f);
-        var ceramic = RoofMaterial(shader, pigment, style.Roof);
-        AddBuildings(buildings, shader, stone, timber, ceramic, pigment, style,
-            point => NearTownWater(survey.Plan, TownGround.Tile, point), fieldTown: true);
-        IndexGateRoofs(buildings, lots, gate, frame, start);
-        int end = _fortifications.GetChildCount();
-        for (int i = start; i < end; i++)
-        {
-            Node3D part = _fortifications.GetChild<Node3D>(i);
-            part.Transform = frame * part.Transform;
+            Transform3D frame = new(basis, Spatial(at) - basis * Spatial(survey.Centre));
+            int start = _fortifications.GetChildCount();
+            var (stone, timber, ceramic, pigment, _, _) = StreetPalette(shader, style, _fieldBiome);
+            AddBuildings(row, shader, stone, timber, ceramic, pigment, style,
+                point => NearTownWater(survey.Plan, TownGround.Tile, point), fieldTown: true, fieldRow: frame);
+            IndexGateRoofs(row, plots, frame, start);
+            int end = _fortifications.GetChildCount();
+            for (int i = start; i < end; i++)
+            {
+                Node3D part = _fortifications.GetChild<Node3D>(i);
+                part.Transform = frame * part.Transform;
+            }
         }
     }
 }

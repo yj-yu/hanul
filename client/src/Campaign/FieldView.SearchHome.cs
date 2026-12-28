@@ -104,6 +104,17 @@ public partial class FieldView
             // the bearer's own line of travel as well as the road.
             if (WalkingSearchHome && from is { } start)
             {
+                // The first town step of the returning worker starts at the
+                // arch. Walk there on the field while the visitor is still
+                // behind, keeping the ordinary shoulder if the way is busy.
+                if (SpatialActive && !_spatialDirty && _spatial!.SurveyedGate is { } gate)
+                {
+                    Vector2 arch = gate.Landing + (Vector2)gate.Inward * TownGround.Tile;
+                    Vector2 threshold = gate.ToField(arch);
+                    if (!gate.NearGatePost(arch, 11f) && !NearGatePost(threshold)
+                        && !CrowdsEscort(threshold) && Free(threshold) && ClearEntry(start, threshold))
+                        return threshold;
+                }
                 ReadOnlySpan<Vector2> shoulders = [new(28, 12), new(-16, 8), new(-28, 12)];
                 foreach (var offset in shoulders)
                 {

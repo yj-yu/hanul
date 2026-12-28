@@ -1038,7 +1038,7 @@ internal sealed partial class TownSpatialView
         PaintArchitecture(timber, roofStyle == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
         var roof = RoofMaterial(shader, roofColor, roofStyle);
         if (SurveyedSideGate is { } entry && style != null)
-            AddGateWard(entry, gate, shader, style);
+            AddGateWard(entry, shader, style);
         else
         {
             var buildings = new List<Building>();

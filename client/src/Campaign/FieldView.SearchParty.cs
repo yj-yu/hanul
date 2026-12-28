@@ -136,11 +136,11 @@ internal sealed partial class TownSpatialView
     }
 
     internal bool HitsSearchBearer(Vector2 at, int body, bool working) =>
-        HitsFieldParty(at, body, body + (working ? 3 : 2));
+        HitsFieldParty(at, body, body + (working ? 3 : 2), exactGate: SurveyedGate != null);
 
     // Test the actual staged frames, including a searcher's nearer hand
     // or the returning guard file around the standard.
-    internal bool HitsFieldParty(Vector2 at, int first, int end)
+    internal bool HitsFieldParty(Vector2 at, int first, int end, bool exactGate = false)
     {
         if (first < 0 || end <= first || end > _visibleBillboards || !new Rect2(Vector2.Zero, RenderSize).HasPoint(at))
             return false;
@@ -153,7 +153,7 @@ internal sealed partial class TownSpatialView
             Vector3 gap = camera.Origin + ray * depth - sprite.Feet;
             var point = new Vector2(gap.Dot(camera.Basis.X), -gap.Dot(camera.Basis.Y)) / sprite.PixelSize;
             if (!StreetInk(sprite, point - sprite.Offset + sprite.Source.Size * .5f)) continue;
-            if (!FieldCartObscured(camera, ray, pixel, depth) && !FieldWreckInFront(camera, ray, depth)) return true;
+            if (!FieldCartObscured(camera, ray, pixel, depth, exactGate) && !FieldWreckInFront(camera, ray, depth)) return true;
         }
         return false;
     }

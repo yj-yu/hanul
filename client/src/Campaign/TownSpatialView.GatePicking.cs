@@ -16,7 +16,7 @@ internal sealed partial class TownSpatialView
     private readonly List<(GateTarget Target, TriangleMesh? Faces, Transform3D Local)> _gateBuildings = new();
 
     private void IndexGateRoofs(IReadOnlyList<Building> buildings, IReadOnlyList<(TownLot? Lot, string? Venue)> lots,
-        Vector2 gate, Transform3D worldFromStreet, int firstPart = 0)
+        Transform3D worldFromStreet, int firstPart)
     {
         var centres = new Dictionary<Vector2, GateTarget>();
         for (int i = 0; i < buildings.Count; i++)
@@ -96,7 +96,7 @@ internal sealed partial class TownSpatialView
                 new Vector3(width, top - bottom, depth)), name));
     }
 
-    internal GateTarget? GateRoofAt(FieldPickRay ray, ref float distance)
+    internal GateTarget? GateRoofAt(FieldPickRay ray, ref float distance, float gateCut = 0f)
     {
         GateTarget? target = null;
         // Test foreground furniture and the wall first. Only visit the
@@ -107,6 +107,7 @@ internal sealed partial class TownSpatialView
             var (box, name) = _gateRoofs[i];
             float reach = distance;
             if (!ray.Nearer(box, ref reach)) continue;
+            if (i >= _gateBuildings.Count && name == "gate" && reach < gateCut) continue;
             if (i < _gateBuildings.Count)
             {
                 var (entry, faces, local) = _gateBuildings[i];

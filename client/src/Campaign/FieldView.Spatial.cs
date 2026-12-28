@@ -250,12 +250,14 @@ public partial class FieldView
             _spatial.SetScreenAnchor(_hero, _gateScreenFoot, entry);
         lens = Mathf.Lerp(lens, Mathf.Max(lens, 1.68f), entry);
         Vector2 escortLook = Vector2.Zero;
+        float streetWeight = 1f;
         if (entry == 0f && together == 0f && !OnWay && !Peek && MarchArmy == null
             && _gateGuide == null && ReturningPorterFeet is { } porter)
         {
             float near = 1f - Mathf.SmoothStep(46f, 144f, _hero.DistanceTo(_gate));
             lens = Mathf.Lerp(lens, 1.58f, near);
             escortLook = (porter - _hero).LimitLength(76f) * (.40f * near);
+            streetWeight -= near;
         }
         else if (entry == 0f && together == 0f && !OnWay && !Peek && MarchArmy == null
             && _gateGuide == null && GateArmy() == null && !SiteBesideCard
@@ -268,17 +270,40 @@ public partial class FieldView
             float near = 1f - Mathf.SmoothStep(26f, 174f, _hero.DistanceTo(_gate));
             lens = Mathf.Lerp(lens, _mountainRelief != null ? 1.68f : 1.52f, near);
             escortLook = ((wreck - _hero).LimitLength(86f) * .35f - _townLook) * near;
+            streetWeight -= near;
         }
         if (!OnWay && !Peek && _gateGuide == null && _searchLead is { Homeward: true } local
             && _march == null && !SiteBesideCard && !OnContact)
         {
             float near = 1f - Mathf.SmoothStep(46f, 126f, _hero.DistanceTo(local.Feet));
             lens = Mathf.Lerp(lens, 1.64f, near);
-            escortLook = escortLook.Lerp((local.Feet - _hero) * .42f - _townLook, near);
+            Vector2 guide = local.Feet;
+            if (TownSpatialView.SteadyCamera && _spatial.SurveyedGate is { } gate)
+            {
+                // The quiet frame persists across the threshold. Centre the
+                // mouth of the road as the bearer steps through the arch so
+                // their moving lantern cannot displace the clickable fork.
+                float atDoor = 1f - Mathf.SmoothStep(20f, 76f, _hero.DistanceTo(gate.FieldFoot));
+                Vector2 mouth = gate.FieldFoot + Vector2.Down * TownGround.Tile;
+                guide = guide.Lerp(mouth, atDoor);
+            }
+            escortLook = escortLook.Lerp((guide - _hero) * .42f - _townLook, near);
+            streetWeight *= 1f - near;
         }
         var half = new Vector2(Width, Height) / 2f;
         Vector2 offset = lens == 1f ? -_camera : half - (_camera + half) * lens;
         offset -= escortLook * lens;
+        EaseOpeningLook(ref offset, lens);
+        // A full-sized street can put its first public roof behind the
+        // calendar. Share a little of the centre with that street. The
+        // position depends on walking distance, never on hovering a roof.
+        if (!OnWay && _hasTown && _gateGuide == null && !Peek && !OnContact && !SiteBesideCard
+            && MarchArmy == null && together == 0f && streetWeight > 0f
+            && _spatial.SurveyedGate is { } street && GateArmy() == null)
+        {
+            float near = 1f - Mathf.SmoothStep(22f, 136f, _hero.DistanceTo(street.FieldFoot));
+            offset -= _spatial.StreetLook(street) * (lens * near * streetWeight);
+        }
         // Give the upper roofs room under the signs. Bias toward the town
         // and ease the focus back to the hero on the open road.
         if (lens < 1f) offset.Y += (1f - lens) * 80f;
@@ -647,9 +672,12 @@ public partial class FieldView
         // The clearing belongs to the road. Its camp can appear or empty while the landscape stays in place.
         Vector2? campClearing = onWay && !_waySea ? CampPos : null;
         _roadWreckFoot = RoadWreckFoot(spatial);
+        Rect2? courtyard = spatial.SurveyedGate?.GateWard.Grow(16f);
+        Rect2? frontage = spatial.SurveyedGate?.GateFrontage.Grow(16f);
 
         bool ClearForDecoration(Vector2 at)
         {
+            if (courtyard?.HasPoint(at) == true || frontage?.HasPoint(at) == true) return false;
             if (_roadWreckFoot is { } wreck && at.DistanceSquaredTo(wreck) < 28f * 28f) return false;
             if (_ford?.HidesLanding(at) == true || _tideFork?.NearStones(at, 22f) == true) return false;
             foreach (var light in _townLights)
@@ -727,7 +755,9 @@ public partial class FieldView
             spatial.AddFoothillVerges(_wayRoad, world.Seed ^ (ulong)_way, point =>
                 Walkable(point) && !NearRoad(point, 24f) && ClearForDecoration(point));
         }
-        IReadOnlyList<GroundArt.Decoration> decor = _roadWreckFoot.HasValue || campClearing.HasValue || _spatialGatherModels.Count > 0
+        // Apply the new footprint only to scenery. Keep the original placements
+        // for route, cache and crowd decisions and the indices of small tufts.
+        IReadOnlyList<GroundArt.Decoration> decor = courtyard.HasValue || _roadWreckFoot.HasValue || campClearing.HasValue || _spatialGatherModels.Count > 0
             ? _decor.Where(piece => ClearForDecoration(piece.Feet)).ToArray() : _decor;
         if (!onWay && _hasTown && biome is (Terrain.Hills or Terrain.Plain))
         {
@@ -744,7 +774,7 @@ public partial class FieldView
         spatial.AddFieldNature(decor, biome, towardShore, meadow, at => NearRoad(at, 39f));
         spatial.AddFieldUnderstory(decor, onWay ? [_wayRoad] : _roads,
             at => Walkable(at) && !IsWater(at) && !NearRoad(at, 11f) && ClearForDecoration(at));
-        spatial.AddTerrainDetails(biome, _decor);
+        spatial.AddTerrainDetails(biome, _decor, courtyard, frontage);
     }
 
     private void DressFieldExit(TownSpatialView view, Exit exit, Vector2 outward)
@@ -966,6 +996,17 @@ public partial class FieldView
     private float TerrainClearance(Vector2 at, float townMargin)
     {
         float clearance = _hasTown ? at.DistanceTo(_townAt) - townMargin : float.PositiveInfinity;
+        // The terrain is sampled before SurveyField installs the new gate.
+        // Cover a complete 14 by 16 grid diagonal outside the surveyed plots
+        // so the interpolated floor, shoes and pointer ray meet at grade.
+        if (clearance > 0f && _hasTown && !OnWay && !Peek && _landingSurvey is { } survey)
+        {
+            Rect2 ward = survey.GateWard;
+            float toWard = at.DistanceTo(at.Clamp(ward.Position, ward.End));
+            Rect2 frontage = survey.GateFrontage;
+            float toWall = at.DistanceTo(at.Clamp(frontage.Position, frontage.End));
+            clearance = Mathf.Min(clearance, Mathf.Min(toWard, toWall) - 22f);
+        }
         if (_ford is { } ford)
         {
             clearance = Mathf.Min(clearance, ford.BankDistance(at) - 22f);

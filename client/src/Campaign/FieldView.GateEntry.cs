@@ -7,7 +7,7 @@ namespace Hanul.Client.Campaign;
 // The threshold links two terrain meshes. Carry the projected footprint,
 // scale and travel along the stone, never a saved position or zoom.
 internal readonly record struct GateFrame(Vector2 Pixel, float Scale, float WheelTravel = 0f, Vector2? Bearing = null,
-    bool Surveyed = false, (ulong Stamp, Vector2I Arch)? Exit = null, float StoneInset = 0f);
+    bool Surveyed = false, (ulong Stamp, Vector2I Arch)? Exit = null, float StoneInset = 0f, GateParty? Party = null);
 
 public partial class TownView
 {
@@ -26,7 +26,8 @@ public partial class TownView
 
         var foot = _framedHero.DistanceSquaredTo(_hero) < 48f * 48f ? _framedHero : _hero;
         if (_spatial!.GateProjection(foot, exitSide: gate.Inward.X) is not { } frame) return null;
-        return frame with { Exit = (gate.Stamp, gate.Arch), StoneInset = escape ? LastGateStep(gate, foot) : 0f };
+        return frame with { Exit = (gate.Stamp, gate.Arch), StoneInset = escape ? LastGateStep(gate, foot) : 0f,
+            Party = PartyLeavingStreet(gate) };
     }
 }
 
@@ -161,7 +162,8 @@ public partial class FieldView
                 || _spatial!.GateProjection(_hero, enteringTown: true) is not { } frame) return null;
             float step = frame.Surveyed && stone is { } last && _hero == last.Foot
                 && ReferenceEquals(last.Gate, _spatial.SurveyedGate) ? last.Inset : 0f;
-            return frame with { WheelTravel = CartState > 0 ? ColumnCartRoll : 0f, StoneInset = step };
+            return frame with { WheelTravel = CartState > 0 ? ColumnCartRoll : 0f, StoneInset = step,
+                Party = frame.Surveyed && _spatial.SurveyedGate is { } gate ? PartyEnteringStreet(gate) : null };
         }
     }
 
@@ -171,6 +173,7 @@ public partial class FieldView
     {
         IncomingGate = frame;
         _returnStone = null;
+        if (ReturningParty(frame) is { } party) _walked = party.Phase;
         if (frame.StoneInset <= 0f || frame.Exit is not { } exit || _spatialDirty || OnWay || Peek || _sea
             || _run is not { Autoplay: false, HeroInCustody: false, Hero: { Army: < 0, TravelTo: < 0 } }
             || _spatial is not { CanReturnThroughGate: true, SurveyedGate: { } gate } view

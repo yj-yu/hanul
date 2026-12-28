@@ -6,6 +6,7 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private (CampaignRun Run, int Region)? _firstStreet;
+    private TownView? _streetLayout;
     private bool _slicingFirstStreet;
 
     // The opening story owns the display. Never wait for pavement, compile
@@ -36,9 +37,9 @@ public partial class TownView
         return AdvanceFirstStreet(run, region, details);
     }
 
-    // Loading a roadside save skips the opening story. Start the same cold
-    // material passes behind that road. Never change a previously visited
-    // street or build another set of residents to do this.
+    // Paint the paving during the journey, but wait for the actual entrance
+    // before placing houses and crops. A missing gate is a valid layout for
+    // some towns and cannot itself be used to detect an unfinished field.
     internal bool WarmApproach(CampaignRun run, int region)
     {
         if (Active || Visible || _spatialDetails is not { } details
@@ -48,6 +49,8 @@ public partial class TownView
             CancelFirstStreet();
             _firstStreet = (run, region);
         }
+        if (_preparingGround == null && GateField is { } field && !field.CanSurveyStreet(run, region))
+            return false;
         return AdvanceFirstStreet(run, region, details);
     }
 
@@ -76,7 +79,8 @@ public partial class TownView
             return false;
         }
 
-        if (_run != null || _streetReady)
+        if (_streetLayout != null) return AdvanceStreetLayout();
+        if (_streetReady)
         {
             CancelFirstStreet();
             return true;
@@ -96,20 +100,35 @@ public partial class TownView
             _defs = world.StructureList, _ground = _ground, _signature = stamp.Signature,
             StreetApproach = StreetApproach,
         };
-        try
+        // Own the temporary scene before any fallible work. The same
+        // cancellation path handles skipping the story and changing course.
+        _streetLayout = layout;
+        layout.LoadAmbience();
+        layout.LayoutStreetTiles(stamp.Plan);
+        layout.LayOut(rosterOnly: true);
+        layout._roadGate = layout.LandGate();
+        layout.ResolveStreetSurvey();
+        var view = _spatial ??= AttachSpatialTown(details);
+        layout.PresentStreetGeometry(view, prepare: true);
+        return false;
+    }
+
+    private bool AdvanceStreetLayout()
+    {
+        var view = _spatial!;
+        if (!view.AdvanceStreetBuild()) return false;
+        if (!view.StreetBuilt)
         {
-            layout.LoadAmbience();
-            layout.LayoutStreetTiles(stamp.Plan);
-            layout.LayOut(rosterOnly: true);
-            layout._roadGate = layout.LandGate();
-            layout.ResolveStreetSurvey();
-            var view = _spatial ??= AttachSpatialTown(details);
-            layout.PresentStreetGeometry(view);
-            layout.FrameFirstStreet(view);
-            view.BeginFirstView();
-            _slicingFirstStreet = true;
+            CancelFirstStreet();
+            return true;
         }
-        finally { layout.Free(); }
+        var layout = _streetLayout!;
+        view.ShowGateFork(layout._streetSurvey);
+        layout.FrameFirstStreet(view);
+        view.BeginFirstView();
+        _slicingFirstStreet = true;
+        _streetLayout = null;
+        layout.Free();
         return false;
     }
 
@@ -135,11 +154,22 @@ public partial class TownView
         view.PrepareFirstActors(centre, FirstPlazaLane(centre), hour, moon, SpatialChimneys());
     }
 
-    internal void CancelFirstStreet()
+    private void CancelFirstStreet(bool entering = false)
     {
         if (!_firstStreet.HasValue) return;
         _firstStreet = null;
         _slicingFirstStreet = false;
+        _streetLayout?.Free();
+        _streetLayout = null;
+        // A real visit can finish a partially built street in Present.
+        // Its current gate and props are checked before anything is reused.
+        if (!entering) _spatial?.CancelStreetBuild();
         _spatial?.EndFirstView();
     }
+}
+
+public partial class FieldView
+{
+    internal bool CanSurveyStreet(CampaignRun run, int region) =>
+        _run == run && _region == region && !OnWay && !Peek && !_spatialDirty;
 }

@@ -47,11 +47,18 @@ public partial class TownView
     private void ShowKeeperWalk(string? venue, bool walking)
     {
         string action = walking ? (Loc.IsEnglish ? "Stop" : "멈춤") : KeeperWalkAction(venue);
-        PlaceTownAction(action, ToView(_hero) + Vector2.Down * 10f, keyed: true, below: true);
+        Vector2 feet = ToView(_hero);
+        // Keep the lit step available to a second click when the entrance
+        // faces away from the camera and projects below the walker.
+        bool above = SpatialActive && feet.Y > 64f && _pendingDoor is { } house
+            && ToView(VenueDoor(house)).Y >= feet.Y - 2f;
+        var anchor = feet + Vector2.Down * (above ? -(SpriteSize + 3f) : 10f);
+        PlaceTownAction(action, anchor, keyed: true, below: !above);
     }
 
     private static string KeeperWalkAction(string? venue) => venue switch
     {
+        null => Loc.IsEnglish ? "Go to bed" : "잠자리로 가기",
         "market" => Loc.IsEnglish ? "Go to the merchant" : "상인에게 가기",
         "tavern" => Loc.IsEnglish ? "Go to the innkeeper" : "주막 주인에게 가기",
         _ => Loc.IsEnglish ? "Walk over and talk" : "다가가서 말 걸기",

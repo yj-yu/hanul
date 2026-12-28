@@ -56,7 +56,7 @@ public partial class FieldView
 
     private int? _seeking;
     private void WalkToTownGate(bool square = false, string? venue = null, TownDirections? back = null,
-        int? seek = null, TownLot? lot = null)
+        int? seek = null, TownLot? lot = null, int? worker = null)
     {
         if (!TownWalkAllowed) return;
         if (_onTownRoad) { CancelFieldWalk(); return; }
@@ -80,10 +80,11 @@ public partial class FieldView
             _townLook = Vector2.Zero;
             _seeking = null;
             // Cancelling the walk drops this callback. Only the town entered
-            // on this step can see which of its roofs the traveller chose.
+            // on this step can see which roof or lantern the traveller chose.
             GateDestinationLot = lot;
+            GateDestinationWorker = worker;
             try { CrossTownGate(region, square, venue, back, seek: seek); }
-            finally { GateDestinationLot = null; }
+            finally { GateDestinationLot = null; GateDestinationWorker = null; }
         };
     }
 

@@ -96,6 +96,11 @@ public partial class FieldView
 
     private bool ClickSearchLead(Vector2 at)
     {
+        if (PointedStreetSearcher(at) is { } worker)
+        {
+            WalkToTownGate(square: true, worker: worker);
+            return true;
+        }
         if (_searchLead is { Homeward: true } bearer && TownWalkAllowed && WaitingSearcher == bearer.Id
             && PointedSign(at) == null && HitsSearchLead(at))
         {

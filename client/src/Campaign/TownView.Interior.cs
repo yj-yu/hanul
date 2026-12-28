@@ -114,8 +114,9 @@ public partial class TownView
         _fixture = -1;
         _fixtureFx.Clear();
         _heroScreenFacing = null;
-        Furnish(venue.Venue ?? "tavern");
-        Adorn(venue.Venue ?? "tavern");
+        Furnish(venue.Venue ?? "home");
+        Adorn(venue.Venue ?? "home");
+        GatherHousehold();
         PrepareShiftPartner();
         ReceiveWorker(venue);
         BeginTableWalk();
@@ -135,7 +136,7 @@ public partial class TownView
         GameAudio.Play("creak1", -12f, 150);
     }
 
-    private void LeaveInterior()
+    private void LeaveInterior(bool bedtime = false)
     {
         var lastStep = DoorFrame(TownActorAtlasSize * RoomPersonScale);
         EndTableWalk();
@@ -174,6 +175,7 @@ public partial class TownView
         _moving = false;
         if (BlockedAt(_hero)) _hero = TileCentre(NearestStreet(TileOf(_hero)));
         ZoomTo(_streetZoom);
+        if (bedtime) return;
         if (lastStep is { } frame)
             _spatial?.ReturnFromRoom(_hero, frame.Pixel, frame.Height / SpriteSize, _streetZoom == StreetZoom);
         GameAudio.Play("creak1", -14f, 120);
@@ -208,6 +210,17 @@ public partial class TownView
         float mid = RoomWidth / 2f;
         switch (venue)
         {
+            case "home":
+                // The quilt is the destination of the same reach and path
+                // queries as a counter. There is no invisible shopkeeper.
+                _keeper = new Vector2(mid - 39f, RoomWall + 73f);
+                Put("hearth", 48, 18);
+                Put("jars", 93, 12);
+                Put("shelf", RoomWidth - 51, 12);
+                Put("lantern", mid, 7, solid: false);
+                Put("table", mid + 48, 79);
+                Put("lantern", mid + 92, 71, solid: false);
+                break;
             case "tavern":
                 Put("shelf", 40, 10);
                 Put(_sheets?.Piece("f_tea_counter") is null ? "counter" : "tea_counter", 40, 40);
@@ -446,6 +459,12 @@ public partial class TownView
         }
         else if (_nearKeeperFeet is { } counter)
         {
+            if (InsideHome)
+            {
+                PlaceTownAction(Loc.IsEnglish ? "Rest at home" : "집에서 쉬기",
+                    ToView(counter) - Vector2.Down * 21f, keyed: true, below: false);
+                return;
+            }
             // Leave the keeper's reply legible. The talk key and pointer stay
             // active at the visitor's feet until the speech bubble clears.
             if (_callingHand != null || _clerkLine != null && _time < _clerkUntil)
@@ -559,6 +578,12 @@ public partial class TownView
             return;
         }
 
+        if (InsideHome && NearKeeper)
+        {
+            FaceHero(_keeper - _hero);
+            Card.Open(HomeDoorChoices);
+            return;
+        }
         if (_nearKeeperFeet is not { } feet || _inside?.Venue is not { } venue)
         {
             return;

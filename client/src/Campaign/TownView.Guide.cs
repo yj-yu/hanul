@@ -12,7 +12,7 @@ public partial class TownView
     private int _townGuidePage;
     private bool _walkingToPlaza;
 
-    internal bool CanOpenTownGuide => Active && !Inside && !Building && !InnOpen && !Chatting;
+    internal bool CanOpenTownGuide => Active && !Inside && !Building && !InnOpen && !Chatting && !RestingInTown;
 
     private void BuildTownGuide()
     {
@@ -141,14 +141,14 @@ public partial class TownView
         return false;
     }
 
-    private void WalkToGuidedDoor(Placed venue)
+    private void WalkToGuidedDoor(Placed venue, bool useFoodStall = true)
     {
         if (!CanOpenTownGuide || !_placed.Contains(venue)) return;
         bool keeper = (_pendingDoor == venue && _meetInstructor) || (_detour == venue && _detourKeeper);
         bool sameDoor = _pendingDoor == venue || _detour == venue;
         var post = sameDoor ? _barracksWalk : null;
         int? speaker = sameDoor && _newsDoor == venue ? _newsSpeaker : null;
-        if (!TryGuidedDoor(venue, useFoodStall: speaker == null)) ReportGuideWalkFailure();
+        if (!TryGuidedDoor(venue, useFoodStall: useFoodStall && speaker == null)) ReportGuideWalkFailure();
         else
         {
             _barracksWalk = post;

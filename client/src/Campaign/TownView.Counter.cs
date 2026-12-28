@@ -12,11 +12,17 @@ public partial class TownView
     private void ResetKeeperSpeech()
     {
         _keeperLine = null;
+        _served = null;
         _keeperUntil = _parcelUntil = 0f;
         if (_counterCard is not { Visible: true } || _run?.Hero is not { } hero) return;
         bool en = Loc.IsEnglish;
         string? greeting = _inside?.Venue switch
         {
+            "tavern" when _run.World.HomeOf(hero) == _region =>
+                en ? "Back home? Soup's ready." : "돌아오셨군요. 국은 데워 뒀어요.",
+            "tavern" when _run.World.DailyOf(hero.Id) is { Hunger: >= 50 } =>
+                en ? "Come warm up. I'll get a bowl." : "속부터 데우세요. 한 그릇 낼까요?",
+            "tavern" => en ? "A bed or a meal?" : "주무실래요, 드실래요?",
             "market" when _roomPartner is { Leaving: false } =>
                 en ? "Leave the sacks by the wall." : "짐은 벽 쪽에 두시오.",
             "market" when _personalLoad && StoredSack != null =>

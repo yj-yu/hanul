@@ -32,6 +32,8 @@ public partial class FieldView
         var walker = _searchWalker;
         if (!OnWay && _searchLead is { } lead)
             walker = (lead.Id, lead.Feet, lead.Heading, lead.Moving, lead.Walked, false);
+        if (walker == null && SearcherInsideGate() is { } hand)
+            walker = (hand.Id, hand.Feet, hand.Heading, false, 0, false);
         if (walker is not { } actor || !InView(actor.Feet, 36f) || _run is not { } run) return null;
 
         var direction = FieldScreenDirection(actor.Facing);

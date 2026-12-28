@@ -360,6 +360,10 @@ internal sealed partial class TownSpatialView : Node2D
 
     public override void _ExitTree()
     {
+        // Godot is already removing our children. Only release the suspended
+        // iterator here, never detach descendants from a tree that's exiting.
+        _streetBuild?.Steps.Dispose();
+        _streetBuild = null;
         GameOptions.GraphicsQualityChanged -= ApplyViewportQuality;
         if (_displayWindow is { } window)
         {
@@ -405,17 +409,91 @@ internal sealed partial class TownSpatialView : Node2D
     // Only retain the street already owned by this viewport. The ground texture
     // is replaced when the painted plan, occupancy, season or terrain changes.
     // Props/buildings can also change without repainting it (e.g. gate plants).
-    private sealed record BuiltStreet(Texture2D Ground, Texture2D? Rim, TownStyleDef? Style, Color Lantern,
-        int Region, Terrain Terrain, int Tile, bool Compact, Building[] Buildings, Prop[] Props,
-        ArrayMesh Shape, Node[] Walls, int Surfaces, Vector2I? Entrance);
+    private sealed record BuiltStreet(TownPlan Plan, Texture2D Ground, Texture2D? Rim, TownStyleDef? Style, Color Lantern,
+        int Region, Terrain Terrain, int Tile, Building[] Buildings, Prop[] Props, GateSurvey? Approach)
+    {
+        private readonly bool _compact = GameOptions.LowGraphics;
+        private readonly int? _forkRevision = Approach?.Fork.Revision;
+        private readonly (int, int, bool) _centre = (Plan.CenterX, Plan.CenterY, Plan.Walled);
+
+        // Only a suspended build spans simulation ticks. All lot geometry
+        // already lives in Buildings and Props, so no deep plan copy is needed.
+        internal TownTile[]? Tiles { get; init; }
+        internal bool Current => _compact == GameOptions.LowGraphics
+            && _forkRevision == Approach?.Fork.Revision
+            && _centre == (Plan.CenterX, Plan.CenterY, Plan.Walled)
+            && (Tiles == null || Tiles.SequenceEqual(Plan.Tiles))
+            && GodotObject.IsInstanceValid(Ground) && (Rim == null || GodotObject.IsInstanceValid(Rim));
+
+        // Publish to the camera, culling and picking only after the last pass.
+        internal ArrayMesh Shape { get; set; } = null!;
+        internal Node[] Walls { get; set; } = [];
+        internal int Surfaces { get; set; }
+    }
     private BuiltStreet? _builtStreet;
+    internal bool StreetBuilt => _builtStreet != null;
+
+    private sealed class StreetBuild(BuiltStreet street, IEnumerator<bool> steps)
+    {
+        internal readonly BuiltStreet Street = street;
+        internal readonly IEnumerator<bool> Steps = steps;
+        internal int WallCount;
+    }
+    private StreetBuild? _streetBuild;
+
+    // Evaluate the pigments in town space on both sides of the arch. A
+    // scaled row needs its own materials because its world transform differs.
+    private (ShaderMaterial Stone, ShaderMaterial Timber, ShaderMaterial Ceramic, Color Roof, Color Wall, Color Trim)
+        StreetPalette(Shader shader, TownStyleDef? style, Terrain terrain)
+    {
+        bool tide = style?.Culture.Name == "haein_tidecourt";
+        Color wall = tide ? MaterialColor("#788781")
+            : new Color("#8a7180").Lerp(MaterialColor(style?.Colors.Wall ?? "#8a7180"), .72f);
+        var stone = WallMaterial(shader, wall, new Vector2(8f, 4f), stagger: true);
+        if (!PaintArchitecture(stone, TerrainMaterial.PaintedMasonry) && PixelStone.Value is { } pixelStone)
+        {
+            stone.SetShaderParameter("pixel_stone", pixelStone);
+            stone.SetShaderParameter("textured_stone", true);
+        }
+        Color roof = MaterialColor(tide ? "#84918a" : style?.Colors.Roof ?? "#476b73");
+        if (terrain is Terrain.Forest or Terrain.Jungle)
+            roof = roof.Lerp(new Color("#455746"), .35f).Darkened(.10f);
+        Color trim = MaterialColor(style?.Colors.Trim ?? "#8f4840");
+        var ceramic = RoofMaterial(shader, roof, style?.Roof);
+        var timber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, .62f), new Vector2(9f, 28f), stagger: false);
+        PaintArchitecture(timber, style?.Roof == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
+        return (stone, timber, ceramic, roof, wall, trim);
+    }
 
     internal void Present(TownPlan plan, Texture2D texture, int tile, IReadOnlyList<Building> buildings, IEnumerable<Prop> props,
-        Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region, GateSurvey? approach = null)
+        Texture2D? outskirts, TownStyleDef? style, Color lantern, Terrain terrain, int region, GateSurvey? approach = null,
+        bool prepare = false)
     {
+        // The layout providing these enumerables may be freed immediately.
+        Prop[] townProps = props.ToArray();
+        bool Matches(BuiltStreet street) =>
+            street.Region == region && street.Tile == tile && street.Terrain == terrain
+            && ReferenceEquals(street.Plan, plan) && ReferenceEquals(street.Approach, approach)
+            && ReferenceEquals(street.Ground, texture) && ReferenceEquals(street.Rim, outskirts)
+            && ReferenceEquals(street.Style, style) && street.Lantern == lantern && street.Current
+            && street.Props.AsSpan().SequenceEqual(townProps) && street.Buildings.SequenceEqual(buildings);
+
+        if (_streetBuild is { } pending)
+        {
+            if (!Matches(pending.Street) || pending.WallCount > _fortifications.GetChildCount())
+                CancelStreetBuild();
+            else
+            {
+                if (prepare) return;
+                // Arrival can append temporary loads before the first frame.
+                // Those must not become part of the permanent building list.
+                TrimStreetWalls(pending.WallCount);
+                while (!AdvanceStreetBuild()) { }
+            }
+        }
+
         _temperateAutumn = terrain is not (Terrain.Desert or Terrain.Jungle);
         ConfigureTownCamera(plan, tile, terrain, region);
-        Prop[] townProps = props.ToArray();
         var previous = _builtStreet;
         _builtStreet = null;
         // Reset transient props (people's loads, banners, guide, flood,
@@ -428,28 +506,19 @@ internal sealed partial class TownSpatialView : Node2D
         _fireflyLight = null;
         _streetSight = null;
         _streetPickLayout = null;
-        var children = _fortifications.GetChildren();
-        bool reuse = previous != null && previous.Region == region && previous.Tile == tile && previous.Entrance == approach?.Arch
-            && previous.Terrain == terrain && previous.Compact == GameOptions.LowGraphics
-            && ReferenceEquals(previous.Ground, texture) && ReferenceEquals(previous.Rim, outskirts)
-            && ReferenceEquals(previous.Style, style) && previous.Lantern == lantern
-            && previous.Props.AsSpan().SequenceEqual(townProps) && previous.Buildings.SequenceEqual(buildings)
-            && previous.Surfaces <= _streetSurfaces.Count && previous.Walls.Length <= children.Count;
+        bool reuse = previous != null && Matches(previous) && previous.Surfaces <= _streetSurfaces.Count
+            && previous.Walls.Length <= _fortifications.GetChildCount();
         if (reuse)
         {
             for (int i = 0; i < previous!.Walls.Length; i++)
             {
-                if (children[i] == previous.Walls[i] && !children[i].IsQueuedForDeletion()) continue;
+                var child = _fortifications.GetChild(i);
+                if (child == previous.Walls[i] && !child.IsQueuedForDeletion()) continue;
                 reuse = false;
                 break;
             }
         }
-        for (int i = reuse ? previous!.Walls.Length : 0; i < children.Count; i++)
-        {
-            var child = children[i];
-            _fortifications.RemoveChild(child);
-            child.QueueFree();
-        }
+        TrimStreetWalls(reuse ? previous!.Walls.Length : 0);
         if (reuse && previous != null)
         {
             _streetSurfaces.RemoveRange(previous.Surfaces, _streetSurfaces.Count - previous.Surfaces);
@@ -457,8 +526,92 @@ internal sealed partial class TownSpatialView : Node2D
             _builtStreet = previous;
             return;
         }
+
+        var street = new BuiltStreet(plan, texture, outskirts, style, lantern, region, terrain, tile,
+            buildings.ToArray(), townProps, approach) { Tiles = prepare ? (TownTile[])plan.Tiles.Clone() : null };
+        if (prepare) SetActive(false);
+        _streetBuild = new StreetBuild(street, BuildStreet(street));
+        if (prepare) AdvanceStreetBuild();
+        else while (!AdvanceStreetBuild()) { }
+    }
+
+    private void TrimStreetWalls(int keep)
+    {
+        for (int i = _fortifications.GetChildCount() - 1; i >= keep; --i)
+        {
+            var child = _fortifications.GetChild(i);
+            _fortifications.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    // Advance exactly one main-thread pass. A real entry can exhaust the
+    // same iterator synchronously, retaining materials and completed meshes.
+    internal bool AdvanceStreetBuild()
+    {
+        if (_streetBuild is not { } pending) return true;
+        try
+        {
+            if (!pending.Street.Current || _fortifications.GetChildCount() != pending.WallCount)
+            {
+                CancelStreetBuild();
+                return true;
+            }
+            if (pending.Steps.MoveNext())
+            {
+                pending.WallCount = _fortifications.GetChildCount();
+                return false;
+            }
+            pending.Steps.Dispose();
+            _streetBuild = null;
+            _builtStreet = pending.Street;
+            return true;
+        }
+        catch
+        {
+            CancelStreetBuild();
+            throw;
+        }
+    }
+
+    internal void CancelStreetBuild()
+    {
+        if (_streetBuild is not { } pending) return;
+        _streetBuild = null;
+        pending.Steps.Dispose();
+        TrimStreetWalls(0);
+        _ground.Mesh = null;
+        _townGround = null;
+        _outskirtsDetail = null;
+        ClearStreetGeometry();
+    }
+
+    private void ClearStreetGeometry()
+    {
         _streetBatches.Clear();
         _streetBatchPose = null;
+        _gatePaper = null;
+        _sideGateArms = null;
+        // An interrupted visit may have reached the flood overlay before
+        // drawing its street. Never keep a handle to a removed instance.
+        _seasonGroundShape = null;
+        _townFloodPools = null;
+        _millRotors.Clear();
+        ClearWaterMaterials();
+        _seasonRoofs.Clear();
+        _seasonCanopy.Clear();
+        _autumnCanopy.Clear();
+        _windCanopy.Clear();
+        _streetSurfaces.Clear();
+        _sideGateSurfaces.Clear();
+        _streetTrees.Clear();
+        _fixedLamps.Clear();
+    }
+
+    private IEnumerator<bool> BuildStreet(BuiltStreet street)
+    {
+        var (plan, texture, outskirts, style, lantern, region, terrain, tile, buildings, townProps, approach) = street;
+        ClearStreetGeometry();
         bool openHarbour = HasOpenHarbour(plan);
         Vector2 townSize = new(plan.Width * tile, plan.Height * tile);
         // Open town harbours continue beyond the southern row of the plan.
@@ -472,26 +625,10 @@ internal sealed partial class TownSpatialView : Node2D
         _lanternPaper.AlbedoColor = lantern.Darkened(0.25f);
         _lanternPaper.Emission = lantern;
         SetWindowTone(lantern);
-        _gatePaper = null;
-        _millRotors.Clear();
-        ClearWaterMaterials();
-        _seasonRoofs.Clear();
-        _seasonCanopy.Clear();
-        _autumnCanopy.Clear();
-        _windCanopy.Clear();
-        _streetSurfaces.Clear();
-        _streetTrees.Clear();
         var shader = StreetWalls.Value;
         TownColors? colors = style?.Colors;
         bool tideCourt = style?.Culture.Name == "haein_tidecourt";
-        Color masonry = tideCourt ? MaterialColor("#788781")
-            : new Color("#8a7180").Lerp(MaterialColor(colors?.Wall ?? "#8a7180"), 0.72f);
-        ShaderMaterial stone = WallMaterial(shader, masonry, new Vector2(8f, 4f), stagger: true);
-        if (!PaintArchitecture(stone, TerrainMaterial.PaintedMasonry) && PixelStone.Value is { } pixelStone)
-        {
-            stone.SetShaderParameter("pixel_stone", pixelStone);
-            stone.SetShaderParameter("textured_stone", true);
-        }
+        var (stone, gateTimber, coping, roof, masonry, trim) = StreetPalette(shader, style, terrain);
         bool stonePaving = style?.Street is "flagstone" or "cobble";
         bool coast = terrain == Terrain.Coast;
         Color channelColor = new(coast ? "#286a83" : "#306d66");
@@ -507,15 +644,13 @@ internal sealed partial class TownSpatialView : Node2D
         var quayStone = (ShaderMaterial)stone.Duplicate();
         quayStone.SetShaderParameter("quay_wall", true);
         quayStone.SetShaderParameter("quay_waterline", Canal);
+        yield return true;
+
         ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, quayStone, outskirtsMaterial, water, horizonWater, terrain, region,
             stonePaving);
+        yield return true;
+
         AddTownGateVerges(terrainMesh, plan, tile, terrain, stonePaving, buildings, townProps);
-        Color roof = MaterialColor(tideCourt ? "#84918a" : colors?.Roof ?? "#476b73");
-        if (terrain is Terrain.Forest or Terrain.Jungle)
-        {
-            roof = roof.Lerp(new Color("#455746"), 0.35f).Darkened(0.10f);
-        }
-        Color trim = MaterialColor(colors?.Trim ?? "#8f4840");
         bool plantedEdges = terrain is not (Terrain.Desert or Terrain.Steppe);
         List<StreetPlantSite> streetPlants = AddStreetDetails(terrainMesh, plan, tile, masonry, trim,
             MaterialColor(colors?.Accent ?? "#956b46"), style?.Street, plantedEdges);
@@ -523,12 +658,15 @@ internal sealed partial class TownSpatialView : Node2D
             terrain, style?.Culture.Name);
         _ground.Mesh = terrainMesh;
         PrepareTownSeasons(terrainMesh);
-        ShaderMaterial coping = RoofMaterial(shader, roof, style?.Roof);
-        ShaderMaterial gateTimber = WallMaterial(shader, new Color("#8f4840").Lerp(trim, 0.62f), new Vector2(9f, 28f), stagger: false);
-        PaintArchitecture(gateTimber, style?.Roof == "curved_tile" ? TerrainMaterial.PaintedLacquer : TerrainMaterial.PaintedPine);
+        yield return true;
+
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
             point => NearTownWater(plan, tile, point), townLamps: true);
+        yield return true;
+
         AddTownProps(townProps, stone, gateTimber, style?.Culture.Name);
+        yield return true;
+
         // Fortifications and the sea steps share the town's salt-weathered masonry.
         Material fortCap = tideCourt ? RoofMaterial(shader, MaterialColor("#577d71"), "curved_tile") : coping;
         AddQuays(plan, tile, buildings, stone, gateTimber);
@@ -537,6 +675,8 @@ internal sealed partial class TownSpatialView : Node2D
             AddHarbourReefs(townSize, region);
         }
         AddTownSkirts(plan, tile, terrain, region, approach);
+        yield return true;
+
         AddPerimeterWithGateFittings(plan, tile, style, stone, gateTimber, fortCap);
         _streetSurfaces.Add(stone);
         _streetSurfaces.Add(gateTimber);
@@ -546,9 +686,9 @@ internal sealed partial class TownSpatialView : Node2D
             foreach (var surface in _seasonRoofs) surface.SetShaderParameter("terrace_roof", true);
         }
         BakeLampMap(townSize, plan, tile, buildings);
-        _builtStreet = new(texture, outskirts, style, lantern, region, terrain, tile, GameOptions.LowGraphics,
-            buildings.ToArray(), townProps, terrainMesh, _fortifications.GetChildren().ToArray(), _streetSurfaces.Count,
-            approach?.Arch);
+        street.Shape = terrainMesh;
+        street.Walls = _fortifications.GetChildren().ToArray();
+        street.Surfaces = _streetSurfaces.Count;
     }
 
     private readonly List<ShaderMaterial> _streetSurfaces = new();

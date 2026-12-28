@@ -91,6 +91,28 @@ public partial class CampaignScene
         return field.Active;
     }
 
+    // Loading a sleeping household member should not wake them up on the
+    // atlas or require a second journey through the town gate. Use neither
+    // a saved camera nor a stored room id. A collapsed traveller outdoors,
+    // a company or a waiting event still owns its usual return view.
+    private bool ResumeAtBed()
+    {
+        if (_run is not { Sleeping: true, Autoplay: false, AwaitingBattle: null, HeroInCustody: false,
+                Hero: { IsAlive: true, Army: < 0, TravelTo: < 0, Follows: < 0 } hero } run
+            || ExploringLocally || CampaignHandoff.Active || CampaignOverlayOpen || _openNextUp
+            || _townView is not { Active: false } town || !run.Time.PlayerPaused
+            || run.World.DailyOf(hero.Id) is not { RoughSleep: false } day
+            || hero.Region < 0 || (day.Home != hero.Region && day.LodgedRegion != hero.Region)
+            || run.StationaryTownOf(hero) != hero.Region || run.PendingArmyManeuver() != null) return false;
+        town.Enter(run, _sprites, hero.Region);
+        run.BeginTownRest(hero.Region, hero.Id, loading: true);
+        _clip?.Hide();
+        ShowTime(0f);
+        PresentExplorationFocus();
+        UpdateHud(exploring: true);
+        return true;
+    }
+
     private sealed partial class MapLayer
     {
         // A pin slid beneath a stationary cursor by the camera isn't a
@@ -129,6 +151,7 @@ public partial class CampaignScene
         {
             FramePlayerRoad();
             _waitingForMapPointer = _localAtlas.Value.From >= 0;
+            if (!resume && !_enterTown && !_enterFields && _selectedArmy < 0 && ResumeAtBed()) return;
             // Load already paused the clock. Keep the underlying atlas framed
             // for V, without stealing explicit scene requests or a battle return.
             if (resume && !_enterTown && !_enterFields && _selectedArmy < 0

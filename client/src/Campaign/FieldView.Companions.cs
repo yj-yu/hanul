@@ -45,7 +45,7 @@ public partial class FieldView
             place = default;
             if (loss != null) place.Start = FormerCompanyFoot(person.Id, marker: true);
             else if (!UiFx.Still && !OnWay && MarchArmy == null)
-                place.JoiningFrom = FormerCompanyFoot(person.Id, marker: false);
+                place.JoiningFrom = LeavingCompanionFoot(person.Id) ?? FormerCompanyFoot(person.Id, marker: false);
         }
         if (loss != null) return 0f;
         bool? paid = _run!.DayPay(person.Id)?.Paid;

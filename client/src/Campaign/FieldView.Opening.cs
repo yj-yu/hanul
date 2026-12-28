@@ -10,10 +10,12 @@ public partial class FieldView
 
     private DepartureView? _openingLandscape;
     private DepartureStep _openingStep;
-    private float _openingSeconds, _openingPan, _openingYaw;
-    private int _openingDraw;
+    private float _openingSeconds, _openingAge, _openingFrom, _openingPose;
+    private int _openingShot = -1;
     private Vector2 _openingSize;
-    private bool _openingShown;
+    private Vector2? _openingFoot;
+    private bool OpeningShown => _openingShot >= 0;
+    private static bool HoldOpening => GameOptions.LowGraphics || TownSpatialView.SteadyCamera;
 
     private bool HasOpeningLandscape(CampaignRun run, int region) =>
         _openingLandscape is { } scene && scene.Run == run && scene.Hero == run.HeroId
@@ -35,8 +37,8 @@ public partial class FieldView
         if (!HasOpeningLandscape(run, region))
         {
             _spatial?.EndFirstView();
+            ReleaseOpeningCamera();
             _openingLandscape = new(run, sprites, hero.Id, region, GameOptions.LowGraphics);
-            _openingSeconds = _openingPan = 0f;
             _openingStep = DepartureStep.Art;
         }
         return _openingLandscape;
@@ -46,7 +48,7 @@ public partial class FieldView
     // page or defer a button press when the player advances or skips early.
     internal bool PrepareDeparture(CampaignRun run, UnitSprites? sprites)
     {
-        if (_openingShown || Departure(run, sprites) == null) return true;
+        if (OpeningShown || Departure(run, sprites) == null) return true;
         if (_openingStep == DepartureStep.Ready) return _spatial!.DrawFirstViewSlice();
         DrawOpeningLandscape(0f, oneStep: true);
         if (_openingStep == DepartureStep.Ready)
@@ -57,44 +59,68 @@ public partial class FieldView
         return false;
     }
 
-    internal Texture2D? OpeningLandscape(CampaignRun run, UnitSprites? sprites)
+    // Negative positions reveal the region. Positive positions bring the
+    // traveller and lamp closer. Zero is the live, clickable field camera.
+    private static float OpeningPose(int shot) => shot switch
+    {
+        0 => TownSpatialView.SteadyCamera ? -.18f : -1f,
+        1 => TownSpatialView.SteadyCamera ? .10f : 1f,
+        _ => 0f
+    };
+
+    internal Texture2D? OpeningLandscape(CampaignRun run, UnitSprites? sprites, int shot)
     {
         if (Departure(run, sprites) == null) return null;
         _spatial?.EndFirstView();
-        if (!_openingShown) DrawOpeningLandscape(0f);
-        _openingShown = true;
+        bool first = !OpeningShown;
+        _openingShot = shot;
+        _openingAge = 0f;
+        // The choice must already be pickable on the first frame, even
+        // if a rapid advance interrupted the dolly towards the gate.
+        if (first || HoldOpening || shot == 2)
+        {
+            _openingSeconds = 0f;
+            DrawOpeningLandscape(OpeningPose(shot));
+        }
+        _openingFrom = _openingPose;
         return _spatial!.LandscapeTexture;
     }
 
-    internal void AnimateOpeningLandscape(bool last, float delta)
+    internal void AnimateOpeningLandscape(int shot, float delta)
     {
-        if (!_openingShown || Active || _openingLandscape is not { } scene || _spatial is not { } view) return;
-        if (GameOptions.LowGraphics || TownSpatialView.SteadyCamera)
+        if (!OpeningShown || shot != _openingShot || Active || _openingLandscape is not { } scene
+            || _spatial is not { } view) return;
+        if (HoldOpening)
         {
-            // Keep the viewport texture, but don't draw the same scene every
-            // frame. A window resize invalidates the underlying render target.
-            if (_openingSeconds > 0f || _openingSize != view.LandscapeTexture.GetSize())
+            float still = OpeningPose(shot);
+            if (_openingPose != still || _openingSeconds > 0f || _openingSize != view.LandscapeTexture.GetSize())
             {
-                _openingSeconds = _openingPan = 0f;
-                DrawOpeningLandscape(0f);
+                _openingSeconds = 0f;
+                DrawOpeningLandscape(still);
             }
-            else if (view.Visible && Engine.GetFramesDrawn() != _openingDraw) view.SetActive(false);
             return;
         }
 
-        // Both panels share one arc. Reversing or advancing partway through
-        // starts at the current pose. Neither the feet nor the sun move.
+        // Turn back from the pose actually drawn, even in mid-transition.
+        // As the second page is read, coast back to the starting lens.
         float step = Mathf.Clamp(delta, 0f, 1f / 6f);
         int idle = TravellerIdleTiming.Frame(_openingSeconds, scene.Hero, false);
         _openingSeconds += step;
-        _openingPan = Mathf.MoveToward(_openingPan, last ? 0f : 1f, step / (last ? 1.1f : 4.5f));
-        float yaw = 3f * Mathf.SmoothStep(0f, 1f, _openingPan);
-        if (view.Visible && (yaw == _openingYaw || yaw is > 0f and < 3f && Mathf.Abs(yaw - _openingYaw) < .02f)
+        _openingAge += step;
+        float pose = shot switch
+        {
+            0 when _openingFrom == -1f => Mathf.Lerp(-1f, -.68f, Mathf.SmoothStep(0f, 5f, _openingAge)),
+            0 => Mathf.Lerp(_openingFrom, -1f, Mathf.SmoothStep(0f, 2.6f, _openingAge)),
+            1 when _openingAge < 2.4f => Mathf.Lerp(_openingFrom, 1f, Mathf.SmoothStep(0f, 2.4f, _openingAge)),
+            1 => 1f - Mathf.SmoothStep(2.9f, 6f, _openingAge),
+            _ => 0f
+        };
+        if (pose == _openingPose && _openingSize == view.LandscapeTexture.GetSize()
             && idle == TravellerIdleTiming.Frame(_openingSeconds, scene.Hero, false)) return;
-        DrawOpeningLandscape(yaw);
+        DrawOpeningLandscape(pose);
     }
 
-    private void DrawOpeningLandscape(float yaw, bool oneStep = false)
+    private void DrawOpeningLandscape(float pose, bool oneStep = false)
     {
         var scene = _openingLandscape!;
         float fieldTime = _time;
@@ -120,16 +146,17 @@ public partial class FieldView
             {
                 FrameFieldCamera(world, onWay: false, delta: 0f);
                 UpdateFollowerMotion(world, scene.Run.Hero!, 0f);
+                StageOpeningRoad();
                 _openingStep = DepartureStep.Landscape;
                 if (oneStep) return;
             }
             _time = _openingSeconds;
-            _spatial!.SetCameraYaw(yaw);
+            _spatial!.SetOpeningCamera(pose);
             UpdateSpatial(world, 0f, visualStateChanged: true);
+            if (OpeningShown && HoldOpening) _spatial.HoldOpeningFrame();
             _openingStep = DepartureStep.Ready;
-            _openingYaw = yaw;
+            _openingPose = pose;
             _openingSize = _spatial.LandscapeTexture.GetSize();
-            _openingDraw = Engine.GetFramesDrawn();
         }
         finally
         {
@@ -140,25 +167,33 @@ public partial class FieldView
         }
     }
 
+    private void ReleaseOpeningCamera()
+    {
+        // A skip can go directly from the wide shot to the field. Neither
+        // an interrupted shot nor a stale run may own the player's zoom.
+        if (OpeningShown && _openingPose != 0f) _spatial?.SetOpeningCamera(0f);
+        _openingShot = -1;
+        _openingSeconds = _openingPose = 0f;
+    }
+
     // Stop rendering when going back to an earlier panel or leaving the
     // story. Keep the prepared terrain available for the first real entry.
     internal void EndOpeningLandscape()
     {
         _spatial?.EndFirstView();
-        if (!_openingShown || Active) return;
-        _openingShown = false;
-        if (_openingSeconds > 0f)
-        {
-            _openingSeconds = _openingPan = 0f;
-            DrawOpeningLandscape(0f);
-        }
-        _spatial?.SetActive(false);
+        if (!OpeningShown || Active) return;
+        // The door can be crossed before the next process tick. Deactivating
+        // this view would discard the displayed feet and bearing just before
+        // GateProjection hands both to the street.
+        if (_openingShot == 2) _spatial?.PauseOpeningFrame();
+        else _spatial?.SetActive(false);
+        ReleaseOpeningCamera();
     }
 
     internal void CancelDeparture()
     {
         _openingLandscape = null;
-        _openingShown = false;
+        ReleaseOpeningCamera();
         _spatialDirty = true;
         _spatial?.EndFirstView();
         _spatial?.SetActive(false);
@@ -166,13 +201,43 @@ public partial class FieldView
 
     private bool TakeOpeningLandscape(CampaignRun run, int region)
     {
+        _openingFoot = null;
         if (_openingLandscape == null) return false;
         _spatial?.EndFirstView();
         bool reuse = HasOpeningLandscape(run, region) && _openingStep == DepartureStep.Ready
             && region == _region && !_spatialDirty && _spatial != null;
-        _openingShown = false;
+        if (reuse && SpatialActive && _openingPose == 0f) _openingFoot = _hero;
+        ReleaseOpeningCamera();
         _openingLandscape = null;
         _spatial?.SetActive(reuse);
         return reuse;
     }
+
+    // Let the first strides earn the look ahead. On a slow first frame,
+    // the whole bend would otherwise move into view before the traveller.
+    private void EaseOpeningLook(ref Vector2 offset, float lens)
+    {
+        if (_openingFoot is not { } origin || !Active) return;
+        float weight = 1f - Mathf.SmoothStep(0f, 54f, _hero.DistanceTo(origin));
+        if (weight <= 0f || OnWay || (!_onTownRoad && !_followingSwallow && _townLook == Vector2.Zero))
+            _openingFoot = null;
+        else
+            offset += _townLook * (lens * weight);
+    }
+}
+
+internal sealed partial class TownSpatialView
+{
+    internal void SetOpeningCamera(float pose)
+    {
+        // A suspended field supplies zero simulation delta. Take the pose
+        // directly, including the coast offset that depends on optical zoom.
+        _followReady = false;
+        SetCameraYaw(SteadyCamera ? 0f : -7f * pose);
+        SetFieldZoom(1f + pose * (pose < 0f ? .20f : .36f));
+    }
+
+    // Keep the real camera and sprite hit tests alive on a held page.
+    internal void HoldOpeningFrame() => _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+    internal void PauseOpeningFrame() => _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
 }

@@ -34,6 +34,7 @@ internal sealed partial class TownSpatialView
     private float _storedOrbitTilt;
     private bool _scenicView;
     private float _fieldZoom = 1f;
+
     private float _opticalZoom = 1f;
     private bool _orbitDragging;
     private (Vector3 Degrees, Vector3 Radians, Basis Basis)? _appliedCameraOrbit;
@@ -52,6 +53,15 @@ internal sealed partial class TownSpatialView
     internal Vector2 FieldZoomLimits => new(FieldMinZoom, RoomView ? 1f : FieldMaxZoom);
 
     internal void SetFieldZoom(float zoom) => _fieldZoom = Mathf.Clamp(zoom, FieldZoomLimits.X, FieldZoomLimits.Y);
+
+    // This is an offset to the usual ground target, below any explicit
+    // screen anchor. Returning through a doorway can still pin the feet.
+    internal Vector2 StreetLook(GateSurvey street)
+    {
+        float depth = street.Front.Y - street.GateWard.Position.Y;
+        float room = Mathf.SmoothStep(96f, 200f, depth);
+        return (Vector2.Up * Mathf.Min(49f, depth * .23f) - _focusOffset) * (room / _fieldZoom);
+    }
 
     private int _framedTown = -1;
 

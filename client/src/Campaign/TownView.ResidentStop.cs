@@ -48,12 +48,15 @@ public partial class TownView
         || npc == _errandWalk?.Leader || npc == _approachingLead?.Speaker || npc == _roadTalk?.Speaker
         || npc == _marketHand || npc.Path == _handRoute;
 
-    private Character? ResidentForStop(Npc npc)
+    private Character? ResidentForStop(Npc npc) => ResidentForStop(_run!.World, npc.Id);
+
+    // The same worker must be eligible when seen from the field and
+    // when the street accepts a request to join their route.
+    internal static Character? ResidentForStop(CampaignWorld world, int id)
     {
-        var world = _run!.World;
-        if (world.CharacterById(npc.Id) is not { IsAlive: true, Follows: < 0, Governs: < 0 } person
+        if (world.CharacterById(id) is not { IsAlive: true, Follows: < 0, Governs: < 0 } person
             || person.Post is not (CharacterPost.Drifter or CharacterPost.Courtier)
-            || world.IsHero(npc.Id) || world.IsOfficer(person) || world.MissionOf(npc.Id) != null)
+            || world.IsHero(id) || world.IsOfficer(person) || world.MissionOf(id) != null)
             return null;
         return person;
     }

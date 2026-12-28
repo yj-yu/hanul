@@ -109,7 +109,7 @@ public partial class TownView
             if (PlaceVenueSign(placed, home, size, space, focused) is not { } occupied) return;
 
             _signOffsets[placed] = occupied.Position - home;
-            focused |= occupied.HasPoint(pointer);
+            focused |= placed == _pointedDoor || occupied.HasPoint(pointer);
             DrawSignStem(canvas, occupied, point.Clamp(space.Position, space.End), focused);
             _visibleVenueSigns.Add(occupied.Grow(2f));
             _doorTargets.Add((occupied, placed));

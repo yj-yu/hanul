@@ -36,15 +36,29 @@ internal sealed partial class TownSpatialView
             Timber(back, new Vector3(x, 4.1f, 2.6f), new Vector3(5.1f, 4f, 5f), joinery);
         }
 
+        _roomPanes ??= new StandardMaterial3D
+        {
+            AlbedoColor = new Color("#9da8b5"),
+            Roughness = 1f,
+            EmissionEnabled = true,
+        };
         foreach (float fraction in RoomWindowFractions)
         {
             float middle = span * (fraction - 0.5f);
             float aperture = RoomWindowWidth(span);
+            float centre = (RoomWindowSill + RoomWindowLintel) * .5f;
+            // Recess the paper behind the lattice. The same cross rail splits
+            // the real projected pool at the sill, even when the camera turns.
+            Timber(back, new Vector3(middle, centre, .65f),
+                new Vector3(aperture, RoomWindowLintel - RoomWindowSill, .54f), _roomPanes);
+            Timber(back, new Vector3(middle, centre, 2.05f), new Vector3(aperture, .86f, 2.62f), beam);
+            Timber(back, new Vector3(middle, RoomWindowSill - 1.14f, 3.35f),
+                new Vector3(aperture + 4.2f, 1.08f, 5.8f), beam);
             Timber(back, new Vector3(middle, RoomWindowSill, 2.5f), new Vector3(aperture + 3.2f, 1.5f, 5f), joinery);
             Timber(back, new Vector3(middle, RoomWindowLintel, 2.05f), new Vector3(aperture + 1.7f, 1.4f, 3.8f), beam);
             foreach (float x in new[] { -0.5f, 0f, 0.5f })
             {
-                Timber(back, new Vector3(middle + aperture * x, (RoomWindowSill + RoomWindowLintel) * 0.5f, 1.9f),
+                Timber(back, new Vector3(middle + aperture * x, centre, 1.9f),
                     new Vector3(x == 0f ? 0.62f : 1.3f, RoomWindowLintel - RoomWindowSill, 2.6f), beam);
             }
         }

@@ -39,7 +39,7 @@ public partial class TownView
             && ready.Stamp == stamp && ready.Tiles.SequenceEqual(plan.Tiles)
             && ready.Occupancy.SequenceEqual(occupancy)) return true;
 
-        if (_firstStreet == (run, region) && _slicingFirstStreet && GroundCurrent(stamp, occupancy))
+        if (_firstStreet == (run, region) && (_slicingFirstStreet || _streetLayout != null) && GroundCurrent(stamp, occupancy))
             return true;
 
         CancelGroundPreparation();
@@ -103,6 +103,7 @@ public partial class TownView
             ? TownGround.Finish(plan, stamp.Sheets, stamp.Seed, occupancy, pending.Paint.Result)
             : TownGround.Compose(plan, stamp.Sheets, stamp.Art, stamp.Terrain, stamp.Seed, occupancy, stamp.SoftStreets);
         _ground = Autumnal(texture, stamp.Seed, stamp.Season);
+        _streetReady = false;
         _groundStamp = stamp;
         _groundTiles = (TownTile[])plan.Tiles.Clone();
         _groundOccupancy = (int[])occupancy.Clone();

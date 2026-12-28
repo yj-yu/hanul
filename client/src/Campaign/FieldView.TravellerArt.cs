@@ -31,11 +31,14 @@ public partial class FieldView
         }
         if (_traveller is not { Visible: true } walk || !InView(walk.Feet, 36f)) return null;
         var last = _shownTraveller is { } old && old.Id == walk.Id ? old : default;
-        var direction = FieldScreenDirection(walk.Heading);
+        // During the invitation the traveller turns back on the same step.
+        // Only the pose changes. The real post still requires walking there.
+        bool inviting = walk.Invitation > 0f;
+        var direction = FieldScreenDirection(inviting ? walk.Feet.DirectionTo(_hero) : walk.Heading);
         var (left, rear) = ProjectedSpriteFacing.Resolve(direction.X, direction.Y, last.Left, last.Rear);
-        bool moving = walk.Moving && !walk.Waiting && !UiFx.Still;
+        bool moving = walk.Moving && !walk.Waiting && !inviting && !UiFx.Still;
         var pose = new RoadPose(direction, left, rear, walk.Stride, moving);
-        return Figure(walk.Id, walk.Feet, pose, walk.Waiting);
+        return Figure(walk.Id, walk.Feet, pose, inviting || walk.Waiting);
 
         TravellerFigure? Figure(int id, Vector2 feet, RoadPose gait, bool waiting)
         {
@@ -56,10 +59,12 @@ public partial class FieldView
         _shownTraveller = TravellerPose();
         if (_shownTraveller is not { } figure) return;
         view.AddContact(figure.Feet, field: true, scale: PersonScale);
+        int first = view.StreetSpriteCount;
         view.AddSprite(figure.Sheet, figure.Frame, figure.Feet, PersonSpriteOffset,
             tint.Lerp(Colors.White, .32f), figure.Left, pixelSize: PersonScale);
         view.ShowTravellerBundle(TravellerSilk, BundleFrame, figure.Feet, figure.Pack, figure.Left, figure.Rear);
         if (figure.Waiting) view.ShowSalute(TravellerSilk, HandFrame, figure.Feet, figure.Hand, figure.Left);
+        if (_openingLandscape != null) _openingTravellerSlots = (first, view.StreetSpriteCount);
     }
 
     private void OrderTraveller(List<(float Y, Action Draw)> order)

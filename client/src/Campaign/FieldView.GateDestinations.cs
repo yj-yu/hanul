@@ -29,6 +29,7 @@ public partial class FieldView
         ? run.World.CourseOf(hero.Id) : null;
 
     internal TownLot? GateDestinationLot { get; private set; }
+    internal int? GateDestinationWorker { get; private set; }
 
     private TownSpatialView.GateTarget? PointedTown(Vector2 point)
     {
@@ -88,14 +89,20 @@ public partial class FieldView
                 BirdCaption(point + Vector2.Up * 22f, Loc.IsEnglish ? "Walk to barracks" : "군영까지 걷기");
             return;
         }
-        if (!new Rect2(Vector2.Zero, Size).HasPoint(point) || PointedTown(point) is not { } target
-            || (target.Piece == "gate" && _nearGate)
+        if (!new Rect2(Vector2.Zero, Size).HasPoint(point)
             || _rallyHit.HasPoint(point) || _foxHint.HasPoint(point) || SwallowOverlaps(new Rect2(point, Vector2.One))) return;
-        string title = GateVenue(target) is { } venue ? LifeText.Venue(venue)
-            : target.Piece == "gate" ? _run!.RegionName(_region) : Loc.T("마을 광장");
         var centre = point + Vector2.Up * 19f;
         if (centre.Y < FieldHeaderHeight + 12f || _captionClockBounds.Grow(24).HasPoint(centre))
             centre = point + Vector2.Down * 23f;
+        if ((PointedStreetSearcher(point) ?? PointedStreetHost(point)) is { } worker)
+        {
+            string name = SearchName(worker);
+            BirdCaption(centre, Loc.IsEnglish ? $"Follow {name}" : $"{name} 따라가기");
+            return;
+        }
+        if (PointedTown(point) is not { } target || target.Piece == "gate" && _nearGate) return;
+        string title = GateVenue(target) is { } venue ? LifeText.Venue(venue)
+            : target.Piece == "gate" ? _run!.RegionName(_region) : Loc.T("마을 광장");
         BirdCaption(centre, Loc.IsEnglish ? $"Walk to {title}" : $"{title}까지 걷기");
     }
 }

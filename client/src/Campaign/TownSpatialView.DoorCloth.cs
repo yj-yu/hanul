@@ -39,12 +39,13 @@ internal sealed partial class TownSpatialView
     private ArrayMesh? _amanagiTeaCloth;
 
     /// <summary>The spatial facades carry the same split-cloth silhouette as the painted Amanagi storefronts.</summary>
-    private void AddAmanagiDoorCloth(IReadOnlyList<Building> buildings)
+    private void AddAmanagiDoorCloth(IReadOnlyList<Building> buildings, bool street)
     {
         var indigo = new List<Transform3D>();
         var tea = new List<Transform3D>();
-        foreach (Building building in buildings)
+        for (int i = 0; i < buildings.Count; i++)
         {
+            Building building = buildings[i];
             if (building.Shape is not (StructureShape.Market or StructureShape.Tavern or StructureShape.Shop))
             {
                 continue;
@@ -70,7 +71,7 @@ internal sealed partial class TownSpatialView
             float rail = market ? building.Eave + 1f : 15.7f;
             var basis = new Basis(Vector3.Up, Mathf.Atan2(facing.X, facing.Y)).ScaledLocal(new Vector3(width, height, 1f));
             List<Transform3D> cloth = building.Shape == StructureShape.Tavern ? tea : indigo;
-            cloth.Add(new Transform3D(basis, Spatial(centre, rail)));
+            cloth.Add(new Transform3D(basis, BuildingAnchor(street ? i : -1, Spatial(centre, rail))));
         }
 
         if (indigo.Count > 0 && AddFieldInstances(_amanagiIndigoCloth ??= DoorCloth(new Color("#385780"), new Color("#ead7a4")),

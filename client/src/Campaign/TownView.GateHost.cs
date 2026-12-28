@@ -17,7 +17,7 @@ public partial class TownView
         _firstWalkCaption = _returningToLoad != null
             ? Loc.IsEnglish ? "E Stop  ·  Market cart" : "E 멈춤  ·  장터 수레"
             : Loc.IsEnglish ? "E Stop  ·  Town square" : "E 멈춤  ·  마을 광장";
-        if (id < 0 || _walkPath.Count < 2 || _streetDistances[^1] < Tile * 2
+        if (id < 0 || _walkPath.Count < 2 || _streetDistances[^1] < HostLead
             || _npcs.Find(n => n.Id == id) is not { } npc || !CanGiveLocalLead(npc))
         {
             if (_returningToLoad == null && _stall != null && _spatialDetails != null
@@ -31,7 +31,7 @@ public partial class TownView
 
         _gateHost = npc;
         var path = MeetingPath();
-        path.Step(2 * Tile);
+        path.Step(HostLead);
         _hostPath = path;
         _hostTick = _run!.World.Tick;
         _hostPause = 12;
@@ -214,7 +214,7 @@ public partial class TownView
         if (_firstWalkCaption != null && passed >= 0)
         {
             // Stay ahead by distance along the street at any clock speed.
-            step = Mathf.Max(0, passed + 2 * Tile - path.Travel);
+            step = Mathf.Max(0, passed + HostLead - path.Travel);
         }
         else if (_pendingNpc != npc && CanOpenTownGuide && AcceptsWorldInput)
         {

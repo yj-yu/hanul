@@ -64,12 +64,30 @@ internal sealed partial class TownSpatialView
         _ => RoomModel.Sprite,
     };
 
+    // Share the exact footprint between solid joinery and the floor contact map.
+    private Vector2 FixtureCentre(RoomProp prop) =>
+        new(prop.Feet.X, Mathf.Max(prop.Feet.Y - 3.8f, _roomBounds.Position.Y + 3.8f));
+
+    private static float FixtureWidth(RoomProp prop) => Mathf.Clamp(prop.SpriteSize.X * .90f, 5.5f, 41f);
+    private static float TableDepth(string name) => name == "f_stool" ? 5.8f : name == "f_counter" ? 9.7f : 12f;
+    private static Vector2 TableFoot(Vector2 at, float width, float depth, int side, int edge) =>
+        at + new Vector2(side * width * .34f, edge * depth * .22f);
+
     private void AddRoomFixtures(IReadOnlyList<RoomProp> fixtures, TownStyleDef? style, string? venue)
     {
         var colors = style?.Colors;
         var shader = new Shader { Code = WallShader };
-        Material wood = WallMaterial(shader, MaterialColor(colors?.Trim ?? "#84604c"), new Vector2(5f, 17f), false, 0.35f);
-        Material plank = WeatheredTimber() ?? wood;
+        Color cedar = MaterialColor(colors?.Trim ?? "#84604c").Lerp(new Color("#b98054"), .39f);
+        Material wood = WallMaterial(shader, cedar, new Vector2(5f, 17f), false, .31f);
+        // Keep the timber grain and shader shared. Only the indoor stain is
+        // lighter so that the serving ledge reads separately from the legs.
+        Material plank = wood;
+        if (WeatheredTimber()?.Duplicate() is StandardMaterial3D tableWood)
+        {
+            tableWood.AlbedoColor = new Color("#f6ce9a");
+            tableWood.Uv1Scale = Vector3.One / 19f;
+            plank = tableWood;
+        }
         Material stone = WallMaterial(shader, MaterialColor(colors?.Wall ?? "#807260"), new Vector2(6f, 3f), true, 0.47f);
         Material clay = FieldMaterial(new Color("#a16d54"));
         Material blue = FieldMaterial(new Color("#536d79"));
@@ -95,8 +113,8 @@ internal sealed partial class TownSpatialView
         foreach (RoomProp prop in fixtures)
         {
             bool hung = prop.Feet.Y < _roomBounds.Position.Y;
-            Vector2 at = new(prop.Feet.X, Mathf.Max(prop.Feet.Y - 3.8f, _roomBounds.Position.Y + 3.8f));
-            float width = Mathf.Clamp(prop.SpriteSize.X * 0.90f, 5.5f, 41f);
+            Vector2 at = FixtureCentre(prop);
+            float width = FixtureWidth(prop);
             float tall = Mathf.Clamp(prop.SpriteSize.Y * 0.68f, 6f, 24f);
             switch (RoomModelFor(prop.Name))
             {
@@ -136,10 +154,13 @@ internal sealed partial class TownSpatialView
                     Box(at + Vector2.Right * width * 0.43f, 10.8f, new Vector3(width * 0.21f, 1.1f, 3.2f), iron);
                     break;
                 case RoomModel.Table when prop.Name == "f_tea_counter":
-                    if (!AddRoomMesh(AmanagiTeaCounterPath, "AmanagiTeaCounter", at, Vector3.One))
+                    if (AddRoomMesh(AmanagiTeaCounterPath, "AmanagiTeaCounter", at, Vector3.One))
                     {
-                        AddTable("f_counter", at, width, tall);
+                        // The kettle sits at -11 and the cups at +8. Leave the
+                        // middle free for the exchange with the innkeeper.
+                        OilDish(at + new Vector2(-16.5f, -1f), 9.8f, 1f);
                     }
+                    else AddTable("f_counter", at, width, tall);
                     break;
                 case RoomModel.Table:
                     AddTable(prop.Name, at, width, tall);
@@ -381,10 +402,18 @@ internal sealed partial class TownSpatialView
             }
         }
 
+        void OilDish(Vector2 place, float top, float size)
+        {
+            Pot(place, top + .38f * size, 4.3f * size, .76f * size, bronze);
+            Pot(place, top + 1.12f * size, 3.1f * size, .84f * size, clay);
+            Pot(place, top + 1.82f * size, 2.35f * size, .75f * size, ember);
+            Pot(place, top + 2.68f * size, 1.14f * size, 1.02f * size, ember);
+        }
+
         void AddTable(string name, Vector2 at, float width, float height)
         {
             float top = name == "f_stool" ? 4.4f : Mathf.Clamp(height, 8f, 15f);
-            float depth = name == "f_stool" ? 5.8f : name == "f_counter" ? 9.7f : 12f;
+            float depth = TableDepth(name);
             bool solid = name == "f_counter";
             if (solid)
             {
@@ -395,11 +424,24 @@ internal sealed partial class TownSpatialView
                 for (int side = -1; side <= 1; side += 2)
                 for (int edge = -1; edge <= 1; edge += 2)
                 {
-                    Box(at + new Vector2(side * width * 0.34f, edge * depth * 0.22f), top / 2f,
+                    Box(TableFoot(at, width, depth, side, edge), top / 2f,
                         new Vector3(1.6f, top, 1.65f), wood);
                 }
             }
+            if (name != "f_stool")
+            {
+                // Set the apron back beneath the lip, keeping the leg contact
+                // and the exact serving height used by the supper interaction.
+                Box(at, top - 1.08f, new Vector3(width * .82f, 1.74f, depth * .70f), wood);
+                Box(at + Vector2.Down * ((depth * .5f - .20f) / DepthScale), top + 1.10f,
+                    new Vector3(width, .64f, .82f), bronze);
+            }
             Box(at, top + 0.6f, new Vector3(width, 1.9f, depth), plank);
+            if (name == "f_table")
+            {
+                // Two places beside the lamp remain free for a real invitation.
+                OilDish(at + Vector2.Up * (3.9f / DepthScale), top + 1.55f, .79f);
+            }
             if (name is "f_maptable" or "f_desk" or "f_dice")
             {
                 Box(at + new Vector2(width * 0.10f, 0f), top + 1.65f, new Vector3(width * 0.47f, 0.36f, depth * 0.58f), oldPaper);
@@ -414,7 +456,8 @@ internal sealed partial class TownSpatialView
             }
             else if (name == "f_counter")
             {
-                Pot(at + Vector2.Left * width * 0.32f, top + 2.8f, 3.1f, 2.8f, clay);
+                OilDish(at + Vector2.Left * width * .36f, top + 1.55f, 1f);
+                Pot(at + Vector2.Left * width * .18f, top + 2.8f, 3.1f, 2.8f, clay);
                 Box(at + Vector2.Right * width * 0.29f, top + 1.65f, new Vector3(6f, 0.4f, 4.2f), oldPaper);
             }
         }

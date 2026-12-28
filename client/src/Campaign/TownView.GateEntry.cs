@@ -12,6 +12,7 @@ public partial class TownView
         set
         {
             _incomingGate = value;
+            if (value is { Surveyed: true, Party: { } party }) MeetPartyAtGate(party);
             // The field supplies its frame after Enter has placed residents
             // and planned the walk, before either scene can take another step.
             if (value is not { StoneInset: > 0f } frame || _streetSurvey is not { } gate
