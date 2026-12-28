@@ -11,7 +11,7 @@ public partial class TownView
 
     // The opening story owns the display. Never wait for pavement, compile
     // more than one group per draw, or activate the walk on the player's behalf.
-    internal bool PrepareFirstStreet(CampaignRun run, int region, bool roadReady)
+    internal bool PrepareFirstStreet(CampaignRun run, int region, bool roadReady, UnitSprites? sprites = null)
     {
         var world = run.World;
         if (_firstStreet.HasValue && _firstStreet != (run, region)) CancelFirstStreet();
@@ -34,7 +34,7 @@ public partial class TownView
         // The pavement task can overlap the road. Only one of the two
         // viewports may submit a preparation draw on a given frame.
         if (!roadReady) return false;
-        return AdvanceFirstStreet(run, region, details);
+        return AdvanceFirstStreet(run, region, details, sprites);
     }
 
     // Paint the paving during the journey, but wait for the actual entrance
@@ -56,12 +56,15 @@ public partial class TownView
 
     private bool _streetReady;
 
-    private bool AdvanceFirstStreet(CampaignRun run, int region, TownLayer details)
+    private bool AdvanceFirstStreet(CampaignRun run, int region, TownLayer details, UnitSprites? openingSprites = null)
     {
         var world = run.World;
         if (_slicingFirstStreet)
         {
             if (!_spatial!.DrawFirstViewSlice()) return false;
+            // The last draw has finished and the temporary actors are gone.
+            // An early arrival bypasses this step and can still pick on demand.
+            _spatial.PrepareStreetPickIndex();
             _streetReady = true;
             CancelFirstStreet();
             return true;
@@ -106,6 +109,7 @@ public partial class TownView
         layout.LoadAmbience();
         layout.LayoutStreetTiles(stamp.Plan);
         layout.LayOut(rosterOnly: true);
+        if (openingSprites != null) CollectOpeningResidents(layout, openingSprites);
         layout._roadGate = layout.LandGate();
         layout.ResolveStreetSurvey();
         var view = _spatial ??= AttachSpatialTown(details);

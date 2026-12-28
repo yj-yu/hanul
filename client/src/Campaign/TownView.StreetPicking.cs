@@ -125,13 +125,27 @@ internal sealed partial class TownSpatialView
         }
     }
 
+    internal void PrepareStreetPickIndex()
+    {
+        if (Visible || !IsInsideTree() || _firstView != null
+            || _builtStreet is not { Current: true } || _streetSurfaces.Count == 0) return;
+        EnsureStreetPickIndex();
+    }
+
+    private void ClearStreetPickIndex()
+    {
+        _streetPickLayout = null;
+        _streetWalls?.Dispose();
+        _sideGateWalls?.Dispose();
+        _streetWalls = _sideGateWalls = null;
+        _buildingFaces.Clear();
+        if (_buildingSamples != null) Array.Clear(_buildingSamples);
+    }
+
     private void EnsureStreetPickIndex()
     {
         if (ReferenceEquals(_streetPickLayout, _streetSurfaces[0])) return;
-        _streetWalls?.Dispose();
-        _sideGateWalls?.Dispose();
-        _buildingFaces.Clear();
-        if (_buildingSamples != null) Array.Clear(_buildingSamples);
+        ClearStreetPickIndex();
         (_streetWalls, _sideGateWalls) = IndexStreetWalls();
         _streetPickLayout = _streetSurfaces[0];
     }
@@ -169,11 +183,14 @@ internal sealed partial class TownSpatialView
     {
         var faces = new List<Vector3>();
         var gallery = new List<Vector3>();
-        int childIndex = 0;
-        foreach (Node child in _fortifications.GetChildren())
+        // A town owns its permanent nodes in build order. The market, gate
+        // escort and other live additions use their own foreground tests.
+        var permanent = _builtStreet?.Walls;
+        int childCount = permanent?.Length ?? _fortifications.GetChildCount();
+        for (int childIndex = 0; childIndex < childCount; childIndex++)
         {
+            Node child = permanent?[childIndex] ?? _fortifications.GetChild(childIndex);
             bool building = childIndex >= _firstBuildingPart && childIndex < _pastBuildingParts;
-            childIndex++;
             if (child is MeshInstance3D { Mesh: { } roof } piece && StreetSurface(roof, building) is { } roofFaces)
                 Append(roofFaces, roof.GetFaces(), piece.GlobalTransform, building);
             else if (child is MultiMeshInstance3D { Multimesh: { Mesh: { } mesh } batch } blocks && StreetSurface(mesh, building) is { } blockFaces)

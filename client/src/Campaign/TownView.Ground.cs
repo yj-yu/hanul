@@ -54,6 +54,7 @@ public partial class TownView
 
     internal void CancelGroundPreparation()
     {
+        _openingResidents = null;
         CancelFirstStreet();
         ReleaseGroundPreparation();
     }

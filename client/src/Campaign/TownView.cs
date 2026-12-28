@@ -191,6 +191,7 @@ public partial class TownView : Control
         ClearStreetPreview();
         _settled = null;
         DiscardRoomPreview();
+        _openingResidents = null;
         CancelFirstStreet(entering: true);
         _doorExitView = null;
         IncomingGate = null;
@@ -2726,7 +2727,7 @@ public partial class TownView : Control
         }
         if (_gateCrossing is { Escort: not null } && _walkPath.Count > 0 && CanOpenTownGuide)
         {
-            ShowTownAction(Loc.IsEnglish ? "E Stop  ·  Guard the cart" : "E 멈춤  ·  수레 호위",
+            ShowTownAction(Loc.IsEnglish ? "E Stop    Guard the cart" : "E 멈춤    수레 호위",
                 ToView(_hero) + Vector2.Down * 10f, below: true);
             return;
         }
@@ -2740,7 +2741,7 @@ public partial class TownView : Control
         {
             string nameAtWork = FolkName(onDuty);
             string venue = LifeText.Venue(onDuty.Trade!);
-            ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  {nameAtWork} → {venue}" : $"E 멈춤  ·  {nameAtWork} → {venue}",
+            ShowTownAction(Loc.IsEnglish ? $"E Stop    {nameAtWork} → {venue}" : $"E 멈춤    {nameAtWork} → {venue}",
                 ToView(_hero) + Vector2.Down * 10f, below: true);
             return;
         }
@@ -2771,7 +2772,7 @@ public partial class TownView : Control
         }
         if (_carryingToHall && _walkingToPlaza && _walkPath.Count > 0 && CanOpenTownGuide)
         {
-            ShowTownAction(Loc.IsEnglish ? "E Stop · Carry sacks inside" : "E 멈춤 · 안으로 짐 나르기",
+            ShowTownAction(Loc.IsEnglish ? "E Stop  Carry sacks inside" : "E 멈춤  안으로 짐 나르기",
                 ToView(_hero) + Vector2.Down * 10f, below: true);
             return;
         }
@@ -2783,14 +2784,14 @@ public partial class TownView : Control
         }
         if (_joinedWatch && CarryGrain && _walkingToPlaza && _walkPath.Count > 0 && !InnOpen)
         {
-            ShowTownAction(Loc.IsEnglish ? "E Stop  ·  Bring grain to market" : "E 멈춤  ·  장터로 쌀 나르기",
+            ShowTownAction(Loc.IsEnglish ? "E Stop    Bring grain to market" : "E 멈춤    장터로 쌀 나르기",
                 ToView(_hero) + Vector2.Down * 10f, below: true);
             return;
         }
         if (_walkingToPlaza && _walkPath.Count > 0 && CanOpenTownGuide &&
             (_walkingToStall ? _stallHall : _pendingDoor) is { } target && TownDoorName(target) is { } name)
         {
-            ShowTownAction(Loc.IsEnglish ? $"E Stop  ·  {name}" : $"E 멈춤  ·  {name}",
+            ShowTownAction(Loc.IsEnglish ? $"E Stop    {name}" : $"E 멈춤    {name}",
                 ToView(_hero) + Vector2.Down * 10f, below: true);
             return;
         }
@@ -3248,16 +3249,7 @@ public partial class TownView : Control
         }
 
         bool folkLook = look >= 0 && look < sprites.FolkLooks.Count;
-        string? role = trade switch
-        {
-            "smithy" => "smith",
-            "market" => "merchant",
-            "harbour" when culture.Name == "haein_tidecourt" => "harbourkeeper",
-            "temple" => "monk",
-            "tavern" => "innkeeper",
-            RoomPractice => "trainee",
-            _ => folkLook ? sprites.FolkLooks[look].Id : null,
-        };
+        string? role = CivilianRole(culture, trade, folkLook ? sprites.FolkLooks[look].Id : null);
         if (role is not null)
         {
             bool female = person?.Sex == Sex.Female || (folkLook && sprites.FolkLooks[look].Sex == "female");

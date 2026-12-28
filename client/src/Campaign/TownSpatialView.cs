@@ -376,10 +376,11 @@ internal sealed partial class TownSpatialView : Node2D
 
     public override void _ExitTree()
     {
-        // Godot is already removing our children. Only release the suspended
-        // iterator here, never detach descendants from a tree that's exiting.
+        // Godot is already removing our children. Release the suspended
+        // iterator and ray meshes without detaching descendants.
         _streetBuild?.Steps.Dispose();
         _streetBuild = null;
+        ClearStreetPickIndex();
         GameOptions.GraphicsQualityChanged -= ApplyViewportQuality;
         if (_displayWindow is { } window)
         {
@@ -445,6 +446,7 @@ internal sealed partial class TownSpatialView : Node2D
         internal ArrayMesh Shape { get; set; } = null!;
         internal Node[] Walls { get; set; } = [];
         internal int Surfaces { get; set; }
+        internal int Batches { get; set; }
     }
     private BuiltStreet? _builtStreet;
     internal bool StreetBuilt => _builtStreet != null;
@@ -521,8 +523,8 @@ internal sealed partial class TownSpatialView : Node2D
         _fireflies = null;
         _fireflyLight = null;
         _streetSight = null;
-        _streetPickLayout = null;
         bool reuse = previous != null && Matches(previous) && previous.Surfaces <= _streetSurfaces.Count
+            && previous.Batches == _streetBatches.Count
             && previous.Walls.Length <= _fortifications.GetChildCount();
         if (reuse)
         {
@@ -537,6 +539,9 @@ internal sealed partial class TownSpatialView : Node2D
         TrimStreetWalls(reuse ? previous!.Walls.Length : 0);
         if (reuse && previous != null)
         {
+            // Only the permanent triangles survive a visit. Sample the new
+            // camera, bridge deck and cutaway afresh on the first pointer.
+            if (_buildingSamples != null) Array.Clear(_buildingSamples);
             _streetSurfaces.RemoveRange(previous.Surfaces, _streetSurfaces.Count - previous.Surfaces);
             PrepareTownSeasons(previous.Shape);
             _builtStreet = previous;
@@ -604,6 +609,8 @@ internal sealed partial class TownSpatialView : Node2D
 
     private void ClearStreetGeometry()
     {
+        // Street batches are append-only until this layout is discarded.
+        ClearStreetPickIndex();
         _streetBatches.Clear();
         _streetBatchPose = null;
         _gatePaper = null;
@@ -705,6 +712,7 @@ internal sealed partial class TownSpatialView : Node2D
         street.Shape = terrainMesh;
         street.Walls = _fortifications.GetChildren().ToArray();
         street.Surfaces = _streetSurfaces.Count;
+        street.Batches = _streetBatches.Count;
     }
 
     private readonly List<ShaderMaterial> _streetSurfaces = new();

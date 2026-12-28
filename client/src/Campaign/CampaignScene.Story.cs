@@ -165,22 +165,29 @@ public partial class CampaignScene
             _prologue.RoadFrame = new Rect2(ExplorationPosition, new Vector2(ExplorationWidth, FieldView.Height * scale));
             int home = run.StationaryTownOf(hero);
             _prologue.LinkFirstRoad(_content!, _fieldView, run.RegionName(home));
+            _walkCode = OpeningWalkCode.Begin();
+            if (_walkCode != null) TreeExiting += StopWalkPreparation;
             bool ready = false;
+            bool streetReady = false;
             bool PrepareWalk(bool shown)
             {
                 if (ready) return true;
                 try
                 {
+                    // Once the hidden street has handed over its floor, spend
+                    // subsequent reading frames on one local outfit at a time.
+                    if (streetReady)
+                        return ready = _townView?.PrepareOpeningResidents(run, _sprites, home) ?? true;
                     bool road = shown || _fieldView.PrepareDeparture(run, _sprites);
-                    bool street = _townView?.PrepareFirstStreet(run, home, road) ?? true;
+                    bool street = _townView?.PrepareFirstStreet(run, home, road, _sprites) ?? true;
                     if (road && _townView != null) _fieldView.ShareGateFloor(_townView, run.World);
-                    ready = road && street;
+                    streetReady = road && street;
                 }
                 catch (Exception failure) when (failure is not OutOfMemoryException)
                 {
                     // A failed optional pass must never take down the live
                     // landscape on the two final pages.
-                    if (!shown)
+                    if (!shown && !streetReady)
                     {
                         _prologue.RoadView = null;
                         _fieldView.CancelDeparture();
@@ -225,9 +232,20 @@ public partial class CampaignScene
     }
 
     private bool _deferredOpeningMonth, _openingWalk;
+    private CancellationTokenSource? _walkCode;
+
+    private void StopWalkPreparation()
+    {
+        if (_walkCode == null) return;
+        TreeExiting -= StopWalkPreparation;
+        _walkCode.Cancel();
+        _walkCode.Dispose();
+        _walkCode = null;
+    }
 
     private void OpenFirstGate()
     {
+        StopWalkPreparation();
         _prologue!.Finished -= OpenFirstGate;
         var choice = _prologue.TakeFirstRoad();
         _openingWalk = false;

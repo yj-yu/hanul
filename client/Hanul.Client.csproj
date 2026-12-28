@@ -12,7 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Keep the field translation catalogue in step with the client in incremental builds. -->
+    <!-- A small exported update may replace the client DLL while keeping the old resource pack. -->
+    <EmbeddedResource Include="assets/i18n/ui.csv" LogicalName="Hanul.Client.ui.csv" Condition="'$(Configuration)' == 'ExportRelease'" />
     <EmbeddedResource Include="assets/i18n/watch.csv" LogicalName="Hanul.Client.watch.csv" />
     <ProjectReference Include="../sim/Hanul.Sim/Hanul.Sim.csproj" />
     <ProjectReference Include="../shared/Hanul.Shared/Hanul.Shared.csproj" />

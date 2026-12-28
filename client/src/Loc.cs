@@ -19,7 +19,6 @@ public static class Loc
     public const string Korean = "ko";
     public const string English = "en";
 
-    private const string TablePath = "res://assets/i18n/ui.csv";
     private const string SettingsPath = "user://settings.cfg";
 
     private static readonly Dictionary<string, string> _english = new(StringComparer.Ordinal);
@@ -136,19 +135,25 @@ public static class Loc
         TranslationServer.SetLocale(_language);
     }
 
-    private static void LoadTable()
+    private static string ReadCatalogue(string file)
     {
-        if (!Godot.FileAccess.FileExists(TablePath))
+        using var stream = typeof(Loc).Assembly.GetManifestResourceStream("Hanul.Client." + file);
+        if (stream != null)
         {
-            GD.PushWarning($"[loc] missing {TablePath}");
-            return;
+            using var catalogue = new StreamReader(stream, Encoding.UTF8);
+            return catalogue.ReadToEnd();
         }
 
+        string path = "res://assets/i18n/" + file;
+        if (Godot.FileAccess.FileExists(path)) return Godot.FileAccess.GetFileAsString(path);
+        GD.PushWarning($"[loc] missing {path}");
+        return "";
+    }
+
+    private static void LoadTable()
+    {
         // The watch is a separate catalogue so its phrases never replace rows in the base game.
-        using var stream = typeof(Loc).Assembly.GetManifestResourceStream("Hanul.Client.watch.csv");
-        using var catalogue = stream == null ? null : new StreamReader(stream, Encoding.UTF8);
-        string csv = Godot.FileAccess.GetFileAsString(TablePath) + "\n"
-            + (catalogue?.ReadToEnd() ?? Godot.FileAccess.GetFileAsString("res://assets/i18n/watch.csv"));
+        string csv = ReadCatalogue("ui.csv") + "\n" + ReadCatalogue("watch.csv");
         var translation = new Translation { Locale = English };
         // Godot falls back to English for a locale it has no table for, and auto-translates label text, so Korean
         // play needs its own (identity) table or every key would come out in English.
