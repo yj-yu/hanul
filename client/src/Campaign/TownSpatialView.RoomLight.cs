@@ -80,6 +80,18 @@ internal sealed partial class TownSpatialView
                 uniform sampler2D boards : source_color, filter_linear_mipmap, repeat_disable;
                 uniform sampler2D pools : filter_linear, repeat_disable;
                 uniform float day;
+                uniform float daylight;
+                uniform vec4 window_color : source_color = vec4(1.0, 0.84, 0.59, 1.0);
+                uniform vec3 pane_centres;
+                uniform vec4 pane_span;
+                varying vec4 pane;
+
+                void vertex() {
+                    float along = (UV.y - pane_span.x) * pane_span.y;
+                    vec3 across = vec3(UV.x - along * pane_span.z) - pane_centres;
+                    pane = vec4(across * pane_span.w, along - 0.5);
+                }
+
                 void fragment() {
                     vec3 tex = texture(boards, UV).rgb;
                     vec3 light = texture(pools, UV).rgb;
@@ -89,13 +101,39 @@ internal sealed partial class TownSpatialView
                     vec3 body = mix(vec3(0.70, 0.67, 0.72), vec3(0.86, 0.84, 0.78), day);
                     vec3 sun = mix(vec3(0.14, 0.40, 0.82), vec3(0.47, 0.36, 0.20), day);
                     vec3 heat = vec3(0.82, 0.55, 0.23) * (1.0 - day * 0.78);
-                    ALBEDO = tex * shade * (body + heat * light.g + sun * light.b);
-                    EMISSION = shade * tex * (light.g * heat * 0.40 + light.b * sun * 0.28);
+                    // Keep the floor opaque. The warm light replaces a fraction
+                    // of the lit boards, including their bounce, below the feet.
+                    float board_weight = 1.0;
+                    vec3 beam = vec3(0.0);
+                    if (daylight > 0.0) {
+                        vec4 gap = abs(pane);
+                        float x = min(gap.x, min(gap.y, gap.z));
+                        float pixel = max(0.0001, fwidth(pane.w) * 0.5);
+                        if (max(x, gap.w) < 0.5) {
+                            float edges = smoothstep(0.0, 0.2, 0.5 - x);
+                            float ends = smoothstep(0.0, 0.2, 0.5 - gap.w);
+                            float mullion = smoothstep(0.014, 0.078, x);
+                            float rail = smoothstep(0.034 - pixel, 0.034 + pixel, gap.w);
+                            float spill = daylight * edges * ends * mix(0.28, 1.0, mullion) * rail * 0.25;
+                            board_weight = 1.0 - spill;
+                            beam = window_color.rgb * spill;
+                            if (OUTPUT_IS_SRGB) {
+                                // Compatibility linearises emission after fragment().
+                                // Approximate energy weights in its input space.
+                                board_weight = sqrt(board_weight);
+                                beam = window_color.rgb * vec3(0.96, 0.85, 0.80) * sqrt(spill);
+                            }
+                        }
+                    }
+                    vec3 boards_lit = tex * (shade * board_weight);
+                    ALBEDO = boards_lit * (body + heat * light.g + sun * light.b);
+                    EMISSION = boards_lit * (light.g * heat * 0.40 + light.b * sun * 0.28) + beam;
                     ROUGHNESS = 0.95;
                 }
                 """,
         };
         var material = new ShaderMaterial { Shader = _floorLightShader };
+        ProjectRoomWindows(material, bounds);
         material.SetShaderParameter("boards", ImageTexture.CreateFromImage(floor));
         material.SetShaderParameter("pools", ImageTexture.CreateFromImage(lightMap));
         return material;

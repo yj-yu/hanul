@@ -16,7 +16,7 @@ internal sealed partial class TownSpatialView
     internal void ShowStreetBoard(Vector2? feet, bool focused, float moon, int papers = 3, bool letter = false)
     {
         if (_streetBoard != null && !AttachedToField(_streetBoard)) _streetBoard = null;
-        if (RoomView || feet is not { } at)
+        if (feet is not { } at)
         {
             if (_streetBoard is { Visible: true }) _streetBoard.Hide();
             return;
@@ -69,7 +69,8 @@ internal sealed partial class TownSpatialView
 
     internal bool HitsStreetBoard(Vector2 screen)
     {
-        if (!Visible || RoomView) return false;
+        if (!Visible) return false;
+        if (RoomView) return HitsCourt(screen, float.PositiveInfinity, board: true);
         var (pixel, camera, ray) = StreetRay(screen);
         if (StreetBoardDepth(camera, ray, CameraFar) is not { } depth) return false;
         // The shared street occlusion test also includes the board. Stop
@@ -89,7 +90,7 @@ internal sealed partial class TownSpatialView
     // board, including the open space between the two stone shoes.
     private float? StreetBoardDepth(Transform3D camera, Vector3 ray, float reach)
     {
-        if (RoomView || reach <= CameraNear || !AttachedToField(_streetBoard)
+        if (reach <= CameraNear || !AttachedToField(_streetBoard)
             || _streetBoard is not { Visible: true } board || _boardPosting is not { } posting) return null;
         Transform3D world = board.GlobalTransform, local = world.AffineInverse();
         Vector3 start = local * (camera.Origin + ray * CameraNear);

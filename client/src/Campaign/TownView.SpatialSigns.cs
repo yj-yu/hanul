@@ -64,7 +64,7 @@ public partial class TownView
         _venueSign ??= SignStyle(false);
         _activeVenueSign ??= SignStyle(true);
         Vector2 offset = _world!.Position;
-        Vector2 pointer = CanOpenTownGuide ? GetLocalMousePosition() : Vector2.Inf;
+        Vector2 pointer = CanOpenTownGuide ? _townPointer ?? Vector2.Inf : Vector2.Inf;
         Rid item = canvas.GetCanvasItem();
         float top = Mathf.Max(13f, Mathf.Ceil(HeaderHeight / Scale.Y + 2f));
         Rect2 space = new(2, top, Width - 4, Height - 15 - top);
@@ -77,6 +77,9 @@ public partial class TownView
         {
             if (placed != focus) DrawSign(placed, focused: false);
         }
+        // Labels can step around a passing walker after the world ray
+        // was sampled. Use the same final rectangles as a click here.
+        RefreshPointerCaption();
         // A passer-by's own silhouette must not suppress their speech bubble.
         _visibleVenueSigns.RemoveRange(firstResident, residents);
 
@@ -109,7 +112,7 @@ public partial class TownView
             if (PlaceVenueSign(placed, home, size, space, focused) is not { } occupied) return;
 
             _signOffsets[placed] = occupied.Position - home;
-            focused |= placed == _pointedDoor || occupied.HasPoint(pointer);
+            focused |= (_pointedSign == null && placed == _pointedDoor) || occupied.HasPoint(pointer);
             DrawSignStem(canvas, occupied, point.Clamp(space.Position, space.End), focused);
             _visibleVenueSigns.Add(occupied.Grow(2f));
             _doorTargets.Add((occupied, placed));

@@ -73,10 +73,22 @@ internal sealed partial class TownSpatialView
     private static Vector2 TableFoot(Vector2 at, float width, float depth, int side, int edge) =>
         at + new Vector2(side * width * .34f, edge * depth * .22f);
 
+    private readonly List<GeometryInstance3D> _wallFittings = new();
+    private bool _wallFittingsCut;
+
+    private void UpdateShelfCutaway()
+    {
+        if (_wallFittingsCut == _roomReverse || _wallFittings.Count == 0) return;
+        _wallFittingsCut = _roomReverse;
+        foreach (var batch in _wallFittings) batch.Visible = !_wallFittingsCut;
+        // HallFurnitureInFront caches only the batches visible at first pick.
+        _hallBlockers = null;
+    }
+
     private void AddRoomFixtures(IReadOnlyList<RoomProp> fixtures, TownStyleDef? style, string? venue)
     {
         var colors = style?.Colors;
-        var shader = new Shader { Code = WallShader };
+        var shader = RoomWallShader.Value;
         Color cedar = MaterialColor(colors?.Trim ?? "#84604c").Lerp(new Color("#b98054"), .39f);
         Material wood = WallMaterial(shader, cedar, new Vector2(5f, 17f), false, .31f);
         // Keep the timber grain and shader shared. Only the indoor stain is
@@ -89,14 +101,14 @@ internal sealed partial class TownSpatialView
             plank = tableWood;
         }
         Material stone = WallMaterial(shader, MaterialColor(colors?.Wall ?? "#807260"), new Vector2(6f, 3f), true, 0.47f);
-        Material clay = FieldMaterial(new Color("#a16d54"));
-        Material blue = FieldMaterial(new Color("#536d79"));
-        Material fabric = FieldMaterial(MaterialColor(colors?.Accent ?? "#815349"));
-        Material oldPaper = FieldMaterial(new Color("#c6a980"));
-        Material iron = FieldMaterial(new Color("#525561"));
-        Material flax = FieldMaterial(new Color("#967655"));
-        Material flora = FieldMaterial(new Color("#65744b"));
-        Material bronze = FieldMaterial(new Color("#ac8658"));
+        Color clay = new("#a16d54");
+        Color blue = new("#536d79");
+        Color fabric = MaterialColor(colors?.Accent ?? "#815349");
+        Color oldPaper = new("#c6a980");
+        Color iron = new("#525561");
+        Color flax = new("#967655");
+        Color flora = new("#65744b");
+        Color bronze = new("#ac8658");
         Material ember = new StandardMaterial3D
         {
             AlbedoColor = new Color("#e79a45"),
@@ -104,11 +116,14 @@ internal sealed partial class TownSpatialView
             Emission = new Color("#f4a058"),
             EmissionEnergyMultiplier = 0.67f,
         };
-        var boxes = new Dictionary<Material, List<Transform3D>>();
-        var vessels = new Dictionary<Material, List<Transform3D>>();
-        var soft = new Dictionary<Material, List<Transform3D>>();
+        var boxes = new RoomParts();
+        var vessels = new RoomParts();
+        var soft = new RoomParts();
+        var shelves = new RoomParts();
+        var bottles = new RoomParts();
+        var herbs = new RoomParts();
         MisttowerMarketGoods? marketGoods = venue == "market" && style?.Culture.Name == "misttower" &&
-            fixtures.Count(prop => prop.Name == "f_counter") == 2 ? new MisttowerMarketGoods(bronze, wood) : null;
+            fixtures.Count(prop => prop.Name == "f_counter") == 2 ? new MisttowerMarketGoods(FieldMaterial(bronze), wood) : null;
 
         foreach (RoomProp prop in fixtures)
         {
@@ -186,25 +201,35 @@ internal sealed partial class TownSpatialView
                 case RoomModel.Shelf:
                     float ledge = hung ? 10.5f : 0f;
                     bool books = prop.Name == "ir_bookcase";
-                    Box(at + Vector2.Up * 1.9f, ledge + tall / 2f, new Vector3(width, tall, 4.4f), wood);
+                    // Slice only the cabinets against the removed wall. The
+                    // floor still has a real, reachable shelf at its old feet.
+                    bool againstWall = prop.Feet.Y <= _roomBounds.Position.Y + TownGround.Tile;
+                    var rack = againstWall ? shelves : boxes;
+                    var jars = againstWall ? bottles : vessels;
+                    float cut = againstWall && !hung ? tall * .16f + .45f : 0f;
+                    Vector2 backing = at + Vector2.Up * 1.9f;
+                    if (cut > 0f) Box(backing, cut * .5f, new(width, cut, 4.4f), wood);
+                    Batch(rack, wood, backing, ledge + (tall + cut) * .5f, new(width, tall - cut, 4.4f));
                     for (int row = 0; row < 3; row++)
                     {
                         float top = ledge + tall * (0.16f + row * 0.32f);
-                        Box(at + Vector2.Down * 1.6f, top, new Vector3(width + 1f, 0.9f, 6.1f), plank);
+                        Batch(row == 0 && !hung ? boxes : rack, plank, at + Vector2.Down * 1.6f, top, new(width + 1f, .9f, 6.1f));
                         if (books)
                         {
                             for (int book = 0; book < 5; book++)
                             {
                                 float spine = 2.7f + (row + book) % 3 * 0.45f;
-                                Box(at + new Vector2(-width * 0.33f + book * width * 0.15f, 1.8f),
-                                    top + spine * 0.5f + 0.42f, new Vector3(width * 0.096f, spine, 3.2f),
-                                    book % 2 == 0 ? oldPaper : row % 2 == 0 ? fabric : blue);
+                                Batch(rack, book % 2 == 0 ? oldPaper : row % 2 == 0 ? fabric : blue,
+                                    at + new Vector2(-width * .33f + book * width * .15f, 1.8f),
+                                    top + spine * .5f + .42f, new(width * .096f, spine, 3.2f));
                             }
                         }
                         else
                         {
-                            Pot(at + new Vector2(-width * 0.25f, 1.6f), top + 2f, 3.1f, 3.5f, row == 1 ? blue : clay);
-                            Pot(at + new Vector2(width * 0.20f, 1.6f), top + 1.4f, 2.65f, 2.5f, oldPaper);
+                            Batch(jars, row == 1 ? blue : clay, at + new Vector2(-width * .25f, 1.6f),
+                                top + 2f, new(3.1f, 3.5f, 3.1f));
+                            Batch(jars, oldPaper, at + new Vector2(width * .20f, 1.6f),
+                                top + 1.4f, new(2.65f, 2.5f, 2.65f));
                         }
                     }
                     break;
@@ -289,12 +314,12 @@ internal sealed partial class TownSpatialView
                     Pot(at, 11.4f, 4.6f, 3.5f, blue);
                     break;
                 case RoomModel.Banner:
-                    Box(at, 29.2f, new Vector3(width + 3.2f, 1.12f, 1.55f), wood);
-                    Box(at, 21.0f, new Vector3(width, 15.3f, 0.88f), fabric);
-                    Box(at + Vector2.Down * 0.45f, 14.4f, new Vector3(width, 0.85f, 0.72f), bronze);
+                    WallBox(at, 29.2f, new Vector3(width + 3.2f, 1.12f, 1.55f), wood);
+                    WallBox(at, 21.0f, new Vector3(width, 15.3f, 0.88f), fabric);
+                    WallBox(at + Vector2.Down * 0.45f, 14.4f, new Vector3(width, 0.85f, 0.72f), bronze);
                     for (int band = 0; band < 3; band++)
                     {
-                        Box(at + Vector2.Down * 0.45f, 19.6f + band * 2.2f,
+                        WallBox(at + Vector2.Down * 0.45f, 19.6f + band * 2.2f,
                             new Vector3(width * (band == 1 ? 0.52f : 0.36f), 0.72f, 0.73f), oldPaper);
                     }
                     break;
@@ -337,21 +362,26 @@ internal sealed partial class TownSpatialView
                     break;
             }
         }
-        foreach ((Material material, List<Transform3D> pieces) in boxes)
-        {
-            AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = material }, pieces);
-        }
-        foreach ((Material material, List<Transform3D> pieces) in vessels)
-        {
-            AddFieldInstances(new CylinderMesh { TopRadius = 0.44f, BottomRadius = 0.5f, Height = 1f,
-                RadialSegments = 9, Material = material }, pieces);
-        }
+        static PrimitiveMesh Board() => new BoxMesh { Size = Vector3.One };
+        static PrimitiveMesh Vessel() => new CylinderMesh
+            { TopRadius = 0.44f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 9 };
+        static PrimitiveMesh Bundle() => new SphereMesh
+            { Height = 1f, Radius = 0.5f, RadialSegments = 8, Rings = 4 };
+        AddRoomParts(boxes, Board);
+        AddRoomParts(vessels, Vessel);
+        AddRoomParts(soft, Bundle);
 
-        foreach ((Material material, List<Transform3D> pieces) in soft)
-        {
-            AddFieldInstances(new SphereMesh { Height = 1f, Radius = 0.5f, RadialSegments = 8, Rings = 4,
-                Material = material }, pieces);
-        }
+        // Retain direct children so the same box and vessel tests handle
+        // both directions, including a previously prepared room.
+        _wallFittings.Clear();
+        _wallFittingsCut = false;
+        int first = _fortifications.GetChildCount();
+        AddRoomParts(shelves, Board);
+        AddRoomParts(bottles, Vessel);
+        AddRoomParts(herbs, Bundle);
+        int end = _fortifications.GetChildCount();
+        for (int i = first; i < end; i++)
+            if (_fortifications.GetChild(i) is GeometryInstance3D batch) _wallFittings.Add(batch);
 
         void AddBarrel(Vector2 baseAt, float diameter, float height)
         {
@@ -369,19 +399,25 @@ internal sealed partial class TownSpatialView
             Pot(baseAt, height * 0.90f, diameter * 0.24f, 1.38f, oldPaper);
         }
 
+        // Banners, herb bundles and racks hang from the same wall as
+        // the upper shelves. None has a freestanding support on the floor.
+        void WallBox(Vector2 at, float y, Vector3 size, RoomFinish finish) => Batch(shelves, finish, at, y, size);
+        void WallPot(Vector2 at, float y, float width, float height, RoomFinish finish) =>
+            Batch(bottles, finish, at, y, new Vector3(width, height, width));
+
         void AddWallPiece(string name, Vector2 baseAt, float width)
         {
-            Box(baseAt, 22f, new Vector3(width, 1.3f, 1.5f), wood);
+            WallBox(baseAt, 22f, new Vector3(width, 1.3f, 1.5f), wood);
             if (name == "ir_birdcage")
             {
-                Pot(baseAt, 10.3f, 8.7f, 1.3f, bronze);
-                Pot(baseAt, 18.2f, 7.7f, 0.8f, bronze);
+                WallPot(baseAt, 10.3f, 8.7f, 1.3f, bronze);
+                WallPot(baseAt, 18.2f, 7.7f, 0.8f, bronze);
                 for (int rib = 0; rib < 7; rib++)
                 {
                     Vector2 point = baseAt + Vector2.FromAngle(rib * Mathf.Tau / 7f) * 3.65f;
-                    Box(point, 14.1f, new Vector3(0.53f, 8f, 0.55f), bronze);
+                    WallBox(point, 14.1f, new Vector3(0.53f, 8f, 0.55f), bronze);
                 }
-                Box(baseAt, 20.65f, new Vector3(0.8f, 4.1f, 0.8f), bronze);
+                WallBox(baseAt, 20.65f, new Vector3(0.8f, 4.1f, 0.8f), bronze);
                 return;
             }
 
@@ -390,14 +426,14 @@ internal sealed partial class TownSpatialView
                 var point = baseAt + new Vector2(i * width * 0.29f, 0f);
                 if (name == "ir_spears")
                 {
-                    Box(point, 14.12f, new Vector3(0.8f, 14.8f, 0.8f), wood);
-                    Pot(point, 22.9f, 1.35f, 3.4f, iron);
+                    WallBox(point, 14.12f, new Vector3(0.8f, 14.8f, 0.8f), wood);
+                    WallPot(point, 22.9f, 1.35f, 3.4f, iron);
                 }
                 else
                 {
                     float length = 4.8f + Math.Abs(i) * 2.2f;
-                    Box(point, 22f - length * 0.5f, new Vector3(0.49f, length, 0.65f), oldPaper);
-                    Batch(soft, flora, point, 22f - length, new Vector3(3.4f, 5.1f, 2.8f));
+                    WallBox(point, 22f - length * 0.5f, new Vector3(0.49f, length, 0.65f), oldPaper);
+                    Batch(herbs, flora, point, 22f - length, new Vector3(3.4f, 5.1f, 2.8f));
                 }
             }
         }
@@ -448,7 +484,11 @@ internal sealed partial class TownSpatialView
             }
             if (name == "f_counter" && marketGoods is not null)
             {
-                marketGoods.Add(at, width, top + 1.55f, at.X < _roomBounds.GetCenter().X, Box, Pot);
+                // Misttower passes its own dyes as materials, alongside the
+                // patterned timber. Only the dyes can share an instance batch.
+                marketGoods.Add(at, width, top + 1.55f, at.X < _roomBounds.GetCenter().X,
+                    (p, y, size, paint) => Box(p, y, size, MarketFinish(paint)),
+                    (p, y, w, h, paint) => Pot(p, y, w, h, MarketFinish(paint)));
             }
             else if (name == "f_counter" && venue == "market")
             {
@@ -528,19 +568,19 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        void Box(Vector2 at, float y, Vector3 size, Material material) => Batch(boxes, material, at, y, size);
-        void Pot(Vector2 at, float y, float width, float height, Material material) =>
-            Batch(vessels, material, at, y, new Vector3(width, height, width));
-
-        static void Batch(Dictionary<Material, List<Transform3D>> batches, Material material, Vector2 at, float y, Vector3 size)
+        static RoomFinish MarketFinish(Material paint)
         {
-            if (!batches.TryGetValue(material, out List<Transform3D>? instances))
-            {
-                instances = new List<Transform3D>();
-                batches.Add(material, instances);
-            }
-            instances.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(at, y)));
+            if (paint is StandardMaterial3D { EmissionEnabled: false, AlbedoTexture: null } plain)
+                return plain.AlbedoColor;
+            return paint;
         }
+
+        void Box(Vector2 at, float y, Vector3 size, RoomFinish finish) => Batch(boxes, finish, at, y, size);
+        void Pot(Vector2 at, float y, float width, float height, RoomFinish finish) =>
+            Batch(vessels, finish, at, y, new Vector3(width, height, width));
+
+        static void Batch(RoomParts group, RoomFinish finish, Vector2 at, float y, Vector3 size) =>
+            group.Add(new Transform3D(Basis.Identity.ScaledLocal(size), Spatial(at, y)), finish);
     }
 
     private static ArrayMesh? LoadFixtureMesh(string path) => PropMeshes.LoadGlb(path);

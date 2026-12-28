@@ -54,13 +54,24 @@ public partial class TownView
         _parcelUntil = _time + 0.72f;
     }
 
+    // Either person can stand behind the counter in screen space. Keep
+    // the pointer over the speaker but clear both heads, including during
+    // the zoom between the talk key and the first reply.
+    private Vector2 KeeperCaptionTip(TownSpatialView room, Vector2 at)
+    {
+        const float height = TownActorAtlasSize * RoomPersonScale;
+        Vector2 tip = room.ProjectRoomSpeech(at, height);
+        tip.Y = Mathf.Min(tip.Y, room.ProjectRoomSpeech(_hero, height).Y);
+        return tip;
+    }
+
     private void PaintKeeperSpeech(Node2D canvas)
     {
         PaintHandAnswer(canvas);
         PaintClerk(canvas);
         if (_keeperLine == null || _keeperUntil <= _time || _nearKeeperFeet is not { } at
             || _counterCard is not { Visible: true } || CameraView is not { } room) return;
-        Vector2 tip = room.ProjectRoomSpeech(at, TownActorAtlasSize * RoomPersonScale);
+        Vector2 tip = KeeperCaptionTip(room, at);
         if (tip.X > 212f || tip.Y < HeaderHeight + 24f) return;
         _font ??= PixelFont.Small;
         _fontSize = PixelFont.SmallSize;

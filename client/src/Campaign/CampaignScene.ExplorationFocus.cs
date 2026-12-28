@@ -215,12 +215,12 @@ public partial class CampaignScene
 
     private TownSpatialView? _gradingView;
 
-    // A tavern, the map or the settings page can take over after the parent
-    // processes. Pick a single grade just before drawing the final view.
-    private void SelectOutdoorGrade()
+    // A doorway, the map or settings can change views after the parent
+    // processes. Grade only the live room or landscape, before the HUD.
+    private void SelectExplorationGrade()
     {
         var view = GameOptions.LowGraphics && _explorationFocused == true
-            ? _townView?.OutdoorView ?? _fieldView?.OutdoorView
+            ? _townView?.ExplorationView ?? _fieldView?.OutdoorView
             : null;
         if (view == _gradingView) return;
         _gradingView?.SetExplorationGrade(false);
@@ -233,8 +233,8 @@ public partial class CampaignScene
     {
         // Ready runs after the fresh-game camera and the loaded order selection.
         Ready += OpenLocalAtlas;
-        RenderingServer.FramePreDraw += SelectOutdoorGrade;
-        TreeExiting += () => RenderingServer.FramePreDraw -= SelectOutdoorGrade;
+        RenderingServer.FramePreDraw += SelectExplorationGrade;
+        TreeExiting += () => RenderingServer.FramePreDraw -= SelectExplorationGrade;
 
         _hudView!.ContactCardSide = () => _fieldView is { OnContact: true } field ? field.ContactCardLeft : null;
         _townView!.SortieMap = OpenWarMap;

@@ -59,7 +59,7 @@ internal sealed partial class TownSpatialView
 
     internal void SetExplorationGrade(bool spatial)
     {
-        bool enabled = spatial && GameOptions.LowGraphics && !RoomView && !EstateView && PreviewSize == Vector2I.Zero;
+        bool enabled = spatial && GameOptions.LowGraphics && !EstateView && PreviewSize == Vector2I.Zero;
         if (enabled == _explorationGrade || Material is not ShaderMaterial grade) return;
         _explorationGrade = enabled;
         grade.SetShaderParameter("exploration_grade", enabled);

@@ -82,11 +82,18 @@ public sealed partial class CampaignRun
         };
     }
 
-    internal string? ServeAtInn(int region, InnOrder choice, InnTerms shown)
+    // A walk home can be interrupted. Check the same offer before setting out
+    // and on arrival, without claiming the hero or queuing an order in between.
+    internal string? CheckInnOrder(int region, InnOrder choice, InnTerms shown)
     {
         if (Hero is not { IsAlive: true } hero) return "self";
         if (!shown.Matches(choice, QuoteInn(hero, region))) return "changed";
-        if (InnObstacle(hero, region, choice) is { } why) return why;
+        return InnObstacle(hero, region, choice);
+    }
+
+    internal string? ServeAtInn(int region, InnOrder choice, InnTerms shown)
+    {
+        if (CheckInnOrder(region, choice, shown) is { } why) return why;
 
         int tick = World.Tick, player = HeroPlayer;
         bool waitForMorning = choice == InnOrder.Sleep && Time.PlayerPaused && Time.LastStop == AutoPauseKind.None;
@@ -115,7 +122,7 @@ public sealed partial class CampaignRun
         for (int i = first; i < _fresh.Count; i++)
         {
             var e = _fresh[i];
-            if (e.Tick != tick || e.CharacterA != hero.Id || e.Region != region) continue;
+            if (e.Tick != tick || e.CharacterA != shown.Hero || e.Region != region) continue;
             bool served = order switch
             {
                 DineCommand => e.Kind == CampaignEventKind.Dined && e.Amount == CampaignWorld.DinnerPrice,
@@ -125,7 +132,7 @@ public sealed partial class CampaignRun
                 _ => e.Kind == CampaignEventKind.HomeBought,
             };
             if (!served) continue;
-            if (waitForMorning) BeginTownRest(region, hero.Id);
+            if (waitForMorning) BeginTownRest(region, shown.Hero);
             return null;
         }
         return "busy";

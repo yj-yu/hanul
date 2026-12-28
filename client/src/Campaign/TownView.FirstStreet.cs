@@ -138,17 +138,17 @@ public partial class TownView
         var centre = RoadLanding(_roadGate.HasValue ? -1 : 1);
         var offset = new Vector2(Width, Height) * .5f - centre * StreetZoom;
         float hour = world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour;
-        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        var sun = TownSpatialView.LightOnStreet(hour, _grade);
+        float moon = sun.Moon;
         view.SetStreetNorth(-90f * (_roadGate?.Inward.X ?? 0));
         view.SetOutdoorNightAmbient(moon);
         view.SetSkyMoon(world.MoonCycleDay, hour);
-        var tint = TownSpatialView.OutdoorGroundMoonlight(Daylight.Tint(hour) * _grade, moon);
         // Set up the real camera and its visible street batches, then leave
         // the viewport disabled until the next single material submission.
         view.SetActive(true);
         try
         {
-            if (view.BeginFrame(offset, StreetZoom, tint, hour, 0f, 0f, false)) view.EndFrame();
+            if (view.BeginFrame(offset, StreetZoom, sun.Paving, hour, 0f, 0f, false)) view.EndFrame();
         }
         finally { view.SetActive(false); }
         view.PrepareFirstActors(centre, FirstPlazaLane(centre), hour, moon, SpatialChimneys());

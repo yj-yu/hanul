@@ -14,9 +14,12 @@ internal sealed partial class TownSpatialView
     private const float FootOfStairs = FirstTread + TreadCount * TreadDepth;
     private const float LaneHalfWidth = 20f;
     private const float PavingDepth = 10f;
-    private const float StreetStart = FootOfStairs + 4 * PavingDepth;
-    private const float StreetEnd = StreetStart + 5 * PavingDepth;
-    private const float LaneEnd = 165f;
+    private const float StreetStart = FootOfStairs + .6f * PavingDepth;
+    private const float StreetEnd = StreetStart + 2.4f * PavingDepth;
+    private const float LaneShoulder = (StreetEnd - StreetStart) * .5f - 4f;
+    private const float LaneEnd = StreetEnd + 3f * PavingDepth;
+    private const float CourtFence = StreetStart - 10.5f;
+    private float _courtReach = LaneEnd;
     private readonly List<(Aabb Box, bool Exit)> _roomSteps = new();
     internal static float RoomStreetEdge => (FootOfStairs + 6.5f) / DepthScale;
     private const float LandingLevel = -2.3f;
@@ -35,7 +38,8 @@ internal sealed partial class TownSpatialView
 
     internal bool OnRoomSteps(Vector2 pointer, out float side)
     {
-        bool exit = CastRoomSteps(pointer, out var hit, out _);
+        bool exit = CastRoomSteps(pointer, out var hit, out float distance)
+            && !BehindShutters(pointer, distance);
         side = exit && hit.Z >= StreetStart && hit.Z <= StreetEnd && Mathf.Abs(hit.X) > LaneHalfWidth ? hit.X : 0f;
         return exit;
     }
@@ -44,17 +48,28 @@ internal sealed partial class TownSpatialView
     internal bool RoomLaneVisible(Vector2 pointer, float depth)
     {
         CastRoomSteps(pointer, out _, out float nearest);
-        return depth < nearest + _camera.Near;
+        return depth < nearest + _camera.Near && !BehindShutters(pointer, depth - _camera.Near)
+            && !BehindBoard(pointer, depth);
+    }
+
+    private bool BehindShutters(Vector2 pointer, float distance)
+    {
+        // Both the hinged windows and a nearby tree or roof can cover
+        // the lane. Do not let the veranda block its own walking plane.
+        var (pixel, _, ray) = StreetRay(pointer);
+        Vector3 eye = _camera.ProjectRayOrigin(pixel);
+        Vector3 end = eye + ray * (distance - .025f);
+        return _roomFrontFrame is { Visible: true } frame && RoomWallInFront(eye, end, frame)
+            || RoomStreetInFront(eye, end);
     }
 
     // Cast in the same local coordinates as the veranda batch. The nearest face
     // wins, so an oblique view cannot pick a step or guard through a lamp or wall.
     private bool CastRoomSteps(Vector2 pointer, out Vector3 hit, out float nearest)
     {
-        Vector2 pixel = pointer * _renderDensity;
+        var (pixel, _, direction) = StreetRay(pointer);
         Vector3 entrance = Spatial(new Vector2(_roomBounds.GetCenter().X, _roomBounds.End.Y));
         Vector3 eye = _camera.ProjectRayOrigin(pixel) - entrance;
-        Vector3 direction = _camera.ProjectRayNormal(pixel);
         bool exit = false;
         nearest = _camera.Far;
         foreach (var (box, path) in _roomSteps)
@@ -91,7 +106,8 @@ internal sealed partial class TownSpatialView
         Color wood = new Color("#975437").Lerp(MaterialColor(style?.Colors.Trim ?? "#99513b"), 0.55f);
         Color roof = new Color("#356366").Lerp(MaterialColor(style?.Colors.Roof ?? "#315475"), 0.6f);
         Color plaster = new Color("#aaa192").Lerp(MaterialColor(style?.Colors.Wall ?? "#baa084"), 0.45f);
-        Color slate = new("#797d85");
+        var door = DoorMaterials(_roomDoorShape);
+        Color slate = door.Stone;
         Color rim = new("#424055");
         var pieces = new List<(Transform3D Placement, Color Color)>();
         var lanterns = new List<Transform3D>();
@@ -113,20 +129,27 @@ internal sealed partial class TownSpatialView
             2 * TownGround.Tile, 1f, 5f * DepthScale), true));
         _roomSteps.Add((new Aabb(-15f, -3.1f, 0, 30f, 3.1f, SillEnd), true));
         Block(0, (LandingLevel + CourtLevel) / 2, (SillEnd + FirstTread) / 2, 31.5f, LandingLevel - CourtLevel,
-            FirstTread - SillEnd, wood.Darkened(0.24f), exit: true);
+            FirstTread - SillEnd, door.Beam, exit: true);
+        // Keep the walking plane and the wood at exactly the same level.
+        // The rails stop at the two posts, leaving the entire landing open.
+        for (int i = 0; i < 2; ++i)
+            Block(0, LandingLevel - .54f, SillEnd + 1.5f + i * 3f, 31.5f, 1.15f, 2.68f,
+                door.Leaf.Lerp(wood, .36f + i * .26f));
+        FoldDoorLeaves(Block, door, _roomDoorShape, 18.3f, -.85f, 2.85f, 1f, 1f);
         for (int i = 0; i < TreadCount; ++i)
         {
             float span = 33 + i * 2;
             float z = FirstTread + (i + .5f) * TreadDepth;
-            float level = TreadLevel(i);
-            Block(0, (level + CourtLevel) / 2f, z, span, level - CourtLevel, TreadDepth + .1f, slate, exit: true);
-            Block(0, level - .35f, z + 1.9f, span + 0.6f, 0.85f, 1.8f, slate.Lightened(0.28f), exit: true);
+            float glow = 1f - i / (float)TreadCount;
+            DoorTread(Block, i, 0, z, span, TreadDepth, CourtLevel, TreadLevel(i),
+                slate.Lerp(door.Pin, .2f * glow), slate.Lightened(.23f).Lerp(door.Pin, .42f * glow));
         }
+        Block(0, CourtLevel, FootOfStairs, 40f, .12f, 2.8f, rim.Darkened(.52f));
 
         // The paving is part of the room stage. Use its exact surface height
         // and span for both arms of the junction, including the mortar joints.
         _roomSteps.Add((new Aabb(-LaneHalfWidth, CourtLevel, FootOfStairs, LaneHalfWidth * 2,
-            0f, LaneEnd - FootOfStairs), true));
+            0f, _courtReach - FootOfStairs), true));
         float left = LaneReach(-1), right = LaneReach(1);
         _roomSteps.Add((new Aabb(-left, CourtLevel, StreetStart, left + right,
             0f, StreetEnd - StreetStart), true));
@@ -194,16 +217,16 @@ internal sealed partial class TownSpatialView
             }
             if (LaneSteps(side) < LaneLimit) StopLane(side, reach);
             float rail = side * (half / 2 + 26f);
-            Block(rail, -8f, 58, half, 8.5f, 6, plaster, exit: false);
-            Block(rail, -10.6f, 58, half, 2.8f, 6.8f, stone.Darkened(.37f), exit: false);
-            Block(rail, -5f, 58, half, 1.8f, 6.5f, wood.Darkened(.32f), exit: false);
-            Block(rail, -3f, 58, half + 2, 2.5f, 9, roof, exit: false);
-            Block(rail, -1.5f, 58, half + 1, 1.3f, 4, roof.Lightened(.18f), exit: false);
+            Block(rail, -8f, CourtFence, half, 8.5f, 6, plaster, exit: false);
+            Block(rail, -10.6f, CourtFence, half, 2.8f, 6.8f, stone.Darkened(.37f), exit: false);
+            Block(rail, -5f, CourtFence, half, 1.8f, 6.5f, wood.Darkened(.32f), exit: false);
+            Block(rail, -3f, CourtFence, half + 2, 2.5f, 9, roof, exit: false);
+            Block(rail, -1.5f, CourtFence, half + 1, 1.3f, 4, roof.Lightened(.18f), exit: false);
             for (int i = 0; i <= 4; i++)
             {
                 float pier = side * (26 + i * half / 4f);
-                Block(pier, -6f, 58, 5, 12.5f, 7, wood, exit: false);
-                Block(pier, .4f, 58, 7, 2, 9, roof, exit: false);
+                Block(pier, -6f, CourtFence, 5, 12.5f, 7, wood, exit: false);
+                Block(pier, .4f, CourtFence, 7, 2, 9, roof, exit: false);
             }
             float x = side * (16 + span / 2);
             Block(x, -7.5f, 6.7f, span, 9.3f, 13.5f, wood.Darkened(0.34f), exit: false);
@@ -211,14 +234,28 @@ internal sealed partial class TownSpatialView
                 Block(x, -1.9f, 2.6f + board * 4.5f, span, 2f, 4.15f, wood.Lightened(0.08f * board), exit: false);
             Block(x, -3.3f, 13.7f, span, 1.5f, 1.2f, wood, exit: false);
 
-            // Paired lamps frame the exit while leaving the central path clear.
-            float post = side * 23;
-            Block(post, 1, 10, 4.2f, 5, 4.2f, wood, exit: false);
+            // Bolt the lamp to the porch rather than suspending it over
+            // the boards. Keep its cap outside the opening at either yaw.
+            float post = side * 33;
+            Block(post, -.77f, 10, 8.1f, .36f, 6.8f, door.Iron);
+            Block(post, -.1f, 10, 6.3f, 1.2f, 5.8f, slate, exit: false);
+            Block(post, 1.6f, 10, 4.2f, 2.4f, 4.2f, door.Beam, exit: false);
             Block(post, 3.3f, 10, 7, 1.5f, 7, rim, exit: false);
             lanterns.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(5, 5, 5)), new Vector3(post, 6.4f, 10)));
             _roomSteps.Add((new Aabb(post - 2.5f, 3.9f, 7.5f, 5, 5, 5), false));
             Block(post, 9.4f, 10, 8, 1.3f, 8, roof, exit: false);
             Block(post, 10.6f, 10, 5, 1.3f, 5, roof.Lightened(0.15f), exit: false);
+
+            // A low rail returns to the outer corner bay. Leave the gaps
+            // between the rails pickable, as on the lane boundary below.
+            Block(side * 59f, 5.5f, 11.5f, 42f, 1.55f, 2.4f, door.Leaf, exit: false);
+            Block(side * 59f, 1.35f, 11.5f, 42f, 1.55f, 1.8f, door.Beam, exit: false);
+            for (int n = 0; n < 2; ++n)
+            {
+                float support = side * (38f + 21f * n);
+                Block(support, 3f, 11.5f, 3f, 7.95f, 3f, door.Beam, exit: false);
+                Block(support, 7.25f, 11.5f, 4.2f, 1.1f, 4.2f, door.Leaf.Lightened(.13f), exit: false);
+            }
 
             // Outer courtyard walls stand clear of the cutaway walls in every room.
             float edge = side * (half + 30);
@@ -250,9 +287,13 @@ internal sealed partial class TownSpatialView
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         _fortifications.AddChild(veranda);
-        var flame = FieldMaterial(new Color("#ffc05a"));
-        flame.EmissionEnabled = true;
-        flame.Emission = new Color("#ff9634");
+        var flame = new StandardMaterial3D
+        {
+            AlbedoColor = new Color("#ffc05a"),
+            EmissionEnabled = true,
+            Emission = new Color("#ff9634"),
+            Roughness = 1f,
+        };
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = flame }, lanterns, veranda, castShadows: false);
         AddRoomFixtureLight(entrance, 13f, new Color("#ffbd77"), 42f, 0.68f);
     }

@@ -17,7 +17,12 @@ internal sealed partial class TownSpatialView
             old.QueueFree();
         }
         _marketPath = null;
-        _marketPavers.Clear();
+        PlacePavers(points, _marketPavers);
+    }
+
+    internal static void PlacePavers(Vector2[] points, List<(Vector2 At, Vector2 Ahead)> paving)
+    {
+        paving.Clear();
         if (points.Length < 2) return;
 
         // Leave room for the approach from the stairs and the final footfall.
@@ -37,13 +42,13 @@ internal sealed partial class TownSpatialView
                 Vector2 at = points[i] - delta * (offset / length);
                 if (Spatial(at - points[0]).LengthSquared() < 6f * 6f) continue;
                 // The inside edges of a tight bend can share one stone.
-                if (_marketPavers.Count > 0 && Spatial(at - _marketPavers[^1].At).LengthSquared() < 8f * 8f)
+                if (paving.Count > 0 && Spatial(at - paving[^1].At).LengthSquared() < 8f * 8f)
                     continue;
-                _marketPavers.Add((at, ahead));
+                paving.Add((at, ahead));
             }
             offset -= length;
         }
-        _marketPavers.Reverse();
+        paving.Reverse();
     }
 
     // PresentRoom clears the old set after the route is chosen. Add a

@@ -58,6 +58,11 @@ internal sealed partial class TownSpatialView : Node2D
         uniform float wall_paint_mid;
         uniform float wall_paint_strength;
         uniform bool weathered_tile = false;
+        #ifdef ROOM_FITTINGS
+        const bool roof_surface = false;
+        const bool continuous_roof = false;
+        const float roof_joint_shade = 0.64;
+        #else
         uniform bool roof_surface = false;
         uniform bool vary_roof_pigment = false;
         uniform bool continuous_roof = false;
@@ -70,6 +75,7 @@ internal sealed partial class TownSpatialView : Node2D
         uniform float roof_wetness;
         uniform bool quay_wall = false;
         uniform float quay_waterline;
+        #endif
         #ifdef STREET_VIEW
         uniform sampler2D lamp_map : filter_linear, repeat_disable;
         uniform vec2 lamp_scale;
@@ -83,13 +89,16 @@ internal sealed partial class TownSpatialView : Node2D
         """ + "\n" + StreetSightShader + "\n" + """
         varying vec3 position_px;
         varying vec3 face;
+        #ifndef ROOM_FITTINGS
         varying float roof_slope;
         varying float pigment_mix;
         """ + "\n" + PaintedPixelSampling + """
 
+        #endif
         void vertex() {
             position_px = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
             face = abs(NORMAL);
+            #ifndef ROOM_FITTINGS
             roof_slope = NORMAL.y;
             #ifdef STREET_VIEW
             // Outside a surveyed side gate keep the brick, glaze and snow
@@ -111,12 +120,14 @@ internal sealed partial class TownSpatialView : Node2D
                 vec2 lot = floor(site * 0.125 + vec2(0.5));
                 pigment_mix = fract(sin(dot(lot, vec2(59.31, 127.07))) * 12753.25);
             }
+            #endif
         }
 
         float surface_hash(vec2 cell) {
             return fract(sin(dot(cell, vec2(89.7, 211.3))) * 43758.5453);
         }
 
+        #ifndef ROOM_FITTINGS
         float roof_snow_noise(vec2 p) {
             vec2 cell = floor(p);
             vec2 blend = fract(p);
@@ -124,6 +135,7 @@ internal sealed partial class TownSpatialView : Node2D
             return mix(mix(surface_hash(cell), surface_hash(cell + vec2(1.0, 0.0)), blend.x),
                 mix(surface_hash(cell + vec2(0.0, 1.0)), surface_hash(cell + vec2(1.0)), blend.x), blend.y);
         }
+        #endif
 
         void fragment() {
             #ifdef STREET_VIEW
@@ -165,6 +177,7 @@ internal sealed partial class TownSpatialView : Node2D
                 face_color = mix(face_color, face_color * vec3(0.79, 1.03, 0.79),
                     smoothstep(0.62, 0.95, mottling) * 0.44);
             }
+            #ifndef ROOM_FITTINGS
             if (painted_roof) {
                 vec2 pattern = abs(fract((coord + vec2(29.0, 11.0)) / roof_detail_span) * 2.0 - 1.0);
                 vec2 art_dx = dFdx(pattern);
@@ -185,9 +198,11 @@ internal sealed partial class TownSpatialView : Node2D
             if (vary_roof_pigment) {
                 face_color *= mix(vec3(0.92, 1.02, 1.14), vec3(1.18, 1.10, 0.96), pigment_mix);
             }
+            #endif
             float tile_hi = roof_surface ? (continuous_roof ? 1.0 : 1.04) : 1.07;
             float bevel = (1.0 - smoothstep(0.34, 0.48, unit.y)) * tile_lod;
             ALBEDO = face_color * mix(mix(1.0, tile_hi, bevel), roof_joint_shade, joint);
+            #ifndef ROOM_FITTINGS
             ALBEDO *= 1.0 - roof_wetness * 0.18;
             if (quay_wall) {
                 float height_above_water = position_px.y - quay_waterline;
@@ -213,6 +228,7 @@ internal sealed partial class TownSpatialView : Node2D
                 snow *= 1.0 - joint * (0.09 - powder * 0.07);
                 ALBEDO = mix(ALBEDO, snow, cover);
             }
+            #endif
             #ifdef STREET_VIEW
             if (roof_surface) {
                 // A broad sky key preserves the separation of pitched planes in

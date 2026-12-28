@@ -25,7 +25,7 @@ internal sealed partial class TownSpatialView
 
     private FirstView? _firstView;
 
-    // The opening illustration still owns the screen. Keep the real camera,
+    // The outgoing scene still owns the screen. Keep the real camera,
     // lights and shadow settings. A zero layer mask excludes both colour and
     // shadow passes without hiding a parent carrying other visible meshes.
     internal void BeginFirstView()
@@ -40,23 +40,42 @@ internal sealed partial class TownSpatialView
         var groups = new Dictionary<object, FirstViewSlice>();
         uint mask = _camera.CullMask;
         Collect(_viewport);
-        // Prioritise custom programs when the player advances the prologue early.
-        foreach (var (key, slice) in groups)
-            if (key is Shader) view.Slices.Add(slice);
+        if (RoomView)
+        {
+            // Prioritise the full lit floor and instanced joinery on short
+            // approaches. The backdrop and sanctuary beam are unshaded.
+            foreach (var group in groups.OrderBy(group => RoomPass(group.Key)))
+                view.Slices.Add(group.Value);
+            if (view.Deferred.Pieces.Count != 0) view.Slices.Add(view.Deferred);
+        }
+        else
+        {
+            // Prioritise custom programs when the player advances the prologue early.
+            foreach (var (key, slice) in groups)
+                if (key is Shader) view.Slices.Add(slice);
 
-        // The mixed street ground carries both the paving and the apron
-        // outside the walls. Give it a turn before combinations of ordinary
-        // materials, even on a short walk from the gate.
-        if (_townGround != null && view.Deferred.Pieces.Count != 0)
-            view.Slices.Add(view.Deferred);
-        foreach (var (key, slice) in groups)
-            if (key is not Shader) view.Slices.Add(slice);
+            // The mixed street ground carries both the paving and the apron
+            // outside the walls. Give it a turn before combinations of ordinary
+            // materials, even on a short walk from the gate.
+            if (_townGround != null && view.Deferred.Pieces.Count != 0)
+                view.Slices.Add(view.Deferred);
+            foreach (var (key, slice) in groups)
+                if (key is not Shader) view.Slices.Add(slice);
+        }
 
         _firstView = view;
         TreeExiting += EndFirstView;
         VisibilityChanged += EndFirstView;
         foreach (var slice in view.Slices) slice.Show(false);
         view.Deferred.Show(false);
+
+        int RoomPass(object key) => key switch
+        {
+            Shader s when s == _floorLightShader => 0,
+            Shader s when s == _roomStageShader || s == _sanctuaryLight?.Shader => 3,
+            Shader => 1,
+            _ => 2,
+        };
 
         void Collect(Node root)
         {
@@ -71,6 +90,17 @@ internal sealed partial class TownSpatialView
                         var slice = view.Deferred;
                         if ((layers & mask) != 0 && FirstViewProgram(geometry) is { } key)
                         {
+                            // Room fittings and single walls can share a material
+                            // but need separate instanced and plain vertex programs.
+                            // Pair the unlit soles and contact patch with the
+                            // traveller's ring. The sprite and its cutout can
+                            // also share one submission on this small stage.
+                            if (_firstVisitor && (geometry == _roomPrints || geometry == _contacts[0].Node))
+                                key = SharedWayfinder.Value;
+                            else if (_firstVisitor && geometry == _heroSilhouette)
+                                key = typeof(Sprite3D);
+                            else if (RoomView && geometry is MultiMeshInstance3D && key is not Shader)
+                                key = (typeof(MultiMeshInstance3D), key);
                             if (!groups.TryGetValue(key, out slice)) groups.Add(key, slice = new());
                         }
                         slice.Pieces.Add((geometry, layers));

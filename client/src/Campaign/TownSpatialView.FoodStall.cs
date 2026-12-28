@@ -78,15 +78,14 @@ internal sealed partial class TownSpatialView
     internal bool HitsFoodStall(Vector2 screen, float maxDepth = float.PositiveInfinity)
     {
         if (_foodStall is not { } stall || !AttachedToField(stall.Stand) || !stall.Stand.Visible) return false;
+        if (RoomView) return HitsCourt(screen, maxDepth, board: false);
         // Test in the stall's frame so the empty corners of its rotated footprint
         // and the gap beneath the awning remain walkable through a camera orbit.
         Transform3D local = stall.Stand.GlobalTransform.AffineInverse();
         Vector2 pixel = screen * _renderDensity;
         Vector3 ray = _camera.ProjectRayOrigin(pixel);
         Vector3 start = local * ray;
-        float reach = _camera.Far;
-        if (RoomView) CastRoomSteps(screen, out _, out reach);
-        reach = Mathf.Min(reach, maxDepth - _camera.Near);
+        float reach = Mathf.Min(_camera.Far, maxDepth - _camera.Near);
         Vector3 end = local * (ray + _camera.ProjectRayNormal(pixel) * reach);
         float lift = stall.Lift;
         if (new Aabb(-17f, 15f + lift, -11f, 34f, 8f, 14f).IntersectsSegment(start, end)

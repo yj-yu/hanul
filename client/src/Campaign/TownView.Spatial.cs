@@ -13,6 +13,8 @@ public partial class TownView
     private bool _manualFocus;
     private Vector2 _focusCentre;
     private Vector2 _streetLook;
+    private Placed? _bearingDoor;
+    private float _bearingPace;
 
     private bool ApproachingDoor => _walkingToPlaza && _pendingDoor?.Door != null && _walkPath.Count > 0;
 
@@ -21,6 +23,32 @@ public partial class TownView
         float progress = StreetProgress();
         return progress >= 0f && _streetDistances is { } distances
             ? distances[^1] - progress : _hero.DistanceTo(_walkPath[^1]);
+    }
+
+    private void FollowStreetDoor(TownSpatialView view, float delta)
+    {
+        var following = _streetNeighbour ?? (_pausedDoor is { Room: null } pause ? pause.Destination
+            : ApproachingDoor && _firstWalkCaption == null && _pendingDoor is { Venue: not null } ? _pendingDoor : null);
+        Vector2? goal = following?.Door is { } doorstep ? TileCentre(doorstep) : null;
+        // The same door survives an explicit stop and resume. Decide only
+        // once, so Home or a drag cannot restart the pan on the next frame.
+        if (following != _bearingDoor)
+        {
+            _bearingDoor = following;
+            _bearingPace = 0f;
+            if (following != null && goal is { } end && _streetNeighbour == null && !_pausedDoor.HasValue
+                && !_manualFocus && !HasDetour && _walkPath[^1] == end)
+            {
+                var time = _run!.Time;
+                _bearingPace = HeroSpeed * (time.Running ? time.LocalWalkMultiplier : 1.28f);
+                view.ApproachStreetDoor(_hero, end, DoorOutward(following), StreetDistanceLeft(), _bearingPace);
+            }
+        }
+        // If time speeds up mid-walk, keep the original camera speed.
+        if (_bearingPace > 0f)
+            view.FollowNextDoor(_hero, _manualFocus ? null : goal, _bearingPace * Mathf.Clamp(delta, 0f, .1f));
+        else
+            view.FollowNextDoor(_hero, goal);
     }
 
     // Read the paving the player can actually reach. A direct line to the
@@ -136,7 +164,7 @@ public partial class TownView
     private bool _townSpatialDirty;
     private bool SpatialActive => Active && !Inside && _spatial is { Visible: true };
 
-    internal TownSpatialView? OutdoorView => Visible && SpatialActive ? _spatial : null;
+    internal TownSpatialView? ExplorationView => Visible ? CameraView : null;
     internal bool HasPostcardViewport => _spatial is { Visible: true };
     internal Image? PostcardImage() => HasPostcardViewport ? _spatial!.PostcardImage() : null;
 
@@ -158,8 +186,6 @@ public partial class TownView
         }
         return VisualPoint(feet, point - feet);
     }
-
-    private Vector2 PreviewFoot() => ToView(_pointedDoor != null ? VenueDoor(_pointedDoor) : _board ?? _hero);
 
     private Placed? VenueAtView(Vector2 screen)
     {
@@ -454,6 +480,7 @@ public partial class TownView
 
         bool roomActive = Inside;
         bool active = !roomActive;
+        bool layoutChanged = false;
         if (roomActive && !_roomPresented)
         {
             PrepareSpatialRoom(details);
@@ -461,10 +488,21 @@ public partial class TownView
         if (active)
         {
             _spatial ??= CreateSpatialTown(details);
-            bool layoutChanged = _townSpatialDirty;
+            layoutChanged = _townSpatialDirty;
             if (layoutChanged)
             {
                 PresentSpatialTown(_spatial);
+            }
+            // A save can open right in bed. Its street and regional lens
+            // exist for the first time here, after the last indoor step.
+            if (_doorExitView is { } step)
+            {
+                _doorExitView = null;
+                if (_roomSpatial is { } room && IncomingGate == null && !TownSpatialView.SteadyCamera)
+                {
+                    _spatial.AlignRoomExit(step.Door, step.Outward, room, NextDoorView(step.Door));
+                    _spatial.ReturnFromRoom(step.Door, step.Pixel, step.PixelsPerUnit);
+                }
             }
             UpdateLetterTable(_spatial, layoutChanged);
             _spatial.ShowWardLights(_shownTestimony, _spatialBuildings, layoutChanged,
@@ -475,8 +513,10 @@ public partial class TownView
         details.Visible = true;
         if (roomActive)
         {
+            _bearingDoor = null;
             ReleaseStreetFrame();
             DrawSpatialRoom(_roomSpatial!, hour, delta);
+            RefreshTownPointer(_roomSpatial!);
             details.Position = offset;
             details.Scale = new Vector2(_zoom, _zoom);
             details.QueueRedraw();
@@ -487,6 +527,7 @@ public partial class TownView
             return;
         }
 
+        AdvanceRoomPreview(details, hour);
         view.ShowFoodStall(_stall, _basket.Filled, _basket.Shortage, cargo: MarketDisplay,
             raised: _watchTrail is { Report: { Won: true, Grain: > 0 } });
         view.ExchangeFoodParcel(AtFoodStall ? _stall : null, _hero, _givingParcel, _parcelTime);
@@ -498,26 +539,14 @@ public partial class TownView
         view.UpdateAutumnLeaves(season);
         view.SetRegionalBackdropSeason(season);
         view.SetStreetNorth(-90f * (_landGate?.Inward.X ?? 0));
-        Color tint = Daylight.Tint(hour) * _grade;
-        float moon = TownSpatialView.OutdoorNightStrength(hour);
+        var sun = TownSpatialView.LightOnStreet(hour, _grade);
+        float moon = sun.Moon;
         view.SetGateLights(moon, hour);
         Vector2 walk = _walkPath.Count > 0 && !InnOpen ? _walkPath[0] - _hero : Vector2.Zero;
         view.UpdateWayfinder(_hero, walk, moon, Building || _settled.HasValue);
         view.ShowBedding(_settled.HasValue ? _hero : null, outside: true);
-        // The camera keeps moving after the pointer stops. A preview
-        // expires with the old projection. A chosen route never does.
-        if ((_pointedDoor != null || _pointedBoard)
-            && (!CanOpenTownGuide || _previewAnchor.DistanceSquaredTo(PreviewFoot()) > 9f))
-            ClearStreetPreview();
         ShowBoard(view, moon);
-        var entrance = _pendingDoor ?? _pointedDoor ?? (_walkPath.Count == 0 ? _atDoor : null);
-        if (!Building && entrance is { Lot: { } lot, Door: not null } && _spatialBuildings.TryGetValue(lot.Id, out var facade))
-            view.ShowSill(facade, VenueDoor(entrance), DoorOutward(entrance), moon);
-        else
-            view.ShowSill(null);
-        Color pavingTint = TownSpatialView.OutdoorGroundMoonlight(tint, moon);
-        Color nightInk = tint.Lerp(tint * new Color(0.86f, 0.88f, 1f), moon);
-        Color actorTint = TownSpatialView.OutdoorActorMoonlight(nightInk, moon);
+        ShowPointedSill(view, moon);
         view.SetOutdoorNightAmbient(moon);
         view.SetMarketMoon(moon);
         view.SetSkyMoon(_run!.World.MoonCycleDay, hour);
@@ -528,6 +557,7 @@ public partial class TownView
             view.ContinueThroughGate(_hero, AlignEntrance(frame));
         }
         view.TrackQuietGate(_hero);
+        FollowStreetDoor(view, delta);
         float lens = FrameStreetConversation(view, delta);
         // Look over the eaves gradually on a shared walk. Keep the lane
         // visible as the two walkers turn to speak in the same place.
@@ -555,14 +585,29 @@ public partial class TownView
         bool moving = _moving || partner is { Moving: true } || (_unloadingPack && _unpack < 1f)
             || WatchSpeaker is { Moving: true } || _searchShift is { Person.Moving: true }
             || _watchCart is { Resting: false } || _fishVisit is { Carrying: true };
-        if (view.BeginFrame(offset, lens, pavingTint, hour, delta, _wetness, moving, stageOnIdle: Building))
+        bool staged = view.BeginFrame(offset, lens, sun.Paving, hour, delta, _wetness, moving, stageOnIdle: Building);
+        if (staged)
         {
             StageNewsWing(view, delta);
-            StageSpatialStreet(view, tint, actorTint, moon);
+            StageSpatialStreet(view, sun.Tint, sun.People, moon);
         }
+        var previousDoor = _pointedDoor;
+        bool previousBoard = _pointedBoard;
+        RefreshTownPointer(view, staged, layoutChanged);
+        if (_pointedDoor != previousDoor) ShowPointedSill(view, moon);
+        if (_pointedBoard != previousBoard) ShowBoard(view, moon);
         details.Position = offset;
         details.Scale = new Vector2(_zoom, _zoom);
         details.QueueRedraw();
+    }
+
+    private void ShowPointedSill(TownSpatialView view, float moon)
+    {
+        var entrance = _pendingDoor ?? _pointedDoor ?? (_walkPath.Count == 0 ? _atDoor : null);
+        if (!Building && entrance is { Lot: { } lot, Door: not null } && _spatialBuildings.TryGetValue(lot.Id, out var facade))
+            view.ShowSill(facade, VenueDoor(entrance), DoorOutward(entrance), moon);
+        else
+            view.ShowSill(null);
     }
 
     private void StageSpatialStreet(TownSpatialView view, Color tint, Color actorTint, float moon)
@@ -765,6 +810,7 @@ public partial class TownView
         view.RevealStreet(Building ? null : _hero, -PersonSpriteOffset.Y * PersonScale, subject, radius, standard, wagon, waitingTrader);
         Rect2 visible = view.VisibleGround(110f);
         StageTownBillboards(view, visible, tint);
+        _firstMovingSprite = view.StreetSpriteCount;
         _basketHits.Clear();
         _purseHits.Clear();
         _streetNpcSlots.Clear();
@@ -1057,10 +1103,9 @@ public partial class TownView
     {
         _framedHero = _hero;
         Vector2 facing = view.FieldDirection(_heroHeading);
-        (bool left, bool rear) = _framedSpeaker != null
-            ? FacingAlong(facing, _faceLeft, false) : ProjectedFacing(facing, _faceLeft, ref _heroScreenFacing);
-        StageTownSatchel(view, null, left);
-        AddSpatialPerson(view, hero.Culture, _hero, left, _walked, _moving, tint, -1, hero, rear, markOcclusion: true);
+        var (left, rear, beltLeft) = HeroFacingAtThreshold(facing);
+        StageTownSatchel(view, null, beltLeft);
+        AddSpatialPerson(view, hero.Culture, _hero, left, _walked, _framedWalking, tint, -1, hero, rear, markOcclusion: true);
     }
 
     private void AddSpatialPerson(TownSpatialView view, ContentId culture, Vector2 feet, bool left, float walked,

@@ -42,13 +42,6 @@ public partial class TownView : Node2D
     private Npc? _hoverNpc;
     private Placed? _pointedDoor;
     private bool _pointedBoard;
-    private Vector2 _previewAnchor;
-
-    private void ClearStreetPreview()
-    {
-        _pointedDoor = null;
-        _pointedBoard = false;
-    }
     private CampaignRun? _run;
     private UnitSprites? _sprites;
     private TownSheets? _sheets;
@@ -191,8 +184,11 @@ public partial class TownView : Node2D
     /// <summary>Lays the town out for the region and puts the hero at its main gate.</summary>
     public void Enter(CampaignRun run, UnitSprites? sprites, int region)
     {
+        ClearStreetPreview();
         _settled = null;
+        DiscardRoomPreview();
         CancelFirstStreet(entering: true);
+        _doorExitView = null;
         IncomingGate = null;
         _roadGate = null;
         EndTableWalk();
@@ -386,6 +382,7 @@ public partial class TownView : Node2D
         _hoverNpc = null;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
         _run?.StopMusterWait();
+        _doorExitView = null;
         LeavingGate = StreetDeparture(escape);
         _inside = null;
         _musterForNews = null;
@@ -397,6 +394,7 @@ public partial class TownView : Node2D
         Visible = false;
         _townActionCaption!.Hide();
         _spatial?.SetActive(false);
+        DiscardRoomPreview();
         _roomSpatial?.SetActive(false);
         _card!.Visible = false;
         _counterCard!.Visible = false;
@@ -449,6 +447,15 @@ public partial class TownView : Node2D
             return HandleBuilderKey(key);
         }
 
+        if (HandleDoorPauseKey(key)) return true;
+
+        // A conversation beside the route must not turn a stop into a
+        // second order, a greeting, or an immediate exit to the street.
+        if ((WalkingHomeToRest || NeighbourTarget != null) && key.Keycode is Key.E or Key.Enter or Key.KpEnter or Key.Escape)
+        {
+            if (!key.Echo) ClearWalk();
+            return true;
+        }
         if (!Inside && (HouseTrackKey(key) || StreetPartnerKey(key) || StallKey(key) || RoadTalkKey(key))) return true;
         if (!Inside && Chatting && HandleChatKey(key))
         {
@@ -504,7 +511,7 @@ public partial class TownView : Node2D
             switch (key.Keycode)
             {
                 case Key.Escape:
-                    LeaveInterior();
+                    if (!key.Echo) LeaveInterior();
                     return true;
                 case Key.E or Key.Enter or Key.KpEnter:
                     if (key.Echo) return true;
@@ -566,9 +573,7 @@ public partial class TownView : Node2D
 
     public override void _Input(InputEvent @event)
     {
-        // A HUD can consume motion before _UnhandledInput gets a turn.
-        if ((_pointedDoor != null || _pointedBoard) && @event is InputEventMouse or InputEventKey { Pressed: true })
-            ClearStreetPreview();
+        ObserveTownPointer(@event);
         if (AcceptsWorldInput && Active && Building && @event is InputEventMouse mouse)
         {
             HandleBuilderMouse(mouse);
@@ -617,22 +622,7 @@ public partial class TownView : Node2D
 
         if (@event is InputEventMouseMotion)
         {
-            // A hand over someone you can talk to or a door you can go in, so the town reads as clickable.
-            Vector2 localPoint = pointer;
-            _hoverNpc = inView && !Inside ? NpcAtView(localPoint) : null;
-            bool onStreet = inView && CanOpenTownGuide && !StreetActionAt(localPoint);
-            _pointedDoor = onStreet ? SignedDoorAt(localPoint) : null;
-            _pointedBoard = onStreet && _pointedDoor == null && BoardAtView(localPoint);
-            if (onStreet && !_pointedBoard && _pointedDoor == null && !HitsStall(localPoint)
-                && (_hoverNpc == null || NpcAtView(localPoint, direct: true) == null))
-                _pointedDoor = VenueAtView(localPoint);
-            if (_pointedDoor != null || _pointedBoard) _previewAnchor = PreviewFoot();
-            bool live = inView && (AtSpeech(localPoint) || CanVisitLoad(localPoint) || BasketAt(localPoint) != null || HaltCaptionAt(localPoint) || KeeperWalkCaptionAt(localPoint) || StreetActionAt(localPoint) || OnSill(localPoint) || (Inside
-                ? TablePointer(localPoint, click: false) || AtHallOrder(localPoint) || RoomExitAtPointer(localPoint, ToWorld(localPoint)) || KeeperOfferAtPointer(localPoint) || KeeperAtPointer(localPoint) is not null
-                    || RoomHandAt(localPoint) != null || (_roomPartner is { } partner && OverKeeper(localPoint, partner.Feet))
-                : TradeChoiceAt(localPoint) || WatchBearerAt(localPoint) || RoadTalkHit(localPoint) || HouseTrackAt(localPoint) >= 0 || WatchTraceAt(localPoint) || AtFoodStall && (HitsWatchSite(localPoint) || HitsLocalCartAtStall(localPoint)) || GatePostAt(localPoint) >= 0 || _pointedDoor != null || _pointedBoard || AtStandard(localPoint) || AtDetourMark(localPoint) || HitsStall(localPoint) || FishAtPointer(localPoint) || PointsToLantern(localPoint) || _hoverNpc is not null
-                    || TideStaffAtPointer(localPoint) || CityWorkAtPointer(localPoint) || PickRoadBeyondGate(localPoint) != null));
-            Input.SetDefaultCursorShape(live ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+            PreviewTownPointer(pointer, inView);
             return;
         }
 
@@ -661,6 +651,21 @@ public partial class TownView : Node2D
             return;
         }
 
+        if (HandleDoorPauseClick(local, click.ButtonIndex))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if ((WalkingHomeToRest || NeighbourTarget != null) && click.ButtonIndex == MouseButton.Left)
+        {
+            bool stop = TownActionBounds()?.HasPoint(local) == true;
+            ClearWalk();
+            if (stop)
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+        }
         if (click.ButtonIndex == MouseButton.Left && TradeChoiceAt(local))
         {
             GetViewport().SetInputAsHandled();
@@ -751,7 +756,7 @@ public partial class TownView : Node2D
             // Right-click on a person opens what you can do with them at once, without walking over first.
             if (!Inside && NpcAtView(local) is { Id: >= 0 } near && ResidentStillHere(near))
             {
-                if (WalkingToContact || StreetPartner != null) ClearWalk();
+                if (WalkingHomeToRest || WalkingToContact || StreetPartner != null) ClearWalk();
                 GetViewport().SetInputAsHandled();
                 Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
                 if (_chatNpc is { Id: >= 0 })
@@ -920,6 +925,10 @@ public partial class TownView : Node2D
 
     private void ClearWalk()
     {
+        _pausedDoor = null;
+        _streetNeighbour = null;
+        _streetSquare = SquareStop.None;
+        _homeWalk = null;
         ClearStreetPreview();
         // Starting another line with the same walker cancels a route, not the meeting.
         if (_lastVisitor != _chatNpc) _lastVisitor = null;
@@ -995,6 +1004,7 @@ public partial class TownView : Node2D
     /// <summary>Performs the chosen interaction if the clicked destination is still available.</summary>
     private void Arrive()
     {
+        if (_homeWalk is { } home) { ArriveHome(home); return; }
         if (!CheckContactWalk()) return;
         int house = _houseWalk;
         if (house >= 0 && _doorBowls[house] is { } bowl)
@@ -1081,15 +1091,24 @@ public partial class TownView : Node2D
     {
         if (keys != Vector2.Zero)
         {
-            if (!Inside && (_walkingToPlaza || _pendingNpc != null && HasDetour)) PauseVenueWalk();
+            if (WalkingHomeToRest) ClearWalk();
+            else if (!Inside && (_walkingToPlaza || _pendingNpc != null && HasDetour)) PauseVenueWalk();
             else if (Inside || !HasDetour) ClearWalk();
             else ClearStreetWalk();
             return keys;
         }
 
+        if (_homeWalk is { } home && (_homeDoor != home.Door || _run?.HeroId != home.Terms.Hero || _region != home.Terms.Region))
+        {
+            HomeWalkBlocked();
+            return Vector2.Zero;
+        }
         FinishHouseWalk();
         while (_walkPath.Count > 0 && _walkPath[0].DistanceTo(_hero) < 2f)
         {
+            // Stop eight to ten pixels from the quilt, even at walking pace.
+            if (WalkingHomeToRest && InsideHome && _walkPath.Count == 1
+                && _walkPath[0].DistanceSquaredTo(_hero) > 1f) break;
             // A follower shares the resident's bends. Keep an intermediate
             // stone until the feet have reached it, even on a fast display.
             if (!Inside && FollowingResident && _walkPath.Count > 1
@@ -1136,6 +1155,7 @@ public partial class TownView : Node2D
 
         _time += (float)delta;
         SettleForNight();
+        if (WalkingHomeToRest && _run.AwaitingBattle != null) ClearWalk();
         if ((_recheck -= delta) <= 0)
         {
             _recheck = 0.3;
@@ -1247,13 +1267,20 @@ public partial class TownView : Node2D
         UpdateSquareGuards();
         UpdateSpatialTown(at, hour, (float)delta);
         if (_settled.HasValue) ShowTownRest();
-        else if (Inside) UpdateRoomActionCaption();
+        else if (Inside && WalkingHomeToRest) ShowWalkHome();
+        else if (NeighbourTarget is { } destination) ShowNeighbourWalk(destination);
+        else if (Inside && SquareWalk != SquareStop.None && _walkPath.Count != 0) ShowSquareWalk();
+        else if (Inside)
+        {
+            if (!_pausedDoor.HasValue) UpdateRoomActionCaption();
+        }
         else
         {
             UpdatePrompts();
             if (delta > 0) UpdateRoadTalk((float)delta);
             KeepStreetActionClear();
         }
+        ShowPausedDoor();
         if (delta > 0) UpdateMood(delta);
         UpdateTownHeader();
         if (_world.Visible)
@@ -1399,6 +1426,7 @@ public partial class TownView : Node2D
         _hostTrip = null;
         ResetBowlLine();
         _afterMeeting = null;
+        DiscardRoomPreview();
         _plan = plan;
         _signature = signature;
         _defs = world.StructureList;
@@ -1458,6 +1486,22 @@ public partial class TownView : Node2D
     private void RebindWalkToDoor()
     {
         ForgetDetour();
+        if (_exitCrossing.Neighbour != null && NeighbourTarget == null
+            || _streetNeighbour is { } nextDoor && !CanEnterNeighbour(nextDoor))
+        {
+            ClearWalk();
+            return;
+        }
+        if (_homeWalk is { } home)
+        {
+            // Only replan a street leg for the same house. An occupied room
+            // belongs to the previous layout and must not pass on an order.
+            if (!Inside && home.Door.Lot is { } old && _homeDoor is { Lot: { } current } next
+                && old.Id == current.Id && old.Structure == current.Structure)
+                WalkHomeOnStreet(home with { Door = next });
+            else HomeWalkBlocked();
+            return;
+        }
         if (_pendingDoor is not { Lot: { } lot } previous || _walkPath.Count == 0)
         {
             return;
@@ -1840,7 +1884,6 @@ public partial class TownView : Node2D
     /// <summary>Centers the street on the hero or fits the room within the playable viewport.</summary>
     public void ZoomTo(float zoom)
     {
-        ClearStreetPreview();
         _spatial?.EndRoomReturn();
         _focusBlend = 0;
         _manualFocus = Active && !Inside && (AtFoodStall || Chatting || ApproachingDoor || _gateHost != null
@@ -1931,7 +1974,7 @@ public partial class TownView : Node2D
         Vector2 keys = WalkDirection();
         // Pushing towards a selected door on its final tile confirms the
         // crossing. Any other heading still takes over on this frame.
-        if (keys != Vector2.Zero && FinishingDoorApproach(keys)) keys = Vector2.Zero;
+        if (keys != Vector2.Zero && !WalkingHomeToRest && FinishingDoorApproach(keys)) keys = Vector2.Zero;
         _moving = false;
         float pace = keys == Vector2.Zero && _errandWalk is { } errand ? ErrandPace(errand) : HeroSpeed;
         if (pace <= 0f) return;
@@ -2579,6 +2622,12 @@ public partial class TownView : Node2D
             }
         }
 
+        if (_pausedDoor.HasValue) return;
+        if (_streetSquare != SquareStop.None && _walkPath.Count != 0)
+        {
+            ShowSquareWalk();
+            return;
+        }
         string? text = _atDoor is { } at
             ? "E " + (at == _homeDoor ? Loc.T("내 집") : LifeText.Venue(at.Venue!))
             : _atBoard
@@ -2623,6 +2672,11 @@ public partial class TownView : Node2D
             && (WithinMeetingGap(porter) || _showingCart && BesideOurCart
                 && _hero.DistanceTo(porter.Position) <= ChatReach && OpenHostLane(_hero, porter.Position)))
             _nearNpc = porter;
+        if (WalkingHomeToRest)
+        {
+            ShowWalkHome();
+            return;
+        }
         if (ShowFirstWalk() || ShowMissionWalk()) return;
         if (CrossingWithBasket)
         {

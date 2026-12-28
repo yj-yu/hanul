@@ -30,12 +30,7 @@ public partial class TownView
         }
         else if (view != null)
         {
-            if (feet.Y > RoomHeight)
-            {
-                Color street = TownSpatialView.OutdoorActorMoonlight(TownTint(Hour) * _grade,
-                    TownSpatialView.OutdoorNightStrength(Hour));
-                tint = tint.Lerp(street, .8f * Mathf.SmoothStep(RoomHeight, RoomHeight + 18f, feet.Y));
-            }
+            tint = view.ThresholdTint(tint, feet);
             AddSpatialPerson(view, guest.Culture, feet, left, TableWalked, TableMoving, tint,
                 guest.Look, person, rear, guest.CostumeTrade, paletteSeed: dye);
         }

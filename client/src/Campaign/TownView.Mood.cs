@@ -606,6 +606,7 @@ public sealed partial class TownView
             PaintBubbles(canvas);
             PaintRoadCall(canvas);
             PaintSquareCall(canvas);
+            RefreshPointerCaption();
         }
     }
 

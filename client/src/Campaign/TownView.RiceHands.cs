@@ -88,6 +88,29 @@ public partial class TownView
         return PaintHandLoad(rows, keys, colors);
     }
 
+    // The inn's red cloth has the same crossed cord and two loose ends
+    // as the small parcel carried at the hip on the roads.
+    private static readonly ImageTexture?[] PackedMeals = new ImageTexture?[2];
+    internal static ImageTexture TravelMeal(bool held = true) => PackedMeals[held ? 1 : 0] ??= PaintHandLoad(
+    [
+        "..kkk....kkk...",
+        "..khhk..khhk...",
+        "...khrkkrhk....",
+        "....kkgwgkk....",
+        "...khhgwghrk...",
+        "..khhgrrrghrk..",
+        ".khhgrraraghak.",
+        ".kkgwwwgggggkk.",
+        held ? "kfrgarrgrragrfk" : ".krgarrgrragrk.",
+        held ? "kfrarkagarrarfk" : ".krarkagarrark.",
+        ".kkraaagaaarkk.",
+        "...kkkkkkkkk...",
+    ], "kharwgf",
+    [
+        new("#321927"), new("#ff9a58"), new("#922439"), new("#e24837"),
+        new("#fff4b5"), new("#ffca4b"), new("#ffc99a"),
+    ]);
+
     private static ImageTexture DishParcel(bool resting = false) =>
         DishParcels[resting ? 1 : 0] ??= PaintDishParcel(resting);
 

@@ -89,7 +89,7 @@ internal sealed partial class TownSpatialView
         }
         _followReady = false;
         if (SteadyCamera) return;
-        ReturnFromRoom(feet, frame.Pixel, Mathf.Clamp(frame.Scale, .72f, 2.2f), true);
+        ReturnFromRoom(feet, frame.Pixel, Mathf.Clamp(frame.Scale, .72f, 2.2f), throughGate: true);
     }
 
     private bool UntouchedGateLens => !_scenicView && !_orbitDragging && _orbitYaw == 0f && _orbitTilt == 0f;
@@ -101,6 +101,7 @@ internal sealed partial class TownSpatialView
         internal bool Held;
         internal (Vector2 Pixel, Vector2 Feet, float Weight)? Quiet;
         internal float? QuietZoom;
+        internal (Vector2 Goal, Vector2 Last)? Walk;
     }
 
     private GateTurn? _gateTurn;

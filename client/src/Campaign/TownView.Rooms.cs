@@ -12,13 +12,12 @@ public sealed partial class TownView
     private readonly List<Adornment> _adornments = new();
 
     /// <summary>Lays the venue's rugs and small things; x is from the room's left, y from the top of the floor.</summary>
-    private void Adorn(string venue)
+    private void Adorn(RoomLayout layout, string venue)
     {
-        _adornments.Clear();
         float mid = RoomWidth / 2f;
-        void Rug(string piece, float x, float y) => _adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: true));
-        void Add(string piece, float x, float y) => _adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: false));
-        void OnWall(string piece, float x) => _adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall - 4), Flat: false));
+        void Rug(string piece, float x, float y) => layout.Adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: true));
+        void Add(string piece, float x, float y) => layout.Adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall + y), Flat: false));
+        void OnWall(string piece, float x) => layout.Adornments.Add(new Adornment("ir_" + piece, new Vector2(x, RoomWall - 4), Flat: false));
         switch (venue)
         {
             case "home":

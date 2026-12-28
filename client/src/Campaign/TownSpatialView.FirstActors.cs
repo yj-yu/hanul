@@ -22,6 +22,28 @@ internal sealed partial class TownSpatialView
 {
     private List<GeometryInstance3D>? _firstStreetPieces;
     private (MeshInstance3D Node, float Margin)? _firstYard;
+    private bool _firstVisitor;
+
+    // A cutaway has its own lights and depth buffer. The first visitor must
+    // exercise the same sprite, footprint and silhouette passes as the stairs.
+    // Borrow only textures and immutable geometry, never a live street node.
+    private void PrepareFirstVisitor(TownSpatialView? street, Vector2 feet)
+    {
+        if (street == null || !street._heroSilhouetteShown ||
+            street._heroSilhouetteAtlas is not { } sheet || !street._heroSilhouetteFrame.HasArea()) return;
+        _firstVisitor = true;
+        bool fresh = _fortifications.GetChildCount() == _staticRoomChildren;
+        ShowRoomFootsteps([], feet, false);
+        UpdateWayfinder(feet, Vector2.Zero, BeyondDoor.Moon, building: false);
+        // These two reusable slots now belong to the room shell. They are
+        // hidden at the end of the preview and repositioned on every frame.
+        if (fresh) _staticRoomChildren = _fortifications.GetChildCount();
+        AddContact(feet, scale: TownView.RoomPersonScale);
+        AddSprite(sheet, street._heroSilhouetteFrame, feet, street._heroSilhouetteOffset, Colors.White,
+            street._heroSilhouetteFlipped, markOcclusion: true, pixelSize: TownView.RoomPersonScale);
+        if (street._workBundle is { Visible: true, Mesh: ArrayMesh bag })
+            PlaceWorkBundle(bag, new Transform3D(Basis.Identity, GroundActorSpatial(feet, 6f)));
+    }
 
     // The street uses a different occlusion shader from the field. Submit it
     // and the street-only effects to the same material slices as the walls.
@@ -77,6 +99,15 @@ internal sealed partial class TownSpatialView
 
     private void EndFirstActors()
     {
+        if (_firstVisitor)
+        {
+            _firstVisitor = false;
+            BeginActorFrame();
+            EndFrame();
+            HideWorkBundle();
+            _wayfinder?.Hide();
+            ShowRoomFootsteps([], null, false);
+        }
         if (_firstStreetPieces is not { } pieces) return;
         _firstStreetPieces = null;
         if (_firstYard is { } yard && GodotObject.IsInstanceValid(yard.Node))

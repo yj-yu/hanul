@@ -14,7 +14,7 @@ public partial class TownView
     private const float WindowRiceScale = RoomPersonScale / PersonScale;
     private (Npc Person, Texture2D Art, Rect2 Bounds, float Depth)? _windowRice;
 
-    private void DrawWindowCrowd(TownSpatialView view, Color tint)
+    private void DrawWindowCrowd(TownSpatialView view, Color street)
     {
         _windowCrowd.Clear();
         _windowGrip = null;
@@ -28,9 +28,6 @@ public partial class TownView
             Vector2 outward = DoorOutward(door);
             Vector2 across = outward.Orthogonal();
             Vector2 depth = door.Venue == "market" && outward.Y < 0 ? -outward : outward;
-            float hour = Hour;
-            Color street = TownSpatialView.OutdoorActorMoonlight(TownTint(hour) * _grade,
-                TownSpatialView.OutdoorNightStrength(hour)).Lerp(tint, .2f);
 
             if (door.Venue == "tavern" && _doorBowls[2] is { } stack && TryMarketPoint(stack, out var step))
             {
@@ -92,6 +89,8 @@ public partial class TownView
         // The cutaway compresses both shoulders. Keep a clear body width
         // when separate walkers project to almost the same patch of paving.
         if (_laneStall is { } counter && Mathf.Abs(counter.X - at.X) < 20f && Mathf.Abs(counter.Y - at.Y) < 12f)
+            return false;
+        if (_courtBoard is { } board && Mathf.Abs(board.X - at.X) < 15f && Mathf.Abs(board.Y - at.Y) < 6f)
             return false;
         if (TableGuest != null && TableFeet.DistanceSquaredTo(at) < 12 * 12) return false;
         foreach (var entry in _windowCrowd)

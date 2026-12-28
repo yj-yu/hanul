@@ -44,7 +44,7 @@ public partial class TownView
                 && local.Dot(step) is >= -.5f and <= 2.5f;
             if (!crossing && (AtOurDoor is not { } guest || streetFeet != guest.Position
                 && (!CarriesTablewareOrRice(guest) || streetFeet != _riceRestFeet)))
-                return TryLanePoint(streetFeet, out roomFeet);
+                return _openSquare ? ProjectSquare(streetFeet, out roomFeet) : TryLanePoint(streetFeet, out roomFeet);
             // Keep a narrow dead end inside the actual paved shoulder.
             roomFeet = _roomSpatial.DoorstepPoint(RoomExitPoint, local.Dot(across), local.Dot(step));
             return true;
@@ -172,7 +172,7 @@ internal sealed partial class TownSpatialView
     {
         float x = across * LaneStride;
         float room = LaneReach(Math.Sign(x)) - 7f;
-        float z = (StreetStart + StreetEnd) * .5f + Mathf.Clamp((forward - .5f) * 22f, -15f, 15f);
+        float z = (StreetStart + StreetEnd) * .5f + Mathf.Clamp((forward - .5f) * 12f, -LaneShoulder, LaneShoulder);
         return origin + new Vector2(Mathf.Clamp(x, -room, room), z / DepthScale);
     }
 
@@ -185,14 +185,15 @@ internal sealed partial class TownSpatialView
         // north. Fold that shoulder towards the viewer, clear of the awning.
         float z = (StreetStart + StreetEnd) * .5f;
         float depth = outward.Y < 0f ? -forward : forward;
-        z += Mathf.Clamp(depth * 17f, -17f, 17f);
+        z += Mathf.Clamp(depth * LaneShoulder, -LaneShoulder, LaneShoulder);
         at = origin + new Vector2(x, z / DepthScale);
         return true;
     }
 
     internal bool AtMarketLanding(Vector2 pointer)
     {
-        if (_marketPavers.Count == 0 || !CastRoomSteps(pointer, out Vector3 hit, out _)) return false;
+        if (_marketPavers.Count == 0 || !CastRoomSteps(pointer, out Vector3 hit, out float distance)
+            || BehindShutters(pointer, distance)) return false;
         Vector2 door = new(_roomBounds.GetCenter().X, _roomBounds.End.Y);
         Vector3 end = Spatial(_marketPavers[^1].At - door);
         return new Vector2(hit.X - end.X, hit.Z - end.Z).LengthSquared() < 10f * 10f;

@@ -11,11 +11,26 @@ public partial class TownView
 
     internal const int RoomPrintLimit = 32;
 
-    // Walk the smoothed route backwards so the alternating prints stay put
-    // while the hero takes each bend. The veranda is below floor level.
-    private int RoomFootsteps(Span<(Vector2 At, Vector2 Ahead)> prints)
+    private int RoomFootsteps(Span<(Vector2 At, Vector2 Ahead)> prints, TownSpatialView? view = null)
     {
-        if (!_pendingKeeper.HasValue && _walkingToBench == null) return 0;
+        if (_walkPath.Count == 0) return 0;
+        bool leaving = _walkPath[^1].Y > RoomHeight;
+        if (!leaving && !_steppingIn && !WalkingHomeToRest && !_pendingKeeper.HasValue && _walkingToBench == null)
+            return 0;
+
+        // The first or last segment crosses the sill. Each tread has a
+        // fixed centre and a different height, unlike the boards inside.
+        int stairs = 0;
+        if (view != null && (leaving || _hero.Y > RoomHeight))
+        {
+            int i = leaving ? _walkPath.Count - 1 : 0;
+            stairs = view.StepPrints(prints, i > 0 ? _walkPath[i - 1] : _hero, _walkPath[i]);
+            prints = prints[stairs..];
+            if (prints.IsEmpty) return stairs;
+        }
+
+        // Work backwards from the destination so prints stay put on
+        // bends. On a winding route retain the ones nearest the walker.
         float offset = 1f;
         int count = 0;
         for (int i = _walkPath.Count - 1; i >= 0; i--)
@@ -27,15 +42,15 @@ public partial class TownView
             Vector2 ahead = (end - start) / length;
             for (; offset < length; offset += 8f)
             {
-                if (i == 0 && length - offset < 6f) return count;
+                if (i == 0 && length - offset < 6f) break;
                 Vector2 at = end - ahead * offset + ahead.Orthogonal() * (count % 2 == 0 ? 1.55f : -1.55f);
                 if (at.Y > RoomHeight - 2f) continue;
-                prints[count++] = (at, ahead);
-                if (count == prints.Length) return count;
+                prints[count % prints.Length] = (at, ahead);
+                count++;
             }
             offset -= length;
         }
-        return count;
+        return stairs + Math.Min(count, prints.Length);
     }
 
     private void PaintRoomFootsteps(Node2D canvas)
@@ -93,10 +108,12 @@ public partial class TownView
     private bool RoomExitInReach => !_steppingIn && !NearKeeper && _fixture < 0
         && (_hero.Y >= RoomHeight || _hero.DistanceSquaredTo(RoomExitPoint) <= Tile * Tile);
 
+    // The two-argument checks arbitrate with a worker or a load. A roof
+    // beyond the room never takes precedence over one of those actions.
     private bool RoomExitAtPointer(Vector2 pointer, Vector2 ground) =>
-        RoomExitAtPointer(pointer, ground, out _);
+        RoomExitAtPointer(pointer, ground, out _, includeNeighbour: false);
 
-    private bool RoomExitAtPointer(Vector2 pointer, Vector2 ground, out DoorTurn turn)
+    private bool RoomExitAtPointer(Vector2 pointer, Vector2 ground, out DoorTurn turn, bool includeNeighbour = true)
     {
         turn = default;
         if (RoomExitInReach && TownActionBounds() is { } caption && caption.HasPoint(pointer)) return true;
@@ -109,6 +126,11 @@ public partial class TownView
             turn = new DoorTurn(room.LaneStepAt(feet.X - RoomExitPoint.X), Resident: person);
             return true;
         }
+        if (_courtBoard.HasValue && room.HitsStreetBoard(pointer))
+        {
+            turn = new DoorTurn(0, Board: true);
+            return true;
+        }
         if (_laneStall is { } stall && (room.HitsFoodStall(pointer) || room.AtMarketLanding(pointer)))
         {
             turn = new DoorTurn(room.LaneStepAt(stall.X - RoomExitPoint.X), Stall: true);
@@ -119,8 +141,13 @@ public partial class TownView
             turn = new DoorTurn(room.LaneStepAt(post.X - RoomExitPoint.X));
             return true;
         }
-        if (offset.Y < -5f || !room.OnRoomSteps(pointer, out float side)) return false;
-        turn = new DoorTurn(room.LaneStepAt(side));
+        if (offset.Y >= -5f && room.OnRoomSteps(pointer, out float side))
+        {
+            turn = new DoorTurn(room.LaneStepAt(side));
+            return true;
+        }
+        if (!includeNeighbour || PickNeighbour(room, pointer) is not { } destination) return false;
+        turn = new DoorTurn(0, Neighbour: destination);
         return true;
     }
 
@@ -145,7 +172,12 @@ public partial class TownView
         ClearWalk();
         if (exit)
         {
-            if (WalkDownSteps()) _exitCrossing = turn;
+            if (!WalkDownSteps()) return;
+            // A blocked floor click may settle for the nearest tile. A
+            // second destination requires the actual threshold instead.
+            if ((turn.Neighbour != null || turn.Board || turn.Stall) && _hero.Y < RoomHeight
+                && (_walkPath.Count < 2 || _walkPath[^2] != RoomExitPoint)) ClearWalk();
+            else _exitCrossing = turn;
         }
         else WalkInsideTo(ground, keeper);
     }

@@ -7,6 +7,7 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float FieldMinZoom = 0.76f;
+    private const float RoomSurveyZoom = .46f;
     private const float FieldMaxZoom = 1.8f;
     private const float DefaultCameraFov = 28f;
     private const float ScenicCameraFov = 40f;
@@ -50,7 +51,9 @@ internal sealed partial class TownSpatialView
 
     internal bool OrbitDragging => _orbitDragging;
     internal float FieldZoom => _fieldZoom;
-    internal Vector2 FieldZoomLimits => new(FieldMinZoom, RoomView ? 1f : FieldMaxZoom);
+    internal Vector2 FieldZoomLimits => RoomView
+        ? new(_roomGroundMap == null ? FieldMinZoom : RoomSurveyZoom, 1f)
+        : new(FieldMinZoom, FieldMaxZoom);
 
     internal void SetFieldZoom(float zoom) => _fieldZoom = Mathf.Clamp(zoom, FieldZoomLimits.X, FieldZoomLimits.Y);
 
@@ -73,7 +76,12 @@ internal sealed partial class TownSpatialView
         else
         {
             bool manual = _scenicView || _orbitDragging || _orbitTilt != 0f || _orbitYaw != 0f;
-            _marchTilt = Mathf.MoveToward(_marchTilt, manual ? 0f : 20f * amount, 19f * delta);
+            // A high view carried out of a room may already clear the eaves.
+            // Count it towards the same pitch limit as the camera controls.
+            float lift = manual ? 0f : 20f * amount;
+            if (lift > 0f && _gateTurn.HasValue)
+                lift = Mathf.Clamp(OrbitTiltLimits.Y - _baseCameraTilt - GateTurnOffset().Y, 0f, lift);
+            _marchTilt = Mathf.MoveToward(_marchTilt, lift, 19f * delta);
         }
     }
 
@@ -258,17 +266,22 @@ internal sealed partial class TownSpatialView
     // Settle every lens component together before projecting the first frame.
     private float LensDelta(float delta) => _followReady && !SteadyCamera ? delta : 0f;
 
-    private (Vector2 Door, Vector2 Pixel, float? Zoom, float Age)? _fromRoom;
+    private (Vector2 Door, Vector2 Pixel, float Zoom, float Age, bool Gate)? _fromRoom;
 
     internal void EndRoomReturn() => _fromRoom = null;
 
-    internal void ReturnFromRoom(Vector2 door, Vector2 pixel, float pixelsPerUnit, bool autoZoom)
+    private static Vector2 DoorPixel(Vector2 pixel) => pixel.Clamp(new Vector2(30f, 44f),
+        new Vector2(TownView.Width - 30f, TownView.Height - 20f));
+
+    internal void ReturnFromRoom(Vector2 door, Vector2 pixel, float pixelsPerUnit, bool throughGate = false)
     {
         // Frame the door, not the moving hero. The first step away from it
         // must already travel on screen, even while the view is pulling back.
-        pixel = pixel.Clamp(new Vector2(72f, 48f), new Vector2(TownView.Width - 72f, TownView.Height - 28f));
-        float? zoom = autoZoom ? Mathf.Min(2.2f, pixelsPerUnit * _framing) : null;
-        _fromRoom = (door, pixel, zoom, 0f);
+        pixel = throughGate
+            ? pixel.Clamp(new Vector2(72f, 48f), new Vector2(TownView.Width - 72f, TownView.Height - 28f))
+            : DoorPixel(pixel);
+        float zoom = Mathf.Min(2.2f, pixelsPerUnit * _framing);
+        _fromRoom = (door, pixel, zoom, 0f, throughGate);
     }
 
     private bool TrackCamera(Vector2 centre, float zoom, float delta)
@@ -297,7 +310,9 @@ internal sealed partial class TownSpatialView
                 turn.Held = true;
                 _gateTurn = turn;
             }
-            else if (_followReady && !turn.Held)
+            // Keep the last room bearing through the zoom off the steps.
+            // The street can ease back once the walker is clear of the door.
+            else if (_followReady && !turn.Held && !turn.Walk.HasValue && _fromRoom is not { Gate: false })
             {
                 // Keep the approach in profile while clearing the opening.
                 // Still drift to the normal lens if the player stops here.
@@ -327,9 +342,12 @@ internal sealed partial class TownSpatialView
             {
                 feet = step.Door;
                 pixel = step.Pixel;
+                // A late first draw doesn't consume the pan. Limit only the
+                // lens step, so a slow renderer never slows the walker down.
+                if (!step.Gate) step.Age += Mathf.Min(lensDelta, .075f);
                 weight = 1f - Mathf.SmoothStep(0f, .55f, step.Age);
-                if (step.Zoom is float opening) commandedZoom = Mathf.Lerp(commandedZoom, opening, weight);
-                step.Age += delta;
+                commandedZoom = Mathf.Lerp(commandedZoom, step.Zoom, weight);
+                if (step.Gate) step.Age += delta;
                 _fromRoom = step;
             }
         }
@@ -440,7 +458,7 @@ internal sealed partial class TownSpatialView
             ? target : Mathf.Lerp(current, target, 1f - Mathf.Exp(-12f * delta));
 
     private float OrbitBaseTilt => _scenicView ? ScenicTilt : _baseCameraTilt + _marchTilt;
-    private Vector2 OrbitYawLimits => RoomView ? new(-48f, 35f)
+    private Vector2 OrbitYawLimits => RoomView ? RoomTurnLimits
         : _fieldRelief is { MountainPass: true } ? new(-52f, 52f) : new(-180f, 180f);
     private Vector2 OrbitTiltLimits => _fieldRelief is { MountainPass: true } ? new(ScenicTilt, 56f)
         : new(_scenicView ? 16f : 26f, 68f);

@@ -301,7 +301,7 @@ internal sealed partial class TownSpatialView
                         _hallBlockers.Add((model, bounds, (placement * batch.GetInstanceTransform(i)).AffineInverse()));
                 }
                 else if (child is MeshInstance3D { Mesh: ArrayMesh mesh } piece && piece != _hallSack
-                    && piece != _foodParcel && piece != _foodStall?.Stand)
+                    && piece != _foodParcel && piece != _foodStall?.Stand && piece != _streetBoard)
                     _hallBlockers.Add((mesh, mesh.GetAabb(), piece.GlobalTransform.AffineInverse()));
             }
         }

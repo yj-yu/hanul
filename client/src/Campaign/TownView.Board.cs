@@ -40,7 +40,8 @@ public sealed partial class TownView
             _paperCount = CountNotices(world);
             _sealedLetter = run.LetterFrom(_region).HasValue;
         }
-        view.ShowStreetBoard(_board, !Building && (_pendingBoard || _atBoard || _pointedBoard), moon,
+        view.ShowStreetBoard(view.RoomView ? _courtBoard : _board,
+            view.RoomView ? _exitCrossing.Board : !Building && (_pendingBoard || _atBoard || _pointedBoard), moon,
             _paperCount, _sealedLetter);
     }
 

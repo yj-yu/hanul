@@ -311,13 +311,7 @@ public partial class TownView
             var hand = FaceRoomHand(worker);
             var npc = hand.Person;
             var (left, rear) = FacingAlong(view.FieldDirection(hand.Heading), hand.Heading.X < 0, false);
-            Color light = tint;
-            if (hand.GuestTrade != null && hand.Feet.Y > RoomHeight)
-            {
-                Color street = TownSpatialView.OutdoorActorMoonlight(TownTint(Hour) * _grade,
-                    TownSpatialView.OutdoorNightStrength(Hour));
-                light = tint.Lerp(street, .8f * Mathf.SmoothStep(RoomHeight, RoomHeight + 18f, hand.Feet.Y));
-            }
+            Color light = hand.GuestTrade != null ? view.ThresholdTint(tint, hand.Feet) : tint;
             AddSpatialPerson(view, npc.Culture, hand.Feet, left, hand.Walked, hand.Moving, light, npc.Look,
                 HallPerson(npc), rear, npc.CostumeTrade, workPose: hand.Pose, paletteSeed: npc.Id >= 0 ? npc.Id : npc.Serial);
             StagePostTool(view, null, hand, left, rear, light);

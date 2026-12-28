@@ -45,11 +45,11 @@ internal sealed partial class TownSpatialView
         float recess = (edge - entry).Dot(turn.Z) - leaf;
         var foot = Spatial(street, ground);
         float across = (foot - edge).Dot(turn.X);
-        float run = Mathf.Max(0f, (foot - edge).Dot(turn.Z)) * .38f;
+        float run = Mathf.Max(0f, (foot - edge).Dot(turn.Z)) * .76f / TreadCount;
         _sill.Transform = new Transform3D(turn, edge);
         var batch = _sill.Multimesh;
         int count = 0;
-        void Piece(float x, float y, float z, float w, float h, float d, Color paint)
+        void Piece(float x, float y, float z, float w, float h, float d, Color paint, bool? exit = null)
         {
             var size = new Vector3(w, h, d);
             batch.SetInstanceTransform(count, new Transform3D(Basis.Identity.ScaledLocal(size), new Vector3(x, y, z)));
@@ -61,38 +61,62 @@ internal sealed partial class TownSpatialView
         float dusk = night / 16f;
         Color light = new Color("#fff1b2").Lerp(new Color("#ffdc89"), dusk);
         Color amber = new Color("#edab55").Lerp(new Color("#fba043"), dusk);
-        Color stone = new Color("#a98a71").Lerp(new Color("#564354"), dusk);
+        var wood = DoorMaterials(building.Shape, dusk);
+        float frontage = front.X == 0f ? lot.Size.X : lot.Size.Y * DepthScale;
         if (!building.Open)
         {
             float height = felt ? 9.2f : 10.3f;
             float mid = felt ? 7.5f : 8.3f;
-            Piece(0, mid, -recess, width * .62f, height, .16f, amber);
-            Piece(0, mid, -recess + .12f, width * .33f, height - .6f, .16f, light);
+            Piece(0, mid, -recess, width * .81f, height, .16f, amber);
+            Piece(0, mid, -recess + .12f, width * .47f, height - .6f, .16f, light);
+            if (!felt)
+            {
+                float hinge = width * .5f + .85f;
+                float scale = Mathf.Min(.6f, (frontage * .42f - hinge) / 15f);
+                FoldDoorLeaves(Piece, wood, building.Shape, hinge, level, .12f - recess, scale, height / 13.8f);
+            }
         }
         Piece(0, level + .18f, -recess, width, .44f, .92f, light);
-        if (recess > 0f)
+        if (recess > .12f)
         {
             for (int i = 0; i < 2; i++)
             {
                 float z = recess * (-.75f + .5f * i);
                 float span = width + 1f + i * 2f;
-                Piece(0, level + .06f, z, span, .12f, recess * .5f, stone.Lerp(amber, .61f - .22f * i));
-                Piece(0, level + .15f, z, span * .54f, .10f, recess * .5f, amber.Lerp(light, .67f - .39f * i));
+                Piece(0, level + .07f, z, span, .14f, recess * .5f - .06f, wood.Beam.Lerp(wood.Leaf, .6f));
+                Piece(0, level + .15f, z, span * .59f, .10f, recess * .5f, amber.Lerp(light, .67f - .39f * i));
             }
+            // Return each rail to the building's own outer pillar. A
+            // narrow lot or a tent has no spare bay beside the doorway.
+            float post = width * .5f + 5f;
+            float length = frontage * .42f - post;
+            if (!felt && length > 3f && recess > 2.5f)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float mid = side * (post + length * .5f);
+                    Piece(side * post, level + .4f, -1.15f, 2.55f, .87f, 2.45f, wood.Stone);
+                    Piece(side * post, level + 2.1f, -1.15f, 1.6f, 3f, 1.6f, wood.Beam);
+                    Piece(side * post, level + 3.72f, -1.15f, 2.1f, .6f, 2.1f, wood.Leaf.Lightened(.13f));
+                    Piece(mid, level + 1.25f, -1.15f, length, .65f, .86f, wood.Beam);
+                    Piece(mid, level + 2.85f, -1.15f, length, .75f, 1.08f, wood.Leaf);
+                }
         }
 
-        // Even footprints put the walkable street tile half a tile off centre.
-        // Flare the two treads towards it, stopping before the actor's feet.
-        for (int i = 0; i < 2 && run > 0f; i++)
+        // Keep the four noses on the same side of the last street tile
+        // as the house, even when the door is half a tile off the axis.
+        for (int i = 0; i < TreadCount && run > 0f; i++)
         {
-            float height = Mathf.Lerp(level, foot.Y, (i + 1) / 3f);
-            float x = across * (.24f + .39f * i);
+            float height = Mathf.Lerp(level, foot.Y, (i + 1f) / (TreadCount + 1f));
+            float x = across * ((i + .5f) / TreadCount);
             float z = run * (i + .5f);
-            float span = width + 5f + 2f * i;
-            Piece(x, (height + Deck) * .5f, z, span, height - Deck, run, stone.Darkened(.31f));
-            Piece(x, height + .08f, z, span + .5f, .20f, run, stone.Lerp(amber, .30f - .22f * i));
-            Piece(x, height + .20f, z, span * .63f, .12f, run, stone.Lerp(amber, .86f - .39f * i));
-            Piece(x, height + .15f, run * (i + 1), span, .38f, .64f, stone.Lerp(amber, .53f - .28f * i));
+            float span = width + 5f + i;
+            float glow = 1f - i / (float)TreadCount;
+            DoorTread(Piece, i, x, z, span, run, Deck, height, wood.Stone.Lerp(amber, .42f * glow),
+                wood.Stone.Lightened(.21f).Lerp(wood.Pin, .66f * glow));
+            Piece(x, height + .08f, z, span * .52f, .09f, run * .88f,
+                wood.Stone.Lerp(amber, .84f * glow));
+            if (i == TreadCount - 1)
+                Piece(x, foot.Y, z + run * .5f, span + 1.1f, .08f, run, wood.Iron.Darkened(.19f));
         }
         batch.VisibleInstanceCount = count;
     }
@@ -114,7 +138,7 @@ internal sealed partial class TownSpatialView
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
                 UseColors = true,
                 Mesh = new BoxMesh { Size = Vector3.One, Material = material },
-                InstanceCount = 15, // 2 door, 1 sill, 4 landing, 8 treads
+                InstanceCount = 66, // 28 leaf and jamb parts, 7 landing, 10 rail, 21 stair and shadow.
             },
         };
         _viewport.AddChild(sill);

@@ -28,7 +28,7 @@ internal sealed partial class TownSpatialView
         at = default;
         if (forward is < -0.5f or > 2.5f || Mathf.Abs(x) < LaneHalfWidth + 9f
             || Mathf.Abs(x) > LaneReach(Math.Sign(x)) - 10f) return false;
-        float z = (StreetStart + StreetEnd) * .5f + Mathf.Clamp((forward - .5f) * 22f, -15f, 15f);
+        float z = (StreetStart + StreetEnd) * .5f + Mathf.Clamp((forward - .5f) * 12f, -LaneShoulder, LaneShoulder);
         at = origin + new Vector2(x, z / DepthScale);
         return true;
     }

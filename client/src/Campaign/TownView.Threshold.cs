@@ -5,8 +5,8 @@ namespace Hanul.Client.Campaign;
 
 public partial class TownView
 {
-    // The street door can face any direction. The room cutaway always opens
-    // towards the bottom. Only carry the current press across that turn.
+    // The door can face any street and either side of the room can face
+    // the camera. Only carry the current press across that turn.
     private Vector2 _crossingKey;
     private Vector2 _crossingDirection;
     private Vector2 _doorApproach;
@@ -20,6 +20,7 @@ public partial class TownView
         get
         {
             if (!CanOpenTownGuide || _doorWorker != null || _carryingToHall || _firstWalkCaption != null || _walkingToStall || _joinedWatch
+                || _streetNeighbour != null && !_meetOnArrival
                 || _pendingDoor is not { Venue: not null, Door: not null } door || door == _homeDoor
                 || _walkPath.Count == 0 || _walkPath[^1] != VenueDoor(door)) return false;
 
@@ -42,7 +43,7 @@ public partial class TownView
 
     private bool KeeperWalkCaptionAt(Vector2 pointer) =>
         TownActionBounds()?.HasPoint(pointer) == true
-        && (Inside ? _pendingKeeper.HasValue : NearGuidedDoor && !_meetInstructor);
+        && (_pausedDoor.HasValue || (Inside ? _pendingKeeper.HasValue : NearGuidedDoor && !_meetInstructor));
 
     private void ShowKeeperWalk(string? venue, bool walking)
     {
@@ -114,7 +115,8 @@ public partial class TownView
 
     // The cutaway, the pointer and the first outdoor steps all use the same
     // short stretch of street. Scan again on exit in case the town changed.
-    private readonly record struct DoorTurn(int Steps, bool Stall = false, Npc? Resident = null, bool Accompany = false, bool AfterWork = false);
+    private readonly record struct DoorTurn(int Steps, bool Stall = false, Npc? Resident = null,
+        bool Accompany = false, bool AfterWork = false, Placed? Neighbour = null, bool Board = false);
     private DoorTurn _exitCrossing;
     private Vector2? _laneStall;
 
@@ -143,9 +145,18 @@ public partial class TownView
         return (bend, best);
     }
 
+    // Only the static lane lengths are needed for the cutaway mesh.
+    // Bring the residents, posts and market route in at the actual crossing.
+    private void SetLaneLengths(TownSpatialView view, Vector2I door, Vector2 outward)
+    {
+        int Reach(int side) => FindLane(door, outward, side).Steps;
+        view.SetLanes(Reach(-1), Reach(1));
+    }
+
     private void PrepareLanes(TownSpatialView view)
     {
-        _laneStall = null;
+        _courtBoard = _laneStall = null;
+        _openSquare = false;
         _windowHasPosts = false;
         _windowCrowd.Clear();
         view.SetMarketPath([]);
@@ -153,9 +164,9 @@ public partial class TownView
         if (_inside is not { Door: { } tile } place || _plan == null) return;
         Vector2I door = new(tile.X, tile.Y);
         Vector2 outward = DoorOutward(place);
-        int Reach(int side) => FindLane(door, outward, side).Steps;
-        view.SetLanes(Reach(-1), Reach(1));
+        SetLaneLengths(view, door, outward);
         PrepareWindowWatch();
+        SurveySquare(place, door, outward);
 
         // Do not offer a view through another building, or route the player
         // round the block just to reach the front of a nearby awning.
@@ -199,7 +210,16 @@ public partial class TownView
             else ApproachResident(person);
             return;
         }
-        if (turn.Stall && WalkToFoodStall()) return;
+        if (turn.Board || turn.Stall)
+        {
+            WalkOnSquare(turn.Board ? SquareStop.Board : SquareStop.Stall);
+            return;
+        }
+        if (turn.Neighbour is { } destination)
+        {
+            WalkToNeighbour(destination);
+            return;
+        }
         if (turn.Steps == 0) return;
 
         Vector2I door = TileOf(_hero);
