@@ -49,7 +49,7 @@ public sealed partial class ArmyTokens
         }
         else
         {
-            Standard standard = StandardAt(at, levy, facingLeft, afloat);
+            Standard standard = StandardAt(at, army, facingLeft, afloat);
             ImageTexture cloth = Heraldry.Shared.ArmyBanner(world, army, banner, standard.Width, standard.Height);
             Heraldry.DrawPole(canvas, standard.Foot, standard.PoleHeight, mobile: true);
             // Marching it streams out behind; at rest it hangs back over the general's shoulder and stirs.
@@ -76,8 +76,9 @@ public sealed partial class ArmyTokens
         }
     }
 
-    internal bool Covers(Vector2 cursor, Vector2 at, bool levy, bool facingLeft, bool afloat)
+    internal bool Covers(Vector2 cursor, Vector2 at, Army army, bool facingLeft, bool afloat)
     {
+        bool levy = army.Militia;
         if (!levy && !afloat && Column is { } lead && lead.Feet == at)
         {
             if (lead.Flag.HasPoint(cursor) || lead.Pole.HasPoint(cursor)) return true;
@@ -85,11 +86,11 @@ public sealed partial class ArmyTokens
                 if (file.Bounds.HasPoint(cursor)) return true;
             return new Rect2(at.X - 6, at.Y - 21, 12, 23).HasPoint(cursor);
         }
-        Standard standard = StandardAt(at, levy, facingLeft, afloat);
+        Standard standard = StandardAt(at, army, facingLeft, afloat);
         Vector2 hoist = standard.Hoist;
-        float flagLeft = standard.ToLeft ? hoist.X - standard.Width + 1f : hoist.X - 1f;
-        // Allow for the flag's two-pixel wave on the march and the finial above the pole.
-        var flag = new Rect2(flagLeft, hoist.Y - 3f, standard.Width, standard.Height + 4f);
+        float flagLeft = standard.ToLeft ? hoist.X - standard.Width - 1f : hoist.X - 1f;
+        // Include Woven's one-pixel border, the wave and the finial.
+        var flag = new Rect2(flagLeft, hoist.Y - 3f, standard.Width + 2f, standard.Height + 6f);
         var pole = new Rect2(standard.Foot.X - 2f, hoist.Y - 4f, 4f, standard.PoleHeight + 3f);
         const float scale = UnitSprites.PersonDisplayScale;
         float feet = at.Y - (afloat ? 3f : 0f);
@@ -97,8 +98,16 @@ public sealed partial class ArmyTokens
         return flag.HasPoint(cursor) || pole.HasPoint(cursor) || (!levy && figure.HasPoint(cursor));
     }
 
-    private Standard StandardAt(Vector2 at, bool levy, bool facingLeft, bool afloat)
+    internal static bool ShortStandard(Army army) =>
+        army.Node >= 0 && !army.Militia && army.State != ArmyState.InBattle;
+
+    private Standard StandardAt(Vector2 at, Army army, bool facingLeft, bool afloat)
     {
+        // The garrison's colours stand beside the officer. Keep the tall
+        // standard on the road, in battle and on the deck of a ship.
+        if (!afloat && ShortStandard(army))
+            return new Standard(at + Vector2.Left * 8, 20, 13, 15, true);
+        bool levy = army.Militia;
         int size = _sprites.FrameSize;
         // Rise above the commander's head and hold the banner behind the figure.
         Vector2 foot = levy

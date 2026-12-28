@@ -23,11 +23,14 @@ internal sealed class ArmyMarkerLayout
         _placed.Clear();
     }
 
-    public Vector2 Place(Vector2 preferred)
+    public Vector2 Place(Vector2 preferred, Rect2? limits = null)
     {
+        // Keep even the crowded fallback inside the pin's drawable area.
+        if (limits is { } frame) preferred = preferred.Clamp(frame.Position, frame.End);
         foreach (Vector2 step in Offsets)
         {
             Vector2 at = preferred + step * (_clearance + Vector2.One);
+            if (limits is { } area && at != at.Clamp(area.Position, area.End)) continue;
             if (SpaceAt(at))
             {
                 Occupy(at);

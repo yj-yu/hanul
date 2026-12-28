@@ -8,8 +8,11 @@ public partial class CampaignScene
     private (CampaignWorld World, int Tick, int Count, Vector2[] Regions, Vector2 Camera, float Zoom)? _marchMarkerStamp;
     private int _gateLayoutVersion;
     private int _formationLeader = -1;
+    private bool _formationFigures;
     private (int From, int To, Vector2 Feet)? _personalLeg;
     private readonly List<Rect2> _formationBoxes = new();
+    private readonly List<Rect2> _settlementObstacles = new();
+    private bool _formationAtlas;
     private int _reservedGateCount;
 
     // ArmyTokens puts the cloth behind the general. Reserve that side only,
@@ -17,14 +20,17 @@ public partial class CampaignScene
     private Rect2 FormationBounds(Army army, Vector2 feet)
     {
         if (!ShowArmyBanners) return new Rect2(feet.X - 6, feet.Y - 6, 12, 12);
-        if (!ShowArmyFigures) return new Rect2(feet.X - 13, feet.Y - 14, 27, 28);
-        if (ArmyAfloat(army)) return new Rect2(feet.X - 24, feet.Y - 44, 48, 58);
-        if (army.Militia) return new Rect2(feet.X - 13, feet.Y - 22, 26, 36);
+        if (!ShowStrength(army)) return ArmyBadge(feet).Grow(1);
+        Rect2 plaque = ArmyPlaque(feet, army.Strength, out _).Grow(1);
+        if (!ShowArmyFigures) return ArmyBadge(feet).Grow(1).Merge(plaque);
+        if (ArmyAfloat(army)) return new Rect2(feet.X - 25, feet.Y - 44, 50, 58).Merge(plaque);
+        if (ArmyTokens.ShortStandard(army)) return new Rect2(feet.X - 23, feet.Y - 23, 35, 26).Merge(plaque);
+        if (army.Militia) return new Rect2(feet.X - 13, feet.Y - 22, 26, 36).Merge(plaque);
         if (_run?.Hero is { IsAlive: true } hero && hero.Army == army.Id && army.General == hero.Id
             && army.Node < 0 && army.State == ArmyState.Marching && MapKnowsRegion(army.EdgeFrom) && MapKnowsRegion(army.EdgeTo))
-            return new Rect2(feet.X - (ColumnDirection(army).X < 0 ? 12 : 26), feet.Y - 41, 38, 55);
-        float left = ArmyHeading(army).X < 0 ? 12 : 24;
-        return new Rect2(feet.X - left, feet.Y - 41, 36, 55);
+            return new Rect2(feet.X - (ColumnDirection(army).X < 0 ? 12 : 26), feet.Y - 41, 38, 55).Merge(plaque);
+        float left = ArmyHeading(army).X < 0 ? 12 : 25;
+        return new Rect2(feet.X - left, feet.Y - 41, 37, 55).Merge(plaque);
     }
 
     // PlaceArmies makes room between garrisons, but a column on its last
@@ -44,9 +50,12 @@ public partial class CampaignScene
         }
         // Selection can change while the clock and camera are still.
         // Rebuild from original unshifted feet, never from a previous slide.
-        if (_formationLeader != _selectedArmy || _gateLayoutVersion != _run.GateLayoutVersion
+        if (_formationAtlas != _atlasActive || _formationFigures != ShowArmyFigures
+            || _formationLeader != _selectedArmy || _gateLayoutVersion != _run.GateLayoutVersion
             || _personalLeg != personal && _marchMarkerStamp == _armyPlacementStamp)
         {
+            _formationAtlas = _atlasActive;
+            _formationFigures = ShowArmyFigures;
             _gateLayoutVersion = _run.GateLayoutVersion;
             _formationLeader = _selectedArmy;
             _armyPlacementStamp = _marchMarkerStamp = null;
@@ -80,12 +89,21 @@ public partial class CampaignScene
             _tokens.Column = null;
             _tokens.Files.Clear();
         }
-        if (!ShowArmyBanners) return;
+        ProjectRegions();
+        _formationBoxes.Clear();
+        _settlementObstacles.Clear();
+        foreach (int r in _regionsInView)
+        {
+            Vector2 centre = _projectedRegions[r];
+            Rect2 walls = SettlementBounds(r, centre);
+            if (walls.HasArea()) _settlementObstacles.Add(walls);
+            Rect2 flag = SettlementBannerBounds(r, centre);
+            if (flag.HasArea()) _settlementObstacles.Add(flag);
+        }
 
         bool figures = ShowArmyFigures;
         Rect2 view = MapFrame.Grow(figures ? 144 : 81);
         float size = Atlas.TownScale(_fitScale * _zoom);
-        _formationBoxes.Clear();
         int frontGate = -1, backGate = -1;
         if (figures && _selectedArmy >= 0 && World.ArmyById(_selectedArmy) is { IsAlive: true, AtSea: false } led
             && _run.Commands(led))
@@ -110,7 +128,43 @@ public partial class CampaignScene
             _formationBoxes.Add(GateBounds(r, town));
         }
         _reservedGateCount = _formationBoxes.Count;
-        if (personal is { } rider) _formationBoxes.Add(RoadHeroBounds(rider.Feet).Grow(2));
+        // The road's click box also includes the small sign above the halo.
+        if (personal is { } rider) _formationBoxes.Add(RoadHeroBounds(rider.Feet));
+        else if (_run is { HeroMode: true, Hero: { IsAlive: true, Army: < 0 } hero }
+            && World.LocationOf(hero) is var here && (uint)here < (uint)_projectedRegions.Length)
+        {
+            Vector2 feet = (uint)hero.TravelTo < (uint)_projectedRegions.Length
+                ? Screen(MapTravelPoint(here, hero.TravelTo, HeroLinkProgress(hero, here)))
+                : StandingFeet(_projectedRegions[here]);
+            _formationBoxes.Add(ShowArmyBanners ? new Rect2(feet.X - 14, feet.Y - 22, 28, 28)
+                : new Rect2(feet.X - 6, feet.Y - 6, 12, 12));
+        }
+        if (!ShowArmyBanners)
+        {
+            // Keep distant pins individually addressable without testing
+            // every army against every other army on the whole continent.
+            _stationaryArmyLayout.Reset(Vector2.One * 9);
+            foreach (Rect2 body in _formationBoxes) _stationaryArmyLayout.Place(body.GetCenter());
+            // A 5 x 5 pin must intersect the frame before it can compete for
+            // a slot. Keep its full selection ring inside after the slide.
+            Rect2 visible = MapFrame.Grow(2), limits = MapFrame.Grow(-6);
+            int shown = 0;
+            for (int i = 0; i < _armyDrawOrder.Count; i++)
+            {
+                Army army = _armyDrawOrder[i].Army;
+                Vector2 foot = _armyPixels[army.Id];
+                if (!visible.HasPoint(foot)) continue;
+                Vector2 pin = _stationaryArmyLayout.Place(foot, limits);
+                _armyPixels[army.Id] = pin;
+                _armyDrawOrder[shown++] = (army, pin.Y);
+                _formationBoxes.Add(FormationBounds(army, pin));
+            }
+            // ArmyAt reads this same list. Retain off-screen coordinates in
+            // _armyPixels so cycling through armies can still pan to them.
+            _armyDrawOrder.RemoveRange(shown, _armyDrawOrder.Count - shown);
+            return;
+        }
+
         foreach (var (army, _) in _armyDrawOrder)
         {
             if (army.Node < 0) continue;
@@ -122,6 +176,7 @@ public partial class CampaignScene
             {
                 feet.X += figures ? 10 : 6;
                 feet.Y -= RoofClearance(army.Node, size, 0);
+                feet = GarrisonFoot(army, town, feet);
             }
             Vector2 placed = MarchFoot(army, feet, town, Vector2.Zero);
             if (!sea || placed != feet) _armyGuideFeet[army.Id] = town;
@@ -192,12 +247,80 @@ public partial class CampaignScene
                 break;
             }
         }
-        if (figures) PlaceMarchingFiles();
+        if (figures)
+        {
+            PlaceMarchingFiles();
+            if (_tokens != null)
+                foreach (var file in _tokens.Files) _formationBoxes.Add(file.Bounds);
+        }
         _armyDrawOrder.Sort(static (a, b) =>
         {
             int depth = a.Y.CompareTo(b.Y);
             return depth != 0 ? depth : a.Army.Id.CompareTo(b.Army.Id);
         });
+    }
+
+    private bool AtSettlement(Vector2 point)
+    {
+        foreach (Rect2 obstacle in _settlementObstacles)
+            if (obstacle.HasPoint(point)) return true;
+        return false;
+    }
+
+    // Try slots around this roof before sliding along the crowded front.
+    // Flags, walls and neighbouring roofs are soft constraints. A company
+    // must never cover another company, the player's figure or a watched gate.
+    private Vector2 GarrisonFoot(Army army, Vector2 town, Vector2 fallback)
+    {
+        if (!MapFrame.HasPoint(town)) return fallback;
+        Rect2 roof = SettlementBounds(army.Node, town);
+        if (!roof.HasArea()) return fallback;
+        for (int i = 0; i < _reservedGateCount; i++)
+            if (_formationBoxes[i].HasPoint(town)) roof = roof.Merge(_formationBoxes[i]);
+        Rect2 shape = FormationBounds(army, Vector2.Zero);
+        float left = Mathf.Floor(roof.Position.X - shape.End.X - 2);
+        float right = Mathf.Ceil(roof.End.X - shape.Position.X + 2);
+        float top = Mathf.Floor(roof.Position.Y - shape.End.Y - 2);
+        float bottom = Mathf.Ceil(roof.End.Y - shape.Position.Y + 2);
+        Vector2 best = fallback;
+        float cost = float.MaxValue;
+        Try(town.X, top);
+        Try(left, town.Y);
+        Try(right, town.Y);
+        Try(town.X, bottom);
+        Try(left, top);
+        Try(right, top);
+        Try(left, bottom);
+        Try(right, bottom);
+        if (cost >= 10000f)
+        {
+            // A harbour often has only a narrow bank on the landward side.
+            // Search that bank before accepting a marker out at sea.
+            for (int step = -2; step <= 2; step++)
+            {
+                Try(left - 8, town.Y + step * 9);
+                Try(right + 8, town.Y + step * 9);
+                Try(town.X + step * 8, top - 8);
+                Try(town.X + step * 8, bottom + 8);
+            }
+        }
+        return best;
+
+        void Try(float x, float y)
+        {
+            var feet = new Vector2(x, y);
+            var box = new Rect2(feet + shape.Position, shape.Size);
+            float score = feet.DistanceSquaredTo(town) + GarrisonWaterCost(feet);
+            if (score >= cost || !MapFrame.Encloses(box) || FindOverlap(box, -1, out _)) return;
+            foreach (Rect2 obstacle in _settlementObstacles)
+            {
+                if (!box.Intersects(obstacle)) continue;
+                Vector2 overlap = box.Intersection(obstacle).Size;
+                score += overlap.X * overlap.Y * 18;
+                if (score >= cost) return;
+            }
+            (best, cost) = (feet, score);
+        }
     }
 
     private Rect2 GateBounds(int region, Vector2 town) => _run?.LastGateClash(region) != null

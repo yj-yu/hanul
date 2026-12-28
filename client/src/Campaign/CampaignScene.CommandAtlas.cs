@@ -13,18 +13,10 @@ public partial class CampaignScene
         public Vector2 TownStandardOffset => _scene.StandardOffset;
     }
 
-    // Cap the pole distance with the actual roof width. Keep the unscaled
-    // cloth and pole on integral pixels, including when zooming with a wheel.
-    private Vector2 StandardOffset
-    {
-        get
-        {
-            if (!_atlasActive) return Vector2.Zero;
-            float roof = Atlas.TownScale(_fitScale * _zoom) * 10f;
-            float excess = Mathf.Round(Mathf.Max(0, 2 * _zoom - roof));
-            return new Vector2(-excess, excess);
-        }
-    }
+    // Raise the foot from the map plane to the stone plinth. Heraldry
+    // applies this same integral offset to the pole and the flying cloth.
+    private Vector2 StandardOffset => _atlasActive
+        ? Vector2.Up * Mathf.Round(2f * Atlas.TownScale(_fitScale * _zoom)) : Vector2.Zero;
 
     private readonly List<Rect2> _commandClearance = new();
     private readonly List<MapRegionLabels.Road> _commandSigns = new();
@@ -68,8 +60,12 @@ public partial class CampaignScene
             {
                 _commandClearance.Clear();
                 _commandSigns.Clear();
-                _regionLabels.ReserveFormations(_commandClearance);
                 if (_selectedArmy >= 0 || !_run!.HeroMode) _regionLabels.SetRoads(_commandSigns);
+            }
+            if (_clip is { Visible: true } && !ExploringLocally)
+            {
+                ResolveMarchMarkers();
+                _regionLabels.ReserveFormations(_formationBoxes);
             }
             return;
         }
@@ -380,10 +376,7 @@ public partial class CampaignScene
         if (_outbound is not { } other || _chaseForecast?.Chase == null || !MapFrame.HasPoint(point)
             || !_armyPixels.TryGetValue(other.Id, out var at)
             || _marchCard is { Visible: true } card && card.GetRect().HasPoint(point)) return null;
-        bool hit = ShowArmyFigures
-            ? _tokens?.Covers(point, at, other.Militia, ArmyHeading(other).X < 0, false) == true
-            : new Rect2(at.X - 6, at.Y - 11, 12, 12).HasPoint(point);
-        return hit && ArmyAt(point, hostile: true) == other.Id ? other : null;
+        return ArmyTokenHit(point, other, at) && ArmyAt(point, hostile: true) == other.Id ? other : null;
     }
 
     private bool TryCommandSign(Vector2 point, MouseButton button)
@@ -466,21 +459,6 @@ public partial class CampaignScene
             {
                 _lastRegionPick = null;
                 if (_hoverRegion >= 0 && !MapKnowsRegion(_hoverRegion)) _hoverRegion = -1;
-            }
-        }
-        if (_atlasActive && ShowArmyBanners)
-        {
-            Vector2 offset = StandardOffset;
-            foreach (int r in _regionsInView)
-            {
-                int owner = World.Regions[r].Owner;
-                if (owner < 0 || !_factionColor.ContainsKey(owner)) continue;
-                Vector2 p = _projectedRegions[r];
-                Vector2 post = (p + new Vector2(3 + 2 * _zoom, -1 - 2 * _zoom)).Round() + offset;
-                Vector2 baseAt = new(post.X, Mathf.Round(p.Y - 2));
-                canvas.DrawLine(post, baseAt, UiPalette.Ink, 3);
-                canvas.DrawLine(post, baseAt, UiPalette.GoldLo, 1);
-                canvas.DrawLine(baseAt, baseAt + Vector2.Left * 4, new Color("#1a1621bd"), 2);
             }
         }
         if (_commandView is not { } view || view.Army.Id != _selectedArmy) return;

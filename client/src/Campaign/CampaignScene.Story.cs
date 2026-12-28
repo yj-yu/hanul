@@ -290,6 +290,34 @@ public partial class CampaignScene
         while (_fitScale * _zoom < 0.95f && _zoom * ZoomStep <= MaxZoom)
             _zoom *= ZoomStep;
         _camera = _regionPixels[at];
+        // On foot the first map is a crossroads. Make room for the roofs
+        // on short links without losing a longer exit near the edge. Do
+        // not reveal anything about roads beyond the player's knowledge.
+        if (_run is { Autoplay: false, Hero: { Army: < 0 } hero } && World.LocationOf(hero) == at)
+        {
+            Vector2 low = _camera, high = _camera;
+            float closest = float.PositiveInfinity;
+            foreach (int to in World.TravelLinksOf(at))
+            {
+                if (!MapKnowsRegion(to)) continue;
+                Vector2 exit = _regionPixels[to];
+                low = low.Min(exit);
+                high = high.Max(exit);
+                closest = Math.Min(closest, exit.DistanceTo(_camera));
+            }
+            if (closest * _zoom < 64 && _zoom < MaxZoom)
+            {
+                Vector2 room = MapArea.Size - new Vector2(68, 37);
+                Vector2 fit = room / (high - low).Max(Vector2.One);
+                float local = Math.Min(MaxZoom, Math.Min(fit.X, fit.Y));
+                if (local > _zoom)
+                {
+                    _zoom = Math.Min(local, Math.Max(_zoom, 72f / Math.Max(closest, 1)));
+                    Vector2 margin = room * (.5f / _zoom);
+                    _camera = _camera.Clamp(high - margin, low + margin);
+                }
+            }
+        }
         ClampCamera();
     }
 

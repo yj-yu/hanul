@@ -13,6 +13,7 @@ public sealed class MapMarks
 {
     // Use the same discovery mask as the 3D roofs, roads and forests.
     internal IReadOnlyList<bool>? KnownRegions { get; set; }
+    internal IReadOnlyList<float>? TownSpacing { get; set; }
     private bool Known(int region) => KnownRegions == null || KnownRegions[region];
 
     private const int ScarDays = 40;
@@ -205,6 +206,9 @@ public sealed class MapMarks
             }
 
             int houses = Math.Min(12, _world.RealmOf(r).Development - 1 + (_sampleGrowth?[r] ?? 0));
+            // Leave the lane between neighbouring walls clear at atlas scale.
+            if (TownSpacing != null && TownSpacing[r] * unit < 48f)
+                houses = Math.Min(houses, (int)((TownSpacing[r] * unit - 26f) * .35f));
             if (houses <= 0)
             {
                 continue;

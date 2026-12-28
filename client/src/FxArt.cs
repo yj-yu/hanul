@@ -106,7 +106,7 @@ public sealed class FxArt
         if (flip)
         {
             // A negative width mirrors the frame about its own centre, for things facing left.
-            rect = new Rect2(rect.Position + new Vector2(size.X, 0), new Vector2(-size.X, size.Y));
+            rect = new Rect2(rect.Position, new Vector2(-size.X, size.Y));
         }
 
         canvas.DrawTextureRectRegion(Sheet, rect, src, modulate);

@@ -1950,10 +1950,10 @@ public partial class CampaignScene : Node2D
                 ClampCamera();
                 break;
             case "map.zoom_in":
-                ZoomAround(MapArea.GetCenter(), _zoom * ZoomStep);
+                ZoomAround(MapButtonPivot(), _zoom * ZoomStep);
                 break;
             case "map.zoom_out":
-                ZoomAround(MapArea.GetCenter(), _zoom / ZoomStep);
+                ZoomAround(MapButtonPivot(), _zoom / ZoomStep);
                 break;
             case "map.menu":
                 if (!CancelMarchTarget() && !CancelMarchWaypoint())
@@ -2788,6 +2788,19 @@ public partial class CampaignScene : Node2D
         }
     }
 
+    private Vector2 MapButtonPivot()
+    {
+        Vector2 middle = MapArea.GetCenter();
+        // A long exit may put the starting gate above the middle of
+        // the screen. Zooming in twice must not push the hero off the top.
+        // Keep the middle for distant places and the pointer for the wheel.
+        if (_selectedArmy >= 0 || _followedArmy >= 0 || _run?.Hero is not { Army: < 0 }) return middle;
+        int from = MapWalkOrigin();
+        if (from < 0) return middle;
+        Vector2 gate = middle + (_regionPixels[from] - _camera) * _zoom;
+        return MapFrame.Grow(-32).HasPoint(gate) ? gate : middle;
+    }
+
     private void ZoomAround(Vector2 screen, float zoom)
     {
         zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
@@ -2871,7 +2884,15 @@ public partial class CampaignScene : Node2D
     }
 
     private bool ShowArmyBanners => _fitScale * _zoom >= ArmyBannerScale;
-    private bool ShowArmyFigures => _fitScale * _zoom >= 0.62f || (ShowArmyBanners && _zoom >= BaseMaxZoom);
+    private bool ShowArmyFigures => _fitScale * _zoom >= 0.62f
+        || (ShowArmyBanners && _zoom >= BaseMaxZoom && (_selectedArmy >= 0 || _followedArmy >= 0 || _gateWatch != null));
+
+    // At county scale the crest alone identifies a garrison. Keep a
+    // force count for active fighting, the player's armies and marchers.
+    private bool ShowStrength(Army army) => ShowArmyFigures || army.Node < 0
+        || army.State == ArmyState.InBattle || _run!.Commands(army);
+
+    private Rect2 ArmyDrawArea => MapFrame.Grow(ShowArmyFigures ? 52f : ShowArmyBanners ? 19f : 6f);
 
     private void PlaceArmies()
     {
@@ -3008,6 +3029,22 @@ public partial class CampaignScene : Node2D
             }
         }
 
+        // Keep direct hits on the centre (including sea pins) and roof.
+        // An adjacent town's flag can extend into the empty outer pick ring.
+        if (_atlasActive && _fitScale * _zoom >= .3f
+            && (best < 0 || bestDistance > 6f && !SettlementBounds(best, _projectedRegions[best]).HasPoint(point)))
+        {
+            foreach (int r in _regionsInView)
+            {
+                Vector2 centre = _projectedRegions[r];
+                if (Mathf.Abs(centre.X - point.X) > 40 || Mathf.Abs(centre.Y - point.Y) > 40) continue;
+                if (OnTownFlag(r, centre, point) || SettlementBounds(r, centre).HasPoint(point))
+                {
+                    best = r;
+                    break;
+                }
+            }
+        }
         _lastRegionPick = (point, best);
         return best;
     }
@@ -3078,26 +3115,26 @@ public partial class CampaignScene : Node2D
             return -1;
         }
 
-        PlaceArmies();
-
+        ResolveMarchMarkers();
+        if (_selectedArmy < 0 && _run is { Autoplay: false, Hero: { Army: < 0 } }
+            && MapWalkOrigin() is var home && home >= 0
+            && AtTraveller(StandingFeet(_projectedRegions[home]), point))
+            return -1;
         int best = -1;
         float bestDistance = ArmyPickRadius;
+        Rect2 visible = ArmyDrawArea;
         bool figures = ShowArmyFigures;
         float pickHeight = figures ? 22f : ShowArmyBanners ? 12f : 0f;
         // Frontmost painted tokens win when their shapes overlap. Keep the old proximity for missed shapes.
         for (int index = _armyDrawOrder.Count - 1; index >= 0; index--)
         {
             Army army = _armyDrawOrder[index].Army;
-            if (_run!.Commands(army) == hostile || (!hostile && army.Militia))
-            {
-                continue;
-            }
-
             Vector2 at = _armyPixels[army.Id];
-            if (figures && _tokens?.Covers(point, at, army.Militia, ArmyHeading(army).X < 0, ArmyAfloat(army)) == true)
-            {
-                return army.Id;
-            }
+            if (!visible.HasPoint(at)) continue;
+            if (Mathf.Abs(point.X - at.X) > 36 && _tokens?.Column?.Army != army) continue;
+            bool eligible = _run!.Commands(army) != hostile && (hostile || !army.Militia);
+            if (ArmyTokenHit(point, army, at)) return eligible ? army.Id : -1;
+            if (!eligible || (!MapFrame.HasPoint(at) && !FormationBounds(army, at).Intersects(MapFrame))) continue;
 
             float top = at.Y - pickHeight;
             var nearest = new Vector2(at.X, Mathf.Clamp(point.Y, top, at.Y));
@@ -3109,7 +3146,24 @@ public partial class CampaignScene : Node2D
             }
         }
 
+        // Keep the generous miss radius on empty ground. A real gate or
+        // sign beside a banner should still receive its own order.
+        if (best >= 0 && (_regionLabels.RoadAt(point, _camera, _zoom) != null || AtSettlement(point)))
+            return -1;
         return best;
+    }
+
+    // A 12 x 12 charge with a one-pixel woven outline.
+    private static Rect2 ArmyBadge(Vector2 at) => new(at.X - 6, at.Y - 11, 14, 14);
+
+    private bool ArmyTokenHit(Vector2 point, Army army, Vector2 at)
+    {
+        if (!ShowArmyBanners) return new Rect2(at.X - 2, at.Y - 2, 5, 5).HasPoint(point);
+        if (point.Y >= at.Y + 3 && point.Y < at.Y + 14 && ShowStrength(army)
+            && ArmyPlaque(at, army.Strength, out _).Grow(1).HasPoint(point)) return true;
+        return ShowArmyFigures
+            ? _tokens?.Covers(point, at, army, ArmyHeading(army).X < 0, ArmyAfloat(army)) == true
+            : ArmyBadge(at).Grow(1).HasPoint(point);
     }
 
     private bool CancelMarchTarget()
@@ -3231,7 +3285,8 @@ public partial class CampaignScene : Node2D
         };
         int encounterRegion = (_run?.AutoResolvingBattle ?? _run?.AwaitingBattle)?.Region ?? -1;
         int highlightedRegion = encounterRegion >= 0 ? encounterRegion : _hoverRegion;
-        bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, highlightedRegion, destination);
+        bool placeLabels = _regionLabels.Begin(_regionPixels, _camera, _zoom, highlightedRegion, destination,
+            _settlementObstacles);
         foreach (int r in _regionsInView)
         {
             Region data = World.RegionData(r);
@@ -3246,14 +3301,14 @@ public partial class CampaignScene : Node2D
                 canvas.DrawCircle(p, radius, owner);
                 canvas.DrawCircle(p, radius - 3, TerrainColor(data.Terrain));
             }
-            else if (banners && state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
+            else if (banners && !data.IsSea && state.Owner >= 0 && _factionColor.TryGetValue(state.Owner, out Color banner))
             {
                 if (night)
                 {
                     DrawLamps(canvas, p, seat, r);
                 }
 
-                DrawBanner(canvas, p, banner, seat, state.Owner);
+                DrawBanner(canvas, r, p, banner, seat, state.Owner);
             }
 
             if (state.CapturingFaction >= 0 && _factionColor.TryGetValue(state.CapturingFaction, out Color capturing))
@@ -3278,7 +3333,11 @@ public partial class CampaignScene : Node2D
                 MapRegionLabels.Rank rank = r == highlightedRegion ? MapRegionLabels.Rank.Hover
                     : r == destination ? MapRegionLabels.Rank.Destination
                     : seat ? MapRegionLabels.Rank.Capital : MapRegionLabels.Rank.Town;
-                _regionLabels.Add(p, radius, data.Names.Local(), rank);
+                // A close-up can extend below the original pin. Offset
+                // the name to the eaves without enlarging the click radius.
+                Rect2 walls = SettlementBounds(r, p);
+                float clearance = walls.HasArea() ? Mathf.Max(radius, Mathf.Ceil(walls.End.Y - p.Y)) : radius;
+                _regionLabels.Add(p, clearance, data.Names.Local(), rank);
             }
         }
 
@@ -3352,29 +3411,38 @@ public partial class CampaignScene : Node2D
     }
 
     /// <summary>A small flag beside a city in its owner's colour, so who holds it reads at any zoom.</summary>
-    private void DrawBanner(CanvasItem canvas, Vector2 city, Color colour, bool capital, int owner)
+    private void DrawBanner(CanvasItem canvas, int region, Vector2 city, Color colour, bool capital, int owner)
     {
-        // The holder's heraldic banner on a pole by the walls; a seat's is larger and shows the charge.
-        float x = Mathf.Round(city.X + 3 + 2 * _zoom);
-        float foot = Mathf.Round(city.Y - 1 - 2 * _zoom);
-        // Sized against the army banners (13x15 on a 27 px pole): a seat's nearly as large, a town's still shows its charge.
-        int pole = capital ? 22 : 16;
-        Heraldry.DrawPole(canvas, new Vector2(x, foot), pole);
+        var flag = SettlementFlag(region, city, capital);
+        Heraldry.DrawPole(canvas, flag.Foot, flag.Pole);
         ContentId culture = owner >= 0 && owner < World.Factions.Count ? World.Factions[owner].Culture : default;
-        ImageTexture cloth = Heraldry.Shared.Banner(World, owner, culture, colour, capital ? 12 : 8, capital ? 14 : 10);
-        Heraldry.DrawFlying(canvas, cloth, new Vector2(x + 1, foot - pole + 1), Time.GetTicksMsec() / 1000f + owner * 0.7f + city.X * 0.01f, capital ? 1.1f : 0.8f, false);
+        ImageTexture cloth = Heraldry.Shared.Banner(World, owner, culture, colour, flag.Width, flag.Height);
+        flag.DrawCloth(canvas, cloth, StandardOffset, capital, owner, city.X);
+    }
+
+    private readonly Dictionary<int, (string Text, float Width)> _strengthLabels = new();
+
+    private Rect2 ArmyPlaque(Vector2 at, int strength, out string label)
+    {
+        if (!_strengthLabels.TryGetValue(strength, out var value))
+        {
+            string text = strength.ToString(CultureInfo.InvariantCulture);
+            float width = PixelFont.Bold.GetStringSize(text, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X;
+            if (_strengthLabels.Count >= 512) _strengthLabels.Clear();
+            _strengthLabels[strength] = value = (text, Mathf.Ceil(width) + 6);
+        }
+        label = value.Text;
+        return new Rect2(Mathf.Round(at.X - value.Width / 2), at.Y + 4, value.Width, 9);
     }
 
     /// <summary>The army's strength on a dark plaque under its feet, edged in its colour.</summary>
-    private static void DrawPlaque(CanvasItem canvas, Vector2 at, int strength, Color colour)
+    private void DrawPlaque(CanvasItem canvas, Vector2 at, Army army, Color colour)
     {
-        string label = strength.ToString(CultureInfo.InvariantCulture);
-        float width = PixelFont.Small.GetStringSize(label, HorizontalAlignment.Left, -1, PixelFont.SmallSize).X + 6;
-        var box = new Rect2(Mathf.Round(at.X - width / 2), at.Y + 4, Mathf.Round(width), 9);
-        canvas.DrawRect(box.Grow(1), Ink);
+        var box = ArmyPlaque(at, army.Strength, out string label);
+        canvas.DrawRect(box.Grow(1), army.Id == _selectedArmy ? Selection : Ink);
         canvas.DrawRect(box, new Color(0.11f, 0.09f, 0.12f, 0.92f));
         canvas.DrawRect(new Rect2(box.Position, new Vector2(box.Size.X, 1)), colour);
-        canvas.DrawString(PixelFont.Small, new Vector2(box.Position.X, box.Position.Y + 8), label, HorizontalAlignment.Center, box.Size.X, PixelFont.SmallSize, new Color("#f3e6c8"));
+        canvas.DrawString(PixelFont.Bold, new Vector2(box.Position.X, box.Position.Y + 8), label, HorizontalAlignment.Center, box.Size.X, PixelFont.SmallSize, new Color("#fff3d6"));
     }
 
     /// <summary>A flat ring on the ground around an army's feet.</summary>
@@ -3602,7 +3670,7 @@ public partial class CampaignScene : Node2D
             fit = MapTravelPoint(at, hero.TravelTo, progress);
         }
 
-        Vector2 p = Screen(fit) + new Vector2(0, riding ? 0 : -16);
+        Vector2 p = riding ? Screen(fit) : StandingFeet(Screen(fit));
         if (_fitScale * _zoom < 0.3f)
         {
             canvas.DrawRect(new Rect2(p.X - 2, p.Y - 2, 5, 5), Ink);
@@ -3611,7 +3679,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        bool roadHero = DrawRoadHeroRing(canvas, p);
+        bool roadHero = DrawRoadHeroRing(canvas, p, riding);
         // A journey can stay active while the hero explores, sleeps or sails. Preserve route position and heading.
         bool walking = MapWalkDistance.ShouldWalk(riding, World.IsSea(at), riding && World.IsSea(hero.TravelTo),
             riding && (World.IsHalted(hero) || World.WaitingForTide(hero)),
@@ -3654,7 +3722,7 @@ public partial class CampaignScene : Node2D
     {
         bool banners = ShowArmyBanners;
         bool figures = ShowArmyFigures;
-        Rect2 visible = MapFrame.Grow(figures ? 52f : banners ? 19f : 6f);
+        Rect2 visible = ArmyDrawArea;
         foreach ((int army, Vector2 origin) in _armyGuideFeet)
         {
             Vector2 foot = _armyPixels[army];
@@ -3693,10 +3761,10 @@ public partial class CampaignScene : Node2D
             {
                 // Heraldry keeps a regional front legible before the player zooms to meet its commanders.
                 ImageTexture badge = Heraldry.Shared.ArmyBanner(World, army, color, 12, 12);
-                var bounds = new Rect2(at + new Vector2(-6, -11), badge.GetSize());
+                Rect2 bounds = ArmyBadge(at);
                 canvas.DrawRect(bounds.Grow(1f), army.Id == _selectedArmy ? Selection : Ink);
                 canvas.DrawTexture(badge, bounds.Position);
-                DrawPlaque(canvas, at, army.Strength, color);
+                if (ShowStrength(army)) DrawPlaque(canvas, at, army, color);
                 if (army.State == ArmyState.InBattle)
                 {
                     DrawFootRing(canvas, at, 7, BattleColor);
@@ -3752,7 +3820,7 @@ public partial class CampaignScene : Node2D
                 canvas.DrawRect(new Rect2(at.X - 4, at.Y - 10, 8, 10), color);
             }
 
-            DrawPlaque(canvas, at, army.Strength, color);
+            DrawPlaque(canvas, at, army, color);
             if (army.Id == _selectedArmy)
             {
                 DrawFootRing(canvas, at, 12, Selection);

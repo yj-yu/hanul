@@ -261,9 +261,17 @@ public partial class CampaignScene
         : World.WaitingForTide(hero) ? UiPalette.Sky
         : World.OnFoxRoad(hero) ? new Color("#91eaff") : UiPalette.Jade;
 
-    private bool DrawRoadHeroRing(CanvasItem canvas, Vector2 feet)
+    // A stationary traveller and a rider share the same silhouette and
+    // screen footprint. The gate is immediately below the standing figure.
+    private Vector2 StandingFeet(Vector2 town) => ShowArmyBanners ? town + Vector2.Up * 16 : town;
+
+    private bool AtTraveller(Vector2 feet, Vector2 point) => ShowArmyBanners
+        ? (feet + Vector2.Up * 8).DistanceSquaredTo(point) <= 14 * 14
+        : feet.DistanceSquaredTo(point) <= 36f;
+
+    private bool DrawRoadHeroRing(CanvasItem canvas, Vector2 feet, bool riding)
     {
-        if (!OnPersonalJourney()) return false;
+        if (!OnPersonalJourney() && (riding || _run is not { Autoplay: false })) return false;
         Vector2 centre = feet + Vector2.Up * 8;
         // Backlight the original walking frame. An opaque rim keeps the
         // silhouette readable against both a dark roof and a sunlit road.
@@ -274,6 +282,19 @@ public partial class CampaignScene
         canvas.DrawSetTransform(feet, 0, new Vector2(1, .35f));
         canvas.DrawCircle(Vector2.Zero, 8, new Color(UiPalette.Void, .65f));
         canvas.DrawSetTransform(Vector2.Zero);
+        if (!OnPersonalJourney())
+        {
+            // The point lands on the steps. Keep it still while choosing
+            // a road, even if the figure in front takes a walking frame.
+            for (int i = 0; i < 5; i++)
+            {
+                Rect2 row = new(feet.X - 5 + i, feet.Y + 4 + i, 11 - 2 * i, 1);
+                canvas.DrawRect(row.Grow(1), UiPalette.Ink);
+            }
+            for (int i = 0; i < 5; i++)
+                canvas.DrawRect(new Rect2(feet.X - 5 + i, feet.Y + 4 + i, 11 - 2 * i, 1), UiPalette.GoldHi);
+            return true;
+        }
         Vector2 tip = feet + Vector2.Up * 24;
         canvas.DrawCircle(tip, 5, UiPalette.Ink);
         if (_run?.RoadFooting is { ReturnAfterWork: > 0 })

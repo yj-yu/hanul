@@ -5,7 +5,7 @@ namespace Hanul.Client.Campaign;
 /// <summary>South-facing settlements in atlas pixels. One opaque surface per shared silhouette.</summary>
 internal static class AtlasTown
 {
-    internal static Mesh Build(bool seat, bool port, bool night, bool fortified = false)
+    internal static Mesh Build(bool seat, bool port, bool night, bool fortified = false, bool compact = false)
     {
         using var town = new StoryGeometry();
         Color ink = new("#14182b"), shade = night ? new("#33334e") : new("#5e4143");
@@ -35,9 +35,13 @@ internal static class AtlasTown
             // A high watch house in the north-east beside the court standard.
             bool tower = side > 0;
             float eave = tower ? (walled ? 7 : 5.6f) : 4.5f;
-            Hall(side * (x - .6f), -z + .7f, 6.7f, 5.4f, eave, eave + 2.8f, seat ? tile : walled ? clay : reed);
+            // At a distance keep one roof line above the parapet. Small
+            // corner houses otherwise run into the keep and the flagpole.
+            if (!compact)
+                Hall(side * (x - .6f), -z + .7f, 6.7f, 5.4f, eave, eave + 2.8f, seat ? tile : walled ? clay : reed);
             if (port && side < 0) continue;
             town.Cap(new(side * x / 2, wall, z), x, 1.9f, wall - .5f, coping, stone, shade);
+            if (compact) continue;
             if (walled)
                 Hall(side * x, z - 1, seat ? 6.6f : 5.5f, 5, wall + 1.5f, wall + 4f, seat ? tile : clay);
             else
@@ -51,8 +55,8 @@ internal static class AtlasTown
             Hall(-1, -2, 18, 10, 7.3f, 11.5f, jade);
             Hall(-1, -2, 13, 7.4f, 14.2f, 19, jade, 8.7f);
         }
-        else if (fortified) Hall(-1, -2, 13.5f, 8, 7.1f, 12.8f, tile);
-        else Hall(-1, -2, 11.6f, 7.5f, 5.3f, 9.3f, clay);
+        else if (fortified) Hall(-1, -2, compact ? 16 : 13.5f, 8, 7.1f, 12.8f, tile);
+        else Hall(-1, -2, compact ? 15 : 11.6f, 7.5f, 5.3f, 9.3f, clay);
 
         if (walled)
         {
@@ -83,8 +87,9 @@ internal static class AtlasTown
         void Hall(float cx, float cz, float width, float depth, float eave, float peak, Color tiles, float floor = .8f)
         {
             town.Cap(new(cx, eave, cz), width - 2, depth - 2, eave - floor, shade, timber, shade);
-            int windows = width >= 10 ? 3 : 1;
+            int windows = width >= 10 && !compact ? 3 : 1;
             float spacing = (width - 2) / windows;
+            if (compact) spacing = Math.Min(spacing, 5f);
             for (int i = 0; i < windows; ++i)
             {
                 // Flush, south-facing panes. No boxes for the hidden sides.

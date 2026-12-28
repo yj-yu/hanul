@@ -42,7 +42,7 @@ public partial class CampaignScene
                 Vector2 at = _projectedRegions[to];
                 Vector2 from = _projectedRegions[here];
                 bool shortRoad = at.DistanceSquaredTo(from) < 40 * 40;
-                if (!MapFrame.HasPoint(at) || (shortRoad && to != next)) continue;
+                if (!MapFrame.HasPoint(at)) continue;
                 if (!_roadTimes.TryGetValue(to, out string? time))
                 {
                     var ride = World.QuoteRoadDeparture(hero, to, initialClaim: run.AwaitingInitialClaim);
@@ -53,7 +53,7 @@ public partial class CampaignScene
                 }
                 bool seat = World.RegionData(to).Capital || _seats.Contains(to);
                 var sign = new MapRegionLabels.Road(to, at, seat ? 11 : 8, run.RegionName(to), time,
-                    to == next ? from : null);
+                    to == next ? from : null, Departure: from);
                 if (!sign.Mission)
                 {
                     _atlasRoads.Add(sign);
@@ -77,11 +77,13 @@ public partial class CampaignScene
     private int PointedRoadTown(int here, Vector2 point)
     {
         int pin = RegionAt(point);
+        if ((uint)here < (uint)_projectedRegions.Length && _selectedArmy < 0 && MapFrame.HasPoint(point)
+            && AtTraveller(StandingFeet(_projectedRegions[here]), point)) return here;
         // A continent-scale pin is only a few pixels wide. Once fog hides
         // unknown towns the full 16 px radius would pick a distant known road
         // under a resting pointer when the player simply presses V at the gate.
         if (_fitScale * _zoom < .3f && pin >= 0 && _projectedRegions[pin].DistanceSquaredTo(point) > 36f)
-            return -1;
+            pin = -1; // A visible mission sign may still be under this point.
         if (here < 0 || !MapFrame.HasPoint(point) || _selectedArmy >= 0 ||
             _run is not { Autoplay: false, Hero: { Army: < 0 } }) return pin;
 
@@ -92,22 +94,14 @@ public partial class CampaignScene
             return sign.Region;
         if (pin >= 0 || _art is null || _fitScale * _zoom < .3f) return pin;
 
-        // Match DrawBanner's pole and cloth, plus five pixels to allow for
-        // waving and for reaching the narrow outer edge of a town banner.
+        // The exact flag already participates in RegionAt. Allow a little
+        // extra reach beside the cloth on the current town's known roads.
         foreach (int to in World.TravelLinksOf(here))
         {
             if (!MapKnowsRegion(to)) continue;
-            int owner = World.Regions[to].Owner;
-            if (owner < 0 || !_factionColor.ContainsKey(owner)) continue;
             Vector2 centre = _projectedRegions[to];
             if (!RegionDrawBounds.HasPoint(centre)) continue;
-            bool seat = World.RegionData(to).Capital || _seats.Contains(to);
-            float pole = seat ? 22 : 16;
-            Vector2 offset = StandardOffset;
-            float x = Mathf.Round(centre.X + 3 + 2 * _zoom) + offset.X;
-            float top = Mathf.Round(centre.Y - 1 - 2 * _zoom) + offset.Y - pole;
-            if (new Rect2(x, top, seat ? 13 : 9, seat ? 15 : 11).Grow(5).HasPoint(point)
-                || new Rect2(x - 2, top, 5, pole).HasPoint(point)) return to;
+            if (OnTownFlag(to, centre, point, margin: 4)) return to;
         }
         return -1;
     }

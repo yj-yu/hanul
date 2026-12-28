@@ -21,7 +21,6 @@ public partial class CampaignScene
                 _atlas?.Sleep();
                 return;
             }
-            _scene.ResolveMarchMarkers();
             if (_atlas == null && _scene._art is { Terrain: { } terrain } art &&
                 TownSpatialView.ExplorationEnabled && terrain.GetShaderParameter("data").AsGodotObject() is ImageTexture data)
             {
@@ -30,6 +29,7 @@ public partial class CampaignScene
             }
             _scene._atlasActive = _atlas != null;
             _atlas?.Frame((float)delta);
+            _scene.ResolveMarchMarkers();
         }
     }
 
@@ -50,7 +50,7 @@ public partial class CampaignScene
         private readonly ShaderMaterial _material;
         private readonly ShaderMaterial _lane;
         private readonly ShaderMaterial _shadow;
-        private readonly Dictionary<(bool Seat, bool Port, bool Night, bool Fortified), Mesh> _models = new();
+        private readonly Dictionary<(bool Seat, bool Port, bool Night, bool Fortified, bool Compact), Mesh> _models = new();
         private readonly List<(int Region, MeshInstance3D Model, bool Seat, bool Port)> _settlements = new();
         private readonly List<(int From, int To, MeshInstance3D Model)> _lanes = new();
         private bool? _night, _autumn;
@@ -126,10 +126,30 @@ public partial class CampaignScene
             Vector2 centre = _scene._camera;
             bool resized = zoom != _zoom;
             bool moved = _asleep || centre != _centre || resized;
+            var tick = _scene.World.Tick;
+            bool discovery = false;
+            if (_asleep || tick != _tick)
+                for (int r = 0; r < _known.Length; r++)
+                {
+                    bool known = _scene.MapKnowsRegion(r);
+                    discovery |= known != _known[r];
+                    _known[r] = known;
+                }
+            if (_scene._life != null) _scene._life.KnownRegions = _known;
+            if (_scene._marks != null) _scene._marks.KnownRegions = _known;
+            if (discovery)
+            {
+                _scene.MeasureTownSpacing(_known);
+                _scene._regionProjection = default;
+                _scene._armyPlacementStamp = _scene._marchMarkerStamp = null;
+                // The first visible frame and the next click must use the same
+                // roofs, troop markers, pursuit signs and gate footprint.
+                _scene._commandView = null;
+                _scene.UpdateCommandAtlas();
+            }
             bool watchChanged = PlaceGateWatch();
             bool night = Daylight.IsNight(_scene.MapHour);
             bool autumn = _scene._seasonAutumn > .5f;
-            var tick = _scene.World.Tick;
             _idle += seconds;
             if (!watchChanged && !moved && tick == _tick && _night == night && _autumn == autumn &&
                 _idle < (GameOptions.LowGraphics ? .16f : .045f)) return;
@@ -144,7 +164,7 @@ public partial class CampaignScene
                 _eye.Size = MapFrame.Size.Y / zoom;
                 // Zoom in towards the façades. Compensate only the ground
                 // plane so the eaves and hills show real depth parallax.
-                float tilt = UiFx.Still ? Tilt : 54f - 15f * Mathf.SmoothStep(.5f, 4f, zoom);
+                float tilt = TownSpatialView.SteadyCamera ? Tilt : 54f - 15f * Mathf.SmoothStep(.5f, 4f, zoom);
                 float stretch = Rise / Mathf.Sin(Mathf.DegToRad(tilt));
                 _eye.RotationDegrees = new Vector3(-tilt, 0f, 0f);
                 // Keep even the highest peak inside the padded texture crop.
@@ -154,7 +174,7 @@ public partial class CampaignScene
                 _material.SetShaderParameter("centre", centre);
                 _material.SetShaderParameter("zoom", zoom);
             }
-            SetGateTransform(zoom, unit, watchChanged || moved);
+            SetGateTransform(zoom, watchChanged || moved || discovery);
             float moonlight = 1f - Mathf.SmoothStep(.5f, .99f, Daylight.Tint(_scene.MapHour).G);
             _material.SetShaderParameter("night", moonlight);
             _lane.SetShaderParameter("night", moonlight);
@@ -166,29 +186,20 @@ public partial class CampaignScene
                 float shoulderWidth = 2f * Shoulder * Math.Min(1f, _scene._fitScale) * zoom;
                 _lane.SetShaderParameter("breadth", Math.Min(1f, width / shoulderWidth));
             }
-            bool discovery = false;
-            if (_asleep || tick != _tick)
-                for (int r = 0; r < _known.Length; r++)
-                {
-                    bool known = _scene.MapKnowsRegion(r);
-                    discovery |= known != _known[r];
-                    _known[r] = known;
-                }
-            if (_scene._life != null) _scene._life.KnownRegions = _known;
-            if (_scene._marks != null) _scene._marks.KnownRegions = _known;
-            if (discovery) _scene._regionProjection = default;
             if (moved || _night != night || discovery || _tick / Hanul.Sim.Campaign.CampaignWorld.TicksPerDay != _scene.World.Day)
             {
-                float size = TownScale(unit) / zoom;
                 foreach (var (r, model, seat, port) in _settlements)
                 {
                     model.Visible = _known[r] && (unit >= .29f || seat);
                     if (!model.Visible) continue;
                     bool fortified = _scene.World.WallsOf(r) >= Hanul.Sim.Campaign.CampaignBattles.TownSiegeWalls;
-                    var key = (seat, port, night, fortified);
+                    float scale = _scene.SettlementScale(r, seat);
+                    bool compact = scale < (seat ? .86f : 1.03f);
+                    var key = (seat, port, night, fortified, compact);
                     if (!_models.TryGetValue(key, out Mesh? mesh))
-                        _models.Add(key, mesh = BuildTown(seat, port, night, fortified));
+                        _models.Add(key, mesh = BuildTown(seat, port, night, fortified, compact));
                     if (model.Mesh != mesh) model.Mesh = mesh;
+                    float size = scale / zoom;
                     model.Scale = new Vector3(size, size / _land.Scale.Y, size);
                 }
                 foreach (var (a, b, model) in _lanes)
@@ -215,9 +226,9 @@ public partial class CampaignScene
         // Each cached silhouette gets a single apron beneath its stone base.
         // It shares the town's depth, discovery mask and orientation and never
         // touches the rest of the map when the town is out of view.
-        private Mesh BuildTown(bool seat, bool port, bool night, bool fortified)
+        private Mesh BuildTown(bool seat, bool port, bool night, bool fortified, bool compact)
         {
-            Mesh town = AtlasTown.Build(seat, port, night, fortified);
+            Mesh town = AtlasTown.Build(seat, port, night, fortified, compact);
             if (GameOptions.LowGraphics || town is not ArrayMesh mesh) return town;
             float x = seat ? 20 : 16, z = seat ? 15 : 12;
             using var arrays = new Godot.Collections.Array();

@@ -221,16 +221,16 @@ public partial class CampaignScene
             return true;
         }
 
-        private void SetGateTransform(float zoom, float unit, bool changed)
+        private void SetGateTransform(float zoom, bool changed)
         {
             if (_watch is not { } watch) return;
             var clash = _scene.VisibleSally(watch);
             if (!changed && clash == null && !_returning) return;
             _returning = clash != null;
             _scene.ClearGateTargets();
-            float size = Mathf.Clamp(TownScale(unit) + .2f, 1.25f, 1.68f);
-            float scale = size / zoom;
             bool seat = _scene.World.RegionData(watch.Region).Capital || _scene._seats.Contains(watch.Region);
+            float size = Mathf.Clamp(_scene.SettlementScale(watch.Region, seat) + .2f, .92f, 1.68f);
+            float scale = size / zoom;
             Vector3 foot = At(_scene._regionPixels[watch.Region]) + Vector3.Back * (seat ? 11 : 9) * scale;
             _apron!.Position = foot;
             _apron.Scale = new Vector3(scale, scale / _land.Scale.Y, scale);

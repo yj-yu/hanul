@@ -4,6 +4,25 @@ namespace Hanul.Client.Campaign;
 
 public partial class CampaignScene
 {
+    // The same water samples that flatten the relief guide the garrison.
+    // Keep one byte per vertex instead of reading a texture while panning.
+    private (Vector2 Origin, float Cell, int Columns, byte[] Water) _shore;
+
+    private float GarrisonWaterCost(Vector2 feet)
+    {
+        if (!_atlasActive || _shore.Cell <= 0) return 0;
+        Vector2 p = (FitFromScreen(feet) - _shore.Origin) / _shore.Cell;
+        int x = Mathf.RoundToInt(p.X), y = Mathf.RoundToInt(p.Y);
+        if ((uint)x >= (uint)_shore.Columns || (uint)y >= (uint)(_shore.Water.Length / _shore.Columns))
+            return 12000f;
+        return _shore.Water[x + y * _shore.Columns] switch
+        {
+            > 15 => 10000f,
+            > 2 => 1400f,
+            _ => 0f
+        };
+    }
+
     private sealed partial class Atlas
     {
         private const float Shoulder = 1.27f;
@@ -26,6 +45,8 @@ public partial class CampaignScene
             int columns = Mathf.CeilToInt(span.X / cell) + 1;
             int rows = Mathf.CeilToInt(span.Y / cell) + 1;
             int total = columns * rows;
+            var water = new byte[total];
+            _scene._shore = (origin, cell, columns, water);
             var clearance = new float[total];
             Array.Fill(clearance, float.PositiveInfinity);
             float unit = Math.Min(1f, _scene._fitScale);
@@ -85,6 +106,7 @@ public partial class CampaignScene
                     Vector2I p = (Vector2I)((fit - origin) / span * mapSize);
                     int tx = Math.Min(p.X, mapSize.X - 1), ty = Math.Min(p.Y, mapSize.Y - 1);
                     Color sample = heights.GetPixel(tx, ty);
+                    water[i] = (byte)sample.G8;
                     // Allow the full triangle diagonal plus a margin for
                     // points between the samples along a road. Beyond the
                     // shoulder let the ground climb toward the painted ridge.

@@ -82,10 +82,10 @@ public partial class CampaignScene
             if ((uint)from < (uint)_regionPixels.Length && rider.TravelTo < _regionPixels.Length)
             {
                 bool anchored = rider.TravelTo < 0;
-                Vector2 feet = anchored ? Screen(_regionPixels[from]) + Vector2.Up * 16
+                Vector2 feet = anchored ? StandingFeet(Screen(_regionPixels[from]))
                     : Screen(MapTravelPoint(from, rider.TravelTo, HeroLinkProgress(rider, from)));
-                Rect2 bounds = anchored ? new Rect2(feet.X - 8, feet.Y - 18, 16, 24) : RoadHeroBounds(feet);
-                if (bounds.HasPoint(point)) return ReopenPersonalField();
+                if (anchored ? AtTraveller(feet, point) : RoadHeroBounds(feet).HasPoint(point))
+                    return ReopenPersonalField();
             }
         }
         int here = MapWalkOrigin();
@@ -94,8 +94,8 @@ public partial class CampaignScene
         // The hero is drawn above the gate. Prefer an actual town pin on dense maps.
         if (to < 0)
         {
-            Vector2 feet = _projectedRegions[here] + Vector2.Up * 16;
-            if (!new Rect2(feet.X - 8, feet.Y - 18, 16, 24).HasPoint(point)) return false;
+            Vector2 feet = StandingFeet(_projectedRegions[here]);
+            if (!AtTraveller(feet, point)) return false;
             to = here;
         }
         if (to != here && !KnownMapRoad(here, to)) return false;

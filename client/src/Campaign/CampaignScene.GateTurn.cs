@@ -35,6 +35,14 @@ public partial class CampaignScene
         foreach (var box in _gateTargets)
         {
             if (!box.HasPoint(point)) continue;
+            // A neighbour behind the rear gate still owns its roof and flag.
+            foreach (int r in _regionsInView)
+            {
+                if (r == gate.Region) continue;
+                var centre = _projectedRegions[r];
+                if (centre.DistanceSquaredTo(point) <= 25f || SettlementBounds(r, centre).HasPoint(point)
+                    || OnTownFlag(r, centre, point)) return false;
+            }
             foreach (var (other, _) in _armyDrawOrder)
                 if (_armyPixels.TryGetValue(other.Id, out var at) && FormationBounds(other, at).HasPoint(point)) return false;
             return true;
