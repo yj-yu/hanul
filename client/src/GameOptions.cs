@@ -215,7 +215,10 @@ public static class GameOptions
         const string settings = "rendering/lights_and_shadows/directional_shadow/";
         int configuredSize = (int)ProjectSettings.GetSettingWithOverride(settings + "size");
         bool use16Bits = (bool)ProjectSettings.GetSettingWithOverride(settings + "16_bits");
-        int size = LowGraphics ? Math.Min(configuredSize, 2048) : configuredSize;
+        // Balanced uses the single-density spatial target too. Keep MSAA and
+        // the moonlit pass, but avoid filling a high-density shadow atlas.
+        // A lower project or platform limit always wins.
+        int size = SpatialRenderDensity == 1 ? Math.Min(configuredSize, 2048) : configuredSize;
         var budget = (Size: size, Use16Bits: use16Bits);
         if (_appliedDirectionalShadows != budget)
         {

@@ -16,11 +16,16 @@ internal sealed partial class TownSpatialView
     }
 
     private sealed record StreetBatch(MultiMesh Batch, bool Casts, List<StreetCell> Cells, float[] All,
-        float[] Visible, int Stride, IReadOnlyList<Transform3D>? Pieces);
+        float[] Visible, int Stride, IReadOnlyList<Transform3D>? Pieces, MultiMeshInstance3D Instance)
+    {
+        public bool ShadowOnly;
+    }
 
     private void AddStreetBatch(Mesh mesh, IReadOnlyList<Transform3D> instances, bool casts, float wind, bool pickable = false)
     {
-        const float width = 56f;
+        // Crowns carry dozens of triangles per tuft. A single visible tree
+        // should not pull in a whole row of neighbours at a low sun angle.
+        float width = casts && wind > 0f && !pickable ? 24f : 56f;
         var cells = new Dictionary<Vector2I, List<Transform3D>>();
         foreach (Transform3D tr in instances)
         {
@@ -60,12 +65,13 @@ internal sealed partial class TownSpatialView
             UseCustomData = custom, InstanceCount = data.Length / stride,
             CustomAabb = bounds, VisibleInstanceCount = 0,
         };
-        _fortifications.AddChild(new MultiMeshInstance3D
+        var node = new MultiMeshInstance3D
         {
             Multimesh = batch,
             CastShadow = casts ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
-        });
-        _streetBatches.Add(new StreetBatch(batch, casts, groups, data, new float[data.Length], stride, pieces));
+        };
+        _fortifications.AddChild(node);
+        _streetBatches.Add(new StreetBatch(batch, casts, groups, data, new float[data.Length], stride, pieces, node));
         _streetBatchPose = null;
     }
 
@@ -88,21 +94,43 @@ internal sealed partial class TownSpatialView
         foreach (var group in _streetBatches)
         {
             bool changed = false;
+            bool hasBody = false, retained = false;
             foreach (var cell in group.Cells)
             {
                 // Extend the entire box along the light toward the lowest
                 // bank. Never cut off an offscreen tree's on-screen shadow.
                 Vector3 reach = group.Casts ? shadow * Math.Max(0f, cell.Centre.Y + cell.Extent.Y + 32f) : Vector3.Zero;
                 Vector3 delta = cell.Centre - pose.Origin;
+                // A single point along the sweep must satisfy all four
+                // planes. Testing each plane at a different end can retain
+                // a whole grove whose shadow passes outside a corner.
+                float enter = 0f, exit = 1f;
                 bool visible = true;
                 foreach (Vector3 n in normals)
                 {
-                    if (delta.Dot(n) + Math.Min(0f, reach.Dot(n)) <= cell.Extent.Dot(n.Abs())) continue;
-                    visible = false;
-                    break;
+                    float start = delta.Dot(n) - cell.Extent.Dot(n.Abs());
+                    float step = reach.Dot(n);
+                    if (start > 0f)
+                    {
+                        if (start + step > 0f) { visible = false; break; }
+                        enter = Math.Max(enter, -start / step);
+                    }
+                    else if (start + step > 0f) exit = Math.Min(exit, -start / step);
+                    if (enter > exit) { visible = false; break; }
                 }
+                hasBody |= visible && enter == 0f;
+                retained |= visible;
                 changed |= cell.Visible != visible;
                 cell.Visible = visible;
+            }
+            // The same cells may still be needed after their last branch
+            // leaves the view. Switch passes even if no buffer changed.
+            bool shadowOnly = !hasBody;
+            if (group.Casts && retained && group.ShadowOnly != shadowOnly)
+            {
+                group.ShadowOnly = shadowOnly;
+                group.Instance.CastShadow = hasBody ? GeometryInstance3D.ShadowCastingSetting.On
+                    : GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
             }
             if (!changed) continue;
 

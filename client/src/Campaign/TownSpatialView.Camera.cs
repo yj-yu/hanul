@@ -15,6 +15,7 @@ internal sealed partial class TownSpatialView
     private float _viewFov = DefaultCameraFov;
     private const float DefaultShadowDistance = 900f;
     private float _shadowDistance = DefaultShadowDistance;
+    private float _shadowFadeStart = 0.8f;
     private float _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(DefaultCameraFov * 0.5f));
     private const float DefaultTownYaw = 32f;
     private float _baseCameraYaw = DefaultTownYaw;
@@ -445,6 +446,7 @@ internal sealed partial class TownSpatialView
     private void UpdateCameraShadows(float focusDistance)
     {
         float cutoff = DefaultShadowDistance;
+        float fadeSpan = 96f;
         if (GameOptions.LowGraphics && !RoomView && !EstateView && PreviewSize == Vector2I.Zero)
         {
             // Give the party and nearby terrain room before the fade. Change the map in steps while zooming.
@@ -452,14 +454,40 @@ internal sealed partial class TownSpatialView
             const float step = 48f;
             cutoff = Mathf.Min(DefaultShadowDistance, Mathf.Ceil((focusDistance + margin) / step) * step);
         }
-        if (_shadowDistance == cutoff)
+        else if (GameOptions.Graphics == GameOptions.GraphicsMode.Balanced && _townGround != null
+            && !RoomView && !EstateView && !_openingFrustum && PreviewSize == Vector2I.Zero
+            && _visibleGroundPose is { } pose)
+        {
+            // Keep all shadow receivers, including the canal and the lowest
+            // valley outside the gate. The shallowest upper corner reaches
+            // y = -32 last. Zoom out to the normal range at the horizon.
+            var axis = pose.Basis;
+            float slope = _cameraHalfSlope * (Mathf.Abs(axis.Y.Y)
+                + Mathf.Abs(axis.X.Y) * RenderSize.X / RenderSize.Y);
+            float descent = axis.Z.Y - slope;
+            if (descent > .001f)
+            {
+                // Quantise while zooming. The nearest fade starts beyond the
+                // last receiver. Keep the original fade for long vistas.
+                float farthest = (pose.Origin.Y + 32f) / descent;
+                float end = Mathf.Max(192f, Mathf.Ceil((farthest + 48f) / 96f) * 96f);
+                if (end <= 768f)
+                {
+                    cutoff = end;
+                    fadeSpan = 48f;
+                }
+            }
+        }
+        float fade = cutoff == DefaultShadowDistance ? 0.8f : 1f - fadeSpan / cutoff;
+        if (_shadowDistance == cutoff && _shadowFadeStart == fade)
         {
             return;
         }
 
         _shadowDistance = cutoff;
+        _shadowFadeStart = fade;
         _sun.DirectionalShadowMaxDistance = cutoff;
-        _sun.DirectionalShadowFadeStart = cutoff == DefaultShadowDistance ? 0.8f : 1f - 96f / cutoff;
+        _sun.DirectionalShadowFadeStart = fade;
     }
 
     private Vector3 CameraGroundTarget(Vector2 centre, float zoom)
