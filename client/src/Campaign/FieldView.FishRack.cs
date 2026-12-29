@@ -37,7 +37,7 @@ public partial class FieldView
         foreach (float x in new[] { 52f, -52f, 71f, -71f, 40f, -40f })
         {
             var at = _gate + new Vector2(x, 12f);
-            var step = at + new Vector2(-11f, 14f);
+            var step = RackStep(at);
             if (_sites.Exists(s => s.Feet.DistanceTo(step) < Reach + s.Hit.Size.X / 3)
                 || _exits.Exists(e => e.Point.DistanceTo(step) < 20f)
                 || NearRoad(at, 17f) || !CanWalkStraight(at - Vector2.Right * 17, at + Vector2.Right * 17)
@@ -50,9 +50,13 @@ public partial class FieldView
         }
     }
 
+    // Placement, the field click and the walk back through the arch
+    // must agree, even on a bank with just one walkable approach.
+    internal static Vector2 RackStep(Vector2 rack) => rack + new Vector2(-11f, 14f);
+
     private void ApproachRack()
     {
-        if (_rackFeet is { } at && !BesideRack) WalkToFieldPoint(at + new Vector2(-11f, 14f));
+        if (_rackFeet is { } at && !BesideRack) WalkToFieldPoint(RackStep(at));
     }
 
     private Vector2 RackPoint(Vector2 at, float height) => SpatialActive

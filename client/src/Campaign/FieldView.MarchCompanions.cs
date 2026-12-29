@@ -94,9 +94,9 @@ public partial class FieldView
         }
     }
 
-    private bool NearGatePost(Vector2 foot) =>
+    private bool NearGatePost(Vector2 foot, bool keepRackClear = true) =>
         (foot - _gate).Abs().DistanceSquaredTo(new Vector2(16, 20)) < 11 * 11
-        || _rackFeet?.DistanceSquaredTo(foot) < 18 * 18;
+        || keepRackClear && _rackFeet?.DistanceSquaredTo(foot) < 18 * 18;
 
     private static readonly Vector2 TokenSize = new(19, 21);
     private static readonly Vector2 TokenOffset = new(0, -9);

@@ -8,6 +8,8 @@ internal sealed partial class TownSpatialView
         shader_type spatial;
         render_mode specular_disabled;
         uniform vec2 bounds;
+        uniform vec2 yard_patch;
+        uniform vec2 yard_offset;
         uniform vec4 loam : source_color = vec4(0.49, 0.38, 0.27, 1.0);
         uniform vec4 chalk : source_color = vec4(0.77, 0.70, 0.53, 1.0);
 
@@ -18,37 +20,47 @@ internal sealed partial class TownSpatialView
         }
 
         void fragment() {
-            vec2 point = (UV - 0.5) * bounds;
+            vec2 point = (UV - 0.5) * yard_patch + yard_offset;
             vec2 pixel = floor(point * 1.6);
             float grit = grain(pixel);
+            float track = grain(floor(point * 0.5));
             float wear = sin(point.x * 0.21 + point.y * 0.09) * sin(point.y * 0.27);
-            float centre = 1.0 - smoothstep(0.10, 0.94, length((UV - 0.5) * 2.0));
-            ALBEDO = loam.rgb * (0.80 + grit * 0.21 + wear * 0.12 + centre * 0.18);
+            float centre = 1.0 - smoothstep(0.10, 0.94, length(point * (2.0 / bounds)));
+            ALBEDO = loam.rgb * (0.72 + grit * 0.15 + wear * 0.12 + track * 0.22 + centre * 0.18);
             float ring_dist = abs(length(point) - min(bounds.x, bounds.y) * 0.26);
-            float marker = (1.0 - smoothstep(0.27, 0.7, ring_dist)) * smoothstep(0.13, 0.46, grit);
-            ALBEDO = mix(ALBEDO, chalk.rgb, marker * 0.49);
+            float marker = (1.0 - smoothstep(0.39, 0.96, ring_dist)) * smoothstep(0.13, 0.46, grit);
+            ALBEDO = mix(ALBEDO, chalk.rgb, marker * 0.61);
             ROUGHNESS = 1.0;
         }
         """;
 
     private Shader? _yardShader;
 
-    private void AddTrainingYard(Rect2 lot, Material stone, Material timber, Material straw)
+    private static float YardRadius(Vector2 floor) => Mathf.Min(floor.X, floor.Y) * .26f;
+
+    private void AddTrainingYard(Rect2 lot, Material stone, Material timber, Material straw,
+        (Rect2 Patch, Transform3D Frame, GateTarget Door)? gate = null)
     {
+        Rect2? gatePatch = gate?.Patch;
         Vector2 centre = lot.GetCenter();
         Vector2 floor = lot.Size - new Vector2(4f, 4f);
+        var edging = new List<Transform3D>();
+        // One worn ring on both sides of the gate. A bank can clip the
+        // ground without moving the chalk line or stretching its texture.
+        var patch = gatePatch ?? lot.Grow(-2f);
         _yardShader ??= new Shader { Code = YardShader };
         var ground = new ShaderMaterial { Shader = _yardShader };
         ground.SetShaderParameter("bounds", floor);
-        var mesh = new PlaneMesh { Size = new Vector2(floor.X, floor.Y * DepthScale), Material = ground };
+        ground.SetShaderParameter("yard_patch", patch.Size);
+        ground.SetShaderParameter("yard_offset", patch.GetCenter() - centre);
+        var mesh = new PlaneMesh { Size = new Vector2(patch.Size.X, patch.Size.Y * DepthScale), Material = ground };
         _fortifications.AddChild(new MeshInstance3D
         {
             Mesh = mesh,
-            Position = Spatial(centre, Deck + 0.09f),
+            Position = Spatial(patch.GetCenter(), Deck + 0.09f),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
 
-        var edging = new List<Transform3D>();
         var frames = new List<Transform3D>();
         var targets = new List<Transform3D>();
         // Leave the middle of every side open, since the same lot can face any direction.
@@ -63,12 +75,15 @@ internal sealed partial class TownSpatialView
             Vector2 mid = centre + across * (reach * side);
             var direction = new Basis(Vector3.Up, horizontal ? 0f : Mathf.Pi * 0.5f);
             float unit = horizontal ? 1f : DepthScale;
+            var half = along * 2.375f + across * (horizontal ? .725f / DepthScale : .725f);
             for (float here = -length * 0.5f + 3f; here < length * 0.5f - 1f; here += 5.3f)
             {
                 if (Mathf.Abs(here) < 9.5f)
                 {
                     continue;
                 }
+                if (gatePatch is { } rim && !rim.Grow(.25f).Encloses(new Rect2(mid + along * here - half, half * 2f)))
+                    continue;
                 float rise = 0.38f + TownGround.Hash((int)(here * 8f), edge, 119) % 4 * 0.14f;
                 edging.Add(new Transform3D(direction.ScaledLocal(new Vector3(4.75f * unit, rise, 1.45f)),
                     Spatial(mid + along * here, Deck + rise * 0.38f)));
@@ -79,6 +94,7 @@ internal sealed partial class TownSpatialView
         foreach (float side in new[] { -1f, 1f })
         {
             Vector2 at = centre + new Vector2(side * floor.X * 0.30f, -floor.Y * 0.33f);
+            if (gatePatch is { } court && !court.Grow(-3f).HasPoint(at)) continue;
             frames.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(1.25f, 7.4f, 1.35f)), Spatial(at, 3.55f)));
             frames.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(5.3f, 0.8f, 0.95f)), Spatial(at, 5.1f)));
             targets.Add(At(at, 6.2f, new Vector3(3.7f, 3.4f, 2.5f)));
@@ -86,8 +102,24 @@ internal sealed partial class TownSpatialView
         }
 
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, edging, castShadows: false);
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, frames);
-        AddFieldInstances(new CylinderMesh { Height = 1f, TopRadius = 0.37f, BottomRadius = 0.49f, RadialSegments = 8, Material = straw }, targets);
+        AddDummies(new BoxMesh { Size = Vector3.One, Material = timber }, frames);
+        AddDummies(new CylinderMesh { Height = 1f, TopRadius = 0.37f, BottomRadius = 0.49f, RadialSegments = 8, Material = straw }, targets);
+
+        // A low ray through a dummy's head can land beyond the yard. Use
+        // just the rendered parts, leaving the gaps under the arms open.
+        void AddDummies(Mesh mesh, List<Transform3D> parts)
+        {
+            AddFieldInstances(mesh, parts);
+            if (gate is not { } outside || parts.Count == 0) return;
+            var bounds = mesh.GetAabb();
+            var faces = mesh.GenerateTriangleMesh();
+            foreach (var part in parts)
+            {
+                Transform3D pose = outside.Frame * part;
+                _gateRoofs.Add((pose * bounds, outside.Door.Piece));
+                _gateBuildings.Add((outside.Door, faces, pose.AffineInverse()));
+            }
+        }
     }
 
     private void AddGardenPond(Rect2 lot, Material stone, Material clay, Material reeds, string? culture)

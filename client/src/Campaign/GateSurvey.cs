@@ -25,6 +25,8 @@ internal sealed partial record GateSurvey(TownPlan Plan, ulong Stamp, Vector2I A
         GateWard.Grow(-margin).HasPoint(ToField(townPoint));
     internal IReadOnlyList<TownSpatialView.Building> Buildings { get; set; } = [];
     internal List<(TownLot? Lot, string? Venue)> Lots { get; } = [];
+    internal (TownLot Lot, Rect2 Bounds)? TrainingYard { get; set; }
+    internal Vector2? RackFoot { get; init; }
 
     internal bool ApproachesGate(Vector2 townPoint)
     {
@@ -135,6 +137,10 @@ public partial class TownView
                 layout.LayOut(rosterOnly: true);
             Vector2 landing = layout.RoadLanding(2);
             survey.Buildings = layout.SpatialBuildings("curved_tile", landing, survey.Lots);
+            // This open lot is furniture in town. It must keep its ground
+            // before the field looks for space to compress a distant row.
+            if (layout._placed.Find(static p => p.SpatialProp == "sq_yard")?.Lot is { } yard)
+                survey.TrainingYard = (yard, layout.SpatialLotBounds(yard));
             survey.RequestedDepth = survey.MeasureFirstStreet();
             survey = fitWard(survey);
             layout.SurveyHostStep(survey);
@@ -207,7 +213,7 @@ public partial class FieldView
                 clipped[bed] = RoadsidePlot(survey, bed);
                 if (clipped[bed] is { } plot) beds.Add(plot);
             }
-            survey = survey with { Crops = beds, RoadsideBeds = clipped };
+            survey = survey with { Crops = beds, RoadsideBeds = clipped, RackFoot = SharedRackFoot(survey) };
         }
         return survey;
     }

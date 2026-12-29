@@ -328,6 +328,9 @@ public partial class TownView
             }
             if (_streetSurvey is { } approach)
             {
+                // A loose handcart must not replace a measured stall on the verge.
+                if (placed.Lot == null && name == "ok_ox_cart" && approach.RackFoot is { } rack
+                    && approach.ToField(prop.Feet).DistanceSquaredTo(rack) < 32 * 32) continue;
                 // Reuse the measured bed, including the seed determined by
                 // its new corners. A missing patch was entirely on the road.
                 if (prop.IsCrop && approach.RoadsideBeds != null
@@ -1126,6 +1129,9 @@ public partial class TownView
         }
         else HideStreetFires(view);
         StageGateCart(view);
+        if (Building || _streetSurvey is not { RackFoot: not null } survey || GateField == null
+            || !GateField.StageGateRack(view, survey, _run!, _region, visible))
+            view.HideGateRack();
         if (!Building)
         {
             _bearerStart = view.StreetSpriteCount;

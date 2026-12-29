@@ -2318,9 +2318,7 @@ public partial class FieldView : Control
                 : IsRumoured(near) ? RumourPrompt() : $"E {ExploreText.SiteName(_run.World, site)}";
         }
         else if (ApproachingSign)
-            text = _followingSwallow
-                ? Loc.IsEnglish ? "E Stop" : "E 멈춤"
-                : Loc.IsEnglish ? "E Walk to the sign" : "E 이정표까지 걷기";
+            text = _followingSwallow ? Loc.T("E 멈춤") : Loc.T("E 이정표까지 걷기");
         else if (_nearExit is { } exit)
         {
             text = DirectTownRide(exit) is { } ride

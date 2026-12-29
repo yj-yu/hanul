@@ -222,13 +222,19 @@ public static class SaveSlots
         if (key is "moon-gate" or "moon-road" or "moon-tea" or "moon-altar" or "moon-choir" or "moon-hush"
             or "moon-supper" or "moon-hand" or "moon-blue" or "moon-archive" or "moon-keeper" or "moon-ember" or "moon-swallow" or "moon-fork" or "moon-ford" or "moon-return" or "moon-salter" or "moon-knot" or "moon-carp"
             or "moon-porters" or "moon-search" or "moon-column" or "moon-line" or "moon-host" or "moon-pursuit"
-            or "moon-watch" or "moon-open" or "moon-dawn" or "moon-chase" or "moon-trail" or "moon-parting" or "moon-tracks" or "moon-salute")
+            or "moon-watch" or "moon-open" or "moon-dawn" or "moon-chase" or "moon-trail" or "moon-parting" or "moon-tracks" or "moon-salute"
+            or "moon-square" or "moon-escort" or "moon-harbor" or "moon-market" or "moon-finders")
         {
             string root = OS.HasFeature("editor") ? "user://stories" : OS.GetExecutablePath().GetBaseDir();
             string file = $"{root}/Moonbird/{key}.hsav";
             if (!Godot.FileAccess.FileExists(file)) return null;
             _moonDir = key switch
             {
+                "moon-square" => "user://square/saves",
+                "moon-escort" => "user://escort/saves",
+                "moon-harbor" => "user://harbor/saves",
+                "moon-market" => "user://market/saves",
+                "moon-finders" => "user://finders/saves",
                 "moon-line" => "user://line/saves",
                 "moon-pursuit" => "user://pursuit/saves",
                 "moon-host" => "user://host/saves",

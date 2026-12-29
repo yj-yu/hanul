@@ -147,6 +147,7 @@ public partial class TownView
                     || FishAtPointer(point) || PointsToLantern(point) || TideStaffAtPointer(point)
                     || CityWorkAtPointer(point)
                     || _streetSurvey is { } gate && GateCartAt(point) && CanTakeGateRally(gate)
+                    || PointedGateRack(point) is { } rack && CanTakeGateRally(rack.Survey)
                     || PickRoadBeyondGate(point) != null);
         TownCursor(live);
     }

@@ -734,6 +734,14 @@ public partial class TownView : Control
             return;
         }
 
+        if (click.ButtonIndex == MouseButton.Left && !Chatting && PointedGateRack(local) is { } rack
+            && !StreetCaptionAt(local) && !PointerOverSpeech(local) && !WatchBearerAt(local) && !TradeChoiceAt(local))
+        {
+            GetViewport().SetInputAsHandled();
+            if (CanTakeGateRally(rack.Survey)) StartGateCrossing(rack, replaceSuggestion: true);
+            return;
+        }
+
         // Only visible cart surfaces can interrupt the suggested arrival.
         // Consume a stale hit before the generic click-to-walk clears a job.
         if (click.ButtonIndex == MouseButton.Left && !Chatting && _streetSurvey is { } gate

@@ -15,6 +15,8 @@ internal sealed partial class TownSpatialView
 
     internal void ResetFishRack()
     {
+        _rackGate = null;
+        _gateCatch = null;
         if (_fishRack is { } rack && GodotObject.IsInstanceValid(rack) && !rack.IsQueuedForDeletion())
         {
             rack.GetParent()?.RemoveChild(rack);
@@ -28,7 +30,7 @@ internal sealed partial class TownSpatialView
     }
 
     // Keep a peg for each state when the whole catch won't fit. The fixed frame survives sales.
-    internal void ShowFishRack(Vector2 feet, int raw, int dry, int total)
+    internal void ShowFishRack(Vector2 feet, int raw, int dry, int total, Transform3D? street = null)
     {
         const int pegs = CampaignWorld.FishRackCapacity;
         raw = Mathf.Clamp(raw, 0, dry > 0 ? pegs - 1 : pegs);
@@ -41,8 +43,7 @@ internal sealed partial class TownSpatialView
             {
                 Name = "FerryFishRack",
                 Mesh = _fishRackFrame ??= BuildFishRackFrame(),
-                Position = GroundSpatial(feet),
-                Rotation = Vector3.Up * Mathf.DegToRad(9f),
+                Transform = street ?? new Transform3D(new Basis(Vector3.Up, Mathf.DegToRad(9f)), GroundSpatial(feet)),
             };
             _fortifications.AddChild(_fishRack);
             AddFieldInstances(_contactMesh, [
@@ -53,7 +54,7 @@ internal sealed partial class TownSpatialView
             _fishRack.AddChild(_hangingFish);
         }
         // Share the field's night switch and light budget. No local light on the low graphics path.
-        if (_rackLamp == null && _fieldBridgeLightsOn && _fieldBridgeLights.Count < FieldBridgeLightLimit)
+        if (street == null && _rackLamp == null && _fieldBridgeLightsOn && _fieldBridgeLights.Count < FieldBridgeLightLimit)
         {
             _rackLamp = new OmniLight3D
             {
@@ -69,6 +70,7 @@ internal sealed partial class TownSpatialView
         }
         if (_rackLoad == (raw, dry, total)) return;
         _rackLoad = (raw, dry, total);
+        _gateCatch = null;
         _hangingFish!.Mesh = raw + dry == 0 ? null : BuildHangingFish(raw, dry, total);
     }
 

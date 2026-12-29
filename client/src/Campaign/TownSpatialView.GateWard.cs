@@ -38,6 +38,17 @@ internal sealed partial class TownSpatialView
         }
         Basis turn = new(Vector3.Up, Mathf.Pi * .5f * survey.Inward.X);
         BuildRow(nearby, frontLots, turn, centre);
+        if (survey.TrainingYard is { } yard)
+        {
+            var a = survey.ToField(yard.Bounds.Position);
+            var b = survey.ToField(yard.Bounds.End);
+            var reserved = new Rect2(a, b - a).Abs();
+            if (ward.Intersects(reserved))
+            {
+                occupied.Add(reserved);
+                AddGateYard(survey, yard.Lot, yard.Bounds, reserved.Intersection(ward), turn);
+            }
+        }
 
         // Only a road, shoreline or side boundary cutting the first street
         // short calls for a distant row. Never compress the rest of a city
@@ -119,5 +130,35 @@ internal sealed partial class TownSpatialView
                 part.Transform = frame * part.Transform;
             }
         }
+    }
+
+    // Stay entirely within the existing blocked ward. A road or bank can
+    // cut off the far kerb, but cannot move the actual training ring.
+    private void AddGateYard(GateSurvey survey, TownLot lot, Rect2 bounds, Rect2 visible, Basis turn)
+    {
+        Vector2 a = survey.ToTown(visible.Position), b = survey.ToTown(visible.End);
+        var patch = new Rect2(a, b - a).Abs().Intersection(bounds.Grow(-2f));
+        float reach = YardRadius(bounds.Size - Vector2.One * 4f) + 2f;
+        if (!patch.Encloses(new Rect2(bounds.GetCenter(), Vector2.Zero).Grow(reach))) return;
+        for (int i = 0; i < 4; i++)
+            if (!LampGround(survey.ToField(patch.Position + patch.Size * new Vector2(i % 2, i / 2)), true)) return;
+
+        int start = _fortifications.GetChildCount();
+        var frame = new Transform3D(turn, Spatial(survey.Front, -Deck) - turn * Spatial(survey.Centre));
+        var target = new GateTarget("yard", lot);
+        AddTrainingYard(bounds, FieldMaterial(new Color("#a8a291")), FieldMaterial(new Color("#705147")),
+            FieldMaterial(new Color("#bc9954")), (patch, frame, target));
+        int end = _fortifications.GetChildCount();
+        for (int i = start; i < end; i++)
+        {
+            Node3D part = _fortifications.GetChild<Node3D>(i);
+            part.Transform = frame * part.Transform;
+        }
+
+        // The same entrance resolver as a roof, but no invisible roof above
+        // the ring. Nearer walls, furniture and people still win the ray.
+        var slab = new Aabb(Spatial(patch.Position, Deck), Spatial(patch.Size, .09f));
+        _gateRoofs.Add((frame * slab, target.Piece));
+        _gateBuildings.Add((target, null, default));
     }
 }

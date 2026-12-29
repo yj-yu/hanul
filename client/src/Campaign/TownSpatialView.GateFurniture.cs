@@ -137,6 +137,10 @@ public partial class FieldView
         {
             const int tile = TownGround.Tile;
             var plan = survey.Plan;
+            // Reserve the same approach as CanStepOnRoad in the turned
+            // street grid. Field distance alone is too short at a side gate.
+            if (survey.RackFoot is { } rack && survey.ToTown(RackStep(rack)).DistanceSquaredTo(at) < 10f * 10f)
+                return false;
             // The diagonal of a rotated 6.5-unit plinth fits within five
             // units. Test its full footprint on both sides of the doorway.
             Vector2 half = new(5f, 5f / TownSpatialView.DepthScale);

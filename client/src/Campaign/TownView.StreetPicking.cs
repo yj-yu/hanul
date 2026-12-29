@@ -110,6 +110,7 @@ internal sealed partial class TownSpatialView
 
     private bool StreetFurnitureInFront(Transform3D camera, Vector3 ray, Vector2 pixel, float reach)
     {
+        if (GateRackDepth(camera, ray, reach).HasValue) return true;
         if (StreetBoardInFront(camera, ray, reach)) return true;
         if (HitsGateLight(new FieldPickRay(camera.Origin, ray, CameraFar), reach)) return true;
         return RoomView ? HitsFoodStall(pixel / _renderDensity, reach * ray.Length() + CameraNear)

@@ -51,14 +51,14 @@ public partial class TownView
         return new GateCrossing(gate, target);
     }
 
-    private bool StartGateCrossing(GateCrossing walk)
+    private bool StartGateCrossing(GateCrossing walk, bool replaceSuggestion = false)
     {
         // Keep the landing tile for the final step. A blocked arch must
         // never redirect a click to the nearest tile on the other side.
         var at = TileOf(walk.Survey.Landing);
         var plan = walk.Survey.Plan;
         if (!plan.InBounds(at.X, at.Y) || _blocked[at.Y * plan.Width + at.X]) return false;
-        if (walk.Escort.HasValue)
+        if (replaceSuggestion || walk.Escort.HasValue)
         {
             // A blocked sill leaves the old path, host and camera untouched.
             var route = new List<Vector2>();
@@ -105,7 +105,10 @@ public partial class FieldView
             Hero: { IsAlive: true, TravelTo: < 0, Army: < 0 } hero } run && run.World.LocationOf(hero) == _region;
 
     internal bool CanStepOnRoad(GateSurvey gate, Vector2 point) => point.Y > gate.FieldFoot.Y + 6f
-        && Walkable(point) && !IsWater(point) && !NearGatePost(point) && !gate.NearGatePost(gate.ToTown(point), 10f);
+        && Walkable(point) && !IsWater(point) && !gate.NearGatePost(gate.ToTown(point), 10f)
+        // The seller keeps passing parties 18 units clear. The actual
+        // counter step is just inside that margin and is clear of the posts.
+        && !NearGatePost(point, keepRackClear: gate.RackFoot is not { } rack || point != RackStep(rack));
 
     // Do not run the route planner on mouse motion. Only commit a crossing
     // after the walker has reached the sill and both paths are open.
