@@ -53,7 +53,6 @@ public partial class CouncilScreen : Panel
     private HFlowContainer? _actions;
     private string _actionsFor = string.Empty;
     private Control? _body;
-    private Tween? _tween;
     private readonly List<CouncilAdvice> _advice = new();
 
     /// <summary>The player asked to answer the affairs waiting (they live on the realm screen).</summary>
@@ -143,20 +142,8 @@ public partial class CouncilScreen : Panel
     {
         _run = run ?? throw new ArgumentNullException(nameof(run));
         EnsureControls();
-        bool wasOpen = Visible && _tween is null;
         Visible = true;
         _built = string.Empty;
-        if (!wasOpen && !UiFx.Still)
-        {
-            _tween?.Kill();
-            PivotOffset = Size / 2;
-            Modulate = new Color(1f, 1f, 1f, 0f);
-            Scale = new Vector2(0.94f, 0.94f);
-            _tween = CreateTween().SetParallel();
-            _tween.TweenProperty(this, "modulate:a", 1f, UiTheme.Quick);
-            _tween.TweenProperty(this, "scale", Vector2.One, UiTheme.Normal).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            _tween.Chain().TweenCallback(Callable.From(() => _tween = null));
-        }
 
         Refresh();
     }
@@ -168,18 +155,7 @@ public partial class CouncilScreen : Panel
             return;
         }
 
-        _tween?.Kill();
-        PivotOffset = Size / 2;
-        _tween = CreateTween().SetParallel();
-        _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
-        _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
-        _tween.Chain().TweenCallback(Callable.From(() =>
-        {
-            Visible = false;
-            Modulate = Colors.White;
-            Scale = Vector2.One;
-            _tween = null;
-        }));
+        Visible = false;
     }
 
     /// <summary>Turns to a page by number: 0 council, 1 laws, 2 estates.</summary>

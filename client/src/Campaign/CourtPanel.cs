@@ -84,7 +84,7 @@ public partial class CourtPanel : Panel
     private UnitSprites? _sprites;
     private TextureRect? _sprite;
     private int _spriteOf = -1;
-    private readonly List<Label> _columns = new();
+    private readonly PanelTable _table = new();
 
     // A small picture of each item in front of its name on the treasury page.
     private readonly List<TextureRect> _rowIcons = new();
@@ -104,7 +104,6 @@ public partial class CourtPanel : Panel
     private Control? _portrait;
     private Color _accent = Colors.White;
     private int _noticeFrames;
-    private Tween? _tween;
 
     /// <summary>Which list the panel shows.</summary>
     public enum Page
@@ -248,24 +247,11 @@ public partial class CourtPanel : Panel
         _missionRoadForecast = null;
         _missions.Clear();
         _accent = accent;
-        bool wasOpen = Visible && _tween is null;
         Visible = true;
-        if (!wasOpen && !UiFx.Still)
-        {
-            _tween?.Kill();
-            PivotOffset = Size / 2;
-            Modulate = new Color(1f, 1f, 1f, 0f);
-            Scale = new Vector2(0.94f, 0.94f);
-            _tween = CreateTween().SetParallel();
-            _tween.TweenProperty(this, "modulate:a", 1f, 0.12);
-            _tween.TweenProperty(this, "scale", Vector2.One, 0.18).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            _tween.Chain().TweenCallback(Callable.From(() => _tween = null));
-        }
 
         Refresh();
     }
 
-    /// <summary>Fades the panel out and hides it.</summary>
     public void Close()
     {
         if (!Visible)
@@ -275,18 +261,7 @@ public partial class CourtPanel : Panel
 
         _courtOrders?.Hide();
         _pendingCourtOrder = null;
-        _tween?.Kill();
-        PivotOffset = Size / 2;
-        _tween = CreateTween().SetParallel();
-        _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
-        _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
-        _tween.Chain().TweenCallback(Callable.From(() =>
-        {
-            Visible = false;
-            Modulate = Colors.White;
-            Scale = Vector2.One;
-            _tween = null;
-        }));
+        Visible = false;
     }
 
     /// <summary>Turns to the page named "court", "drifters" or "prisoners".</summary>
@@ -1230,36 +1205,11 @@ public partial class CourtPanel : Panel
             Page.Intrigue => IntrigueColumns,
             _ => BandColumns,
         };
-        // One label per cell, each on its own row, so rows sit exactly RowHeight apart and line up with the highlight.
-        while (_columns.Count < columns.Length * (VisibleRows + 1))
-        {
-            var label = new Label { ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
-            PixelFont.Apply(label, small: true);
-            label.AddThemeColorOverride("font_color", _columns.Count % (VisibleRows + 1) == 0 ? UiPalette.Muted : UiPalette.Cream);
-            AddChild(label);
-            _columns.Add(label);
-        }
-
         int last = Math.Min(RowCount, _scroll + VisibleRows);
-        int stride = VisibleRows + 1;
-        for (int c = 0; c < _columns.Count / stride; c++)
-        {
-            bool used = c < columns.Length;
-            float x = used ? columns[c].X : 0;
-            float width = used ? (c + 1 < columns.Length ? columns[c + 1].X - columns[c].X - 2 : PanelWidth - 10 - columns[c].X) : 0;
-            Label header = _columns[c * stride];
-            header.Visible = used;
-            header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
-            header.Size = new Vector2(width, RowHeight);
-            header.Text = used ? columns[c].Title : string.Empty;
-            for (int r = 0; r < VisibleRows; r++)
-            {
-                Label cell = _columns[c * stride + 1 + r];
-                cell.Visible = used && _scroll + r < last;
-                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 1);
-                cell.Size = new Vector2(width, RowHeight);
-            }
-        }
+        _table.Begin(this, columns, PanelWidth, HeaderHeight, RowHeight);
+        for (int i = _scroll; i < last; i++)
+            _table.Row(this, i - _scroll, CellsAt(world, f, i), i == _selected ? UiPalette.GoldHi : UiPalette.Cream);
+        _table.End();
 
         while (_rowIcons.Count < VisibleRows)
         {
@@ -1282,23 +1232,6 @@ public partial class CourtPanel : Panel
             icon.Texture = _page == Page.Treasury && row < last ? ItemIcons.For(world.ItemDefOf(_treasury[row]).Id) : null;
             icon.Visible = icon.Texture is not null;
             icon.Position = new Vector2(9, HeaderHeight + r * RowHeight - 1);
-        }
-
-        for (int i = _scroll; i < last; i++)
-        {
-            string[] cells = CellsAt(world, f, i);
-
-            for (int c = 0; c < columns.Length; c++)
-            {
-                Label cell = _columns[c * stride + 1 + (i - _scroll)];
-                string text = c < cells.Length ? cells[c] : string.Empty;
-                if (cell.Text != text)
-                {
-                    cell.Text = text;
-                }
-
-                cell.AddThemeColorOverride("font_color", i == _selected ? UiPalette.GoldHi : UiPalette.Cream);
-            }
         }
     }
 

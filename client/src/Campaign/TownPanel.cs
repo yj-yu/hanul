@@ -85,8 +85,7 @@ public partial class TownPanel : Panel
     private Label? _notice;
     private Panel? _highlight;
     private HBoxContainer? _tabs;
-    private Tween? _tween;
-    private readonly List<Label> _cells = new();
+    private readonly PanelTable _table = new();
     private readonly List<int> _rows = new();
     private readonly List<string[]> _text = new();
     private LineEdit? _filter;
@@ -249,23 +248,10 @@ public partial class TownPanel : Panel
             _techniqueNotice = _techniqueNoticeSkill = null;
         }
         _run = run ?? throw new ArgumentNullException(nameof(run));
-        bool wasOpen = Visible && _tween is null;
         Visible = true;
         if (page >= 0)
         {
             Turn((Page)Math.Clamp(page, 0, PageNames.Length - 1));
-        }
-
-        if (!wasOpen && !UiFx.Still)
-        {
-            _tween?.Kill();
-            PivotOffset = Size / 2;
-            Modulate = new Color(1f, 1f, 1f, 0f);
-            Scale = new Vector2(0.94f, 0.94f);
-            _tween = CreateTween().SetParallel();
-            _tween.TweenProperty(this, "modulate:a", 1f, 0.12);
-            _tween.TweenProperty(this, "scale", Vector2.One, 0.18).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            _tween.Chain().TweenCallback(Callable.From(() => _tween = null));
         }
 
         Refresh();
@@ -279,16 +265,14 @@ public partial class TownPanel : Panel
         _techniqueNoticeSkill = skill;
     }
 
-    public void Close() => Close(animate: true);
-
     private void CloseFromPlayer()
     {
         Action? returnToHero = _returnToHero;
-        Close(animate: returnToHero is null);
+        Close();
         returnToHero?.Invoke();
     }
 
-    private void Close(bool animate)
+    public void Close()
     {
         _returnToHero = null;
         _run?.StopPracticeWait();
@@ -305,26 +289,7 @@ public partial class TownPanel : Panel
             return;
         }
 
-        _tween?.Kill();
-        if (!animate)
-        {
-            HideTown();
-            return;
-        }
-
-        PivotOffset = Size / 2;
-        _tween = CreateTween().SetParallel();
-        _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
-        _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
-        _tween.Chain().TweenCallback(Callable.From(HideTown));
-    }
-
-    private void HideTown()
-    {
         Visible = false;
-        Modulate = Colors.White;
-        Scale = Vector2.One;
-        _tween = null;
     }
 
     private void Turn(Page page)
@@ -1631,52 +1596,17 @@ public partial class TownPanel : Panel
 
     private void Lay()
     {
-        (string Title, int X)[] columns = Columns[(int)_page];
-        int stride = VisibleRows + 1;
-        while (_cells.Count < Columns.Max(c => c.Length) * stride)
+        var columns = Columns[(int)_page];
+        if (_trainingComparison is not null)
         {
-            var label = new Label { ClipText = true, MouseFilter = MouseFilterEnum.Ignore };
-            PixelFont.Apply(label, small: true);
-            label.AddThemeColorOverride("font_color", _cells.Count % stride == 0 ? UiPalette.Muted : UiPalette.Cream);
-            AddChild(label);
-            _cells.Add(label);
+            if (columns.Length > 4) columns[4].Title = Loc.T("성공률");
+            if (columns.Length > 6) columns[6].Title = Loc.T("수련 결과");
         }
-
+        _table.Begin(this, columns, PanelWidth, HeaderHeight, RowHeight);
         int last = Math.Min(_rows.Count, _scroll + VisibleRows);
-        for (int c = 0; c < _cells.Count / stride; c++)
-        {
-            bool used = c < columns.Length;
-            float x = used ? columns[c].X : 0;
-            float width = used ? (c + 1 < columns.Length ? columns[c + 1].X - columns[c].X - 2 : PanelWidth - 10 - columns[c].X) : 0;
-            Label header = _cells[c * stride];
-            header.Visible = used;
-            header.Position = new Vector2(x, HeaderHeight - RowHeight - 3);
-            header.Size = new Vector2(width, RowHeight);
-            header.Text = !used ? string.Empty : (_trainingComparison is not null, c) switch
-            {
-                (true, 4) => Loc.T("성공률"),
-                (true, 6) => Loc.T("수련 결과"),
-                _ => columns[c].Title,
-            };
-            for (int r = 0; r < VisibleRows; r++)
-            {
-                Label cell = _cells[c * stride + 1 + r];
-                int i = _scroll + r;
-                cell.Visible = used && i < last;
-                cell.Position = new Vector2(x, HeaderHeight + r * RowHeight - 1);
-                cell.Size = new Vector2(width, RowHeight);
-                if (cell.Visible)
-                {
-                    string text = c < _text[i].Length ? _text[i][c] : string.Empty;
-                    if (cell.Text != text)
-                    {
-                        cell.Text = text;
-                    }
-
-                    cell.AddThemeColorOverride("font_color", i == _selected ? UiPalette.GoldHi : _tint[i]);
-                }
-            }
-        }
+        for (int i = _scroll; i < last; i++)
+            _table.Row(this, i - _scroll, _text[i], i == _selected ? UiPalette.GoldHi : _tint[i]);
+        _table.End();
 
         _highlight!.Visible = _rows.Count > 0;
         _highlight.Position = new Vector2(6, HeaderHeight + (_selected - _scroll) * RowHeight - 2);

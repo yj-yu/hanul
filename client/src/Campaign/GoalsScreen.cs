@@ -55,7 +55,6 @@ public partial class GoalsScreen : Panel
     private Button? _worldTallyNext;
     private Label? _worldTallyRange;
     private Control? _body;
-    private Tween? _tween;
     private readonly List<int> _rows = new();
 
     internal event Action<AspirationTravelLead>? TravelGoalRequested;
@@ -195,21 +194,9 @@ public partial class GoalsScreen : Panel
             _pick = PreferredGoal();
             _scroll = 0;
         }
-        bool wasOpen = Visible && _tween is null;
         GetParent().MoveChild(this, -1);
         Visible = true;
         _built = string.Empty;
-        if (!wasOpen && !UiFx.Still)
-        {
-            _tween?.Kill();
-            PivotOffset = Size / 2;
-            Modulate = new Color(1f, 1f, 1f, 0f);
-            Scale = new Vector2(0.94f, 0.94f);
-            _tween = CreateTween().SetParallel();
-            _tween.TweenProperty(this, "modulate:a", 1f, UiTheme.Quick);
-            _tween.TweenProperty(this, "scale", Vector2.One, UiTheme.Normal).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            _tween.Chain().TweenCallback(Callable.From(() => _tween = null));
-        }
 
         Refresh();
     }
@@ -221,18 +208,7 @@ public partial class GoalsScreen : Panel
             return;
         }
 
-        _tween?.Kill();
-        PivotOffset = Size / 2;
-        _tween = CreateTween().SetParallel();
-        _tween.TweenProperty(this, "modulate:a", 0f, 0.10);
-        _tween.TweenProperty(this, "scale", new Vector2(0.96f, 0.96f), 0.10);
-        _tween.Chain().TweenCallback(Callable.From(() =>
-        {
-            Visible = false;
-            Modulate = Colors.White;
-            Scale = Vector2.One;
-            _tween = null;
-        }));
+        Visible = false;
     }
 
     /// <summary>Turns to a page by number: 0 mine, 1 the world's, 2 the book of lives.</summary>
