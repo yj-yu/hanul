@@ -1,4 +1,5 @@
 using Godot;
+using BitOperations = System.Numerics.BitOperations;
 
 namespace Hanul.Client.Campaign;
 
@@ -288,7 +289,7 @@ public partial class CampaignScene
                     light[i] = new Vector2(Math.Clamp(sun, -.30f, .25f), Math.Clamp(sky, -.14f, .12f));
                 }
 
-            _ground = new GroundGrid(columns, rows, vertices, uv, light);
+            _ground = new GroundGrid(columns, rows, vertices, uv, light, water);
             for (int kind = 0; kind < _groves.Length; kind++)
             {
                 var forest = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
@@ -303,7 +304,7 @@ public partial class CampaignScene
         // Upload a block on its first visit and let the camera cull its mesh
         // afterwards. The shared edge vertices, lighting and diagonal are
         // identical at all zoom levels, including the last partial blocks.
-        private sealed class GroundGrid(int columns, int rows, Vector3[] positions, Vector2[] uv, Vector2[] light)
+        private sealed class GroundGrid(int columns, int rows, Vector3[] positions, Vector2[] uv, Vector2[] light, byte[] water)
         {
             private const int Span = 48;
             private readonly bool[,] _built = new bool[(columns + Span - 2) / Span, (rows + Span - 2) / Span];
@@ -331,26 +332,69 @@ public partial class CampaignScene
 
             private ArrayMesh Block(int start, int w, int h)
             {
-                var points = new Vector3[w * h];
-                var coords = new Vector2[w * h];
-                var exposure = new Vector2[w * h];
-                var indices = new int[6 * (w - 1) * (h - 1)];
-                int at = 0;
+                // Each row has at most 49 vertices. Keep the entire block rim
+                // and every vertex within one cell of land. The omitted points
+                // have zero height and exposure, and so do all their neighbours.
+                // Water, borders and fog still sample the full chart in the shader.
+                System.Span<ulong> keep = stackalloc ulong[Span + 1];
+                ulong full = (1UL << w) - 1, edges = 1UL | (1UL << (w - 1));
+                ulong previous = 0, current = 0;
+                int count = 2 * w;
                 for (int row = 0; row < h; row++)
                 {
-                    int src = start + row * columns, dst = row * w;
-                    Array.Copy(positions, src, points, dst, w);
-                    Array.Copy(uv, src, coords, dst, w);
-                    Array.Copy(light, src, exposure, dst, w);
-                    if (row == 0) continue;
-                    for (int i = dst + 1; i < dst + w; i++)
+                    ulong next = 0;
+                    int src = start + row * columns;
+                    for (int x = 0; x < w; x++)
+                        if (water[src + x] <= 2) next |= 1UL << x;
+                    if (row >= 2)
                     {
-                        indices[at++] = i - w - 1;
-                        indices[at++] = i - w;
-                        indices[at++] = i - 1;
-                        indices[at++] = i;
-                        indices[at++] = i - 1;
-                        indices[at++] = i - w;
+                        ulong dry = previous | current | next;
+                        keep[row - 1] = edges | ((dry | (dry << 1) | (dry >> 1)) & full);
+                        count += BitOperations.PopCount(keep[row - 1]);
+                    }
+                    previous = current;
+                    current = next;
+                }
+                keep[0] = keep[h - 1] = full;
+                var points = new Vector3[count];
+                var coords = new Vector2[count];
+                var exposure = new Vector2[count];
+                // Each strip uses one triangle per interval on either bank.
+                // The top and bottom rows are each used once, all others twice.
+                var indices = new int[6 * (count - w - h + 1)];
+                int at = 0, dst = 0, first = 0;
+                for (int row = 0; row < h; row++)
+                {
+                    int src = start + row * columns;
+                    int upper = first, lower = first = dst;
+                    for (ulong bits = keep[row]; bits != 0; bits &= bits - 1)
+                    {
+                        int i = src + BitOperations.TrailingZeroCount(bits);
+                        points[dst] = positions[i];
+                        coords[dst] = uv[i];
+                        exposure[dst++] = light[i];
+                    }
+                    if (row == 0) continue;
+                    // Stitch the two ordered rows without T-junctions. On a
+                    // tie advance the upper edge first, preserving the exact
+                    // top-right to bottom-left diagonal sampled by GateGround.
+                    ulong top = keep[row - 1] & ~1UL, bottom = keep[row] & ~1UL;
+                    while ((top | bottom) != 0)
+                    {
+                        if (BitOperations.TrailingZeroCount(top) <= BitOperations.TrailingZeroCount(bottom))
+                        {
+                            indices[at++] = upper;
+                            indices[at++] = ++upper;
+                            indices[at++] = lower;
+                            top &= top - 1;
+                        }
+                        else
+                        {
+                            indices[at++] = lower + 1;
+                            indices[at++] = lower++;
+                            indices[at++] = upper;
+                            bottom &= bottom - 1;
+                        }
                     }
                 }
                 using var arrays = new Godot.Collections.Array();

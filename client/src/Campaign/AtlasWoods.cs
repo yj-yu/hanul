@@ -5,7 +5,9 @@ namespace Hanul.Client.Campaign;
 /// <summary>A small grove at atlas scale. South faces the camera, with light from the northwest.</summary>
 internal static class AtlasWoods
 {
-    internal static Mesh Build(bool pine, bool autumn, bool night, bool undergrowth)
+    internal enum Detail { Distant, Pair, Undergrowth }
+
+    internal static Mesh Build(bool pine, bool autumn, bool night, Detail detail)
     {
         using var grove = new StoryGeometry();
         Color ink = new("#16262c"), trunk = new("#50362b");
@@ -28,7 +30,7 @@ internal static class AtlasWoods
         // of each grove. At atlas resolution it would merge the two crowns.
         Tree(-1.48f, -.52f, 8.6f, 2.36f, sun);
         Tree(1.71f, .48f, 6.3f, 2.03f, sun.Darkened(.14f));
-        if (undergrowth) Tree(-.32f, 2.07f, 4.45f, 1.58f, sun.Lightened(.12f));
+        if (detail == Detail.Undergrowth) Tree(-.32f, 2.07f, 4.45f, 1.58f, sun.Lightened(.12f));
         return grove.Finish();
 
         void Tree(float x, float z, float height, float radius, Color lit)
@@ -38,6 +40,22 @@ internal static class AtlasWoods
             Vector3 south = Vector3.Back * (radius * .91f);
             Vector3 shadow = foot + east * .26f + south * .16f;
             grove.Face(shadow - east, shadow - south * .74f, shadow + east, shadow + south * .74f, ink);
+            Vector3 top = new(x, height, z);
+            if (detail == Detail.Distant)
+            {
+                // Below three pixels per terrain cell the trunks and crown
+                // tiers fall inside one pixel. Keep the two separate heights,
+                // contact shadows and sunlit caps. The camera is always south
+                // of these stands, including their small random turns.
+                float taper = pine ? .15f : .54f;
+                Vector3 basePoint = foot - Vector3.Up * .35f;
+                Vector3 edge = east * taper;
+                Vector3 ridge = top + south * taper - Vector3.Up * (height * .14f);
+                grove.Face(basePoint - east, basePoint + south, ridge, top - edge, leaves.Lerp(lit, .58f));
+                grove.Face(basePoint + south, basePoint + east, top + edge, ridge, shade);
+                grove.Face(top - edge, top - south * taper, top + edge, ridge, lit);
+                return;
+            }
             Vector3 bark = east * .23f;
             Vector3 stem = Vector3.Up * 1.6f;
             // The pair sits astride a sampled point on a slope. Sink the
@@ -45,7 +63,6 @@ internal static class AtlasWoods
             Vector3 root = foot - Vector3.Up * 1.3f;
             grove.Face(root - bark, root + bark, foot + bark + stem, foot - bark + stem, trunk);
 
-            Vector3 top = new(x, height, z);
             if (GameOptions.LowGraphics)
                 Crown(foot + Vector3.Up, top, east, south, pine ? .17f : .58f, lit);
             else if (pine)

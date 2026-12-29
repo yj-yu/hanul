@@ -86,7 +86,7 @@ public partial class CampaignScene
         private readonly (MeshInstance3D? Model, bool Seat, AtlasTown.Style? Style, AtlasTown.Model? Shape)[] _settlements;
         private readonly List<LaneBatch> _laneBatches;
         private bool? _night, _autumn;
-        private bool _undergrowth;
+        private AtlasWoods.Detail _groveDetail;
         private readonly List<(MultiMesh Instances, bool Pine)> _woods = new();
         private Vector2 _centre;
         private float _zoom, _idle;
@@ -269,10 +269,13 @@ public partial class CampaignScene
             }
             if (moved || discovery) ShowLanes(unit, discovery);
             SetGateTransform(zoom, watchChanged || moved || discovery);
-            bool undergrowth = !GameOptions.LowGraphics && _groveCell * zoom >= 8f;
-            if (_autumn != autumn || _night != night || _undergrowth != undergrowth)
+            float grovePixels = _groveCell * zoom;
+            var detail = grovePixels < 3f ? AtlasWoods.Detail.Distant
+                : !GameOptions.LowGraphics && grovePixels >= 8f ? AtlasWoods.Detail.Undergrowth
+                : AtlasWoods.Detail.Pair;
+            if (_autumn != autumn || _night != night || _groveDetail != detail)
                 foreach (var (instances, pine) in _woods)
-                    instances.Mesh = AtlasWoods.Build(pine, autumn, night, undergrowth);
+                    instances.Mesh = AtlasWoods.Build(pine, autumn, night, detail);
             if (moved || discovery) ShowLandscape(zoom, _asleep || discovery || resized);
             _tick = tick;
             _asleep = false;
@@ -280,7 +283,7 @@ public partial class CampaignScene
             _zoom = zoom;
             _night = night;
             _autumn = autumn;
-            _undergrowth = undergrowth;
+            _groveDetail = detail;
         }
 
         // With z expanded by 1/sin(tilt), the orthographic image of any
