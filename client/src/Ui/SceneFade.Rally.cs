@@ -168,7 +168,7 @@ public static partial class SceneFade
             {
                 view.HoldOpeningFrame();
                 _landscape.Texture = view.LandscapeTexture;
-                _landscape.Material = view.RallyGrade(_landscape.Material as ShaderMaterial);
+                _landscape.Material = view.TransitionGrade(_landscape.Material as ShaderMaterial);
             }
             var gate = ReturnFrame(_road.GetViewportRect());
             _curtain.Color = new Color(UiPalette.Void, TownSpatialView.SteadyCamera ? 1f : 0f);

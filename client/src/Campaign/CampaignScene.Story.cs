@@ -208,7 +208,7 @@ public partial class CampaignScene
                 var road = _fieldView.OpeningLandscape(run, _sprites, shot);
                 showingNewShot = road != null;
                 if (_townView != null) _fieldView.ShareGateFloor(_townView, run.World);
-                return (road, _fieldView.OpeningColour);
+                return (road, road == null ? null : _fieldView.OpeningColour);
             };
             // Revealing the field must not reset the separate street pass.
             // Turning back a page just pauses it. Enter and Leave both own

@@ -50,7 +50,10 @@ public partial class FieldView
     private bool UseSpatial => _spatialSupported;
     private bool SpatialActive => _spatial is { Visible: true };
 
-    internal Material? OpeningColour => _spatial?.Material;
+    // Reuse the prologue's own tint when stepping back and forth. The live
+    // panel's opaque pass would replace the illustration even at alpha zero.
+    private ShaderMaterial? _openingColour;
+    internal Material? OpeningColour => _openingColour = _spatial?.TransitionGrade(_openingColour);
 
     internal TownSpatialView? OutdoorView => Active && Visible && SpatialActive ? _spatial : null;
     internal bool HasPostcardViewport => SpatialActive;

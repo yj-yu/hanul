@@ -24,7 +24,7 @@ public partial class FieldView
         if (!visible.HasArea()) return false;
 
         landscape = view.LandscapeTexture;
-        tint = view.RallyGrade();
+        tint = view.TransitionGrade();
         if (view.RallyAnchor(returning: false) is { } axle && visible.HasPoint(canvas * axle))
         {
             focus = canvas * axle;

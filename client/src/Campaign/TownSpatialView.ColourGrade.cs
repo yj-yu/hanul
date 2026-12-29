@@ -58,17 +58,17 @@ internal sealed partial class TownSpatialView
     {
         Code = "shader_type canvas_item;\nrender_mode unshaded, blend_disabled;\n\n" + WorldGradeBody,
     });
-    // Only the borrowed field image needs to blend over the battle. Keep
-    // the ordinary viewport opaque and share all the sampling and grading.
-    private static readonly Lazy<Shader> SharedRallyGrade = new(() => new Shader
+    // A borrowed road view fades over an illustration or a battlefield.
+    // Only these transitions need blending. Keep regular exploration opaque.
+    private static readonly Lazy<Shader> SharedTransitionGrade = new(() => new Shader
     {
         Code = "shader_type canvas_item;\nrender_mode unshaded, blend_mix;\n" + WorldGradeBody,
     });
     private bool _explorationGrade;
 
-    internal ShaderMaterial RallyGrade(ShaderMaterial? overlay = null)
+    internal ShaderMaterial TransitionGrade(ShaderMaterial? overlay = null)
     {
-        overlay ??= new ShaderMaterial { Shader = SharedRallyGrade.Value };
+        overlay ??= new ShaderMaterial { Shader = SharedTransitionGrade.Value };
         overlay.SetShaderParameter("amount", 1f);
         overlay.SetShaderParameter("moonlight", _nightStrength);
         overlay.SetShaderParameter("exploration_grade", _explorationGrade);
