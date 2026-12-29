@@ -17,7 +17,7 @@ public partial class CampaignScene
     private SavedWaypost? _restingPost;
     private ulong _swallowLift;
     private Color _swallowThread;
-    private (int From, int To, int Rider, string Language, bool Clickable, bool Muster, bool SeasonalClosed,
+    private (int From, int To, int Rider, string Language, bool Clickable, bool Muster, bool SeasonalClosed, bool Escort,
         string? Duration)? _swallowCaption;
     private string _swallowWords = "", _swallowControl = "";
     private float _swallowWidth, _swallowKeyWidth;
@@ -168,15 +168,17 @@ public partial class CampaignScene
             rider = reply.Rider;
         }
         bool clickable = !perched && CanClickMapRoad(GetLocalMousePosition());
-        bool muster = !perched && run.Hero is { Army: < 0 } && _musterRoads.Contains(to)
+        bool escort = !perched && _selectedArmy < 0 && _fieldView?.MapWaypost(run)?.Escort is { } file
+            && file.Offer.Town == from && file.Offer.To == to;
+        bool muster = !perched && !escort && run.Hero is { Army: < 0 } && _musterRoads.Contains(to)
             && _atlasQuote?.From == from && _atlasQuote?.Tick == World.Tick;
         bool closed = (!perched || _restingPost != null) && !muster && _selectedArmy < 0
             && run is { Autoplay: false, Hero: { Army: < 0 } hero }
             && ClosedAtlasCrossing(hero, from, to);
         _swallowThread = closed ? MapRegionLabels.ClosedInk : _restingPost != null ? UiPalette.GoldHi
             : tower ? SwallowTowerKnot : SwallowCottageKnot;
-        string? duration = perched || closed || muster ? null : _regionLabels.FoldedDuration(to, _camera, _zoom);
-        var caption = (from, to, rider, Loc.Language, clickable, muster, closed, duration);
+        string? duration = perched || closed || muster || escort ? null : _regionLabels.FoldedDuration(to, _camera, _zoom);
+        var caption = (from, to, rider, Loc.Language, clickable, muster, closed, escort, duration);
         if (caption != _swallowCaption)
         {
             _swallowCaption = caption;
@@ -188,6 +190,8 @@ public partial class CampaignScene
                     ? (ice ? "Ice road closed" : "Ford closed") + $"  Check the way to {town}"
                     : (ice ? "얼음길 통행 불가" : "여울 통행 불가") + $"  {town} 방면 길 살피기";
             }
+            else if (escort)
+                _swallowWords = Loc.IsEnglish ? $"Resume escort toward {town}" : $"{town} 방면 호위 계속";
             else if (muster)
                 _swallowWords = Loc.IsEnglish ? $"Muster for {town} at the barracks" : $"{town} 방면  군영까지 걷기";
             else if (rider >= 0)

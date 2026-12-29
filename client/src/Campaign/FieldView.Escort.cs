@@ -22,9 +22,9 @@ public partial class FieldView
     private UnitType? _escortFront, _escortSupport;
     private int _escortCount;
 
-    private bool UpdateEscort()
+    private bool UpdateEscort(bool restoring = false)
     {
-        if (_waitingCart != null || _rallyWalk != null && _rallyHalt.HasValue)
+        if (!restoring && (_waitingCart != null || _rallyWalk != null && _rallyHalt.HasValue))
         {
             // Keep the file that reached the bend until it actually takes
             // another step. A passing companion must not displace a guard
@@ -66,10 +66,10 @@ public partial class FieldView
                 heading = ColumnCartHeading;
                 feet = cart + heading * CartShaft;
             }
-            else if (_rallyWalk != null && RallyTrail.Count > 0)
+            else if ((_rallyWalk != null || restoring) && RallyTrail.Count > 0)
             {
                 float gap = i switch { 0 => 24f, 1 => CartGap + 42f, 2 => 42f, _ => CartGap + 62f };
-                var sample = FieldFollowerMotion.Sample(_hero, RallyTrail, gap,
+                var sample = FieldFollowerMotion.Sample(ColumnHead, RallyTrail, gap,
                     static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));
                 heading = RallyHeading(sample.Index).Normalized();
                 if (heading.IsZeroApprox()) heading = _fieldHeading;

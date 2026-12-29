@@ -17,8 +17,8 @@ public partial class FieldView
     private bool _rejoiningCart;
     private bool WaitingForEscort => _waitingCart is { } wait && _rallyOffer == wait.Offer && _rallyCart != null;
     private Vector2? _rallyCart;
-    private const float CartGap = 76f;
     private const float FlagGap = 26f;
+    private const float CartGap = SavedEscortPost.MaxTravel16 / 16f - FlagGap;
     private static readonly Vector2 CartSize = new Vector2(55, 38) * TownSpatialView.RallyCartScale;
     private static readonly Vector2 StandardSize = new Vector2(40, 56) * TownSpatialView.RallyFlagScale;
     private Vector2 _cartJoin;
@@ -151,7 +151,7 @@ public partial class FieldView
         float remaining = gap - _cartProgress;
         Vector2 point;
         if (remaining <= 0f || _cartApproach.Length == 0)
-            point = FieldFollowerMotion.Sample(_hero, RallyTrail, gap,
+            point = FieldFollowerMotion.Sample(ColumnHead, RallyTrail, gap,
                 static (a,b) => a.DistanceTo(b), static (a,b,t) => a.Lerp(b,t)).Feet;
         else if (remaining > CartGap)
             point = _parkedFlag.Lerp(_cartApproach[^1], _cartProgress / FlagGap);
@@ -193,23 +193,23 @@ public partial class FieldView
         }
     }
 
-    private void PlanCartApproach()
+    private void PlanCartApproach(Vector2 join)
     {
-        _cartJoin = _hero;
+        _cartJoin = join;
         _parkedFlag = _rallyFlag;
         _cartProgress = _cartApproachLength = 0;
         _cartApproach = [];
         if (_rallyCart is not { } parked) return;
         // Crossing the bank diagonally would cut through water. Reuse the
         // ground planner in reverse, without altering the hero's own route.
-        if (CanWalkStraight(_hero, parked)) _cartApproach = [parked];
+        if (CanWalkStraight(join, parked)) _cartApproach = [parked];
         else
         {
             var bends = new Queue<Vector2>();
-            if (!PlanFieldWalk(parked, bends)) return;
+            if (!PlanFieldWalk(join, parked, bends)) return;
             _cartApproach = bends.ToArray();
         }
-        Vector2 from = _hero;
+        Vector2 from = join;
         foreach (var step in _cartApproach)
         {
             _cartApproachLength += from.DistanceTo(step);
@@ -267,16 +267,12 @@ public partial class FieldView
         if (!WalkAlongLane(BranchLane(index))) return false;
         if (replace)
         {
-            _rallyReport = null;
-            _rallyOffer = offer;
-            _rallyHit = default;
-            _searchVolunteer = -1;
-            PlaceRallyCart();
+            ReplaceOldWatch(offer);
         }
         if (_waitingCart == null || !RallyTrailMatchesStop)
         {
             ClearRallyTrail();
-            PlanCartApproach();
+            PlanCartApproach(_hero);
         }
         _waitingCart = null;
         _rallyHit = default;
@@ -291,6 +287,15 @@ public partial class FieldView
     }
 
     private bool AtFileHead(Vector2 stop) => _hero.DistanceSquaredTo(stop) < .0001f;
+
+    private void ReplaceOldWatch(RallyOffer offer)
+    {
+        _rallyReport = null;
+        _rallyOffer = offer;
+        _rallyHit = default;
+        _searchVolunteer = -1;
+        PlaceRallyCart();
+    }
 
     private void EnterWithPorters(RallyReport report)
     {

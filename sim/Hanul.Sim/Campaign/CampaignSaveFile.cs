@@ -748,7 +748,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = WaypostVersion;
+    public const int Version = EscortPostVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -807,6 +807,7 @@ public static class CampaignSaveFile
     private const int SharedBreakVersion = 56;
     private const int RallyCrewVersion = 57;
     private const int WaypostVersion = 58;
+    private const int EscortPostVersion = 59;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -849,7 +850,8 @@ public static class CampaignSaveFile
         SavedLocalStep? local = extras.LocalStep?.Resolve(world, header.HeroId, extras.RoadPlan);
         var sharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, extras.SharedBreaks);
         var crews = RallyCrew.Restore(world, header.HeroId, extras.RallyCrews, handoff);
-        int version = local?.Waypost != null ? WaypostVersion
+        int version = local?.Escort != null ? EscortPostVersion
+            : local?.Waypost != null ? WaypostVersion
             : crews.Count > 0 ? RallyCrewVersion
             : sharedBreaks.Count > 0 ? SharedBreakVersion
             : local != null ? LocalStepVersion
@@ -1495,7 +1497,7 @@ public static class CampaignSaveFile
                 if (footing is { } feet) footing = feet with { ReturnAfterWork = until };
             }
             if (header.Version >= LocalStepVersion && reader.ReadBool())
-                local = SavedLocalStep.Read(reader, header.Version >= WaypostVersion);
+                local = SavedLocalStep.Read(reader, header.Version >= WaypostVersion, header.Version >= EscortPostVersion);
             if (header.Version >= SharedBreakVersion)
             {
                 int count = reader.ReadByte();

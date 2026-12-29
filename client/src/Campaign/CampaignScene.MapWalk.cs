@@ -121,14 +121,18 @@ public partial class CampaignScene
         }
         // An ordinary stop has no pin of its own. Keep an arriving tip or
         // market handoff on normal entry unless the player picked a road.
-        if (_fieldView?.MapWaypost(run) is { } step && (step.Waypost != null || destination >= 0
+        if (_fieldView?.MapWaypost(run) is { } step && (step.Waypost != null || step.Escort != null || destination >= 0
             || (run.NewsArrival ?? run.TrackedMarketRoad)?.To != step.Region))
         {
-            bool redirect = destination >= 0 && step.Waypost is { } post && (post.Returning || post.Region != destination);
-            ResumeLocalStep(redirect ? step with { Waypost = null } : step);
+            bool redirect = destination >= 0 && (step.Waypost is { } post && (post.Returning || post.Region != destination)
+                || step.Escort is { } file && file.Offer.To != destination);
+            ResumeLocalStep(redirect ? step with { Waypost = null, Escort = null } : step);
             if (WalkingField)
             {
-                if (destination >= 0) _fieldView.FollowMapRoad(destination);
+                // Pinning this convoy's road can lead back to the file, but
+                // cannot confirm its battle. V with no pin leaves it stopped.
+                if (destination >= 0 && (step.Escort is not { } escort || escort.Offer.To != destination
+                    || !_fieldView.BeginRallyWalk(escort.Offer))) _fieldView.FollowMapRoad(destination);
                 return;
             }
         }

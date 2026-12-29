@@ -32,12 +32,82 @@ public sealed record SavedWaypost(int Region, int Beyond = -1, bool Returning = 
     }
 }
 
+/// <summary>A paused relief column, before the player confirms the fight. Trail runs
+/// from the newest footprint to the oldest, measured from the head of the file.</summary>
+public sealed record SavedEscortPost(RallyOffer Offer, bool Ready, int HeadX16, int HeadY16,
+    int CartX16, int CartY16, int FlagX16, int FlagY16, int JoinX16, int JoinY16, int Travel16,
+    IReadOnlyList<(int X16, int Y16)> Trail)
+{
+    public const int MaxTrail = 40;
+    public const int MaxTravel16 = 102 * 16;
+    // A paused look at the atlas must not pull the player back into the field on load.
+    public bool OnAtlas { get; init; }
+
+    internal bool Fits(CampaignWorld world, Character hero, SavedLocalStep step)
+    {
+        // The hero can step away from a halted column. Only a ready escort
+        // puts them at its head. The client checks the sign and walkable ground.
+        if (Ready && (OnAtlas || HeadX16 != step.X16 || HeadY16 != step.Y16)
+            || !SavedLocalStep.InField(HeadX16, HeadY16) || !SavedLocalStep.InField(CartX16, CartY16)
+            || !SavedLocalStep.InField(FlagX16, FlagY16) || !SavedLocalStep.InField(JoinX16, JoinY16)
+            || Travel16 is < 0 or > MaxTravel16 || Trail is not { Count: <= MaxTrail }) return false;
+        foreach (var (x, y) in Trail)
+            if (!SavedLocalStep.InField(x, y)) return false;
+        return world.QuoteRally(hero) == Offer;
+    }
+
+    internal void Write(SimWriter writer)
+    {
+        writer.WriteInt32(Offer.Hero);
+        writer.WriteInt32(Offer.Town);
+        writer.WriteInt32(Offer.To);
+        writer.WriteInt32(Offer.Way);
+        writer.WriteInt32(Offer.Day);
+        writer.WriteInt32(Offer.Guards);
+        writer.WriteInt32(HeadX16);
+        writer.WriteInt32(HeadY16);
+        writer.WriteInt32(CartX16);
+        writer.WriteInt32(CartY16);
+        writer.WriteInt32(FlagX16);
+        writer.WriteInt32(FlagY16);
+        // During the first steps, the wheels are still leaving their parking
+        // spot. The leader's trail alone cannot reconstruct that approach.
+        writer.WriteInt32(JoinX16);
+        writer.WriteInt32(JoinY16);
+        writer.WriteInt32(Travel16);
+        writer.WriteByte(checked((byte)Trail.Count));
+        foreach (var (x, y) in Trail)
+        {
+            writer.WriteInt32(x);
+            writer.WriteInt32(y);
+        }
+    }
+
+    internal static SavedEscortPost Read(SimReader reader, bool ready)
+    {
+        var offer = new RallyOffer(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
+            reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
+        int headX = reader.ReadInt32(), headY = reader.ReadInt32();
+        int cartX = reader.ReadInt32(), cartY = reader.ReadInt32();
+        int flagX = reader.ReadInt32(), flagY = reader.ReadInt32();
+        int joinX = reader.ReadInt32(), joinY = reader.ReadInt32(), travel = reader.ReadInt32();
+        int count = reader.ReadByte();
+        if (count > MaxTrail) throw new InvalidDataException("Too many escort footprints in the save.");
+        var trail = new (int X16, int Y16)[count];
+        for (int i = 0; i < count; i++)
+            trail[i] = (reader.ReadInt32(), reader.ReadInt32());
+        return new(offer, ready, headX, headY, cartX, cartY, flagX, flagY, joinX, joinY, travel, trail);
+    }
+}
+
 /// <summary>A stationary hero's feet in sixteenths of a local pixel. Turns are tenths of a degree
 /// relative to the local scene. A guide can be restored without starting a walk.</summary>
 public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalScene Scene, ulong Layout,
     int X16, int Y16, int Door = -1, bool FromField = false, int OutdoorTurn = 0, int RoomTurn = 0,
-    SavedWaypost? Waypost = null)
+    SavedWaypost? Waypost = null, SavedEscortPost? Escort = null)
 {
+    internal static bool InField(int x16, int y16) => (uint)x16 < 960 * 16 && (uint)y16 < 600 * 16;
+
     public bool Fits(CampaignWorld world, int heroId)
     {
         // Like a host's first stop, the visit can precede the queued opening claim.
@@ -57,7 +127,7 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
         // Only the view can verify the layout signature, usable door and walkable floor.
         return Scene switch
         {
-            SavedLocalScene.Field => !FromField && Layout == 0 && Door == -1 && X16 < 960 * 16 && Y16 < 600 * 16,
+            SavedLocalScene.Field => !FromField && Layout == 0 && Door == -1 && InField(X16, Y16),
             SavedLocalScene.Street => Door == -1 && world.TownPlanOf(Region).InBounds(X16 / 256, Y16 / 256),
             SavedLocalScene.Room => Door >= 0,
             _ => false,
@@ -68,13 +138,21 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
     public SavedLocalStep? Resolve(CampaignWorld world, int heroId, CampaignRoadPlan? road = null)
     {
         if (!Fits(world, heroId)) return null;
-        if (Waypost == null) return this;
-        return Scene == SavedLocalScene.Field && road == null && world.CharacterById(Hero) is { } hero
-            && Waypost.Fits(world, hero) ? this : this with { Waypost = null };
+        if (Waypost == null && Escort == null) return this;
+        if (Scene == SavedLocalScene.Field && road == null && world.CharacterById(Hero) is { } hero)
+        {
+            if (Waypost != null && Waypost.Fits(world, hero))
+                return Escort == null ? this : this with { Escort = null };
+            if (Waypost == null && Escort != null && Escort.Fits(world, hero, this)) return this;
+        }
+        return this with { Waypost = null, Escort = null };
     }
 
     private const byte HasWaypost = 8;
     private const byte Returning = 16;
+    private const byte HasEscort = 32;
+    private const byte EscortReady = 64;
+    private const byte EscortOnAtlas = 128;
 
     internal void Write(SimWriter writer)
     {
@@ -90,6 +168,9 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
         byte flags = (byte)((FromField ? 1 : 0) | (OutdoorTurn != 0 ? 2 : 0) | (RoomTurn != 0 ? 4 : 0));
         if (Waypost != null) flags |= HasWaypost;
         if (Waypost is { Returning: true }) flags |= Returning;
+        if (Escort != null) flags |= HasEscort;
+        if (Escort is { Ready: true }) flags |= EscortReady;
+        if (Escort is { OnAtlas: true }) flags |= EscortOnAtlas;
         writer.WriteByte(flags);
         if (OutdoorTurn != 0) writer.WriteInt32(OutdoorTurn);
         if (RoomTurn != 0) writer.WriteInt32(RoomTurn);
@@ -98,14 +179,18 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
             writer.WriteInt32(post.Region);
             writer.WriteInt32(post.Beyond);
         }
+        Escort?.Write(writer);
     }
 
-    internal static SavedLocalStep Read(SimReader reader, bool allowWaypost)
+    internal static SavedLocalStep Read(SimReader reader, bool allowWaypost, bool allowEscort = false)
     {
         var step = new SavedLocalStep(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
             (SavedLocalScene)reader.ReadByte(), reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
         byte flags = reader.ReadByte();
-        if (flags > (allowWaypost ? 31 : 7) || (flags & (HasWaypost | Returning)) == Returning)
+        if (!allowEscort && flags > (allowWaypost ? 31 : 7)
+            || (flags & (HasWaypost | Returning)) == Returning
+            || (flags & (HasEscort | EscortReady)) == EscortReady
+            || (flags & (HasEscort | EscortOnAtlas)) == EscortOnAtlas)
             throw new InvalidDataException("Unknown local view flags.");
         return step with
         {
@@ -114,6 +199,8 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
             RoomTurn = (flags & 4) != 0 ? reader.ReadInt32() : 0,
             Waypost = (flags & HasWaypost) != 0
                 ? new SavedWaypost(reader.ReadInt32(), reader.ReadInt32(), (flags & Returning) != 0) : null,
+            Escort = (flags & HasEscort) != 0 ? SavedEscortPost.Read(reader, (flags & EscortReady) != 0)
+                with { OnAtlas = (flags & EscortOnAtlas) != 0 } : null,
         };
     }
 }

@@ -128,6 +128,8 @@ public partial class CampaignScene
         if (_townView is { Active: true } town)
             return town.CaptureLocalStep() is { } street
                 ? street with { FromField = _fieldView is { Active: true, Visible: false } } : null;
+        if (_fieldView?.MapWaypost(_run) is { Escort: { Ready: false } escort } fromMap)
+            return fromMap with { Escort = escort with { OnAtlas = true } };
         return _fieldView?.CaptureLocalStep();
     }
 
@@ -138,6 +140,11 @@ public partial class CampaignScene
             || _fieldView is not { Active: false, Peek: false } field || _townView is not { Active: false } town
             || !step.Fits(run.World, run.HeroId) || run.StationaryTownOf(hero) != step.Region) return;
 
+        if (step.Escort is { OnAtlas: true } escort)
+        {
+            field.RememberMapWaypost(run, step with { Escort = escort with { OnAtlas = false } });
+            return;
+        }
         PrepareWalkCode();
         if (step.Scene == SavedLocalScene.Field) field.ResumeLocalStep(run, _sprites, step);
         else

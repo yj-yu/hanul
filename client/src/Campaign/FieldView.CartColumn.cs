@@ -16,6 +16,7 @@ public partial class FieldView
     private List<Vector2>? _rallyTrail;
     private Vector2? _rallyHalt;
     private List<Vector2> RallyTrail => _rallyTrail ?? _trail;
+    private Vector2 ColumnHead => _rallyHalt ?? _hero;
 
     private void CaptureRallyTrail()
     {
@@ -40,7 +41,7 @@ public partial class FieldView
     {
         if (_rallyTrail == null) return FollowerHeading(index);
         if (index > 0) return _rallyTrail[index - 1] - _rallyTrail[index];
-        Vector2 latest = _hero - _rallyTrail[0];
+        Vector2 latest = ColumnHead - _rallyTrail[0];
         return latest.LengthSquared() > 0.000001f ? latest : _fieldHeading;
     }
 
@@ -133,7 +134,7 @@ public partial class FieldView
 
         var before = ColumnCartFeet;
         var heading = ColumnCartHeading;
-        if (_rallyWalk != null)
+        if (_rallyWalk != null || _rallyHalt.HasValue)
         {
             // Look along the same trail as the axle so the shafts turn
             // into a bend before the wheels, including the approach leg.

@@ -362,7 +362,7 @@ public partial class FieldView : Control
     {
         ArgumentNullException.ThrowIfNull(run);
         bool returning = resuming && local != null && _mapWaypost != null;
-        _mapWaypost = null;
+        ForgetMapWaypost();
         _pendingDeparture = null;
         ForgetWaitingCart();
         IncomingGate = null;
@@ -477,7 +477,7 @@ public partial class FieldView : Control
             // manual orbit if it still agrees with the captured bearing.
             if (retained && local != null && _spatial!.LocalTurn != local.OutdoorTurn)
                 _spatial.RestoreLocalTurn(local.OutdoorTurn);
-            PresentLocalStep(world, hero, retained ? 0 : local?.OutdoorTurn ?? 0);
+            PresentLocalStep(world, hero, retained ? 0 : local?.OutdoorTurn ?? 0, local);
             if (local is { Waypost: { } post }) RestoreWaypost(local, post);
         }
         else if (JourneyHeader && (run.TrackedNewsRoad ?? run.TrackedMarketRoad) is { } tip && tip.From == _wayFrom && tip.To == _wayTo)
@@ -726,7 +726,7 @@ public partial class FieldView : Control
                     CancelFieldWalk();
                     return true;
                 }
-                _mapWaypost = CaptureLocalStep();
+                RememberMapWaypost(_run, CaptureLocalStep());
                 if (_mapWaypost != null) RememberLandscape(_run);
                 Leave();
                 return true;
@@ -2118,7 +2118,7 @@ public partial class FieldView : Control
         if (spacing > 36f || (corner && spacing > 0.000001f))
         {
             trail.Insert(0, to);
-            if (trail.Count > 40)
+            if (trail.Count > SavedEscortPost.MaxTrail)
             {
                 trail.RemoveAt(trail.Count - 1);
             }

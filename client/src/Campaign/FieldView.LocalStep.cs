@@ -9,12 +9,25 @@ public partial class FieldView
     // Esc remembers a safe foothold, with or without a personal guide.
     // A new pin can change the destination without changing the starting point.
     private SavedLocalStep? _mapWaypost;
+    private CampaignRun? _mapOwner;
 
-    internal void ForgetMapWaypost() => _mapWaypost = null;
+    internal void ForgetMapWaypost()
+    {
+        _mapWaypost = null;
+        _mapOwner = null;
+    }
+
+    // A campaign loaded on the map need not have opened a field yet. Keep
+    // the owner of the post separate from the live field's event subscription.
+    internal void RememberMapWaypost(CampaignRun run, SavedLocalStep? step)
+    {
+        _mapOwner = step == null ? null : run;
+        _mapWaypost = step;
+    }
 
     // Cheap enough for the atlas. Recheck the ground and the road on entry.
     internal SavedLocalStep? MapWaypost(CampaignRun run) =>
-        ReferenceEquals(run, _run) && !Active && run.Time.PlayerPaused && run.RoadPlan == null
+        ReferenceEquals(run, _mapOwner) && !Active && run.Time.PlayerPaused && run.RoadPlan == null
         && _mapWaypost is { Scene: SavedLocalScene.Field } step && step.Tick == run.World.Tick
         && step.Hero == run.HeroId && step.Region == run.Hero?.Region ? step : null;
 
@@ -32,18 +45,21 @@ public partial class FieldView
             ? new SavedWaypost(guide.Exit.Region, guide.Returning ? -1 : guide.Beyond, guide.Returning)
             : null;
         bool keepGuide = onPlan || post != null;
+        bool withEscort = _rallyWalk != null || _waitingCart != null;
+        bool walkingFile = _onTownRoad && (_rejoiningCart || _rallyWalk != null);
         if (!Active || !Visible || !OnTownGround || JourneyHeader || OnContact || _voyage.HasValue
             || _postcardFrame || InteractionOpen || InPassage || _run is not { } run
             || _pendingDeparture.HasValue || _pendingNode != null || _pendingBeast != null
-            || _fieldArrival != null && !(keepGuide && _followingSwallow && _fieldArrival == ReachSwallow)
-            || _rallyWalk != null || _waitingCart != null || _guide != null && !keepGuide || _directions != null || _cacheRequest >= 0
+            || _fieldArrival != null && !walkingFile && !(keepGuide && _followingSwallow && _fieldArrival == ReachSwallow)
+            || _guide != null && !keepGuide || _directions != null || _cacheRequest >= 0
             || _bond != null || _terms != null || _exchanging != null
             || _archive != null || _grain != null || _vein != null || _sealScene != null || AtPotWithLetter
             || _teaBirds.Count != 0 || !_hero.IsFinite() || !Walkable(_hero)
             || LocalFoot.Quantise(_hero, Walkable) is not { } foot) return null;
 
         var step = new SavedLocalStep(run.HeroId, _region, run.World.Tick, SavedLocalScene.Field, 0, foot.X, foot.Y,
-            OutdoorTurn: _spatial?.LocalTurn ?? 0, Waypost: post);
+            OutdoorTurn: _spatial?.LocalTurn ?? 0, Waypost: post,
+            Escort: withEscort && !keepGuide ? CaptureEscortPost(run) : null);
         return CanResumeField(run, step) ? step : null;
     }
 
@@ -91,11 +107,12 @@ public partial class FieldView
         PlaceGuide(_exits[target], branch, post.Returning ? branch.Reverse().ToArray() : branch, null, post);
     }
 
-    private void PresentLocalStep(CampaignWorld world, Character hero, int turn)
+    private void PresentLocalStep(CampaignWorld world, Character hero, int turn, SavedLocalStep? local)
     {
         _moving = false;
         _walked = 0f;
         UpdateNear();
+        if (local is { Escort: { } escort }) RestoreEscortPost(local, escort);
         UpdateHeader(world, hero);
         FrameFieldCamera(world, onWay: false, delta: 0f);
         UpdateFollowerMotion(world, hero, 0f);
