@@ -134,7 +134,7 @@ public partial class TownView
     private Vector2 StreetFocus(float delta)
     {
         Vector2? subject = MeasureFocus ?? (AtFoodStall ? _stall : _chatNpc?.Position);
-        if (subject == null && _gateHost is { } host && !_moving && _walkPath.Count == 0
+        if (subject == null && SquareHost is { } host && !_moving && _walkPath.Count == 0
             && _hero.DistanceSquaredTo(host.Position) < 22 * 22 && !Building) subject = host.Position;
         if (subject == null && _hostTrip is { Walker: var neighbour } && !_moving && !Building
             && _walkPath.Count == 0 && (neighbour == _lastVisitor || neighbour.Path.Count > 0)
@@ -158,6 +158,10 @@ public partial class TownView
         bool auto = _spatialDetails != null && !TownSpatialView.SteadyCamera && !_manualFocus;
         bool leavingDoor = _focusBlend <= 0 && _beforeSpeechZoom.HasValue && !guided;
         float targetBlend = !subject.HasValue ? 0f : walking == null ? 1f : .68f;
+        // The first town frame may come from either the deferred arrival
+        // presentation or the ordinary movement pass. Avoid a second push-in.
+        if (auto && (_arrivalPending || delta == 0f) && _waitingWelcome is { } waiting && subject == waiting.Position)
+            _focusBlend = targetBlend;
         _focusBlend = auto ? Mathf.MoveToward(_focusBlend, targetBlend, delta * (walking == null ? 3.5f : 1.65f)) : 0;
         if (_focusBlend <= 0)
         {
@@ -849,7 +853,7 @@ public partial class TownView
             subject = _passing == null ? server.Position : server.Position.Lerp(_passing.Walker.Position, .5f);
             radius = 33f;
         }
-        if (subject == null && !Building && _gateHost is { Indoors: false } host)
+        if (subject == null && !Building && SquareHost is { Indoors: false } host)
             subject = host.Position;
         if (subject == null && DeliveryFocus() is { } handoff)
         {

@@ -53,7 +53,7 @@ public sealed partial class TownView
 
     // Keep the same knot in sight when the resident walks on alone and
     // when we come to meet them. Never take the light away from a cart.
-    private bool HoldingHostLight(Npc npc) => npc == _gateHost
+    private bool HoldingHostLight(Npc npc) => npc == SquareHost
         || (_gateHost == null && !_showingCart && !_checkingShelf
             && _hostTrip is { Walker: var person, Rice: false, Returning: false, Venue: not null } trip
             && npc == person && npc.Path == trip.Path && !npc.Indoors && !npc.PaidMarketShift

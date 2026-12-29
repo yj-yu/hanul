@@ -18,6 +18,7 @@ public partial class TownView
         public float MealLeft { get; set; }
         public float RetryAt { get; set; }
         public (List<Vector2I> Path, string? Venue)? NextStop { get; set; }
+        public bool MeetingAtSquare { get; set; }
     }
     private HostTrip? _trip;
     private HostTrip? _hostTrip
@@ -45,6 +46,8 @@ public partial class TownView
         if (npc.Id < 0 || npc.Position.DistanceTo(_hero) > ChatReach || !OpenHostLane(_hero, npc.Position)) return;
         if (_rice is { } share && share.Neighbour == npc) share.Greeted = true;
         else if (_hostTrip == null && _rice == null && !WatchHasPriority) _afterMeeting = npc;
+        else if (npc == _waitingWelcome && _hostTrip is { } stop && stop.Walker == npc
+            && _rice == null && !WatchHasPriority) stop.MeetingAtSquare = true;
     }
 
     private bool CarriesRoadBundle(Npc npc) => _hostTrip is { Packed: true } trip && trip.Walker == npc
@@ -55,8 +58,19 @@ public partial class TownView
     // not undo the resident's choice or run an errand a second time.
     private bool PartAtSquare(Npc npc)
     {
-        if (npc != _gateHost || npc != _afterMeeting || !Active || Inside || Building
-            || _walkingToPlaza || _firstWalkCaption != null || _rice != null || _hostTrip != null
+        // A loaded square has a resting trip instead of a gate escort.
+        // Consume only the meeting opened on that trip, never a replacement.
+        if (_hostTrip is { } stop)
+        {
+            if (!stop.MeetingAtSquare || stop.Walker != npc) return false;
+            stop.MeetingAtSquare = false;
+            if (_gateHost != null || stop is not { Venue: null, Path.Count: 0, Rice: false, Returning: false, NextStop: null }
+                || stop.Path != npc.Path || _showingCart || _checkingShelf || _pausedContact != null
+                || _pendingNpc != null || _walkPath.Count != 0 || !WithinMeetingGap(npc)) return false;
+        }
+        else if (npc != _gateHost || npc != _afterMeeting) return false;
+        if (!Active || Inside || Building
+            || _walkingToPlaza || _firstWalkCaption != null || _rice != null
             || WatchHasPriority || BusyAtStop(npc) || !CanGiveLocalLead(npc)
             || _run is not { } run || ResidentForStop(run.World, npc.Id) == null
             || run.RecentHost(_region) is not { Venue: null } welcome
@@ -66,6 +80,13 @@ public partial class TownView
             return false;
 
         float farewell = Mathf.Max(0f, _hostPause);
+        if (_hostTrip != null)
+        {
+            _waitingWelcome = null;
+            _hostTrip = null;
+            _afterMeeting = npc;
+            farewell = 1.4f;
+        }
         FinishWelcome(npc);
         // Even if all the doors are occupied, don't cut their goodbye short.
         npc.Wait = _hostTrip?.Walker == npc ? npc.Wait + farewell : Mathf.Max(npc.Wait, farewell);
@@ -129,6 +150,9 @@ public partial class TownView
 
     private void CheckHostTrip()
     {
+        // The flat street can close a menu without a camera cutaway.
+        if (_hostTrip is { MeetingAtSquare: true } meeting && !Chatting && _streetSpeaker == null && AcceptsWorldInput)
+            PartAtSquare(meeting.Walker);
         if (_afterMeeting is { } guest && _gateHost == null && !Chatting && AcceptsWorldInput && !Inside)
         {
             _afterMeeting = null;

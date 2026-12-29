@@ -7,6 +7,8 @@ public partial class TownView
     // Borrow the resident already in the street. The escort belongs to this
     // crossing alone, so reopening the atlas never moves a person in the sim.
     private Npc? _gateHost;
+    private Npc? _waitingWelcome;
+    private Npc? SquareHost => _gateHost ?? _waitingWelcome;
     private PatrolWalk? _hostPath;
     private float _hostPause, _hostReturn;
     private int _hostTick;
@@ -194,9 +196,43 @@ public partial class TownView
         _hostErrand = null;
     }
 
+    // A street save remembers the guide's stop, not their escort or dialogue.
+    // A stop with no public venue can also be a trip home. Recognise only
+    // neighbours already waiting on an open stretch of the original square.
+    private void RecogniseSquareHost()
+    {
+        if (_plan is not { } plan || _gateHost != null || _pausedContact != null || _walkPath.Count != 0
+            || _hostTrip is not { Walker: var npc, Venue: null, Path.Count: 0, Rice: false, Returning: false } trip
+            || npc.Id < 0 || npc.Path != trip.Path || npc.Wait <= 0f || npc.Talked != 0
+            || _showingCart || _checkingShelf || BusyAtStop(npc) || !CanGiveLocalLead(npc)
+            || !WithinMeetingGap(npc) || FindNearbyDoor(_hero) != null || FindNearbyDoor(npc.Position) != null)
+            return;
+        // MeetingPath may finish up to three stones before the centre.
+        var here = TileOf(_hero);
+        // WalkStep accepts the last stone within 2px. Allow one extra
+        // sixteenth for the save grid, but not a passing manual walk.
+        if (Math.Abs(here.X - plan.CenterX) + Math.Abs(here.Y - plan.CenterY) > 3
+            || _hero.DistanceTo(TileCentre(here)) > 2f + 1f / 16f
+            || !_street[Index(here)] || IsTownExit(here)
+            || _homeDoor is { } home && Doorsteps(home).Contains(TileOf(npc.Position)))
+            return;
+        _waitingWelcome = npc;
+        npc.FaceAlong(_hero - npc.Position);
+        // RestoreLocalFeet centres the view with ZoomTo. That is not a wheel
+        // gesture. Keep a saved bearing, and let StreetFocus own the lens.
+        if (_loadedStreetTurn == 0) _manualFocus = false;
+    }
+
     private void CheckGateHost()
     {
         CheckHostTrip();
+        if (_waitingWelcome is { } guest && (guest != _hostTrip?.Walker || guest.Path.Count != 0
+            || _run is not { LastHostStop: { Venue: null } stop } run
+            || stop.Day != run.World.Day || stop.Region != _region || stop.Person != guest.Id
+            || stop.Layout != _signature || TileOf(guest.Position) != new Vector2I(stop.X, stop.Y)
+            || guest.Wait <= 0f || guest.Talked != 0 || Building || _moving || _walkPath.Count != 0
+            || _showingCart || _checkingShelf || BusyAtStop(guest) || !WithinMeetingGap(guest)))
+            _waitingWelcome = null;
         if (_gateHost is not { } npc) return;
         if (_run!.World.Tick != _hostTick)
         {

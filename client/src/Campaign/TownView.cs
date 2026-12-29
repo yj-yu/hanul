@@ -365,6 +365,9 @@ public partial class TownView : Control
         RestoreWorkingHands(resume, saved?.Room);
         if (resume != null && saved is { } landing) RestoreLocalFeet(resume, landing.Feet, landing.Room);
         OfferSavedMeeting();
+        if (resume is { Scene: SavedLocalScene.Street, FromField: true } && saved is { } restored
+            && _hero == restored.Feet && returning is { Venue: null, FirstBowl: null, SecondBowl: null })
+            RecogniseSquareHost();
         // A lantern is a request for this particular stop, not permission to
         // summon its resident. Keep the gate walk if their plans have changed.
         if (arrival && !visiting && requestedHost is { Person: >= 0 } && requestedHost == returning
@@ -935,6 +938,9 @@ public partial class TownView : Control
             WalkToGuidedDoor(selectedDoor, useFoodStall: false);
             return;
         }
+        // A restored welcome is an ordinary resident. Only shorten the
+        // approach after the counter, signs and doors have had their turn.
+        var savedHost = _waitingWelcome;
         ClearWalk();
         if (selectedDoor is { Door: { } door } placed)
         {
@@ -967,6 +973,15 @@ public partial class TownView : Control
         {
             if (click.ShiftPressed && TryFollowResident(npc)) return;
             if (destination.Door == null && sortie == null && WalkToLunchTogether(npc)) return;
+            if (npc == savedHost && !click.ShiftPressed && destination.Door == null && sortie == null
+                && CanGiveLocalLead(npc) && WithinMeetingGap(npc))
+            {
+                // ClearWalk dismissed the lantern, but this click met its bearer.
+                _waitingWelcome = npc;
+                InteractOnStreet(npc);
+                _lastVisitor = npc;
+                return;
+            }
             ApproachResident(npc);
             (_detour, _detourKeeper) = destination;
             _pausedSortie = sortie;
@@ -1011,6 +1026,7 @@ public partial class TownView : Control
 
     private void ClearWalk()
     {
+        _waitingWelcome = null;
         _servingInView = null;
         StopWaitingOutside(offerAgain: false);
         _pausedDoor = null;
@@ -2791,6 +2807,7 @@ public partial class TownView : Control
             && (WithinMeetingGap(porter) || _showingCart && BesideOurCart
                 && _hero.DistanceTo(porter.Position) <= ChatReach && OpenHostLane(_hero, porter.Position)))
             _nearNpc = porter;
+        if (text is null && _nearNpc is null && !AtFoodStall) _nearNpc = _waitingWelcome;
         if (WalkingHomeToRest)
         {
             ShowWalkHome();
