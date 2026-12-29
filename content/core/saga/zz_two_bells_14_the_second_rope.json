@@ -32,8 +32,8 @@
         "en": "Ring both bells and hear petitions"
       },
       "text": {
-        "ko": "해온이 둘째 종의 줄을 당신에게 건넸다. 인하는 장례 때 쓴 이름을 다시 낭독할지, 이날만큼은 가족에게 먼저 물어 달라는 편지 한 장을 보냈다.",
-        "en": "Haeon hands you the second rope. Inha sends a single note asking that the families be consulted before anyone reads the names from the funeral again."
+        "ko": "해온이 둘째 종의 줄을 당신에게 건넸다. 인하는 장례 때 쓴 이름을 다시 낭독할지, 이날만큼은 가족에게 먼저 물어 달라는 편지 한 장을 보냈다. 바람재 큰 절의 서고에서 장례 이야기를 옮긴 소설 《두 종의 장례》를 읽을 수 있다.",
+        "en": "Haeon hands you the second rope. Inha sends a single note asking that the families be consulted before anyone reads the names from the funeral again. A retelling, The Two Bells, is now available in the Baramjae temple archive."
       },
       "repute": 5,
       "stress": 5,
@@ -54,8 +54,8 @@
         "en": "Leave the second bell to the waiting families"
       },
       "text": {
-        "ko": "인하는 제 손이 닿는 곳에 새 매듭을 만들었다. 관아에는 첫째 종만 의식표에 올렸다. 해온은 이번에 낼 편지는 도장이 없는 채로도 받아 달라며 태경에 보냈다.",
-        "en": "Inha ties a new knot where her hand can reach. Only the first bell goes on the official order of service. Haeon sends another letter to Taegyeong asking that this one be received even without a seal."
+        "ko": "인하는 제 손이 닿는 곳에 새 매듭을 만들었다. 관아에는 첫째 종만 의식표에 올렸다. 해온은 이번에 낼 편지는 도장이 없는 채로도 받아 달라며 태경에 보냈다. 바람재 큰 절의 서고에서 장례 이야기를 옮긴 소설 《두 종의 장례》를 읽을 수 있다.",
+        "en": "Inha ties a new knot where her hand can reach. Only the first bell goes on the official order of service. Haeon sends another letter to Taegyeong asking that this one be received even without a seal. A retelling, The Two Bells, is now available in the Baramjae temple archive."
       },
       "piety": 5,
       "stress": 3,
@@ -76,8 +76,8 @@
         "en": "Hear the workers before ringing the second bell"
       },
       "text": {
-        "ko": "관아는 첫 종의 의식표를 그대로 뒀다. 둘째 종 앞에는 글을 쓸 책상과 앉아서 말할 걸상을 내놓았다. 구정은 먼저 물을 못 받은 사람의 말을 듣고, 자기가 일한 시각은 그 다음에 적겠다고 했다. 스물한 날 뒤 바람재에서 첫 장부를 펼친다.",
-        "en": "The magistrate keeps the order of service for the first bell. Before the second, they set out a desk for writing and a bench for whoever comes to speak. Gujeong says he will hear the households that went without water before he adds the hours he worked. In twenty-one days Baramjae will open the first book."
+        "ko": "관아는 첫 종의 의식표를 그대로 뒀다. 둘째 종 앞에는 글을 쓸 책상과 앉아서 말할 걸상을 내놓았다. 구정은 먼저 물을 못 받은 사람의 말을 듣고, 자기가 일한 시각은 그 다음에 적겠다고 했다. 스물한 날 뒤 바람재에서 첫 장부를 펼친다. 바람재 큰 절의 서고에서 장례 이야기를 옮긴 소설 《두 종의 장례》를 읽을 수 있다.",
+        "en": "The magistrate keeps the order of service for the first bell. Before the second, they set out a desk for writing and a bench for whoever comes to speak. Gujeong says he will hear the households that went without water before he adds the hours he worked. In twenty-one days Baramjae will open the first book. A retelling, The Two Bells, is now available in the Baramjae temple archive."
       },
       "requiresBeat": "core:saga/zz_two_bells_13_work_petition",
       "piety": 3,

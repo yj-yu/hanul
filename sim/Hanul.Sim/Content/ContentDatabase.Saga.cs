@@ -1127,6 +1127,12 @@ public sealed partial class ContentDatabase
                 }
             }
 
+            if (book.AfterHeroStory is { } story
+                && (!_saga.TryGetValue(story, out SagaBeatDef? beat) || beat.Scope != SagaScope.Hero))
+            {
+                throw new ContentException(book.Id.Value, $"requires unknown or non-personal story {story}.");
+            }
+
             foreach (ContentId structure in book.ReadAt.Concat(book.SoldAt))
             {
                 if (!_structures.ContainsKey(structure))

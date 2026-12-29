@@ -44,7 +44,7 @@
     "pages": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 8,
+      "maxItems": 32,
       "items": {
         "$ref": "#/$defs/localized"
       },
@@ -72,6 +72,11 @@
           "structure": { "type": "string", "pattern": "^[a-z][a-z0-9_]*:structure/[a-z][a-z0-9_-]*$" }
         }
       }
+    },
+    "afterHeroStory": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*:saga/[a-z][a-z0-9_-]*$",
+      "description": "Only readers who resolved this personal story can obtain the book."
     },
     "soldAt": {
       "type": "array",

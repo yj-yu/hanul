@@ -2,7 +2,7 @@
 // Validates every content pack under a content root against content/schema and checks cross-references.
 // Dependency-free on purpose: it runs in CI, in the Godot editor tooling and in mod authors' terminals.
 // Supported JSON Schema subset: type, required, properties, additionalProperties, enum, pattern,
-// minimum, maximum, minLength, minItems, items, $ref (same-document pointers).
+// minimum, maximum, minLength, minItems, maxItems, items, $ref (same-document pointers).
 //
 //   node tools/content-check/check.mjs content
 
@@ -1499,6 +1499,9 @@ for (const [id, { file, scenario }] of scenarios) {
     ids(entry.reveals, explore.sitekind, file, "site kind");
     ids(entry.readAt, town.structure, file, "structure");
     ids(entry.soldAt, town.structure, file, "structure");
+    if (entry.afterHeroStory !== undefined && story.saga.get(entry.afterHeroStory)?.entry.scope !== "hero") {
+      errors.push(`${file}: ${id} requires unknown or non-personal story ${entry.afterHeroStory}`);
+    }
     const copies = new Set();
     for (const copy of entry.archiveCopies ?? []) {
       known(regions, copy.region, file, "region");
@@ -2329,6 +2332,7 @@ function validate(schema, value, where, rootSchema, file) {
   }
   if (actual === "array") {
     if (schema.minItems !== undefined && value.length < schema.minItems) fail(`needs at least ${schema.minItems} items`);
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) fail(`allows at most ${schema.maxItems} items`);
     if (schema.items) value.forEach((item, i) => validate(schema.items, item, `${where}[${i}]`, rootSchema, file));
   }
   if (actual === "object") {

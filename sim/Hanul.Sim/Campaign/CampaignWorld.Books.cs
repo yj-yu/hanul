@@ -208,6 +208,17 @@ public sealed partial class CampaignWorld
 
             if (def.ArchiveCopies.Contains(archive))
             {
+                // Let readers find the copy announced by the story on their first visit.
+                if (def.AfterHeroStory.HasValue)
+                {
+                    if (BookStoryAvailable(def, person.Id))
+                    {
+                        return (b, false);
+                    }
+
+                    continue;
+                }
+
                 (named ??= new List<int>()).Add(b);
                 continue;
             }
@@ -217,11 +228,11 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            if (def.ReadAt.Contains(structure))
+            if (def.ReadAt.Contains(structure) && BookStoryAvailable(def, person.Id))
             {
                 lend.Add(b);
             }
-            else if (def.SoldAt.Contains(structure))
+            else if (def.SoldAt.Contains(structure) && BookStoryAvailable(def, person.Id))
             {
                 sell.Add(b);
             }
@@ -238,6 +249,18 @@ public sealed partial class CampaignWorld
         }
 
         return sell.Count > 0 ? (sell[(Day + region) % sell.Count], true) : (-1, false);
+    }
+
+    private bool BookStoryAvailable(BookDef book, int reader)
+    {
+        if (book.AfterHeroStory is not { } story)
+        {
+            return true;
+        }
+
+        int beat = BeatIndex(story);
+        int entry = LatestHeroSagaEntry(beat, reader);
+        return entry >= 0 && (_beatDefs[beat].Options.Count == 0 || SagaChosen(entry) >= 0);
     }
 
     /// <summary>Why the person cannot browse the structure's shelves today: a life-state code, "keeper", "browsed", "none" (no such house here, or nothing unread), "silver"; null when they can.</summary>
@@ -295,7 +318,7 @@ public sealed partial class CampaignWorld
         var fits = new List<int>();
         for (int b = 0; b < _bookDefs.Length; b++)
         {
-            if (!HasRead(hero.Id, b) && _bookDefs[b].FoundIn.Contains(category))
+            if (!HasRead(hero.Id, b) && _bookDefs[b].FoundIn.Contains(category) && BookStoryAvailable(_bookDefs[b], hero.Id))
             {
                 fits.Add(b);
             }
