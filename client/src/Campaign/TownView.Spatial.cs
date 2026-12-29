@@ -279,7 +279,8 @@ public partial class TownView
             if (_searchShift is { Person: var hand } && _workGear.TryGetValue(hand, out var gear)
                 && gear.Slot < 0 && ShowsWorkGear(hand) && BowlInk(gear, ToWorld(screen))
                 && FlatGearVisible(hand, ToWorld(screen), screen)) return hand;
-            if (_hostTrip is { Walker: var walker } && RoadBundleAt(walker, screen)) return walker;
+            if (_hostTrip is { Walker: var walker } && (RoadBundleAt(walker, screen) || HostLanternAt(walker, screen)))
+                return walker;
             if (FlatBowlOwner(screen) is { } walkerWithBowl) return walkerWithBowl;
             if (FlatRiceOwner(screen) is { } carrier) return carrier;
             if (direct) return null;
@@ -858,6 +859,21 @@ public partial class TownView
             ? cart.Feet : null;
         float spareRadius = 23f;
         Vector2? spare = waitingTrader;
+        // A square can have two guides calling from different streets. Keep
+        // the person we just met in sight, including their hand and the pause
+        // at the next door. Never take the opening from a moving cart or file.
+        if (!Building && wagon == null && !OnSquareRoad && !_moving && _walkPath.Count == 0
+            && _framedSpeaker == null && !Chatting && CanHearCall)
+        {
+            var neighbour = _gateHost ?? DepartingHost ?? _nearNpc;
+            if (neighbour is { Indoors: false } && neighbour.Position != subject
+                && (neighbour == _gateHost || neighbour == _hostTrip?.Walker || neighbour == _lastVisitor)
+                && neighbour.Position.DistanceSquaredTo(_hero) < 88 * 88)
+            {
+                spare = neighbour.Position;
+                spareRadius = 24f;
+            }
+        }
         if (spare == null && wagon == null)
             spare = MarketHandsInSight(out spareRadius) ?? WaitingHandInSight(subject, out spareRadius);
         // The axle already has its own opening. When the street admits
@@ -891,6 +907,7 @@ public partial class TownView
         _stackSlot = -1;
         Array.Fill(_sillSlots, -1);
         _roadBundleSlot = -1;
+        _hostLanternFrame = null;
         _riceCarrierSlot = -1;
         _warmBowls.Clear();
         ClearWorkGear();
@@ -995,11 +1012,17 @@ public partial class TownView
                     if (lanternGuide && _showingCart && _deliveryAt is { } load)
                         hand = view.FieldDirection(npc.Position - load).X < 0;
                     view.ShowHostLantern(HostLantern, npc.Position, HostLanternOffset(npc, hand), hand);
-                    _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
+                    // The lamp and bundle are separate visible surfaces. A
+                    // cart light or the initial greeting still belongs to talk.
+                    int lampSlot = view.StreetSpriteCount - 1;
+                    _streetNpcSlots[lampSlot] = npc;
+                    if (!lanternGuide && npc != _gateHost && _hostTrip is { } trip && trip.Walker == npc)
+                        _hostLanternFrame = new(trip, lampSlot);
                     if (npc == _gateHost && _run!.ArrivedTogether(npc.Id, _region) || CarriesRoadBundle(npc))
                     {
                         FieldView.ShowTravelPack(view, this, npc.Position, hand);
                         _roadBundleSlot = view.StreetSpriteCount - 1;
+                        _streetNpcSlots[_roadBundleSlot] = npc;
                     }
                     hostLit = true;
                 }
@@ -1022,7 +1045,6 @@ public partial class TownView
                     _purseHits.Add((npc, npc.Position, hand));
                     if (hand.LengthSquared() <= 15 * 15) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
                 }
-                if (sheet != null && carriesLantern) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
             }
         }
         if (!hostLit) view.HideHostLantern();

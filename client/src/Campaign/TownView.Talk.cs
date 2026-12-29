@@ -592,6 +592,7 @@ public sealed partial class TownView
         if (_chatNpc is { } npc)
         {
             npc.Wait = 0.6f;
+            PartAtSquare(npc);
         }
 
         _chatNpc = null;

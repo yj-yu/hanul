@@ -225,6 +225,7 @@ public partial class TownView : Control
         _npcs.Clear();
         _purseHits.Clear();
         _flatRiceCarrier = null;
+        _hostLanternFrame = null;
         _warmBowls.Clear();
         ClearWorkGear();
         _doorTargets.Clear();
@@ -805,7 +806,8 @@ public partial class TownView : Control
         }
 
         if (!Inside && !Chatting && click.ButtonIndex == MouseButton.Left && _hostTrip is { Walker: var walker }
-            && (RoadBundleAt(walker, local) || RiceCarrierAt(walker, local)) && TryFollowResident(walker))
+            && (RoadBundleAt(walker, local) || RiceCarrierAt(walker, local) || HostLanternAt(walker, local))
+            && TryFollowResident(walker))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -3039,6 +3041,7 @@ public partial class TownView : Control
         PaintCastShadows(canvas, order);
         _purseHits.Clear();
         _flatRiceCarrier = null;
+        _hostLanternFrame = null;
         _warmBowls.Clear();
         ClearWorkGear();
         DrawFlatWatchTrail(canvas);

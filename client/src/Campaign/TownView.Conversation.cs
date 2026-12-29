@@ -136,10 +136,11 @@ public partial class TownView
 
     internal void EndStreetConversation()
     {
-        if (_streetSpeaker == null) return;
+        if (_streetSpeaker is not { } speaker) return;
         _streetSpeaker = null;
         _spokenReply = null;
         ReleaseStreetFrame();
+        PartAtSquare(speaker);
         // The next walking frame rebuilds the prompts, signs and pointer bounds
         // using the same camera that eases out of the conversation.
     }

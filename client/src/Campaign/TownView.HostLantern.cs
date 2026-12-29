@@ -69,10 +69,38 @@ public sealed partial class TownView
         bool hand = FlatLampLeft(host);
         if (HoldingHostLight(host))
         {
-            DrawFlatHostLantern(canvas, host.Position, HostLanternOffset(host, hand), hand);
+            var corner = DrawFlatHostLantern(canvas, host.Position, HostLanternOffset(host, hand), hand);
+            if (host != _gateHost && _hostTrip is { } trip && trip.Walker == host)
+                _hostLanternFrame = new(trip, -1, corner, hand, host.Position.Y);
             if (host == _gateHost ? !_run!.ArrivedTogether(host.Id, _region) : !CarriesRoadBundle(host)) return;
         }
         FieldView.ShowTravelPack(null, canvas, host.Position, hand);
+    }
+
+    // Keep the route that owned the displayed lamp. A resident may already
+    // have changed hands or been sent to a different job between Light frames.
+    private readonly record struct HostLanternFrame(HostTrip Trip, int Slot, Vector2 Corner = default,
+        bool Left = false, float Depth = 0f);
+    private HostLanternFrame? _hostLanternFrame;
+
+    private bool HostLanternAt(Npc npc, Vector2 screen)
+    {
+        if (_hostLanternFrame is not { } frame || !ReferenceEquals(frame.Trip, _hostTrip)
+            || frame.Trip.Walker != npc || npc == _gateHost || Inside || Building || Chatting
+            || !HoldingHostLight(npc) || !_npcs.Contains(npc) || StreetCaptionAt(screen)
+            || PointerOverSpeech(screen)) return false;
+        foreach (var bubble in _ambientBubbleBounds)
+            if (bubble.HasPoint(screen)) return false;
+
+        if (SpatialActive)
+            return frame.Slot >= 0 && _streetNpcSlots.GetValueOrDefault(frame.Slot) == npc
+                && !_conversationCutaway.Contains(npc) && _spatial!.StreetSpriteAt(screen, direct: true) == frame.Slot
+                && !_spatial.HitsDelivery(screen);
+
+        if (frame.Slot >= 0 || _world is not { Visible: true } layer) return false;
+        Vector2 point = (screen - layer.Position) / layer.Scale;
+        return FlatGearInk(HostLantern, new Rect2(Vector2.Zero, HostLantern.GetSize()), point - frame.Corner, frame.Left)
+            && FlatGearVisible(frame.Depth, point, screen, npc);
     }
 
     // Save the actual cloth slot alongside the resident's body. In Light mode
@@ -133,7 +161,7 @@ public sealed partial class TownView
         return sheet != null && sheet.GetPixelv((Vector2I)(source.Position + pixel)).A > .5f;
     }
 
-    internal static void DrawFlatHostLantern(CanvasItem canvas, Vector2 feet, Vector2 offset, bool left)
+    internal static Vector2 DrawFlatHostLantern(CanvasItem canvas, Vector2 feet, Vector2 offset, bool left)
     {
         Vector2 size = HostLantern.GetSize();
         Vector2 corner = (feet + offset - size * .5f).Round();
@@ -145,6 +173,7 @@ public sealed partial class TownView
         canvas.DrawTextureRect(WorldLight.Glow, new Rect2(pool - new Vector2(11, 5), new Vector2(22, 10)),
             false, light * new Color(1f, .58f, .16f, .32f));
         canvas.DrawTextureRect(HostLantern, new Rect2(corner, size), false, light);
+        return corner;
     }
 }
 

@@ -50,6 +50,29 @@ public partial class TownView
     private bool CarriesRoadBundle(Npc npc) => _hostTrip is { Packed: true } trip && trip.Walker == npc
         && trip.Path == npc.Path && !npc.Indoors && !npc.PaidMarketShift;
 
+    // Choose the real route once, when the two people part. The farewell
+    // belongs to the start of that walk: leaving or saving during it must
+    // not undo the resident's choice or run an errand a second time.
+    private bool PartAtSquare(Npc npc)
+    {
+        if (npc != _gateHost || npc != _afterMeeting || !Active || Inside || Building
+            || _walkingToPlaza || _firstWalkCaption != null || _rice != null || _hostTrip != null
+            || WatchHasPriority || BusyAtStop(npc) || !CanGiveLocalLead(npc)
+            || _run is not { } run || ResidentForStop(run.World, npc.Id) == null
+            || run.RecentHost(_region) is not { Venue: null } welcome
+            || welcome.Person != npc.Id || welcome.Day != run.World.Day || welcome.Layout != _signature
+            || TileOf(npc.Position) != new Vector2I(welcome.X, welcome.Y)
+            || npc.Position.DistanceSquaredTo(_hero) > ChatReach * ChatReach || !OpenHostLane(_hero, npc.Position))
+            return false;
+
+        float farewell = Mathf.Max(0f, _hostPause);
+        FinishWelcome(npc);
+        // Even if all the doors are occupied, don't cut their goodbye short.
+        npc.Wait = _hostTrip?.Walker == npc ? npc.Wait + farewell : Mathf.Max(npc.Wait, farewell);
+        npc.FaceAlong(_hero - npc.Position);
+        return true;
+    }
+
     private void FinishWelcome(Npc npc)
     {
         var goal = HostDestination(npc);

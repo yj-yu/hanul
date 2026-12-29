@@ -231,6 +231,8 @@ public partial class TownView
         }
         else if (_pendingNpc != npc && CanOpenTownGuide && AcceptsWorldInput)
         {
+            // Some conversations, including the flat view, have no cutaway.
+            if (npc == _afterMeeting && PartAtSquare(npc)) return;
             if (_moving) _hostReturn = 0;
             step = -Mathf.Min(_hostReturn, HeroSpeed * Mathf.Min(delta, .1f));
             _hostReturn += step;
