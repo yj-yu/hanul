@@ -70,17 +70,22 @@ internal static class JourneyValley
             float ledge = dry ? .78f : .9f;
             int segment = 1;
             Spur a = default;
-            for (int x = -336; x <= 336; x += 6)
+            // The old editor panel can reveal the east shoulder before the
+            // eye centres. Space the last eleven folds farther apart without
+            // consuming another random number from any valley or cloud.
+            for (int sample = -336; sample <= 336; sample += 6)
             {
-                while (profile[segment].X < x) segment++;
+                while (profile[segment].X < sample) segment++;
                 var (left, lo) = profile[segment - 1];
                 var (right, hi) = profile[segment];
+                int x = sample + 4 * Math.Max(0, sample - 270);
                 float fold = Mathf.Sin(phase + x * .094f);
                 float spine = Mathf.Sin(phase + x * .038f);
                 float px = x + 4.2f * spine + fold * 1.4f;
                 float z = ridge + 2.8f * fold + 2.1f * Mathf.Sin(x * .17f - phase);
-                float y = Mathf.Lerp(lo, hi, (x - left) / (float)(right - left))
+                float y = Mathf.Lerp(lo, hi, (sample - left) / (float)(right - left))
                     * height * (1f + .071f * fold) + rng.NextSingle() * 1.2f;
+                if (x > 270) y += 8f * spine + 4f * fold;
                 float gap = Mathf.SmoothStep(54f, 87f, Mathf.Abs(px - 49f));
                 y = Mathf.Min(y, 8f + .36f * (z + 242f) + gap * 60f);
                 // Each fold has a narrow lit lip and a longer, slanting

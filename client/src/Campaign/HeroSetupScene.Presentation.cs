@@ -77,7 +77,9 @@ public partial class HeroSetupScene
         root.AddChild(_notice);
 
         Button back = Widgets.Button(Loc.T("돌아가기"), new Vector2(12, 326), new Vector2(69, 23), small: true, padding: 2);
-        back.TooltipText = "Esc";
+        // The editor can leave the tree while the pointer is still over a shortcut.
+        // Keep its hints in the editor canvas, separate from the travelling vista.
+        ClipTips.Inline(back, root, "Esc");
         back.Pressed += () => SceneFade.Go(GetTree(), Main.TitleScenePath);
         root.AddChild(back);
         AddCreationButton(root, Loc.T("전체 무작위"), new Vector2(254, 326), new Vector2(102, 23),
@@ -87,7 +89,7 @@ public partial class HeroSetupScene
 
         Button start = Widgets.Button(Loc.T("길을 나선다"), new Vector2(480, 324), new Vector2(148, 27), primary: true, icon: "star", padding: 3);
         start.Name = "BeginJourney";
-        start.TooltipText = "Enter";
+        ClipTips.Inline(start, root, "Enter");
         start.Pressed += SetOut;
         root.AddChild(start);
     }
@@ -96,7 +98,7 @@ public partial class HeroSetupScene
     {
         var button = Widgets.Button(caption, new Vector2(x, 10), new Vector2(114, 24), small: true, padding: 3);
         button.ClipText = true;
-        button.TooltipText = $"{caption}  [Tab]";
+        ClipTips.Inline(button, root, $"{caption}  [Tab]");
         button.Pressed += () => ShowTab(tab);
         root.AddChild(button);
         return button;
@@ -105,7 +107,7 @@ public partial class HeroSetupScene
     private void AddCreationButton(Control root, string caption, Vector2 position, Vector2 size, string key, Action action)
     {
         var button = Widgets.Button(caption, position, size, small: true, padding: 3);
-        button.TooltipText = key;
+        ClipTips.Inline(button, root, key);
         button.Pressed += action;
         root.AddChild(button);
         _createButtons.Add(button);
@@ -213,8 +215,8 @@ public partial class HeroSetupScene
                 MaxLength = HeroSetup.MaxNameLength,
                 Position = at + new Vector2(57, 1),
                 Size = new Vector2(96, 17),
-                TooltipText = title,
             };
+            ClipTips.Inline(input, editor, title);
             input.AddThemeFontOverride("font", PixelFont.Small);
             input.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);
             input.AddThemeColorOverride("font_color", UiPalette.Cream);
@@ -270,8 +272,8 @@ public partial class HeroSetupScene
     {
         var button = Widgets.Button(name, new Vector2(x, 234), new Vector2(71, 20), small: true, padding: 2);
         button.Name = "HeroPreset" + id;
-        button.TooltipText = Loc.F("능력 배분 적용  무 {0} / 지 {1} / 통 {2} / 정 {3} / 매 {4}",
-            abilities[0], abilities[1], abilities[2], abilities[3], abilities[4]);
+        ClipTips.Inline(button, editor, Loc.F("능력 배분 적용  무 {0} / 지 {1} / 통 {2} / 정 {3} / 매 {4}",
+            abilities[0], abilities[1], abilities[2], abilities[3], abilities[4]));
         button.Pressed += () =>
         {
             abilities.CopyTo(_abilities, 0);

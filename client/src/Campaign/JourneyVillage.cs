@@ -10,7 +10,10 @@ internal static class JourneyVillage
         using var g = new StoryGeometry();
         Color ink = new("#241f39"), shadow = new(cold ? "#64789a" : dry ? "#854f51" : "#304558");
         Color stone = new(cold ? "#939cba" : dry ? "#ab7260" : "#77677a");
-        Color rim = new(cold ? "#ffeacd" : "#d49b75"), sun = new("#ffda89"), lamp = new("#fff1a9");
+        Color rim = new(cold ? "#ffeacd" : "#d49b75"), sun = new("#ffda89");
+        // Opaque in both passes. The unused colour channel marks lit paper
+        // for the village and its reflection, never bright tiles or snow.
+        Color lamp = new(new Color("#fff1a9"), .5f);
         Color post = new("#ab4333"), beam = new("#59283b"), timber = new("#7e3a40"), red = new("#ea6635");
         Color jade = new(cold ? "#749ab9" : dry ? "#a45140" : port ? "#276175" : "#375667");
         Color tile = new(cold ? "#9cb5ce" : dry ? "#8f534d" : "#484b69");
@@ -152,7 +155,10 @@ internal static class JourneyVillage
                 g.Cap(new(s * 9, 11, -9), 3, 2, 11, rim, beam, ink);
                 Panel(s * 8, -7.8f, 1, 2, 11, post);
                 g.Cap(new(s * 9, 2, -8), 4, 2, 2, rim, stone, ink);
-                Lantern(s * 13, 11, -7);
+                // Hang forward of the beams where both lamps remain visible
+                // at the shallow pitch of the view from the south bank.
+                g.Beam(new(s * 9, 11, -9), new(s * 12, 11, -4), 1, 1, rim, beam, timber);
+                Lantern(s * 12, 10, -4);
             }
             g.Cap(new(0, .2f, -18), 14, 21, .1f, new("#412b43"), ink, ink);
             g.Cap(new(0, 13, -14), 31, 12, 2, rim, beam, ink);
@@ -285,7 +291,8 @@ internal static class JourneyVillage
                 float cx = x + (i - (count - 1) * .5f) * step;
                 float sill = Mathf.Max(floor + 1, eave - (royal ? 8 : 6));
                 Color paper = royal ? i % 3 == 1 ? sun : rim : Pick(3) == 0 ? sun : stone.Lerp(rim, .5f);
-                Panel(cx, face + .2f, step - 1.8f, sill, eave - 2, paper);
+                Panel(cx, face + .2f, step - 1.8f, sill, eave - 2,
+                    paper == sun ? new Color(paper, .5f) : paper);
                 Panel(cx, face + .35f, .85f, sill, eave - 2, beam);
                 if (!royal)
                 {

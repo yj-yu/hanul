@@ -13,6 +13,9 @@ internal sealed partial class JourneyVista : TextureRect
     private static readonly Lazy<Shader> ValleyLight = new(() => new Shader { Code = """
         shader_type spatial;
         render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
+        uniform float dusk;
+        uniform vec3 hand_lamp;
+        uniform float convoy_z;
         varying vec3 point;
         void vertex() {
             point = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -34,16 +37,47 @@ internal sealed partial class JourneyVista : TextureRect
             // The far ranges and the top of the pagoda catch the same glow.
             float haze = smoothstep(5., 83., point.y - z*.19) * (1.-smoothstep(9.,162.,abs(point.x-52.)));
             dye = mix(dye, vec3(1.,.75,.55), haze*.32);
+            if (dusk > 0.) {
+                // Keep cool highlights on the ridges, even against the sky.
+                // The light on the bridge travels with the actual lamp.
+                vec3 under_moon = COLOR.rgb * vec3(.33,.48,.71) + vec3(.007,.024,.072);
+                under_moon *= mix(1., .76 + .23 * light, field);
+                under_moon += vec3(.03,.068,.114) * haze;
+                vec3 gate = vec3(abs(point.x) - 12., point.y - 8., z + 3.6);
+                vec3 wick = point - hand_lamp;
+                float glow = max(0., 1. - dot(gate, gate) / 348.);
+                float pool = max(0., 1. - dot(wick, wick) / 175.);
+                under_moon += vec3(.62,.26,.044) * (glow * glow + pool * pool);
+                dye = mix(dye, under_moon, dusk);
+                if (COLOR.a < .75) {
+                    // One hearth at a time, fixed in world space.
+                    float hour = .13 + .27 * (.5 + .5 * sin(z * .19));
+                    dye = mix(dye, vec3(1., .66, .25) + COLOR.rgb * .21,
+                              smoothstep(hour, hour + .46, dusk));
+                }
+            }
+            if (abs(point.x) < 8. && abs(z - convoy_z) < 14. && point.y < 2.6) {
+                // Project contact shadows on the receiver, including both
+                // slopes and the flat banks. No second plane above the planks.
+                vec2 p = vec2(point.x, z - convoy_z);
+                vec2 a = (p - vec2(-2.6, -7.6)) * vec2(.37, .55);
+                vec2 b = (p - vec2(1., -.7)) * vec2(.24, .21);
+                vec2 c = (p - vec2(1.4, 8.)) * vec2(.22, .35);
+                dye *= 1. - .56 * (1. - smoothstep(.54, 1., min(dot(a,a), min(dot(b,b), dot(c,c)))));
+            }
             ALBEDO = OUTPUT_IS_SRGB ? dye : pow(dye, vec3(2.2));
         }
         """ });
     private readonly SubViewport _view = new() { OwnWorld3D = true, TransparentBg = true, GuiDisableInput = true };
     private readonly Camera3D _eye = new() { Projection = Camera3D.ProjectionType.Orthogonal, Far = 1600 };
     private readonly MeshInstance3D _land = new(), _town = new(), _road = new();
+    private readonly ShaderMaterial _light = new() { Shader = ValleyLight.Value };
     private JourneyRiver _river = null!;
     private readonly MultiMeshInstance3D _trees = new();
     private Region? _home;
     private bool _settingOut;
+    private bool _departing;
+    private float _crossing;
     private float _age, _bearing;
     private float _homeView = 342;
     private Dawn _sky = null!;
@@ -76,6 +110,7 @@ internal sealed partial class JourneyVista : TextureRect
             // The editor no longer covers the right side. Reveal the rest
             // of the very same valley without stretching the image.
             _settingOut = false;
+            _departing = CampaignHandoff.HeroSetup != null;
             _edge?.Hide();
             _sky.Setup = false;
             _sky.Size = frame.Size = Size = new(640, 360);
@@ -146,11 +181,28 @@ internal sealed partial class JourneyVista : TextureRect
     private sealed partial class Dawn : Control
     {
         internal bool Setup;
+        private float _dusk, _open = 1f;
+        private const int MoonX = 466;
+        private int SunX => Setup ? 166 : Mathf.RoundToInt(Mathf.Lerp(166, 396, _open));
+        internal float Glint => Mathf.Lerp(SunX - 320, MoonX - 320, Mathf.SmoothStep(.28f, .75f, _dusk));
+
+        internal void Twilight(float dusk, float open)
+        {
+            // Pixel rows only change a few dozen times. Once the moon is
+            // above the ridge even the moving camera reuses the same sky.
+            float next = Mathf.Round(dusk * 48) / 48;
+            if (next == _dusk && _open == open) return;
+            _dusk = next;
+            _open = open;
+            QueueRedraw();
+        }
 
         public override void _Draw()
         {
-            int x = Setup ? 166 : 396, y = Setup ? 79 : 67;
-            Color night = new("#172247"), violet = new("#83588a"), morning = new("#ffbb83");
+            int x = SunX, y = Setup ? 79 : Mathf.RoundToInt(Mathf.Lerp(79, 67, _open));
+            Color night = new Color("#172247").Lerp(new("#070c22"), _dusk);
+            Color violet = new Color("#83588a").Lerp(new("#162957"), _dusk);
+            Color morning = new Color("#ffbb83").Lerp(new("#4a6491"), _dusk);
             for (int row = 0; row < 180; row += 2)
             {
                 float t = row / (float)y;
@@ -158,21 +210,34 @@ internal sealed partial class JourneyVista : TextureRect
                 DrawRect(new(0, row, 640, 2), sky);
             }
             var stars = new Random(76);
+            int horizon = Setup || _dusk > 0 ? 79 : 67;
+            Color starlight = new Color(1, .94f, .72f, .55f).Lerp(new("#c8e6f6"), _dusk);
             for (int i = 0; i < 130; i++)
-                DrawRect(new(stars.Next(640), stars.Next(y), i % 4 == 0 ? 2 : 1, 1), new Color(1, .94f, .72f, .55f));
-            int r = Setup ? 10 : 19;
+                DrawRect(new(stars.Next(640), stars.Next(horizon), i % 4 == 0 ? 2 : 1, 1), starlight);
+            int r = Setup ? 10 : Mathf.RoundToInt(Mathf.Lerp(10, 19, _open));
+            float sunset = Mathf.SmoothStep(0, .7f, _dusk);
+            float rising = Mathf.SmoothStep(.19f, 1, _dusk);
+            Disc(x, y + Mathf.RoundToInt(61 * sunset), r, new("#fff1b6"), new(1, .61f, .34f), 1f - sunset);
+            Disc(MoonX, 85 - Mathf.RoundToInt(47 * rising), 11, new("#e1f8ff"), new(.45f, .75f, 1), rising);
+            Color crest = new Color(1, .77f, .68f, .36f).Lerp(new(.43f, .62f, .95f, .18f), _dusk);
+            Color rim = new Color(1, .63f, .6f, .25f).Lerp(new(.24f, .38f, .70f, .27f), _dusk);
+            for (int i = 0; i < 42; i++)
+            {
+                int cx = stars.Next(640), cy = stars.Next(horizon / 2, horizon + 20);
+                DrawRect(new(cx, cy, stars.Next(12, 98), 1 + i % 2), crest);
+                DrawRect(new(cx + 12, cy - 2, stars.Next(7, 36), 2), rim);
+            }
+        }
+
+        private void Disc(int x, int y, int r, Color core, Color glow, float brightness)
+        {
+            if (brightness <= 0) return;
             for (int i = 26; i > 0; i--)
-                DrawCircle(new(x, y), r + i * i * .12f, new Color(1, .61f, .34f, .023f));
+                DrawCircle(new(x, y), r + i * i * .12f, new Color(glow, .023f * brightness));
             for (int j = -r; j <= r; j++)
             {
                 int span = Mathf.RoundToInt(Mathf.Sqrt(r * r - j * j));
-                DrawRect(new(x - span, y + j, span * 2 + 1, 1), new Color("#fff1b6"));
-            }
-            for (int i = 0; i < 42; i++)
-            {
-                int cx = stars.Next(640), cy = stars.Next(y / 2, y + 20);
-                DrawRect(new(cx, cy, stars.Next(12, 98), 1 + i % 2), new Color(1, .77f, .68f, .36f));
-                DrawRect(new(cx + 12, cy - 2, stars.Next(7, 36), 2), new Color(1, .63f, .6f, .25f));
+                DrawRect(new(x - span, y + j, span * 2 + 1, 1), new Color(core, brightness));
             }
         }
     }
@@ -190,8 +255,7 @@ internal sealed partial class JourneyVista : TextureRect
         _view.AddChild(_town);
         _view.AddChild(_trees);
         _view.AddChild(_road);
-        var light = new ShaderMaterial { Shader = ValleyLight.Value };
-        _town.MaterialOverride = _land.MaterialOverride = _trees.MaterialOverride = light;
+        _town.MaterialOverride = _land.MaterialOverride = _trees.MaterialOverride = _road.MaterialOverride = _light;
         _eye.Current = true;
         Texture = _view.GetTexture();
     }
@@ -226,11 +290,12 @@ internal sealed partial class JourneyVista : TextureRect
         float Pick(float lo, float hi) => Mathf.Lerp(lo, hi, rng.NextSingle());
         float margin = _homeView < 310 ? 74 : _homeView < 332 ? 89 : 105;
         int fringe = dry ? 6 : forest ? 46 : 31;
+        int central = fringe + (dry ? 32 : forest ? 135 : 94);
         var grove = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             Mesh = Copse(cold || forest, dry || (!cold && seed % 3 == 1)),
-            InstanceCount = fringe + (dry ? 32 : forest ? 135 : 94),
+            InstanceCount = central + (_settingOut ? dry ? 6 : 28 : 0),
         };
         for (int i = 0; i < grove.InstanceCount; i++)
         {
@@ -239,6 +304,7 @@ internal sealed partial class JourneyVista : TextureRect
             bool near = !far && i % 4 < 2;
             float z = far ? Pick(-128, -121) : near ? Pick(118, 225) : Pick(-111, -15);
             float x = far ? Pick(-147, 147) : (i % 2 == 0 ? 1 : -1) * Pick(near ? 119 : margin, 277);
+            if (i >= central) x = Pick(288, 497);
             float size = Pick(2.1f, 4.9f) * (far ? .6f : near ? 1.34f : .95f);
             Basis axes = new Basis(Vector3.Up, Pick(-.34f, .34f)).Scaled(
                 new Vector3(size, size * Pick(1.02f, 1.46f), size));
@@ -280,28 +346,44 @@ internal sealed partial class JourneyVista : TextureRect
         return tree.Finish();
     }
 
+    private static bool Still => UiFx.Still || GameOptions.LowGraphics || GameOptions.ReduceCameraMotion;
+
     public override void _Process(double delta)
     {
-        if (UiFx.Still || GameOptions.LowGraphics || GameOptions.ReduceCameraMotion || !IsVisibleInTree()) return;
+        if (Still || !IsVisibleInTree()) return;
         // Keep the camera on the same display frame as the passing convoy.
-        _age += (float)delta;
+        float elapsed = Mathf.Min((float)delta, .10f);
+        if (_departing) _crossing += elapsed;
+        _age += elapsed;
         Frame();
     }
 
     private void Frame(bool immediate = false)
     {
         float drift = Mathf.Sin(_age * .23f);
-        _eye.RotationDegrees = new(_settingOut ? -17 : -20, _bearing + drift * 3, 0);
-        _eye.Size = _settingOut ? _homeView : 278 - drift * 7;
+        float open = _departing && !Still ? Mathf.SmoothStep(0, 1.1f, _crossing) : 1f;
+        float dusk = !_departing ? 0f : Still ? 1f : Mathf.SmoothStep(-.2f, 1.72f, _crossing);
+        float close = _settingOut ? 1f : 1f - open;
+        float arrival = _departing ? open : 0;
+        _eye.RotationDegrees = new(-20 + 3 * close + 3.5f * arrival, _bearing + drift * 3, 0);
+        _eye.Size = Mathf.Lerp(278 - drift * 7 - 22 * arrival, _homeView, close);
         // 화면 오른쪽의 편집기 폭만큼 광축을 옮긴다. 전경을 옆으로 늘이지 않는다.
-        _eye.Position = _eye.Basis * new Vector3(_settingOut ? (Size.X * .5f - 123) * _eye.Size / Size.Y : 0, _settingOut ? 4 : 28, 660);
+        float offset = close * (Size.X * .5f - 123);
+        _eye.Position = _eye.Basis * new Vector3(offset * _eye.Size / Size.Y, 28 - 24 * close - 19 * arrival, 660);
         // 다리 위의 한 무리는 성문 쪽으로 걸어간 뒤 멈춘다.
-        float z = UiFx.Still || GameOptions.LowGraphics || GameOptions.ReduceCameraMotion ? 55 : Math.Max(6, 103 - _age * 5.5f);
-        float deck = Mathf.Clamp((z - 20) / 70, 0, 1);
-        _road.Position = new(0, .18f + 2 * Mathf.Sin(Mathf.Pi * deck), z);
-        _road.RotationDegrees = new(-5 * Mathf.Cos(Mathf.Pi * deck) * Mathf.Sin(Mathf.Pi * deck), 0, 0);
-        float sun = _settingOut ? 43f : 76f;
-        _river.Frame(_age, (sun * _eye.Size / Size.Y - 55 * _eye.Basis.X.Z) / _eye.Basis.X.X);
+        float z = Still ? 55 : Math.Max(6, 103 - _age * 5.5f);
+        float boots = JourneyLandscape.Deck(z - 8), axle = JourneyLandscape.Deck(z + 8);
+        _road.Position = new(0, (boots + axle) * .5f + .03f, z);
+        _road.Rotation = new(-Mathf.Atan2(axle - boots, 16), 0, 0);
+        _light.SetShaderParameter("convoy_z", z);
+        if (_departing)
+        {
+            _light.SetShaderParameter("dusk", dusk);
+            _light.SetShaderParameter("hand_lamp", _road.Transform * JourneyCaravan.Lamp);
+            _sky.Twilight(dusk, open);
+        }
+        float sun = _settingOut ? 43f : _sky.Glint + offset;
+        _river.Frame(_age, (sun * _eye.Size / Size.Y - 55 * _eye.Basis.X.Z) / _eye.Basis.X.X, dusk);
         // On a deferred scene change the viewport may draw before the next
         // transform notification. Static views only get this single draw.
         if (_age == 0 || immediate)

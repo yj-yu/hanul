@@ -32,7 +32,7 @@ public static class ClipTips
         };
     }
 
-    // Rebuilt rows can disappear under an open tooltip. Keep the hint in the same
+    // A row or an entire scene can disappear under an open tooltip. Keep the hint in the same
     // canvas and out of the pointer path, avoiding embedded window teardown (Godot #89657).
     internal static void Inline(Control row, Control surface, string text, Label? summary = null)
     {
@@ -61,7 +61,7 @@ public static class ClipTips
             if (!row.IsVisibleInTree()) return;
             // A complete line already under the pointer needs no second copy.
             // Preserve different explanations, including prices and conditions.
-            if (row is Button chip && !Clipped(chip)) return;
+            if (row is Button chip && chip.Text == text && !Clipped(chip)) return;
             if (summary != null && summary.Text.Contains(text, System.StringComparison.Ordinal)
                 && summary.GetThemeFont("font").GetStringSize(summary.Text,
                     fontSize: summary.GetThemeFontSize("font_size")).X <= summary.Size.X) return;
@@ -88,6 +88,7 @@ public static class ClipTips
             delay.TweenCallback(Callable.From(Show));
         };
         row.MouseExited += Clear;
+        row.VisibilityChanged += Clear;
         row.TreeExiting += Clear;
     }
 

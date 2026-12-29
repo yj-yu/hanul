@@ -4,6 +4,8 @@ namespace Hanul.Client.Campaign;
 
 internal static class JourneyCaravan
 {
+    internal static readonly Vector3 Lamp = new(-4, 5.75f, -6.4f);
+
     internal static Mesh Build(bool port, bool dry)
     {
         using var convoy = new StoryGeometry();
@@ -22,7 +24,7 @@ internal static class JourneyCaravan
         Box(-1.9f, 9.2f, -8, 3.2f, 3, 1, straw, cane);
         Box(-1.9f, 10, -8, 1.5f, 1.4f, .8f, lamp, straw);
         Box(-3.2f, 6, -6.9f, 2.3f, 1, 1.1f, cane, cloak);
-        Box(-4, 7, -6.4f, 1.8f, 1.8f, 2.5f, flame, lamp);
+        Box(Lamp.X, Lamp.Y + 1.25f, Lamp.Z, 1.8f, 1.8f, 2.5f, new Color(flame, .5f), new Color(lamp, .5f));
 
         // 짐말과 양쪽 멍에, 낮은 수레. 높은 짐은 양옆으로 갈라 말 목을 드러낸다.
         const float x = 1.75f;

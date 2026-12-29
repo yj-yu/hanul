@@ -69,7 +69,7 @@ internal static class JourneyApproach
             Vector3 Hill(int row, int column)
             {
                 Vector3 c = Centre(row);
-                float x = slope[column];
+                float x = side > 0 && column == slope.Length - 1 ? 612 : slope[column];
                 if (column == 0 || c.Z == 245) return c + Vector3.Right * (x * side);
                 float wave = Mathf.Sin(x * .067f + phase + side * c.Z * .027f);
                 float crest = Mathf.SmoothStep(245, 348, c.Z) * (1 - Mathf.SmoothStep(415, 540, c.Z));

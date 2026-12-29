@@ -5,6 +5,20 @@ namespace Hanul.Client.Campaign;
 /// <summary>새벽의 고갯길과 물길. 지형부터 다리 난간까지 한 번에 그린다.</summary>
 internal static class JourneyLandscape
 {
+    private const float BridgeStart = 20, Plank = 7;
+    private const int Spans = 10;
+    private static float Height(int i) => .15f + 2 * Mathf.Sin(Mathf.Pi * i / Spans);
+
+    // Sample the straight planks between piers. Beyond the bridge both
+    // approaches meet the road at the same height.
+    internal static float Deck(float z)
+    {
+        float span = (z - BridgeStart) / Plank;
+        if (span <= 0 || span >= Spans) return Height(0);
+        int i = (int)span;
+        return Mathf.Lerp(Height(i), Height(i + 1), span - i);
+    }
+
     internal static Mesh Build(int seed, bool port, bool cold, bool dry)
     {
         using var land = new StoryGeometry();
@@ -36,19 +50,23 @@ internal static class JourneyLandscape
                     + s * (port ? 13 : -7) + 4 * (Dice() - .5f));
             }
             float left = Shore(-420), edge = s < 0 ? -130 : 245;
-            for (int x = -420; x < 420; x += 12)
+            // Coarser strips beyond the normal title view cover the wider
+            // right edge of the departure shot. Preserve the seeded banks.
+            for (int x = -420; x < 600;)
             {
-                float right = Shore(x + 12);
+                int end = x + (x < 360 ? 12 : 48);
+                float right = Shore(end);
                 // 물가를 따라 얕은 여울, 흙벽, 둑길, 초지가 차례로 이어진다.
                 Vector3 A(float offset, float y) => new(x, y, left + s * offset);
-                Vector3 B(float offset, float y) => new(x + 12, y, right + s * offset);
+                Vector3 B(float offset, float y) => new(end, y, right + s * offset);
                 land.Face(A(-8, -2.96f), B(-8, -2.96f), B(0, -2.96f), A(0, -2.96f), water.Lerp(foam, .2f));
                 land.Face(A(0, -3), B(0, -3), B(0, 0), A(0, 0), bank);
                 land.Face(A(0, 0), B(0, 0), B(4, 0), A(4, 0), grass.Lerp(sand, .45f));
-                land.Face(A(4, 0), B(4, 0), new(x + 12, 0, edge), new(x, 0, edge), grass);
+                land.Face(A(4, 0), B(4, 0), new(end, 0, edge), new(x, 0, edge), grass);
                 if (Dice() < .55f)
                     land.Face(A(-2, -2.85f), B(-1, -2.85f), B(0, -2.85f), A(0, -2.85f), foam);
                 left = right;
+                x = end;
             }
         }
 
@@ -89,19 +107,18 @@ internal static class JourneyLandscape
         Patch(-7, .15f, -12, 14, 32, sand);
         land.Face(new(-6, -2.66f, 25), new(9, -2.66f, 25), new(3, -2.66f, 85),
             new(-13, -2.66f, 85), shadow);
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < Spans; i++)
         {
-            float z = 20 + i * 7, h = .15f + 2 * Mathf.Sin(Mathf.Pi * i / 10);
-            float next = .15f + 2 * Mathf.Sin(Mathf.Pi * (i + 1) / 10);
-            land.Beam(new(0, h, z), new(0, next, z + 7), 16, 1.35f, i % 2 == 0 ? sand : sand.Darkened(.1f), wood, oak);
+            float z = BridgeStart + i * Plank, h = Height(i), next = Height(i + 1);
+            land.Beam(new(0, h, z), new(0, next, z + Plank), 16, 1.35f, i % 2 == 0 ? sand : sand.Darkened(.1f), wood, oak);
             for (int s = -1; s <= 1; s += 2)
             {
                 float x = s * 7.6f;
-                land.Beam(new(x, h + 3, z), new(x, next + 3, z + 7), .85f, .9f, sun, oak, wood);
+                land.Beam(new(x, h + 3, z), new(x, next + 3, z + Plank), .85f, .9f, sun, oak, wood);
                 if (i % 2 == 0 && i != 0)
                     land.Cap(new(x, h, z), 2, 3, 6, bank, wood, shadow);
                 if (i == 0) land.Cap(new(x, h + 5, z), 2, 2, 6, sun, oak, wood);
-                land.Cap(new(x, next + 4, z + 7), 1.4f, 1.4f, 5, sun, oak, wood);
+                land.Cap(new(x, next + 4, z + Plank), 1.4f, 1.4f, 5, sun, oak, wood);
             }
         }
 
