@@ -31,8 +31,8 @@ public partial class FieldView
         && _mapWaypost is { Scene: SavedLocalScene.Field } step && step.Tick == run.World.Tick
         && step.Hero == run.HeroId && step.Region == run.Hero?.Region ? step : null;
 
-    private static bool CanResumeField(CampaignRun run, SavedLocalStep step) =>
-        run.CanResumeWalk && run.Hero is { } hero
+    private static bool CanKeepFieldStep(CampaignRun run, SavedLocalStep step, bool forSave) =>
+        (forSave ? run.CanSaveWalk : run.CanResumeWalk) && run.Hero is { } hero
         && step.Scene == SavedLocalScene.Field && step.Fits(run.World, run.HeroId)
         && !run.World.IsBusy(hero);
 
@@ -66,7 +66,7 @@ public partial class FieldView
         return new(tip.To) { Guide = lead == null ? null : lead with { Landed = guide.Landed } };
     }
 
-    internal SavedLocalStep? CaptureLocalStep()
+    internal SavedLocalStep? CaptureLocalStep(bool forSave = false)
     {
         // Save a bend to look toward, never a move or its callback.
         bool onPlan = _guide is { Returning: false, Plan: { } plan } && ReferenceEquals(_run?.RoadPlan, plan);
@@ -90,12 +90,12 @@ public partial class FieldView
         var step = new SavedLocalStep(run.HeroId, _region, run.World.Tick, SavedLocalScene.Field, 0, foot.X, foot.Y,
             OutdoorTurn: _spatial?.LocalTurn ?? 0, Waypost: post,
             Escort: withEscort && !keepGuide ? CaptureEscortPost(run) : null);
-        return CanResumeField(run, step) ? step : null;
+        return CanKeepFieldStep(run, step, forSave) ? step : null;
     }
 
     internal void ResumeLocalStep(CampaignRun run, UnitSprites? sprites, SavedLocalStep step)
     {
-        if (Active || Peek || _postcardFrame || !CanResumeField(run, step)) return;
+        if (Active || Peek || _postcardFrame || !CanKeepFieldStep(run, step, forSave: false)) return;
         OpenField(run, sprites, null, resuming: true, local: step);
     }
 

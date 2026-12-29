@@ -28,9 +28,13 @@ public sealed partial class CampaignRun
         }
     }
 
-    internal bool CanResumeWalk => HeroMode && !Autoplay && !HeroInCustody && !Sleeping
+    // A distant battle can finish on a worker while the clock is paused.
+    // Saving the current feet needs no result. A live return must still wait.
+    internal bool CanResumeWalk => !FightingElsewhere && CanSaveWalk;
+
+    internal bool CanSaveWalk => HeroMode && !Autoplay && !HeroInCustody && !Sleeping
         && Hero is { IsAlive: true, Follows: < 0, TravelTo: < 0, Army: < 0 }
-        && AwaitingBattle == null && AutoResolvingBattle == null && !FightingElsewhere
+        && AwaitingBattle == null && AutoResolvingBattle == null
         && (RoadPlan == null || IntermediateStop >= 0 && RoadPlan.Shelter == null)
         && !WaitingForRoadWake && !ReadyAfterRoadWake
         && SeasonalRoadDestination == null && RoadEbbDestination == null
@@ -127,7 +131,7 @@ public partial class CampaignScene
 
     private SavedLocalStep? CaptureLocalStep()
     {
-        if (CampaignHandoff.Active || CampaignPanelOpen || _run is not { CanResumeWalk: true }) return null;
+        if (CampaignHandoff.Active || CampaignPanelOpen || _run is not { CanSaveWalk: true }) return null;
         if (_pendingLocalStep is { } waiting) return waiting;
         if (_townView is { Active: true } town)
             return town.CaptureLocalStep() is { } street
@@ -137,7 +141,7 @@ public partial class CampaignScene
             return fromMap with { Escort = escort with { OnAtlas = true } };
         if (paused?.Waypost is { Guide: { } lead } post)
             return paused with { Waypost = post with { Guide = lead with { OnAtlas = true } } };
-        return _fieldView?.CaptureLocalStep();
+        return _fieldView?.CaptureLocalStep(forSave: true);
     }
 
     private void ResumeLocalStep(SavedLocalStep step)
