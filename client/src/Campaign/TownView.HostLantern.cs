@@ -61,6 +61,17 @@ public sealed partial class TownView
                 || npc.Id == _pausedContact)
             && !HasBasket(npc) && !HasWarmBowl(npc) && !ShowsWorkGear(npc));
 
+    private bool CartLamp(Npc npc) => _gateHost == null && _run!.World.IsNight
+        && (_showingCart && npc == _unloader || _checkingShelf && npc == _cartPorter);
+
+    private bool LampHand(TownSpatialView view, Npc npc, bool left)
+    {
+        if (CartLamp(npc) && _showingCart && _deliveryAt is { } load)
+            return view.FieldDirection(npc.Position - load).X < 0;
+        return npc.Position.DistanceSquaredTo(_hero) <= 23 * 23
+            ? view.FieldDirection(npc.Position - _hero).X < 0 : left;
+    }
+
     private bool FlatLampLeft(Npc host) => HoldingHostLight(host) && host.Position.DistanceSquaredTo(_hero) <= 23 * 23
         ? host.Position.X < _hero.X : host.FaceLeft;
 

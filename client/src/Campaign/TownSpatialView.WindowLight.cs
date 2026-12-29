@@ -12,6 +12,7 @@ internal sealed partial class TownSpatialView
         uniform bool horizontal_lattice;
         varying float schedule;
         varying float pane_height;
+        """ + "\n" + StreetSightShader + "\n" + """
 
         void vertex() {
             vec2 address = floor(MODEL_MATRIX[3].xz * 0.53);
@@ -22,6 +23,9 @@ internal sealed partial class TownSpatialView
         }
 
         void fragment() {
+            #ifdef STREET_VIEW
+            if (!IN_SHADOW_PASS && street_cut(VERTEX, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.0, 1.14))) discard;
+            #endif
             float lit = step(0.01, lit_share) * step(schedule, lit_share);
             float streak = sin(floor(UV.x * 15.0) * 2.21 + floor(UV.y * 9.0) * 1.94);
             float grain = 0.96 + streak * 0.045;
@@ -41,22 +45,27 @@ internal sealed partial class TownSpatialView
         """;
 
     private static readonly Color TownNightFloorTint = new("#5c6b83");
-    private readonly Dictionary<bool, ShaderMaterial> _windowPapers = new();
+    private readonly Dictionary<(bool Lattice, bool Street), ShaderMaterial> _windowPapers = new();
     private Color _windowTone = new("#d4a171");
     private int _windowShare;
 
     private static readonly Lazy<Shader> SharedWindowShader = new(() => new Shader { Code = WindowLightShader });
+    private static readonly Lazy<Shader> SharedStreetWindow = new(() => new Shader { Code = "#define STREET_VIEW\n" + WindowLightShader });
 
-    private ShaderMaterial TownWindowPaper(bool lattice)
+    private ShaderMaterial TownWindowPaper(bool lattice, bool street)
     {
-        if (!_windowPapers.TryGetValue(lattice, out ShaderMaterial? material))
+        // A window across the valley must not inherit the cutout at a nearby doorway.
+        var key = (lattice, street);
+        if (!_windowPapers.TryGetValue(key, out ShaderMaterial? material))
         {
-            material = new ShaderMaterial { Shader = SharedWindowShader.Value };
+            material = new ShaderMaterial { Shader = street ? SharedStreetWindow.Value : SharedWindowShader.Value };
             material.SetShaderParameter("paper", _windowTone);
             material.SetShaderParameter("lit_share", _windowShare * 0.01f);
             material.SetShaderParameter("horizontal_lattice", lattice);
-            _windowPapers.Add(lattice, material);
+            _windowPapers.Add(key, material);
         }
+        // Rebuilding the street clears its surfaces but keeps the papers and their schedules.
+        if (street && !_streetSurfaces.Contains(material)) _streetSurfaces.Add(material);
         return material;
     }
 

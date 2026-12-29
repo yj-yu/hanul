@@ -1095,6 +1095,7 @@ internal sealed partial class TownSpatialView : Node2D
     private void BeginActorFrame()
     {
         _shoulderStep = Vector2.Zero;
+        _handLight = null;
         _used = 0;
         _contactsUsed = 0;
         _heroSilhouetteUsed = false;

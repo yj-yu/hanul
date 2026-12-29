@@ -112,19 +112,19 @@ internal sealed partial class TownSpatialView
     // army on the road bear different house arms. A transfer leaves the town intact.
     internal void SetFieldGateOwner(CampaignWorld world, int owner)
     {
-        if (_fieldGateArms is not { } arms) return;
-        if (_gatePaper is { } paper)
+        if (_gatePaper != null || _fieldHousePaper != null)
         {
             // Use the same clock as the street. The field has no baked lamp
             // map, so switch the paper alone and leave the stone unlit.
             bool lit = Daylight.IsNight(world.Tick % CampaignWorld.TicksPerDay / (float)CampaignWorld.TicksPerHour);
             if (_lampMapLit != lit)
             {
-                paper.SetShaderParameter("street_lit", lit);
+                _gatePaper?.SetShaderParameter("street_lit", lit);
+                _fieldHousePaper?.SetShaderParameter("street_lit", lit);
                 _lampMapLit = lit;
             }
         }
-        if (owner == _fieldGateOwner) return;
+        if (_fieldGateArms is not { } arms || owner == _fieldGateOwner) return;
         _fieldGateOwner = owner;
         arms.Visible = owner >= 0 && owner < world.Factions.Count;
         if (!arms.Visible) return;

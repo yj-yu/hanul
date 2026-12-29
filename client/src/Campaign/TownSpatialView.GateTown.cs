@@ -182,7 +182,7 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(new BoxMesh { Material = roof }, caps);
         AddFieldInstances(new BoxMesh { Material = paper }, gate.Lamps, castShadows: false);
         if (windows.Count != 0)
-            AddFieldInstances(new BoxMesh { Material = TownWindowPaper(true) }, windows, castShadows: false);
+            AddFieldInstances(new BoxMesh { Material = TownWindowPaper(true, street: false) }, windows, castShadows: false);
         AddFieldInstances(GateRoof(30f, tiles, ridgeCap: true), gate.Roofs);
     }
 

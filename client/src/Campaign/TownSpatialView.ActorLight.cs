@@ -25,6 +25,16 @@ internal sealed partial class TownSpatialView
 
     private ActorLightGrid? _actorLightGrid;
     private float _streetMoon;
+    private Vector2? _handLight;
+
+    // Prepare before staging any neighbours. The spill follows the lit hand,
+    // not the order in which the people happen to enter the sprite batch.
+    internal Vector2 SetHandLight(Vector2 feet, float offset)
+    {
+        var point = feet + GroundOffset(_camera.GlobalTransform.Basis.X) * offset;
+        _handLight = point;
+        return point;
+    }
 
     // The lamp map is fixed in the town. Project the light gradient onto the
     // actor's shoulders once, regardless of which way their sheet faces.
@@ -179,7 +189,13 @@ internal sealed partial class TownSpatialView
             // through a different gate can reuse the same permanent floor.
             if (_lampMapLit != true || grid.Channels != 2 || _townGround == null
                 || _builtStreet is not { } street || !ReferenceEquals(street.Shape, _seasonGroundShape)) return 0f;
-            return grid.Sample(feet / grid.Bounds.Size, 0) * _streetMoon;
+            float fixedLight = grid.Sample(feet / grid.Bounds.Size, 0);
+            if (_handLight is { } flame)
+            {
+                float near = Mathf.Max(0f, 1f - feet.DistanceSquaredTo(flame) / (28f * 28f));
+                fixedLight += (1f - fixedLight) * (.58f * near * near);
+            }
+            return fixedLight * _streetMoon;
         }
 
         if (grid.Channels != 3 || _floorLight == null || _roomLightHour < 0f) return 0f;

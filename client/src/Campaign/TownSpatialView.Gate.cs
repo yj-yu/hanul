@@ -79,6 +79,7 @@ internal sealed partial class TownSpatialView
         """;
     private Shader? _fittingShader;
     private ShaderMaterial? _gatePaper;
+    private ShaderMaterial? _fieldHousePaper;
     private ShaderMaterial? _townCrestFace;
     private Texture2D? _townCrestTexture;
     private Node3D? _townCrests;
@@ -211,6 +212,7 @@ internal sealed partial class TownSpatialView
         Color accent = MaterialColor(shells ? "#aba487" : colors?.Accent ?? "#a66b53");
         Color plasterTint = MaterialColor(shells ? "#aa9680" : colors?.Wall ?? "#ad8b6b");
         var gate = fieldTown ? SurveyedSideGate : null;
+        bool streetSight = townLamps || gate != null && fieldRow != null;
         ShaderMaterial plaster = WallMaterial(shader, fieldTown && gate == null ? plasterTint.Darkened(0.14f) : plasterTint,
             new Vector2(17f, 14f), stagger: false);
         PaintArchitecture(plaster, TerrainMaterial.PaintedPlaster);
@@ -289,16 +291,20 @@ internal sealed partial class TownSpatialView
             }
             Material roof = building.Open || building.Shape is StructureShape.Tavern or StructureShape.Shop ? marketRoof
                 : building.Civic ? ceramic : houseRoof;
-            AddBuilding(building, stone, timber, plaster, roof, door, blocks, shellRoofs, roofMeshes, wallBays, townLamps || fieldTown, owner);
+            AddBuilding(building, stone, timber, plaster, roof, door, blocks, shellRoofs, roofMeshes, wallBays, townLamps || fieldTown, streetSight, owner);
         }
         if (townLamps)
         {
-            _porchHalos = blocks.TryGetValue(_lanternPaper, out var lamps)
-                ? LampHalos(lamps, _fortifications) : null;
+            _porchHalos = blocks.TryGetValue(_lanternPaper, out var lamps) ? PorchHalos(lamps) : null;
         }
         foreach ((Material material, List<Transform3D> pieces) in blocks)
         {
-            var mesh = new BoxMesh { Size = Vector3.One, Material = material };
+            // Preserve the original anchors and the pools of light on the paving.
+            // Outlying houses follow the wall, not the narrower opening on the gate.
+            Material finish = material;
+            if (streetSight && material == _lanternPaper)
+                finish = townLamps ? StreetLampPaper() : _fieldHousePaper ??= StreetLampPaper();
+            var mesh = new BoxMesh { Size = Vector3.One, Material = finish };
             if (townLamps && _townGround is not null && pieces.Count >= 48)
                 AddStreetBatch(mesh, pieces, casts: true, wind: 0f, pickable: true);
             else
@@ -384,7 +390,7 @@ internal sealed partial class TownSpatialView
 
     private void AddBuilding(Building building, Material stone, Material timber, Material plaster, Material ceramic, Material door,
         Dictionary<Material, List<Transform3D>> blocks, Dictionary<Material, List<Transform3D>> shellRoofs,
-        Dictionary<RoofMeshKey, ArrayMesh> roofMeshes, List<Transform3D> wallBays, bool townLamps, int owner)
+        Dictionary<RoofMeshKey, ArrayMesh> roofMeshes, List<Transform3D> wallBays, bool townLamps, bool streetSight, int owner)
     {
         Rect2 lot = building.Bounds;
         Vector2 centre = lot.GetCenter();
@@ -448,7 +454,7 @@ internal sealed partial class TownSpatialView
                 {
                     Vector2 window = porch + across * (reach * side);
                     Piece(window, 12.7f, FaceSize(paneWidth + 2f, 6.6f, 1.75f), timber);
-                    Piece(window + front * 0.5f, 12.7f, FaceSize(shutters ? paneWidth * 0.62f : paneWidth, 5.1f, 1.25f), TownWindowPaper(lattice));
+                    Piece(window + front * 0.5f, 12.7f, FaceSize(shutters ? paneWidth * 0.62f : paneWidth, 5.1f, 1.25f), TownWindowPaper(lattice, streetSight));
                     Vector2 frontOfPane = window + front;
                     if (lattice)
                     {
@@ -573,7 +579,7 @@ internal sealed partial class TownSpatialView
             float d = (roofDepth + 8f) * run - 6f;
             Vector3 Size(float x, float y, float z) => roofTurns ? new(z, y, x) : new(x, y, z);
             Piece(centre, floor + high * 0.5f, Size(w, high, d), timber);
-            Piece(centre, lip - 3.4f, Size(w + 0.6f, 4.2f, d + 0.6f), tower ? TownWindowPaper(true) : plaster);
+            Piece(centre, lip - 3.4f, Size(w + 0.6f, 4.2f, d + 0.6f), tower ? TownWindowPaper(true, streetSight) : plaster);
             Piece(centre, lip - 0.55f, Size(w + 3f, 1.8f, d + 2f), timber);
             for (int ix = -2; ix <= 2; ix++)
             for (int iz = -1; iz <= 1; iz++)
@@ -603,15 +609,14 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private ShaderMaterial GatePaper()
+    private ShaderMaterial StreetLampPaper()
     {
-        if (_gatePaper is null)
-        {
-            _gatePaper = StreetFitting(_lanternPaper.AlbedoColor);
-            _gatePaper.SetShaderParameter("light_color", _lanternPaper.Emission);
-        }
-        return _gatePaper;
+        var paper = StreetFitting(_lanternPaper.AlbedoColor);
+        paper.SetShaderParameter("light_color", _lanternPaper.Emission);
+        return paper;
     }
+
+    private ShaderMaterial GatePaper() => _gatePaper ??= StreetLampPaper();
 
     private Dictionary<Material, List<Transform3D>>? _gateFittings;
 

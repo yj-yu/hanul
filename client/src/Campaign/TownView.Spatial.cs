@@ -913,6 +913,30 @@ public partial class TownView
         ClearWorkGear();
         int partnerSlot = -1;
         view.BeginMarketLoads();
+        PrepareConversationCutaway(view);
+        bool HiddenForConversation(Npc npc) => npc != _framedSpeaker && CoversConversation(view, npc.Position)
+            && npc.Role == NpcRole.Folk && !npc.PaidMarketStand.HasValue && OnOrdinaryRoute(npc);
+        float lift = !Building && !SackOnShelf && _unloader is { } worker ? DeliveryLift(worker) : CartStreetLift;
+        bool CarryingDelivery(Npc npc) => npc == (_unloader ?? _cartPorter) && !SackOnShelf && lift > 0f;
+
+        // Resolve the projected hand once, before either the guide or the
+        // traveller is drawn. Both now sample the same lamp on the same step.
+        Npc? lightOwner = _gateHost ?? (_showingCart ? _unloader : _checkingShelf ? _cartPorter : _hostTrip?.Walker);
+        Vector2? flame = null;
+        (bool Left, bool Rear) litFacing = default;
+        (ImageTexture? Sheet, Rect2 Source) litArt = default;
+        if (!Building && moon > 0 && lightOwner is { Indoors: false } holder && visible.HasPoint(holder.Position)
+            && !InWatch(holder) && (HoldingHostLight(holder) || CartLamp(holder))
+            && !HiddenForConversation(holder) && !CarryingDelivery(holder))
+        {
+            litFacing = StreetFacing(holder);
+            litArt = SpatialStreetArt(holder, litFacing.Rear);
+            if (litArt.Sheet != null)
+            {
+                bool hand = LampHand(view, holder, litFacing.Left);
+                flame = view.SetHandLight(holder.Position, HostLanternOffset(holder, hand).X);
+            }
+        }
         float warmth = 0f;
         if (_shownTestimony is { } shift && !Building && view.MarketMoon > 0)
         {
@@ -939,17 +963,14 @@ public partial class TownView
                 HandLoadTint(ByLamplight(standAt, actorTint)), null, false, 1f);
         }
         DrawShiftSign(view, null);
-        PrepareConversationCutaway(view);
         view.HideSearchLeadGlow();
         bool hostLit = false;
-        float lift = !Building && !SackOnShelf && _unloader is { } worker ? DeliveryLift(worker) : CartStreetLift;
         TownSpatialView.DeliveryGrip? deliveryHand = null;
         foreach (Npc npc in _npcs)
         {
             if (!npc.Indoors && visible.HasPoint(npc.Position))
             {
-                if (npc != _framedSpeaker && CoversConversation(view, npc.Position)
-                    && npc.Role == NpcRole.Folk && !npc.PaidMarketStand.HasValue && OnOrdinaryRoute(npc))
+                if (HiddenForConversation(npc))
                 {
                     _conversationCutaway.Add(npc);
                     continue;
@@ -964,12 +985,9 @@ public partial class TownView
                     }
                 }
 
-                // On a cross-screen exchange, show the face instead of
-                // inheriting the last stair or bend's rear walking frame.
-                Vector2 facing = view.FieldDirection(npc.Heading);
-                (bool left, bool rear) = npc == _framedSpeaker
-                    ? FacingAlong(facing, npc.FaceLeft, false) : npc.ProjectFacing(facing);
-                var (sheet, source) = SpatialStreetArt(npc, rear);
+                bool holding = flame.HasValue && npc == lightOwner;
+                var (left, rear) = holding ? litFacing : StreetFacing(npc);
+                var (sheet, source) = holding ? litArt : SpatialStreetArt(npc, rear);
                 Color lit = ByLamplight(npc.Position, actorTint);
                 if (_framedSpeaker != null)
                     lit = npc == _framedSpeaker ? lit.Lerp(new Color(1.18f, 1.04f, .89f), .47f * moon)
@@ -977,8 +995,7 @@ public partial class TownView
                 if (_fishVisit is { Dining: true } meal && (npc == meal.Cook || npc == meal.Guest) && _run!.World.IsNight)
                     lit = lit.Lerp(new Color("#ffe0bd"), 0.36f);
                 bool porter = InWatch(npc);
-                bool lanternGuide = _gateHost == null && _run!.World.IsNight
-                    && (_showingCart && npc == _unloader || _checkingShelf && npc == _cartPorter);
+                bool lanternGuide = CartLamp(npc);
                 bool carriesLantern = (HoldingHostLight(npc) || lanternGuide) && !Building && !porter && sheet != null;
                 bool carrying = CarriesTablewareOrRice(npc);
                 if (porter || npc == _rice?.Neighbour || carrying || Collecting(npc) != null || npc == _searchShift?.Person)
@@ -990,7 +1007,7 @@ public partial class TownView
                     _streetNpcSlots[slot] = npc;
                     if ((StreetPartner ?? WatchCompanion) == npc) partnerSlot = slot;
                 }
-                if (npc == (_unloader ?? _cartPorter) && !SackOnShelf && lift > 0f && sheet != null)
+                if (CarryingDelivery(npc) && sheet != null)
                 {
                     deliveryHand = new(npc.Position, left, npc.Walked, npc.Moving);
                     continue;
@@ -1007,10 +1024,7 @@ public partial class TownView
                 else if (carriesLantern)
                 {
                     // Raise the light in the outside hand when facing the traveller.
-                    bool hand = npc.Position.DistanceSquaredTo(_hero) <= 23 * 23
-                        ? view.FieldDirection(npc.Position - _hero).X < 0 : left;
-                    if (lanternGuide && _showingCart && _deliveryAt is { } load)
-                        hand = view.FieldDirection(npc.Position - load).X < 0;
+                    bool hand = LampHand(view, npc, left);
                     view.ShowHostLantern(HostLantern, npc.Position, HostLanternOffset(npc, hand), hand);
                     // The lamp and bundle are separate visible surfaces. A
                     // cart light or the initial greeting still belongs to talk.
@@ -1111,13 +1125,21 @@ public partial class TownView
         view.ReserveWatchCart();
         view.ReserveDelivery((_unloader ?? _cartPorter) is { Indoors: false } carrier ? carrier.Position : null);
 
-        // Street sprites are unlit billboards. Warm faces near the gate without adding a real-time light.
+        (bool Left, bool Rear) StreetFacing(Npc npc)
+        {
+            // A cross-screen exchange should show the speaker's face.
+            Vector2 facing = view.FieldDirection(npc.Heading);
+            return npc == _framedSpeaker ? FacingAlong(facing, npc.FaceLeft, false) : npc.ProjectFacing(facing);
+        }
+
+        // Cloth and gear share the warm spill. The person shader adds the
+        // directional glint on the lit shoulder from the same point.
         Color ByLamplight(Vector2 at, Color colour)
         {
-            if (_gateHost is { } host && !Building && moon > 0)
+            if (flame is { } source)
             {
-                float light = 1f - at.DistanceSquaredTo(host.Position) / (40 * 40);
-                if (light > 0) colour = colour.Lerp(new Color(1.21f, 1.02f, .82f), .72f * light * moon);
+                float light = 1f - at.DistanceSquaredTo(source) / (34f * 34f);
+                if (light > 0) colour = colour.Lerp(new Color(1.21f, 1.02f, .82f), .54f * light * light * moon);
             }
             if (warmth == 0 || _meetingSite is not { } place) return colour;
             float spill = 1f - at.DistanceSquaredTo(place) / (42 * 42);

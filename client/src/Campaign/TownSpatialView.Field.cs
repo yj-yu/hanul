@@ -383,6 +383,7 @@ internal sealed partial class TownSpatialView
         _fieldGateArms = null;
         _wayfinder = null;
         _gatePaper = null;
+        _fieldHousePaper = null;
         _lampMapLit = null;
         _streetSight = null;
         _streetSurfaces.Clear();

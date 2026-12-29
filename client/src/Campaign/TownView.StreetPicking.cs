@@ -222,7 +222,8 @@ internal sealed partial class TownSpatialView
             if (mesh.GetSurfaceCount() != 1 || mesh.SurfaceGetMaterial(0) is not ShaderMaterial material) return null;
             // The three panels have real gaps and a fixed hem. Leave
             // swaying awnings and additive lamp halos out of static picks.
-            if (building && (mesh == _amanagiIndigoCloth || mesh == _amanagiTeaCloth || _windowPapers.ContainsValue(material)))
+            if (material == _porchHalo) return null;
+            if (building && (mesh == _amanagiIndigoCloth || mesh == _amanagiTeaCloth))
                 return faces;
             if (!_streetSurfaces.Contains(material)) return null;
             return _sideGateSurfaces.Contains(material) ? gallery : faces;

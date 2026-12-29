@@ -15,9 +15,16 @@ internal sealed partial class TownSpatialView
         varying vec3 tint;
         varying float gain;
         varying float spill;
+        #ifdef STREET_VIEW
+        varying vec3 lamp_centre;
+        #endif
+        """ + "\n" + StreetSightShader + "\n" + """
 
         void vertex() {
             vec3 world = MODEL_MATRIX[3].xyz;
+            #ifdef STREET_VIEW
+            lamp_centre = MODELVIEW_MATRIX[3].xyz;
+            #endif
             float t = TIME * motion;
             spill = 0.0;
             if (fireflies) {
@@ -51,6 +58,13 @@ internal sealed partial class TownSpatialView
         }
 
         void fragment() {
+            #ifdef STREET_VIEW
+            // Clip both the light source and any spill across a revealed
+            // walker. Test at the paper's depth, before the card's 2.7 bias.
+            vec3 point = VERTEX * (lamp_centre.z / min(-0.1, VERTEX.z));
+            if (street_cut(lamp_centre, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.0, 1.14))
+                    || street_cut(point, VIEW_MATRIX, FRAGCOORD.xy, vec2(1.0, 1.14))) discard;
+            #endif
             vec2 p = UV * 2.0 - 1.0;
             float halo = max(0.0, 1.0 - length(p));
             float core = 1.0 - smoothstep(0.055, 0.16, length(p));
@@ -162,15 +176,25 @@ internal sealed partial class TownSpatialView
     }
 
     private static readonly Lazy<Shader> SharedNightMarket = new(() => new Shader { Code = NightMarketShader });
+    private static readonly Lazy<Shader> SharedPorchHalo = new(() => new Shader { Code = "#define STREET_VIEW\n" + NightMarketShader });
     private bool? _lampStill;
     private ShaderMaterial? _lampHalo;
+    private ShaderMaterial? _porchHalo;
     private ShaderMaterial? _fireflyLight;
     private MultiMeshInstance3D? _streetHalos;
     private MultiMeshInstance3D? _porchHalos;
     private MultiMeshInstance3D? _garlandHalos;
     private MultiMeshInstance3D? _fireflies;
 
-    private MultiMeshInstance3D? LampHalos(IEnumerable<Transform3D> lights, Node3D holder)
+    private MultiMeshInstance3D? PorchHalos(List<Transform3D> lights)
+    {
+        // A change of quality can show the same street again without rebuilding it.
+        _porchHalo ??= new ShaderMaterial { Shader = SharedPorchHalo.Value };
+        _streetSurfaces.Add(_porchHalo);
+        return LampHalos(lights, _fortifications, _porchHalo);
+    }
+
+    private MultiMeshInstance3D? LampHalos(IEnumerable<Transform3D> lights, Node3D holder, ShaderMaterial? material = null)
     {
         var centres = new List<Transform3D>();
         foreach (Transform3D light in lights)
@@ -186,8 +210,9 @@ internal sealed partial class TownSpatialView
         {
             return null;
         }
-        _lampHalo ??= new ShaderMaterial { Shader = SharedNightMarket.Value };
-        var quad = new QuadMesh { Size = Vector2.One * 26f, Material = _lampHalo };
+        material ??= _lampHalo ??= new ShaderMaterial { Shader = SharedNightMarket.Value };
+        _lampStill = null;
+        var quad = new QuadMesh { Size = Vector2.One * 26f, Material = material };
         var batch = AddFieldInstances(quad, centres, holder, castShadows: false)!;
         batch.ExtraCullMargin = 23f;
         batch.Visible = false;
@@ -231,10 +256,12 @@ internal sealed partial class TownSpatialView
         {
             garland.Visible = lit;
         }
-        if (lit && _lampHalo is { } material && _lampStill != UiFx.Still)
+        if (lit && _lampStill != UiFx.Still)
         {
             _lampStill = UiFx.Still;
-            material.SetShaderParameter("motion", UiFx.Still ? 0f : 1f);
+            float motion = UiFx.Still ? 0f : 1f;
+            _lampHalo?.SetShaderParameter("motion", motion);
+            _porchHalo?.SetShaderParameter("motion", motion);
         }
         if (!lit || building || UiFx.Still || wetness > 0.5f || _townSnow > 0.5f)
         {
