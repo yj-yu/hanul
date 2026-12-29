@@ -13,7 +13,11 @@ public partial class TownView
     private bool StreetPartnerKey(InputEventKey key)
     {
         if (!key.Pressed || Chatting || !AcceptsWorldInput || key.MetaPressed || key.AltPressed || key.ShiftPressed) return false;
-        if ((_errandWalk != null || WorkTrail != null || RestPartner != null) && (key.Keycode == Key.Escape || key.CtrlPressed && key.Keycode == Key.E))
+        // The last few steps to the inn belong to the same walk, even
+        // after the resident has handed the route over to the door.
+        if ((_errandWalk != null || WorkTrail != null || RestPartner != null
+                || _tableEntry != null && _pendingDoor?.Venue == "tavern")
+            && (key.Keycode == Key.Escape || key.CtrlPressed && key.Keycode == Key.E))
         {
             if (!key.Echo) ClearWalk();
             return true;

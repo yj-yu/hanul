@@ -6,7 +6,8 @@ public partial class TownView
 {
     private sealed record ErrandWalk(Npc Leader, List<Vector2I> Route, bool Following = false,
         float SharedLength = float.PositiveInfinity, bool Commuting = false,
-        Vector2? StoppedAt = null, bool FinalStep = false, bool Rejoining = false, bool AskAtInn = false);
+        Vector2? StoppedAt = null, bool FinalStep = false, bool Rejoining = false, bool AskAtInn = false,
+        InnTurn? Inn = null);
     private ErrandWalk? _errandWalk;
     private bool CrossingWithBasket => _atGate && _errandWalk is { Following: false };
 
@@ -224,6 +225,11 @@ public partial class TownView
     {
         var person = walk.Leader;
         bool sameRoute = person.Path == walk.Route;
+        // A new shift can still be followed, but it is no longer a visit.
+        if (walk.Inn is { } inn && (!sameRoute || !ReferenceEquals(_hostTrip, inn.Trip)
+            || _run is not { } run || !ReferenceEquals(run.LastHostStop, inn.Stop) || inn.Stop.Day != run.World.Day
+            || inn.Trip.NextStop != null))
+            _errandWalk = walk = walk with { Inn = null };
         // A stall invitation ends with this errand. Do not carry it over
         // to an unrelated wander or a new shift on the same resident.
         if (walk.Rejoining && (!sameRoute || !CanWaitForVisitor(person)
@@ -343,6 +349,7 @@ public partial class TownView
             if (walk.AskAtInn && _restPartner == npc && walk.Route == npc.Path && OnLunchTrip(npc))
                 InteractOnStreet(npc);
         }
+        if (walk.Inn is { } inn && _restPartner == null) FinishInnWalk(inn);
         return 0f;
     }
 

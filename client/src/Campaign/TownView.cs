@@ -494,6 +494,11 @@ public partial class TownView : Control
             }
         }
         if (HandleDoorPauseKey(key)) return true;
+        if (Inside && _walkingToBench != null && key.Keycode == Key.Escape)
+        {
+            if (!key.Echo) ClearWalk();
+            return true;
+        }
 
         // A conversation beside the route must not turn a stop into a
         // second order, a greeting, or an immediate exit to the street.
@@ -783,7 +788,7 @@ public partial class TownView : Control
         if (click.ButtonIndex == MouseButton.Left && StreetActionAt(local))
         {
             GetViewport().SetInputAsHandled();
-            ActivateStreetAction(enter: InvitedEntrance != null && !OnLocalAction(local));
+            ActivateStreetAction(enter: (InvitedEntrance != null || FollowingToInn) && !OnLocalAction(local));
             return;
         }
 
@@ -2813,6 +2818,11 @@ public partial class TownView : Control
         }
         if (StreetPartner is { } walker)
         {
+            if (FollowingToInn)
+            {
+                ShowTableEntry(walker);
+                return;
+            }
             if (_errandWalk == null && WorkDoorWith(walker) != null)
             {
                 _nearNpc = walker;

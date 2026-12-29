@@ -30,6 +30,7 @@ public partial class TownView
 
     private bool TryEnterTogether(Placed? selected = null)
     {
+        if (selected is { Venue: "tavern" } && ChooseInnOnWay(selected)) return true;
         // The resident may have left to work since we showed the invitation.
         // A click on a different building still means an ordinary visit.
         if (InvitedEntrance is not { } door || selected != null && selected != door
@@ -38,6 +39,52 @@ public partial class TownView
             || GuestDoor != door) return false;
         FollowThroughDoor(door);
         return true;
+    }
+
+    // Choosing the same inn during a follow keeps both walkers on their
+    // current route. A seat or a keeper is a separate, optional request.
+    private enum InnAim { Door, Seat, Keeper }
+    private sealed record InnTurn(HostTrip Trip, SavedHostStop Stop, Placed Door, InnAim Aim = InnAim.Door);
+    private bool FollowingToInn => _errandWalk?.Inn != null;
+
+    private bool ChooseInnOnWay(Placed door)
+    {
+        if (_errandWalk is not { Following: true, Commuting: false, AskAtInn: false } walk
+            || _hostTrip is not { Venue: "tavern", Rice: false, Returning: false, NextStop: null } trip
+            || trip.Walker != walk.Leader || trip.Path != walk.Route || walk.Route != walk.Leader.Path
+            || !CanAccompany(walk.Leader) || !CanWaitForVisitor(walk.Leader) || !_townDoors.Contains(door)
+            || _run?.RecentHost(_region) is not { Venue: "tavern", Person: >= 0 } stop
+            || stop.Person != walk.Leader.Id || stop.Layout != _signature) return false;
+        var target = new Vector2I(stop.X, stop.Y);
+        if ((walk.Route.Count > 0 ? walk.Route[^1] : TileOf(walk.Leader.Position)) != target
+            || !Doorsteps(door).Contains(target)) return false;
+
+        if (walk.Inn is not { } inn) _errandWalk = walk with { Inn = new(trip, stop, door) };
+        else if (inn.Door != door) return false;
+        else if (inn.Aim == InnAim.Door) ConfirmInnWalk(keeper: false);
+        return true;
+    }
+
+    private bool ConfirmInnWalk(bool keeper)
+    {
+        if (_errandWalk is not { Inn: { } inn } walk) return false;
+        if (inn.Aim != InnAim.Door) ClearWalk();
+        else _errandWalk = walk with { Inn = inn with { Aim = keeper ? InnAim.Keeper : InnAim.Seat } };
+        return true;
+    }
+
+    private void FinishInnWalk(InnTurn inn)
+    {
+        // Only now, within speaking distance, can the guest invite us in.
+        // A passer-by may own _nearNpc. Check the actual host and their door.
+        var guest = inn.Trip.Walker;
+        if (!ReferenceEquals(_run?.RecentHost(_region), inn.Stop) || inn.Stop.Layout != _signature
+            || TileOf(guest.Position) != new Vector2I(inn.Stop.X, inn.Stop.Y)
+            || WorkDoorWith(guest) != null || TavernWith(guest) != inn.Door) return;
+        if (!TryGuidedDoor(inn.Door, useFoodStall: false)) { ReportGuideWalkFailure(); return; }
+        _tableEntry = inn.Trip;
+        _seatOnArrival = inn.Aim == InnAim.Seat;
+        _meetOnArrival = inn.Aim == InnAim.Keeper;
     }
 
     // Only "enter together" carries the resident's invitation across the
@@ -58,11 +105,12 @@ public partial class TownView
 
     private void ShowTableEntry(Npc guest)
     {
-        string action = _seatOnArrival
+        bool stop = _seatOnArrival || _errandWalk?.Inn is { Aim: not InnAim.Door };
+        string action = stop
             ? (Loc.IsEnglish ? "Stop" : "멈춤")
             : TakeSeatAction(guest) + "\n" + KeeperWalkAction("tavern");
         PlaceTownAction(action, ToView(_hero) + Vector2.Down * 10f,
-            keyed: true, below: true, post: !_seatOnArrival);
+            keyed: true, below: true, post: !stop);
     }
 
     private Npc? _walkingToBench;

@@ -131,7 +131,7 @@ public partial class TownView
     // The stall, invitations and two-row company choices have their own
     // hit tests. A single E prompt must never become a ground destination.
     private bool StreetActionAt(Vector2 point) =>
-        CanOpenTownGuide && !AtFoodStall && (_townActionLayout is { Keyed: true, Post: false } || InvitedEntrance != null)
+        CanOpenTownGuide && !AtFoodStall && (_townActionLayout is { Keyed: true, Post: false } || InvitedEntrance != null || FollowingToInn)
         && TownActionBounds()?.HasPoint(point) == true;
 
     private void ActivateStreetAction(bool enter)
@@ -148,6 +148,7 @@ public partial class TownView
         }
         if (StreetPartner is { } walking)
         {
+            if (ConfirmInnWalk(keeper: enter)) return;
             if (enter && _nearNpc == walking && TryEnterTogether()) return;
             ClearWalk();
             if (!_npcs.Contains(walking) || walking.Id >= 0 && !ResidentStillHere(walking)) return;
