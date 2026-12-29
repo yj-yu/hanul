@@ -40,7 +40,28 @@ public partial class ProloguePlayer : Control
     // Manual draws can leave Engine.GetFramesDrawn() unchanged. Give the
     // whole prologue one preparation step per completed, visible picture.
     private void RoadFrameDrawn() => _roadFrameDrawn = IsVisibleInTree();
-    public override void _ExitTree() => PrepareRoad = null;
+
+    // Several presses can arrive together after an expensive first draw.
+    // Keep this separate from road preparation, which ends before the last choice.
+    private bool _awaitingPanelDraw;
+
+    private void PanelDrawn()
+    {
+        if (IsVisibleInTree()) EndPanelWatch();
+    }
+
+    private void EndPanelWatch()
+    {
+        if (!_awaitingPanelDraw) return;
+        RenderingServer.FramePostDraw -= PanelDrawn;
+        _awaitingPanelDraw = false;
+    }
+
+    public override void _ExitTree()
+    {
+        EndPanelWatch();
+        PrepareRoad = null;
+    }
 
     internal Action<int, float>? RoadMotion { get; set; }
     internal Action? RoadClosed { get; set; }
@@ -210,7 +231,7 @@ public partial class ProloguePlayer : Control
         _text.VisibleCharacters = UiFx.Still ? -1 : 0;
         string caption = panel.Caption is { } c ? SagaText.Prologue(c.Local(), _year) : string.Empty;
         if (_onRoad && index == _homePanel)
-            caption = string.IsNullOrEmpty(_home) || _home == _homeland ? _homeland : $"{_home} · {_homeland}";
+            caption = string.IsNullOrEmpty(_home) || _home == _homeland ? _homeland : $"{_home}, {_homeland}";
         _caption!.Text = caption;
         _caption.Visible = caption.Length > 0;
         _captionRule!.Visible = _caption.Visible;
@@ -219,6 +240,11 @@ public partial class ProloguePlayer : Control
         _next!.Text = index == _panels.Count - 1 ? Loc.T("시작") : Loc.T("다음");
         ShowFirstRoad();
         Pan(StillCamera ? 0.5f : 0f);
+        if (!_awaitingPanelDraw && DisplayServer.GetName() != "headless")
+        {
+            _awaitingPanelDraw = true;
+            RenderingServer.FramePostDraw += PanelDrawn;
+        }
     }
 
     private bool _pendingBeacon;
@@ -333,6 +359,8 @@ public partial class ProloguePlayer : Control
     {
         if (_text!.VisibleCharacters >= 0)
         {
+            // Give a completed line the same priority as a page turn.
+            _roadFrameDrawn = false;
             _text.VisibleCharacters = -1;
             return;
         }
@@ -342,6 +370,8 @@ public partial class ProloguePlayer : Control
 
     private void Step(int by)
     {
+        // Finishing the sentence and an explicit Skip still work immediately.
+        if (_awaitingPanelDraw) return;
         int next = _index + by;
         if (next < 0)
         {
@@ -365,6 +395,7 @@ public partial class ProloguePlayer : Control
             return;
         }
 
+        EndPanelWatch();
         _transition?.Kill();
         _transition = null;
         _previous!.Texture = null;
@@ -394,7 +425,8 @@ public partial class ProloguePlayer : Control
         }
         else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
-            if (!ChooseFirstRoad(FirstRoadAt(click.Position))) Advance();
+            // A click on the previous picture cannot pick an unseen destination.
+            if (_awaitingPanelDraw || !ChooseFirstRoad(FirstRoadAt(click.Position))) Advance();
             AcceptEvent();
         }
         else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })

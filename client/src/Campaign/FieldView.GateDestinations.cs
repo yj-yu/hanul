@@ -104,7 +104,7 @@ public partial class FieldView
         {
             string name = _run!.PersonName(stop.Person);
             string place = LifeText.Venue(inn);
-            BirdCaption(centre, Loc.IsEnglish ? $"Alt+E  Meet {name} · {place}" : $"Alt+E  {place} · {name} 만나기");
+            BirdCaption(centre, Loc.IsEnglish ? $"Alt+E  Meet {name} at {place}" : $"Alt+E  {place}에서 {name} 만나기");
             return;
         }
         if (PointedTown(point) is not { } target || target.Piece == "gate" && _nearGate) return;
