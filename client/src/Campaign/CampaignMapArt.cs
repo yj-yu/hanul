@@ -12,6 +12,10 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignMapArt
 {
     private const string Root = "res://assets/maps/";
+    // Share programs only. Each campaign still owns its textures, weather and fog.
+    private static readonly Lazy<Shader> TerrainProgram = new(() => new Shader { Code = TerrainShader });
+    private static readonly Lazy<Shader> BorderProgram = new(() => new Shader { Code = OverlayShader });
+
     private const string OverlayShader = """
         shader_type canvas_item;
         uniform sampler2D owners : filter_nearest, repeat_disable;
@@ -377,7 +381,7 @@ public sealed partial class CampaignMapArt
         ImageTexture noise = CloudNoise();
         if (data is not null)
         {
-            var terrain = new ShaderMaterial { Shader = new Shader { Code = TerrainShader } };
+            var terrain = new ShaderMaterial { Shader = TerrainProgram.Value };
             terrain.SetShaderParameter("data", data);
             if (detail is not null)
             {
@@ -415,7 +419,7 @@ public sealed partial class CampaignMapArt
         }
 
         _ownersTexture = ImageTexture.CreateFromImage(_owners);
-        var material = new ShaderMaterial { Shader = new Shader { Code = OverlayShader } };
+        var material = new ShaderMaterial { Shader = BorderProgram.Value };
         material.SetShaderParameter("owners", _ownersTexture);
         material.SetShaderParameter("haze_noise", noise);
         if (data is not null)

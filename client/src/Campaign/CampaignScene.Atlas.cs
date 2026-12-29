@@ -18,25 +18,16 @@ public partial class CampaignScene
         public override void _Process(double delta)
         {
             _scene._run?.StepGateClashes((float)delta);
-            // Both render targets sleep while walking. A pause at the
-            // gate can prepare static route data without drawing any map.
+            // The live atlas sleeps while walking. A quiet gate can prepare
+            // routes and individual rendering programs without entering it.
             if (!IsVisibleInTree())
             {
                 _atlas?.Sleep();
-                if (!_surveyed && _scene._relief is { } relief)
-                {
-                    bool resting = _scene._fieldView is { RestingAtGate: true }
-                        && _scene._run is { Time.PlayerPaused: true, Autoplay: false }
-                        && !SceneFade.Busy && !Input.IsAnythingPressed();
-                    _rest = resting ? _rest + Math.Min(.05, delta) : 0;
-                    if (_rest >= .25)
-                    {
-                        var survey = relief.Survey ??= new Atlas.RoadSurvey(relief);
-                        _surveyed = survey.Advance(_scene, relief, finish: false);
-                    }
-                }
+                if (_scene._relief is { } relief && (!_surveyed || Atlas.Primer.Needed || _primer != null))
+                    RestAtGate(relief, delta);
                 return;
             }
+            if (_primer != null) StopPrimer();
             if (_atlas == null && _scene._art is { Terrain: { } terrain } art &&
                 TownSpatialView.ExplorationEnabled && terrain.GetShaderParameter("data").AsGodotObject() is ImageTexture data)
             {
@@ -50,6 +41,7 @@ public partial class CampaignScene
                     relief = _scene.SampleRelief(art, heights, ids);
                 }
                 _atlas = new Atlas(_scene, art, relief);
+                Atlas.Primer.MapOpened();
             }
             // Release the first-paint guard even when the renderer can
             // only show the flat fallback. Queue once for a late reveal.
@@ -115,12 +107,12 @@ public partial class CampaignScene
             scene._map!.AddChild(_view);
             _eye.Current = true;
             _eye.RotationDegrees = new Vector3(-Tilt, 0, 0);
-            _material = new ShaderMaterial { Shader = new Shader { Code = LandShader } };
+            _material = new ShaderMaterial { Shader = LandProgram.Value };
             _material.SetShaderParameter("ink", _paint.GetTexture());
             _material.SetShaderParameter("open_sea", Sea);
             _material.SetShaderParameter("extent", (Vector2)_paint.Size);
-            _lane = new ShaderMaterial { Shader = new Shader { Code = LaneShader } };
-            _shadow = new ShaderMaterial { Shader = new Shader { Code = ShadowShader } };
+            _lane = new ShaderMaterial { Shader = LaneProgram.Value };
+            _shadow = new ShaderMaterial { Shader = ShadowProgram.Value };
             var surface = new Sprite2D
             {
                 Centered = false, Texture = _view.GetTexture(), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
