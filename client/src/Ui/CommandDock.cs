@@ -19,8 +19,14 @@ public sealed partial class CommandDock : HBoxContainer
     private readonly Dictionary<MenuGroup, Button> _doors = new();
     private readonly Dictionary<MenuGroup, VBoxContainer> _lists = new();
     private readonly Dictionary<MenuGroup, PanelContainer> _flyouts = new();
-    private readonly Dictionary<Button, string> _ids = new();
-    private readonly Dictionary<Button, Func<bool>> _conditions = new();
+
+    private sealed record Command(string Words, string? Key, Action Invoke, string? Tooltip, Func<bool>? Available, string? Id)
+    {
+        public Button? Item { get; set; }
+    }
+
+    private readonly Dictionary<MenuGroup, List<Command>> _commands = new();
+    private readonly HashSet<MenuGroup> _exposed = new();
     private Control? _catcher;
     private StyleBox? _dockSurface;
     private Tween? _flyoutMotion;
@@ -72,7 +78,7 @@ public sealed partial class CommandDock : HBoxContainer
         {
             foreach ((string id, string key, string words) in items)
             {
-                _ids[Add(group, words, key, () => choose(id))] = id;
+                Register(group, new Command(words, key, () => choose(id), null, null, id));
             }
         }
     }
@@ -84,37 +90,51 @@ public sealed partial class CommandDock : HBoxContainer
     public Button Add(MenuGroup group, string words, string? key, Action onPress, string? tooltip = null, Func<bool>? available = null)
     {
         ArgumentNullException.ThrowIfNull(onPress);
-        VBoxContainer list = ListOf(group);
-        Button item = HotkeyButtons.Make(words, keyCaption: key, commandRow: true);
+        var command = new Command(words, key, onPress, tooltip, available, null);
+        // Keep the public API for callers which style the returned button.
+        _exposed.Add(group);
+        command.Item = MakeRow(command);
+        Register(group, command);
+        return command.Item;
+    }
+
+    internal void RegisterAction(MenuGroup group, string words, Action onPress, string tooltip, Func<bool>? available) =>
+        Register(group, new Command(words, null, onPress, tooltip, available, null));
+
+    private void Register(MenuGroup group, Command command)
+    {
+        if (!_commands.TryGetValue(group, out var commands))
+        {
+            _commands.Add(group, commands = new());
+            AddDoor(group);
+        }
+        commands.Add(command);
+        if (command.Item is { } item)
+            ListOf(group).AddChild(item);
+        if (_open == group) Refresh();
+    }
+
+    private Button MakeRow(Command command)
+    {
+        Button item = HotkeyButtons.Make(command.Words, keyCaption: command.Key, commandRow: true);
         ApplyRowSkin(item, tab: false);
         item.CustomMinimumSize = new Vector2(112, UiTheme.CommandRowHeight);
-        item.TooltipText = tooltip ?? (key is null ? words : $"{words}  [{key}]");
-        if (available is not null)
-        {
-            _conditions[item] = available;
-        }
+        item.TooltipText = command.Tooltip ?? (command.Key is null ? command.Words : $"{command.Words}  [{command.Key}]");
         void InvokeCommand()
         {
             Close();
-            onPress();
+            command.Invoke();
         }
 
         item.Pressed += () =>
         {
-            if (!MeetsCondition(item) || !CommandDockPolicy.TryInvoke(_ids.GetValueOrDefault(item), Applies, InvokeCommand))
+            if (command.Available?.Invoke() == false || !CommandDockPolicy.TryInvoke(command.Id, Applies, InvokeCommand))
             {
                 Refresh();
             }
         };
-        list.AddChild(item);
         return item;
     }
-
-    private bool MeetsCondition(Button item) =>
-        !_conditions.TryGetValue(item, out var condition) || condition();
-
-    private bool IsAvailable(Button item) =>
-        MeetsCondition(item) && CommandDockPolicy.IsAvailable(_ids.GetValueOrDefault(item), Applies);
 
     public override void _Process(double delta)
     {
@@ -136,29 +156,51 @@ public sealed partial class CommandDock : HBoxContainer
     }
 
     /// <summary>Hides the commands that do not apply now and the menus left empty.</summary>
-    public void Refresh()
+    public void Refresh() => RefreshMenus(_open);
+
+    private void RefreshMenus(MenuGroup requested)
     {
-        if (Applies is null)
-        {
-            return;
-        }
+        if (Applies is null && requested == MenuGroup.None) return;
 
         bool layoutChanged = false;
-        foreach ((MenuGroup group, VBoxContainer list) in _lists)
+        foreach ((MenuGroup group, List<Command> commands) in _commands)
         {
             bool any = false;
-            foreach (Node child in list.GetChildren())
+            bool exposed = _exposed.Contains(group);
+            bool showing = group == requested || group == _open;
+            int index = 0;
+            foreach (var command in commands)
             {
-                if (child is Button item)
+                // Public callers can remove a button they received from Add.
+                if (exposed && command.Item is { } row
+                    && (!GodotObject.IsInstanceValid(row) || row.IsQueuedForDeletion() || row.GetParent() != _lists[group]))
+                    continue;
+                bool visible = command.Available?.Invoke() != false
+                    && CommandDockPolicy.IsAvailable(command.Id, Applies);
+                any |= visible;
+                // A closed menu needs just one available command for its door.
+                if (!showing && !exposed)
                 {
-                    bool visible = IsAvailable(item);
-                    if (item.Visible != visible)
-                    {
-                        item.Visible = visible;
-                        layoutChanged |= _open == group;
-                    }
+                    if (any) break;
+                    continue;
+                }
 
-                    any |= visible;
+                // Build only rows the player can use. If a command becomes
+                // available later, insert it in table order, ahead of extras.
+                if (showing && command.Item is null && visible)
+                {
+                    VBoxContainer list = ListOf(group);
+                    command.Item = MakeRow(command);
+                    list.AddChild(command.Item);
+                    if (command.Item.GetIndex() != index) list.MoveChild(command.Item, index);
+                    layoutChanged |= _open == group;
+                }
+                if (command.Item is not { } item) continue;
+                index++;
+                if (item.Visible != visible)
+                {
+                    item.Visible = visible;
+                    layoutChanged |= _open == group;
                 }
             }
 
@@ -204,7 +246,7 @@ public sealed partial class CommandDock : HBoxContainer
     /// <summary>Opens one menu (closing any other) above its door.</summary>
     public void Show(MenuGroup group)
     {
-        Refresh();
+        RefreshMenus(group);
         if (!_flyouts.TryGetValue(group, out PanelContainer? flyout) || !_doors[group].Visible)
         {
             return;
@@ -251,18 +293,16 @@ public sealed partial class CommandDock : HBoxContainer
         float room = Math.Max(UiTheme.CommandRowHeight, at.Y - frameHeight - FlyoutGap - ScreenInset);
         float scrollWidth = listSize.X + (listSize.Y > room ? Widgets.VerticalScrollbarWidth + UiTheme.Space2 : 0);
         scroll.CustomMinimumSize = new Vector2(scrollWidth, Math.Min(listSize.Y, room));
-        flyout.Size = flyout.GetCombinedMinimumSize();
+        // Keep each menu's right-aligned keys in place when the scroll bar
+        // settles or a shorter set of commands replaces the previous one.
+        Vector2 minimum = flyout.GetCombinedMinimumSize();
+        flyout.Size = new Vector2(Mathf.Max(flyout.Size.X, minimum.X), minimum.Y);
         float x = Math.Clamp(at.X, ScreenInset, Math.Max(ScreenInset, ViewWidth - ScreenInset - flyout.Size.X));
         flyout.Position = new Vector2(x, at.Y - flyout.Size.Y - FlyoutGap);
     }
 
-    private VBoxContainer ListOf(MenuGroup group)
+    private void AddDoor(MenuGroup group)
     {
-        if (_lists.TryGetValue(group, out VBoxContainer? list))
-        {
-            return list;
-        }
-
         Button door = HotkeyButtons.Make(Loc.T(Title(group)), IconOf(group));
         ApplyRowSkin(door, tab: true);
         door.TooltipText = Loc.T(Title(group));
@@ -301,6 +341,16 @@ public sealed partial class CommandDock : HBoxContainer
         MoveChild(door, index);
 
         var flyout = new PanelContainer { Visible = false, MouseFilter = MouseFilterEnum.Stop };
+        // Reserve the original drawing order and mouse layer even before
+        // the scroll area is needed. Registering a menu never steals focus.
+        CallDeferred(MethodName.Attach, flyout);
+        _flyouts[group] = flyout;
+    }
+
+    private VBoxContainer ListOf(MenuGroup group)
+    {
+        if (_lists.TryGetValue(group, out VBoxContainer? list)) return list;
+        var flyout = _flyouts[group];
         flyout.AddThemeStyleboxOverride("panel", UiTheme.Flat(UiTheme.JourneyInk, UiTheme.CampaignDivider, UiTheme.RadiusCard,
             shadow: UiTheme.Space2, content: new[] { UiTheme.Space3, UiTheme.Space3, UiTheme.Space3, UiTheme.Space2 }));
         var column = new VBoxContainer();
@@ -325,9 +375,6 @@ public sealed partial class CommandDock : HBoxContainer
         scroll.AddChild(list);
         column.AddChild(scroll);
         flyout.AddChild(column);
-        // The flyouts live beside the dock in the HUD, not inside the row, so they can rise above it.
-        CallDeferred(MethodName.Attach, flyout);
-        _flyouts[group] = flyout;
         _lists[group] = list;
         return list;
     }

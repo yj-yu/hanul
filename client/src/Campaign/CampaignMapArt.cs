@@ -669,7 +669,7 @@ public sealed partial class CampaignMapArt
             try
             {
                 idImage = new Image();
-                ids = LoadPng(Root + name + "_ids.png", idImage);
+                ids = LoadPng(Root + name + "_ids.png", idImage, prepared: prepared);
                 if (ids is null)
                 {
                     continue;

@@ -365,6 +365,10 @@ public sealed partial class CampaignHud : Control
         return _dock!.Add(group, label, null, onPress, tooltip, available);
     }
 
+    // Built-in commands do not need to expose a button to their caller.
+    internal void RegisterAction(string label, string icon, string tooltip, Action onPress, MenuGroup group = MenuGroup.Life, Func<bool>? available = null) =>
+        _dock!.RegisterAction(group, label, onPress, tooltip, available);
+
     public void SetExplorationFocus(bool focused, bool exploring)
     {
         if (_infoPanel is { } info)

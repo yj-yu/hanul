@@ -11,20 +11,31 @@ public sealed partial class CampaignMapArt
     internal sealed class PreparedMap(ContentDatabase content, ulong seed, ContentId scenario) : IDisposable
     {
         private sealed record Page(string Path, byte[] Encoded, Task<Image?> Pixels);
-        private readonly List<Page> _pages = new(2);
+        // On a small or unknown memory budget retain the previous two-page limit.
+        // The third map can occupy a further 16.5 MiB before the scene changes.
+        private readonly int _limit = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >= (4L << 30) ? 3 : 2;
+        private readonly List<Page> _pages = new(3);
         private int _next;
 
         internal bool Matches(CampaignRun run) => ReferenceEquals(content, run.Content)
             && seed == run.World.Seed && scenario.Value == run.ScenarioKey;
 
-        internal bool Pending => _next < 2 && (_pages.Count == 0 || _pages[^1].Pixels.IsCompleted);
+        internal bool Pending => _next < _limit && (_pages.Count == 0 || _pages[^1].Pixels.IsCompleted);
 
         // One kept PNG per idle frame. Do not contend with the preview or
-        // launch concurrent decoders. A quick departure never waits for either.
+        // launch concurrent decoders. A quick departure never waits for a decoder.
         internal void PrepareNext()
         {
-            bool picture = _next++ == 0;
-            string path = Root + scenario.Name + (picture ? ".png" : "_data.png");
+            // Keep the ID mask last. It is needed only after the map is
+            // confirmed and the preview has finished both larger decodes.
+            int page = _next++;
+            bool picture = page == 0;
+            string path = Root + scenario.Name + (page switch
+            {
+                0 => ".png",
+                1 => "_data.png",
+                _ => "_ids.png",
+            });
             if (!Godot.FileAccess.FileExists(path)) return;
             using var file = Godot.FileAccess.Open(path, Godot.FileAccess.ModeFlags.Read);
             const int maxEncoded = 4 * 1024 * 1024;
@@ -84,7 +95,7 @@ public sealed partial class CampaignMapArt
                 else _ = page.Pixels.ContinueWith(Release, TaskScheduler.Default);
             }
             _pages.Clear();
-            _next = 2;
+            _next = _limit;
         }
 
         private static void Release(Task<Image?> task)

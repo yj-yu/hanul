@@ -166,6 +166,15 @@ public partial class CampaignScene
     public override void _Input(InputEvent @event)
     {
         _moveTap.Observe(@event);
+        // A focused control can consume ui_cancel before _UnhandledInput.
+        // Close only the frontmost dock, never the walk or a modal behind it.
+        if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }
+            && _explorationCameraPanel is not { Visible: true } && !CampaignOverlayOpen
+            && _hudView?.CloseMenu() == true)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (_explorationCameraPanel is not { Visible: true } panel
             || GetViewport().GuiGetFocusOwner() is not { } focus
             || !panel.IsAncestorOf(focus)
