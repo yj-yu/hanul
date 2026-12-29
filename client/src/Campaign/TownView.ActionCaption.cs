@@ -15,6 +15,7 @@ public partial class TownView
         _townActionCaption = Widgets.Panel("journey_header", Vector2.Zero, Vector2.Zero);
         _townActionCaption.Name = "TownAction";
         _townActionCaption.Hide();
+        _townActionCaption.Hidden += () => _guestInvitation = null;
         AddChild(_townActionCaption);
 
         _townActionKey = Widgets.KeyCap("E");
@@ -43,8 +44,11 @@ public partial class TownView
         PlaceTownAction(text, anchor, keyed, below, stripKey: keyed);
     }
 
-    private void PlaceTownAction(string text, Vector2 anchor, bool keyed, bool below, bool stripKey = false, bool post = false, bool officer = false)
+    private void PlaceTownAction(string text, Vector2 anchor, bool keyed, bool below, bool stripKey = false,
+        bool post = false, bool officer = false, (Npc Guest, Placed Door)? invitation = null)
     {
+        // Identical labels can refer to different residents or different inns.
+        _guestInvitation = invitation;
         Panel panel = _townActionCaption!;
         if (_townActionLayout != (text, keyed, stripKey, _outboundRoad?.Mission != null, post, officer))
         {
@@ -127,7 +131,7 @@ public partial class TownView
     // The stall, invitations and two-row company choices have their own
     // hit tests. A single E prompt must never become a ground destination.
     private bool StreetActionAt(Vector2 point) =>
-        CanOpenTownGuide && !AtFoodStall && (_townActionLayout is { Keyed: true, Post: false } || OfferingGuestDoor)
+        CanOpenTownGuide && !AtFoodStall && (_townActionLayout is { Keyed: true, Post: false } || InvitedEntrance != null)
         && TownActionBounds()?.HasPoint(point) == true;
 
     private void ActivateStreetAction(bool enter)
@@ -144,11 +148,7 @@ public partial class TownView
         }
         if (StreetPartner is { } walking)
         {
-            if (enter && OfferingGuestDoor && WorkDoorWith(walking) is { } work)
-            {
-                FollowThroughDoor(work);
-                return;
-            }
+            if (enter && _nearNpc == walking && TryEnterTogether()) return;
             ClearWalk();
             if (!_npcs.Contains(walking) || walking.Id >= 0 && !ResidentStillHere(walking)) return;
             if (WithinMeetingGap(walking))
@@ -177,7 +177,7 @@ public partial class TownView
         else if (enter && _pausedSortie is { } sortie && CanOpenTownGuide) BeginDeparture(sortie);
         else if (!enter && OfferingOfficer) ReturnToOfficer();
         else if (enter && OfferingPost) ReturnToStandard();
-        else if (enter && OfferingGuestDoor && GuestDoor is { } room) FollowThroughDoor(room);
+        else if (enter && TryEnterTogether()) return;
         else InteractOnStreet();
     }
 

@@ -52,14 +52,16 @@ internal sealed partial class TownSpatialView
         StreetSample sample = SampleBuildings(camera, ray, pixel, start, gallery);
         // A waiting character or a moving wagon can change without moving
         // the camera. Never bake live foreground objects into static hits.
-        if (CoversDelivery(camera.Origin, ray, sample.Depth)
-            || StreetFurnitureInFront(camera, ray, pixel, sample.Depth))
+        float depth = sample.Depth;
+        var sill = PickStreetSill(camera, ray, ref depth);
+        if (CoversDelivery(camera.Origin, ray, depth)
+            || StreetFurnitureInFront(camera, ray, pixel, depth))
         {
             blocked = true;
             return null;
         }
-        blocked = sample.Blocked;
-        return sample.Owner >= 0 ? street.Buildings[sample.Owner] : null;
+        blocked = sample.Blocked || sill.HasValue;
+        return sill ?? (sample.Owner >= 0 ? street.Buildings[sample.Owner] : null);
     }
 
     private StreetSample SampleBuildings(Transform3D camera, Vector3 ray, Vector2 pixel, float start, float gallery)

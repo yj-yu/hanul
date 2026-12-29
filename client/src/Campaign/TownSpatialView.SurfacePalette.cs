@@ -54,6 +54,8 @@ internal sealed partial class TownSpatialView
 
         uniform sampler2D lamp_map : filter_linear, repeat_disable;
         uniform bool street_lit;
+        uniform vec4 sill_axes = vec4(0.0);
+        uniform vec4 sill_light = vec4(0.0);
         uniform sampler2D paving : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform sampler2D detail_tile : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform bool has_detail;
@@ -77,6 +79,17 @@ internal sealed partial class TownSpatialView
             ALBEDO = colour * stone_light * ground_tint.rgb * contact;
             if (street_lit) {
                 float pool = illumination.r;
+                if (sill_light.w > 0.0) {
+                    vec2 gap = p - sill_light.xy;
+                    float reach = dot(gap, sill_axes.xy);
+                    if (reach > -2.0 && reach < 30.0) {
+                        float side = abs(dot(gap, sill_axes.zw));
+                        float span = sill_light.z + .18 * reach;
+                        float edge = 1.0 - smoothstep(span - 1.0, span + 4.0 + .24 * reach, side);
+                        float fade = smoothstep(-2.0, 0.0, reach) * (1.0 - smoothstep(2.0, 30.0, reach));
+                        pool += (1.0 - pool) * (.88 * sill_light.w * edge * fade * contact.g);
+                    }
+                }
                 EMISSION = vec3(0.32, 0.149, 0.038) * pool * (0.37 + colour * stone_light);
             }
             ROUGHNESS = 1.0;
@@ -88,6 +101,8 @@ internal sealed partial class TownSpatialView
 
     private ShaderMaterial TownGroundMaterial(Texture2D texture, Terrain terrain)
     {
+        // The material and the viewport's sill can both outlive the lot.
+        ShowSill(null);
         _townGround ??= new ShaderMaterial { Shader = new Shader { Code = GroundArt.GroundSampling(TownGroundShader) } };
         _townGround.SetShaderParameter("paving", texture);
         Texture2D? detail = TerrainMaterialAtlas.GroundDetail(terrain) is { } tile ? MaterialTile(tile) : null;

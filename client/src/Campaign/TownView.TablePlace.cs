@@ -22,8 +22,23 @@ public partial class TownView
         ? _townDoors.Find(p => p.Venue == "tavern" && Doorsteps(p).Contains(TileOf(guest.Position)))
         : null;
 
-    private bool OfferingGuestDoor => _townActionCaption is { Visible: true }
-        && _townActionLayout is { Keyed: true, Post: true } && GuestDoor != null;
+    // Reuse the exact pair named by the visible prompt for the crest and
+    // threshold. Drawing the invitation must not search the doorsteps again.
+    private (Npc Guest, Placed Door)? _guestInvitation;
+    private Placed? InvitedEntrance => _guestInvitation is { } offer && offer.Guest == _nearNpc
+        && _townActionCaption is { Visible: true } && CanOpenTownGuide ? offer.Door : null;
+
+    private bool TryEnterTogether(Placed? selected = null)
+    {
+        // The resident may have left to work since we showed the invitation.
+        // A click on a different building still means an ordinary visit.
+        if (InvitedEntrance is not { } door || selected != null && selected != door
+            || _pendingDoor != null || _pausedDoor.HasValue || _walkingToPlaza || AtFoodStall
+            || _nearNpc is not { } guest || !_npcs.Contains(guest) || !_townDoors.Contains(door)
+            || GuestDoor != door) return false;
+        FollowThroughDoor(door);
+        return true;
+    }
 
     // Only "enter together" carries the resident's invitation across the
     // last stretch of street. A visit resumed from a pause is just a door.

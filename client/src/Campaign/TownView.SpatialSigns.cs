@@ -85,7 +85,7 @@ public partial class TownView
         // Resolve every crest before any names. Holding Alt, or inspecting
         // a shop while walking, must not reshuffle the other hit targets.
         var destination = _walkingToStall ? _stallHall : _pendingDoor ?? _detour;
-        var focus = destination ?? _atDoor;
+        var focus = destination ?? InvitedEntrance ?? _atDoor;
         int firstCrest = _visibleVenueSigns.Count;
         if (focus != null && _townDoors.Contains(focus)) DrawSign(focus, focused: true);
         foreach (Placed placed in _townDoors)

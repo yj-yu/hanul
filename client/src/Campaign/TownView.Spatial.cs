@@ -640,7 +640,7 @@ public partial class TownView
 
     private void ShowPointedSill(TownSpatialView view, float moon)
     {
-        var entrance = _pendingDoor ?? _pointedDoor ?? (_walkPath.Count == 0 ? _atDoor : null);
+        var entrance = _pendingDoor ?? _pointedDoor ?? InvitedEntrance ?? (_walkPath.Count == 0 ? _atDoor : null);
         if (!Building && entrance is { Lot: { } lot, Door: not null } && _spatialBuildings.TryGetValue(lot.Id, out var facade))
             view.ShowSill(facade, VenueDoor(entrance), DoorOutward(entrance), moon);
         else
@@ -753,6 +753,13 @@ public partial class TownView
                 subject = counter.Lerp(goods, .5f);
                 radius = Math.Min(60f, 22f + counter.DistanceTo(goods) * .5f);
             }
+        }
+        else if (subject == null && !Building && _pendingDoor == null && InvitedEntrance is { Door: not null } invited)
+        {
+            // The host waits beside the entrance. Reveal the real last step
+            // before the choice, using the same opening as the walk inside.
+            subject = VenueDoor(invited);
+            radius = 34f;
         }
         else if (subject == null && !Building && _vanguard is { } guard && (OnSquareRoad || CanJoinSquareGuide || CanJoinTrader))
         {

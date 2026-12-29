@@ -55,12 +55,15 @@ public sealed partial class TownView
             _npcActionText = npc.PaidMarketShift ? Loc.F("{0} (장터 근무 중)", name) : name;
         }
 
-        var door = GuestDoor;
-        bool enter = door != null;
+        (Npc Guest, Placed Door)? invitation = null;
         string action = _npcActionText;
-        if (door != null && TownDoorName(door) is { } nameAtDoor)
+        if (GuestDoor is { } door && TownDoorName(door) is { } nameAtDoor)
+        {
+            invitation = (npc, door);
             action += Loc.IsEnglish ? $"\nEnter {nameAtDoor} together" : $"\n함께 {nameAtDoor} 들어가기";
-        PlaceTownAction(action, ToView(npc.Position) + new Vector2(0f, 5f), keyed: true, below: true, post: enter);
+        }
+        PlaceTownAction(action, ToView(npc.Position) + new Vector2(0f, 5f),
+            keyed: true, below: true, post: invitation.HasValue, invitation: invitation);
     }
 
     // ---------------------------------------------------------------- who they are

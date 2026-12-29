@@ -190,6 +190,21 @@ internal sealed partial class TownSpatialView
             if (_lampMapLit != true || grid.Channels != 2 || _townGround == null
                 || _builtStreet is not { } street || !ReferenceEquals(street.Shape, _seasonGroundShape)) return 0f;
             float fixedLight = grid.Sample(feet / grid.Bounds.Size, 0);
+            if (_sillBeam is { } beam)
+            {
+                // Match TownGroundShader. The final moon factor below
+                // already fades the cloth at dawn and dusk.
+                Vector2 gap = feet - beam.Foot;
+                float reach = gap.Dot(beam.Along);
+                if (reach > -2f && reach < 30f && !TryTownBridgeHeight(feet, out _))
+                {
+                    float side = Mathf.Abs(gap.Dot(beam.Across));
+                    float span = beam.HalfWidth + .18f * reach;
+                    float edge = 1f - Mathf.SmoothStep(span - 1f, span + 4f + .24f * reach, side);
+                    float fade = Mathf.SmoothStep(-2f, 0f, reach) * (1f - Mathf.SmoothStep(2f, 30f, reach));
+                    fixedLight += (1f - fixedLight) * (.88f * edge * fade);
+                }
+            }
             if (_handLight is { } flame)
             {
                 float near = Mathf.Max(0f, 1f - feet.DistanceSquaredTo(flame) / (28f * 28f));

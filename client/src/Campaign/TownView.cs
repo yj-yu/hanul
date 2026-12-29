@@ -783,7 +783,7 @@ public partial class TownView : Control
         if (click.ButtonIndex == MouseButton.Left && StreetActionAt(local))
         {
             GetViewport().SetInputAsHandled();
-            ActivateStreetAction(enter: OfferingGuestDoor && !OnLocalAction(local));
+            ActivateStreetAction(enter: InvitedEntrance != null && !OnLocalAction(local));
             return;
         }
 
@@ -864,7 +864,7 @@ public partial class TownView : Control
         if (SignedDoorAt(local) is { } sign)
         {
             if (AtFoodStall && sign == _stallHall) WalkIntoMarketHall(allowRoad: false);
-            else if (sign != _pendingDoor || !ConfirmDoorWalk(toggle: false))
+            else if ((sign != _pendingDoor || !ConfirmDoorWalk(toggle: false)) && !TryEnterTogether(sign))
                 // This is a door, even if the person who tied the knot leaves before we arrive.
                 WalkToGuidedDoor(sign, useFoodStall: KnownWorkerAt(sign) == null);
             return;
@@ -923,6 +923,7 @@ public partial class TownView : Control
             return;
         }
 
+        if (selectedDoor != null && TryEnterTogether(selectedDoor)) return;
         if (SpatialActive && selectedDoor != null)
         {
             // Match the signed route while letting a market roof lead
@@ -1015,6 +1016,7 @@ public partial class TownView : Control
         // Starting another line with the same walker cancels a route, not the meeting.
         if (_lastVisitor != _chatNpc) _lastVisitor = null;
         _walkingToBench = null;
+        _guestInvitation = null;
         _tableEntry = null;
         _seatOnArrival = false;
         _houseWalk = _houseVisit = -1;

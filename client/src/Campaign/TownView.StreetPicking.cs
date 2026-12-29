@@ -109,6 +109,7 @@ internal sealed partial class TownSpatialView
 
     private bool StreetMeshInFront(Transform3D camera, Vector3 ray, Vector2 pixel, float reach)
     {
+        if (PickStreetSill(camera, ray, ref reach) != null) return true;
         if (StreetFurnitureInFront(camera, ray, pixel, reach)) return true;
         if (_streetSurfaces.Count == 0) return false;
         var (start, gallery) = StreetCutaway(camera, ray, pixel);

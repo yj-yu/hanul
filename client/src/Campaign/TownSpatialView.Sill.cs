@@ -6,7 +6,33 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private MultiMeshInstance3D? _sill;
+    // One instance and one pick volume per solid. The largest tavern uses
+    // 28 leaf and jamb parts, 5 landing, 10 rail, 21 stair and 15 passage.
+    private const int SillCapacity = 28 + 5 + 10 + 21 + 15;
+    private readonly List<Aabb> _sillParts = new(SillCapacity);
+    private Aabb _sillBounds;
     private (Building House, Vector2 Street, Vector2 Front, float Ground, int Night)? _litDoor;
+    private (Vector2 Foot, Vector2 Along, Vector2 Across, float HalfWidth)? _sillBeam;
+
+    // The paving uses town XY, the steps use world XZ. Project both the
+    // shader and the shoulder probes onto the last tread's actual axes.
+    private void SetSillBeam(Vector2 foot, Vector2 front, float width, float dusk)
+    {
+        if (dusk <= 0f)
+        {
+            if (_sillBeam == null) return;
+            _sillBeam = null;
+            _townGround?.SetShaderParameter("sill_light", Vector4.Zero);
+            return;
+        }
+
+        var along = new Vector2(front.X, front.Y * DepthScale);
+        var across = new Vector2(front.Y, -front.X * DepthScale);
+        float halfWidth = width * .55f;
+        _sillBeam = (foot, along, across, halfWidth);
+        _townGround?.SetShaderParameter("sill_axes", new Vector4(along.X, along.Y, across.X, across.Y));
+        _townGround?.SetShaderParameter("sill_light", new Vector4(foot.X, foot.Y, halfWidth, dusk));
+    }
 
     // One depth-tested batch for the active entrance. No extra lights or shadow maps.
     internal void ShowSill(Building? target, Vector2 street = default, Vector2 front = default, float moon = 0f)
@@ -17,6 +43,7 @@ internal sealed partial class TownSpatialView
             if (!_litDoor.HasValue) return;
             _sill!.Hide();
             _litDoor = null;
+            SetSillBeam(default, default, 0f, 0f);
             _idleRenderElapsed = OutdoorIdleRenderInterval;
             return;
         }
@@ -46,19 +73,32 @@ internal sealed partial class TownSpatialView
         var foot = Spatial(street, ground);
         float across = (foot - edge).Dot(turn.X);
         float run = Mathf.Max(0f, (foot - edge).Dot(turn.Z)) * .76f / TreadCount;
-        _sill.Transform = new Transform3D(turn, edge);
+        var doorway = new Transform3D(turn, edge);
+        _sill.Transform = doorway;
+        _sillParts.Clear();
         var batch = _sill.Multimesh;
         int count = 0;
         void Piece(float x, float y, float z, float w, float h, float d, Color paint, bool? exit = null)
         {
             var size = new Vector3(w, h, d);
-            batch.SetInstanceTransform(count, new Transform3D(Basis.Identity.ScaledLocal(size), new Vector3(x, y, z)));
+            var centre = new Vector3(x, y, z);
+            // All four lot facings rotate by whole quarter turns. Keep the
+            // actual boxes, including gaps between the leaves and rails.
+            var bounds = doorway * new Aabb(centre - size * .5f, size);
+            _sillBounds = count == 0 ? bounds : _sillBounds.Merge(bounds);
+            _sillParts.Add(bounds);
+            batch.SetInstanceTransform(count, new Transform3D(Basis.Identity.ScaledLocal(size), centre));
             batch.SetInstanceColor(count++, paint);
         }
 
         // The opening stays behind the hanging cloth and the lintel. An
         // open stall gets a pool on its plinth, never a door in midair.
         float dusk = night / 16f;
+        // A lot can be half a tile off the door axis. Start the spill at
+        // the street end of its steps, never below a raised bridge.
+        float lastX = across * ((TreadCount - .5f) / TreadCount);
+        Vector2 landing = FieldLocal(edge + turn.X * lastX + turn.Z * (run * TreadCount));
+        SetSillBeam(landing, front, width, ground == Deck && run > 0f ? dusk : 0f);
         Color light = new Color("#fff1b2").Lerp(new Color("#ffdc89"), dusk);
         Color amber = new Color("#edab55").Lerp(new Color("#fba043"), dusk);
         var wood = DoorMaterials(building.Shape, dusk);
@@ -67,8 +107,7 @@ internal sealed partial class TownSpatialView
         {
             float height = felt ? 9.2f : 10.3f;
             float mid = felt ? 7.5f : 8.3f;
-            Piece(0, mid, -recess, width * .81f, height, .16f, amber);
-            Piece(0, mid, -recess + .12f, width * .47f, height - .6f, .16f, light);
+            DoorPassage(Piece, wood, light, amber, width, height, mid, -recess, level);
             if (!felt)
             {
                 float hinge = width * .5f + .85f;
@@ -121,6 +160,48 @@ internal sealed partial class TownSpatialView
         batch.VisibleInstanceCount = count;
     }
 
+    // A foreground cutaway removes the roof and the old wall, but this
+    // free-standing doorway still stops a ray before the next house.
+    private Building? PickStreetSill(Transform3D camera, Vector3 ray, ref float depth)
+    {
+        if (_litDoor is not { } door) return null;
+        var probe = new FieldPickRay(camera.Origin, ray, CameraFar);
+        float limit = depth;
+        if (!probe.Nearer(_sillBounds, ref limit)) return null;
+        bool hit = false;
+        foreach (var part in _sillParts) hit |= probe.Nearer(part, ref depth);
+        return hit ? door.House : null;
+    }
+
+    // Seen from behind, a cut roof exposes the back of the doors first.
+    // Carry the floor and jambs through that opening, so the same entrance
+    // has a lit sill from both sides and a visible reveal from the lane.
+    private static void DoorPassage(DoorPart part, DoorWood wood, Color light, Color amber,
+        float width, float height, float mid, float wall, float level)
+    {
+        float top = mid + height * .5f;
+        float span = width * .83f;
+        var shade = wood.Beam.Darkened(.26f);
+        var inner = wood.Leaf.Lerp(amber, .42f);
+        // Shadow under the lintel, a pool of light below the transom.
+        part(0, mid, wall, span, height, .2f, inner);
+        part(0, mid - height * .1f, wall, span * .83f, height * .69f, .31f, amber);
+        part(0, mid - height * .25f, wall, span * .65f, height * .40f, .41f, light);
+        part(0, top - height * .14f, wall, span, height * .15f, .4f, wood.Pin);
+        part(0, top - height * .23f, wall, span, .55f, .72f, shade);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            part(side * span * .18f, top - height * .14f, wall, .53f, height * .17f, .6f, shade);
+            part(side * span * .50f, mid, wall - .58f, .8f, height, 2.2f, wood.Beam);
+            part(side * span * .44f, mid - .38f, wall - .57f, .34f, height - 1f, 1.88f, inner);
+        }
+        part(0, top, wall - .56f, width + 2.5f, 1.1f, 2.92f, shade);
+        part(0, top + .55f, wall - .56f, width + 3f, .38f, 3.22f, wood.Beam);
+        // These planks only emerge where the walls have been cut away.
+        part(0, level + .04f, wall - 1.65f, width + 2f, .25f, 3.4f, inner);
+        part(0, level + .18f, wall - 1.25f, span * .87f, .1f, 2.56f, amber);
+    }
+
     private MultiMeshInstance3D CreateSill()
     {
         var material = new StandardMaterial3D
@@ -138,7 +219,7 @@ internal sealed partial class TownSpatialView
                 TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
                 UseColors = true,
                 Mesh = new BoxMesh { Size = Vector3.One, Material = material },
-                InstanceCount = 66, // 28 leaf and jamb parts, 7 landing, 10 rail, 21 stair and shadow.
+                InstanceCount = SillCapacity,
             },
         };
         _viewport.AddChild(sill);
