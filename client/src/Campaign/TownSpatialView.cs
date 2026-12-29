@@ -275,7 +275,8 @@ internal sealed partial class TownSpatialView : Node2D
     internal Image? PostcardImage() => _viewport.GetTexture().GetImage();
     internal bool EstateView { get; init; }
     internal Vector2I PreviewSize { get; init; }
-    private Vector2I RenderSize => PreviewSize != Vector2I.Zero ? PreviewSize
+    private Vector2I RenderSize => _openingFrustum ? FieldView.OpeningPixels
+        : PreviewSize != Vector2I.Zero ? PreviewSize
         : EstateView ? new Vector2I(ManorField.Width, ManorField.Height) : new Vector2I(TownView.Width, TownView.Height);
     private int _renderDensity = 1;
     private Window? _displayWindow;

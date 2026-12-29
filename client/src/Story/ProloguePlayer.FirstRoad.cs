@@ -7,7 +7,7 @@ namespace Hanul.Client.Story;
 
 public partial class ProloguePlayer
 {
-    private int _homePanel = -1;
+    private int _homePanel = -1, _beaconPanel = -1;
     private FieldView? _firstField;
     private string _home = string.Empty;
     private string _homeland = string.Empty;
@@ -21,9 +21,16 @@ public partial class ProloguePlayer
     internal void LinkFirstRoad(ContentDatabase content, FieldView field, string home)
     {
         if (_panels.Count < 2 || _panels[^2].Scene != "road" || _panels[^1].Scene != "road_inn") return;
+        int lastWorldPanel = _panels.Count - 4;
         foreach (var def in content.Prologues)
         {
             if (def.Id.Namespace != "core") continue;
+            // The first live shot belongs to the actual last chapter
+            // of the core world, immediately before the player's homeland.
+            if (def.Scope == PrologueScope.World && lastWorldPanel >= 0
+                && def.Panels.Count > 0 && def.Panels[^1].Scene == "strife"
+                && ReferenceEquals(def.Panels[^1], _panels[lastWorldPanel]))
+                _beaconPanel = lastWorldPanel;
             if (def.Scope == PrologueScope.Hero && def.Panels.Count == 2
                 && ReferenceEquals(def.Panels[0], _panels[^2]) && ReferenceEquals(def.Panels[1], _panels[^1]))
             {
@@ -39,6 +46,7 @@ public partial class ProloguePlayer
             }
         }
         if (_firstField == null) _homePanel = -1;
+        if (_homePanel < 0) _beaconPanel = -1;
     }
 
     internal FirstRoadAim TakeFirstRoad()
@@ -93,9 +101,11 @@ public partial class ProloguePlayer
         // Put the two actions on opposite sides of their subjects, even if
         // the entrance faces the opposite way in this settlement.
         bool left = gate.Anchor?.X < road.Anchor?.X;
-        _gateMark = Mark(gate, "E", left, gate.Choice == FirstRoadChoice.Host
+        var subjects = _firstField.OpeningRoadSubjects(RoadFrame);
+        _gateMark = Mark(gate, "E", left, subjects, gate.Choice == FirstRoadChoice.Host
             ? en ? "Follow the lantern" : "등불 따라가기" : en ? "Enter town" : "마을 들어가기");
-        _wayMark = Mark(road, "B", !left, road.Choice == FirstRoadChoice.Convoy
+        if (_gateMark != null) subjects.Add((FirstRoadChoice.None, _gateMark.Bounds.Grow(6)));
+        _wayMark = Mark(road, "B", !left, subjects, road.Choice == FirstRoadChoice.Convoy
             ? en ? "Guard the cart" : "수레 호위" : en ? "Join the traveller" : "동행하기");
         _text.AccessibilityDescription = string.Join("  ", new[] { _gateMark, _wayMark }
             .OfType<RoadMark>().Select(m => $"{m.Key}  {m.Text}"));
@@ -103,20 +113,88 @@ public partial class ProloguePlayer
         _roadMarks.QueueRedraw();
     }
 
-    private RoadMark? Mark(FirstRoadAim aim, string key, bool left, string text)
+    private RoadMark? Mark(FirstRoadAim aim, string key, bool left,
+        List<(FirstRoadChoice Subject, Rect2 Bounds)> subjects, string text)
     {
         if (aim.Choice == FirstRoadChoice.None) return null;
         float w = Mathf.Ceil(PixelFont.Bold.GetStringSize(text, fontSize: 10).X) + 29;
         Vector2? pin = aim.Anchor is { } point && point.IsFinite()
-            ? (RoadFrame.Position + point / new Vector2(FieldView.Width, FieldView.Height) * RoadFrame.Size).Round()
+            ? (RoadFrame.Position + point / (Vector2)FieldView.OpeningPixels * RoadFrame.Size).Round()
             : null;
         Vector2 target = pin ?? new Vector2(left ? 260 : 380, 204);
-        float x = Mathf.Clamp(left ? target.X - w - 16 : target.X + 16, 12, ViewWidth - w - 12);
-        float y = Mathf.Clamp(target.Y - 37, RoadFrame.Position.Y + 6, 198);
-        var bounds = new Rect2(Mathf.Round(x), Mathf.Round(y), w, 19);
-        if (_gateMark != null && bounds.Grow(5).Intersects(_gateMark.Bounds))
-            bounds.Position += new Vector2(0, y >= 90 ? -26 : 26);
+        if (aim.Choice == FirstRoadChoice.Town && pin.HasValue)
+            subjects.Add((aim.Choice, new Rect2(target - new Vector2(20, 16), new Vector2(40, 32))));
+
+        // Start on the outward shoulder. A complete label can slide up
+        // above a head, or sideways past a group, whichever is closer.
+        float minX = Mathf.Max(12, RoadFrame.Position.X + 5);
+        float maxX = Mathf.Min(ViewWidth - 12, RoadFrame.End.X - 5) - w;
+        float top = RoadFrame.Position.Y + 6;
+        float x = Mathf.Clamp(left ? target.X - w - 16 : target.X + 16, minX, maxX);
+        float y = Mathf.Clamp(target.Y - 37, top, Mathf.Min(198, RoadFrame.End.Y - 25));
+        var preferred = new Vector2(x, y).Round();
+        var bounds = new Rect2(preferred, new Vector2(w, 19));
+        float best = float.PositiveInfinity;
+        Place(x);
+        Place(target.X - w * .5f);
+        Place(left ? target.X + 16 : target.X - w - 16);
+        foreach (var (_, box) in subjects)
+        {
+            Place(Mathf.Floor(box.Position.X - w));
+            Place(Mathf.Ceil(box.End.X));
+        }
+        Place(minX);
+        Place(maxX);
         return new RoadMark(aim, bounds, pin, text, key);
+
+        void Place(float column)
+        {
+            var pos = new Vector2(Mathf.Clamp(column, minX, maxX), y).Round();
+            var r = new Rect2(pos, bounds.Size);
+            // Each move clears at least one box. Nothing here runs per frame.
+            while (true)
+            {
+                float above = r.Position.Y;
+                foreach (var (_, box) in subjects)
+                    if (r.Intersects(box)) above = Mathf.Min(above, Mathf.Floor(box.Position.Y - r.Size.Y));
+                if (above == r.Position.Y) break;
+                if (above < top) return;
+                r.Position = new Vector2(pos.X, above);
+            }
+            float cost = r.Position.DistanceSquaredTo(preferred);
+            var (start, end) = RoadLead(r, target, aim.Choice);
+            if (pin.HasValue)
+            {
+                foreach (var (owner, box) in subjects)
+                    if (owner != aim.Choice && RoadLeadCrosses(box, start, end))
+                        cost += owner == FirstRoadChoice.None ? 1_000_000 : 4096;
+            }
+            if (_gateMark is { Pin: { } p } gate)
+            {
+                var (a, b) = RoadLead(gate.Bounds, p, gate.Aim.Choice);
+                if (RoadLeadCrosses(r.Grow(3), a, b)) cost += 1_000_000;
+                if (pin.HasValue && (b - a).Cross(start - a) * (b - a).Cross(end - a) < 0
+                    && (end - start).Cross(a - start) * (end - start).Cross(b - start) < 0)
+                    cost += 100_000;
+            }
+            if (cost >= best) return;
+            best = cost;
+            bounds = r;
+        }
+    }
+
+    private static (Vector2 Start, Vector2 End) RoadLead(Rect2 r, Vector2 pin, FirstRoadChoice choice)
+    {
+        Vector2 start = new(Mathf.Clamp(pin.X, r.Position.X + 5, r.End.X - 5), r.End.Y);
+        return (start, choice == FirstRoadChoice.Town ? pin : pin.MoveToward(start, 11f).Round());
+    }
+
+    private static bool RoadLeadCrosses(Rect2 box, Vector2 a, Vector2 b)
+    {
+        if (!box.Intersects(new Rect2(a, b - a).Abs(), true)) return false;
+        Vector2 d = b - a;
+        return 2f * Mathf.Abs(d.Cross(box.GetCenter() - a)) <=
+            box.Size.X * Mathf.Abs(d.Y) + box.Size.Y * Mathf.Abs(d.X);
     }
 
     private void DrawFirstRoad()
@@ -132,8 +210,7 @@ public partial class ProloguePlayer
             bool hot = _hoveredMark == mark;
             if (mark.Pin is { } p && RoadFrame.HasPoint(p))
             {
-                Vector2 a = new(Mathf.Clamp(p.X, r.Position.X + 5, r.End.X - 5), r.End.Y);
-                Vector2 b = p.MoveToward(a, 11f).Round();
+                var (a, b) = RoadLead(r, p, mark.Aim.Choice);
                 _roadMarks.DrawLine(a, b, UiPalette.Shadow, 2);
                 _roadMarks.DrawLine(a, b, tint);
                 _roadMarks.DrawRect(new Rect2(b - Vector2.One, new Vector2(3, 3)), tint);
@@ -154,7 +231,7 @@ public partial class ProloguePlayer
         if (_gateMark?.Bounds.HasPoint(where) == true) return _gateMark;
         if (_wayMark?.Bounds.HasPoint(where) == true) return _wayMark;
         if (where.Y >= 225) return null;
-        var point = (where - RoadFrame.Position) / RoadFrame.Size * new Vector2(FieldView.Width, FieldView.Height);
+        var point = (where - RoadFrame.Position) / RoadFrame.Size * (Vector2)FieldView.OpeningPixels;
         var hit = _firstField.PointOpeningRoad(point);
         if (hit.Choice == FirstRoadChoice.None) return null;
         if (_gateMark?.Aim.Choice == hit.Choice) return _gateMark;

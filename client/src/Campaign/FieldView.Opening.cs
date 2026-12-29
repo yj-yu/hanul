@@ -5,6 +5,9 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
+    // Expand symmetrically past the field's HUD without moving its centre.
+    internal static readonly Vector2I OpeningPixels = new(Width + 12, Height + 50);
+
     private sealed record DepartureView(CampaignRun Run, UnitSprites? Sprites, int Hero, int Region, int Tick,
         bool Compact, bool Atlas);
     private enum DepartureStep { Art, Layout, Camera, Landscape, Actors, Ready }
@@ -57,7 +60,7 @@ public partial class FieldView
         if (OpeningShown || Departure(run, sprites) == null) return true;
         // The first view is wider than the gate choice. Include the roofline
         // and the far road in the hidden render, at the player's motion setting.
-        return AdvanceDeparture(OpeningPose(0));
+        return AdvanceDeparture(OpeningPose(3));
     }
 
     internal bool PrepareAtlasField(CampaignRun run, UnitSprites? sprites, int region)
@@ -89,13 +92,20 @@ public partial class FieldView
     // traveller and lamp closer. Zero is the live, clickable field camera.
     private static float OpeningPose(int shot) => shot switch
     {
-        0 => TownSpatialView.SteadyCamera ? -.18f : -1f,
+        3 => -2f, // Strife. Look down past the gate at the roofs of this settlement.
+        0 => TownSpatialView.SteadyCamera ? -.18f : HoldOpening ? -1.22f : -1.75f,
         1 => TownSpatialView.SteadyCamera ? .10f : 1f,
         _ => 0f
     };
 
     internal Texture2D? OpeningLandscape(CampaignRun run, UnitSprites? sprites, int shot)
     {
+        // Strife can still use its plate if the reader races ahead. Let the
+        // existing preparation finish in the background, including the last
+        // small shader pass. Never advance a partial survey from this page.
+        if (shot == 3 && (_openingStep != DepartureStep.Ready || _spatialDirty
+            || _spatial is not { FirstViewReady: true } || !HasOpeningLandscape(run, _region)
+            || _openingLandscape?.Sprites != sprites)) return null;
         if (Departure(run, sprites) == null) return null;
         _spatial?.EndFirstView();
         bool first = !OpeningShown;
@@ -127,15 +137,17 @@ public partial class FieldView
             return;
         }
 
-        // Turn back from the pose actually drawn, even in mid-transition.
-        // As the second page is read, coast back to the starting lens.
+        // Descend from the ramparts, pass the gate and coast back to the
+        // starting lens. Reversals start at the last visible camera pose.
         float step = Mathf.Clamp(delta, 0f, 1f / 6f);
         int idle = TravellerIdleTiming.Frame(_openingSeconds, scene.Hero, false);
         _openingSeconds += step;
         _openingAge += step;
         float pose = shot switch
         {
-            0 when _openingFrom == -1f => Mathf.Lerp(-1f, -.68f, Mathf.SmoothStep(0f, 5f, _openingAge)),
+            3 when _openingFrom == -2f => Mathf.Lerp(-2f, -1.52f, Mathf.SmoothStep(0f, 5f, _openingAge)),
+            3 => Mathf.Lerp(_openingFrom, -2f, Mathf.SmoothStep(0f, 3.4f, _openingAge)),
+            0 when _openingFrom <= -1f => Mathf.Lerp(_openingFrom, -.68f, Mathf.SmoothStep(0f, 5f, _openingAge)),
             0 => Mathf.Lerp(_openingFrom, -1f, Mathf.SmoothStep(0f, 2.6f, _openingAge)),
             1 when _openingAge < 2.4f => Mathf.Lerp(_openingFrom, 1f, Mathf.SmoothStep(0f, 2.4f, _openingAge)),
             1 => 1f - Mathf.SmoothStep(2.9f, 6f, _openingAge),
@@ -189,7 +201,11 @@ public partial class FieldView
                 return;
             }
             _time = _openingSeconds;
-            if (!scene.Atlas) _spatial!.SetOpeningCamera(pose);
+            if (!scene.Atlas)
+            {
+                _spatial!.SetOpeningFrustum(OpeningShown);
+                _spatial.SetOpeningCamera(pose);
+            }
             UpdateSpatial(world, 0f, visualStateChanged: true);
             if (OpeningShown && HoldOpening) _spatial!.HoldOpeningFrame();
             _openingStep = DepartureStep.Ready;
@@ -205,12 +221,13 @@ public partial class FieldView
         }
     }
 
-    private void ReleaseOpeningCamera()
+    private void ReleaseOpeningCamera(bool holdPicture = false)
     {
         // A skip can go directly from the wide shot to the field. Neither
         // an interrupted shot nor a stale run may own the player's zoom.
         // Skipping before the first landscape also leaves a prepared wide lens.
         if (_openingPose != 0f) _spatial?.SetOpeningCamera(0f);
+        if (!holdPicture) _spatial?.SetOpeningFrustum(false);
         _openingShot = -1;
         _openingSeconds = _openingPose = 0f;
     }
@@ -226,7 +243,10 @@ public partial class FieldView
         // GateProjection hands both to the street.
         if (_openingShot == 2) _spatial?.PauseOpeningFrame();
         else _spatial?.SetActive(false);
-        ReleaseOpeningCamera();
+        // The reader may have turned back. Resizing the viewport would erase
+        // the outgoing image under the fade. TakeOpeningLandscape and cancel
+        // restore its play size before handing over the camera.
+        ReleaseOpeningCamera(holdPicture: true);
     }
 
     internal void CancelDeparture()
@@ -279,13 +299,33 @@ public partial class FieldView
 
 internal sealed partial class TownSpatialView
 {
+    private bool _openingFrustum;
+
+    internal void SetOpeningFrustum(bool expanded)
+    {
+        if (_openingFrustum == expanded) return;
+        _openingFrustum = expanded;
+        ApplyViewportQuality();
+        SetCameraFov(_viewFov);
+    }
+
+    internal bool FirstViewReady => _firstView == null;
+
     internal void SetOpeningCamera(float pose)
     {
         // A suspended field supplies zero simulation delta. Take the pose
         // directly, including the coast offset that depends on optical zoom.
         _followReady = false;
-        SetCameraYaw(SteadyCamera ? 0f : -7f * pose);
-        SetFieldZoom(1f + pose * (pose < 0f ? .20f : .36f));
+        // The high overlook is an orbit of the same field, including on a
+        // still page. Keep its pitch relative to the local shore or pass.
+        float rise = Mathf.Max(0f, -pose - 1f);
+        float high = Mathf.SmoothStep(0f, 1f, rise);
+        SetCameraYaw(SteadyCamera ? 0f : -7f * pose + 9f * high);
+        _orbitTilt = 16f * high;
+        // Keep the .20 slope at the homeland lens and soften the last
+        // .04 of zoom so the field reaches its .76 limit only at the top.
+        SetFieldZoom(rise > 0f ? .8f - .2f * rise / (1f + 4f * rise)
+            : 1f + pose * (pose < 0f ? .20f : .36f));
     }
 
     // Keep the real camera and sprite hit tests alive on a held page.

@@ -15,15 +15,16 @@ internal sealed partial class TownSpatialView
             return false;
         }
 
+        Vector2I size = RenderSize;
         if (depth > 8f)
         {
             // Work in camera space so we can test the padded rectangle without projecting each prop or actor.
             float unitsPerPixel = depth * _cameraHalfSlope * (2f / FieldView.Height);
             float x = pose.Basis.X.Dot(relative);
             float y = pose.Basis.Y.Dot(relative);
-            float horizontal = Mathf.Abs(x) - (FieldView.Width * 0.5f + margin) * unitsPerPixel;
-            float top = y - (FieldView.Height * 0.5f + margin) * unitsPerPixel;
-            float bottom = -y - (FieldView.Height * 0.5f + 2f * margin) * unitsPerPixel;
+            float horizontal = Mathf.Abs(x) - (size.X * 0.5f + margin) * unitsPerPixel;
+            float top = y - (size.Y * 0.5f + margin) * unitsPerPixel;
+            float bottom = -y - (size.Y * 0.5f + 2f * margin) * unitsPerPixel;
             float outside = Mathf.Max(horizontal, Mathf.Max(top, bottom));
 
             // Match Godot at the strict screen edges, including float error in the camera transform.
@@ -35,7 +36,7 @@ internal sealed partial class TownSpatialView
         }
 
         Vector2 screen = ProjectToView(world);
-        return screen.X > -margin && screen.X < FieldView.Width + margin
-            && screen.Y > -margin && screen.Y < FieldView.Height + margin * 2f;
+        return screen.X > -margin && screen.X < size.X + margin
+            && screen.Y > -margin && screen.Y < size.Y + margin * 2f;
     }
 }

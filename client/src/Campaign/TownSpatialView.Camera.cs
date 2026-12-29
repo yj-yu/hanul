@@ -288,8 +288,13 @@ internal sealed partial class TownSpatialView
 
     private void SetCameraFov(float degrees)
     {
-        _viewFov = _camera.Fov = degrees;
+        _viewFov = degrees;
         _cameraHalfSlope = Mathf.Tan(Mathf.DegToRad(degrees * 0.5f));
+        // Keep the optical distance to the ground. The extra rows above the
+        // HUD use the same rays per pixel as the field about to take over.
+        _camera.Fov = _openingFrustum
+            ? Mathf.RadToDeg(2f * Mathf.Atan(_cameraHalfSlope * FieldView.OpeningPixels.Y / FieldView.Height))
+            : degrees;
         InvalidateFacingProjections();
         _visibleGroundBounds = null;
     }

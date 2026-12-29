@@ -200,9 +200,35 @@ public partial class ProloguePlayer : Control
         _roadFrameDrawn = false;
         _index = index;
         ProloguePanel panel = _panels[index];
+        int shot = index == _homePanel ? 0
+            : panel.Scene switch { "road" => 1, "road_inn" => 2, _ => -1 };
+        SetPicture(panel, shot, instant);
+        _pendingBeacon = index == _beaconPanel && !StillCamera;
+        _shown = 0f;
+        _typed = UiFx.Still ? 9999f : 0f;
+        _text!.Text = SagaText.Prologue(panel.Text.Local(), _year);
+        _text.VisibleCharacters = UiFx.Still ? -1 : 0;
+        string caption = panel.Caption is { } c ? SagaText.Prologue(c.Local(), _year) : string.Empty;
+        if (_onRoad && index == _homePanel)
+            caption = string.IsNullOrEmpty(_home) || _home == _homeland ? _homeland : $"{_home} · {_homeland}";
+        _caption!.Text = caption;
+        _caption.Visible = caption.Length > 0;
+        _captionRule!.Visible = _caption.Visible;
+        _count!.Text = $"{index + 1} / {_panels.Count}";
+        _back!.Disabled = index == 0;
+        _next!.Text = index == _panels.Count - 1 ? Loc.T("시작") : Loc.T("다음");
+        ShowFirstRoad();
+        Pan(StillCamera ? 0.5f : 0f);
+    }
+
+    private bool _pendingBeacon;
+
+    private void SetPicture(ProloguePanel panel, int shot, bool instant)
+    {
         bool wasOnRoad = _onRoad;
-        _roadShot = index == _homePanel ? 0 : panel.Scene switch { "road" => 1, "road_inn" => 2, _ => -1 };
-        var landscape = _roadShot >= 0 ? RoadView?.Invoke(_roadShot) : null;
+        var landscape = shot >= 0 ? RoadView?.Invoke(shot) : null;
+        if (shot == 3 && landscape?.View == null) return;
+        _roadShot = shot;
         _onRoad = landscape?.View != null;
         if (wasOnRoad && !_onRoad) RoadClosed?.Invoke();
         if (_onRoad) PrepareRoad = null;
@@ -224,8 +250,6 @@ public partial class ProloguePlayer : Control
             _picture.Modulate = new Color(1f, 1f, 1f, 0f);
             _transition = CreateTween();
             _transition.TweenProperty(_picture, "modulate:a", 1f, 0.46).SetTrans(Tween.TransitionType.Sine);
-            if (_onRoad)
-                _transition.Parallel().TweenProperty(_previous, "modulate:a", 0f, 0.46).SetTrans(Tween.TransitionType.Sine);
             _transition.TweenCallback(Callable.From(() => _previous!.Texture = null));
         }
         else
@@ -251,20 +275,6 @@ public partial class ProloguePlayer : Control
             float width = Mathf.Max(ViewWidth + 40f, aspect * 330f);
             _picture.Size = new Vector2(width, width / aspect);
         }
-        _shown = 0f;
-        _typed = UiFx.Still ? 9999f : 0f;
-        _text!.Text = SagaText.Prologue(panel.Text.Local(), _year);
-        _text.VisibleCharacters = UiFx.Still ? -1 : 0;
-        string caption = _onRoad && index == _homePanel ? _homeland
-            : panel.Caption is { } c ? SagaText.Prologue(c.Local(), _year) : string.Empty;
-        _caption!.Text = caption;
-        _caption.Visible = caption.Length > 0;
-        _captionRule!.Visible = _caption.Visible;
-        _count!.Text = $"{index + 1} / {_panels.Count}";
-        _back!.Disabled = index == 0;
-        _next!.Text = index == _panels.Count - 1 ? Loc.T("시작") : Loc.T("다음");
-        ShowFirstRoad();
-        Pan(StillCamera ? 0.5f : 0f);
     }
 
     private static bool StillCamera => UiFx.Still || GameOptions.LowGraphics || GameOptions.ReduceCameraMotion;
@@ -299,6 +309,14 @@ public partial class ProloguePlayer : Control
                 PrepareRoad = null;
                 throw;
             }
+        }
+        // Preserve the painted ridges for the first sentence. The last
+        // question can already be looking down at the settlement. Never
+        // retype a line, claim an extra click or wait for the landscape.
+        if (_pendingBeacon && _shown >= Math.Max(1.6f, _text!.GetTotalCharacterCount() * .75f / CharsPerSecond))
+        {
+            _pendingBeacon = false;
+            if (!StillCamera) SetPicture(_panels[_index], 3, instant: false);
         }
         if (_onRoad) RoadMotion?.Invoke(_roadShot, (float)delta);
         else if (!StillCamera) Pan(Math.Min(1f, _shown / PanSeconds));
@@ -351,10 +369,11 @@ public partial class ProloguePlayer : Control
         _transition = null;
         _previous!.Texture = null;
         _picture!.Texture = null;
+        _pendingBeacon = false;
         _scenes.Clear();
         HideFirstRoad();
         _firstField = null;
-        _homePanel = -1;
+        _homePanel = _beaconPanel = -1;
         PrepareRoad = null;
         RoadClosed?.Invoke();
         _onRoad = false;

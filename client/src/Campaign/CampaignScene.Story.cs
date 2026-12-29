@@ -163,7 +163,9 @@ public partial class CampaignScene
         if (_openingResident != hero.Id && TownSpatialView.ExplorationEnabled)
         {
             float scale = ExplorationWidth / FieldView.Width;
-            _prologue.RoadFrame = new Rect2(ExplorationPosition, new Vector2(ExplorationWidth, FieldView.Height * scale));
+            var pixels = (Vector2)FieldView.OpeningPixels;
+            Vector2 border = (pixels - new Vector2(FieldView.Width, FieldView.Height)) * (.5f * scale);
+            _prologue.RoadFrame = new Rect2(ExplorationPosition - border, pixels * scale);
             int home = run.StationaryTownOf(hero);
             _prologue.LinkFirstRoad(_content!, _fieldView, run.RegionName(home));
             PrepareWalkCode();

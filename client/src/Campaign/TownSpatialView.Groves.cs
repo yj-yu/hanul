@@ -73,13 +73,14 @@ internal sealed partial class TownSpatialView
     {
         if (_streetBatches.Count == 0 || _visibleGroundPose is not { } pose) return;
         Vector3 sun = _sun.ShadowEnabled ? _sun.Basis.Z : Vector3.Zero;
-        var state = (pose, sun, _cameraHalfSlope);
+        float slope = _openingFrustum ? _cameraHalfSlope * FieldView.OpeningPixels.Y / FieldView.Height : _cameraHalfSlope;
+        var state = (pose, sun, slope);
         if (_streetBatchPose == state) return;
         _streetBatchPose = state;
         // Street cameras keep vertical FOV. Test the four side planes only
         // and let the renderer handle the near and far clips.
-        Vector3 up = pose.Basis.Z * _cameraHalfSlope;
-        Vector3 side = up * ((float)TownView.Width / TownView.Height);
+        Vector3 up = pose.Basis.Z * slope;
+        Vector3 side = up * ((float)RenderSize.X / RenderSize.Y);
         Span<Vector3> normals = stackalloc Vector3[] {
             side + pose.Basis.X, side - pose.Basis.X, up + pose.Basis.Y, up - pose.Basis.Y,
         };
