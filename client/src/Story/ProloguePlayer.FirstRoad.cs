@@ -11,6 +11,9 @@ public partial class ProloguePlayer
     private FieldView? _firstField;
     private string _home = string.Empty;
     private string _homeland = string.Empty;
+    private string? _traveller;
+    private Control? _hometown;
+    private bool FirstNight => _traveller != null && _index == 0;
     private FirstRoadAim _selectedRoad;
     private Control? _roadMarks;
     private RoadMark? _gateMark, _wayMark, _hoveredMark;
@@ -18,10 +21,11 @@ public partial class ProloguePlayer
 
     // Match the actual authored panels. A replay, a ruler's opening or a
     // replacement sequence must not start a walk because it uses similar art.
-    internal void LinkFirstRoad(ContentDatabase content, FieldView field, string home)
+    internal void LinkFirstRoad(ContentDatabase content, FieldView field, string home, ContentId homeId, string? traveller)
     {
         if (_panels.Count < 2 || _panels[^2].Scene != "road" || _panels[^1].Scene != "road_inn") return;
         int lastWorldPanel = _panels.Count - 4;
+        bool coreWorld = false, coreHero = false;
         foreach (var def in content.Prologues)
         {
             if (def.Id.Namespace != "core") continue;
@@ -30,12 +34,18 @@ public partial class ProloguePlayer
             if (def.Scope == PrologueScope.World && lastWorldPanel >= 0
                 && def.Panels.Count > 0 && def.Panels[^1].Scene == "strife"
                 && ReferenceEquals(def.Panels[^1], _panels[lastWorldPanel]))
+            {
                 _beaconPanel = lastWorldPanel;
+                coreWorld = def.Id.Name == "world" && def.Panels.Count == 6 && lastWorldPanel == 5
+                    && _panels[0].Scene == "nine_stars" && def.Panels[^1].Caption != null
+                    && _panels.Take(6).SequenceEqual(def.Panels, ReferenceEqualityComparer.Instance);
+            }
             if (def.Scope == PrologueScope.Hero && def.Panels.Count == 2
                 && ReferenceEquals(def.Panels[0], _panels[^2]) && ReferenceEquals(def.Panels[1], _panels[^1]))
             {
                 _firstField = field;
                 _home = home;
+                coreHero = def.Id.Name == "hero";
             }
             if (def.Scope == PrologueScope.Culture && _panels.Count >= 3
                 && def.Panels.Count > 0 && ReferenceEquals(def.Panels[^1], _panels[^3]))
@@ -47,6 +57,37 @@ public partial class ProloguePlayer
         }
         if (_firstField == null) _homePanel = -1;
         if (_homePanel < 0) _beaconPanel = -1;
+        // Only a newly named traveller with the unextended core sequence.
+        // Keep the authored list intact. Back can still open it at page one.
+        if (traveller is { Length: > 0 } && coreWorld && coreHero && _homePanel >= 0 && _index == 0)
+        {
+            _traveller = traveller;
+            ShowPanel(0, instant: true);
+            _hometown = JourneyVista.TakeHome(this, _previous!.GetIndex(), homeId);
+            if (_hometown != null) _picture!.Texture = null;
+        }
+    }
+
+    // Called only after all hidden field slices have drawn. Advancing
+    // sooner uses the ordinary live choice, never a waiting screen.
+    internal bool RevealFirstNight()
+    {
+        if (!FirstNight || _onRoad || RoadView == null) return false;
+        SetPicture(_panels[0], 2, instant: StillCamera);
+        return _onRoad;
+    }
+
+    private void ShowFirstNight()
+    {
+        bool en = Loc.IsEnglish;
+        string date = SagaText.Prologue(_panels[_beaconPanel].Caption!.Local(), _year);
+        _caption!.Text = $"{_home} · {date}";
+        _caption.Visible = _captionRule!.Visible = true;
+        _text!.Text = en
+            ? $"Kings fight over the shards of Heavenspire.\n{_traveller}. Who here will be the first to remember that name?"
+            : $"왕들은 부서진 천추의 조각을 두고 다툰다.\n{_traveller}. 이 고을에서 그 이름을 맨 먼저 기억할 사람은 누굴까?";
+        _back!.Text = en ? "Full story" : "전편 보기";
+        _back.Disabled = false;
     }
 
     internal FirstRoadAim TakeFirstRoad()
@@ -249,7 +290,7 @@ public partial class ProloguePlayer
 
     private bool ChooseFirstRoad(RoadMark? mark)
     {
-        if (mark == null || !_onRoad || _roadMarks is not { Visible: true }) return false;
+        if (_awaitingPanelDraw || mark == null || !_onRoad || _roadMarks is not { Visible: true }) return false;
         _selectedRoad = mark.Aim;
         Finish();
         return true;

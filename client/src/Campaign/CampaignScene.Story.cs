@@ -122,13 +122,15 @@ public partial class CampaignScene
             Ready += PrepareOpeningWalk;
     }
 
-    // _Ready consumes the handoff. Remember only an explicit pick from the roster,
-    // so quick starts, saved games and a newly created traveller keep their own entrances.
+    // _Ready consumes the handoff. Keep the two explicit setup paths
+    // distinct from quick starts, saved games and story replays.
     private int _openingResident = -1;
+    private bool _createdTraveller;
 
     public override void _EnterTree()
     {
         _openingResident = CampaignHandoff.HeroPick;
+        _createdTraveller = CampaignHandoff.HeroSetup != null;
     }
 
     private void PrepareOpeningWalk()
@@ -167,7 +169,8 @@ public partial class CampaignScene
             Vector2 border = (pixels - new Vector2(FieldView.Width, FieldView.Height)) * (.5f * scale);
             _prologue.RoadFrame = new Rect2(ExplorationPosition - border, pixels * scale);
             int home = run.StationaryTownOf(hero);
-            _prologue.LinkFirstRoad(_content!, _fieldView, run.RegionName(home));
+            _prologue.LinkFirstRoad(_content!, _fieldView, run.RegionName(home), World.RegionData(home).Id,
+                _createdTraveller ? run.PersonName(hero.Id) : null);
             PrepareWalkCode();
             bool ready = false;
             bool streetReady = false;
@@ -181,6 +184,9 @@ public partial class CampaignScene
                     if (streetReady)
                         return ready = _townView?.PrepareOpeningResidents(run, _sprites, home) ?? true;
                     bool road = shown || _fieldView.PrepareDeparture(run, _sprites);
+                    // Give the first full-size frame to the field. RoadMotion
+                    // resumes the hidden street on a subsequent frame.
+                    if (road && !shown && _prologue.RevealFirstNight()) return false;
                     bool street = _townView?.PrepareFirstStreet(run, home, road, _sprites) ?? true;
                     if (road && _townView != null) _fieldView.ShareGateFloor(_townView, run.World);
                     streetReady = road && street;

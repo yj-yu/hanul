@@ -204,7 +204,13 @@ internal sealed partial class TownSpatialView
         GatePiece(centre, GateRidge, new Vector3(span + 18f, 2f, 3f), ceramic);
         var roof = GateRoof(halfSpan + 10f, ceramic);
         var pose = new Transform3D(Basis.Identity, Spatial(centre));
-        _fortifications.AddChild(new MeshInstance3D { Mesh = roof, Transform = pose });
+        // On the surveyed south approach the adjacent tiled caps already use
+        // instancing. Keep the one arch on that shader variant too, with the
+        // very same mesh, bounds and triangle transform used for picking below.
+        if (GameOptions.LowGraphics && _townGround == null && street)
+            AddFieldInstances(roof, [pose]);
+        else
+            _fortifications.AddChild(new MeshInstance3D { Mesh = roof, Transform = pose });
         if (_townGround is null && street)
         {
             // The hollow space over the low eave belongs to the next roof.

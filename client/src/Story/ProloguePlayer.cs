@@ -223,7 +223,15 @@ public partial class ProloguePlayer : Control
         ProloguePanel panel = _panels[index];
         int shot = index == _homePanel ? 0
             : panel.Scene switch { "road" => 1, "road_inn" => 2, _ => -1 };
-        SetPicture(panel, shot, instant);
+        if (_traveller != null && _onRoad && _roadShot == 2)
+        {
+            // Both pages share this camera. Complete an interrupted reveal
+            // before placing the choices, without restarting the actors.
+            _transition?.Kill();
+            _picture!.Modulate = Colors.White;
+            ClearPrevious();
+        }
+        else SetPicture(panel, shot, instant || (_traveller != null && shot == 2));
         _pendingBeacon = index == _beaconPanel && !StillCamera;
         _shown = 0f;
         _typed = UiFx.Still ? 9999f : 0f;
@@ -235,9 +243,11 @@ public partial class ProloguePlayer : Control
         _caption!.Text = caption;
         _caption.Visible = caption.Length > 0;
         _captionRule!.Visible = _caption.Visible;
-        _count!.Text = $"{index + 1} / {_panels.Count}";
+        _count!.Text = _traveller == null ? $"{index + 1} / {_panels.Count}" : FirstNight ? "1 / 2" : "2 / 2";
         _back!.Disabled = index == 0;
+        _back.Text = Loc.T("이전");
         _next!.Text = index == _panels.Count - 1 ? Loc.T("시작") : Loc.T("다음");
+        if (FirstNight) ShowFirstNight();
         ShowFirstRoad();
         Pan(StillCamera ? 0.5f : 0f);
         if (!_awaitingPanelDraw && DisplayServer.GetName() != "headless")
@@ -249,11 +259,20 @@ public partial class ProloguePlayer : Control
 
     private bool _pendingBeacon;
 
+    private void ClearPrevious()
+    {
+        _previous!.Texture = null;
+        if (_hometown == null) return;
+        _hometown.Hide();
+        _hometown.QueueFree();
+        _hometown = null;
+    }
+
     private void SetPicture(ProloguePanel panel, int shot, bool instant)
     {
         bool wasOnRoad = _onRoad;
         var landscape = shot >= 0 ? RoadView?.Invoke(shot) : null;
-        if (shot == 3 && landscape?.View == null) return;
+        if (landscape?.View == null && (shot == 3 || (FirstNight && _hometown != null))) return;
         _roadShot = shot;
         _onRoad = landscape?.View != null;
         if (wasOnRoad && !_onRoad) RoadClosed?.Invoke();
@@ -261,11 +280,15 @@ public partial class ProloguePlayer : Control
         Texture2D? next = landscape?.View ?? Scene(panel.Scene);
         _transition?.Kill();
         _previous!.Modulate = Colors.White;
-        if (!instant && !UiFx.Still && _picture!.Texture is not null && next is not null
+        if (!instant && !UiFx.Still && next is not null
+            && (_picture!.Texture != null || (_hometown != null && !StillCamera))
             && !(wasOnRoad && _onRoad))
         {
+            // Hold the last real valley frame under the reveal. Never drive
+            // two moving landscapes while the field takes over.
+            if (_hometown != null) _hometown.ProcessMode = ProcessModeEnum.Disabled;
             // Keep the previous plate opaque behind the incoming one, so the backdrop cannot flash through.
-            if (_picture.Modulate.A >= 0.5f || _previous!.Texture is null)
+            if (_picture!.Modulate.A >= 0.5f || _previous!.Texture is null)
             {
                 _previous!.Texture = _picture.Texture;
                 _previous.Material = _picture.Material;
@@ -276,12 +299,12 @@ public partial class ProloguePlayer : Control
             _picture.Modulate = new Color(1f, 1f, 1f, 0f);
             _transition = CreateTween();
             _transition.TweenProperty(_picture, "modulate:a", 1f, 0.46).SetTrans(Tween.TransitionType.Sine);
-            _transition.TweenCallback(Callable.From(() => _previous!.Texture = null));
+            _transition.TweenCallback(Callable.From(ClearPrevious));
         }
         else
         {
             _picture!.Modulate = Colors.White;
-            _previous!.Texture = null;
+            ClearPrevious();
         }
 
         _picture.Texture = next;
@@ -308,7 +331,7 @@ public partial class ProloguePlayer : Control
     /// <summary>Lays the picture a little larger than the screen and slides it across over the panel's time.</summary>
     private void Pan(float t)
     {
-        if (_onRoad) return;
+        if (_onRoad || _picture?.Texture == null) return;
         float slack = _picture!.Size.X - ViewWidth;
         // Even panels drift right to left, odd ones left to right, so a run of them reads as one long scroll.
         float x = _index % 2 == 0 ? -slack * t : -slack * (1f - t);
@@ -373,6 +396,15 @@ public partial class ProloguePlayer : Control
         // Finishing the sentence and an explicit Skip still work immediately.
         if (_awaitingPanelDraw) return;
         int next = _index + by;
+        if (_traveller != null)
+        {
+            if (by < 0)
+            {
+                if (FirstNight) _traveller = null;
+                next = 0;
+            }
+            else if (FirstNight) next = _panels.Count - 1;
+        }
         if (next < 0)
         {
             return;
@@ -398,11 +430,12 @@ public partial class ProloguePlayer : Control
         EndPanelWatch();
         _transition?.Kill();
         _transition = null;
-        _previous!.Texture = null;
+        ClearPrevious();
         _picture!.Texture = null;
         _pendingBeacon = false;
         _scenes.Clear();
         HideFirstRoad();
+        _traveller = null;
         _firstField = null;
         _homePanel = _beaconPanel = -1;
         PrepareRoad = null;
@@ -411,7 +444,7 @@ public partial class ProloguePlayer : Control
         RoadView = null;
         RoadClosed = null;
         RoadMotion = null;
-        _previous.Material = _picture.Material = null;
+        _previous!.Material = _picture.Material = null;
         Visible = false;
         GameAudio.Play("bookClose", -8f, 100);
         Finished?.Invoke();

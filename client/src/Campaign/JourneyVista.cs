@@ -89,7 +89,9 @@ internal sealed partial class JourneyVista : TextureRect
 
     private void ChangeScene(SceneTree tree, string scene, CanvasLayer layer)
     {
-        if (scene == Main.TitleScenePath || (scene == Main.HeroSetupScenePath && _settingOut)) _arrival = this;
+        if (scene == Main.TitleScenePath || (scene == Main.HeroSetupScenePath && _settingOut)
+            || (scene == Main.CampaignScenePath && CampaignHandoff.HeroSetup != null))
+            _arrival = this;
         tree.SceneChanged += Arrived;
         if (tree.ChangeSceneToFile(scene) != Error.Ok) Arrived();
 
@@ -99,6 +101,19 @@ internal sealed partial class JourneyVista : TextureRect
             _arrival = null;
             layer.QueueFree();
         }
+    }
+
+    // Ready runs before SceneChanged releases the travelling layer. Only the
+    // matching hometown may claim its sky, camera, village and moving convoy.
+    internal static Control? TakeHome(Control parent, int index, ContentId home)
+    {
+        if (_arrival is not { } vista || vista._settingOut || vista._home?.Id != home) return null;
+        _arrival = null;
+        var frame = vista.GetParent<Control>();
+        frame.Reparent(parent, keepGlobalTransform: false);
+        parent.MoveChild(frame, index);
+        vista.Frame(immediate: true);
+        return frame;
     }
 
     internal static JourneyVista Attach(Node parent, bool setup)
