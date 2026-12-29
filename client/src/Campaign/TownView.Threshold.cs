@@ -80,7 +80,9 @@ public partial class TownView
         return true;
     }
 
-    private static Vector2 DoorOutward(Placed place) => place.Lot?.Facing switch
+    private static Vector2 DoorOutward(Placed place) => DoorOutward(place.Lot?.Facing);
+
+    private static Vector2 DoorOutward(Facing? facing) => facing switch
     {
         Facing.North => Vector2.Up,
         Facing.East => Vector2.Right,

@@ -1,5 +1,6 @@
 using Godot;
 using Hanul.Client.Ui;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 
 namespace Hanul.Client.Campaign;
@@ -7,6 +8,9 @@ namespace Hanul.Client.Campaign;
 public partial class FieldView
 {
     private int _gateHostTick = -1;
+    private SavedHostStop? _eavesStop;
+    private TownLot? _eavesDoor;
+    private int _eavesTick = -1;
     private Character? _waitingHost;
     private Vector2? _waitingFeet, _hostVerge;
     private (RoadGuide Road, int Host, int Traveller, Vector2 Feet)? _farewell;
@@ -52,6 +56,49 @@ public partial class FieldView
             _stranded = guest with { Feet = feet };
         }
         StageWaitingHost(view, tint, order);
+        if (_run is not { LastHostStop.Venue: not null } run || !TownWalkAllowed
+            || OnGateMarch || _guide != null || SortieProgress != null || InCustody)
+        {
+            _eavesStop = null;
+            _eavesDoor = null;
+            _eavesTick = -1;
+        }
+        else if (_eavesTick != run.World.Tick)
+        {
+            _eavesStop = ReturningHost(out _eavesDoor);
+            _eavesTick = run.World.Tick;
+        }
+        StageHostEaves(view, order, _eavesStop?.Venue, _eavesDoor);
+    }
+
+    // Leave the hand lantern at a public stop. A family door, a porter
+    // carrying rice or a new duty is not an invitation to follow.
+    private SavedHostStop? ReturningHost(out TownLot? door)
+    {
+        door = null;
+        if (_run is not { } run || !TownWalkAllowed || OnGateMarch || _guide != null
+            || SortieProgress != null || InCustody
+            || run.RecentHost(_region) is not { Person: >= 0, Venue: not null } stop) return null;
+        int id = stop.Person;
+        var world = run.World;
+        if (_gateGuide?.Person.Id == id || _stranded?.Person.Id == id || _searchLead?.Id == id
+            || _traveller?.Id == id || run.OnSearchShift(_region, id) || world.MissionOf(id) != null
+            || world.CharacterById(id) is not { } person || !run.IsNewsContact(person, _region)
+            || world.IsWorkingMarketShift(person) || world.SharedTableToday(run.HeroId, id, _region)
+            || run.RecentRiceHandoff(_region)?.Receiver == id) return null;
+        door = TownView.HostAddress(world, stop);
+        return door == null ? null : stop;
+    }
+
+    private bool VisitHostEaves(Vector2? point)
+    {
+        if (_eavesStop is not { } stop || _onTownRoad || !TownWalkAllowed
+            || (point is { } at ? !HostEavesAt(at) : HostEavesScreen == null)) return false;
+        if (SpatialActive && (_spatialDirty || _spatial!.OrbitDragging)
+            || stop != ReturningHost(out var door) || door != _eavesDoor) return true;
+        if (_nearGate) CrossTownGate(_region, square: true, venue: null, hostStop: stop);
+        else WalkToTownGate(square: true, hostStop: stop);
+        return true;
     }
 
     // Both grids resolve this person independently. Walking out, changing

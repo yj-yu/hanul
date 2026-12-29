@@ -569,6 +569,8 @@ public partial class FieldView : Control
             // Refresh projected markers with the reactivated camera just as on Enter.
             _paintedWorldTick = -1;
             _gateHostTick = -1;
+            _eavesTick = -1;
+            _eavesStop = null;
             ResetFieldTrail();
             Visible = true;
         }
@@ -623,6 +625,13 @@ public partial class FieldView : Control
         }
 
         if (SealKey(key) || GrainKey(key) || VeinKey(key) || MoonKey(key)) return true;
+        if (key is { Keycode: Key.E, AltPressed: true, ShiftPressed: false, CtrlPressed: false, MetaPressed: false }
+            && !InteractionOpen && !WayCardOpen && OnTownGround)
+        {
+            // A missing or hidden lantern must not become an ordinary E.
+            if (!key.Echo) VisitHostEaves(null);
+            return true;
+        }
         if (CanGlanceAtMap &&
             KeyMap.Hotkeys.Match(key, KeyMap.HotkeyScope.Map, KeyMap.HotkeyScope.HeroMap) == "hero.fields")
         {
@@ -886,7 +895,7 @@ public partial class FieldView : Control
                 return;
             }
             if (ClickCache(click.Position) || ClickWaySwallow(click.Position) || ClickGateGuide(click.Position) || ClickCarpTrail(click.Position)
-                || ClickTownLight(click.Position) || ClickWaitingHost(click.Position)) return;
+                || VisitHostEaves(click.Position) || ClickTownLight(click.Position) || ClickWaitingHost(click.Position)) return;
             Vector2 at = FieldWorld(click.Position);
             if (PointedReach(click.Position) && ReachDestination() is { } echo)
             {
@@ -1298,6 +1307,8 @@ public partial class FieldView : Control
         _ford = null;
         ResetGateGuide();
         _gateHostTick = -1;
+        _eavesTick = -1;
+        _eavesStop = null;
         _waitingFeet = null;
         ClearCarpTrail();
         _rackFeet = null;

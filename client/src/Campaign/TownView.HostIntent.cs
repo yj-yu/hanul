@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Campaign;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
@@ -83,11 +84,31 @@ public partial class TownView
         };
     }
 
-    // Keep the sill free for anyone walking into or out of the building.
-    private static Vector2I[] Doorsteps(Placed place, bool shift = false)
+    // The far side of the gate sees only a cropped piece of the street.
+    // Resolve the actual door in the full plan before choosing a roof.
+    internal static TownLot? HostAddress(CampaignWorld world, SavedHostStop stop)
     {
-        var door = TileOf(VenueDoor(place));
-        var forward = (Vector2I)DoorOutward(place);
+        var (plan, stamp, _) = GateStamp(world, stop.Region);
+        if (stamp != stop.Layout || stop.Venue == null) return null;
+        var feet = new Vector2I(stop.X, stop.Y);
+        foreach (var lot in plan.Lots)
+        {
+            var def = world.StructureList[lot.Structure];
+            if (def.Decor || def.Venue != stop.Venue) continue;
+            var (w, h) = TownPlan.Footprint(def.Width, def.Depth, lot.Facing);
+            var (x, y) = TownPlan.DoorTile(lot.X, lot.Y, w, h, lot.Facing);
+            if (Doorsteps(new Vector2I(x, y), (Vector2I)DoorOutward(lot.Facing), false).Contains(feet))
+                return lot;
+        }
+        return null;
+    }
+
+    private static Vector2I[] Doorsteps(Placed place, bool shift = false) =>
+        Doorsteps(TileOf(VenueDoor(place)), (Vector2I)DoorOutward(place), shift);
+
+    // Keep the sill free for anyone walking into or out of the building.
+    private static Vector2I[] Doorsteps(Vector2I door, Vector2I forward, bool shift)
+    {
         var side = new Vector2I(-forward.Y, forward.X);
         Vector2I[] steps = [door + forward, door + side, door - side, door + forward + side, door + forward - side];
         // A whole shift may arrive together. Use the length of the facade

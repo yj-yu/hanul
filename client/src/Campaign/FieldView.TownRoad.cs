@@ -10,6 +10,7 @@ public sealed partial class CampaignRun
 {
     internal int? WalkThroughGate { get; set; }
     internal int? WalkToContactId { get; set; }
+    internal SavedHostStop? WalkToHostStop { get; set; }
     internal bool WalkToKeeper { get; set; }
     internal string? WalkToVenue { get; set; }
     internal TownDirections? ReturnToPost { get; set; }
@@ -66,7 +67,7 @@ public partial class FieldView
 
     private int? _seeking;
     private void WalkToTownGate(bool square = false, string? venue = null, TownDirections? back = null,
-        int? seek = null, TownLot? lot = null, int? worker = null)
+        int? seek = null, TownLot? lot = null, int? worker = null, SavedHostStop? hostStop = null)
     {
         if (!TownWalkAllowed) return;
         if (_onTownRoad) { CancelFieldWalk(); return; }
@@ -94,18 +95,21 @@ public partial class FieldView
             // on this step can see which roof or lantern the traveller chose.
             GateDestinationLot = lot;
             GateDestinationWorker = worker;
-            try { CrossTownGate(region, square, venue, back, seek: seek); }
+            try { CrossTownGate(region, square, venue, back, seek: seek, hostStop: hostStop); }
             finally { GateDestinationLot = null; GateDestinationWorker = null; }
         };
     }
 
-    private void CrossTownGate(int region, bool square, string? venue, TownDirections? back = null, bool keeper = false, int? seek = null)
+    private void CrossTownGate(int region, bool square, string? venue, TownDirections? back = null, bool keeper = false,
+        int? seek = null, SavedHostStop? hostStop = null)
     {
         if (!TownWalkAllowed || _region != region || _hero.DistanceTo(_gate) >= Reach) return;
+        if (hostStop != null && hostStop != ReturningHost(out _)) return;
         _guide = null;
         var run = _run!;
         run.WalkThroughGate = square ? region : null;
         run.WalkToContactId = ContactAtGate(seek);
+        run.WalkToHostStop = hostStop;
         run.WalkToVenue = venue;
         run.WalkToKeeper = keeper;
         run.ReturnToPost = back;
@@ -114,12 +118,13 @@ public partial class FieldView
         {
             run.WalkThroughGate = null;
             run.WalkToContactId = null;
+            run.WalkToHostStop = null;
             run.WalkToVenue = null;
             run.WalkToKeeper = false;
             run.ReturnToPost = null;
         }
         if (_directions is { Market: true }) run.ForgetMarketLeg();
-        if (venue != null || seek != null) ClearDirections();
+        if (venue != null || seek != null || hostStop != null) ClearDirections();
     }
 
     // Frame the bend ahead without moving either the input surface or an idle camera.

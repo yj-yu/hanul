@@ -17,8 +17,8 @@ public sealed partial class TownView
             "...g....g...",
             "..kagggggak.",
             "..kwk...b...",
-            "..kwk..kgk..",
-            "..kwk.kbbbk.",
+            "..kwk.cgggc.",
+            "..kwk.kcbck.",
             "..kwkksrrrsk",
             "..kwkraggaar",
             "..kwkrghhhgr",
@@ -31,11 +31,11 @@ public sealed partial class TownView
             "kbk....rsr..",
             ".k.....s.s..",
         ];
-        const string key = "kbwsragh";
+        const string key = "kbwsraghc";
         Color[] ink =
         [
             new("#21192c"), new("#60312e"), new("#bd7243"), new("#a31b31"),
-            new("#f4432c"), new("#ff9c28"), new("#ffdb58"), new("#fffbd7"),
+            new("#f4432c"), new("#ff9c28"), new("#ffdb58"), new("#fffbd7"), new("#45daff"),
         ];
         using var art = Image.CreateEmpty(rows[0].Length, rows.Length, false, Image.Format.Rgba8);
         for (int y = 0; y < rows.Length; y++)
@@ -51,14 +51,26 @@ public sealed partial class TownView
         return new Vector2(left ? -8f : 8f, -12f + lift);
     }
 
+    // Keep the same knot in sight when the resident walks on alone and
+    // when we come to meet them. Never take the light away from a cart.
+    private bool HoldingHostLight(Npc npc) => npc == _gateHost
+        || (_gateHost == null && !_showingCart && !_checkingShelf
+            && _hostTrip is { Walker: var person, Rice: false, Returning: false, Venue: not null } trip
+            && npc == person && npc.Path == trip.Path && !npc.Indoors && !npc.PaidMarketShift
+            && npc != _framedSpeaker && (trip.Path.Count > 0 || WalkingToContact && npc == _pendingNpc
+                || npc.Id == _pausedContact)
+            && !HasBasket(npc) && !HasWarmBowl(npc) && !ShowsWorkGear(npc));
+
+    private bool FlatLampLeft(Npc host) => HoldingHostLight(host) && host.Position.DistanceSquaredTo(_hero) <= 23 * 23
+        ? host.Position.X < _hero.X : host.FaceLeft;
+
     private void DrawFlatHostGear(Node2D canvas, Npc host)
     {
-        bool hand = host.FaceLeft;
-        if (host == _gateHost)
+        bool hand = FlatLampLeft(host);
+        if (HoldingHostLight(host))
         {
-            if (host.Position.DistanceSquaredTo(_hero) <= 23 * 23) hand = host.Position.X < _hero.X;
             DrawFlatHostLantern(canvas, host.Position, HostLanternOffset(host, hand), hand);
-            if (!_run!.ArrivedTogether(host.Id, _region)) return;
+            if (host == _gateHost ? !_run!.ArrivedTogether(host.Id, _region) : !CarriesRoadBundle(host)) return;
         }
         FieldView.ShowTravelPack(null, canvas, host.Position, hand);
     }
@@ -77,7 +89,7 @@ public sealed partial class TownView
 
         // The flat layer rounds its camera translation and sorts by feet.
         Vector2 point = (screen - _world!.Position) / _zoom;
-        return FieldView.FlatTravelPackAt(point, npc.Position, npc.FaceLeft) && FlatGearVisible(npc, point, screen);
+        return FieldView.FlatTravelPackAt(point, npc.Position, FlatLampLeft(npc)) && FlatGearVisible(npc, point, screen);
     }
 
     private bool FlatGearVisible(Npc npc, Vector2 point, Vector2 screen) =>

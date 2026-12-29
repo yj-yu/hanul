@@ -25,10 +25,25 @@ public partial class TownView
 
     internal bool WalkToContact(int person) => PlanContactWalk(person, preview: false);
 
-    private bool PlanContactWalk(int person, bool preview)
+    // After ResumeHostTrip and the work/meal restores, only an ordinary
+    // approach to the square may yield to the person actually at the stop.
+    private void VisitRestoredHost(SavedHostStop stop)
+    {
+        if (_firstWalkCaption == null || _returningToLoad != null || _gateHost != null
+            || _pendingNpc != null || _pendingDoor != null || _pausedContact != null || WatchHasPriority
+            || _hostTrip is not { Walker: var npc, Path.Count: 0, Rice: false, Returning: false } trip
+            || npc.Id != stop.Person || npc.Path != trip.Path || trip.Venue != stop.Venue
+            || TileOf(npc.Position) != new Vector2I(stop.X, stop.Y)
+            || !_townDoors.Any(place => place.Venue == stop.Venue && Doorsteps(place).Contains(TileOf(npc.Position)))
+            || BusyAtStop(npc) || npc == _innBreak?.Person || npc == _rice?.Neighbour
+            || HasWarmBowl(npc) || SharedTableToday(npc) || !CanGiveLocalLead(npc)) return;
+        PlanContactWalk(stop.Person, preview: false, atStop: npc);
+    }
+
+    private bool PlanContactWalk(int person, bool preview, Npc? atStop = null)
     {
         if (!CanOpenTownGuide || _plan == null || _streetSpeaker?.Id == person || _joinedWatch
-            || _walkPath.Count != 0 || _run is not { } run
+            || (_walkPath.Count != 0 && atStop == null) || _run is not { } run
             || run.World.CharacterById(person) is not { } target || !CanShowResident(target)
             || !run.IsNewsContact(target, _region)) return false;
 
@@ -36,6 +51,7 @@ public partial class TownView
         // visitor place on connected paving without displacing a scheduled guest.
         // Merely reading the reply must not add a walker or advance the town RNG.
         var npc = _npcs.Find(n => n.Id == person);
+        if (atStop != null && npc != atStop) return false;
         Vector2I? meeting = null;
         Vector2 origin;
         if (npc == null)

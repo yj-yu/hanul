@@ -201,6 +201,8 @@ public partial class TownView : Control
         _roadGate = null;
         EndTableWalk();
         _run = run ?? throw new ArgumentNullException(nameof(run));
+        var requestedHost = run.WalkToHostStop;
+        run.WalkToHostStop = null;
         _sprites = sprites;
         _region = region;
         _rng = StreetRandom(run, region);
@@ -362,6 +364,11 @@ public partial class TownView : Control
         RestoreWorkingHands(resume, saved?.Room);
         if (resume != null && saved is { } landing) RestoreLocalFeet(resume, landing.Feet, landing.Room);
         OfferSavedMeeting();
+        // A lantern is a request for this particular stop, not permission to
+        // summon its resident. Keep the gate walk if their plans have changed.
+        if (arrival && !visiting && requestedHost is { Person: >= 0 } && requestedHost == returning
+            && run.WalkToVenue == null && run.WalkToContactId == null && run.ReturnToPost == null)
+            VisitRestoredHost(requestedHost);
         SetBuilderFooter(string.Empty);
         if (resume == null) GameAudio.Play("open_001", -10f, 150);
     }
@@ -1108,6 +1115,7 @@ public partial class TownView : Control
         TownSpot? spot = _pendingSpot;
         Vector2? cityWorkSite = _pendingCityWorkSite;
         if (_followingFish && _fishVisit is { } visit) FaceHero(visit.Centre - _hero);
+        RememberWelcome();
         if (npc != null && HasDetour) PauseVenueWalk();
         else ClearWalk();
         if (Inside)
@@ -3111,7 +3119,7 @@ public partial class TownView : Control
                         trade: StreetCostume(n), rear: n.FaceRear, workPose: StreetMarketWorkPose(n),
                         paletteSeed: n.Id >= 0 ? n.Id : n.Serial);
                     if (HasWatchLoad(n)) DrawFlatLoad(canvas, n);
-                    else if (!Building && (n == _gateHost || CarriesRoadBundle(n))) DrawFlatHostGear(canvas, n);
+                    else if (!Building && (HoldingHostLight(n) || CarriesRoadBundle(n))) DrawFlatHostGear(canvas, n);
                     else if (!Building && CarriesTablewareOrRice(n))
                         StageRiceCarrier(null, canvas, n, n.FaceLeft, n.FaceRear, Colors.White);
                     else if (!Building && HasWarmBowl(n))

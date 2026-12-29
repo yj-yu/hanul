@@ -672,6 +672,12 @@ public partial class TownView
             subject = speaker.Position;
             radius = 25f;
         }
+        else if (!Building && WalkingToContact && _pendingNpc is { Indoors: false } contact
+            && contact.Position.DistanceSquaredTo(_hero) < 96f * 96f)
+        {
+            subject = contact.Position;
+            radius = 30f;
+        }
         else if (_errandWalk is { Leader.Indoors: false } errand && !Building)
         {
             // Keep the carrier's hand visible one bend ahead of the hero.
@@ -956,7 +962,7 @@ public partial class TownView
                 bool porter = InWatch(npc);
                 bool lanternGuide = _gateHost == null && _run!.World.IsNight
                     && (_showingCart && npc == _unloader || _checkingShelf && npc == _cartPorter);
-                bool carriesLantern = (npc == _gateHost || lanternGuide) && !Building && !porter && sheet != null;
+                bool carriesLantern = (HoldingHostLight(npc) || lanternGuide) && !Building && !porter && sheet != null;
                 bool carrying = CarriesTablewareOrRice(npc);
                 if (porter || npc == _rice?.Neighbour || carrying || Collecting(npc) != null || npc == _searchShift?.Person)
                     lit = lit.Lerp(new Color("#ffe1b4"), 0.35f * moon);
@@ -989,8 +995,12 @@ public partial class TownView
                     if (lanternGuide && _showingCart && _deliveryAt is { } load)
                         hand = view.FieldDirection(npc.Position - load).X < 0;
                     view.ShowHostLantern(HostLantern, npc.Position, HostLanternOffset(npc, hand), hand);
-                    if (npc == _gateHost && _run!.ArrivedTogether(npc.Id, _region))
+                    _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
+                    if (npc == _gateHost && _run!.ArrivedTogether(npc.Id, _region) || CarriesRoadBundle(npc))
+                    {
                         FieldView.ShowTravelPack(view, this, npc.Position, hand);
+                        _roadBundleSlot = view.StreetSpriteCount - 1;
+                    }
                     hostLit = true;
                 }
                 else if (sheet != null && !Building && !porter && CarriesRoadBundle(npc))

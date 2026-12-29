@@ -100,6 +100,13 @@ public partial class FieldView
             BirdCaption(centre, Loc.IsEnglish ? $"Follow {name}" : $"{name} 따라가기");
             return;
         }
+        if (_eavesStop is { Venue: { } inn } stop && HostEavesAt(point))
+        {
+            string name = _run!.PersonName(stop.Person);
+            string place = LifeText.Venue(inn);
+            BirdCaption(centre, Loc.IsEnglish ? $"Alt+E  Meet {name} · {place}" : $"Alt+E  {place} · {name} 만나기");
+            return;
+        }
         if (PointedTown(point) is not { } target || target.Piece == "gate" && _nearGate) return;
         string title = GateVenue(target) is { } venue ? LifeText.Venue(venue)
             : target.Piece == "gate" ? _run!.RegionName(_region) : Loc.T("마을 광장");

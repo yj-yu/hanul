@@ -174,6 +174,19 @@ public partial class TownView
         return true;
     }
 
+    // A completed walk is a meeting place even if we never open a dialogue.
+    // An interrupted escort has not got there yet. Later, StartHostTrip
+    // replaces this stop with the resident's actual errand, if any.
+    private void RememberWelcome()
+    {
+        if (!_walkingToPlaza || _firstWalkCaption == null || _gateHost is not { Id: >= 0 } npc
+            || _run is not { } run || run.RecentHost(_region) != null || !CanGiveLocalLead(npc)
+            || npc.Position.DistanceSquaredTo(_hero) > 24 * 24 || !OpenHostLane(_hero, npc.Position, true)) return;
+        var stop = TileOf(npc.Position);
+        if (!StallShoulder(stop) || IsTownExit(stop) || !ClearPost(TileCentre(stop))) return;
+        run.LastHostStop = new(run.HeroId, npc.Id, _region, run.World.Day, _signature, stop.X, stop.Y, null);
+    }
+
     private void ReleaseHost()
     {
         _gateHost = null;

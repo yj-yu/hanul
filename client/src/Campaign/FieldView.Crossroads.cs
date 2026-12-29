@@ -459,6 +459,7 @@ public partial class FieldView
         }
 
         void Person(Vector2 feet) => Reserve(feet, PersonSpriteOffset * PersonScale, Vector2.One * PersonSize);
+        if (HostEavesBounds.HasArea()) _regionalPlaques.Add(HostEavesBounds.Grow(2f));
         if (_waitingFeet is { } greeter)
         {
             if (_streetHostSlots.HasValue)
