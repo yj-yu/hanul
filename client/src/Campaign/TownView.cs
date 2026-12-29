@@ -2986,6 +2986,7 @@ public partial class TownView : Control
         else if (ShowShiftWalk(text)) return;
         else if (text is not null)
         {
+            if (ShowSharedDoor(text)) return;
             bool below = workNotice is not null || _lanternWalk is { Stage: WalkStage.Home or WalkStage.Leading };
             ShowTownAction(text, ToView(_hero) + new Vector2(0f, below ? 4f : -(SpriteSize + 2f)), below);
         }

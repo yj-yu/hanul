@@ -13,6 +13,23 @@ public partial class TownView
     // the player catches up. Use the door this person actually chose.
     private Placed? GuestDoor => _nearNpc is { } guest ? WorkDoorWith(guest) ?? TavernWith(guest) : null;
 
+    // A bystander can occupy the last free space beside the host. On
+    // the sill E still belongs to the inn. Enter follows the same guest
+    // to the bench. Never reserve a seat or pay just by passing the door.
+    private HostTrip? SillCompanion(Placed door) =>
+        _atDoor == door && door.Venue == "tavern" && !_moving && _walkPath.Count == 0
+        && _pendingDoor == null && _nearNpc == null
+        && _hostTrip is { Walker: { PaidMarketShift: false } guest, Path.Count: 0, NextStop: null } trip
+        && guest.Path == trip.Path && TavernWith(guest) == door && WorkDoorWith(guest) == null ? trip : null;
+
+    private bool ShowSharedDoor(string doorText)
+    {
+        if (_atDoor is not { } door || SillCompanion(door) is not { Walker: var guest }) return false;
+        PlaceTownAction(doorText + "\n" + TakeSeatAction(guest), ToView(_hero) + Vector2.Down * 9f,
+            keyed: true, below: true, stripKey: true, post: true, invitation: (guest, door));
+        return true;
+    }
+
     private Placed? TavernWith(Npc guest) => CanOpenTownGuide
         && _hostTrip is { Venue: "tavern", Path.Count: 0 } trip && trip.Walker == guest
         && _pausedContact == null && _pausedSortie == null && CanWaitForVisitor(guest)
@@ -25,7 +42,7 @@ public partial class TownView
     // Reuse the exact pair named by the visible prompt for the crest and
     // threshold. Drawing the invitation must not search the doorsteps again.
     private (Npc Guest, Placed Door)? _guestInvitation;
-    private Placed? InvitedEntrance => _guestInvitation is { } offer && offer.Guest == _nearNpc
+    private Placed? InvitedEntrance => _guestInvitation is { } offer && (offer.Guest == _nearNpc || offer.Door == _atDoor)
         && _townActionCaption is { Visible: true } && CanOpenTownGuide ? offer.Door : null;
 
     private bool TryEnterTogether(Placed? selected = null)
@@ -35,8 +52,18 @@ public partial class TownView
         // A click on a different building still means an ordinary visit.
         if (InvitedEntrance is not { } door || selected != null && selected != door
             || _pendingDoor != null || _pausedDoor.HasValue || _walkingToPlaza || AtFoodStall
-            || _nearNpc is not { } guest || !_npcs.Contains(guest) || !_townDoors.Contains(door)
-            || GuestDoor != door) return false;
+            || _guestInvitation is not { Guest: var guest } || !_npcs.Contains(guest) || !_townDoors.Contains(door)) return false;
+        if (_atDoor == door)
+        {
+            // Only Enter or the second caption row asks to sit. Clicking
+            // the building itself is still an ordinary visit.
+            if (selected != null || SillCompanion(door) is not { } trip || trip.Walker != guest) return false;
+            if (!TryGuidedDoor(door, useFoodStall: false)) { ReportGuideWalkFailure(); return true; }
+            _tableEntry = trip;
+            _seatOnArrival = true;
+            return true;
+        }
+        if (GuestDoor != door) return false;
         FollowThroughDoor(door);
         return true;
     }
