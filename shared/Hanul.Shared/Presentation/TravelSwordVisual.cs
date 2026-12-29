@@ -33,10 +33,10 @@ public static class TravelSwordVisual
         frameSize == 40 && width > 0 && width % frameSize == 0 &&
         height == frameSize && (width / frameSize is 9 or 4);
 
-    /// <summary>Independent hip anchors for the authored male and aligned female poses; rear shows the opposite side.</summary>
+    /// <summary>Use the aligned waist, inside the lantern arm on the last female stride.</summary>
     public static int SheathX(bool rear, int step, bool female = false) => rear
         ? (female ? 22 : 14) - step / 2
-        : (female ? 31 : 25) + step / 2;
+        : (female ? 28 : 25) + step / 2;
 
     /// <summary>Keep the scabbard shaft three pixels wide, but taper its last row to a single fitted tip.</summary>
     public static int SheathHalfWidth(int step) => step == 9 ? 0 : 1;

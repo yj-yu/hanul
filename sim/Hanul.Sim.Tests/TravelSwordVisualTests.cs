@@ -86,7 +86,7 @@ public sealed class TravelSwordVisualTests
     }
 
     [Theory]
-    [InlineData(false, 31, 35)]
+    [InlineData(false, 28, 32)]
     [InlineData(true, 22, 18)]
     public void FemaleSheathUsesItsOwnAlignedHipAndTaper(bool rear, int hip, int tip)
     {
@@ -99,6 +99,11 @@ public sealed class TravelSwordVisualTests
             Assert.Equal(hip + (rear ? -1 : 1) * (step / 2), x);
             Assert.InRange(x - TravelSwordVisual.SheathHalfWidth(step), 0, 39);
             Assert.InRange(x + TravelSwordVisual.SheathHalfWidth(step), 0, 39);
+            if (!rear && step <= 3)
+            {
+                // In the last stride, the lantern sleeve runs down column 31 through y=27.
+                Assert.True(x + TravelSwordVisual.SheathHalfWidth(step) < 31);
+            }
         }
     }
 
