@@ -184,6 +184,7 @@ public partial class FieldView
                 _rankLines = null;
                 if (!AdvanceSpatialWarmup(world, _spatial!)) return;
                 _spatialDirty = false;
+                StampLandscape(world, _spatial!);
                 _openingStep = DepartureStep.Actors;
                 return;
             }

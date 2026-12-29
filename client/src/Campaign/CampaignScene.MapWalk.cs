@@ -117,11 +117,12 @@ public partial class CampaignScene
             EnterMapFields(-1);
             return;
         }
-        // The traveller and V lead back to the bend. A different pin
-        // gives the bird a new direction without moving the traveller.
-        if (_fieldView?.MapWaypost(run) is { Waypost: { } post } step)
+        // An ordinary stop has no pin of its own. Keep an arriving tip or
+        // market handoff on normal entry unless the player picked a road.
+        if (_fieldView?.MapWaypost(run) is { } step && (step.Waypost != null || destination >= 0
+            || (run.NewsArrival ?? run.TrackedMarketRoad)?.To != step.Region))
         {
-            bool redirect = destination >= 0 && (post.Returning || post.Region != destination);
+            bool redirect = destination >= 0 && step.Waypost is { } post && (post.Returning || post.Region != destination);
             ResumeLocalStep(redirect ? step with { Waypost = null } : step);
             if (WalkingField)
             {

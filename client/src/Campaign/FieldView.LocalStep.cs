@@ -6,8 +6,8 @@ namespace Hanul.Client.Campaign;
 
 public partial class FieldView
 {
-    // Esc opens the map. Only a direct return in the same turn can reuse
-    // these feet. A new map destination or any other field entry wins.
+    // Esc remembers a safe foothold, with or without a personal guide.
+    // A new pin can change the destination without changing the starting point.
     private SavedLocalStep? _mapWaypost;
 
     internal void ForgetMapWaypost() => _mapWaypost = null;
@@ -15,7 +15,7 @@ public partial class FieldView
     // Cheap enough for the atlas. Recheck the ground and the road on entry.
     internal SavedLocalStep? MapWaypost(CampaignRun run) =>
         ReferenceEquals(run, _run) && !Active && run.Time.PlayerPaused && run.RoadPlan == null
-        && _mapWaypost is { Waypost: not null } step && step.Tick == run.World.Tick
+        && _mapWaypost is { Scene: SavedLocalScene.Field } step && step.Tick == run.World.Tick
         && step.Hero == run.HeroId && step.Region == run.Hero?.Region ? step : null;
 
     private static bool CanResumeField(CampaignRun run, SavedLocalStep step) =>
@@ -61,10 +61,20 @@ public partial class FieldView
         OpenField(run, sprites, null, resuming: true);
     }
 
-    private void RestoreLocalFoot(SavedLocalStep step)
+    private void RestoreLocalFoot(SavedLocalStep step, bool retained)
     {
-        // Keep the normal arrival if the terrain changed. Never enqueue the validation route as a walk.
         Vector2 foot = new(step.X16 / 16f, step.Y16 / 16f);
+        // The walk just made is stronger evidence than a new grid search
+        // from the gate, especially in a tight gap at the back of a wall.
+        if (retained && LocalFoot.Quantise(_hero, Walkable) is { } here
+            && here.X == step.X16 && here.Y == step.Y16)
+        {
+            _hero = foot;
+            return;
+        }
+
+        // A loaded or changed landscape must prove the route from the gate.
+        _hero = RegionalArrival(null);
         if (Walkable(foot) && (CanWalkStraight(_hero, foot) || PlanFieldWalk(_hero, foot, new Queue<Vector2>())))
             _hero = foot;
     }

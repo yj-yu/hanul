@@ -143,6 +143,7 @@ public partial class FieldView
             _spatialDirty = false;
             _rankLines = null;
             BuildSpatial(world, _spatial);
+            StampLandscape(world, _spatial);
         }
         else if (way == null && _hasTown && _reachSite != ReachSite.None)
         {

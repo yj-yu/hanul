@@ -360,6 +360,7 @@ public partial class FieldView : Control
         SavedLocalStep? local = null, int destination = -1)
     {
         ArgumentNullException.ThrowIfNull(run);
+        bool returning = resuming && local != null && _mapWaypost != null;
         _mapWaypost = null;
         _pendingDeparture = null;
         ForgetWaitingCart();
@@ -394,6 +395,7 @@ public partial class FieldView : Control
         int way = world.WayOfTraveller(hero);
         bool held = InCustody;
         bool opening = TakeOpeningLandscape(run, !resuming && !held && entrance == null && way < 0 ? at : -1);
+        bool retained = TakeLandscape(run, at, returning && !opening && !held && way < 0 && entrance == null);
         _voyage = null;
         bool wasMarch = _march != null;
         _march = null;
@@ -426,13 +428,19 @@ public partial class FieldView : Control
         }
         else if (at >= 0)
         {
-            if (!opening) LayOut(at);
+            if (!opening) LayOut(at, retained);
             Exit? approach = !held && entrance is { } from && world.TryGetRegionIndex(from, out int origin)
                 ? _exits.Find(exit => exit.Region == origin)
                 : null;
-            _hero = RegionalArrival(approach);
-            if (local != null) RestoreLocalFoot(local);
-            else if (!resuming && !held && approach == null) _sortieCompany = GateCompany;
+            if (local != null)
+            {
+                RestoreLocalFoot(local, retained);
+            }
+            else
+            {
+                _hero = RegionalArrival(approach);
+                if (!resuming && !held && approach == null) _sortieCompany = GateCompany;
+            }
         }
         else
         {
@@ -464,7 +472,11 @@ public partial class FieldView : Control
         _card!.Visible = false;
         if (resuming)
         {
-            PresentLocalStep(world, hero, local?.OutdoorTurn ?? 0);
+            // Hiding a viewport releases a held gate bearing. Keep the exact
+            // manual orbit if it still agrees with the captured bearing.
+            if (retained && local != null && _spatial!.LocalTurn != local.OutdoorTurn)
+                _spatial.RestoreLocalTurn(local.OutdoorTurn);
+            PresentLocalStep(world, hero, retained ? 0 : local?.OutdoorTurn ?? 0);
             if (local is { Waypost: { } post }) RestoreWaypost(local, post);
         }
         else if (JourneyHeader && (run.TrackedNewsRoad ?? run.TrackedMarketRoad) is { } tip && tip.From == _wayFrom && tip.To == _wayTo)
@@ -713,7 +725,8 @@ public partial class FieldView : Control
                     CancelFieldWalk();
                     return true;
                 }
-                _mapWaypost = _guide is { Personal: true } ? CaptureLocalStep() : null;
+                _mapWaypost = CaptureLocalStep();
+                if (_mapWaypost != null) RememberLandscape(_run);
                 Leave();
                 return true;
             case Key.E or Key.Enter or Key.KpEnter:
@@ -1288,14 +1301,15 @@ public partial class FieldView : Control
 
     // ---------------------------------------------------------------- layout
 
-    private void LayOut(int region)
+    // Reset the traveller and the greeters on each visit, including a
+    // direct return from the atlas that keeps the ground under their feet.
+    private void LayOut(int region, bool keepLandscape = false)
     {
         _nearExit = null;
         _nearSite = null;
         _nearGate = false;
         ForgetWaitingCart();
         ResetSortie();
-        _spatialDirty = true;
         _fieldHaunt = null;
         _memorialPlace = null;
         _memorialCard?.Close();
@@ -1310,13 +1324,21 @@ public partial class FieldView : Control
         _eavesTick = -1;
         _eavesStop = null;
         _waitingFeet = null;
+        _streetHostSlots = null;
         ClearCarpTrail();
-        _rackFeet = null;
         _hangingSince = null;
         _fordRod = null;
+        ClearSearchTrail();
+        if (keepLandscape)
+        {
+            ClearGateVisitors();
+            return;
+        }
+
+        _spatialDirty = true;
+        _rackFeet = null;
         _mountainRelief = null;
         _beasts.Clear();
-        ClearSearchTrail();
         _nodes.Clear();
         _mud.Clear();
         _leavings.Clear();
@@ -1620,9 +1642,8 @@ public partial class FieldView : Control
 
     private Vector2[] RegionalRoadPath(int index) => index == _gateThroughRoad ? _gateThroughPath! : _roads[index];
 
-    private void ClearGateApproach()
+    private void ClearGateVisitors()
     {
-        _onBypass = null;
         ReleaseTraveller();
         _searchLead = null;
         _searchLabel = null;
@@ -1631,8 +1652,14 @@ public partial class FieldView : Control
         _gateRoster = null;
         _guide = null;
         ClearCrossroads();
-        _townLights.Clear();
         _townLook = Vector2.Zero;
+    }
+
+    private void ClearGateApproach()
+    {
+        _onBypass = null;
+        ClearGateVisitors();
+        _townLights.Clear();
         _gateApproach = null;
         _gateThroughRoad = -1;
         _gateThroughPath = null;
