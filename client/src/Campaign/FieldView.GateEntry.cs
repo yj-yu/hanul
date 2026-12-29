@@ -62,6 +62,15 @@ internal sealed partial class TownSpatialView
         return new GateFrame(pixel, scale, Bearing: bearing, Surveyed: surveyed);
     }
 
+    // Retain the nearest quarter turn when a surveyed door faces away
+    // from the harbour. The remaining yaw only lasts through the approach.
+    private static (float RestYaw, float Offset) GateYaw(float bearing, float basis, bool surveyed)
+    {
+        float angle = Mathf.Wrap(bearing - basis, -180f, 180f);
+        float rest = surveyed && Mathf.Abs(angle) > 48f ? Mathf.Round(angle / 90f) * 90f : 0f;
+        return (rest, Mathf.Clamp(angle - rest, -48f, 48f));
+    }
+
     internal void ContinueThroughGate(Vector2 feet, GateFrame frame)
     {
         if (_orbitDragging || SteadyCamera && !frame.Surveyed) return;
@@ -70,15 +79,10 @@ internal sealed partial class TownSpatialView
         _gateTurn = null;
         if (frame.Bearing is { } entry && UntouchedGateLens)
         {
-            // A west door can face away from the usual harbour view. Keep
-            // the nearest quarter turn for this visit instead of cutting off
-            // that angle in one frame. Home still returns to the harbour.
-            float angle = Mathf.Wrap(entry.X - _baseCameraYaw, -180f, 180f);
-            float rest = frame.Surveyed && Mathf.Abs(angle) > 48f ? Mathf.Round(angle / 90f) * 90f : 0f;
+            var (rest, yaw) = GateYaw(entry.X, _baseCameraYaw, frame.Surveyed);
             // An automatic return only has the residual turn to unwind.
             // Home can already have dropped the town's retained quarter turn.
             if (frame.Exit.HasValue && rest != 0f) return;
-            float yaw = Mathf.Clamp(angle - rest, -48f, 48f);
             float tilt = Mathf.Clamp(entry.Y - _baseCameraTilt, -9f, 9f);
             _gateTurn = new GateTurn(new Vector2(yaw, tilt), .73f + Mathf.Abs(yaw) * .019f, feet, rest)
             {

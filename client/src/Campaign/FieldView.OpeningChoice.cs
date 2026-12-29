@@ -112,7 +112,11 @@ public partial class FieldView
             case FirstRoadChoice.Host when _waitingFeet.HasValue && _waitingHost?.Id == aim.Person
                 && run.GateHostAt(_region) == aim.Person && !run.OnSearchShift(_region, aim.Person):
             case FirstRoadChoice.Town when _region == aim.Region:
-                WalkToTownGate(square: true);
+                // At the threshold, cross just as a local E would. Leaving
+                // a one-step arrival pending here lost the street on F5.
+                if (_hero.DistanceSquaredTo(_gate) < Reach * Reach)
+                    CrossTownGate(_region, square: true, venue: null);
+                else WalkToTownGate(square: true);
                 break;
             case FirstRoadChoice.Convoy when _rallyOffer is { } offer && offer.To == aim.Region:
                 BeginRallyWalk(offer);

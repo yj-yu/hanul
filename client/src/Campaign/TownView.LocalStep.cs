@@ -24,10 +24,15 @@ public partial class TownView
         if (!OnTownWalk || RoadTalkActive || _run is not { } run || !_hero.IsFinite()) return null;
         bool CanStand(Vector2 at) => Inside ? !RoomBlocked(at) : CanSaveStreetTile(TileOf(at)) && !HeroBlocked(at);
         if (LocalFoot.Quantise(_hero, CanStand) is not { } foot) return null;
+        int turn = _loadedStreetTurn;
+        if (turn == 0)
+            turn = !Inside && _spatialDetails != null && IncomingGate is { } frame
+                ? TownSpatialView.ArrivalTurn(_spatial, AlignEntrance(frame), _plan!, Tile, run.World.RegionData(_region).Terrain, _region)
+                : _spatial?.LocalTurn ?? 0;
         var step = new SavedLocalStep(run.HeroId, _region, run.World.Tick,
             Inside ? SavedLocalScene.Room : SavedLocalScene.Street, _signature,
             foot.X, foot.Y, _inside?.Lot?.Id ?? -1,
-            OutdoorTurn: _loadedStreetTurn != 0 ? _loadedStreetTurn : _spatial?.LocalTurn ?? 0,
+            OutdoorTurn: turn,
             RoomTurn: Inside ? _roomSpatial?.LocalTurn ?? 0 : 0,
             Square: CaptureSquareWalk());
         return step.Fits(run.World, run.HeroId) ? step : null;

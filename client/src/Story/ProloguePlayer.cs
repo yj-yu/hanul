@@ -459,7 +459,8 @@ public partial class ProloguePlayer : Control
         else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click)
         {
             // A click on the previous picture cannot pick an unseen destination.
-            if (_awaitingPanelDraw || !ChooseFirstRoad(FirstRoadAt(click.Position))) Advance();
+            if (_awaitingPanelDraw || !ChooseFirstRoad(FirstRoadAt(click.Position),
+                GetGlobalTransformWithCanvas() * click.Position)) Advance();
             AcceptEvent();
         }
         else if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })

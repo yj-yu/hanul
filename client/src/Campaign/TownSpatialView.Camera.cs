@@ -62,8 +62,22 @@ internal sealed partial class TownSpatialView
             float turn = _orbitYaw;
             if (RoomView) turn += _roomReverse ? 180f : 0f;
             else if (_gateTurn is { } gate) turn += gate.Held ? GateTurnOffset().X : gate.RestYaw;
-            return Mathf.Wrap(Mathf.RoundToInt(turn * 10f), -1800, 1800);
+            return SavedYaw(turn);
         }
+    }
+
+    private static int SavedYaw(float turn) => Mathf.Wrap(Mathf.RoundToInt(turn * 10f), -1800, 1800);
+
+    // F5 can land after the crossing but before the first street draw.
+    // Match ConfigureTownCamera and ContinueThroughGate without consuming the frame.
+    internal static int ArrivalTurn(TownSpatialView? view, GateFrame frame, TownPlan plan, int tile, Terrain terrain, int region)
+    {
+        if (view?._framedTown != region) view = null;
+        if (view is { UntouchedGateLens: false } || frame.Bearing is not { } entry
+            || SteadyCamera && !frame.Surveyed)
+            return view?.LocalTurn ?? 0;
+        var (rest, yaw) = GateYaw(entry.X, TownLens(plan, tile, terrain, region).Yaw, frame.Surveyed);
+        return SavedYaw(SteadyCamera ? rest + yaw : rest);
     }
 
     internal void RestoreLocalTurn(int turn)

@@ -12,9 +12,29 @@ public partial class CampaignScene
         // other side of the gate. Only examine the very next press, in
         // viewport coordinates shared by the map, field and street.
         private (Vector2 Position, ulong Frame)? _entryPress;
+        private ulong? _firstRoad;
+
+        internal void RememberFirstRoad(Vector2? press)
+        {
+            ulong frame = Engine.GetProcessFrames();
+            _entryPress = press is { } at ? (at, frame) : null;
+            _firstRoad = frame;
+        }
 
         private bool RepeatsMapEntry(InputEvent input)
         {
+            // Confirming an opening choice and stopping the walk share a
+            // key. Discard confirmations queued during the crossing, without
+            // delaying steering, Escape, saves or an unrelated pointer press.
+            if (_firstRoad is { } road && input is InputEventKey { Pressed: true } key)
+            {
+                if (key is { Keycode: Key.E or Key.B or Key.Enter or Key.KpEnter,
+                    CtrlPressed: false, ShiftPressed: false, AltPressed: false, MetaPressed: false }
+                    && _scene.ExploringLocally && !_scene.CampaignOverlayOpen
+                    && Engine.GetProcessFrames() - road <= 1)
+                    return true;
+                _firstRoad = null;
+            }
             if (_entryPress is not { } pin) return false;
             if (input is InputEventKey { Pressed: true }) _entryPress = null;
             if (input is not InputEventMouseButton { Pressed: true } next) return false;

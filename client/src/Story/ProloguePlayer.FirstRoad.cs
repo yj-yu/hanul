@@ -15,6 +15,7 @@ public partial class ProloguePlayer
     private Control? _hometown;
     private bool FirstNight => _traveller != null && _index == 0;
     private FirstRoadAim _selectedRoad;
+    private Vector2? _roadPress;
     private Control? _roadMarks;
     private RoadMark? _gateMark, _wayMark, _hoveredMark;
     private sealed record RoadMark(FirstRoadAim Aim, Rect2 Bounds, Vector2? Pin, string Text, string Key);
@@ -79,20 +80,19 @@ public partial class ProloguePlayer
 
     private void ShowFirstNight()
     {
-        bool en = Loc.IsEnglish;
         string date = SagaText.Prologue(_panels[_beaconPanel].Caption!.Local(), _year);
-        _caption!.Text = $"{_home} · {date}";
+        _caption!.Text = $"{_home}, {date}";
         _caption.Visible = _captionRule!.Visible = true;
-        _text!.Text = en
-            ? $"Kings fight over the shards of Heavenspire.\n{_traveller}. Who here will be the first to remember that name?"
-            : $"왕들은 부서진 천추의 조각을 두고 다툰다.\n{_traveller}. 이 고을에서 그 이름을 맨 먼저 기억할 사람은 누굴까?";
-        _back!.Text = en ? "Full story" : "전편 보기";
+        _text!.Text = Loc.F("왕들은 부서진 천추의 조각을 두고 다툰다.\n{0}. 이 고을에서 그 이름을 맨 먼저 기억할 사람은 누굴까?", _traveller);
+        _back!.Text = Loc.T("전편 보기");
         _back.Disabled = false;
     }
 
-    internal FirstRoadAim TakeFirstRoad()
+    internal FirstRoadAim TakeFirstRoad(out Vector2? press)
     {
         var aim = _selectedRoad;
+        press = _roadPress;
+        _roadPress = null;
         _selectedRoad = default;
         return aim;
     }
@@ -288,10 +288,11 @@ public partial class ProloguePlayer
         _roadMarks!.QueueRedraw();
     }
 
-    private bool ChooseFirstRoad(RoadMark? mark)
+    private bool ChooseFirstRoad(RoadMark? mark, Vector2? press = null)
     {
         if (_awaitingPanelDraw || mark == null || !_onRoad || _roadMarks is not { Visible: true }) return false;
         _selectedRoad = mark.Aim;
+        _roadPress = press;
         Finish();
         return true;
     }

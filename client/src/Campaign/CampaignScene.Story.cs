@@ -262,15 +262,18 @@ public partial class CampaignScene
     {
         StopWalkPreparation();
         _prologue!.Finished -= OpenFirstGate;
-        var choice = _prologue.TakeFirstRoad();
+        var choice = _prologue.TakeFirstRoad(out var press);
         _openingWalk = false;
         if (!ExploringLocally && !CampaignOverlayOpen && _run is { AwaitingBattle: null, Hero: { } hero } run)
         {
             if (_openingResident != hero.Id)
             {
                 EnterMapFields(-1);
-                if (choice.Choice != FirstRoadChoice.None && _fieldView is { Active: true } field)
-                    field.FollowOpeningRoad(choice);
+                if (_fieldView is { Active: true } field)
+                {
+                    if (choice.Choice != FirstRoadChoice.None) field.FollowOpeningRoad(choice);
+                    _map?.RememberFirstRoad(press);
+                }
             }
             else if (run.StationaryTownOf(hero) is >= 0 and var home && World.LocationOf(hero) == home)
             {
