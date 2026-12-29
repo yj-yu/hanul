@@ -148,6 +148,7 @@ public partial class CampaignScene
                 if (i + columns < total) vertices[i].Y = Math.Min(vertices[i].Y, vertices[i + columns].Y + rise);
                 if ((i + 1) % columns > 0) vertices[i].Y = Math.Min(vertices[i].Y, vertices[i + 1].Y + rise);
             }
+            RememberGateGround(vertices);
             foreach (var (index, region, kind) in trees)
             {
                 uint hash = Scatter((uint)index);

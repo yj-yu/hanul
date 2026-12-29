@@ -38,7 +38,7 @@ public partial class CampaignScene
         private readonly CampaignMapArt _art;
         private readonly int _density;
         private readonly List<(int Region, Rect2 Ground, Rect2 Source)> _towns = new();
-        private readonly (Rect2 Walls, Vector2 Foot)[] _placements;
+        private readonly (Rect2 Walls, Vector2 Foot, Vector2 Sill)[] _placements;
         private readonly bool[] _known;
         private ImageTexture? _sheet;
         private byte[] _pixels = [];
@@ -52,7 +52,7 @@ public partial class CampaignScene
             _art = art;
             _density = Math.Max(1, (int)MathF.Round(art.PixelsPerUnit * .75f));
             _known = new bool[scene.World.RegionCount];
-            _placements = new (Rect2, Vector2)[_known.Length];
+            _placements = new (Rect2, Vector2, Vector2)[_known.Length];
             if (scene._life != null) scene._life.KnownRegions = _known;
             if (scene._marks != null) scene._marks.KnownRegions = _known;
         }
@@ -96,12 +96,19 @@ public partial class CampaignScene
         internal (Rect2 Walls, Vector2 Foot)? Placement(int region)
         {
             if (!_show || !_known[region]) return null;
-            var (walls, foot) = _placements[region];
+            var (walls, foot, _) = _placements[region];
             if (!walls.HasArea()) return null;
             var (origin, scale) = _scene.MapArtPlacement(_art);
             if (scale * _density < .999f) return null;
             return (new Rect2(origin + walls.Position * scale, walls.Size * scale),
                 (origin + foot * scale).Round());
+        }
+
+        internal Vector2? GateAt(int region)
+        {
+            if (!_show || !_known[region]) return null;
+            var (origin, scale) = _scene.MapArtPlacement(_art);
+            return (origin + _placements[region].Sill * scale).Round();
         }
 
         internal int TownAt(Vector2 point)
@@ -176,7 +183,7 @@ public partial class CampaignScene
                 int east = half is 5 or 6 ? 0 : _density;
                 var walls = new Rect2(ground.Position + Vector2.Right * west, new Vector2(w - west - east, h));
                 var foot = ground.Position + new Vector2(source.Size.X - 1.5f, parapet - height + 1) * _density;
-                _placements[r] = (walls, foot);
+                _placements[r] = (walls, foot, new Vector2(ground.GetCenter().X, ground.End.Y));
             }
             int rows = Math.Max(1, (slots.Count + Columns - 1) / Columns);
             using var image = Image.CreateEmpty(Columns * Pitch, rows * Row * 2, false, Image.Format.Rgba8);

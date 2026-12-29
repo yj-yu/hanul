@@ -28,7 +28,7 @@ internal static class MissionSeal
 /// <summary>Places region names in screen space and retains shaped text between redraws.</summary>
 internal sealed class MapRegionLabels
 {
-    internal enum Rank { Hover, Destination, Capital, Town }
+    internal enum Rank { Home, Hover, Destination, Capital, Town }
 
     private const int NameSize = 9;
     private static readonly Color Outline = new("#19201f");
@@ -41,7 +41,8 @@ internal sealed class MapRegionLabels
     private StyleBox? _pinSurface;
     internal readonly record struct Road(int Region, Vector2 Point, float Radius, string Name, string Duration,
         Vector2? MissionOrigin, bool March = false, bool Origin = false, int Quarry = -1, Vector2? NextGate = null,
-        Vector2? Standard = null, Vector2? Departure = null, bool SeasonalClosed = false)
+        Vector2? Standard = null, Vector2? Departure = null, bool SeasonalClosed = false,
+        bool CanFold = false, bool Folded = false)
     {
         public bool Mission => MissionOrigin.HasValue;
     }
@@ -52,6 +53,24 @@ internal sealed class MapRegionLabels
     internal readonly record struct Journey(Vector2 Start, string Origin, Vector2 End, string Destination);
     private Journey? _journey;
     private readonly List<Rect2> _journeyClearance = new();
+    private Rect2? _walker;
+    private (Rect2 Roof, string Name)? _home;
+    private Rect2? _homeLabel;
+
+    // The walker and the short approach to the door stay clear even when
+    // army orders replace the usual formation list. Invalidate old sign hits.
+    internal void ReserveWalker(Rect2? bounds)
+    {
+        if (_walker == bounds) return;
+        _walker = bounds;
+        _roadsChanged = true;
+    }
+
+    internal bool OnHome(Vector2 point, Vector2 camera, float zoom) =>
+        !_roadsChanged && _view is { } view && view.Camera == camera && view.Zoom == zoom
+        && _homeLabel is { } label && label.HasPoint(point);
+
+    internal void AddHome(Rect2 roof, string name) => _home = (roof, name);
 
     // Unlike road orders, these two names are not clickable destinations.
     // Include the moving marker in the cache key even when the camera rests.
@@ -66,13 +85,35 @@ internal sealed class MapRegionLabels
 
     internal bool ClearForTerrain(Rect2 box)
     {
-        if (_journey is null) return true;
+        if (_journey is null && _walker is null) return true;
         Rect2 gap = box.Grow(1);
+        if (_walker is { } walker && gap.Intersects(walker)) return false;
         foreach (Rect2 occupied in _journeyClearance)
             if (gap.Intersects(occupied)) return false;
         foreach (Placement label in _placed)
             if (gap.Intersects(label.Bounds)) return false;
         return true;
+    }
+
+    // The camp marker is painted last. Prefer its original corner and keep
+    // the entire disk inside the map without hiding a clickable road sign.
+    internal bool TryPlaceShelter(Vector2 point, out Vector2 sign)
+    {
+        sign = point + new Vector2(10, -15);
+        if (_walker is null) return true;
+        if (!_bounds.Grow(3).HasPoint(point)) return false;
+        // A journey reserves up to 29 pixels above a defended gate. Leave
+        // a final row beyond the gate for a shelter at either end of the leg.
+        ReadOnlySpan<Vector2> offsets = [new(10, -15), new(-10, -15), new(18, 0), new(-18, 0),
+            new(10, 15), new(-10, 15), new(0, -21), new(0, 21), new(26, -12), new(-26, -12),
+            new(40, 0), new(-40, 0), new(10, -41), new(-10, -41), new(10, 41), new(-10, 41)];
+        foreach (Vector2 offset in offsets)
+        {
+            sign = point + offset;
+            Rect2 disk = new(sign - Vector2.One * 9, Vector2.One * 18);
+            if (_bounds.Encloses(disk) && ClearForTerrain(disk)) return true;
+        }
+        return false;
     }
 
     internal void ReserveFormations(List<Rect2> formations)
@@ -103,6 +144,14 @@ internal sealed class MapRegionLabels
         return null;
     }
 
+    internal string? FoldedDuration(int to, Vector2 camera, float zoom)
+    {
+        if (_roadsChanged || _view is not { } view || view.Camera != camera || view.Zoom != zoom) return null;
+        foreach (Placement label in _placed)
+            if (label.Sign is { Folded: true } sign && sign.Region == to) return sign.Duration;
+        return null;
+    }
+
     // The name continues to mean "march here". Only the separate red
     // pursuit row follows a person if that person changes direction.
     internal int PursuitAt(Vector2 point, Vector2 camera, float zoom)
@@ -118,7 +167,7 @@ internal sealed class MapRegionLabels
     // of the road under the usual bottom corner of the order forecast.
     internal int MarchObstructions(Rect2 box)
     {
-        int score = 0;
+        int score = _walker is { } walker && box.Intersects(walker) ? 12 : 0;
         foreach (Placement label in _placed)
             if (label.Sign is { March: true } sign && box.Intersects(label.Bounds))
                 score += sign.Duration.Length > 0 ? 12 : sign.Origin ? 4 : 1;
@@ -132,9 +181,10 @@ internal sealed class MapRegionLabels
     {
         Rect2 leftSlot = hint, rightSlot = hint;
         foreach (Placement label in _placed)
+            if (label.Sign != null) Avoid(label.Bounds.Grow(5));
+        if (_walker is { } walker) Avoid(walker.Grow(5));
+        void Avoid(Rect2 bounds)
         {
-            if (label.Sign is null) continue;
-            Rect2 bounds = label.Bounds.Grow(5);
             if (leftSlot.Intersects(bounds))
                 leftSlot.Position = new Vector2(bounds.Position.X - hint.Size.X, hint.Position.Y);
             if (rightSlot.Intersects(bounds))
@@ -142,11 +192,22 @@ internal sealed class MapRegionLabels
         }
         if (leftSlot == hint) return hint;
         bool Fits(Rect2 slot) => slot.End.X <= right - 3 && _bounds.Encloses(slot)
+            && !(_walker is { } body && slot.Intersects(body.Grow(4)))
             && !_placed.Exists(p => p.Sign != null && slot.Intersects(p.Bounds.Grow(4)));
         if (Fits(leftSlot)) return leftSlot;
         if (Fits(rightSlot)) return rightSlot;
         var above = new Rect2(hint.Position + Vector2.Up * 33, hint.Size);
-        return Fits(above) ? above : hint;
+        if (Fits(above)) return above;
+        if (_walker is { } occupied && hint.Grow(4).Intersects(occupied))
+        {
+            above.Position = new Vector2(hint.Position.X, Mathf.Floor(occupied.Position.Y - hint.Size.Y - 5));
+            while (_bounds.Encloses(above))
+            {
+                if (Fits(above)) return above;
+                above.Position += Vector2.Up * (hint.Size.Y + 5);
+            }
+        }
+        return hint;
     }
 
     private readonly record struct Caption(TextLine Line, Vector2 Size);
@@ -177,6 +238,8 @@ internal sealed class MapRegionLabels
         _view = view;
         _candidates.Clear();
         _placed.Clear();
+        _home = null;
+        _homeLabel = null;
         return true;
     }
 
@@ -190,6 +253,9 @@ internal sealed class MapRegionLabels
 
     public void Place()
     {
+        // First reserve the traveller's town. It is the way back to the
+        // previous step, even when another destination is highlighted.
+        if (_walker != null && _home is { } home) PlaceHome(home.Roof, home.Name);
         if (_journey is { } leg)
         {
             PlaceGate(leg.End, leg.Start, leg.Destination, Rank.Destination);
@@ -202,6 +268,33 @@ internal sealed class MapRegionLabels
         PlaceRank(Rank.Destination);
         PlaceRank(Rank.Capital);
         PlaceRank(Rank.Town);
+    }
+
+    private void PlaceHome(Rect2 roof, string name)
+    {
+        if (!roof.Intersects(_bounds)) return;
+        Caption text = Shape(name);
+        Vector2 size = text.Size + new Vector2(8, 3);
+        if (size.X > _bounds.Size.X) return;
+        Vector2 centre = roof.GetCenter() - size * .5f;
+        // The staff normally stands on the east wall. Slide along the
+        // ridge first, before using a space beside the gate.
+        for (int distance = 3; distance <= 22; distance += 6)
+        {
+            float y = roof.Position.Y - size.Y - distance;
+            if (Try(centre.X, y) || Try(centre.X - 10, y) || Try(centre.X + 10, y)
+                || Try(roof.Position.X - size.X - distance, centre.Y)
+                || Try(roof.End.X + distance, centre.Y)
+                || Try(centre.X, roof.End.Y + distance)) return;
+        }
+
+        bool Try(float x, float y)
+        {
+            var box = new Rect2(new Vector2(x, y).Round().Clamp(_bounds.Position, _bounds.End - size), size);
+            if (!TryPlace(box, text, Rank.Home)) return false;
+            _homeLabel = box;
+            return true;
+        }
     }
 
     private void PlaceGate(Vector2 gate, Vector2 other, string name, Rank rank)
@@ -291,7 +384,7 @@ internal sealed class MapRegionLabels
                 label.Caption.Line.DrawOutline(item, origin, 1, Outline);
             }
 
-            Color color = label.Priority == Rank.Destination ? UiPalette.GoldHi : Colors.White;
+            Color color = label.Priority is Rank.Home or Rank.Destination ? UiPalette.GoldHi : Colors.White;
             label.Caption.Line.Draw(item, origin, color);
         }
     }
@@ -368,22 +461,50 @@ internal sealed class MapRegionLabels
                 // Keep the warning visible even among overlapping town roofs.
                 float bx = Mathf.Clamp(x, _bounds.Position.X, _bounds.End.X - span.X);
                 float by = Mathf.Clamp(p.Y + dy, _bounds.Position.Y, _bounds.End.Y - span.Y);
+                if (_walker is { } walker)
+                {
+                    // This last resort may overlap a roof. Keep it clear of the
+                    // walker and other orders, including at the map's edges.
+                    for (int row = 0; row < _bounds.Size.Y; row += 8)
+                        if (Fits(by + row) || row > 0 && Fits(by - row)) return;
+                    return;
+
+                    bool Fits(float top)
+                    {
+                        var box = new Rect2(new Vector2(bx, top), span);
+                        Rect2 gap = box.Grow(1);
+                        if (!_bounds.Encloses(box) || gap.Intersects(walker)) return false;
+                        foreach (Placement prior in _placed)
+                            if (gap.Intersects(prior.Bounds)) return false;
+                        _placed.Add(new Placement(name, box, Rank.Destination, road));
+                        return true;
+                    }
+                }
                 _placed.Add(new Placement(name, new Rect2(new Vector2(bx, by), span), Rank.Destination, road));
             }
             return;
         }
         Caption time = Shape(road.Duration);
         float seal = road.Mission ? MissionSeal.Gutter : 0;
-        var size = new Vector2(Mathf.Max(name.Size.X + seal, time.Size.X) + 10, name.Size.Y + time.Size.Y + 4);
-        if (size.X > _bounds.Size.X || size.Y > _bounds.Size.Y) return;
+        var full = new Vector2(Mathf.Max(name.Size.X + seal, time.Size.X) + 10, name.Size.Y + time.Size.Y + 4);
+        if (full.X > _bounds.Size.X || full.Y > _bounds.Size.Y) return;
         // Fan the captions away from the departure town. The mouse never
         // affects this ordering, so hovering cannot move a clickable sign.
         Vector2 bearing = road.Point - (road.Departure ?? road.Point);
         int right = bearing.X < 0 ? -1 : 1;
         int down = bearing.Y < 0 ? -1 : 1;
         bool sideways = Mathf.Abs(bearing.X) > Mathf.Abs(bearing.Y);
-        foreach (int gap in new[] { 5, 14, 24, 34 })
+        // If two lines would need a long leader across the settlement, keep
+        // the name close and put its duration beside the walking command.
+        // A closure, a muster or a mission must always show its second line.
+        bool fold = _walker.HasValue && road.CanFold && !road.Mission && !road.SeasonalClosed;
+        ReadOnlySpan<(int Gap, bool Short)> trials = [(5, false), (14, false), (5, true), (14, true),
+            (24, false), (24, true), (34, false)];
+        foreach (var (gap, shortName) in trials)
         {
+            if (shortName && !fold) continue;
+            var size = shortName ? name.Size + new Vector2(10, 3) : full;
+            var sign = shortName ? road with { Folded = true } : road;
             float dx = road.Radius + gap;
             if (sideways && TrySide(right, 0) || TrySide(0, down)
                 || !sideways && TrySide(right, 0) || TrySide(right, down)
@@ -396,7 +517,7 @@ internal sealed class MapRegionLabels
                 var pos = (road.Point + offset - size * .5f).Round().Clamp(_bounds.Position, _bounds.End - size);
                 var box = new Rect2(pos, size);
                 if (box.Grow(road.Radius).HasPoint(road.Point)) return false;
-                if (TryPlace(box, name, Rank.Destination, road)) return true;
+                if (TryPlace(box, name, Rank.Destination, sign)) return true;
                 // A label can slide parallel to the road's edge into a
                 // narrow opening. Keep its leader short and the gate free.
                 if (x != 0 && y != 0) return false;
@@ -404,8 +525,8 @@ internal sealed class MapRegionLabels
                 for (int n = 1; n <= 3; n++)
                 {
                     Vector2 shift = along * (n * 8);
-                    if (TryPlace(new Rect2(pos + shift, size), name, Rank.Destination, road)
-                        || TryPlace(new Rect2(pos - shift, size), name, Rank.Destination, road)) return true;
+                    if (TryPlace(new Rect2(pos + shift, size), name, Rank.Destination, sign)
+                        || TryPlace(new Rect2(pos - shift, size), name, Rank.Destination, sign)) return true;
                 }
                 return false;
             }
@@ -426,8 +547,12 @@ internal sealed class MapRegionLabels
             Vector2 anchor = road.Standard ?? road.Point;
             Vector2 stem = anchor.Clamp(box.Position, box.End);
             Vector2 roof = anchor.MoveToward(stem, road.Standard.HasValue ? 5 : alert ? 20 : 8);
-            canvas.DrawLine(stem, roof, UiPalette.Ink, 3);
-            canvas.DrawLine(stem, roof, trim, 1);
+            Rect2 thread = new Rect2(stem, Vector2.Zero).Expand(roof).Grow(2);
+            if (_walker is not { } walker || !thread.Intersects(walker))
+            {
+                canvas.DrawLine(stem, roof, UiPalette.Ink, 3);
+                canvas.DrawLine(stem, roof, trim, 1);
+            }
             canvas.DrawRect(box, alert && road.Quarry < 0 ? new Color("#321921f5") : new Color("#101423e6"));
             canvas.DrawRect(box, new Color(trim, active || alert ? 1f : .52f), false, 1);
             void Centre(Caption words, float top, Color colour) =>
@@ -455,6 +580,11 @@ internal sealed class MapRegionLabels
         Caption duration = Shape(road.Duration);
         float centre = box.GetCenter().X;
         Vector2 nameAt = new(Mathf.Round(centre - label.Caption.Size.X * .5f), box.Position.Y + 1);
+        if (road.Folded)
+        {
+            label.Caption.Line.Draw(canvas.GetCanvasItem(), nameAt, pointed ? accent : Colors.White);
+            return;
+        }
         if (road.Mission)
         {
             nameAt.X += MissionSeal.Gutter * .5f;
@@ -495,10 +625,20 @@ internal sealed class MapRegionLabels
             }
 
             float below = candidate.Point.Y + candidate.Radius + 3f;
-            if (!TryPlace(new Rect2(left, below, size.X, size.Y), caption, rank) && pin)
+            var normal = new Rect2(left, below, size.X, size.Y);
+            if (TryPlace(normal, caption, rank)) continue;
+            bool atDoor = _walker is { } walker && normal.Grow(1).Intersects(walker);
+            if (pin || atDoor)
             {
                 float above = candidate.Point.Y - candidate.Radius - size.Y - 3f;
-                TryPlace(new Rect2(left, above, size.X, size.Y), caption, rank);
+                if (TryPlace(new Rect2(left, above, size.X, size.Y), caption, rank)) continue;
+            }
+            if (atDoor)
+            {
+                float side = candidate.Radius + 7;
+                float y = Mathf.Round(candidate.Point.Y - size.Y * .5f);
+                if (!TryPlace(new Rect2(candidate.Point.X - side - size.X, y, size.X, size.Y), caption, rank))
+                    TryPlace(new Rect2(candidate.Point.X + side, y, size.X, size.Y), caption, rank);
             }
         }
     }
@@ -511,6 +651,7 @@ internal sealed class MapRegionLabels
         }
 
         Rect2 gap = bounds.Grow(1f);
+        if (_walker is { } walker && gap.Intersects(walker)) return false;
         foreach (Rect2 occupied in _journeyClearance)
             if (gap.Intersects(occupied)) return false;
         foreach (Rect2 formation in _formations)
@@ -526,9 +667,8 @@ internal sealed class MapRegionLabels
             foreach (Rect2 roof in _towns)
                 if (gap.Intersects(roof)) return false;
         }
-        // The nearest errand can be only a few pixels from home. Leave room
-        // for the hero above the starting gate and its own click target.
-        if (road is { MissionOrigin: { } from }
+        // Distant markers still use the original gate and click target.
+        if (_walker is null && road is { MissionOrigin: { } from }
             && gap.Intersects(new Rect2(from.X - 12, from.Y - 34, 24, 47))) return false;
         foreach (Placement label in _placed)
         {

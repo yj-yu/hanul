@@ -72,8 +72,9 @@ public partial class CampaignScene
 
     private bool TryMapWalk(Vector2 point)
     {
-        // Match DrawHero. At anchor the figure is above the region pin,
-        // while a travelling rider is on the curve itself.
+        // Use the same placement as DrawHero even on the first frame of a
+        // zoom, before the ink layer has drawn the traveller again.
+        ResolveMarchMarkers();
         if (CanReopenPersonalField && !ExploringLocally && !_dragging && _selectedArmy < 0
             && _pickingMarchArmy < 0 && _pickingWaypointArmy < 0 && !_marchWaypoint.HasValue
             && MapFrame.HasPoint(point) && _fitScale * _zoom >= 0.3f && _run!.Hero is { } rider)
@@ -91,7 +92,7 @@ public partial class CampaignScene
         int here = MapWalkOrigin();
         if (here < 0 || !CanClickMapRoad(point)) return false;
         int to = PointedRoadTown(here, point);
-        // The hero is drawn above the gate. Prefer an actual town pin on dense maps.
+        // The traveller can stand outside the settlement's pick radius.
         if (to < 0)
         {
             Vector2 feet = StandingFeet(_projectedRegions[here]);

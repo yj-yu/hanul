@@ -8,7 +8,7 @@ public partial class CampaignScene
     private readonly List<MapRegionLabels.Road> _atlasRoads = new();
     private (int Tick, int Hero, int From, string Language, int MissionStop)? _atlasQuote;
     private readonly HashSet<int> _musterRoads = new();
-    private readonly Dictionary<int, string> _roadTimes = new();
+    private readonly Dictionary<int, (string Text, bool Open)> _roadTimes = new();
     private (int Tick, int Hero, int From)? _crossingQuote;
     private readonly Dictionary<int, bool> _closedCrossings = new();
 
@@ -63,18 +63,20 @@ public partial class CampaignScene
                 Vector2 from = _projectedRegions[here];
                 bool shortRoad = at.DistanceSquaredTo(from) < 40 * 40;
                 if (!MapFrame.HasPoint(at)) continue;
-                if (!_roadTimes.TryGetValue(to, out string? time))
+                if (!_roadTimes.TryGetValue(to, out var time))
                 {
                     var ride = World.QuoteRoadDeparture(hero, to, initialClaim: run.AwaitingInitialClaim);
-                    time = ride.HasValue ? TimeText.JourneyDuration(ride.Value.TravelTicks)
+                    string description = ride.HasValue ? TimeText.JourneyDuration(ride.Value.TravelTicks)
                         : _musterRoads.Contains(to) ? (Loc.IsEnglish ? "Barracks" : "군영")
                         : Loc.IsEnglish ? "Closed" : "통행 불가";
+                    time = (description, ride.HasValue);
                     _roadTimes.Add(to, time);
                 }
                 bool closed = !_musterRoads.Contains(to) && ClosedAtlasCrossing(hero, here, to);
                 bool seat = World.RegionData(to).Capital || _seats.Contains(to);
-                var sign = new MapRegionLabels.Road(to, at, seat ? 11 : 8, run.RegionName(to), time,
-                    to == next ? from : null, Departure: from, SeasonalClosed: closed);
+                var sign = new MapRegionLabels.Road(to, at, seat ? 11 : 8, run.RegionName(to), time.Text,
+                    to == next ? from : null, Departure: from, SeasonalClosed: closed,
+                    CanFold: time.Open && !_musterRoads.Contains(to));
                 if (!sign.Mission)
                 {
                     _atlasRoads.Add(sign);
@@ -97,6 +99,8 @@ public partial class CampaignScene
 
     private int PointedRoadTown(int here, Vector2 point)
     {
+        // A wheel event can move the door before the next draw.
+        ResolveMarchMarkers();
         int pin = RegionAt(point);
         if ((uint)here < (uint)_projectedRegions.Length && _selectedArmy < 0 && MapFrame.HasPoint(point)
             && AtTraveller(StandingFeet(_projectedRegions[here]), point)) return here;

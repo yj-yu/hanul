@@ -13,6 +13,7 @@ public partial class CampaignScene
     private readonly List<Rect2> _formationBoxes = new();
     private readonly List<Rect2> _settlementObstacles = new();
     private bool _formationAtlas;
+    private int _standingRegion = -1;
     private int _reservedGateCount;
 
     // ArmyTokens puts the cloth behind the general. Reserve that side only,
@@ -48,13 +49,18 @@ public partial class CampaignScene
                 && MapKnowsRegion(from) && MapKnowsRegion(to))
                 personal = (from, to, Screen(MapTravelPoint(from, to, HeroLinkProgress(traveller, from))));
         }
+        // A paused ship can land or a hero can leave a unit at the same tick.
+        int standing = _run is { HeroMode: true, Autoplay: false,
+            Hero: { Army: < 0, IsAlive: true, TravelTo: < 0 } walker } ? _run.StationaryTownOf(walker) : -1;
         // Selection can change while the clock and camera are still.
         // Rebuild from original unshifted feet, never from a previous slide.
         if (_formationAtlas != _atlasActive || _formationFigures != ShowArmyFigures
             || _formationLeader != _selectedArmy || _gateLayoutVersion != _run.GateLayoutVersion
+            || _standingRegion != standing
             || _personalLeg != personal && _marchMarkerStamp == _armyPlacementStamp)
         {
             _formationAtlas = _atlasActive;
+            _standingRegion = standing;
             _formationFigures = ShowArmyFigures;
             _gateLayoutVersion = _run.GateLayoutVersion;
             _formationLeader = _selectedArmy;
@@ -128,8 +134,10 @@ public partial class CampaignScene
             _formationBoxes.Add(GateBounds(r, town));
         }
         _reservedGateCount = _formationBoxes.Count;
+        _gateWalker = PlaceGateWalker(standing);
         // The road's click box also includes the small sign above the halo.
         if (personal is { } rider) _formationBoxes.Add(RoadHeroBounds(rider.Feet));
+        else if (_gateWalker is { } atGate) _formationBoxes.Add(atGate.Clearance);
         else if (_run is { HeroMode: true, Hero: { IsAlive: true, Army: < 0 } hero }
             && World.LocationOf(hero) is var here && (uint)here < (uint)_projectedRegions.Length)
         {
@@ -139,6 +147,7 @@ public partial class CampaignScene
             _formationBoxes.Add(ShowArmyBanners ? new Rect2(feet.X - 14, feet.Y - 22, 28, 28)
                 : new Rect2(feet.X - 6, feet.Y - 6, 12, 12));
         }
+        _regionLabels.ReserveWalker(_gateWalker?.Clearance);
         if (!ShowArmyBanners)
         {
             // Keep distant pins individually addressable without testing

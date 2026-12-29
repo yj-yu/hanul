@@ -196,6 +196,7 @@ public partial class CampaignScene
     {
         _commandSigns.Clear();
         _commandClearance.Clear();
+        if (_gateWalker is { } walker) _commandClearance.Add(walker.Clearance);
         _inbound = _rearInbound = _outbound = _oncoming = _separating = null;
         // New orders start at the junction ahead. The town we have
         // actually left is at the opposite end of the current leg.

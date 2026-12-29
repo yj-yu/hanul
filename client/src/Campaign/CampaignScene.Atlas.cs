@@ -32,6 +32,7 @@ public partial class CampaignScene
             _scene._atlasActive = _atlas != null;
             _atlas?.Frame((float)delta);
             _scene.ResolveMarchMarkers();
+            _atlas?.RefreshGatePath();
         }
     }
 
@@ -108,8 +109,7 @@ public partial class CampaignScene
                 var data = scene.World.RegionData(r);
                 if (data.IsSea) continue;
                 var town = new MeshInstance3D { Position = At(scene._regionPixels[r]) };
-                float yaw = (Scatter((uint)r) % 17 + 10) * (r % 2 == 0 ? 1f : -1f);
-                town.RotationDegrees = new Vector3(0, yaw, 0);
+                town.RotationDegrees = new Vector3(0, TownYaw(r), 0);
                 _land.AddChild(town);
                 _settlements[r] = (town, data.Capital || scene._seats.Contains(r), null, null);
             }
@@ -178,7 +178,7 @@ public partial class CampaignScene
                 _eye.Size = MapFrame.Size.Y / zoom;
                 // Zoom in towards the façades. Compensate only the ground
                 // plane so the eaves and hills show real depth parallax.
-                float tilt = TownSpatialView.SteadyCamera ? Tilt : 54f - 15f * Mathf.SmoothStep(.5f, 4f, zoom);
+                float tilt = CameraTilt(zoom);
                 float stretch = Rise / Mathf.Sin(Mathf.DegToRad(tilt));
                 _eye.RotationDegrees = new Vector3(-tilt, 0f, 0f);
                 // Keep even the highest peak inside the padded texture crop.

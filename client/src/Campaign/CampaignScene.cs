@@ -3344,7 +3344,9 @@ public partial class CampaignScene : Node2D
                 canvas.DrawString(PixelFont.Small, new Vector2(p.X - 10, p.Y + 4), mark, HorizontalAlignment.Center, 20, PixelFont.SmallSize, Ink);
             }
 
-            if (placeLabels && (labels || (seat && capitalLabels) || r == highlightedRegion || r == destination))
+            if (placeLabels && _selectedArmy < 0 && _gateWalker?.Region == r)
+                _regionLabels.AddHome(SettlementBounds(r, p), data.Names.Local());
+            else if (placeLabels && (labels || (seat && capitalLabels) || r == highlightedRegion || r == destination))
             {
                 MapRegionLabels.Rank rank = r == highlightedRegion ? MapRegionLabels.Rank.Hover
                     : r == destination ? MapRegionLabels.Rank.Destination
@@ -3695,12 +3697,21 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        bool roadHero = DrawRoadHeroRing(canvas, p, riding);
+        GateWalker? standing = !riding && _gateWalker?.Region == at ? _gateWalker : null;
+        if (standing is { } onFoot) DrawTravellerGround(canvas, onFoot);
+        bool roadHero = standing.HasValue || DrawRoadHeroRing(canvas, p, riding);
         // A journey can stay active while the hero explores, sleeps or sails. Preserve route position and heading.
         bool walking = MapWalkDistance.ShouldWalk(riding, World.IsSea(at), riding && World.IsSea(hero.TravelTo),
             riding && (World.IsHalted(hero) || World.WaitingForTide(hero)),
             riding && (World.RoadRestUntil(hero).HasValue || World.SeaRestUntil(hero).HasValue));
         Vector2 heading = riding ? _regionPixels[hero.TravelTo] - _regionPixels[at] : Vector2.Zero;
+        if (standing is { } pedestrian && _swallowFrom == at && (uint)_swallowTo < (uint)_regionPixels.Length
+            && _swallowInk is { Visible: true })
+        {
+            // Look towards the chosen road, or back to the gate on a return.
+            // Looking at a different road never moves the hero's click target.
+            heading = _restingPost is { Returning: true } ? pedestrian.Sill - p : _regionPixels[_swallowTo] - fit;
+        }
         ImageTexture? directional = _sprites?.ForCampaignCommander(World, hero.Culture, hero, heading.Y < 0);
         ImageTexture? sheet = directional ?? _sprites?.Commanders.Of(World, hero) ?? _sprites?.ForGeneral(hero.Culture);
         if (sheet is not null && _sprites is not null)
@@ -3717,7 +3728,10 @@ public partial class CampaignScene : Node2D
             }
             int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
-            ArmyTokens.DrawFigure(canvas, sheet, source, p, _sprites.FrameSize, heading.X < 0);
+            if (standing is { } atDoor)
+                DrawStandingTraveller(canvas, sheet, source, atDoor, _sprites.FrameSize, heading.X < 0);
+            else
+                ArmyTokens.DrawFigure(canvas, sheet, source, p, _sprites.FrameSize, heading.X < 0);
         }
         else
         {

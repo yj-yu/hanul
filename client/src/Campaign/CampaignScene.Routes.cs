@@ -261,12 +261,13 @@ public partial class CampaignScene
         : World.WaitingForTide(hero) ? UiPalette.Sky
         : World.OnFoxRoad(hero) ? new Color("#91eaff") : UiPalette.Jade;
 
-    // A stationary traveller and a rider share the same silhouette and
-    // screen footprint. The gate is immediately below the standing figure.
-    private Vector2 StandingFeet(Vector2 town) => ShowArmyBanners ? town + Vector2.Up * 16 : town;
+    // The painted pin remains the fallback at sea and at continent scale.
+    private Vector2 StandingFeet(Vector2 town) => _gateWalker?.Feet
+        ?? (ShowArmyBanners ? town + Vector2.Up * 16 : town);
 
-    private bool AtTraveller(Vector2 feet, Vector2 point) => ShowArmyBanners
-        ? (feet + Vector2.Up * 8).DistanceSquaredTo(point) <= 14 * 14
+    private bool AtTraveller(Vector2 feet, Vector2 point) => _gateWalker is { } walker
+        ? walker.Pick.HasPoint(point) || _regionLabels.OnHome(point, _camera, _zoom)
+        : ShowArmyBanners ? (feet + Vector2.Up * 8).DistanceSquaredTo(point) <= 14 * 14
         : feet.DistanceSquaredTo(point) <= 36f;
 
     private bool DrawRoadHeroRing(CanvasItem canvas, Vector2 feet, bool riding)
@@ -518,8 +519,9 @@ public partial class CampaignScene
             return;
 
         Vector2 point = Screen(_regionPixels[shelter.Region]);
-        Vector2 sign = point + new Vector2(10, -15);
-        canvas.DrawLine(sign, point, UiPalette.GoldHi);
+        if (!_regionLabels.TryPlaceShelter(point, out Vector2 sign)) return;
+        if (_regionLabels.ClearForTerrain(new Rect2(point, Vector2.Zero).Expand(sign).Grow(1)))
+            canvas.DrawLine(sign, point, UiPalette.GoldHi);
         canvas.DrawCircle(sign, 8, UiPalette.Ink);
         canvas.DrawCircle(sign, 8, UiPalette.GoldHi, filled: false);
         canvas.DrawTextureRect(icon, new Rect2(sign - new Vector2(6, 6), new Vector2(12, 12)), tile: false);

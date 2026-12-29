@@ -17,7 +17,8 @@ public partial class CampaignScene
     private SavedWaypost? _restingPost;
     private ulong _swallowLift;
     private Color _swallowThread;
-    private (int From, int To, int Rider, string Language, bool Clickable, bool Muster, bool SeasonalClosed)? _swallowCaption;
+    private (int From, int To, int Rider, string Language, bool Clickable, bool Muster, bool SeasonalClosed,
+        string? Duration)? _swallowCaption;
     private string _swallowWords = "", _swallowControl = "";
     private float _swallowWidth, _swallowKeyWidth;
 
@@ -174,7 +175,8 @@ public partial class CampaignScene
             && ClosedAtlasCrossing(hero, from, to);
         _swallowThread = closed ? MapRegionLabels.ClosedInk : _restingPost != null ? UiPalette.GoldHi
             : tower ? SwallowTowerKnot : SwallowCottageKnot;
-        var caption = (from, to, rider, Loc.Language, clickable, muster, closed);
+        string? duration = perched || closed || muster ? null : _regionLabels.FoldedDuration(to, _camera, _zoom);
+        var caption = (from, to, rider, Loc.Language, clickable, muster, closed, duration);
         if (caption != _swallowCaption)
         {
             _swallowCaption = caption;
@@ -194,6 +196,7 @@ public partial class CampaignScene
                 _swallowWords = Loc.IsEnglish ? $"Follow {name}'s trail toward {town}" : $"{town} 방면  {name}의 자취 따라가기";
             }
             else _swallowWords = Loc.IsEnglish ? $"Follow the swallow toward {town}" : $"{town} 방면 길제비 따라가기";
+            if (duration != null) _swallowWords += "  ·  " + duration;
             _swallowControl = clickable ? SwallowRoadKey + (Loc.IsEnglish ? " / Left click" : " / 좌클릭") : SwallowRoadKey;
             _swallowKeyWidth = Mathf.Ceil(PixelFont.Bold.GetStringSize(_swallowControl, fontSize: 9).X) + 8f;
             _swallowWidth = Mathf.Ceil(PixelFont.Small.GetStringSize(_swallowWords, fontSize: 9).X) + _swallowKeyWidth + 12f;
