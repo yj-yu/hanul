@@ -148,8 +148,25 @@ internal sealed partial class TownSpatialView
             for (int side = -1; side <= 1; side++)
             {
                 float offset = side * 9f;
+                Vector2 step = across * (offset * scale);
+                Vector3 vertex = GroundSpatial(here + step, above);
+                // At a bend the outer fringe can extend past the retaining
+                // wall. Trim that fringe in both position and UV, otherwise
+                // one submerged vertex folds the whole gold wing into stone.
+                if (side != 0 && _fieldRelief?.River != null && vertex.Y < above && FieldSurfaceLevel(here) >= 0f)
+                {
+                    float dry = 0f, wet = 1f;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        float t = (dry + wet) * .5f;
+                        if (FieldSurfaceLevel(here + step * t) >= 0f) dry = t;
+                        else wet = t;
+                    }
+                    vertex = GroundSpatial(here + step * dry, above);
+                    offset *= dry;
+                }
                 strip.SetUV(new Vector2(offset, distance));
-                strip.AddVertex(GroundSpatial(here + across * (offset * scale), above));
+                strip.AddVertex(vertex);
             }
             if (row == 0) continue;
             for (int i = row * 3 - 3; i < row * 3 - 1; i++)

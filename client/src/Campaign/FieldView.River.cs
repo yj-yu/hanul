@@ -19,6 +19,19 @@ public partial class FieldView
         return point;
     }
 
+    // The outer stones carry the wheels, but a walker still needs a
+    // dry footprint. Keep the click on this bank and on the same cap.
+    // Only an unclaimed ground click reaches here, after all object picks.
+    private Vector2 RiverFootingForClick(Vector2 at)
+    {
+        if (!_river || _spatial is not { Visible: true } view || !view.OnRiverRoadBed(at)
+            || IsInBay(at) || !IsWater(at) || Walkable(at)) return at;
+
+        float edge = RiverHalfAt(at.Y) + .5f;
+        Vector2 foot = new(RiverX(at.Y) + RiverSide(at) * edge, at.Y);
+        return view.OnRiverRoadBed(foot) && Walkable(foot) ? foot : at;
+    }
+
     private Vector2[] RouteAcrossRiver(Vector2[] route)
     {
         float startSide = RiverSide(route[0]);

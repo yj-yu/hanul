@@ -404,6 +404,7 @@ internal sealed partial class TownSpatialView
         _shoreBand = null;
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
+        _riverRoadBed = null;
         _fieldBridgeLights.Clear();
         _bridgeGlow = null;
         _fieldBridgeLightsOn = false;

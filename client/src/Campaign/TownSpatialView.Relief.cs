@@ -48,6 +48,8 @@ internal sealed partial class TownSpatialView
     private float FieldSurfaceLevel(Vector2 at)
     {
         float ground = _fieldRelief?.Height(at) ?? 0f;
+        if (_riverRoadBed != null && ground < RiverRoadTop)
+            ground = Mathf.Max(ground, RiverRoadLevel(at));
         foreach (FieldBridgeSpan bridge in _fieldBridgeSpans)
         {
             Rect2 span = bridge.Bounds;
@@ -181,6 +183,7 @@ internal sealed partial class TownSpatialView
         }
         float fallback = -origin.Y / direction.Y;
         float groundHit = _fieldRelief is { } relief ? TerrainHit(relief, fallback) : fallback;
+        groundHit = RiverRoadHit(origin, direction, groundHit);
         float deckHit = FieldBridgeHit(origin, direction);
         return FieldLocal(origin + direction * Mathf.Min(groundHit, deckHit));
 
@@ -444,6 +447,12 @@ internal sealed partial class TownSpatialView
             }
         }
 
+        if (river != null && cover != null && !relief.MountainPass && relief.TravelBank == null)
+        {
+            PresentRiverGround(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
+            return;
+        }
+
         ArrayMesh mesh = ReliefSurface(material, meshColumns, meshRows, meshPositions, normals, uvs, cover);
         if (relief.MountainPass || relief.TravelBank is not null)
         {
@@ -609,6 +618,52 @@ internal sealed partial class TownSpatialView
         return rowsToDraw;
     }
 
+    // A river's dense grid extends far beyond the gate. Let the renderer
+    // frustum-cull whole patches in the camera and shadow passes separately.
+    // Neighbours share the original vertex rows, including normals and wet
+    // banks. No camera-dependent rebuild or terrain simplification.
+    private void PresentRiverGround(Material material, int columns, int rows,
+        Vector3[] positions, Vector3[] normals, Vector2[] uvs, Color[] cover)
+    {
+        const int divisions = 4;
+        int across = (columns - 1 + divisions - 1) / divisions;
+        int along = (rows - 1 + divisions - 1) / divisions;
+        Vector3[] points = [], slopes = [];
+        Vector2[] coords = [];
+        Color[] banks = [];
+        for (int x = 0; x < columns - 1; x += across)
+        for (int y = 0; y < rows - 1; y += along)
+        {
+            int width = Math.Min(across + 1, columns - x);
+            int height = Math.Min(along + 1, rows - y);
+            // ArrayMesh copies the channels on submission. Reuse the
+            // scratch space until the shorter strip at the outer edge.
+            int size = width * height;
+            if (points.Length != size)
+            {
+                points = new Vector3[size];
+                slopes = new Vector3[size];
+                coords = new Vector2[size];
+                banks = new Color[size];
+            }
+            for (int row = 0; row < height; row++)
+            {
+                int source = (y + row) * columns + x;
+                int dest = row * width;
+                Array.Copy(positions, source, points, dest, width);
+                Array.Copy(normals, source, slopes, dest, width);
+                Array.Copy(uvs, source, coords, dest, width);
+                Array.Copy(cover, source, banks, dest, width);
+            }
+
+            var mesh = ReliefSurface(material, width, height, points, slopes, coords, banks);
+            // Keep the usual ground shader group for the first view.
+            // PresentField removes the remaining pieces with the scenery.
+            if (x == 0 && y == 0) _ground.Mesh = mesh;
+            else _fortifications.AddChild(new MeshInstance3D { Mesh = mesh });
+        }
+    }
+
     private static ArrayMesh ReliefSurface(Material material, int columns, int rows, Vector3[] positions,
         Vector3[] normals, Vector2[] uvs, Color[]? cover, ArrayMesh? target = null)
     {
@@ -630,7 +685,7 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        var channels = new Godot.Collections.Array();
+        using var channels = new Godot.Collections.Array();
         channels.Resize((int)Mesh.ArrayType.Max);
         channels[(int)Mesh.ArrayType.Vertex] = positions;
         channels[(int)Mesh.ArrayType.Normal] = normals;

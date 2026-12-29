@@ -142,7 +142,11 @@ internal sealed partial class TownSpatialView
                 float fringe = side < 0f ? left : right;
                 Vector2 point = at + across * (side * (half + 3.5f + fringe * feather) + wander);
                 float crown = sample.Elevation - sample.Rut * wheel * 0.20f;
-                row[col] = Spatial(point, (0.43f + clearance + crown) * bed + (relief?.Height(point) ?? 0f));
+                // Keep the pressed track just above its stone footing and
+                // below even the first edge of the arched bridge.
+                float level = RiverRoadLevel(point) >= 0f ? RiverRoadTop + .09f + crown * .25f
+                    : (0.43f + clearance + crown) * bed + (relief?.Height(point) ?? 0f);
+                row[col] = Spatial(point, level);
             }
 
             if (branch != null && !KeepForkRow(survey!, branch, row, gateWater!)) branch = null;

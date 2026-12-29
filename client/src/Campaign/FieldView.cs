@@ -969,7 +969,7 @@ public partial class FieldView : Control
                 return;
             }
 
-            WalkToFieldPoint(at);
+            WalkToFieldPoint(RiverFootingForClick(at));
         }
     }
 
@@ -2425,8 +2425,9 @@ public partial class FieldView : Control
             _fieldActionCommand = action;
             Button button = _fieldActionButton!;
             button.Visible = _fieldActionCommand.HasValue;
+            // The complete, wrapped caption sits over this transparent hit area.
+            // A hover tooltip would cover the route and repeat the whole quote.
             button.AccessibilityName = caption;
-            button.TooltipText = text;
             float keySpace = hasKey ? key.Size.X + UiTheme.Space2 : 0f;
             float textWidth = caption.Split('\n').Max(line =>
                 Mathf.Ceil(PixelFont.Bold.GetStringSize(line, fontSize: fontSize).X)) + 2f;
