@@ -1026,6 +1026,7 @@ internal sealed partial class TownSpatialView : Node2D
             _billboards.Add(new BillboardSlot(sprite));
         }
         BillboardSlot slot = _billboards[index];
+        slot.Attachment = default;
         Sprite3D drawn = slot.Sprite;
         if (light.HasValue || slot.Dressed)
             DressBillboard(slot, sheet, tint, light, RoomCast(feet, seatLayer, offset.X * pixelSize));
@@ -1090,6 +1091,7 @@ internal sealed partial class TownSpatialView : Node2D
         public Color CostumeTint;
         public Vector4 Light;
         public Vector4 RoomCast;
+        public ActorAttachment Attachment;
         public bool Dressed;
 
         public float PixelSize = 1f;
@@ -1097,6 +1099,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     private void BeginActorFrame()
     {
+        _paperLights.Clear();
         _shoulderStep = Vector2.Zero;
         _handLight = null;
         _used = 0;
@@ -1106,6 +1109,7 @@ internal sealed partial class TownSpatialView : Node2D
 
     internal void EndFrame()
     {
+        PresentPaperLights();
         for (int i = _used; i < _visibleBillboards; i++)
         {
             _billboards[i].Sprite.Hide();

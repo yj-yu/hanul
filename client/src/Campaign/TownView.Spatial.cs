@@ -1030,7 +1030,8 @@ public partial class TownView
                     deliveryHand = new(npc.Position, left, npc.Walked, npc.Moving);
                     continue;
                 }
-                if (sheet != null && HasBasket(npc)) StageBasket(view, npc, npc.Position, left, rear);
+                bool basket = sheet != null && HasBasket(npc);
+                if (basket) StageBasket(view, npc, npc.Position, left, rear);
                 if (porter && sheet != null && HasWatchLoad(npc))
                 {
                     // Pick visible sacks and lanterns with their owner, even on
@@ -1077,6 +1078,8 @@ public partial class TownView
                     _purseHits.Add((npc, npc.Position, hand));
                     if (hand.LengthSquared() <= 15 * 15) _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
                 }
+                else if (sheet != null && !Building && !basket)
+                    StagePatrolLight(view, npc, left);
             }
         }
         if (!hostLit) view.HideHostLantern();
@@ -1189,15 +1192,6 @@ public partial class TownView
             PaintBuilderUnder(canvas);
             PaintBuilderOver(canvas);
             return;
-        }
-
-        Rect2 visible = _spatial!.VisibleGround(36f);
-        foreach (Npc npc in _npcs)
-        {
-            if (npc != _gateHost && (npc.Role == NpcRole.Watch || npc.CarriesNewsLight) && !npc.Indoors && visible.HasPoint(npc.Position))
-            {
-                DrawWatchLantern(canvas, npc);
-            }
         }
 
         if (_streetSpeaker != null) return;

@@ -443,7 +443,8 @@ public sealed partial class TownView
             }
         }
 
-        // The watch's lanterns.
+        // The spatial batch carries both the lamp and its depth-tested glow.
+        if (SpatialActive) return;
         foreach (Npc npc in _npcs)
         {
             if (npc.Role == NpcRole.Watch && !npc.Indoors && view.HasPoint(npc.Position))

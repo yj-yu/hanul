@@ -48,14 +48,14 @@ internal sealed partial class TownSpatialView
             // The street hero's occlusion pass restores their costume over
             // other actors. The traveller is the last staged billboard.
             bool hero = _heroSilhouetteUsed && i == _visibleBillboards - 1;
-            if (depth <= CameraNear || depth >= CameraFar || (!hero && depth > nearest)) continue;
+            if (depth <= CameraNear || depth >= CameraFar || (!hero && depth - sprite.Attachment.Bias > nearest)) continue;
             Vector3 gap = camera.Origin + ray * depth - sprite.Feet;
             Vector2 offset = new Vector2(gap.Dot(camera.Basis.X), -gap.Dot(camera.Basis.Y))
                 / sprite.PixelSize - sprite.Offset;
-            if (StreetInk(sprite, offset + sprite.Source.Size * .5f))
+            if (StreetInk(sprite, offset + sprite.Source.Size * .5f, out float bias))
             {
                 if (hero) return -1;
-                (hit, nearest) = (i, depth);
+                if (depth - bias <= nearest) (hit, nearest) = (i, depth - bias);
                 continue;
             }
 
@@ -81,8 +81,17 @@ internal sealed partial class TownSpatialView
             && StreetSpriteAt(centre, direct: true) == nearby ? nearby : -1;
     }
 
-    private static bool StreetInk(BillboardSlot sprite, Vector2 pixel)
+    private static bool StreetInk(BillboardSlot sprite, Vector2 pixel) => StreetInk(sprite, pixel, out _);
+
+    private static bool StreetInk(BillboardSlot sprite, Vector2 pixel, out float bias)
     {
+        bias = 0;
+        if (sprite.Attachment.Dots != null
+            && sprite.Attachment.Covers(pixel - sprite.Source.Size * .5f + sprite.Offset))
+        {
+            bias = sprite.Attachment.Bias;
+            return true;
+        }
         if (sprite.Sheet is not { } sheet || !new Rect2(Vector2.Zero, sprite.Source.Size).HasPoint(pixel)) return false;
         if (sprite.Flip) pixel.X = sprite.Source.Size.X - 1 - (int)pixel.X;
         var mask = DeliveryMasks.GetValue(sheet, static texture =>

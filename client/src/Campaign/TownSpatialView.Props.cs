@@ -64,12 +64,18 @@ internal sealed partial class TownSpatialView
             }
             else if (name.Contains("cart") || name.Contains("wagon") || name == "st_sled")
             {
-                Box(at, 4f, 16f, 3f, 9f, timber);
-                Box(at + Vector2.Up * 4f, 6f, 15f, 3f, 1.3f, timber);
-                foreach (float side in new[] { -1f, 1f })
+                // Set the boards between the rims. A solid bed wider than
+                // the axle used to swallow both wheels in the night view.
+                Box(at, 3.65f, 16f, 2.3f, 6.8f, timber);
+                Box(at, Deck + 3.8f, 1.15f, 1.15f, 8.25f, terracotta);
+                for (int row = -1; row <= 1; ++row)
+                    Board(at + Vector2.Down * (2.06f * row), 5.4f, 15.8f, 1.81f, row == 0 ? grain : linen);
+                for (int side = -1; side <= 1; side += 2)
                 {
-                    Wheel(at + Vector2.Down * side * 4f, 3.9f, 3.8f);
-                    Box(at + new Vector2(10f, 2.7f * side), 3.7f, 8f, 0.9f, 1f, timber);
+                    Box(at + Vector2.Down * (3f * side), 5.9f, 15f, 2f, .8f, soil);
+                    Box(at + Vector2.Down * (3f * side), 6.94f, 15f, .22f, .86f, terracotta);
+                    Wheel(at + Vector2.Down * (4f * side), Deck + 3.8f, 3.8f, grain);
+                    Box(at + new Vector2(10f, 2.7f * side), 3.7f, 8f, .9f, 1f, terracotta);
                 }
             }
             else if (name.Contains("lamp") || name.Contains("lantern") || name == "st_garland_post")
@@ -122,25 +128,30 @@ internal sealed partial class TownSpatialView
                 if (!AddWorkingMill(centre, water, variation))
                 {
                     Stall(centre);
-                    Wheel(centre + new Vector2(9f, 5f), water ? 5f : 15f, 5f);
+                    Wheel(centre + new Vector2(9f, 5f), water ? 5f : 15f, 5f, timber);
                 }
             }
             else if (name is "ok_field_hut" or "ok_shrine" or "sq_pergola")
             {
                 Stall(at + Vector2.Up * 6f);
             }
-            else if (name == "prop_bench" || name == "ok_fence" || name == "frame")
+            else if (name == "prop_bench")
             {
-                float height = name == "prop_bench" ? 3f : 6f;
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    Box(at + Vector2.Right * side * 5f, height / 2f, 1.6f, height, 2.6f, timber);
-                }
-                Box(at, height, 13f, 1.1f, name == "prop_bench" ? 4f : 1.6f, timber);
-                if (name != "prop_bench")
-                {
-                    Box(at, height * 0.54f, 13f, 1.1f, 1.6f, timber);
-                }
+                // Keep the original 13 by 4 seat and its height. A light
+                // worn edge and a gap between slats separate it from the
+                // pavement even when the reduced renderer turns shadows off.
+                for (int side = -1; side <= 1; side += 2)
+                    Box(at + Vector2.Right * (side * 5f), 1.1f, 1.6f, 2.7f, 2.6f, soil);
+                Box(at, 2.09f, 9.8f, .72f, 1.1f, timber);
+                Board(at + Vector2.Up * 1.09f, 3.55f, 13f, 1.82f, grain);
+                Board(at + Vector2.Down * 1.09f, 3.55f, 13f, 1.82f, linen);
+            }
+            else if (name is "ok_fence" or "frame")
+            {
+                for (int side = -1; side <= 1; side += 2)
+                    Box(at + Vector2.Right * (side * 5f), 3f, 1.6f, 6f, 2.6f, timber);
+                Box(at, 6f, 13f, 1.1f, 1.6f, timber);
+                Box(at, 3.24f, 13f, 1.1f, 1.6f, timber);
             }
             else if (name.Contains("notice") || name.Contains("banner") || name.Contains("rack")
                 || name.Contains("frame") || name is "st_masks" or "st_nets" or "st_puppets")
@@ -207,6 +218,7 @@ internal sealed partial class TownSpatialView
             {
                 PropMesh.Pot => new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.38f, Height = 1f, RadialSegments = 10, Material = key.Material },
                 PropMesh.Cluster => new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4, Material = key.Material },
+                PropMesh.Rim => new TorusMesh { InnerRadius = .78f, OuterRadius = 1f, Rings = 12, RingSegments = 8, Material = key.Material },
                 _ => new BoxMesh { Size = Vector3.One, Material = key.Material },
             };
             Batch(mesh, batch);
@@ -285,20 +297,25 @@ internal sealed partial class TownSpatialView
         static Transform3D CargoAt(Vector2 at, float height, Vector3 size, float yaw) =>
             new(new Basis(Vector3.Up, yaw).ScaledLocal(size), Spatial(at, height));
 
-        void Wheel(Vector2 at, float height, float radius)
+        // Keep the exposed wood lighter than its edges. Pegs and end grain
+        // use the same box batches as the joinery and metal tools.
+        void Board(Vector2 at, float top, float width, float depth, Material surface)
         {
-            var wheel = new TorusMesh { InnerRadius = radius * 0.78f, OuterRadius = radius,
-                Rings = 12, RingSegments = 8, Material = timber };
-            _fortifications.AddChild(new MeshInstance3D { Mesh = wheel, Position = Spatial(at, height), Rotation = Vector3.Right * (Mathf.Pi / 2f) });
+            Box(at, top - .66f, width, .88f, depth, soil);
+            Box(at, top - .11f, width, .22f, depth, surface);
+            for (int side = -1; side <= 1; side += 2)
+                Box(at + Vector2.Right * ((width * .5f - 1.5f) * side), top + .04f, .55f, .08f, .51f, iron);
+        }
+
+        void Wheel(Vector2 at, float height, float radius, Material spokes)
+        {
+            // One rim batch per street. The spokes share the seat boards'
+            // box batch instead of creating three mesh nodes per wheel.
+            Add(PropMesh.Rim, timber, at, height, Vector3.One * radius, Mathf.Pi / 2f);
+            Vector3 size = new(radius * 1.68f, .62f, .8f);
             for (int i = 0; i < 3; i++)
-            {
-                _fortifications.AddChild(new MeshInstance3D
-                {
-                    Mesh = new BoxMesh { Size = new Vector3(radius * 1.68f, 0.62f, 0.8f), Material = timber },
-                    Position = Spatial(at, height),
-                    Rotation = Vector3.Back * (i * Mathf.Pi / 3f),
-                });
-            }
+                Part(PropMesh.Box, spokes, new Transform3D(
+                    new Basis(Vector3.Back, i * Mathf.Pi / 3f).ScaledLocal(size), Spatial(at, height)));
         }
 
         void Box(Vector2 at, float height, float width, float tall, float depth, Material material, float pitch = 0f) =>
@@ -310,18 +327,21 @@ internal sealed partial class TownSpatialView
         void Cluster(Vector2 at, float height, Vector3 size, Material material) =>
             Add(PropMesh.Cluster, material, at, height, size);
 
-        void Add(PropMesh shape, Material material, Vector2 at, float height, Vector3 size, float pitch = 0f)
+        void Add(PropMesh shape, Material material, Vector2 at, float height, Vector3 size, float pitch = 0f) =>
+            Part(shape, material, new Transform3D(new Basis(Vector3.Right, pitch).ScaledLocal(size), Spatial(at, height)));
+
+        void Part(PropMesh shape, Material material, Transform3D pose)
         {
             if (!furniture.TryGetValue((shape, material), out List<Transform3D>? batch))
             {
                 batch = new List<Transform3D>();
                 furniture.Add((shape, material), batch);
             }
-            batch.Add(new Transform3D(new Basis(Vector3.Right, pitch).ScaledLocal(size), Spatial(at, height)));
+            batch.Add(pose);
         }
     }
 
-    private enum PropMesh { Box, Pot, Cluster }
+    private enum PropMesh { Box, Pot, Cluster, Rim }
 
     internal static Image? LoadTownTimber()
     {

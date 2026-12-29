@@ -8,7 +8,7 @@ public partial class TownView
     // Keep the last staged feet for picking. A street walker can move between
     // two draws, especially when the room viewport runs at a lower rate.
     private const int WindowCrowdLimit = 6;
-    private readonly List<(Npc Person, Vector2 Feet)> _windowCrowd = new(WindowCrowdLimit);
+    private readonly List<(Npc Person, Vector2 Feet, int Slot)> _windowCrowd = new(WindowCrowdLimit);
 
     private TownSpatialView.DeliveryGrip? _windowGrip;
     private const float WindowRiceScale = RoomPersonScale / PersonScale;
@@ -54,17 +54,20 @@ public partial class TownView
                 var (sheet, source) = SpatialStreetArt(npc, rear);
                 if (sheet == null) continue;
                 StageSpatialPerson(view, sheet, source, feet, left, street);
-                if (npc == _cartPorter && CartLift >= 1f || npc == _unloader && DeliveryLift(npc) > .5f)
+                int slot = view.StreetSpriteCount - 1;
+                bool hauling = npc == _cartPorter && CartLift >= 1f || npc == _unloader && DeliveryLift(npc) > .5f;
+                if (hauling)
                     _windowGrip = new(feet, left, npc.Walked, npc.Moving);
                 if (HasBasket(npc)) StageBasket(view, npc, feet, left, rear);
                 else if (carrying) StageRiceCarrier(view, null, npc, left, rear, street, feet);
                 else if (HasWarmBowl(npc)) StageWarmBowl(view, null, npc, left, rear, street, feet);
                 else if (ShowsWorkGear(npc)) StageWorkGear(view, null, npc, left, rear, street, feet);
-                _windowCrowd.Add((npc, feet));
+                else if (!hauling) StagePatrolLight(view, npc, left);
+                _windowCrowd.Add((npc, feet, slot));
                 if (_windowCrowd.Count == WindowCrowdLimit) break;
             }
 
-            foreach (var (npc, _) in _windowCrowd)
+            foreach (var (npc, _, _) in _windowCrowd)
             {
                 if (!npc.PaidMarketStand.HasValue) continue;
                 Npc? other = MarketCoworker(npc);
@@ -107,10 +110,13 @@ public partial class TownView
         // Trim the transparent margins of the 40px frame as for the keeper.
         Vector2 size = new Vector2(22, 36) * RoomPersonScale;
         Vector2 offset = (PersonSpriteOffset + Vector2.Down * 2f) * RoomPersonScale;
-        foreach (var (npc, feet) in _windowCrowd)
+        foreach (var (npc, feet, slot) in _windowCrowd)
         {
-            if (npc.Indoors || npc == _cartPorter
-                || !room.TrySpritePixel(pointer, feet, size, offset, out _, out float depth)
+            if (npc.Indoors || npc == _cartPorter) continue;
+            bool light = room.WindowAttachmentAt(slot, feet, pointer, out float depth);
+            if (light && !room.RoomHandVisible(pointer, feet, slot)) continue;
+            if (!light
+                    && !room.TrySpritePixel(pointer, feet, size, offset, out _, out depth)
                     && !WindowRiceAt(npc, pointer, out depth) && !WindowBowlAt(npc, pointer, out depth)
                     && !WindowWorkGearAt(npc, pointer, out depth)
                 || depth >= nearest || !room.RoomLaneVisible(pointer, depth)

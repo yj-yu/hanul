@@ -181,12 +181,13 @@ internal sealed partial class TownSpatialView
             var sprite = _billboards[i];
             float depth = (eye - sprite.Feet).Dot(axes.Z);
             bool hero = !RoomView && _heroSilhouetteUsed && i == _visibleBillboards - 1;
-            if (depth <= 0f || (!hero && depth >= nearest) || sprite.Sheet == null) continue;
+            if (depth <= 0f || (!hero && depth - sprite.Attachment.Bias >= nearest) || sprite.Sheet == null) continue;
             Vector3 gap = eye + ray * depth - sprite.Feet;
             float x = gap.Dot(axes.X) / sprite.PixelSize - sprite.Offset.X + sprite.Source.Size.X * .5f;
-            if (x < 0f || x >= sprite.Source.Size.X) continue;
+            if ((x < 0f || x >= sprite.Source.Size.X) && sprite.Attachment.Dots == null) continue;
             float y = -gap.Dot(axes.Y) / sprite.PixelSize - sprite.Offset.Y + sprite.Source.Size.Y * .5f;
-            if (StreetInk(sprite, new Vector2(x, y))) (front, nearest) = (i, depth);
+            if (StreetInk(sprite, new Vector2(x, y), out float bias) && (hero || depth - bias < nearest))
+                (front, nearest) = (i, depth - bias);
         }
         return (front, nearest);
     }

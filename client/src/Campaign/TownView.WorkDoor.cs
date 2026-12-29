@@ -223,13 +223,13 @@ internal sealed partial class TownSpatialView
         {
             BillboardSlot sprite = _billboards[i];
             float depth = (camera.Origin - sprite.Feet).Dot(camera.Basis.Z);
-            if (depth <= _camera.Near || depth > closest) continue;
+            if (depth <= _camera.Near || depth - sprite.Attachment.Bias > closest) continue;
             Vector3 gap = origin - sprite.Feet;
             Vector2 offset = new Vector2(gap.Dot(camera.Basis.X), -gap.Dot(camera.Basis.Y))
                 / sprite.PixelSize - sprite.Offset;
-            if (!StreetInk(sprite, offset + sprite.Source.Size * .5f)) continue;
+            if (!StreetInk(sprite, offset + sprite.Source.Size * .5f, out float bias) || depth - bias > closest) continue;
             found = i == toolSlot || sprite.Feet.IsEqualApprox(target);
-            closest = depth;
+            closest = depth - bias;
         }
         if (!found || !RoomLaneVisible(pointer, closest)) return false;
         var end = origin - camera.Basis.Z * (closest - _camera.Near - .025f);
