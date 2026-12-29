@@ -17,6 +17,31 @@ public partial class TownView
     private TownTile[] _groundTiles = [];
     private int[] _groundOccupancy = [];
 
+    // A quick load creates a new plan object even at the same doorstep.
+    // Lend only the painted floor, never the old camera, lamps or occupants.
+    private sealed record Paving(GroundStamp Stamp, TownTile[] Tiles, int[] Occupancy, ImageTexture Texture);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CampaignRun, Paving> PavingLoans = new();
+
+    internal void OfferPaving(CampaignRun next)
+    {
+        if (_groundStamp is not { } stamp || _ground is not { } texture || _run == null
+            || _run.World.Seed != next.World.Seed || !next.RestoresStreet(_region, stamp.Signature)) return;
+        PavingLoans.Add(next, new Paving(stamp, _groundTiles, _groundOccupancy, texture));
+    }
+
+    private void TakePaving(CampaignRun run, GroundStamp stamp, int[] occupancy)
+    {
+        if (!PavingLoans.TryGetValue(run, out var loan)) return;
+        PavingLoans.Remove(run);
+        if (loan.Stamp.Plan.Width != stamp.Plan.Width || loan.Stamp.Plan.Height != stamp.Plan.Height
+            || (loan.Stamp with { Plan = stamp.Plan }) != stamp || !GodotObject.IsInstanceValid(loan.Texture)
+            || !loan.Tiles.SequenceEqual(stamp.Plan.Tiles) || !loan.Occupancy.SequenceEqual(occupancy)) return;
+        _ground = loan.Texture;
+        _groundStamp = stamp;
+        _groundTiles = loan.Tiles;
+        _groundOccupancy = loan.Occupancy;
+    }
+
     // Called once on approach. TownPlanOf also serves the gate's venue lookup and only caches a drawn plan.
     internal bool PrepareGround(CampaignRun run, int region)
     {
@@ -33,6 +58,7 @@ public partial class TownView
         var stamp = new GroundStamp(plan, Signature(plan), plan.Walled, plan.CenterX, plan.CenterY,
             sheets, GroundAtlas, terrain, seed, softStreets, SeasonOverride ?? world.CurrentSeason?.Id);
         int[] occupancy = plan.Occupancy(world.StructureList);
+        if (_groundStamp == null) TakePaving(run, stamp, occupancy);
         // Skipping an opening plate can leave a finished floor waiting for
         // this same gate. Do not throw it away on the first approach.
         if (_preparingGround is { Paint.IsCompletedSuccessfully: true, Stop.IsCancellationRequested: false } ready
@@ -85,6 +111,7 @@ public partial class TownView
     {
         var stamp = new GroundStamp(plan, _signature, plan.Walled, plan.CenterX, plan.CenterY,
             _sheets, GroundAtlas, terrain, seed, softStreets, SeasonOverride ?? _run?.World.CurrentSeason?.Id);
+        if (_groundStamp == null && _run != null) TakePaving(_run, stamp, _occupancy);
         RefreshGround(stamp, _occupancy);
     }
 

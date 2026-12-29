@@ -772,12 +772,22 @@ public partial class CampaignScene : Node2D
             _factionColor[f] = colour;
         }
 
-        _art = CampaignMapArt.Find(World, out var pixels);
+        ReloadPaint.TryGetValue(_run, out Underlay? prior);
+        if (prior != null)
+        {
+            ReloadPaint.Remove(_run);
+            if (!TownSpatialView.ExplorationEnabled || prior.Shape.Light != GameOptions.LowGraphics)
+                prior = null;
+        }
+        _art = CampaignMapArt.Find(World, out var pixels, prior?.Art);
         using (pixels)
         {
             LayOutRegions();
             if (pixels != null && _art != null && TownSpatialView.ExplorationEnabled)
                 _relief = SampleRelief(_art, pixels.Heights, pixels.Ids);
+            else if (prior != null && _art != null && ReferenceEquals(_art.Picture, prior.Art.Picture)
+                && prior.Shape.Origin == FitOf(_art.OriginUnits))
+                _relief = prior.Shape;
         }
         IReadOnlyDictionary<(int, int), Vector2>? bends = _art?.RoadBends(World, FitOf);
         _life = new MapLife(World, bends) { Ships = _ships };
@@ -2132,6 +2142,12 @@ public partial class CampaignScene : Node2D
         return $"tick={world.Tick} hash={hasher.Finish():x16}";
     }
 
+    // One deferred scene change only. The weak key cannot keep a failed
+    // handoff alive. Discard the old survey before lending its read-only
+    // samples and create fresh materials for this world in Find.
+    private sealed record Underlay(CampaignMapArt Art, Relief Shape);
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CampaignRun, Underlay> ReloadPaint = new();
+
     /// <summary>Opens a saved war in place of this one; returns why not when the file cannot be used.</summary>
     private string? LoadSlot(string slot)
     {
@@ -2140,7 +2156,14 @@ public partial class CampaignScene : Node2D
             return Loc.T("콘텐츠가 없다");
         }
 
-        return LoadInto(_content, slot, GetTree());
+        string? problem = LoadInto(_content, slot, GetTree());
+        if (problem == null && CampaignHandoff.Run is { } next && ReferenceEquals(_content, next.Content))
+        {
+            if (_art != null && (_relief ?? _openedRelief) is { } shape)
+                ReloadPaint.Add(next, new Underlay(_art, shape with { Survey = null }));
+            _townView?.OfferPaving(next);
+        }
+        return problem;
     }
 
     /// <summary>Restores a slot into the hand-off and opens the map on it; the title screen uses this too.</summary>

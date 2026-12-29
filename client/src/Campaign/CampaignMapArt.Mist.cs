@@ -17,6 +17,15 @@ public sealed partial class CampaignMapArt
         private ImageTexture? _texture;
         private bool _active;
 
+        // Sampling belongs to the immutable ID picture. Opacity, blur
+        // passes and GPU textures must always start empty for a new run.
+        internal MistField(MistField source)
+        {
+            (_width, _height, _ids) = (source._width, source._height, source._ids);
+            _density = new byte[_ids.Length];
+            _pass = new byte[_ids.Length];
+        }
+
         internal MistField(Image ids)
         {
             const int stride = 12;

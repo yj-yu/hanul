@@ -383,13 +383,16 @@ public partial class TownView : Control
         if (resume == null) GameAudio.Play("open_001", -10f, 150);
     }
 
-    private void PresentArrival()
+    internal void PresentArrival()
     {
         if (!_arrivalPending || !Active || _plan is null) return;
         _arrivalPending = false;
         SettleForNight();
         if (!Inside)
         {
+            // The arrival frame precedes UpdateFoodStall. Read this town's
+            // real baskets before showing the street, without advancing it.
+            RefreshStallStock();
             if (_walkPath.Count > 0) FaceHero(_walkPath[0] - _hero);
             UpdateTownCompany();
             if (!Building && _spatialDetails != null)

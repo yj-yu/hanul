@@ -12,7 +12,7 @@ namespace Hanul.Client.Campaign;
 public sealed partial class CampaignMapArt
 {
     private const string Root = "res://assets/maps/";
-    // Share programs only. Each campaign still owns its textures, weather and fog.
+    // Share shader programs. Every campaign owns its materials, weather and fog.
     private static readonly Lazy<Shader> TerrainProgram = new(() => new Shader { Code = TerrainShader });
     private static readonly Lazy<Shader> BorderProgram = new(() => new Shader { Code = OverlayShader });
 
@@ -378,9 +378,25 @@ public sealed partial class CampaignMapArt
     // Paint changes can arrive during a pause, without advancing the clock.
     internal int TerritoryRevision { get; private set; }
 
-    private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, Image idImage, ImageTexture? data, ImageTexture? detail, int[] regionOfId, bool[] seaOfId)
+    // These textures have no owner, exploration, season or clock state.
+    // Only an immediate reload may borrow them, never a second live map.
+    private sealed record Paint(string Name, ImageTexture Picture, ImageTexture Ids,
+        ImageTexture? Data, ImageTexture? Detail, ImageTexture Noise);
+    private readonly Paint _paint;
+
+    private bool CanTransfer(string name, Sidecar side) =>
+        _paint.Name == name && Size == new Vector2I(side.Width, side.Height)
+        && Scale == (float)side.Scale && PixelsPerUnit == (float)side.PixelsPerUnit
+        && OriginUnits == new Vector2((float)side.OriginX, (float)side.OriginY)
+        && GodotObject.IsInstanceValid(Picture) && GodotObject.IsInstanceValid(Ids)
+        && _paint.Data is { } data && GodotObject.IsInstanceValid(data)
+        && (_paint.Detail == null || GodotObject.IsInstanceValid(_paint.Detail))
+        && GodotObject.IsInstanceValid(_paint.Noise);
+
+    private CampaignMapArt(Sidecar side, Paint paint, MistField mist, int[] regionOfId, bool[] seaOfId)
     {
-        ImageTexture noise = CloudNoise();
+        _paint = paint;
+        var (_, picture, ids, data, detail, noise) = paint;
         if (data is not null)
         {
             var terrain = new ShaderMaterial { Shader = TerrainProgram.Value };
@@ -408,7 +424,7 @@ public sealed partial class CampaignMapArt
         int width = Math.Max(256, regionOfId.Length + 1);
         _lastColors = new Color[width];
         _lastFogOpacity = new float[regionOfId.Length];
-        _mist = new MistField(idImage);
+        _mist = mist;
         Array.Fill(_lastFogOpacity, -1f);
         _owners = Image.CreateEmpty(width, 3, false, Image.Format.Rgba8);
         _owners.Fill(Colors.Transparent);
@@ -592,7 +608,7 @@ public sealed partial class CampaignMapArt
         return art;
     }
 
-    internal static CampaignMapArt? Find(CampaignWorld world, out SourceImages? pixels)
+    internal static CampaignMapArt? Find(CampaignWorld world, out SourceImages? pixels, CampaignMapArt? previous = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         pixels = null;
@@ -634,6 +650,12 @@ public sealed partial class CampaignMapArt
             }
 
             string name = file[..^".json".Length];
+            if (previous != null && previous.CanTransfer(name, side))
+            {
+                // Use this world's own region order, sea flags and road graph.
+                return new CampaignMapArt(side, previous._paint, new MistField(previous._mist),
+                    regionOfId, regionOfId.Select(world.IsSea).ToArray());
+            }
             ImageTexture? picture = LoadPng(Root + name + ".png", mipmaps: true);
             if (picture is null)
             {
@@ -656,7 +678,8 @@ public sealed partial class CampaignMapArt
                 data = LoadPng(Root + name + "_data.png", heights);
                 detail = LoadPng(Root + "detail.png");
                 bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
-                art = new CampaignMapArt(side, picture, ids, idImage, data, detail, regionOfId, seaOfId);
+                var paint = new Paint(name, picture, ids, data, detail, CloudNoise());
+                art = new CampaignMapArt(side, paint, new MistField(idImage), regionOfId, seaOfId);
                 if (data is not null)
                 {
                     pixels = new SourceImages(heights, idImage);

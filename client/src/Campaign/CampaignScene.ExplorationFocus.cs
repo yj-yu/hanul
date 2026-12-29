@@ -10,6 +10,10 @@ public sealed partial class CampaignRun
     private bool _openedMap;
     private SavedLocalStep? _loadedStep;
 
+    internal bool RestoresStreet(int region, ulong layout) =>
+        _loadedStep is { Scene: SavedLocalScene.Street or SavedLocalScene.Room } step
+        && step.Region == region && step.Layout == layout;
+
     // The pinned itinerary already records the next stop. A separate local save needs
     // only the feet and the camera, never a queued walk, ride or confirmation.
     internal int IntermediateStop
@@ -230,6 +234,15 @@ public partial class CampaignScene
     private void OpenLocalAtlas()
     {
         Ready -= OpenLocalAtlas;
+        ResolveOpeningWalk();
+        // A scene change can run deferred calls after the last 3D transform
+        // flush. Stage the restored camera and street or room here, before
+        // the first draw. Later gate crossings still supply their own frame.
+        _townView?.PresentArrival();
+    }
+
+    private void ResolveOpeningWalk()
+    {
         bool opening = _run!.TakeOpeningMap(out var step);
         bool resume = _resumePersonalField;
         _resumePersonalField = false;

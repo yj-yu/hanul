@@ -6,6 +6,7 @@ namespace Hanul.Client.Campaign;
 public partial class CampaignScene
 {
     private bool _atlasActive;
+    private Relief? _openedRelief;
 
     private sealed partial class MapLayer
     {
@@ -41,6 +42,9 @@ public partial class CampaignScene
                     relief = _scene.SampleRelief(art, heights, ids);
                 }
                 _atlas = new Atlas(_scene, art, relief);
+                // Retain only the terrain samples. The atlas can modify
+                // road clearance while fitting lanes to this campaign.
+                _scene._openedRelief = relief with { Survey = null };
                 Atlas.Primer.MapOpened();
             }
             // Release the first-paint guard even when the renderer can
