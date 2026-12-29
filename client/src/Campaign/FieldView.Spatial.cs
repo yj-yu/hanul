@@ -409,6 +409,10 @@ public partial class FieldView
         var footmark = FieldCommanderPose;
         bool hideMark = _sea || _run?.Hero is not { } leader || !_stagedFieldActors.Contains(leader.Id)
             || HasCaptiveCord(leader);
+        // A field with no gate still has near branches. Aim at the actual
+        // sprite, and stop opening foliage when it leaves the scene.
+        if (!_spatial.HasScaledGate && _spatial.HasFieldCanopy)
+            _spatial.RevealStreet(hideMark ? null : footmark.Feet, -PersonSpriteOffset.Y * FieldActorScale, null, 0f, false, null);
         Vector2 nextStep = _walkTo is { } next && !ReturningOrder ? next - footmark.Feet
             : footmark.Moving ? footmark.Heading : Vector2.Zero;
         _spatial.UpdateWayfinder(footmark.Feet, nextStep, clock.Moon, hideMark, field: true, barred: barred);

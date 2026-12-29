@@ -386,6 +386,7 @@ internal sealed partial class TownSpatialView
         _fieldHousePaper = null;
         _lampMapLit = null;
         _streetSight = null;
+        _streetTrees.Clear();
         _streetSurfaces.Clear();
         _sideGateSurfaces.Clear();
         _gateSteps.Clear();
@@ -790,11 +791,16 @@ internal sealed partial class TownSpatialView
         {
             Vector2 a = points[i - 1];
             Vector2 b = points[i];
-            Vector2 aw = Vector2.Right * (channel.HalfWidthAt(a.Y) + 1.5f);
-            Vector2 bw = Vector2.Right * (channel.HalfWidthAt(b.Y) + 1.5f);
-            FieldBand(stream, a - aw, a - aw * 0.54f, b - bw, b - bw * 0.54f, 0f, 1f, height);
-            FieldBand(stream, a - aw * 0.54f, a + aw * 0.54f, b - bw * 0.54f, b + bw * 0.54f, 1f, 1f, height);
-            FieldBand(stream, a + aw * 0.54f, a + aw, b + bw * 0.54f, b + bw, 1f, 0f, height);
+            Vector2 aw = Vector2.Right * channel.HalfWidthAt(a.Y);
+            Vector2 bw = Vector2.Right * channel.HalfWidthAt(b.Y);
+            Vector2 lip = Vector2.Right * 1.5f;
+            // The buried skirt must not consume the shallow part of the
+            // gradient. Keep its whole width at the wet shore colour.
+            FieldBand(stream, a - aw - lip, a - aw, b - bw - lip, b - bw, 0f, 0f, height);
+            FieldBand(stream, a - aw, a - aw * .42f, b - bw, b - bw * .42f, 0f, 1f, height);
+            FieldBand(stream, a - aw * .42f, a + aw * .42f, b - bw * .42f, b + bw * .42f, 1f, 1f, height);
+            FieldBand(stream, a + aw * .42f, a + aw, b + bw * .42f, b + bw, 1f, 0f, height);
+            FieldBand(stream, a + aw, a + aw + lip, b + bw, b + bw + lip, 0f, 0f, height);
         }
 
         // Adjacent strips share their shore and bed attributes.
@@ -987,34 +993,26 @@ internal sealed partial class TownSpatialView
     internal void AddFieldBridge(Rect2 footprint)
     {
         ClearActorGroundCache();
-        Material stone = RoadMaterial("#928a77", TerrainMaterial.Paving, 0.72f);
+        Material stone = RoadMaterial("#b3a38b", TerrainMaterial.Paving, 0.62f);
         Material timber = WeatheredTimber() ?? FieldMaterial(new Color("#6f5238"));
-        Material plinth = RoadMaterial("#625946", TerrainMaterial.Granite, 0.65f);
+        Material plinth = RoadMaterial("#574d44", TerrainMaterial.Granite, 0.54f);
         Vector2 centre = footprint.GetCenter();
         float reach = footprint.Size.X * 0.5f;
         float halfDeck = footprint.Size.Y * 0.5f;
-        _fieldBridgeSpans.Add(BuildFieldBridgeSpan(footprint));
+        var span = BuildFieldBridgeSpan(footprint);
+        _fieldBridgeSpans.Add(span);
         InvalidateCameraGround();
 
         const int sections = FieldBridgeSections;
-        var deck = FieldSurface();
         var rails = new List<Transform3D>();
-        var posts = new List<Transform3D>();
         var piers = new Node3D { Position = Spatial(centre) };
         _fortifications.AddChild(piers);
         for (int segment = 0; segment < sections; segment++)
         {
-            float left = Mathf.Lerp(-reach, reach, segment / (float)sections);
-            float right = Mathf.Lerp(-reach, reach, (segment + 1f) / sections);
-            float low = FieldBridgeSurface(footprint, centre.X + left);
-            float high = FieldBridgeSurface(footprint, centre.X + right);
+            FieldBridgeSlope piece = span.Deck[segment];
+            float left = piece.Left - centre.X, right = piece.Right - centre.X;
+            float low = piece.Low, high = piece.Low + (right - left) * piece.Slope;
             const float railHeight = 3.7f;
-            DeckVertex(left, -halfDeck, low);
-            DeckVertex(right, -halfDeck, high);
-            DeckVertex(left, halfDeck, low);
-            DeckVertex(left, halfDeck, low);
-            DeckVertex(right, -halfDeck, high);
-            DeckVertex(right, halfDeck, high);
             foreach (float side in new[] { -halfDeck, halfDeck })
             {
                 float angle = Mathf.Atan2(high - low, right - left);
@@ -1030,32 +1028,25 @@ internal sealed partial class TownSpatialView
                 {
                     float postX = segment == sections - 1 ? right : left;
                     float footing = segment == sections - 1 ? high : low;
-                    posts.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(2.4f, 5.6f, 2.6f)),
-                        Spatial(centre + new Vector2(postX, side), footing + 2.3f)));
+                    var size = segment == 0 || segment == sections - 1
+                        ? new Vector3(3.3f, 6.8f, 3.3f) : new Vector3(2.4f, 5.6f, 2.6f);
+                    rails.Add(new Transform3D(Basis.Identity.ScaledLocal(size),
+                        Spatial(centre + new Vector2(postX, side), footing + size.Y * .5f - .5f)));
                 }
             }
         }
-        deck.GenerateNormals();
-        AddFieldSurface(deck, stone);
-        AddFieldBridgeArch(footprint, stone, plinth);
-        AddFieldBridgeLanterns(footprint, timber, plinth);
+        AddFieldBridgeArch(span, stone, plinth);
+        AddFieldBridgeLanterns(span, timber, plinth);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
-        AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, posts);
         foreach (float side in new[] { -1f, 1f })
         {
             float x = (reach - 13f) * side;
-            float lift = FieldBridgeSurface(footprint, centre.X + x);
+            // Keep the entire flat pier cap under the descending deck.
+            float lift = span.HeightAt(centre.X + x + side * 4.45f) - .18f;
             AddPiece(piers, new Vector3(x, (lift - 10.2f) * 0.5f, 0f),
                 new Vector3(7f, lift + 10.2f, halfDeck * DepthScale * 2f + 1.9f), plinth);
             AddPiece(piers, new Vector3(x, lift - 0.65f, 0f),
                 new Vector3(8.9f, 1.4f, halfDeck * DepthScale * 2f + 2.4f), stone);
-        }
-
-        void DeckVertex(float x, float y, float height)
-        {
-            Vector2 world = centre + new Vector2(x, y);
-            deck.SetUV(world);
-            deck.AddVertex(Spatial(world, height));
         }
     }
 

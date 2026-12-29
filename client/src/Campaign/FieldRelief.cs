@@ -243,12 +243,15 @@ internal sealed class FieldRiverChannel(Func<float, float> centre, Func<float, f
 
     internal float CentreAt(float y) => centre(y);
 
+    internal static float BankRun(float y, float side) =>
+        7.7f + 2.5f * Mathf.Sin(y * 0.086f + side) + 1.2f * Mathf.Cos(y * 0.16f);
+
     internal float Carve(Vector2 at)
     {
         float across = at.X - CentreAt(at.Y);
         float bank = Mathf.Abs(across) - HalfWidthAt(at.Y);
         float side = Mathf.Sign(across);
-        float ledge = 7.7f + 2.5f * Mathf.Sin(at.Y * 0.086f + side) + 1.2f * Mathf.Cos(at.Y * 0.16f);
+        float ledge = BankRun(at.Y, side);
         return bank < 0f
             ? Mathf.Lerp(-13.6f, WaterLevel, Mathf.SmoothStep(-6.2f, 0f, bank))
             : Mathf.Lerp(WaterLevel, 0f, Mathf.SmoothStep(0f, ledge, bank));

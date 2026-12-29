@@ -27,6 +27,9 @@ internal sealed partial class TownSpatialView
         """;
 
     private readonly List<ShaderMaterial> _streetTrees = new();
+    private bool RevealThroughTrees => !EstateView && !RoomView && PreviewSize == Vector2I.Zero
+        && (_townGround is not null || _fieldRelief is not null);
+    internal bool HasFieldCanopy => _streetTrees.Count != 0;
     private Shader? _streetBarkShader;
     private static readonly Dictionary<string, Shader> TreePrograms = new(StringComparer.Ordinal);
 
@@ -41,15 +44,19 @@ internal sealed partial class TownSpatialView
                 TreePrograms.Add(source, shader = new Shader { Code = source });
         }
         var material = new ShaderMaterial { Shader = shader };
-        if (_townGround is not null) _streetTrees.Add(material);
+        if (RevealThroughTrees)
+        {
+            _streetTrees.Add(material);
+            if (_streetSight is { } sight) material.SetShaderParameter("street_hero", sight.Hero);
+        }
         return material;
     }
 
     private Material? BranchMaterial(TreeBark kind)
     {
         var shared = TreeBarkMaterials.Of(kind);
-        if (_townGround is null || shared is null) return shared;
-        // The bark atlas is shared with battles. Keep the moving sight line local to this town.
+        if (!RevealThroughTrees || shared is null) return shared;
+        // The bark atlas is shared with battles. Keep the moving sight line local to this view.
         var material = TreeMaterial(ref _streetBarkShader, StreetBarkShader);
         material.SetShaderParameter("bark", shared.AlbedoTexture);
         material.SetShaderParameter("bark_scale", new Vector2(shared.Uv1Scale.X, shared.Uv1Scale.Y));

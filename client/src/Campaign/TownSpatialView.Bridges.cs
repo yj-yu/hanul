@@ -77,8 +77,9 @@ internal sealed partial class TownSpatialView
     }
 
 
-    private void AddFieldBridgeArch(Rect2 footprint, Material stone, Material plinth)
+    private void AddFieldBridgeArch(FieldBridgeSpan span, Material stone, Material plinth)
     {
+        Rect2 footprint = span.Bounds;
         Vector2 centre = footprint.GetCenter();
         float half = footprint.Size.X * 0.5f - 13f;
         float width = footprint.Size.Y * 0.5f * DepthScale - 0.45f;
@@ -88,6 +89,50 @@ internal sealed partial class TownSpatialView
         const int divisions = 22;
         using var body = FieldSurface();
         using var trim = FieldSurface();
+        body.SetSmoothGroup(uint.MaxValue);
+        trim.SetSmoothGroup(uint.MaxValue);
+
+        // Broad end stones and kerbs remain readable at a distance. Thin
+        // transverse seams turn into flickering dots when the lens moves.
+        float edge = footprint.Size.Y * .5f * DepthScale;
+        for (int i = 0; i < span.Deck.Length; i++)
+        {
+            var piece = span.Deck[i];
+            float start = piece.Left + (i == 0 ? 1.8f : 0f);
+            float stop = piece.Right - (i == span.Deck.Length - 1 ? 1.8f : 0f);
+            if (start > piece.Left) Pave(body, piece.Left, start, -edge, edge);
+            Pave(body, start, stop, -edge, -edge + 2.6f);
+            Pave(trim, start, stop, -edge + 2.6f, edge - 2.6f);
+            Pave(body, start, stop, edge - 2.6f, edge);
+            if (stop < piece.Right) Pave(body, stop, piece.Right, -edge, edge);
+
+            void Pave(SurfaceTool batch, float a, float b, float near, float far)
+            {
+                float lo = piece.Low + (a - piece.Left) * piece.Slope;
+                float hi = piece.Low + (b - piece.Left) * piece.Slope;
+                Quad(batch, new(a, lo, front + near), new(b, hi, front + near),
+                    new(a, lo, front + far), new(b, hi, front + far), reverse: false, horizontal: true);
+            }
+        }
+
+        // The arch springs from the piers, thirteen units short of each
+        // bank. Close the exposed sides and end down into the riverbed.
+        for (int bank = -1; bank <= 1; bank += 2)
+        {
+            float pier = centre.X + half * bank;
+            float end = centre.X + footprint.Size.X * .5f * bank;
+            float a = Mathf.Min(pier, end), b = Mathf.Max(pier, end);
+            float bottom = spring - 2f;
+            float left = span.HeightAt(a);
+            float right = span.HeightAt(b);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float z = front + side * width;
+                Quad(body, new(a, bottom, z), new(b, bottom, z), new(a, left, z), new(b, right, z), reverse: side > 0);
+            }
+            Quad(body, new(end, bottom, front - width), new(end, bottom, front + width),
+                new(end, FieldBridgeDeckHeight, front - width), new(end, FieldBridgeDeckHeight, front + width), reverse: bank < 0);
+        }
 
         for (int i = 0; i < divisions; i++)
         {
@@ -95,8 +140,8 @@ internal sealed partial class TownSpatialView
             float b = Mathf.Lerp(-half, half, (i + 1f) / divisions);
             float ax = centre.X + a, bx = centre.X + b;
             float sillA = Opening(a), sillB = Opening(b);
-            float topA = FieldBridgeSurface(footprint, ax) - 0.12f;
-            float topB = FieldBridgeSurface(footprint, bx) - 0.12f;
+            float topA = span.HeightAt(ax);
+            float topB = span.HeightAt(bx);
             float gap = Math.Min((b - a) * 0.08f, 0.23f);
             float trimA = ax + gap, trimB = bx - gap;
             float cutA = Opening(a + gap), cutB = Opening(b - gap);
@@ -105,16 +150,16 @@ internal sealed partial class TownSpatialView
                 float face = front + side * width;
                 var lower = new Vector3(ax, sillA, face);
                 var next = new Vector3(bx, sillB, face);
-                Quad(body, lower, next, new Vector3(ax, topA, face), new Vector3(bx, topB, face), reverse: side < 0);
+                Quad(body, lower, next, new Vector3(ax, topA, face), new Vector3(bx, topB, face), reverse: side > 0);
 
                 // A shallow facing lip and small joints read as separate laid stones as the camera turns.
                 face += side * 0.19f;
                 Quad(trim, new Vector3(trimA, cutA - 0.19f, face), new Vector3(trimB, cutB - 0.19f, face),
-                    new Vector3(trimA, cutA + 1.48f, face), new Vector3(trimB, cutB + 1.48f, face), reverse: side < 0);
+                    new Vector3(trimA, cutA + 1.48f, face), new Vector3(trimB, cutB + 1.48f, face), reverse: side > 0);
             }
 
             Quad(body, new Vector3(ax, sillA, front - width), new Vector3(bx, sillB, front - width),
-                new Vector3(ax, sillA, front + width), new Vector3(bx, sillB, front + width), reverse: true, ceiling: true);
+                new Vector3(ax, sillA, front + width), new Vector3(bx, sillB, front + width), reverse: true, horizontal: true);
         }
 
         body.GenerateNormals();
@@ -128,7 +173,7 @@ internal sealed partial class TownSpatialView
             return Mathf.Lerp(spring, crown, Mathf.Sqrt(Math.Max(0f, 1f - t * t)));
         }
 
-        static void Quad(SurfaceTool batch, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool reverse, bool ceiling = false)
+        static void Quad(SurfaceTool batch, Vector3 a, Vector3 b, Vector3 c, Vector3 d, bool reverse, bool horizontal = false)
         {
             Write(a);
             Write(reverse ? c : b);
@@ -139,7 +184,8 @@ internal sealed partial class TownSpatialView
 
             void Write(Vector3 vertex)
             {
-                batch.SetUV(new Vector2(vertex.X, ceiling ? vertex.Z : -vertex.Y));
+                float u = a.X == b.X ? vertex.Z : vertex.X;
+                batch.SetUV(new Vector2(u, horizontal ? vertex.Z / DepthScale : -vertex.Y));
                 batch.AddVertex(vertex);
             }
         }
@@ -149,8 +195,9 @@ internal sealed partial class TownSpatialView
     private readonly List<OmniLight3D> _fieldBridgeLights = [];
     private bool _fieldBridgeLightsOn;
 
-    private void AddFieldBridgeLanterns(Rect2 footprint, Material timber, Material stone)
+    private void AddFieldBridgeLanterns(FieldBridgeSpan span, Material timber, Material stone)
     {
+        Rect2 footprint = span.Bounds;
         var cap = new CylinderMesh
         {
             TopRadius = 0.36f,
@@ -164,7 +211,7 @@ internal sealed partial class TownSpatialView
         foreach (int side in new[] { -1, 1 })
         {
             Vector2 rail = centre + new Vector2((footprint.Size.X * 0.5f - 2.2f) * side, footprint.Size.Y * 0.5f * side);
-            float top = FieldBridgeSurface(footprint, rail.X);
+            float top = span.HeightAt(rail.X);
             var lantern = new Node3D { Name = "FieldBridgeLantern", Position = Spatial(rail, top) };
             _fortifications.AddChild(lantern);
             AddPiece(lantern, new Vector3(0f, 3.65f, 0f), new Vector3(1.35f, 7.3f, 1.35f), timber);

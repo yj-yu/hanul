@@ -640,7 +640,10 @@ public partial class TownView
         bool moving = _moving || partner is { Moving: true } || (_unloadingPack && _unpack < 1f)
             || WatchSpeaker is { Moving: true } || _searchShift is { Person.Moving: true }
             || _watchCart is { Resting: false } || _fishVisit is { Carrying: true };
-        bool staged = view.BeginFrame(offset, lens, sun.Paving, hour, delta, _wetness, moving, stageOnIdle: Building);
+        // Only the overlay canvases need the rounded translation. Follow the
+        // continuous street position, including at a fractional walking speed.
+        Vector2 cameraOffset = Building ? offset : -_camera * _zoom;
+        bool staged = view.BeginFrame(cameraOffset, lens, sun.Paving, hour, delta, _wetness, moving, stageOnIdle: Building);
         if (staged)
         {
             StageNewsWing(view, delta);

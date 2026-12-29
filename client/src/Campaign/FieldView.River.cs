@@ -25,6 +25,7 @@ public partial class FieldView
         float endSide = RiverSide(route[^1]);
         var points = new List<Vector2> { route[0] };
         int crossingIndex = -1;
+        int deckStart = -1;
         if (startSide != endSide)
         {
             crossingIndex = Array.FindIndex(route, point => RiverSide(point) != startSide);
@@ -44,12 +45,50 @@ public partial class FieldView
                 Vector2 entry = bridge + Vector2.Right * (span.Size.X * 0.5f - 0.4f) * startSide;
                 Vector2 landing = bridge - Vector2.Right * (span.Size.X * 0.5f - 0.4f) * startSide;
                 AddBankPath(entry, startSide);
+                deckStart = points.Count - 1;
                 points.Add(landing);
             }
             AddBankPath(route[i], crossingIndex < 0 || i < crossingIndex ? startSide : endSide);
         }
 
+        if (deckStart >= 0)
+        {
+            EaseBankTurn(deckStart, -1, startSide);
+            EaseBankTurn(deckStart + 1, 1, endSide);
+        }
         return points.ToArray();
+
+        // The stone deck reaches farther inland than DryRiverBank. A bend
+        // clipped to the water can overshoot the ramp, turn back to its foot
+        // and walk the same boards twice. Rejoin from dry ground on each side.
+        void EaseBankTurn(int lip, int step, float side)
+        {
+            Vector2 edge = points[lip];
+            bool doubledBack = false;
+            for (int n = 1; (uint)(lip + step * n) < (uint)points.Count; n++)
+            {
+                Vector2 bank = points[lip + step * n];
+                if (edge.DistanceSquaredTo(bank) > 36f * 36f) return;
+                float run = (bank.X - edge.X) * side;
+                if (run < 0f) doubledBack = true;
+                if (run < 10f) continue;
+                if (!doubledBack) return;
+
+                // Approach level with the deck. Never cut across a bay, a
+                // bend in the bank, or a wall to shorten the turn.
+                Vector2 Join(float t) => new(Mathf.Lerp(edge.X, bank.X, t),
+                    Mathf.Lerp(edge.Y, bank.Y, t * t * (2f - t)));
+                Vector2 previous = edge;
+                for (int i = 1; i <= n; i++)
+                {
+                    Vector2 next = Join(i / (float)n);
+                    if (IsWater(next) || !CanWalkStraight(previous, next)) return;
+                    previous = next;
+                }
+                for (int i = 1; i < n; i++) points[lip + step * i] = Join(i / (float)n);
+                return;
+            }
+        }
 
         void AddBankPath(Vector2 goal, float side)
         {

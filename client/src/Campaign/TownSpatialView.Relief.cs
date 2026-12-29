@@ -53,12 +53,7 @@ internal sealed partial class TownSpatialView
             Rect2 span = bridge.Bounds;
             if (span.HasPoint(at))
             {
-                float width = bridge.SectionWidth;
-                float section = (at.X - span.Position.X) / width;
-                float left = span.Position.X + Mathf.Floor(section) * width;
-                float surface = Mathf.Lerp(FieldBridgeSurface(span, left), FieldBridgeSurface(span, left + width),
-                    section - Mathf.Floor(section));
-                return Mathf.Max(ground, surface);
+                return Mathf.Max(ground, bridge.HeightAt(at.X));
             }
         }
         return ground;
@@ -71,7 +66,15 @@ internal sealed partial class TownSpatialView
         return FieldBridgeDeckHeight + (1f - across * across) * crown;
     }
 
-    private readonly record struct FieldBridgeSpan(Rect2 Bounds, float SectionWidth, FieldBridgeSlope[] Deck);
+    private readonly record struct FieldBridgeSpan(Rect2 Bounds, float SectionWidth, FieldBridgeSlope[] Deck)
+    {
+        // Use the mesh's ten planar sections for feet, rails and camera.
+        internal float HeightAt(float x)
+        {
+            int i = Math.Clamp((int)((x - Bounds.Position.X) / SectionWidth), 0, Deck.Length - 1);
+            return Deck[i].Low + (x - Deck[i].Left) * Deck[i].Slope;
+        }
+    }
     private readonly record struct FieldBridgeSlope(float Left, float Right, float Low, float Slope);
 
     private static FieldBridgeSpan BuildFieldBridgeSpan(Rect2 span)
@@ -383,7 +386,7 @@ internal sealed partial class TownSpatialView
             int outputColumn = 0;
             for (int x = 0; x < columns; x++)
             {
-                float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(centre, span, x);
+                float along = river is null ? Mathf.Lerp(start.X, end.X, x / (columns - 1f)) : ChannelColumn(centre, span, x, across);
                 var at = new Vector2(along, across + (relief.MountainPass ? relief.TrailY(along) - MountainTrailRow : 0f));
                 int i = y * columns + x;
                 Vector3 point = Spatial(at, relief.Height(at));
@@ -448,7 +451,7 @@ internal sealed partial class TownSpatialView
         }
         _ground.Mesh = mesh;
 
-        float ChannelColumn(float centre, float span, int column)
+        float ChannelColumn(float centre, float span, int column, float y)
         {
             if (column <= westSteps)
             {
@@ -457,7 +460,24 @@ internal sealed partial class TownSpatialView
             int across = column - westSteps;
             if (across <= channelSteps)
             {
-                return Mathf.Lerp(centre - span, centre + span, across / (float)channelSteps);
+                // The bed is wider than the graded lip. Pin the same six
+                // intervals per bank to the waterline and the crest instead
+                // of straddling a narrow bank with a single steep triangle.
+                int band = across - channelSteps / 2;
+                if (band == 0) return centre;
+                if (across == channelSteps) return centre + span;
+                int side = Math.Sign(band);
+                float edge = span - FieldRiverChannel.ProfileMargin;
+                float run = FieldRiverChannel.BankRun(y, side);
+                float radius = Math.Abs(band) switch
+                {
+                    1 => Mathf.Max(edge * .3f, edge - 6.2f),
+                    2 => edge,
+                    3 => edge + .25f * run,
+                    4 => edge + .75f * run,
+                    _ => edge + run,
+                };
+                return centre + side * radius;
             }
             return Mathf.Lerp(centre + span, end.X, (across - channelSteps) / (float)eastSteps);
         }

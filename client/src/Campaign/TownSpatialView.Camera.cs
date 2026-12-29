@@ -23,6 +23,7 @@ internal sealed partial class TownSpatialView
     private Vector2 _focusOffset = new(0f, -14f);
     private float _framing = 1f;
     private Vector3 _followFocus;
+    private Vector3? _lastWalkTarget;
     private bool _followReady;
     private float _marchYaw;
     private float _marchTilt;
@@ -407,6 +408,7 @@ internal sealed partial class TownSpatialView
             var offset = (basis.X * screen.X - basis.Y * screen.Y) * (_framing / _opticalZoom);
             target = target.Lerp(GroundActorSpatial(feet) - offset, weight);
         }
+        bool walkingView = weight == 0f && !_orbitDragging && !SteadyCamera;
         Vector3 difference = target - _followFocus;
         if (!_followReady || difference.LengthSquared() > 180f * 180f)
         {
@@ -417,8 +419,17 @@ internal sealed partial class TownSpatialView
         {
             // Frame-rate independent damping. Catch up more quickly when moving at travelling speed.
             float rate = 9.5f + Mathf.SmoothStep(24f, 68f, difference.Length()) * 6f;
-            _followFocus = _followFocus.Lerp(target, 1f - Mathf.Exp(-rate * delta));
+            float elapsedRate = rate * delta;
+            float decay = Mathf.Exp(-elapsedRate);
+            _followFocus = _followFocus.Lerp(target, 1f - decay);
+            // Integrate a moving target over the step. Sampling only its end
+            // puts the walker closer to centre on long frames than short ones.
+            // Keep explicit framing and abrupt changes on the original curve.
+            if (walkingView && _lastWalkTarget is { } last && elapsedRate > .01f
+                && last.DistanceSquaredTo(target) <= 24f * 24f)
+                _followFocus -= (target - last) * ((1f - decay) / elapsedRate - decay);
         }
+        _lastWalkTarget = walkingView ? target : null;
         float distance = TownView.Height * _framing / (_opticalZoom * 2f * _cameraHalfSlope);
         Vector3 position = _followFocus + cameraTransform.Basis.Z * distance;
         if (cameraTransform.Origin != position)
@@ -500,7 +511,7 @@ internal sealed partial class TownSpatialView
             return _cameraGroundTarget;
         }
 
-        Vector3 target = GroundSpatial(centre + _focusOffset * ((1f - _bankBlend) * zoom / _opticalZoom));
+        Vector3 target = CameraSurface(centre + _focusOffset * ((1f - _bankBlend) * zoom / _opticalZoom));
         if (_fieldRelief is { } relief)
         {
             if (relief.MountainPass)
@@ -516,6 +527,30 @@ internal sealed partial class TownSpatialView
         }
 
         return target;
+    }
+
+    private Vector3 CameraSurface(Vector2 at)
+    {
+        if (_fieldBridgeSpans.Count == 0) return GroundSpatial(at);
+
+        // River framing looks 13 units upstream, exactly half a bridge wide.
+        // A sideways step on the deck can put that sightline over the bed.
+        // Carry the deck grade into the shoulders for framing only. Feet,
+        // shadows and pointer rays still use the physical edges.
+        float level = Mathf.Max(0f, _fieldRelief?.Height(at) ?? 0f);
+        foreach (var bridge in _fieldBridgeSpans)
+        {
+            Rect2 span = bridge.Bounds;
+            Vector2 nearest = at.Clamp(span.Position, span.End);
+            Vector2 beyond = (at - nearest).Abs();
+            if (beyond.X >= bridge.SectionWidth || beyond.Y >= span.Size.Y) continue;
+
+            float deck = bridge.HeightAt(nearest.X);
+            float approach = 1f - Mathf.SmoothStep(0f, bridge.SectionWidth, beyond.X);
+            float shoulder = 1f - Mathf.SmoothStep(0f, span.Size.Y, beyond.Y);
+            level = Mathf.Max(level, deck * approach * shoulder);
+        }
+        return Spatial(at, level);
     }
 
     private void InvalidateCameraGround() => _cameraGroundCentre = Vector2.Inf;
