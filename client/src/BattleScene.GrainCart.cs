@@ -15,12 +15,13 @@ public partial class BattleScene
     {
         // Finish has released the campaign hand-off. The displayed battle
         // still owns its winning side, submitted poses and camera transform.
-        if (!_resultShown || !_frameCartResult || !World.IsOver || World.Winner != LocalSide
+        if (!_resultShown || !_frameCartResult || !World.IsOver
             || !Mathf.IsEqualApprox(_viewYaw, _defaultBattleYaw)
             || !Mathf.IsEqualApprox(_viewPitch, _defaultBattlePitch)
             || !Mathf.IsEqualApprox(_viewYawTarget, _defaultBattleYaw)
             || !Mathf.IsEqualApprox(_viewPitchTarget, _defaultBattlePitch)
-            || _groundLayer?.Relief?.VisibleGrainAxle() is not { } axle) return null;
+            || _groundLayer?.Relief?.VisibleGrainAxle(overturned: World.Winner != LocalSide) is not { } axle)
+            return null;
 
         Vector2 screen = GetCanvasTransform() * axle;
         // Enter is valid while the camera is still moving behind the card.
@@ -60,13 +61,24 @@ public partial class BattleScene
             }
         }
         var centre = new Vector2((cart.X + far) * .5f + PixelsPerTile, cart.Y);
-        // The road recedes towards the ability strip. Keep the sacks clear
-        // of that strip, fading out the offset with the rest of the overview.
-        centre -= Vector2.Down.Rotated(_viewYawRadians) * (51f / _zoom);
+        var follow = centre - Vector2.Down.Rotated(_viewYawRadians) * (51f / _zoom);
         // A commander breaking away from the road takes the camera with them.
         float overview = (1f - Mathf.SmoothStep(1f, 1.15f, _zoom))
-            * (1f - Mathf.SmoothStep(210, 390, leader.DistanceTo(centre) * _zoom));
-        return leader.Lerp(centre, overview);
+            * (1f - Mathf.SmoothStep(210, 390, leader.DistanceTo(follow) * _zoom));
+        if (overview > 0f && _groundLayer?.Relief is { } relief)
+        {
+            // The departing road leaves the axle near mid-height. A fixed
+            // depth offset puts it behind the squad cards on a rising road.
+            // Keep the visible front's horizontal span, then yield to orbit.
+            float turn = Mathf.Max(Mathf.Abs(WrapBattleYaw(_viewYaw - _defaultBattleYaw)),
+                Mathf.Abs(_viewPitch - _defaultBattlePitch));
+            if (turn < 20f)
+            {
+                float offsetX = ToViewAxes(cart - centre).X;
+                follow = relief.FrameGroundPoint(cart, offsetX).Lerp(follow, Mathf.SmoothStep(0f, 20f, turn));
+            }
+        }
+        return leader.Lerp(follow, overview);
     }
 
     private static readonly Vector2 CartPennantOffset = new(-28, -7);

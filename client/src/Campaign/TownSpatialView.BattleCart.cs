@@ -18,6 +18,7 @@ internal sealed partial class TownSpatialView
         internal const float HalfAxle = WatchWheelOffset;
         internal Node3D Root { get; }
         internal Vector3 AxleCentre => _cart.Axle.GlobalPosition;
+        internal bool Overturned => _lost;
 
         internal BattleCart(Node3D parent)
         {

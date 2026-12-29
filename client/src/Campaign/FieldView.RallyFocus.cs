@@ -41,8 +41,10 @@ public partial class FieldView
     {
         // The battle still owns the root canvas. Use the restaged field's
         // own logical coordinates, independent of its render density.
-        if (_spatialDirty || Peek || _rallyReport is not { Won: true, Local: false }
-            || OutdoorView?.RallyAnchor(returning: true) is not { } axle) return null;
+        if (_spatialDirty || Peek || _rallyReport is not { Local: false } report
+            || OutdoorView is not { } view) return null;
+        if (!report.Won && (ColumnCartFeet == null || _searchPartyOut || _spentWreck.HasValue)) return null;
+        var axle = report.Won ? view.RallyAnchor(returning: true) : view.RallyWreckAnchor();
         return axle / new Vector2(Width, Height);
     }
 
@@ -58,36 +60,65 @@ public partial class FieldView
 
 internal sealed partial class TownSpatialView
 {
-    private bool AutomaticRallyView => !SteadyCamera && !_scenicView && !_orbitDragging
-        && _orbitYaw == 0f && _orbitTilt == 0f && _orbitRemainder.IsZeroApprox()
+    // A settled manual angle still has a visible axle. The transition may
+    // track its projection, but only an untouched camera may turn the road.
+    internal bool CanFrameRally => !SteadyCamera && !_scenicView && !_orbitDragging
+        && _orbitRemainder.IsZeroApprox()
         && _fieldZoom == 1f && !_fromRoom.HasValue;
 
     internal Vector2? RallyAnchor(bool returning)
     {
-        if (returning && !AutomaticRallyView) return null;
+        if (returning && !CanFrameRally) return null;
         if (_fieldCart is not { } cart || !AttachedToField(cart.Bed) || cart.Bed.IsQueuedForDeletion()
             || !cart.Bed.Visible || !returning && !cart.Bed.IsVisibleInTree()) return null;
 
-        // FieldCartPose has already settled this origin between the wheels
-        // on the actual slope. Test the solid bed, not the gap under the axle.
-        var pose = cart.Bed.GlobalTransform;
+        var axle = cart.Axle.GlobalPosition;
+        if (_camera.IsPositionBehind(axle)) return null;
+        var point = ProjectToView(axle);
         var bounds = new Rect2(Vector2.Zero, RenderSize);
-        var anchor = returning ? cart.Axle.GlobalPosition : pose.Origin;
-        if (_camera.IsPositionBehind(anchor)) return null;
-        var point = ProjectToView(anchor);
-        var bed = ProjectToView(pose * new Vector3(0, 7f, 0));
-        return bounds.HasPoint(point) && bounds.HasPoint(bed)
-            && HitsCart(cart, bed, field: true, cachedOnly: returning) ? point : null;
+        if (!bounds.HasPoint(point)) return null;
+
+        // A guard or banner can hide just the middle of the load. Check
+        // both side rails, using the same occlusion test as a road click.
+        var pose = cart.Bed.GlobalTransform;
+        bool VisibleAt(Vector3 local)
+        {
+            var sample = ProjectToView(pose * local);
+            return bounds.HasPoint(sample) && HitsCart(cart, sample, field: true, cachedOnly: returning);
+        }
+
+        if (VisibleAt(new(0, 7f, 0))) return point;
+        for (int side = -1; side <= 1; side += 2)
+        {
+            float across = side * 6.35f;
+            if (VisibleAt(new(-6f, 9f, across)) || VisibleAt(new(6f, 9f, across))
+                || VisibleAt(new(0, WatchWheelRadius, side * WatchWheelOffset))) return point;
+        }
+        return null;
+    }
+
+    internal Vector2? RallyWreckAnchor()
+    {
+        // This is the tilted axle on the gate road, before any search party
+        // sets out. Use the same visible mesh a player can click after return.
+        if (!CanFrameRally || _fieldWreck is not { Overturned: true } wreck
+            || !AttachedToField(wreck.Root) || wreck.Root.IsQueuedForDeletion() || !wreck.Root.Visible)
+            return null;
+        var axle = wreck.AxleCentre;
+        if (_camera.IsPositionBehind(axle)) return null;
+        var point = ProjectToView(axle);
+        return HitsFieldWreck(point, cachedOnly: true) ? point : null;
     }
 
     internal void TurnRallyRoad(Tween crossing, double duration, Vector2 hero, float bearing)
     {
-        if (!AutomaticRallyView || _fieldCart is not { } cart || !AttachedToField(cart.Bed)) return;
+        if (!CanFrameRally || LocalTurn != 0 || _orbitYaw != 0f || _orbitTilt != 0f
+            || _fieldCart is not { } cart || !AttachedToField(cart.Bed)) return;
 
         // Measure the projected road through the shafts, including the hill's
         // grade. Either end may lead into battle. Never turn the long way round.
         var pose = cart.Bed.GlobalTransform;
-        var pivot = pose.Origin;
+        var pivot = cart.Axle.GlobalPosition;
         var original = _camera.GlobalTransform;
         var foot = ProjectToView(pivot);
         var shaft = pose.Basis.X * WatchShaftLength;

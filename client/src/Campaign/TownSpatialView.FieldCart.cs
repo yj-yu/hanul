@@ -60,14 +60,14 @@ internal sealed partial class TownSpatialView
             _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
     }
 
-    internal bool HitsFieldWreck(Vector2 screen)
+    internal bool HitsFieldWreck(Vector2 screen, bool cachedOnly = false)
     {
         if (!Visible || RoomView || _fieldWreck == null || !new Rect2(Vector2.Zero, RenderSize).HasPoint(screen))
             return false;
         var (pixel, camera, ray) = StreetRay(screen);
         return FieldWreckDepth(camera, ray, CameraFar) is { } depth
             && !SearchLightDepth(camera, ray, depth).HasValue
-            && !FieldCartObscured(camera, ray, pixel, depth);
+            && !FieldCartObscured(camera, ray, pixel, depth, cachedOnly: cachedOnly);
     }
 
     private bool FieldWreckInFront(Transform3D camera, Vector3 ray, float depth) =>

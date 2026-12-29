@@ -5,10 +5,11 @@ namespace Hanul.Client;
 
 public partial class BattleRelief
 {
-    internal Vector2? VisibleGrainAxle()
+    internal Vector2? VisibleGrainAxle(bool overturned)
     {
+        // A quick Enter can arrive before the last upright pose was replaced.
         if (!_visibleWorld.HasArea() || _grainCart is not { } cart || !cart.Root.IsVisibleInTree()
-            || cart.Root.IsQueuedForDeletion()) return null;
+            || cart.Root.IsQueuedForDeletion() || cart.Overturned != overturned) return null;
         Vector3 axle = cart.AxleCentre;
         if (_camera.IsPositionBehind(axle)) return null;
         Vector2 uv = _camera.UnprojectPosition(axle) / (Vector2)_renderSize;

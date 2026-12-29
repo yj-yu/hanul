@@ -366,8 +366,10 @@ public partial class FieldView
         }
         if (!show) return;
         if (ProtectRoadCompany) ReserveSortieRanks();
+        // Exit tags are still drawn during an escort. Their letters must
+        // not cover the cart, standard or guards that take the click first.
+        if (!sortie && (_surveyRoads || _rallyHit.HasArea())) ReserveRoadActions();
         if (!_surveyRoads) return;
-        if (!sortie) ReserveRoadActions();
         _signInk ??= UiTheme.Flat(new Color("#141823e8"), new Color("#987348"), 4);
         _signGlow ??= UiTheme.Flat(new Color("#382515f8"), new Color("#ffdc86"), 4);
         _signSeal ??= UiTheme.Flat(new Color("#141823f8"), UiPalette.Vermilion, 4);

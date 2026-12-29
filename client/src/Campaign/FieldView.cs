@@ -3565,10 +3565,17 @@ public partial class FieldView : Control
         Rect2 fox = _foxFeet is { } at
             ? new Rect2(FieldPoint(at, -_camera) - new Vector2(24, 28), new Vector2(48, 32)) : default;
         float step = Mathf.Ceil(anchor.Size.Y + 3f);
-        for (int attempt = 0; attempt < 7; attempt++)
+        // A column can occupy all seven rows along the road. Try the
+        // verges before losing the exit, keeping the drawn and hit boxes
+        // together. Never displace a mooring or a trail marker this way.
+        int attempts = exit != null && ProtectRoadLabels ? 13 : 7;
+        for (int attempt = 0; attempt < attempts; attempt++)
         {
-            int row = (attempt + 1) / 2 * (attempt % 2 == 0 ? -1 : 1);
-            bounds = new Rect2(anchor.Position + Vector2.Down * (row * step), anchor.Size);
+            int band = attempt < 7 ? attempt : (attempt - 7) / 2;
+            int row = (band + 1) / 2 * (band % 2 == 0 ? -1 : 1);
+            float side = attempt < 7 ? 0f : (attempt % 2 == 0 ? 1f : -1f) * (anchor.Size.X * .5f + 26f);
+            bounds = new Rect2(anchor.Position + new Vector2(side, row * step), anchor.Size);
+            if (side != 0f && (bounds.Position.X < 4f || bounds.End.X > Width - 4f)) continue;
             if (bounds.Position.Y >= top && bounds.End.Y <= Height - 14f
                 && !traveller.Intersects(bounds) && !invitation.Intersects(bounds)
                 && (!fox.HasArea() || !fox.Intersects(bounds))

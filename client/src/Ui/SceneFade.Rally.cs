@@ -73,49 +73,53 @@ public static partial class SceneFade
                 // and the first clickable frame alone.
                 var screen = road.GetViewportRect();
                 var aim = followsCart
-                    ? screen.Position + screen.Size * new Vector2(.20f, .49f)
+                    ? screen.Position + screen.Size * new Vector2(.197f, .48f)
                     : screen.GetCenter();
-                Frame(approach.Parallel(), Cover(screen, focus, aim), UiTheme.Normal);
+                bool match = followsCart && field.OutdoorView?.CanFrameRally == true;
+                Frame(approach.Parallel(), Cover(screen, focus, aim, match), UiTheme.Normal);
                 if (followsCart) field.AlignRallyRoad(approach, UiTheme.Normal);
             }
             approach.TweenCallback(Callable.From(EnterBattle));
         }
 
-        private Rect2 Cover(Rect2 screen, Vector2 focus, Vector2 aim)
+        private Rect2 Cover(Rect2 screen, Vector2 focus, Vector2 aim, bool alignAxle = false)
         {
             var ratio = screen.Size / _street.Size;
             float zoom = Mathf.Max(ratio.X, ratio.Y);
+            var before = focus - _street.Position;
+            var after = _street.End - focus;
+            if (alignAxle && before.X >= 1f && before.Y >= 1f && after.X >= 1f && after.Y >= 1f)
+            {
+                // Match the same point on the live road and field in either
+                // direction. Leave room on all four sides. If the cart is
+                // near an edge, get as close as the framing limit allows.
+                Vector2 leftTop = (aim - screen.Position) / before;
+                Vector2 rightBottom = (screen.End - aim) / after;
+                float needed = Mathf.Max(Mathf.Max(leftTop.X, leftTop.Y), Mathf.Max(rightBottom.X, rightBottom.Y));
+                zoom = Mathf.Clamp(needed, zoom, zoom * 1.9f);
+            }
             var size = _street.Size * zoom;
-            var corner = aim - (focus - _street.Position) * zoom;
+            var corner = aim - before * zoom;
             return new Rect2(corner.Clamp(screen.End - size, screen.Position), size);
         }
 
         private Rect2 ReturnFrame(Rect2 screen)
         {
             if (TownSpatialView.SteadyCamera) return _street;
-            var gate = Cover(screen, _street.GetCenter(), screen.GetCenter());
-            if (_battle.RallyReturnAxle() is not { } aim || _field.ReturningCartUv() is not { } uv)
-                return gate;
-
-            // Each side of the axle must reach the corresponding screen
-            // edge. Ordinary Cover clamps away most of the vertical match.
-            Vector2 before = _street.Size * uv;
-            Vector2 after = _street.Size - before;
-            if (before.X < 1f || before.Y < 1f || after.X < 1f || after.Y < 1f
-                || !screen.HasPoint(_street.Position + before)) return gate;
-            Vector2 leftTop = (aim - screen.Position) / before;
-            Vector2 rightBottom = (screen.End - aim) / after;
-            float zoom = Mathf.Max(Mathf.Max(leftTop.X, leftTop.Y), Mathf.Max(rightBottom.X, rightBottom.Y));
-            Vector2 size = _street.Size * zoom;
-            // A cart at the far edge would leave very little of the road.
-            if (size.X > gate.Size.X * 1.5f) return gate;
-            return new Rect2(aim - before * zoom, size);
+            if (_battle.RallyReturnAxle() is { } aim && _field.ReturningCartUv() is { } uv)
+            {
+                var focus = _street.Position + _street.Size * uv;
+                if (screen.HasPoint(focus)) return Cover(screen, focus, aim, alignAxle: true);
+            }
+            return Cover(screen, _street.GetCenter(), screen.GetCenter());
         }
 
         private void Frame(Tween tween, Rect2 target, double duration)
         {
-            tween.TweenProperty(_landscape, "position", target.Position, duration).SetTrans(Tween.TransitionType.Sine);
-            tween.Parallel().TweenProperty(_landscape, "size", target.Size, duration).SetTrans(Tween.TransitionType.Sine);
+            tween.TweenProperty(_landscape, "position", target.Position, duration).SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.InOut);
+            tween.Parallel().TweenProperty(_landscape, "size", target.Size, duration).SetTrans(Tween.TransitionType.Sine)
+                .SetEase(Tween.EaseType.InOut);
         }
 
         private void EnterBattle()
