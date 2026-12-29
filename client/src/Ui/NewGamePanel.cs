@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign;
@@ -359,8 +360,20 @@ public sealed partial class NewGamePanel : Control
         _opponent = mode == GameStart.Kind.Skirmish ? Math.Max(0, _armies.FindIndex(c => c.Id.ToString() == "core:culture/cheonwon")) : 1;
     }
 
-    /// <summary>Every new game draws its own world at random; the seed stays out of sight (tests pass --seed=).</summary>
-    private static ulong FreshSeed() => (ulong)System.Random.Shared.NextInt64(1, long.MaxValue);
+    // Respect the same explicit replay seed as a direct campaign or battle launch.
+    // Otherwise each confirmation still draws a fresh world, including after Back.
+    private static ulong FreshSeed()
+    {
+        const string prefix = "--seed=";
+        ulong? requested = null;
+        foreach (var arg in OS.GetCmdlineUserArgs())
+        {
+            if (arg.StartsWith(prefix, StringComparison.Ordinal)
+                && ulong.TryParse(arg.AsSpan(prefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong seed))
+                requested = seed;
+        }
+        return requested ?? (ulong)System.Random.Shared.NextInt64(1, long.MaxValue);
+    }
 
     private void Refresh()
     {

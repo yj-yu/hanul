@@ -608,7 +608,8 @@ public sealed partial class CampaignMapArt
         return art;
     }
 
-    internal static CampaignMapArt? Find(CampaignWorld world, out SourceImages? pixels, CampaignMapArt? previous = null)
+    internal static CampaignMapArt? Find(CampaignWorld world, out SourceImages? pixels, CampaignMapArt? previous = null,
+        PreparedMap? prepared = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         pixels = null;
@@ -656,7 +657,7 @@ public sealed partial class CampaignMapArt
                 return new CampaignMapArt(side, previous._paint, new MistField(previous._mist),
                     regionOfId, regionOfId.Select(world.IsSea).ToArray());
             }
-            ImageTexture? picture = LoadPng(Root + name + ".png", mipmaps: true);
+            ImageTexture? picture = LoadPng(Root + name + ".png", mipmaps: true, prepared: prepared);
             if (picture is null)
             {
                 continue;
@@ -675,7 +676,7 @@ public sealed partial class CampaignMapArt
                 }
 
                 heights = new Image();
-                data = LoadPng(Root + name + "_data.png", heights);
+                data = LoadPng(Root + name + "_data.png", heights, prepared: prepared);
                 detail = LoadPng(Root + "detail.png");
                 bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
                 var paint = new Paint(name, picture, ids, data, detail, CloudNoise());
@@ -786,19 +787,22 @@ public sealed partial class CampaignMapArt
         }
     }
 
-    private static ImageTexture? LoadPng(string path, bool mipmaps = false)
+    private static ImageTexture? LoadPng(string path, bool mipmaps = false, PreparedMap? prepared = null)
     {
         using var image = new Image();
-        return LoadPng(path, image, mipmaps);
+        return LoadPng(path, image, mipmaps, prepared);
     }
 
-    private static ImageTexture? LoadPng(string path, Image image, bool mipmaps = false)
+    private static ImageTexture? LoadPng(string path, Image image, bool mipmaps = false, PreparedMap? prepared = null)
     {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
         if (bytes.Length == 0)
         {
             return null;
         }
+
+        if (prepared?.CopyTo(path, bytes, image) == true)
+            return ImageTexture.CreateFromImage(image);
 
         // FileAccess reads the kept PNG in both the editor and the exported pack.
         Error error = image.LoadPngFromBuffer(bytes);

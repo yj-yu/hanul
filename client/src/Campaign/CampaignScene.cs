@@ -659,6 +659,8 @@ public partial class CampaignScene : Node2D
         _tokens = new ArmyTokens(_sprites);
         _ships = ShipArt.Load();
         bool fresh = CampaignHandoff.Run is null;
+        using var preparedMap = CampaignHandoff.PreparedMap;
+        CampaignHandoff.PreparedMap = null;
         if (CampaignHandoff.Run is { } resumed)
         {
             _run = resumed;
@@ -779,7 +781,8 @@ public partial class CampaignScene : Node2D
             if (!TownSpatialView.ExplorationEnabled || prior.Shape.Light != GameOptions.LowGraphics)
                 prior = null;
         }
-        _art = CampaignMapArt.Find(World, out var pixels, prior?.Art);
+        _art = CampaignMapArt.Find(World, out var pixels, prior?.Art,
+            fresh && preparedMap?.Matches(_run) == true ? preparedMap : null);
         using (pixels)
         {
             LayOutRegions();

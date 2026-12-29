@@ -46,6 +46,7 @@ public partial class HeroSetupScene : Node2D
     private ContentDatabase? _content;
     private CampaignSetup? _setup;
     private CampaignWorld? _preview;
+    private CampaignMapArt.PreparedMap? _preparedMap;
     private System.Threading.Tasks.Task<CampaignWorld>? _previewTask;
     private string _scenario = CampaignSetup.DefaultScenario.ToString();
     private ulong _seed;
@@ -71,7 +72,7 @@ public partial class HeroSetupScene : Node2D
     private Control? _strip;
     private string _given = string.Empty;
     private string _family = string.Empty;
-    private Random _names = new();
+    private DeterministicRandom _names = null!;
     private Label? _title;
     private Label? _hint;
     private Label? _notice;
@@ -126,9 +127,17 @@ public partial class HeroSetupScene : Node2D
 
         _content = ContentPaths.Selection;
         NameRoman.Use(_content);
+        // Replay character rolls without ever consuming the world's random stream.
+        _names = new DeterministicRandom(~_seed);
         _setup = BuildSetup(_content, _scenario, _seed);
         // The world's people take a second or two to make on the big maps: start now, off the frame.
         CampaignSetup preview = _setup;
+        if (_screenshotPath == null && System.Environment.ProcessorCount > 1
+            && CampaignSetup.ScenarioId(_scenario) is { Namespace: "core" } scenario)
+        {
+            _preparedMap = new CampaignMapArt.PreparedMap(preview.Content, preview.Seed, scenario);
+            TreeExiting += () => _preparedMap?.Dispose();
+        }
         _previewTask = System.Threading.Tasks.Task.Run(() => CampaignWorld.Create(preview));
         foreach (ContentId id in _setup.Regions.Where(r => r.Kind == RegionKind.Land).Select(r => r.Culture).Distinct().OrderBy(c => c.Value, StringComparer.Ordinal))
         {
@@ -153,6 +162,9 @@ public partial class HeroSetupScene : Node2D
 
     public override void _Process(double delta)
     {
+        if (_preparedMap is { Pending: true } map && PreviewReady && !_settingOut && !Input.IsAnythingPressed())
+            map.PrepareNext();
+
         if (_tab == 1 && _preview is null && PreviewReady)
         {
             Refresh();
@@ -287,7 +299,7 @@ public partial class HeroSetupScene : Node2D
 
     private void RollNames()
     {
-        var random = new DeterministicRandom((ulong)_names.Next() + 1);
+        var random = new DeterministicRandom(_names.NextUInt64());
         _given = PersonNames.Given(Current, random);
         _family = PersonNames.Family(Current, random);
     }
@@ -313,9 +325,9 @@ public partial class HeroSetupScene : Node2D
 
     private void RandomizeAll()
     {
-        _culture = _names.Next(_cultures.Count);
-        _sex = _names.Next(2) == 0 ? Sex.Male : Sex.Female;
-        _age = 16 + _names.Next(20);
+        _culture = _names.NextInt(_cultures.Count);
+        _sex = _names.NextInt(2) == 0 ? Sex.Male : Sex.Female;
+        _age = 16 + _names.NextInt(20);
         int budget = HeroSetup.PointBudget;
         for (int i = 0; i < _abilities.Length; i++)
         {
@@ -325,7 +337,7 @@ public partial class HeroSetupScene : Node2D
 
         while (budget > 0)
         {
-            int a = _names.Next(_abilities.Length);
+            int a = _names.NextInt(_abilities.Length);
             if (_abilities[a] < HeroSetup.MaxStart)
             {
                 _abilities[a]++;
@@ -333,8 +345,8 @@ public partial class HeroSetupScene : Node2D
             }
         }
 
-        int first = _names.Next(TraitCount);
-        int second = _names.Next(TraitCount - 1);
+        int first = _names.NextInt(TraitCount);
+        int second = _names.NextInt(TraitCount - 1);
         if (second >= first)
         {
             second++;
@@ -345,7 +357,7 @@ public partial class HeroSetupScene : Node2D
         RollNames();
         RollLooks();
         RefreshOrigins();
-        _origin = _origins.Count == 0 ? 0 : _names.Next(_origins.Count);
+        _origin = _origins.Count == 0 ? 0 : _names.NextInt(_origins.Count);
         GameAudio.Play("bookFlip2", -10f, 100);
     }
 
@@ -462,11 +474,11 @@ public partial class HeroSetupScene : Node2D
     /// <summary>A fresh face: every feature drawn at random from the culture's pools.</summary>
     private void RollLooks()
     {
-        _face = _names.Next(1 << 16);
-        _tone = _names.Next(3) == 0 ? _names.Next(6) : 0;
+        _face = _names.NextInt(1 << 16);
+        _tone = _names.NextInt(3) == 0 ? _names.NextInt(6) : 0;
         for (int g = 0; g < Looks.GeneCount; g++)
         {
-            _lookPick[g] = _names.Next(Math.Max(1, PoolOf((LookGene)g).Length));
+            _lookPick[g] = _names.NextInt(Math.Max(1, PoolOf((LookGene)g).Length));
         }
     }
 
@@ -660,6 +672,9 @@ public partial class HeroSetupScene : Node2D
 
         CampaignHandoff.Scenario = _scenario;
         CampaignHandoff.Seed = _seed;
+        CampaignHandoff.PreparedMap?.Dispose();
+        CampaignHandoff.PreparedMap = _preparedMap;
+        _preparedMap = null;
         CampaignHandoff.Run = null;
         GameAudio.Play("confirmation_001", -8f, 100);
         _settingOut = true;

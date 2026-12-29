@@ -30,6 +30,8 @@ public static class CampaignHandoff
 
     public static ulong? Seed { get; set; }
 
+    internal static CampaignMapArt.PreparedMap? PreparedMap { get; set; }
+
     public static ContentId? HeroCulture { get; set; }
     public static ContentId? HeroOrigin { get; set; }
 
@@ -43,6 +45,8 @@ public static class CampaignHandoff
     /// <summary>Forgets the hero choice once the campaign has taken it.</summary>
     public static void ClearHeroChoice()
     {
+        PreparedMap?.Dispose();
+        PreparedMap = null;
         HeroSetup = null;
         HeroPick = -1;
         Scenario = null;
