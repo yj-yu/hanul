@@ -1706,6 +1706,8 @@ public partial class CampaignScene : Node2D
             return;
         }
 
+        if (command == null && !overlayOpen && !ExploringLocally && !_openingWalk)
+            _moveTap.Remember(key, GetViewport().GuiGetFocusOwner() is not HSlider);
         DispatchMapCommand(command, key.ShiftPressed);
     }
 
@@ -2847,7 +2849,7 @@ public partial class CampaignScene : Node2D
             return;
         }
 
-        Vector2 pan = CampaignMovementInput.ReadDirection();
+        Vector2 pan = _moveTap.Take(CampaignMovementInput.ReadDirection(), ref delta);
 
         if (pan != Vector2.Zero)
         {

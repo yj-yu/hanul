@@ -651,6 +651,8 @@ public partial class FieldView
         if (travelWay >= 0 && (leftColumn || travelWay != _way || hero.Region != _wayFrom || hero.TravelTo != _wayTo
             || world.IsFollowingCliffDetour(hero) != _wayCliffDetour))
         {
+            // A tap belongs to the ground that was visible at key-down.
+            _moveTap = default;
             HideTrailMeal();
             _reportedRoadRetreatButton?.Hide();
             HideRoadCamp();
@@ -673,6 +675,7 @@ public partial class FieldView
         }
         else if (travelWay < 0 && previousWay >= 0)
         {
+            _moveTap = default;
             CloseRoadCard();
             HideTrailMeal();
             _reportedRoadRetreatButton?.Hide();
@@ -716,7 +719,13 @@ public partial class FieldView
             FaceTravel((_roadWreckFoot ?? _workedNode!.Feet) - _hero);
         int? restUntil = world.RoadRestUntil(hero);
         _road!.Hide();
-        bool keys = !InteractionOpen && ManualDirection() != Vector2.Zero;
+        bool tapped = _moveTap.Pending;
+        if (tapped && (busy || restUntil != null || !CanUseRoadControls || _archive != null))
+        {
+            _moveTap = default;
+            tapped = false;
+        }
+        bool keys = tapped || !InteractionOpen && ManualDirection() != Vector2.Zero;
         UpdateWorkReturn(hero, keys);
         if (restUntil is null && !halted && !_resuming && (keys || _walkTo is not null))
         {
@@ -1259,6 +1268,8 @@ public partial class FieldView
                 JournalWanted?.Invoke();
                 return true;
             default:
+                if (CanUseRoadControls && _archive == null)
+                    _moveTap.Remember(key, GetViewport().GuiGetFocusOwner() is not HSlider);
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
     }

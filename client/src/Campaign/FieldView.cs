@@ -750,6 +750,8 @@ public partial class FieldView : Control
                 SellAtGate();
                 return true;
             default:
+                if (AcceptsWorldInput && _archive == null)
+                    _moveTap.Remember(key, GetViewport().GuiGetFocusOwner() is not HSlider);
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
     }
@@ -795,8 +797,11 @@ public partial class FieldView : Control
         OnWayEvent(entry);
     }
 
+    private CampaignMovementInput.Tap _moveTap;
+
     public override void _Input(InputEvent @event)
     {
+        _moveTap.Observe(@event);
         if (_spatial is not { OrbitDragging: true } camera)
         {
             return;
@@ -1947,6 +1952,7 @@ public partial class FieldView : Control
     private void MoveHero(float delta, bool travelling)
     {
         Vector2 move = travelling ? Vector2.Zero : ManualDirection();
+        if (!travelling && _archive == null) move = _moveTap.Take(move, ref delta);
         if (_leadingSortie)
         {
             if (move == Vector2.Zero && !travelling && _walkTo == null)

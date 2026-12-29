@@ -579,6 +579,8 @@ public partial class TownView : Control
                     else if (!BenchAction(key.Keycode != Key.E)) InteractInside();
                     return true;
                 default:
+                    if (!InnOpen && AcceptsWorldInput)
+                        _moveTap.Remember(key, GetViewport().GuiGetFocusOwner() is not HSlider);
                     return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right or Key.B;
             }
         }
@@ -634,12 +636,17 @@ public partial class TownView : Control
                         || physical is Key.Left or Key.Right or Key.Up or Key.Down && GetViewport().GuiGetFocusOwner() is not HSlider)
                         StopWaitingOutside(offerAgain: true);
                 }
+                if (!Chatting && AcceptsWorldInput)
+                    _moveTap.Remember(key, GetViewport().GuiGetFocusOwner() is not HSlider);
                 return key.Keycode is Key.W or Key.A or Key.S or Key.D or Key.Up or Key.Down or Key.Left or Key.Right;
         }
     }
 
+    private CampaignMovementInput.Tap _moveTap;
+
     public override void _Input(InputEvent @event)
     {
+        _moveTap.Observe(@event);
         ObserveTownPointer(@event);
         if (AcceptsWorldInput && Active && Building && @event is InputEventMouse mouse)
         {
@@ -2058,9 +2065,9 @@ public partial class TownView : Control
     private Vector2 HeldDirection() => AcceptsWorldInput
         ? CampaignMovementInput.ReadDirection(arrows: GetViewport().GuiGetFocusOwner() is not HSlider) : Vector2.Zero;
 
-    private Vector2 WalkDirection()
+    private Vector2 WalkDirection(ref float delta)
     {
-        Vector2 direction = HeldDirection();
+        Vector2 direction = _moveTap.Take(HeldDirection(), ref delta);
         var crossing = ThroughDoor(direction);
         if (crossing != Vector2.Zero) return crossing;
         if (direction != Vector2.Zero && CameraView is { } camera)
@@ -2097,7 +2104,7 @@ public partial class TownView : Control
 
     private void MoveHero(float delta)
     {
-        Vector2 keys = WalkDirection();
+        Vector2 keys = WalkDirection(ref delta);
         // Pushing towards a selected door on its final tile confirms the
         // crossing. Any other heading still takes over on this frame.
         if (keys != Vector2.Zero && !WalkingHomeToRest && FinishingDoorApproach(keys)) keys = Vector2.Zero;

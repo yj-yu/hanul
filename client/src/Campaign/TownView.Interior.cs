@@ -426,7 +426,8 @@ public partial class TownView
 
     private void MoveInside(float delta)
     {
-        Vector2 keys = WalkDirection();
+        float elapsed = delta;
+        Vector2 keys = WalkDirection(ref delta);
         Vector2 move = WalkStep(keys);
         // The last step can settle the hero on the quilt during Arrive.
         if (_settled.HasValue) return;
@@ -474,7 +475,7 @@ public partial class TownView
         }
 
         FindFixture();
-        HandleMarketLoad(delta);
+        HandleMarketLoad(elapsed);
     }
 
     private void UpdateRoomActionCaption()

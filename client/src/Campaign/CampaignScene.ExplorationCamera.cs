@@ -161,8 +161,11 @@ public partial class CampaignScene
         return true;
     }
 
+    private CampaignMovementInput.Tap _moveTap;
+
     public override void _Input(InputEvent @event)
     {
+        _moveTap.Observe(@event);
         if (_explorationCameraPanel is not { Visible: true } panel
             || GetViewport().GuiGetFocusOwner() is not { } focus
             || !panel.IsAncestorOf(focus)
