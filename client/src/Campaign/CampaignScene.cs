@@ -2204,7 +2204,9 @@ public partial class CampaignScene : Node2D
         }
         DrawRect(new Rect2(0, 0, ViewWidth, ViewHeight), Backdrop);
         UiKit.Box("panel").Draw(GetCanvasItem(), MapFrame.Grow(3));
-        DrawRect(MapFrame, _art is not null ? Sea : World.CurrentSeason?.Tint is { } tint ? new Color(tint) : MapFill);
+        // Continue the same daylight beyond the chart's last ocean texel.
+        DrawRect(MapFrame, _art is not null ? Sea * (_clip?.Modulate ?? Colors.White)
+            : World.CurrentSeason?.Tint is { } tint ? new Color(tint) : MapFill);
         DrawRect(MapFrame.Grow(1), UiPalette.Void, filled: false, width: 1);
     }
 

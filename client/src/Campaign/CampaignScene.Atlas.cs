@@ -61,7 +61,7 @@ public partial class CampaignScene
         private static readonly float Rise = Mathf.Sin(Mathf.DegToRad(Tilt));
         private readonly CampaignScene _scene;
         private readonly SubViewport _view = new() { OwnWorld3D = true, TransparentBg = true, GuiDisableInput = true };
-        private readonly SubViewport _paint = new() { Disable3D = true, GuiDisableInput = true };
+        private readonly SubViewport _paint = new() { Disable3D = true, TransparentBg = true, GuiDisableInput = true };
         private readonly Camera3D _eye = new() { Projection = Camera3D.ProjectionType.Orthogonal, Far = 1800f };
         private readonly Node3D _land = new();
         private readonly Sprite2D _base, _border;
@@ -103,6 +103,7 @@ public partial class CampaignScene
             _eye.RotationDegrees = new Vector3(-Tilt, 0, 0);
             _material = new ShaderMaterial { Shader = new Shader { Code = LandShader } };
             _material.SetShaderParameter("ink", _paint.GetTexture());
+            _material.SetShaderParameter("open_sea", Sea);
             _material.SetShaderParameter("extent", (Vector2)_paint.Size);
             _lane = new ShaderMaterial { Shader = new Shader { Code = LaneShader } };
             _shadow = new ShaderMaterial { Shader = new Shader { Code = ShadowShader } };
@@ -199,7 +200,15 @@ public partial class CampaignScene
                 // Keep even the highest peak inside the padded texture crop.
                 float reliefScale = Mathf.Min(1f, 4f / zoom);
                 _land.Scale = new Vector3(1f, reliefScale, stretch);
-                _eye.Position = At(centre) * _land.Scale + _eye.Basis.Z * 800f;
+                // Tighten orthographic depth with the view. At 39 degrees
+                // the half-frame occupies 145/zoom in depth, leaving over
+                // 100 projected pixels of lift for roofs, trees and summits.
+                const float distance = 800f;
+                float reach = 320f / zoom;
+                _eye.Near = distance - reach;
+                _eye.Far = distance + reach;
+                _eye.Position = At(centre) * _land.Scale + _eye.Basis.Z * distance;
+                _lane.SetShaderParameter("depth_floor", reach / 32768f);
                 _material.SetShaderParameter("centre", centre);
                 _material.SetShaderParameter("zoom", zoom);
             }
@@ -301,27 +310,28 @@ public partial class CampaignScene
             shader_type spatial;
             render_mode unshaded, cull_disabled;
             uniform sampler2D ink : source_color, filter_nearest, repeat_disable;
+            uniform vec4 open_sea : source_color;
             uniform vec2 centre;
             uniform vec2 extent;
             uniform float zoom;
             uniform float night;
-            varying vec3 hill;
             void vertex() {
-                hill = VERTEX;
                 UV = vec2(.5) + (UV - centre) * zoom / extent;
             }
             void fragment() {
-                vec3 paint = texture(ink, UV).rgb;
-                // Shade the original grade. The camera compresses vertical
-                // displacement at high magnification to stay inside the crop.
-                vec3 n = normalize(cross(dFdx(hill), dFdy(hill)));
-                if (n.y < 0.0) n = -n;
-                float slope = dot(n, vec3(-.59, .68, -.44)) - .68;
-                float contrast = mix(.73, .39, smoothstep(8.0, 32.0, zoom));
-                float light = clamp(1.035 + slope * contrast, .68, 1.26);
+                // The paint viewport stores premultiplied colour. Fade
+                // only the chart, never the sea surrounding its edges.
+                vec4 chart = texture(ink, UV);
+                vec3 paint = chart.rgb;
+                // UV2 carries signed sun and sky exposure across the original
+                // relief. A zoom compresses physical height, never the light.
+                float slope = UV2.x * mix(.80, 1.0, smoothstep(2.0, 9.0, zoom));
+                float light = clamp(1.025 + slope + UV2.y, .70, 1.25);
+                vec3 air = vec3(1.0 + slope * .19, 1.0, 1.0 - slope * .27);
                 float grey = dot(paint, vec3(.25, .59, .16));
-                vec3 moon = mix(paint, vec3(grey), .28) * vec3(.72, .91, 1.12) + vec3(.018, .034, .061);
-                ALBEDO = mix(paint, moon, night) * light;
+                vec3 moon = mix(paint, vec3(grey), .28) * vec3(.72, .91, 1.12) + vec3(.018, .034, .061) * chart.a;
+                ALBEDO = mix(paint * air * light, moon * mix(1.0, light, .72), night)
+                    + open_sea.rgb * (1.0 - chart.a);
             }
             """;
     }

@@ -9,19 +9,21 @@ namespace Hanul.Client.Campaign;
 /// The painted picture of a scenario's map (made by tools/mappaint) and the region-id picture that lets a shader
 /// colour each region's territory by its owner. Found by matching the picture's region list to the world's regions.
 /// </summary>
-public sealed class CampaignMapArt
+public sealed partial class CampaignMapArt
 {
     private const string Root = "res://assets/maps/";
     private const string OverlayShader = """
         shader_type canvas_item;
         uniform sampler2D owners : filter_nearest, repeat_disable;
         uniform sampler2D haze_noise : filter_linear, repeat_enable;
+        uniform sampler2D mist : filter_linear, repeat_disable;
+        uniform bool has_mist;
         uniform sampler2D fog_terrain : filter_nearest, repeat_disable;
         uniform bool has_fog_terrain;
         uniform vec2 texel;
         uniform float fill_alpha : hint_range(0.0, 1.0) = 0.24;
         uniform vec4 border : source_color = vec4(0.17, 0.13, 0.09, 0.9);
-        uniform vec4 fog_colour : source_color = vec4(0.73, 0.76, 0.72, 1.0);
+        uniform vec4 fog_colour : source_color = vec4(0.68, 0.75, 0.78, 1.0);
 
         // region id + 1 in red (low byte) and green (high byte)
         int region_id(vec4 c) {
@@ -47,7 +49,9 @@ public sealed class CampaignMapArt
             vec4 region = texture(TEXTURE, UV);
             int id = region_id(region);
             vec4 own = owner_of(id);
-            vec4 col = vec4(own.rgb, own.a * fill_alpha);
+            // The traveller already sees the local banner. Let the relief
+            // read through the wash, keeping the full strategic overlay.
+            vec4 col = vec4(own.rgb, own.a * fill_alpha * (has_mist ? .54 : 1.0));
             // An interior texel has the same region on all four sides. Older ID images leave blue at zero.
             if (region.b < 0.5 && !open_water(id)) {
                 int l = region_id(texture(TEXTURE, UV - vec2(texel.x, 0.0)));
@@ -63,20 +67,33 @@ public sealed class CampaignMapArt
                 }
             }
             // the third row is the traveller's fog: 0 seen with their own eyes, ~0.5 known from maps and talk, 1 unknown
-            float fog = texelFetch(owners, ivec2(id, 2), 0).r;
-            if (id != 0 && fog > 0.01) {
-                vec2 cell = floor(UV / texel / 3.0);
-                float grain = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-                float a = fog * (0.78 + 0.12 * grain);
-                if (has_fog_terrain) {
-                    // Land keeps its full exploration veil. Open-sea haze fades past the painted shelf.
-                    float sea_depth = (texture(fog_terrain, UV).g * 255.0 - 16.0) / 239.0;
-                    a *= 1.0 - 0.89 * smoothstep(0.012, 0.20, sea_depth);
+            // Rivers and lakes can have no region of their own. They
+            // inherit the surrounding mist. The deep ocean stays open.
+            float water = has_mist && has_fog_terrain ? texture(fog_terrain, UV).g * 255.0 : 255.0;
+            if (has_mist && (!has_fog_terrain ? id != 0 : water < 64.0)) {
+                float fog = texelFetch(owners, ivec2(id, 2), 0).r;
+                // The haze follows the terrain instead of outlining the
+                // political cells. Anchor the curls at every zoom level.
+                vec2 ground = floor(UV / texel);
+                float bank = texture(haze_noise, ground / 417.0).r;
+                float curl = texture(haze_noise, ground / 148.0 + vec2(.39, .24)).r;
+                vec2 drift = (vec2(bank, curl) - .5) * 19.0;
+                float density = texture(mist, UV + drift * texel).r;
+                float a = .14 * smoothstep(.01, .23, density)
+                    + .86 * smoothstep(.22, .60, density);
+                // Only blur the art. The real id sets a hard minimum on
+                // unexplored land, even on a one-texel coastal island.
+                a = max(a, fog > .7 ? .97 : fog * .20);
+                if (has_fog_terrain && water > 15.5) {
+                    // Match the painter's ocean fade. Even a faint film
+                    // over deep water used to trace the offshore cells.
+                    vec2 inset = min(UV, vec2(1.0) - UV);
+                    a *= (1.0 - smoothstep(19.0, 64.0, water))
+                        * smoothstep(0.0, 0.065, min(inset.x, inset.y));
                 }
                 float out_a = a + col.a * (1.0 - a);
-                // Keep the fog contribution fixed while shading it like broad, muted haze.
-                float haze = texture(haze_noise, UV * vec2(3.7, 2.8) + vec2(0.17, 0.31)).r;
-                vec3 veil = fog_colour.rgb * (0.89 + 0.16 * haze + 0.021 * (grain - 0.5));
+                float light = .82 + .16 * bank + .095 * curl;
+                vec3 veil = fog_colour.rgb * light + vec3(.031, .022, .0) * smoothstep(.35, .79, curl);
                 vec3 rgb = (veil * a + col.rgb * col.a * (1.0 - a)) / max(out_a, 0.001);
                 col = vec4(rgb, out_a);
             }
@@ -278,10 +295,11 @@ public sealed class CampaignMapArt
                 col = mix(col, col * vec3(0.58, 0.64, 0.84), cast * 0.7);
             }
 
-            // close-up grain once a texel covers a few screen pixels: anchored to the map, one grain pixel per pixel
+            // Keep the grain at the same point on the hillside as the lens
+            // changes. Screen-space tiling makes the entire field swim.
             if (tile >= 0 && has_detail > 0.5 && texel_px > 1.2) {
                 float ds = smoothstep(1.2, 1.9, texel_px);
-                vec2 dp = floor(UV * size * texel_px);
+                vec2 dp = floor(UV * size * 2.0);
                 vec2 duv = vec2((mod(dp.x, 64.0) + float(tile) * 64.0 + 0.5) / 384.0, (mod(dp.y, 64.0) + 0.5) / 64.0);
                 float dl = (texture(detail, duv).r - 0.502) * 2.0;
                 float k = tile == 1 ? 1.4 : (tile == 2 ? 1.3 : 1.0);
@@ -354,7 +372,7 @@ public sealed class CampaignMapArt
     private readonly Color[] _lastColors;
     private readonly float[] _lastFogOpacity;
 
-    private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, ImageTexture? data, ImageTexture? detail, int[] regionOfId, bool[] seaOfId)
+    private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, Image idImage, ImageTexture? data, ImageTexture? detail, int[] regionOfId, bool[] seaOfId)
     {
         ImageTexture noise = CloudNoise();
         if (data is not null)
@@ -384,6 +402,7 @@ public sealed class CampaignMapArt
         int width = Math.Max(256, regionOfId.Length + 1);
         _lastColors = new Color[width];
         _lastFogOpacity = new float[regionOfId.Length];
+        _mist = new MistField(idImage);
         Array.Fill(_lastFogOpacity, -1f);
         _owners = Image.CreateEmpty(width, 3, false, Image.Format.Rgba8);
         _owners.Fill(Colors.Transparent);
@@ -631,7 +650,7 @@ public sealed class CampaignMapArt
                 data = LoadPng(Root + name + "_data.png", heights);
                 detail = LoadPng(Root + "detail.png");
                 bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
-                art = new CampaignMapArt(side, picture, ids, data, detail, regionOfId, seaOfId);
+                art = new CampaignMapArt(side, picture, ids, idImage, data, detail, regionOfId, seaOfId);
                 if (data is not null)
                 {
                     pixels = new SourceImages(heights, idImage);
@@ -713,6 +732,7 @@ public sealed class CampaignMapArt
         if (changed)
         {
             _ownersTexture.Update(_owners);
+            _mist.Refresh(_lastFogOpacity, Overlay);
         }
     }
 

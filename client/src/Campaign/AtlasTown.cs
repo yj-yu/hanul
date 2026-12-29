@@ -18,7 +18,7 @@ internal static partial class AtlasTown
         private readonly Paint _p;
         private readonly bool _seat, _compact, _walled;
         private readonly float _x, _z, _wall, _opening;
-        private readonly Color _stone, _rim, _gold, _water;
+        private readonly Color _stone, _rim, _gold, _water, _roof, _lamp;
 
         internal Builder(Style style, bool seat, bool night, bool fortified, bool compact)
         {
@@ -31,8 +31,13 @@ internal static partial class AtlasTown
             _z = seat ? 8 : 6;
             _wall = seat ? 4.65f : fortified ? 3.85f : 1.8f;
             _opening = style.Gate == GateForm.Highway ? 2.8f : 1.85f;
-            _stone = _p.Wall.Lerp(_p.Shade, .25f);
-            _rim = _p.Wall.Lightened(.14f);
+            // Match the cool stone and the recessed glaze seen from the gate.
+            // Keep the cultural pigment, including on a red-tiled roof.
+            bool tile = style.Roof == RoofForm.Tile;
+            _roof = _p.Roof.Lerp(_p.Ink, night ? .30f : tile ? .16f : 0f);
+            _stone = _p.Wall.Lerp(tile ? new Color("#45516a") : _p.Shade, tile ? .44f : .25f);
+            _rim = _p.Wall.Lightened(night ? .06f : .14f);
+            _lamp = night ? _p.Light : _p.Light.Lerp(_p.Wall, .48f);
             _gold = new Color("#ffca64").Lerp(_p.Accent, .17f);
             _water = night ? new("#37728d") : new("#408f99");
             // Leave space for the paired pass towers or the harbour boat
@@ -129,34 +134,37 @@ internal static partial class AtlasTown
         {
             bool pass = _style.Gate == GateForm.Pass;
             bool wharf = _style.Gate is GateForm.Landing or GateForm.Harbour;
-            float lintel = _walled ? _wall + .6f : 3.25f;
+            float lintel = _walled ? _wall + 1.1f : 3.85f;
             Vector3 sill = Threshold(_seat);
             if (wharf)
                 Block(sill - new Vector3(0, .38f, .08f), _opening * 2 + 5, 2.6f, .54f, _water, _water, _p.Ink);
             Block(sill + Vector3.Forward, _opening * 2, 3.8f, .93f,
-                wharf ? _p.Trim : _stone, _p.Shade, _p.Ink);
+                wharf ? _p.Trim : _rim, _p.Shade, _p.Ink);
             if (!_compact && _style.Gate is GateForm.Mountain or GateForm.Pass)
                 Block(sill + new Vector3(0, -.45f, 1.48f), 2 * _opening + 1.5f, 1.3f, .48f, _rim, _p.Ink, _p.Shade);
 
             // The dark interior is set back behind two freestanding jambs.
             // Their exposed sides remain visible from either map angle.
-            Panel(new(-_opening, lintel, _z - 1), new(_opening, lintel, _z - 1), lintel - .94f, _p.Ink);
+            // Leave one stone of shadow visible under the beam, even when
+            // looking steeply down over it at continental scale.
+            Panel(new(-_opening, lintel, _z + .55f), new(_opening, lintel, _z + .55f), lintel - .94f, _p.Ink);
+            float jamb = pass ? 2.1f : 1.6f;
             for (int side = -1; side <= 1; side += 2)
             {
-                float x = side * (_opening + .8f);
-                float top = lintel + (pass ? 1.9f : 0);
-                Block(new(x, top, _z), 1.6f, 3, top - .8f, _rim, pass ? _stone : _p.Trim, _p.Shade);
+                float x = side * (_opening + .5f * jamb);
+                float top = lintel + (pass ? 1.4f : 0);
+                Block(new(x, top, _z), jamb, 3, top - .8f, _rim, _p.Trim, _p.Shade);
                 if (pass)
-                    Hip(x, _z, 4.1f, 4.5f, top, top + 2.4f, _p.Roof, _p.Crest, .65f);
+                    Hip(x, _z, 4.1f, 4.5f, top, top + 2.4f, _roof, _p.Crest, .65f);
                 if (!_compact)
-                    Panel(new(x - .46f, lintel - .38f, _z + 1.56f),
-                        new(x + .46f, lintel - .38f, _z + 1.56f), 1.15f, _p.Light);
+                    Panel(new(x - .56f, lintel - .24f, _z + 1.56f),
+                        new(x + .56f, lintel - .24f, _z + 1.56f), 1.45f, _lamp);
             }
             float width = 2 * _opening + 4.9f;
             Block(new(0, lintel + .65f, _z), width - 1, 2.8f, .88f, _p.Accent, _p.Trim, _p.Shade);
             if (pass) return;
             if (_walled && _style.Roof is RoofForm.Tile or RoofForm.Gable or RoofForm.Thatch)
-                Hip(0, _z, width, 4.6f, lintel + .7f, lintel + 3.4f, _p.Roof, _seat ? _gold : _p.Crest,
+                Hip(0, _z, width, 4.6f, lintel + .7f, lintel + 3.4f, _roof, _seat ? _gold : _p.Crest,
                     _style.Roof == RoofForm.Tile ? .74f : 0);
             else
                 Block(new(0, lintel + 1.1f, _z), width, 3.6f, .65f, _seat ? _gold : _p.Accent, _p.Ink, _p.Trim);

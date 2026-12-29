@@ -73,7 +73,7 @@ public partial class CampaignScene
 
     private sealed partial class Atlas
     {
-        private const float Shoulder = 1.27f;
+        private const float Shoulder = 1.65f;
         private float _groveCell;
         private readonly List<(int Region, Transform3D Pose)>[] _groves = { new(), new() };
 
@@ -93,41 +93,43 @@ public partial class CampaignScene
             _scene._shore = (origin, cell, columns, water);
             var clearance = new float[total];
             Array.Fill(clearance, float.PositiveInfinity);
-            var roadDistanceSquared = new float[total];
-            Array.Fill(roadDistanceSquared, float.PositiveInfinity);
             float unit = Math.Min(1f, _scene._fitScale);
             Vector2 Fit(int col, int row) => origin + new Vector2(col, row) * cell;
-            var dx2 = new float[columns];
 
-            // Keep the distance to the edge of a road or a town pad, in
-            // cells. A vertex may serve several routes at a busy junction.
-            void Level(Vector2 point, float radius, bool road)
+            // A vertex can lift six triangles. In grid coordinates this fan
+            // spans ±1 in x, y and x+y (same diagonal as GateGround). Test
+            // that hexagon against a whole road segment, not a row of wide
+            // circles which erase every ridge between two nearby passes.
+            void Level(Vector2 from, Vector2 to, float radius)
             {
-                Vector2 g = (point - origin) / cell;
-                int reach = Mathf.CeilToInt(radius / cell) + 5;
-                int x = Mathf.RoundToInt(g.X), y = Mathf.RoundToInt(g.Y);
-                int left = Math.Max(0, x - reach), right = Math.Min(columns - 1, x + reach);
-                int bottom = Math.Min(rows - 1, y + reach);
-                for (int i = left; i <= right; i++)
+                Vector2 a = (from - origin) / cell, b = (to - origin) / cell;
+                float width = radius / cell + .001f;
+                Vector2 normal = (b - a).Orthogonal().Normalized();
+                float support = Math.Max(Math.Max(Math.Abs(normal.X), Math.Abs(normal.Y)), Math.Abs(normal.X - normal.Y));
+                float minX = Math.Min(a.X, b.X) - 1, maxX = Math.Max(a.X, b.X) + 1;
+                float minY = Math.Min(a.Y, b.Y) - 1, maxY = Math.Max(a.Y, b.Y) + 1;
+                float minSum = Math.Min(a.X + a.Y, b.X + b.Y) - 1, maxSum = Math.Max(a.X + a.Y, b.X + b.Y) + 1;
+                // Past 1.5 cells the grade sweeps take over and even the
+                // largest canopy fits. Don't visit the same hillside again.
+                float reach = width + 1.5f;
+                int left = Math.Max(0, Mathf.CeilToInt(minX - reach));
+                int right = Math.Min(columns - 1, Mathf.FloorToInt(maxX + reach));
+                int bottom = Math.Min(rows - 1, Mathf.FloorToInt(maxY + reach));
+                for (int j = Math.Max(0, Mathf.CeilToInt(minY - reach)); j <= bottom; j++)
                 {
-                    float dx = origin.X + i * cell - point.X;
-                    dx2[i] = dx * dx;
-                }
-                for (int j = Math.Max(0, y - reach); j <= bottom; j++)
-                {
-                    float dy = origin.Y + j * cell - point.Y;
-                    float dy2 = dy * dy;
+                    float y = Math.Max(minY - j, j - maxY);
+                    float dy = j - a.Y;
                     int row = j * columns;
                     for (int i = left; i <= right; i++)
                     {
-                        int at = row + i;
-                        float d2 = dx2[i] + dy2;
-                        if (road)
-                        {
-                            if (d2 < roadDistanceSquared[at]) roadDistanceSquared[at] = d2;
-                        }
-                        else
-                            clearance[at] = Math.Min(clearance[at], (Mathf.Sqrt(d2) - radius) / cell);
+                        float dx = i - a.X;
+                        float x = Math.Max(minX - i, i - maxX);
+                        float diagonal = Math.Max(minSum - (i + j), i + j - maxSum) * .70710678f;
+                        float edge = support == 0f
+                            ? MathF.Sqrt(dx * dx + dy * dy) - 1.414214f
+                            : Math.Abs(dx * normal.X + dy * normal.Y) - support;
+                        float gap = Math.Max(Math.Max(x, y), Math.Max(diagonal, edge)) - width;
+                        clearance[row + i] = Math.Min(clearance[row + i], gap);
                     }
                 }
             }
@@ -140,18 +142,21 @@ public partial class CampaignScene
             for (int a = 0; a < _scene.World.RegionCount; a++)
             {
                 if (_scene.World.IsSea(a)) continue;
-                bool seat = _scene.World.RegionData(a).Capital || _scene._seats.Contains(a);
-                Level(_scene._regionPixels[a], (seat ? 20f : 16.5f) * unit, road: false);
+                var place = _scene.World.RegionData(a);
+                bool seat = place.Capital || _scene._seats.Contains(a);
+                // Keep the harbour apron clear. Inland walls and stairs
+                // fit within thirteen map units even at the widest yaw.
+                var start = _scene._regionPixels[a];
+                Level(start, start, (seat ? 20f : place.Port ? 16.5f : 13f) * unit);
                 foreach (int b in _scene.World.TravelLinksOf(a))
                 {
                     if (b <= a || _scene.World.IsSea(b)) continue;
-                    Vector2 start = _scene._regionPixels[a];
                     int count = Mathf.Max(4, Mathf.CeilToInt(start.DistanceTo(_scene._regionPixels[b]) / cell));
                     var points = new Vector2[count + 1];
                     for (int k = 0; k <= count; k++)
                     {
                         points[k] = _scene.MapTravelPoint(a, b, k / (float)count);
-                        Level(points[k], shoulder, road: true);
+                        if (k > 0) Level(points[k - 1], points[k], shoulder);
                     }
                     // Seasonal crossings keep the original passable/closed symbol.
                     if (!_scene.World.LinksOf(a).Contains(b)) continue;
@@ -173,6 +178,9 @@ public partial class CampaignScene
             var indices = new int[6 * (columns - 1) * (rows - 1)];
             int at = 0;
             var trees = new List<(int Cell, int Region, int Kind)>();
+            // Even the coarse grids on smaller continents have to fit in the
+            // paint margin. Frame caps vertical zoom at 4, cos(39°) < .78.
+            float peak = Math.Min(cell * 3.35f, (Margin - 1f) / (4f * .78f));
             for (int y = 0; y < rows; y++)
                 for (int x = 0; x < columns; x++)
                 {
@@ -180,18 +188,16 @@ public partial class CampaignScene
                     Vector2 fit = Fit(x, y);
                     uv[i] = fit;
                     LandSample sample = samples[i];
-                    // All roads share a shoulder. Only the nearest sample can
-                    // lower the ground, so take one root per vertex, not per bend.
-                    float margin = (Mathf.Sqrt(roadDistanceSquared[i]) - shoulder) / cell;
-                    clearance[i] = Math.Min(clearance[i], margin);
-                    // Allow the full triangle diagonal plus a margin for
-                    // points between the samples along a road. Beyond the
-                    // shoulder let the ground climb toward the painted ridge.
+                    // A positive gap leaves the entire fan off the lane.
+                    // Its rim is already a level step down towards the road.
                     float elevation = water[i] > 2 ? 0 : Mathf.Max(0, sample.Elevation - .06f);
-                    float heightLimit = Mathf.Max(0f, clearance[i] - 1.55f) * .77f;
-                    float h = Math.Min(elevation * 3.35f, heightLimit) * cell;
+                    float heightLimit = clearance[i] <= 0f ? 0f : .29f + clearance[i] * .96f;
+                    float h = Math.Min(elevation * peak, heightLimit * cell);
                     vertices[i] = At(fit, h);
-                    if (sample.Grove != 0 && clearance[i] > 1.6f)
+                    // A sparse fringe leaves gaps between the reduced
+                    // crowns in a pass without multiplying the grove count.
+                    if (sample.Grove != 0 && clearance[i] > -.04f
+                        && (clearance[i] >= 1.1f || (Scatter((uint)i) & 1) == 0))
                     {
                         int region = art.RegionForTexel(sample.Grove);
                         if (region >= 0)
@@ -200,10 +206,10 @@ public partial class CampaignScene
                     if (x == 0 || y == 0) continue;
                     indices[at++] = i - columns - 1;
                     indices[at++] = i - columns;
-                    indices[at++] = i;
+                    indices[at++] = i - 1;
                     indices[at++] = i;
                     indices[at++] = i - 1;
-                    indices[at++] = i - columns - 1;
+                    indices[at++] = i - columns;
                 }
 
             // Painted mountains can meet a river in one texel. Bound the
@@ -224,17 +230,42 @@ public partial class CampaignScene
             foreach (var (index, region, kind) in trees)
             {
                 uint hash = Scatter((uint)index);
-                float scale = cell * (.182f + ((hash >> 13) & 15) * .005f);
+                // The fan contains a disk of radius 1/sqrt(2). Smaller
+                // trees at the verge leave the road clear of their crowns.
+                float scale = cell * Math.Min(.182f + ((hash >> 13) & 15) * .005f, (clearance[index] + .70f) * .12f);
                 // Keep the shaded sides facing away from the same sky light.
                 float turn = ((hash >> 24) / 255f - .5f) * .74f;
                 var pose = new Transform3D(new Basis(Vector3.Up, turn).Scaled(Vector3.One * scale), vertices[index]);
                 _groves[kind].Add((region, pose));
             }
 
+            // Reuse the earthwork buffer for a single field of light. A
+            // little of the underlying painted slope survives on a level
+            // terrace. Water stays flat. Shared vertices avoid lighting
+            // seams at triangle boundaries, even with the coarsest grid.
+            var slope = clearance;
+            float grade = .64f / cell;
+            for (int i = 0; i < total; i++)
+                slope[i] = water[i] > 2 ? 0f : vertices[i].Y * grade + Math.Max(0f, samples[i].Elevation - .06f) * 1.2f;
+            var light = new Vector2[total];
+            for (int y = 1; y + 1 < rows; y++)
+                for (int x = 1; x + 1 < columns; x++)
+                {
+                    int i = x + y * columns;
+                    if (water[i] > 2) continue;
+                    float west = slope[i - 1], east = slope[i + 1], north = slope[i - columns], south = slope[i + columns];
+                    // Northwest-facing slopes catch the sun. Convex crests
+                    // see more sky than a notch between two ridges.
+                    float sun = (east - west) * .24f + (south - north) * .17f;
+                    float sky = (slope[i] * 4 - west - east - north - south) * .12f;
+                    light[i] = new Vector2(Math.Clamp(sun, -.30f, .25f), Math.Clamp(sky, -.14f, .12f));
+                }
+
             using var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
             arrays[(int)Mesh.ArrayType.Vertex] = vertices;
             arrays[(int)Mesh.ArrayType.TexUV] = uv;
+            arrays[(int)Mesh.ArrayType.TexUV2] = light;
             arrays[(int)Mesh.ArrayType.Index] = indices;
             var ground = new ArrayMesh();
             ground.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
@@ -251,11 +282,14 @@ public partial class CampaignScene
         // Overlapping, offset cells leave open pasture between stands.
         internal static bool GrovePatch(int x, int y, int columns, int cover, bool light)
         {
-            if (cover is < 48 or >= 200 || (Scatter((uint)(x + y * columns)) & 255) >= cover * (light ? 1.3f : 1.64f))
-                return false;
+            if (cover is < 48 or >= 200) return false;
+            uint seed = Scatter((uint)(x + y * columns));
+            if ((seed & 255) >= cover * (light ? 1.3f : 1.64f)) return false;
             uint broad = Scatter((uint)(x / 6 + y / 5 * columns));
             uint edge = Scatter((uint)((x + 3) / 5 + (y + 1) / 4 * columns));
-            return broad % 3 == 0 || edge % 7 < (light ? 1 : 2);
+            // Trade a few stands in dense woodland for scattered pairs
+            // on vegetated foothills. Keep the two existing draw batches.
+            return broad % 5 == 0 || edge % 7 < (light ? 1 : 2) || ((seed >> 16) & 7) == 0;
         }
 
         private static uint Scatter(uint cell)
@@ -284,8 +318,8 @@ public partial class CampaignScene
 
         private void ShowLanes(float unit, bool discovery)
         {
-            // Bounds include every bend. Pad for the full strip and the
-            // subpixel shift from lifting it slightly above the terrain.
+            // Bounds include every bend. Pad for the full strip plus a
+            // pixel of overdraw at the viewport edge.
             float shoulder = Shoulder * Math.Min(1f, _scene._fitScale);
             var view = new Rect2(_scene.FitFromScreen(MapFrame.Position), MapFrame.Size / _scene._zoom)
                 .Grow(shoulder + 1f / _scene._zoom);
@@ -348,7 +382,7 @@ public partial class CampaignScene
                 {
                     Vector2 tangent = points[Math.Min(i + 1, points.Length - 1)] - points[Math.Max(0, i - 1)];
                     Vector3 side = At(tangent.Orthogonal().Normalized() * unit);
-                    Vector3 centre = At(points[i], road ? .09f : .06f);
+                    Vector3 centre = At(points[i]);
                     if (i > 0) along += points[i].DistanceTo(points[i - 1]);
                     int v = next;
                     next += 2;
@@ -382,23 +416,38 @@ public partial class CampaignScene
 
         private const string LaneShader = """
             shader_type spatial;
-            render_mode unshaded, cull_disabled;
+            render_mode skip_vertex_transform, unshaded, cull_disabled;
             uniform float breadth = 1.0;
+            uniform float depth_floor;
             uniform float night;
+            varying float bankLight;
             void vertex() {
-                float width = UV.y > 0.0 ? breadth : breadth * (.8 + .15 * breadth);
+                // Keep the worn centre legible on a diagonal. Never leave the
+                // levelled strip, even when the whole road is one pixel wide.
+                float width = UV.y > 0.0 ? min(1.0, breadth * 1.4) : min(.84, breadth);
                 VERTEX.xz -= UV2 * (1.0 - width);
+                bankLight = dot(UV2, vec2(-.80, -.60)) / max(length(UV2), .0001);
+                // Depth bias only. Raising the strip in world Y moves it off
+                // the painted curve as the camera pitches towards the gates.
+                VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+                // Keep a two-step gap even on a 16-bit depth buffer.
+                float gap = max(2.0 * depth_floor, .012 * MODELVIEW_MATRIX[1].z);
+                VERTEX.z += UV.y > 0.0 ? gap * 1.67 : gap;
             }
             void fragment() {
                 float road = step(0.0, UV.y);
-                vec3 clay = mix(vec3(.77, .58, .38), vec3(.92, .76, .49), road);
-                vec3 earth = vec3(.34, .24, .21);
-                // At a pixel across, a full dark rim breaks the line into dots.
-                float rim = 1.0 - .64 * smoothstep(.54, 1.0, breadth);
-                float edge = smoothstep(.53, .94, abs(UV.x)) * rim;
+                // UV spans two units across the lane. Soften the verge and
+                // lose the wheel ruts as the projected width falls below 4 px.
+                vec2 scale = vec2(dFdx(UV.x), dFdy(UV.x));
+                float detail = 1.0 - smoothstep(.14, .78, dot(scale, scale));
+                float crossway = abs(UV.x);
+                float edge = smoothstep(.46, .97, crossway) * mix(.22, .85, detail);
+                float rut = 1.0 - smoothstep(.04, .24, abs(crossway - .34));
                 float grain = fract(floor(abs(UV.y) * .77) * .382);
-                vec3 track = mix(clay * (.96 + .08 * grain), earth, edge);
-                ALBEDO = mix(track, track * vec3(.93, .94, 1.2), night);
+                vec3 clay = mix(vec3(.82, .68, .48), vec3(.96, .84, .63), road);
+                vec3 bank = vec3(.34, .27, .21) + .075 * bankLight;
+                vec3 track = mix(clay * (.973 + .054 * grain - .10 * rut * road * detail), bank, edge);
+                ALBEDO = mix(track, track * vec3(.89, .90, 1.03) + vec3(.064, .068, .076), night);
             }
             """;
     }

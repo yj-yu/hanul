@@ -40,32 +40,32 @@ internal static partial class AtlasTown
             {
                 // A high sanctuary on a wider terrace, with a recessed
                 // parapet on the hill forts and the mineral roof in view.
-                Block(new(x, eave + .75f, z), width, depth, 1.15f, _p.Roof, _p.Trim, _p.Shade);
+                Block(new(x, eave + .75f, z), width, depth, 1.15f, _roof, _p.Trim, _p.Shade);
                 if (_seat)
                 {
                     width *= .81f;
                     depth *= .82f;
                     Hall(x, z, width, depth, 11.8f, eave + .75f);
                     eave = 11.8f;
-                    Block(new(x, eave + .7f, z), width, depth, .85f, _p.Roof, _gold, _p.Shade);
+                    Block(new(x, eave + .7f, z), width, depth, .85f, _roof, _gold, _p.Shade);
                 }
                 float top = _style.Shape == WallShape.Star ? .84f : .61f;
                 Block(new(x, peak - .8f, z), width * top, depth * .72f, peak - eave - 1.4f,
-                    _p.Roof, _stone, _p.Shade);
-                Block(new(x, peak, z), width * top + 1, depth * .72f + 1, .91f, _p.Roof, crest, _p.Trim);
+                    _roof, _stone, _p.Shade);
+                Block(new(x, peak, z), width * top + 1, depth * .72f + 1, .91f, _roof, crest, _p.Trim);
                 return;
             }
 
             float sweep = _style.Roof == RoofForm.Tile ? 1.34f : 0;
             if (_seat)
             {
-                Hip(x, z, width, depth, eave, 11.65f, _p.Roof.Darkened(.13f), _p.Crest, sweep);
+                Hip(x, z, width, depth, eave, 11.65f, _roof.Darkened(.13f), _p.Crest, sweep);
                 width *= .71f;
                 depth *= .70f;
                 eave = 13.75f;
                 Hall(x, z, width, depth, eave, 8.8f);
             }
-            Hip(x, z, width, depth, eave, peak, _p.Roof, crest, sweep);
+            Hip(x, z, width, depth, eave, peak, _roof, crest, sweep);
         }
 
         private void Hall(float x, float z, float width, float depth, float eave, float floor)
@@ -80,7 +80,7 @@ internal static partial class AtlasTown
             {
                 float cx = x + (i - .5f * (windows - 1)) * bay;
                 Panel(new(cx - half, eave - .7f, face), new(cx + half, eave - .7f, face),
-                    high, i == windows / 2 ? _p.Light : _p.Wall);
+                    high, i == windows / 2 ? _lamp : _p.Wall);
             }
         }
 
@@ -92,7 +92,7 @@ internal static partial class AtlasTown
                 return;
             }
             Block(new(x, eave, z), width - 1.3f, 3.9f, eave - .8f, _p.Shade, _stone, _p.Shade);
-            Color roof = _p.Roof.Lerp(_p.Trim, .24f);
+            Color roof = _style.Roof == RoofForm.Tile ? _roof.Darkened(.18f) : _roof.Lerp(_p.Trim, .24f);
             if (_style.Roof == RoofForm.Flat)
                 Block(new(x, eave + 1, z), width, 5.1f, 1.15f, roof, _p.Trim, _p.Shade);
             else
@@ -131,7 +131,27 @@ internal static partial class AtlasTown
                 Vector3 a = new(x - half, eave + lift, mid.Z);
                 Vector3 b = new(x + half, eave + lift + (sail ? 1.15f : 0), mid.Z);
                 Color face = side > 0 ? roof : roof.Darkened(.25f);
-                if (lift > 0 || sail)
+                if (!_compact && side > 0 && width >= 12f && lift > 0)
+                {
+                    // Keep the hips joined to the end faces. A slower rise
+                    // at the centre gives the tiled pitch a real concavity.
+                    Vector3 low = a.Lerp(l, .38f), high = b.Lerp(r, .38f);
+                    Vector3 middle = mid.Lerp((l + r) * .5f, .38f) - Vector3.Up * .52f;
+                    Face(a, mid, middle, low, roof.Darkened(.23f));
+                    Face(mid, b, high, middle, roof.Darkened(.32f));
+                    // Read as broad banks of tiles even at one pixel per
+                    // unit. Each bank meets its neighbour without decals.
+                    Vector3 centre = (l + r) * .5f;
+                    Vector3 west = low.Lerp(middle, .28f), east = high.Lerp(middle, .28f);
+                    Vector3 westTop = l.Lerp(centre, .28f), eastTop = r.Lerp(centre, .28f);
+                    Face(low, west, westTop, l, roof.Lerp(_p.Crest, .44f));
+                    Face(west, middle, centre, westTop, roof.Lightened(.09f));
+                    Face(middle, east, eastTop, centre, roof);
+                    Face(east, high, r, eastTop, roof.Darkened(.21f));
+                    Panel(a, mid, 1f, _p.Ink);
+                    Panel(mid, b, 1f, _p.Ink);
+                }
+                else if (lift > 0 || sail)
                 {
                     Vector3 centre = (l + r) * .5f;
                     Face(a, mid, centre, l, face);
@@ -176,9 +196,9 @@ internal static partial class AtlasTown
                 Vector3 b = axis * new Vector3(q.X, 0, q.Y);
                 Color face = (p.X + q.X) switch
                 {
-                    < -.5f => _p.Roof.Lightened(.20f),
-                    > .5f => _p.Roof.Darkened(.31f),
-                    _ => _p.Roof,
+                    < -.5f => _roof.Lightened(.20f),
+                    > .5f => _roof.Darkened(.31f),
+                    _ => _roof,
                 };
                 if (i is >= 2 and <= 6)
                 {
