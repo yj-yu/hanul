@@ -308,9 +308,9 @@ internal sealed partial class TownSpatialView : Node2D
         };
         AddChild(_viewport);
         _displayWindow = GetWindow();
-        _displayWindow.SizeChanged += ApplyViewportQuality;
+        _displayWindow.SizeChanged += OnViewportQualityChanged;
         ApplyViewportQuality();
-        GameOptions.GraphicsQualityChanged += ApplyViewportQuality;
+        GameOptions.GraphicsQualityChanged += OnViewportQualityChanged;
 
         var environment = new Godot.Environment
         {
@@ -388,15 +388,31 @@ internal sealed partial class TownSpatialView : Node2D
         _streetBuild?.Steps.Dispose();
         _streetBuild = null;
         ClearStreetPickIndex();
-        GameOptions.GraphicsQualityChanged -= ApplyViewportQuality;
+        GameOptions.GraphicsQualityChanged -= OnViewportQualityChanged;
         if (_displayWindow is { } window)
         {
-            window.SizeChanged -= ApplyViewportQuality;
+            window.SizeChanged -= OnViewportQualityChanged;
         }
+    }
+
+    private bool _walkQualityPending;
+
+    private void OnViewportQualityChanged()
+    {
+        // A disabled campaign can be lending this very texture to a
+        // crossing. Keep its size and camera until the next staged pose.
+        if (Visible && IsWalkViewport && !CanProcess())
+        {
+            _walkQualityPending = true;
+            FinishWalkFrame();
+            return;
+        }
+        ApplyViewportQuality();
     }
 
     private void ApplyViewportQuality()
     {
+        _walkQualityPending = false;
         int density = RenderDensityForDisplay();
         // Balanced smooths geometry edges at the logical resolution while the sprite atlas stays nearest-sampled.
         Viewport.Msaa sampling = GameOptions.Graphics == GameOptions.GraphicsMode.Balanced
@@ -878,15 +894,47 @@ internal sealed partial class TownSpatialView : Node2D
     private const float OutdoorIdleRenderInterval = 1f / 30f;
     private float _idleRenderElapsed;
 
+    private bool IsWalkViewport => !EstateView && PreviewSize == Vector2I.Zero && !_openingFrustum && _firstView == null;
+
+    public override void _Notification(int what)
+    {
+        bool stopping = what == NotificationPaused || what == NotificationDisabled;
+        bool resuming = what == NotificationUnpaused || what == NotificationEnabled;
+        if ((!stopping && !resuming) || !IsNodeReady() || !IsWalkViewport) return;
+        // Prime the first resumed step even if an idle draw consumed Once.
+        // The next staged pose owns the redraw.
+        if (resuming)
+            _idleRenderElapsed = OutdoorIdleRenderInterval;
+        else FinishWalkFrame();
+    }
+
+    private void FinishWalkFrame()
+    {
+        _idleRenderElapsed = OutdoorIdleRenderInterval;
+        if (_viewport.RenderTargetUpdateMode == SubViewport.UpdateMode.Always)
+            _viewport.RenderTargetUpdateMode = IsVisibleInTree()
+                ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Disabled;
+    }
+
+    private void RequestLiveRender()
+    {
+        // The action menu can still stage a conversation by hand while
+        // the town is disabled. Draw every one of those camera steps.
+        if (_viewport.RenderTargetUpdateMode == SubViewport.UpdateMode.Always) return;
+        if (IsWalkViewport && !CanProcess())
+        {
+            _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            _idleRenderElapsed = OutdoorIdleRenderInterval;
+        }
+        else _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+    }
+
     private bool ScheduleOutdoorRender(float delta, bool cameraMoving)
     {
         if (!GameOptions.LowGraphics || cameraMoving || delta <= 0f)
         {
             _idleRenderElapsed = 0f;
-            if (_viewport.RenderTargetUpdateMode != SubViewport.UpdateMode.Always)
-            {
-                _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
-            }
+            RequestLiveRender();
             return true;
         }
 
@@ -906,6 +954,9 @@ internal sealed partial class TownSpatialView : Node2D
         // A doorway suspends the street camera for this visit. Actually
         // leaving the town (including from a room) releases its approach.
         if (!active && !insideBuilding) _gateTurn = null;
+        // Also covers same-room dialogue and the offscreen staging of
+        // returning survivors, before the camera is projected again.
+        if (active && _walkQualityPending) ApplyViewportQuality();
         if (Visible == active)
         {
             return;
@@ -920,7 +971,8 @@ internal sealed partial class TownSpatialView : Node2D
             HideOutdoorRain();
         }
         _idleRenderElapsed = 0f;
-        _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
+        if (active) RequestLiveRender();
+        else _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
     }
 
     internal bool BeginFrame(Vector2 offset, float zoom, Color tint, float hour, float delta, float wetness,
@@ -1108,6 +1160,8 @@ internal sealed partial class TownSpatialView : Node2D
 
     private void BeginActorFrame()
     {
+        // A hidden room preview owns its own one-shot render schedule.
+        if (RoomView && Visible) RequestLiveRender();
         _paperLights.Clear();
         _shoulderStep = Vector2.Zero;
         _handLight = null;

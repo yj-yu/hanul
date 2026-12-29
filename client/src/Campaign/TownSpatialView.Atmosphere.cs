@@ -124,6 +124,7 @@ internal sealed partial class TownSpatialView
     private (float Anchor, float SeaMist, float Rain, bool Mountain)? _fogRange;
     private (float Darkness, float Warmth) _atmosphereLight = (-1f, -1f);
     private float _lastLightHour = -1f;
+    private bool _lastLightBudget;
     private float _lastRainCover = -1f;
     private float _lastDaylight;
     private float _lastDawnMist;
@@ -198,7 +199,9 @@ internal sealed partial class TownSpatialView
         float rainCover = Mathf.Round(Mathf.SmoothStep(0.40f, 1f, wetness) * 12f) / 12f;
         FrameOutdoorFog(rainCover);
         bool rainChanged = _lastRainCover != rainCover;
-        if (hour == _lastLightHour && !rainChanged)
+        // The clock can stay paused all night while the player switches
+        // between an unshadowed moon and a moon that casts shadows.
+        if (hour == _lastLightHour && !rainChanged && _lastLightBudget == GameOptions.LowGraphics)
         {
             if (_seaMistDirty)
             {
@@ -208,6 +211,7 @@ internal sealed partial class TownSpatialView
             return;
         }
         _lastLightHour = hour;
+        _lastLightBudget = GameOptions.LowGraphics;
         if (rainChanged)
         {
             _lastRainCover = rainCover;
