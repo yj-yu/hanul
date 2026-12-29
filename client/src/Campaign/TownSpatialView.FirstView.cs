@@ -8,6 +8,7 @@ internal sealed partial class TownSpatialView
     {
         internal readonly List<(GeometryInstance3D Node, uint Layers)> Pieces = new();
         internal bool CustomProgram;
+        internal bool IsGround;
 
         internal void Show(bool enabled)
         {
@@ -18,7 +19,8 @@ internal sealed partial class TownSpatialView
 
     private sealed class FirstView
     {
-        // Draw the sky and environment alone before the first surface.
+        // Reserve a draw for the environment. A street can share this with
+        // the first few small programs since the sky is already on screen.
         internal readonly List<FirstViewSlice> Slices = [new()];
         internal readonly FirstViewSlice Deferred = new();
         internal int Next;
@@ -53,24 +55,32 @@ internal sealed partial class TownSpatialView
         }
         else
         {
-            // On the atlas a second viewport already renders every moving
-            // frame. Share a draw between adjacent variants in this case.
+            // The stone paving and the fields outside the walls each need
+            // a separate draw. Fit small batches into the short walk to E.
+            bool street = !atlas && splitOutdoor && _builtStreet != null && _townGround != null;
+            const int maxStreetPrograms = 3;
+            int streetSlots = maxStreetPrograms;
             void AddPass(FirstViewSlice pass)
             {
-                if (!atlas || view.Slices.Count == 1 || view.Slices[^1].CustomProgram != pass.CustomProgram
-                    || view.Slices[^1].Pieces.Count + pass.Pieces.Count > 12)
-                    view.Slices.Add(pass);
+                var previous = view.Slices[^1];
+                bool smallStreet = street && pass.CustomProgram && !pass.IsGround;
+                bool canShare = atlas
+                    ? view.Slices.Count > 1 && previous.CustomProgram == pass.CustomProgram
+                    : smallStreet && streetSlots > 0;
+                if (canShare && previous.Pieces.Count + pass.Pieces.Count <= 12)
+                {
+                    previous.Pieces.AddRange(pass.Pieces);
+                    if (smallStreet) streetSlots--;
+                }
                 else
-                    view.Slices[^1].Pieces.AddRange(pass.Pieces);
+                {
+                    view.Slices.Add(pass);
+                    streetSlots = smallStreet ? maxStreetPrograms - 1 : 0;
+                }
             }
 
-            // Prioritise custom programs when the player advances the prologue early.
             foreach (var slice in groups.Values)
                 if (slice.CustomProgram) AddPass(slice);
-
-            // The mixed street ground carries both the paving and the apron
-            // outside the walls. Give it a turn before combinations of ordinary
-            // materials, even on a short walk from the gate.
             if (_townGround != null && view.Deferred.Pieces.Count != 0)
                 view.Slices.Add(view.Deferred);
             foreach (var slice in groups.Values)
@@ -123,10 +133,11 @@ internal sealed partial class TownSpatialView
                             // beams. Compile each vertex path on its own frame
                             // while keeping both ahead of standard materials.
                             bool custom = key is Shader;
+                            bool ground = geometry == _ground || key is Shader program && program == _outskirtsShader;
                             if (geometry is MultiMeshInstance3D && (splitOutdoor || (RoomView && !custom)))
                                 key = (typeof(MultiMeshInstance3D), key);
                             if (!groups.TryGetValue(key, out slice))
-                                groups.Add(key, slice = new() { CustomProgram = custom });
+                                groups.Add(key, slice = new() { CustomProgram = custom, IsGround = ground });
                         }
                         slice.Pieces.Add((geometry, layers));
                     }

@@ -605,7 +605,7 @@ public partial class CampaignScene
                 _groundRequested = town.PrepareGround(_run!, next);
                 return;
             }
-            if (!_approachReady) _approachReady = town.WarmApproach(_run!, next);
+            if (!_approachReady) _approachReady = town.WarmApproach(_run!, next, _sprites);
             _fieldView?.ShareGateFloor(town, World);
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)

@@ -9,12 +9,12 @@ internal sealed partial class TownSpatialView
     private const float Deck = -0.25f;
     private const float Canal = -7.6f;
 
-    // Deck and rim have stable surface indices for snow. A quay, distant
-    // harbour or channel has its own bounds, so the renderer can cull it
-    // without dropping the adjoining road or forcing the sea into every view.
-    private const int TownRimLayer = 1;
+    // Keep the town and its approaches independently drawable. The first
+    // view can prepare each material separately and snow can use the same
+    // vertices without copying either surface back from the renderer.
+    private sealed record StreetFloor(ArrayMesh Paving, ArrayMesh Rim);
 
-    private ArrayMesh BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial,
+    private StreetFloor BuildGround(TownPlan plan, int tile, Material ground, Material stone, Material outskirts, Material waterMaterial,
         Material? horizonWater, Terrain terrain, int region,
         bool stonePaving, GateSurvey? approach)
     {
@@ -120,8 +120,9 @@ internal sealed partial class TownSpatialView
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             });
         }
-        AddOutskirts(mesh, shores, plan, tile, outskirts, waterMaterial, horizonWater, terrain, region, approach);
-        return mesh;
+        var rim = BuildOutskirts(shores, plan, tile, outskirts, waterMaterial, horizonWater, terrain, region, approach);
+        shores.AddChild(new MeshInstance3D { Mesh = rim });
+        return new(mesh, rim);
 
         bool ChannelTile(int x, int y) => plan[x, y] is TownTile.Water or TownTile.Bridge;
 
@@ -166,7 +167,7 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private static void AddOutskirts(ArrayMesh mesh, Node3D shores, TownPlan plan, int tile, Material material, Material water,
+    private static ArrayMesh BuildOutskirts(Node3D shores, TownPlan plan, int tile, Material material, Material water,
         Material? horizonWater, Terrain terrain, int region, GateSurvey? approach)
     {
         // A decorative margin fills the corners of the oblique view, without adding walkable tiles.
@@ -200,7 +201,7 @@ internal sealed partial class TownSpatialView
             GroundStrip(width, 0f, width + margin, height);
         }
         rim.GenerateNormals();
-        rim.Commit(mesh);
+        return rim.Commit();
 
         bool ChannelStrip(bool north)
         {

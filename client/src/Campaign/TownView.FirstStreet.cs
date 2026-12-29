@@ -34,13 +34,13 @@ public partial class TownView
         // The pavement task can overlap the road. Only one of the two
         // viewports may submit a preparation draw on a given frame.
         if (!roadReady) return false;
-        return AdvanceFirstStreet(run, region, details, sprites);
+        return AdvanceFirstStreet(run, region, details, sprites, prepareOutfits: true);
     }
 
     // Paint the paving during the journey, but wait for the actual entrance
     // before placing houses and crops. A missing gate is a valid layout for
     // some towns and cannot itself be used to detect an unfinished field.
-    internal bool WarmApproach(CampaignRun run, int region)
+    internal bool WarmApproach(CampaignRun run, int region, UnitSprites? sprites)
     {
         if (Active || Visible || _spatialDetails is not { } details
             || !TownSpatialView.ExplorationEnabled || run.World.IsSea(region)) return true;
@@ -51,12 +51,12 @@ public partial class TownView
         }
         if (_preparingGround == null && GateField is { } field && !field.CanSurveyStreet(run, region))
             return false;
-        return AdvanceFirstStreet(run, region, details);
+        return AdvanceFirstStreet(run, region, details, sprites, prepareOutfits: false);
     }
 
     private bool _streetReady;
 
-    private bool AdvanceFirstStreet(CampaignRun run, int region, TownLayer details, UnitSprites? openingSprites = null)
+    private bool AdvanceFirstStreet(CampaignRun run, int region, TownLayer details, UnitSprites? sprites, bool prepareOutfits)
     {
         var world = run.World;
         if (_slicingFirstStreet)
@@ -111,11 +111,10 @@ public partial class TownView
         layout.LoadAmbience();
         layout.LayoutStreetTiles(stamp.Plan);
         layout.LayOut(rosterOnly: true);
-        if (openingSprites != null)
-        {
-            layout._sprites = openingSprites;
-            CollectOpeningResidents(layout, openingSprites);
-        }
+        // A resumed journey has the same lit hero and contact shadows.
+        // The outfit queue, however, belongs only to the opening story.
+        layout._sprites = sprites;
+        if (prepareOutfits && sprites != null) CollectOpeningResidents(layout, sprites);
         layout._roadGate = layout.LandGate();
         layout.ResolveStreetSurvey();
         var view = _spatial ??= AttachSpatialTown(details);

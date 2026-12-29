@@ -170,7 +170,7 @@ internal sealed partial class TownSpatialView
     }
 
     private MeshInstance3D? _forkMesh;
-    private (GateFork Fork, int Revision, ArrayMesh Ground)? _shownFork;
+    private (GateFork Fork, int Revision, StreetFloor Ground)? _shownFork;
     private ForkRim? _gateRim;
     private readonly List<ShaderMaterial> _forkPaint = new(2);
 

@@ -463,7 +463,7 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         // Publish to the camera, culling and picking only after the last pass.
-        internal ArrayMesh Shape { get; set; } = null!;
+        internal StreetFloor Shape { get; set; } = null!;
         internal Node[] Walls { get; set; } = [];
         internal int Surfaces { get; set; }
         internal int Batches { get; set; }
@@ -695,18 +695,21 @@ internal sealed partial class TownSpatialView : Node2D
         quayStone.SetShaderParameter("quay_waterline", Canal);
         yield return true;
 
-        ArrayMesh terrainMesh = BuildGround(plan, tile, townGround, quayStone, outskirtsMaterial, water, horizonWater, terrain, region,
+        var floor = BuildGround(plan, tile, townGround, quayStone, outskirtsMaterial, water, horizonWater, terrain, region,
             stonePaving, approach);
         yield return true;
 
-        AddTownGateVerges(terrainMesh, plan, tile, terrain, stonePaving, buildings, townProps);
+        var trimMesh = new ArrayMesh();
+        AddTownGateVerges(trimMesh, plan, tile, terrain, stonePaving, buildings, townProps);
         bool plantedEdges = terrain is not (Terrain.Desert or Terrain.Steppe);
-        List<StreetPlantSite> streetPlants = AddStreetDetails(terrainMesh, plan, tile, masonry, trim,
+        List<StreetPlantSite> streetPlants = AddStreetDetails(trimMesh, plan, tile, masonry, trim,
             MaterialColor(colors?.Accent ?? "#956b46"), style?.Street, plantedEdges);
         AddStreetPlants(streetPlants, new Vector2(plan.CenterX + 0.5f, plan.CenterY + 0.5f) * tile, buildings, townProps,
             terrain, style?.Culture.Name);
-        _ground.Mesh = terrainMesh;
-        PrepareTownSeasons(terrainMesh);
+        if (trimMesh.GetSurfaceCount() > 0)
+            _fortifications.AddChild(new MeshInstance3D { Mesh = trimMesh });
+        _ground.Mesh = floor.Paving;
+        PrepareTownSeasons(floor);
         yield return true;
 
         AddBuildings(buildings, shader, stone, gateTimber, coping, roof, style,
@@ -735,7 +738,7 @@ internal sealed partial class TownSpatialView : Node2D
             foreach (var surface in _seasonRoofs) surface.SetShaderParameter("terrace_roof", true);
         }
         BakeLampMap(townSize, plan, tile, buildings);
-        street.Shape = terrainMesh;
+        street.Shape = floor;
         street.Walls = _fortifications.GetChildren().ToArray();
         street.Surfaces = _streetSurfaces.Count;
         street.Batches = _streetBatches.Count;

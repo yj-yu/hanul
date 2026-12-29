@@ -74,7 +74,7 @@ internal sealed partial class TownSpatialView
     private readonly List<ShaderMaterial> _seasonRoofs = new();
     private Shader? _puddleShader;
     private Shader PuddleProgram => _puddleShader ??= new Shader { Code = PuddleShader };
-    private ArrayMesh? _seasonGroundShape;
+    private StreetFloor? _seasonGroundShape;
     private MeshInstance3D? _snowTown;
     private MeshInstance3D? _snowRim;
     private MultiMeshInstance3D? _seasonPuddles;
@@ -87,7 +87,7 @@ internal sealed partial class TownSpatialView
     private float _townSnow = -1f;
     private float _townWetness = -1f;
 
-    private void PrepareTownSeasons(ArrayMesh terrain)
+    private void PrepareTownSeasons(StreetFloor terrain)
     {
         _seasonGroundShape = terrain;
         _snowTown = null;
@@ -129,14 +129,12 @@ internal sealed partial class TownSpatialView
             transforms, castShadows: false);
     }
 
-    private MeshInstance3D CreateSnowLayer(ArrayMesh terrain, int surface, Material material)
+    private MeshInstance3D CreateSnowLayer(ArrayMesh terrain, Material material)
     {
-        var overlay = new ArrayMesh();
-        overlay.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, terrain.SurfaceGetArrays(surface));
-        overlay.SurfaceSetMaterial(0, material);
         var instance = new MeshInstance3D
         {
-            Mesh = overlay,
+            Mesh = terrain,
+            MaterialOverride = material,
             Position = new Vector3(0f, 0.12f, 0f),
             Visible = false,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
@@ -161,8 +159,8 @@ internal sealed partial class TownSpatialView
                 _snowRimMaterial = new ShaderMaterial { Shader = shader, RenderPriority = -8 };
                 _snowRimMaterial.SetShaderParameter("outskirts", true);
             }
-            _snowTown = CreateSnowLayer(terrain, 0, _snowTownMaterial);
-            _snowRim = CreateSnowLayer(terrain, TownRimLayer, _snowRimMaterial!);
+            _snowTown = CreateSnowLayer(terrain.Paving, _snowTownMaterial);
+            _snowRim = CreateSnowLayer(terrain.Rim, _snowRimMaterial!);
         }
         bool newAtlas = _currentSnowTexture != snowAtlas;
         if (newAtlas)
