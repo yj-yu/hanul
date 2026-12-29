@@ -1077,6 +1077,11 @@ public partial class TownView
                         _roadBundleSlot = view.StreetSpriteCount - 1;
                         _streetNpcSlots[_roadBundleSlot] = npc;
                     }
+                    else if (!lanternGuide && HasSupperBowl(npc))
+                    {
+                        ShowSupperBowl(view, this, npc.Position, hand, npc.Position.DistanceTo(_hero));
+                        _streetNpcSlots[view.StreetSpriteCount - 1] = npc;
+                    }
                     hostLit = true;
                 }
                 else if (sheet != null && !Building && !porter && CarriesRoadBundle(npc))

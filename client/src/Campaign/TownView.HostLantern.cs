@@ -48,7 +48,9 @@ public sealed partial class TownView
     {
         float lift = !host.Moving || UiFx.Still || GameOptions.LowGraphics ? 0f
             : Mathf.Sin(host.Walked * Mathf.Tau / 24f) * .65f;
-        return new Vector2(left ? -8f : 8f, -12f + lift);
+        // Leave a pixel of air between the upright and the eyes, even
+        // when the light has to pass to the camera-facing hand.
+        return new Vector2(left ? -9.5f : 9.5f, -12f + lift);
     }
 
     // Keep the same knot in sight when the resident walks on alone and
@@ -68,12 +70,31 @@ public sealed partial class TownView
     {
         if (CartLamp(npc) && _showingCart && _deliveryAt is { } load)
             return view.FieldDirection(npc.Position - load).X < 0;
-        return npc.Position.DistanceSquaredTo(_hero) <= 23 * 23
+        bool outside = npc.Position.DistanceSquaredTo(_hero) <= 23 * 23
             ? view.FieldDirection(npc.Position - _hero).X < 0 : left;
+        return ClearLampHand(npc, outside, view);
     }
 
-    private bool FlatLampLeft(Npc host) => HoldingHostLight(host) && host.Position.DistanceSquaredTo(_hero) <= 23 * 23
-        ? host.Position.X < _hero.X : host.FaceLeft;
+    private bool FlatLampLeft(Npc host) => ClearLampHand(host,
+        HoldingHostLight(host) && host.Position.DistanceSquaredTo(_hero) <= 23 * 23
+            ? host.Position.X < _hero.X : host.FaceLeft, null);
+
+    private bool ClearLampHand(Npc host, bool left, TownSpatialView? view)
+    {
+        // In a narrow square the pennant and lantern can have only one
+        // stopping place each. Keep the poles still and use the free hand.
+        if (host != SquareHost || host.Moving || _vanguard is not { } guard || IsMarketGuide
+            || OnSquareRoad || guard.Feet.DistanceSquaredTo(_hero) < 13 * 13) return left;
+        Vector2 Relative(Vector2 feet) => view == null ? feet - host.Position
+            : (view.GroundToView(feet) - view.GroundToView(host.Position)) / view.ActorZoom;
+        var bearer = Relative(guard.Feet);
+        var here = HostLanternOffset(host, left);
+        if (Mathf.Abs(bearer.X - here.X) > 17f || bearer.Y is < -15f or > 31f) return left;
+        var other = HostLanternOffset(host, !left);
+        if (Mathf.Abs(bearer.X - other.X) <= Mathf.Abs(bearer.X - here.X)) return left;
+        var traveller = Relative(_hero);
+        return Mathf.Abs(traveller.X - other.X) < 11f && Mathf.Abs(traveller.Y) < 17f ? left : !left;
+    }
 
     private void DrawFlatHostGear(Node2D canvas, Npc host)
     {
@@ -83,7 +104,11 @@ public sealed partial class TownView
             var corner = DrawFlatHostLantern(canvas, host.Position, HostLanternOffset(host, hand), hand);
             if (host != _gateHost && _hostTrip is { } trip && trip.Walker == host)
                 _hostLanternFrame = new(trip, -1, corner, hand, host.Position.Y);
-            if (host == _gateHost ? !_run!.ArrivedTogether(host.Id, _region) : !CarriesRoadBundle(host)) return;
+            if (host == _gateHost ? !_run!.ArrivedTogether(host.Id, _region) : !CarriesRoadBundle(host))
+            {
+                if (HasSupperBowl(host)) ShowSupperBowl(null, canvas, host.Position, hand, host.Position.DistanceTo(_hero));
+                return;
+            }
         }
         FieldView.ShowTravelPack(null, canvas, host.Position, hand);
     }
@@ -170,6 +195,38 @@ public sealed partial class TownView
             _sheetImages[texture] = sheet = texture.GetImage();
         if (mirrored) pixel.X = source.Size.X - 1 - (int)pixel.X;
         return sheet != null && sheet.GetPixelv((Vector2I)(source.Position + pixel)).A > .5f;
+    }
+
+    // Read yesterday's paid table only for a resident who is already
+    // here. Neither the bowl nor its click can summon or invite a guest.
+    internal static bool SharedSupperYesterday(CampaignRun run, int region, int guest) =>
+        guest >= 0 && run.World is { IsNight: true, Day: > 0 } world
+        && world.SharedTable(new(run.HeroId, guest, region, world.Day - 1, Rice: false))
+        && run.AwaitingBattle == null && run.Hero is { Army: < 0 } && !run.OnSearchShift(region, guest);
+
+    private bool HasSupperBowl(Npc host) =>
+        host == SquareHost && !InWatch(host) && !WatchHasPriority && host != _searchShift?.Person
+        && !_showingCart && !_checkingShelf && _run is { } run && SharedSupperYesterday(run, _region, host.Id)
+        && !HasBasket(host) && !CarriesTablewareOrRice(host) && !HasWarmBowl(host) && !ShowsWorkGear(host);
+
+    // Use the same empty blue glaze and cloth as the return from supper.
+    // Raise the free hand as the traveller comes abreast, below both faces.
+    internal static void ShowSupperBowl(TownSpatialView? view, CanvasItem canvas, Vector2 feet,
+        bool lampLeft, float distance)
+    {
+        float lift = TownSpatialView.SteadyCamera || GameOptions.LowGraphics
+            ? 1f : 1f - Mathf.SmoothStep(20f, 32f, distance);
+        float x = (lampLeft ? 1f : -1f) * (5.2f + lift);
+        float height = HeldLoadHeight + 1.9f * lift;
+        var art = EmptyBowlInHand(lampLeft ? BowlGrip.Left : BowlGrip.Right);
+        if (view != null)
+            view.StageHeldMeasure(art, feet, view.RiceGroundRight * x, false, height, HeldLoadScale, Colors.White);
+        else
+        {
+            Vector2 size = (art.GetSize() * HeldLoadScale).Round();
+            Vector2 corner = (feet + new Vector2(x, -height) - size * .5f).Round();
+            canvas.DrawTextureRect(art, new Rect2(corner, size), false);
+        }
     }
 
     internal static Vector2 DrawFlatHostLantern(CanvasItem canvas, Vector2 feet, Vector2 offset, bool left)

@@ -50,7 +50,10 @@ internal sealed partial class TownSpatialView
             float hit = (a.Level - origin.Y + grade * offset) / rate;
             if (hit < 0f || hit > exit || hit >= nearest) continue;
             float t = (offset + step * hit) / RiverRoadStep;
-            if (t < 0f || t > 1f) continue;
+            // Roundoff can put a hit on a shared edge just outside both
+            // courses. Keep the edge, without extrapolating its width.
+            if (t < -.0001f || t > 1.0001f) continue;
+            t = Mathf.Clamp(t, 0f, 1f);
             float x = origin.X + direction.X * hit;
             if (x >= Mathf.Lerp(a.Left, b.Left, t) && x < Mathf.Lerp(a.Right, b.Right, t)) nearest = hit;
         }

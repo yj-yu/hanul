@@ -134,6 +134,8 @@ public partial class FieldView
         if (sheet == null) return;
         var offset = new Vector2(left ? -8 : 8, -12);
         bool fellow = run.ArrivedTogether(person.Id, _region);
+        bool bowl = !fellow && _farewell == null && _searchLead == null && _gateGuide == null
+            && TownView.SharedSupperYesterday(run, _region, person.Id);
         _waitingFeet = feet;
         if (view != null)
         {
@@ -142,6 +144,7 @@ public partial class FieldView
             view.AddSprite(sheet, frame, feet, PersonSpriteOffset, ColumnLight(tint), left, pixelSize: PersonScale);
             view.ShowHostLantern(TownView.HostLantern, feet, offset, left);
             if (fellow) ShowTravelPack(view, this, feet, left);
+            else if (bowl) TownView.ShowSupperBowl(view, this, feet, left, feet.DistanceTo(_hero));
             if (street.HasValue) _streetHostSlots = (first, view.StreetSpriteCount);
             if (_openingLandscape != null) _openingHostSlots = (first, view.StreetSpriteCount);
         }
@@ -150,6 +153,7 @@ public partial class FieldView
             DrawRoadWalker(world, person, pose, feet - _camera);
             TownView.DrawFlatHostLantern(this, feet - _camera, offset, left);
             if (fellow) ShowTravelPack(null, this, feet - _camera, left);
+            else if (bowl) TownView.ShowSupperBowl(null, this, feet - _camera, left, feet.DistanceTo(_hero));
         }));
     }
 

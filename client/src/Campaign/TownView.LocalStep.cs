@@ -22,7 +22,11 @@ public partial class TownView
         // A street greeting takes place on the same ground. Restore the step,
         // never the transient speech bubble. Road encounters own their exit.
         if (!OnTownWalk || RoadTalkActive || _run is not { } run || !_hero.IsFinite()) return null;
-        bool CanStand(Vector2 at) => Inside ? !RoomBlocked(at) : CanSaveStreetTile(TileOf(at)) && !HeroBlocked(at);
+        // Only an occupied bench may round to its exact centre. A standing
+        // hero keeps the nearest free sixteenth, even just after getting up.
+        bool CanStand(Vector2 at) => Inside
+            ? !RoomBlocked(at) && (at != GuestBench || TableGuest == null || TogetherAtBench)
+            : CanSaveStreetTile(TileOf(at)) && !HeroBlocked(at);
         if (LocalFoot.Quantise(_hero, CanStand) is not { } foot) return null;
         int turn = _loadedStreetTurn;
         if (turn == 0)
@@ -100,6 +104,10 @@ public partial class TownView
         GatherHousehold();
         PrepareShiftPartner();
         BeginTableWalk();
+        // Only a guest at this inn's own door can pass BeginTableWalk.
+        // Restore the occupied stool before checking the route to the exit.
+        bool resumeBench = _hero == GuestBench && TableGuest != null;
+        if (resumeBench) TableSeated = true;
         RefreshRoomHands();
         if (!CanStandInRoom())
         {
@@ -116,7 +124,11 @@ public partial class TownView
         if (_hero == LunchSeat && _innBreak is { Arrival: { } lunch } visit && SittingAtLunch(visit)
             && KnownHand(visit.Person)?.Tick == lunch.Tick) visit.HeroSeated = true;
         if (room.Venue == "barracks") RememberGateDuty();
-        if (_hero == GuestBench && TableSeated) _benchGuest = TableGuest;
+        if (resumeBench)
+        {
+            _benchGuest = TableGuest;
+            _seatedVisit = _run!.LastHostStop;
+        }
         _nearKeeperFeet = KeeperInReach(_keeper) ? _keeper
             : _secondKeeper is { } second && KeeperInReach(second) ? second : null;
         FindFixture();
