@@ -375,6 +375,8 @@ public sealed partial class CampaignMapArt
     private readonly ImageTexture _ownersTexture;
     private readonly Color[] _lastColors;
     private readonly float[] _lastFogOpacity;
+    // Paint changes can arrive during a pause, without advancing the clock.
+    internal int TerritoryRevision { get; private set; }
 
     private CampaignMapArt(Sidecar side, ImageTexture picture, ImageTexture ids, Image idImage, ImageTexture? data, ImageTexture? detail, int[] regionOfId, bool[] seaOfId)
     {
@@ -702,6 +704,7 @@ public sealed partial class CampaignMapArt
         if (changed)
         {
             _ownersTexture.Update(_owners);
+            TerritoryRevision++;
         }
     }
 
@@ -737,6 +740,7 @@ public sealed partial class CampaignMapArt
         {
             _ownersTexture.Update(_owners);
             _mist.Refresh(_lastFogOpacity, Overlay);
+            TerritoryRevision++;
         }
     }
 

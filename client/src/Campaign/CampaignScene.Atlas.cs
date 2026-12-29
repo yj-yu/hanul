@@ -81,10 +81,15 @@ public partial class CampaignScene
         private AtlasWoods.Detail _groveDetail;
         private readonly List<(MultiMesh Instances, bool Pine)> _woods = new();
         private Vector2 _centre;
-        private float _zoom, _idle;
+        private float _zoom, _idle, _tilt;
         private bool _asleep = true;
         private long _tick = -1;
         private readonly bool[] _known;
+        private int _territoryRevision;
+        private float _sunHour = -1;
+        private ulong _submittedAt;
+        private int _lateFrames;
+        private bool _slow, _low;
 
         // Screen pixels per model unit, shared with the garrison layout.
         // Keep a gap between neighbours at 8x, then reveal the upper eaves.
@@ -155,6 +160,49 @@ public partial class CampaignScene
             _view.RenderTargetUpdateMode = _paint.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
         }
 
+        // Only a still chart can reuse the previous colour and depth. The
+        // parent keeps moving the weather, armies, travellers and pointer.
+        private bool NeedsSurface(float seconds, bool changed)
+        {
+            bool low = GameOptions.LowGraphics;
+            if (_asleep || _low != low)
+            {
+                _low = low;
+                _submittedAt = 0;
+                _lateFrames = 0;
+                _slow = false;
+                changed = true;
+            }
+
+            // Measure real time from a submission to the next process call,
+            // even with a fixed simulation step. Never count a reused frame
+            // as a fast draw or the pacing would switch itself on and off.
+            ulong now = Time.GetTicksUsec();
+            bool consecutive = _submittedAt != 0;
+            if (!low && consecutive)
+            {
+                ulong elapsed = now - _submittedAt;
+                if (elapsed >= 60_000) _lateFrames = Math.Min(3, _lateFrames + 1);
+                else if (elapsed <= 42_000) _lateFrames = Math.Max(0, _lateFrames - 1);
+                if (_lateFrames == 3) _slow = true;
+                else if (_lateFrames == 0) _slow = false;
+            }
+            _submittedAt = 0;
+            _idle += seconds;
+            if (!changed)
+            {
+                // Preserve the usual cadence at 60/120 Hz and in light mode.
+                // After repeated overruns, leave one frame for input and the
+                // moving foreground between ambient-only background draws.
+                if (_idle < (low ? .16f : .045f)) return false;
+                if (_slow && consecutive && !_returning &&
+                    (_watch is not { } watch || _scene.VisibleSally(watch) == null)) return false;
+            }
+            _idle = 0;
+            _submittedAt = now;
+            return true;
+        }
+
         internal void Frame(float seconds)
         {
             float zoom = _scene._zoom;
@@ -163,8 +211,10 @@ public partial class CampaignScene
             bool resized = zoom != _zoom;
             bool moved = _asleep || centre != _centre || resized;
             var tick = _scene.World.Tick;
+            int revision = _scene._art!.TerritoryRevision;
+            bool territoryChanged = revision != _territoryRevision;
             bool discovery = false;
-            if (_asleep || tick != _tick)
+            if (_asleep || tick != _tick || territoryChanged)
                 for (int r = 0; r < _known.Length; r++)
                 {
                     bool known = _scene.MapKnowsRegion(r);
@@ -184,43 +234,52 @@ public partial class CampaignScene
                 _scene.UpdateCommandAtlas();
             }
             bool watchChanged = PlaceGateWatch();
-            bool night = Daylight.IsNight(_scene.MapHour);
+            float hour = _scene.MapHour;
+            bool night = Daylight.IsNight(hour);
             bool autumn = _scene._seasonAutumn > .5f;
-            _idle += seconds;
-            if (!watchChanged && !moved && tick == _tick && _night == night && _autumn == autumn &&
-                _idle < (GameOptions.LowGraphics ? .16f : .045f)) return;
-            _idle = 0;
+            if (!NeedsSurface(seconds, watchChanged || moved || territoryChanged || discovery ||
+                tick != _tick || hour != _sunHour || _night != night || _autumn != autumn)) return;
             _view.RenderTargetUpdateMode = _paint.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
             if (moved)
             {
                 var original = _scene._picture!;
                 _base.Position = _border.Position = original.Position + Vector2.One * Margin;
-                _base.Scale = _border.Scale = original.Scale;
-                _base.TextureFilter = original.TextureFilter;
-                _eye.Size = MapFrame.Size.Y / zoom;
-                // Zoom in towards the façades. Compensate only the ground
-                // plane so the eaves and hills show real depth parallax.
-                float tilt = CameraTilt(zoom);
-                float stretch = Rise / Mathf.Sin(Mathf.DegToRad(tilt));
-                _eye.RotationDegrees = new Vector3(-tilt, 0f, 0f);
-                // Keep even the highest peak inside the padded texture crop.
-                float reliefScale = Mathf.Min(1f, 4f / zoom);
-                _land.Scale = new Vector3(1f, reliefScale, stretch);
-                // Tighten orthographic depth with the view. At 39 degrees
-                // the half-frame occupies 145/zoom in depth, leaving over
-                // 100 projected pixels of lift for roofs, trees and summits.
                 const float distance = 800f;
-                float reach = 320f / zoom;
-                _eye.Near = distance - reach;
-                _eye.Far = distance + reach;
+                float tilt = CameraTilt(zoom);
+                // Translation alone must not invalidate the transform of the
+                // entire terrain subtree. Recheck reduced motion on a pan.
+                if (resized || _asleep || _tilt != tilt)
+                {
+                    _tilt = tilt;
+                    _base.Scale = _border.Scale = original.Scale;
+                    _base.TextureFilter = original.TextureFilter;
+                    _eye.Size = MapFrame.Size.Y / zoom;
+                    // Zoom in towards the façades. Compensate only the ground
+                    // plane so the eaves and hills show real depth parallax.
+                    float stretch = Rise / Mathf.Sin(Mathf.DegToRad(tilt));
+                    _eye.RotationDegrees = new Vector3(-tilt, 0f, 0f);
+                    // Keep even the highest peak inside the padded texture crop.
+                    float reliefScale = Mathf.Min(1f, 4f / zoom);
+                    _land.Scale = new Vector3(1f, reliefScale, stretch);
+                    // Tighten orthographic depth with the view. At 39 degrees
+                    // the half-frame occupies 145/zoom in depth, leaving over
+                    // 100 projected pixels of lift for roofs, trees and summits.
+                    float reach = 320f / zoom;
+                    _eye.Near = distance - reach;
+                    _eye.Far = distance + reach;
+                    _lane.SetShaderParameter("depth_floor", reach / 32768f);
+                    _material.SetShaderParameter("zoom", zoom);
+                }
                 _eye.Position = At(centre) * _land.Scale + _eye.Basis.Z * distance;
-                _lane.SetShaderParameter("depth_floor", reach / 32768f);
                 _material.SetShaderParameter("centre", centre);
-                _material.SetShaderParameter("zoom", zoom);
             }
-            float moonlight = 1f - Mathf.SmoothStep(.5f, .99f, Daylight.Tint(_scene.MapHour).G);
-            _material.SetShaderParameter("night", moonlight);
-            _lane.SetShaderParameter("night", moonlight);
+            if (_sunHour != hour)
+            {
+                float moonlight = 1f - Mathf.SmoothStep(.5f, .99f, Daylight.Tint(hour).G);
+                _material.SetShaderParameter("night", moonlight);
+                _lane.SetShaderParameter("night", moonlight);
+                _sunHour = hour;
+            }
             if (resized)
             {
                 // The mesh spans the whole levelled shoulder. Contract just
@@ -229,10 +288,12 @@ public partial class CampaignScene
                 float shoulderWidth = 2f * Shoulder * Math.Min(1f, _scene._fitScale) * zoom;
                 _lane.SetShaderParameter("breadth", Math.Min(1f, width / shoulderWidth));
             }
-            if (moved || _night != night || discovery || _tick / Hanul.Sim.Campaign.CampaignWorld.TicksPerDay != _scene.World.Day)
+            if (moved || _night != night || discovery || territoryChanged ||
+                _tick / Hanul.Sim.Campaign.CampaignWorld.TicksPerDay != _scene.World.Day)
             {
                 // Pan in from the coast without building every roof on the
                 // continent. A settlement keeps its culture if it changes hands.
+                float vertical = _land.Scale.Y;
                 for (int r = 0; r < _settlements.Length; r++)
                 {
                     ref var town = ref _settlements[r];
@@ -240,7 +301,8 @@ public partial class CampaignScene
                     bool seat = town.Seat;
                     bool visible = _known[r] && (unit >= .29f || seat)
                         && RegionDrawBounds.HasPoint(_scene.Screen(_scene._regionPixels[r]));
-                    if (model.Visible != visible) model.Visible = visible;
+                    bool wasVisible = model.Visible;
+                    if (wasVisible != visible) model.Visible = visible;
                     if (!visible) continue;
                     bool fortified = !seat && _scene.World.WallsOf(r) >= Hanul.Sim.Campaign.CampaignBattles.TownSiegeWalls;
                     float scale = _scene.SettlementScale(r, seat);
@@ -255,8 +317,13 @@ public partial class CampaignScene
                         model.Mesh = shape.Mesh;
                         _scene._lastRegionPick = null;
                     }
-                    float size = scale / zoom;
-                    model.Scale = new Vector3(size, size / _land.Scale.Y, size);
+                    // Keep checking the walls even while paused. Only the
+                    // lens and spacing can resize an already visible town.
+                    if (!wasVisible || resized || discovery || _asleep)
+                    {
+                        float size = scale / zoom;
+                        model.Scale = new Vector3(size, size / vertical, size);
+                    }
                 }
             }
             if (moved || discovery) ShowLanes(unit, discovery);
@@ -270,6 +337,7 @@ public partial class CampaignScene
                     instances.Mesh = AtlasWoods.Build(pine, autumn, night, detail);
             if (moved || discovery) ShowLandscape(zoom, _asleep || discovery || resized);
             _tick = tick;
+            _territoryRevision = revision;
             _asleep = false;
             _centre = centre;
             _zoom = zoom;
