@@ -132,8 +132,11 @@ public partial class CampaignScene
         if (_townView is { Active: true } town)
             return town.CaptureLocalStep() is { } street
                 ? street with { FromField = _fieldView is { Active: true, Visible: false } } : null;
-        if (_fieldView?.MapWaypost(_run) is { Escort: { Ready: false } escort } fromMap)
+        var paused = _fieldView?.MapWaypost(_run);
+        if (paused is { Escort: { Ready: false } escort } fromMap)
             return fromMap with { Escort = escort with { OnAtlas = true } };
+        if (paused?.Waypost is { Guide: { } lead } post)
+            return paused with { Waypost = post with { Guide = lead with { OnAtlas = true } } };
         return _fieldView?.CaptureLocalStep();
     }
 
@@ -147,6 +150,11 @@ public partial class CampaignScene
         if (step.Escort is { OnAtlas: true } escort)
         {
             field.RememberMapWaypost(run, step with { Escort = escort with { OnAtlas = false } });
+            return;
+        }
+        if (step.Waypost is { Guide: { OnAtlas: true } lead } post)
+        {
+            field.RememberMapWaypost(run, step with { Waypost = post with { Guide = lead with { OnAtlas = false } } });
             return;
         }
         PrepareWalkCode();

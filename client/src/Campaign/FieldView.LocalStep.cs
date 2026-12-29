@@ -36,15 +36,45 @@ public partial class FieldView
         && step.Scene == SavedLocalScene.Field && step.Fits(run.World, run.HeroId)
         && !run.World.IsBusy(hero);
 
+    private SavedWaypost? CaptureWaypost()
+    {
+        if (_guide is not { Plan: null, Watcher: < 0, ReturnCourse: null } guide
+            || _run is not { RoadPlan: null } run || IsSailingExit(run.World, guide.Exit)) return null;
+        if (guide.Directions == null)
+            return guide.Personal ? new(guide.Exit.Region, guide.Returning ? -1 : guide.Beyond, guide.Returning) : null;
+
+        // A search, a market walk and a lead from a resident are safe
+        // pedestrian stops. Leave orders and appointments to their owners.
+        var tip = guide.Directions;
+        if (tip.From != _region || tip.To != guide.Exit.Region || tip.Hero != run.HeroId
+            || tip.Sortie != null || tip.Watch != null || tip.Mission != null || tip.Contact != null
+            || guide.Beyond >= 0 || !tip.WalkToSign) return null;
+        // No invitation on the return walk. A stale lead may keep the
+        // foothold, but must not turn into a different person's invitation.
+        if (guide.Returning) return new(tip.To, Returning: true);
+        SavedSignGuide? lead = tip.HasSearcher && _searchLead is { Homeward: false } walker && walker.Id == tip.Searcher
+            ? new(SavedGuideKind.Search, tip.Searcher)
+            {
+                SearchFoot = walker.Feet.IsFinite() && LocalFoot.Quantise(walker.Feet, Walkable) is { } at
+                    ? (at.X, at.Y) : null,
+            }
+            : tip.Market && run.CanLeadMarketRoad(tip) ? new(SavedGuideKind.Market)
+            : tip.News is { } news && run.NewsFrom(news.Speaker)?.Rumor == news.Rumor
+                ? new(SavedGuideKind.News, news.Speaker)
+            : tip.LocalSpeaker is int speaker && tip.Venue is "market" or "tavern"
+                ? new(tip.Venue == "market" ? SavedGuideKind.MarketTip : SavedGuideKind.InnTip, speaker) : null;
+        return new(tip.To) { Guide = lead == null ? null : lead with { Landed = guide.Landed } };
+    }
+
     internal SavedLocalStep? CaptureLocalStep()
     {
         // Save a bend to look toward, never a move or its callback.
         bool onPlan = _guide is { Returning: false, Plan: { } plan } && ReferenceEquals(_run?.RoadPlan, plan);
-        var post = _guide is { Personal: true, Directions: null, Plan: null, Watcher: < 0, ReturnCourse: null } guide
-            && _run is { RoadPlan: null } active && !IsSailingExit(active.World, guide.Exit)
-            ? new SavedWaypost(guide.Exit.Region, guide.Returning ? -1 : guide.Beyond, guide.Returning)
-            : null;
+        var post = CaptureWaypost();
         bool keepGuide = onPlan || post != null;
+        // A withdrawn offer still gives us a safe foothold. Only a sign
+        // chosen by the player may outlive its invitation as a private pin.
+        if (post is { Returning: false, Guide: null } && _guide?.Directions != null) post = null;
         bool withEscort = _rallyWalk != null || _waitingCart != null;
         bool walkingFile = _onTownRoad && (_rejoiningCart || _rallyWalk != null);
         if (!Active || !Visible || !OnTownGround || JourneyHeader || OnContact || _voyage.HasValue
@@ -105,6 +135,83 @@ public partial class FieldView
         Vector2[] branch = BranchLane(target);
         if (branch.Length < 2) return;
         PlaceGuide(_exits[target], branch, post.Returning ? branch.Reverse().ToArray() : branch, null, post);
+        if (post.Guide is { } lead && _guide is { } guide && !RestoreSignGuide(run, guide, lead))
+            _guide = null;
+    }
+
+    // A pin alone does not prove the player accepted a lead. Recheck each
+    // actual invitation without starting the walk, a crossing or a payment.
+    private bool RestoreSignGuide(CampaignRun run, RoadGuide guide, SavedSignGuide lead)
+    {
+        int to = guide.Exit.Region;
+        if (lead.Kind is SavedGuideKind.MarketTip or SavedGuideKind.InnTip)
+        {
+            string who = lead.Person < 0 ? "" : run.PersonName(lead.Person);
+            guide.Directions = new(_region, to, run.HeroId, who, -1,
+                lead.Kind == SavedGuideKind.MarketTip ? "market" : "tavern") { LocalSpeaker = lead.Person };
+            return true;
+        }
+        if (lead.Kind == SavedGuideKind.News)
+        {
+            if (run.NewsFrom(lead.Person) is not { } news || run.NewsRoad(_region, news) != to) return false;
+            guide.Directions = TownDirections.ForNews(_region, to, -1, news);
+            return true;
+        }
+
+        TownDirections tip;
+        if (lead.Kind == SavedGuideKind.Search)
+        {
+            UpdateRally(run.World);
+            // Yesterday's cart can leave the gate before an accepted search
+            // expires. Recheck the saved bearer, never recruit today's one.
+            if (run.World.RallyAt(_region) is not { Won: false } report || report.Offer.To != to
+                || WaitingSearcher != -1 || !AvailableSearcher(run.World, _region, lead.Person)
+                || (_rallyReport == report ? _searchVolunteer : SearchVolunteer(run, report)) != lead.Person) return false;
+            tip = new(_region, to, run.HeroId, SearchName(lead.Person), -1, null, Searcher: lead.Person);
+        }
+        else if (lead.Kind == SavedGuideKind.Market && run.ResumeMarketRoad(_region, to) is { } market)
+            tip = market;
+        else return false;
+
+        // The lantern takes its own path around the cart and may have a
+        // different lead even after joining the lane. At rest it looks back.
+        // E will plan a fresh approach from this foot, never from a saved queue.
+        if (tip.HasSearcher && lead.SearchFoot is { } saved)
+        {
+            var at = new Vector2(saved.X16 / 16f, saved.Y16 / 16f);
+            if (Reachable(at))
+            {
+                PlaceSearcher(at, 0f);
+                guide.Directions = tip;
+                return true;
+            }
+        }
+
+        // A missing or obstructed footprint falls back to today's shoulder.
+        var walk = PlanVergeWalk(guide, guide.Lane);
+        var (join, foot) = NearestLaneStep(guide.Lane);
+        float along = guide.Lane[join - 1].DistanceTo(foot);
+        for (int i = 1; i < join; i++) along += guide.Lane[i - 1].DistanceTo(guide.Lane[i]);
+        walk.AdvanceTo(guide.Landed ? walk.Stop : along + 76f);
+        if (!Reachable(walk.Feet)) return false;
+        if (tip.Market)
+        {
+            walk.Heading = walk.Feet.DirectionTo(_hero);
+            _marketWalk = walk;
+        }
+        else PlaceSearcher(walk.Feet, walk.Distance);
+        guide.Directions = tip;
+        return true;
+
+        bool Reachable(Vector2 feet) => Walkable(feet)
+            && (CanWalkStraight(_hero, feet) || PlanFieldWalk(_hero, feet, new Queue<Vector2>()));
+
+        void PlaceSearcher(Vector2 feet, float walked)
+        {
+            _searchWalk = null;
+            _searchApproach.Clear();
+            _searchLead = new(lead.Person, feet, feet.DirectionTo(_hero), walked, false);
+        }
     }
 
     private void PresentLocalStep(CampaignWorld world, Character hero, int turn, SavedLocalStep? local)

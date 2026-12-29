@@ -11,10 +11,11 @@ public partial class FieldView
     internal void FollowMapRoad(int road)
     {
         if (_run is not { } run || !_exits.Exists(exit => exit.Region == road)) return;
-        if (_guide is { Personal: true, Returning: false } prior && prior.Exit.Region == road)
+        if (_guide is { Returning: false } prior && prior.Exit.Region == road
+            && (prior.Personal || prior.Directions is { WalkToSign: true }))
         {
-            // Selecting the same pin continues its detour. At the sign it
-            // should never turn the traveller around or pay for the crossing.
+            // The same pin resumes a detour or an accepted guide. Replacing
+            // it with a private walk would dismiss the bearer at this sign.
             if (!prior.Landed && !_followingSwallow) ToggleSwallowWalk();
             return;
         }
@@ -96,7 +97,10 @@ public partial class FieldView
             lead -= step.Length();
         }
         bool returning = post is { Returning: true };
-        bool landed = !returning && _hero.DistanceSquaredTo(exit.Point) < 20f * 20f;
+        // E resumes a search until ReachSwallow actually fires. The final
+        // steps share the paid exit's reach, even when the player stops early.
+        bool landed = !returning && post?.Guide is not { Landed: false }
+            && _hero.DistanceSquaredTo(exit.Point) < 20f * 20f;
         if (landed)
         {
             foot = exit.Roost ?? exit.Point + heading.Orthogonal() * 21f;
@@ -105,7 +109,7 @@ public partial class FieldView
         _guide = new RoadGuide(exit, branch)
         {
             Plan = plan, ArrivalLane = plan == null ? null : path, Feet = foot, Heading = heading, Landed = landed,
-            Personal = post != null, Beyond = post?.Beyond ?? -1, Returning = returning, HomeLane = returning ? path : null,
+            Personal = post is { Guide: null }, Beyond = post?.Beyond ?? -1, Returning = returning, HomeLane = returning ? path : null,
         };
     }
 

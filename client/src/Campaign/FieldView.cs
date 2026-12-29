@@ -477,8 +477,10 @@ public partial class FieldView : Control
             // manual orbit if it still agrees with the captured bearing.
             if (retained && local != null && _spatial!.LocalTurn != local.OutdoorTurn)
                 _spatial.RestoreLocalTurn(local.OutdoorTurn);
-            PresentLocalStep(world, hero, retained ? 0 : local?.OutdoorTurn ?? 0, local);
             if (local is { Waypost: { } post }) RestoreWaypost(local, post);
+            // The first caption must already know whether E follows the
+            // searcher or commits to a ride at the same milestone.
+            PresentLocalStep(world, hero, retained ? 0 : local?.OutdoorTurn ?? 0, local);
         }
         else if (JourneyHeader && (run.TrackedNewsRoad ?? run.TrackedMarketRoad) is { } tip && tip.From == _wayFrom && tip.To == _wayTo)
         {
@@ -729,6 +731,10 @@ public partial class FieldView : Control
                 RememberMapWaypost(_run, CaptureLocalStep());
                 if (_mapWaypost != null) RememberLandscape(_run);
                 Leave();
+                return true;
+            // Shift+E already had its chance to follow a searcher or call
+            // another guide. At a sign it must never buy a ride as plain E.
+            case Key.E when key.ShiftPressed && _nearSite == null && _nearExit != null:
                 return true;
             case Key.E or Key.Enter or Key.KpEnter:
                 if (!key.Echo && (_onTownRoad || WalkingCompanyHome)) CancelFieldWalk();
@@ -2311,6 +2317,10 @@ public partial class FieldView : Control
             text = InvitedToTea(near.Id) ? Loc.T("E 은자와 차를 마신다")
                 : IsRumoured(near) ? RumourPrompt() : $"E {ExploreText.SiteName(_run.World, site)}";
         }
+        else if (ApproachingSign)
+            text = _followingSwallow
+                ? Loc.IsEnglish ? "E Stop" : "E 멈춤"
+                : Loc.IsEnglish ? "E Walk to the sign" : "E 이정표까지 걷기";
         else if (_nearExit is { } exit)
         {
             text = DirectTownRide(exit) is { } ride
@@ -2765,6 +2775,7 @@ public partial class FieldView : Control
             if (InvitedToTea(site.Id) && DrinkMoonTea(site.Id)) return;
             OpenCard(site);
         }
+        else if (ApproachingSign) ToggleSwallowWalk();
         else if (_nearExit is { } exit)
         {
             StartDirectRide(exit, () => Depart(exit));

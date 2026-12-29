@@ -79,7 +79,10 @@ public partial class FieldView
         // the walk with the swallow leaves it available for the next step.
         if (old != null && _guide == old.Guide && !JourneyHeader && !_followingSwallow
             && !_guide.Returning && (_walkTo != null || _moving && !(_guide.Landed && _nearExit == _guide.Exit)))
-            _guide.Directions = null;
+        {
+            if (_guide.Personal) _guide.Directions = null;
+            else _guide = null;
+        }
         if (JourneyHeader || Peek || _sea || _guide is not { Returning: false, Directions: { Market: true } tip } guide
             || tip.Hero != _run!.HeroId || tip.From != _region || tip.To != guide.Exit.Region
             || !_followingSwallow && (_walkTo != null || _moving && !(guide.Landed && _nearExit == guide.Exit)))

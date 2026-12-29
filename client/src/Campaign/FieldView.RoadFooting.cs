@@ -18,7 +18,9 @@ public partial class FieldView
     // travelling clock. A map glance or a load returns to the local walk.
     private void RememberFooting(CampaignWorld world, Character hero)
     {
-        if (_waySea || _march != null || world.RoadHaltStamp(hero) is not { } stop)
+        bool pending = _pendingHaltTick == world.Tick && !world.IsHalted(hero);
+        var stamp = pending ? world.PendingHaltStamp(hero) : world.RoadHaltStamp(hero);
+        if (_waySea || _march != null || stamp is not { } stop)
         {
             _run!.RoadFooting = null;
             _workedNode = null;
@@ -34,15 +36,20 @@ public partial class FieldView
         _run.RoadFooting = new SavedRoadFooting(hero.Id, _way, stop.Departure, stop.Walked,
             Mathf.RoundToInt(_hero.X * 16), Mathf.RoundToInt(_hero.Y * 16), gather,
             _searchPartyOut ? _searchWalker?.Id ?? -1 : -1,
-            Mathf.RoundToInt(site.X * 16), Mathf.RoundToInt(site.Y * 16)) { ReturnAfterWork = returning };
+            Mathf.RoundToInt(site.X * 16), Mathf.RoundToInt(site.Y * 16))
+            { ReturnAfterWork = returning, PendingHalt = pending };
     }
 
     private Vector2 RestoreRoadFooting(float progress)
     {
         var run = _run!;
         var world = run.World;
-        if (_waySea || _march != null || run.Hero is not { } hero || world.RoadHaltStamp(hero) == null)
+        if (_waySea || _march != null || run.Hero is not { } hero)
             return WalkingPoint(progress);
+
+        if (run.RoadFooting is { PendingHalt: true } pending && pending.Way == _way && pending.Fits(world, hero.Id))
+            _pendingHaltTick = world.Tick;
+        else if (world.RoadHaltStamp(hero) == null) return WalkingPoint(progress);
 
         _workUntil = world.LifeOf(hero.Id)?.BusyUntil ?? 0;
         if (run.RoadFooting is { } saved && saved.Fits(world, hero.Id))

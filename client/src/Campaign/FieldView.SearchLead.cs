@@ -158,7 +158,8 @@ public partial class FieldView
         // the local guide, so a later E can still open a gate or a different exit.
         if (!_followingSwallow && (_walkTo != null || _moving && (!road.Landed || _nearExit != road.Exit)))
         {
-            road.Directions = null;
+            if (road.Personal) road.Directions = null;
+            else _guide = null;
             _searchLead = null;
             _searchWalk = null;
             return true;

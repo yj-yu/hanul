@@ -196,21 +196,23 @@ public partial class FieldView
             _searchLights.Clear();
         }
         var prior = _searchWalker;
-        int resident = prior?.Id ?? _directions?.Searcher ?? -1;
-        if (resident == -1 && _searchPartyOut && _run!.RoadFooting is { Searcher: not -1 } stop
-            && stop.Fits(world, hero.Id)) resident = stop.Searcher;
-        if (!_searchPartyOut || resident == -1 || resident == hero.Id || !AvailableSearcher(world, _wayFrom, resident))
+        // The run imports older halts once and retires the leg as soon as
+        // the bearer changes duty. A previous frame is never an invitation.
+        if (!_searchPartyOut || _run!.SearchLeg is not { } trail || trail.Way != _way
+            || trail.Hero != hero.Id || !AvailableSearcher(world, _wayFrom, trail.Searcher))
         {
             _searchWalker = null;
             return prior.HasValue;
         }
+        int resident = trail.Searcher;
+        if (prior?.Id != resident) prior = null;
 
         // Walk a few paces ahead along the same bends as the player. Wait at
         // the remains rather than turning around if the player walks past.
         var join = _wayRoad[_searchJoin];
         var stand = site.Feet + new Vector2(-23, -6);
         if (!DryWayGround(stand)) stand = join;
-        bool near = prior is { AtSite: true } || _hero.DistanceSquaredTo(site.Feet) < 62 * 62;
+        bool near = trail.AtSite || prior is { AtSite: true } || _hero.DistanceSquaredTo(site.Feet) < 62 * 62;
         float dx = join.X - _hero.X;
         float x = _hero.X + Mathf.Clamp(dx, -46, 46);
         var lead = RoadPoint((x - _wayRoad[0].X) / (_wayRoad[^1].X - _wayRoad[0].X));
@@ -220,6 +222,8 @@ public partial class FieldView
         if (!CanWalkStraight(from, feet)) feet = from;
         float moved = feet.DistanceTo(from);
         bool working = near && feet.DistanceSquaredTo(stand) < 1;
+        if (delta > 0f && working && !trail.AtSite)
+            _run!.SearchLeg = trail with { AtSite = true };
         var facing = working ? site.Feet - feet : moved > .01f ? feet - from : join - feet;
         _searchWalker = (resident, feet, facing.Normalized(), moved > .01f, (prior?.Walked ?? 0) + moved, working);
         return prior != _searchWalker;

@@ -74,6 +74,10 @@ public sealed partial class CampaignWorld
     public bool IsReturningOnRoad(Character person) =>
         _roadDepartures.TryGetValue(person.Id, out RoadLeg leg) && leg.RetreatLeadTicks > 0 && OnRecordedLeg(person, leg);
 
+    internal bool OnSearchRoad(Character person, int departure) =>
+        _roadDepartures.TryGetValue(person.Id, out var leg) && OnRecordedLeg(person, leg)
+        && leg.Departure == departure && !leg.CliffPath && !leg.FoxRoad && leg.MarketGood < 0 && leg.RetreatLeadTicks == 0;
+
     // On a reversed leg Region is the far end used to draw the way. The traveller
     // never reached it, so visits and errands still belong to the original stop.
     private int LastReachedRegion(Character person) =>
@@ -97,6 +101,15 @@ public sealed partial class CampaignWorld
     // identifies a stop even when the progress strip still rounds to the same pixel.
     public (int Departure, int Walked)? RoadHaltStamp(Character person) =>
         IsHalted(person) && WayfarerOf(person.Id) is { Held: false } && RoadRestUntil(person) == null
+        && _roadDepartures.TryGetValue(person.Id, out var leg) && OnRecordedLeg(person, leg) && !leg.CliffPath
+            ? (leg.Departure, Tick - leg.Departure - leg.HaltedTicks) : null;
+
+    // A player can walk off the lane while the clock is paused. Identify the
+    // exact leg and distance for a halt already requested but not yet stepped.
+    public (int Departure, int Walked)? PendingHaltStamp(Character person) =>
+        IsHero(person.Id) && person is { IsAlive: true, TravelTo: >= 0, Army: < 0, HeldBy: < 0 }
+        && !IsHalted(person) && WayfarerOf(person.Id) is not { Held: true }
+        && !IsBusy(person) && RoadRestUntil(person) == null
         && _roadDepartures.TryGetValue(person.Id, out var leg) && OnRecordedLeg(person, leg) && !leg.CliffPath
             ? (leg.Departure, Tick - leg.Departure - leg.HaltedTicks) : null;
 

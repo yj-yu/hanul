@@ -10,10 +10,102 @@ public enum SavedLocalScene : byte
     Room = 3,
 }
 
+/// <summary>Whose directions were accepted on foot, before the rider commits to a crossing.</summary>
+public enum SavedGuideKind : byte
+{
+    Market = 1, News = 2, Search = 3,
+    // Directions from a resident. No contract, stock or travelling merchant.
+    MarketTip = 4, InnTip = 5,
+}
+
+public sealed record SavedSignGuide(SavedGuideKind Kind, int Person = -1, bool OnAtlas = false, bool Landed = false)
+{
+    // A searcher can still be rounding the wheel when the hero stops.
+    // This is just a position, never an instruction to walk or to ride.
+    public (int X16, int Y16)? SearchFoot { get; init; }
+
+    private const byte HasFoot = 32;
+    private const byte AtSign = 64;
+    private const byte Atlas = 128;
+
+    internal void Write(SimWriter writer)
+    {
+        // A 960 by 600 field at sixteenths fits in two unsigned halves.
+        var foot = Kind == SavedGuideKind.Search && SearchFoot is { } p && SavedLocalStep.InField(p.X16, p.Y16)
+            ? SearchFoot : null;
+        writer.WriteByte((byte)((byte)Kind | (OnAtlas ? Atlas : 0) | (Landed ? AtSign : 0) | (foot != null ? HasFoot : 0)));
+        writer.WriteInt32(Person);
+        if (foot is { } at) writer.WriteInt32(at.X16 | (at.Y16 << 16));
+    }
+
+    internal static SavedSignGuide? Read(SimReader reader)
+    {
+        byte tag = reader.ReadByte();
+        if (tag == 0) return null;
+        var guide = new SavedSignGuide((SavedGuideKind)(tag & ~(Atlas | AtSign | HasFoot)), reader.ReadInt32(),
+            (tag & Atlas) != 0, (tag & AtSign) != 0);
+        if ((tag & HasFoot) == 0) return guide;
+        int packed = reader.ReadInt32();
+        int x = packed & ushort.MaxValue, y = packed >> 16;
+        return guide.Kind == SavedGuideKind.Search && SavedLocalStep.InField(x, y)
+            ? guide with { SearchFoot = (x, y) } : guide;
+    }
+
+    // Neither a name nor a footprint proves the invitation is still valid.
+    // The report, duty and market conditions come from the restored world.
+    internal bool Fits(CampaignWorld world, Character hero, int to, int way)
+    {
+        if (Person == hero.Id) return false;
+        if (Kind == SavedGuideKind.Market)
+            return Person == -1 && way >= 0 && world.CityAt(hero.Region) != null && world.CityAt(to) != null;
+        if (Kind == SavedGuideKind.News)
+            return Person >= 0 && world.CharacterById(Person) != null;
+        if (Kind is SavedGuideKind.MarketTip or SavedGuideKind.InnTip)
+            return world.HasTown(hero.Region) && (Person == -1 || Person >= 0 && world.CharacterById(Person) != null);
+        return Kind == SavedGuideKind.Search && SearchFits(world, hero, to, way, Person);
+    }
+
+    internal static bool SearchFits(CampaignWorld world, Character hero, int to, int way, int person, int? departure = null)
+    {
+        if (person == hero.Id || (uint)way >= world.Ways.Count || world.RallyAt(hero.Region) is not { Won: false } loss
+            || !loss.Local && loss.Offer.Hero != hero.Id || loss.Offer.To != to || loss.Offer.Way != way
+            || departure is int start && start / CampaignWorld.TicksPerDay < loss.Offer.Day
+            || world.Day - loss.Offer.Day is < 0 or > 1 || world.Ways[way].Remains < CampaignWorld.SpentStock
+            || world.WildOf(world.Ways[way]).Remains == null) return false;
+        return SearchNeighbour.TryRead(person, out _)
+            || person >= 0 && world.CharacterById(person) is { IsAlive: true, HeldBy: < 0, Army: < 0, Follows: < 0, TravelTo: < 0 } bearer
+                && bearer.Region == hero.Region && !world.IsJailed(bearer) && !world.IsBusy(bearer);
+    }
+}
+
+/// <summary>The same lantern on one accepted leg. The rider's position and clock belong to the world.</summary>
+public readonly record struct SavedSearchLeg(int Hero, int Way, int Departure, int Searcher, bool AtSite = false)
+{
+    public bool Fits(CampaignWorld world, int heroId) =>
+        Hero == heroId && world.IsHero(Hero)
+        && world.CharacterById(Hero) is { IsAlive: true, HeldBy: < 0, Army: < 0, Follows: < 0, TravelTo: >= 0 } hero
+        && world.OnSearchRoad(hero, Departure) && world.WayOfTraveller(hero) == Way
+        && SavedSignGuide.SearchFits(world, hero, hero.TravelTo, Way, Searcher, Departure);
+
+    internal void Write(SimWriter writer)
+    {
+        writer.WriteInt32(Hero);
+        writer.WriteInt32(Way);
+        writer.WriteInt32(Departure);
+        writer.WriteInt32(Searcher);
+        writer.WriteBool(AtSite);
+    }
+
+    internal static SavedSearchLeg Read(SimReader reader) =>
+        new(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadBool());
+}
+
 /// <summary>A field guide facing a neighbouring sign. Beyond is the barred crossing
 /// shown on a detour. Neither leg is a travel order.</summary>
 public sealed record SavedWaypost(int Region, int Beyond = -1, bool Returning = false)
 {
+    public SavedSignGuide? Guide { get; init; }
+
     internal bool Fits(CampaignWorld world, Character hero)
     {
         if (world.IsBusy(hero) || !world.HasTown(Region) || !world.TravelLinksOf(hero.Region).Contains(Region))
@@ -28,6 +120,7 @@ public sealed record SavedWaypost(int Region, int Beyond = -1, bool Returning = 
         if (obstacle is not (null or "seasonal_crossing")
             || obstacle == null && world.ExplorerOf(hero.Id)?.Regions[Region] == RegionKnowledge.Unknown)
             return false;
+        if (Guide != null) return !Returning && Beyond == -1 && obstacle == null && Guide.Fits(world, hero, Region, way);
         return Beyond == -1 || !Returning && world.HasTown(Beyond) && world.CanMarkCrossingBypass(hero, Region, Beyond);
     }
 }
@@ -152,6 +245,8 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
                 return Escort == null ? this : this with { Escort = null };
             if (Waypost == null && Escort != null && Escort.Fits(world, hero, this)) return this;
         }
+        // A stale atlas pin should not pull the player into the field.
+        if (Waypost?.Guide is { OnAtlas: true }) return null;
         return this with { Waypost = null, Escort = null };
     }
 
@@ -161,7 +256,7 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
     private const byte EscortReady = 64;
     private const byte EscortOnAtlas = 128;
 
-    internal void Write(SimWriter writer)
+    internal void Write(SimWriter writer, bool includeGuide = false)
     {
         writer.WriteInt32(Hero);
         writer.WriteInt32(Region);
@@ -185,13 +280,15 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
         {
             writer.WriteInt32(post.Region);
             writer.WriteInt32(post.Beyond);
+            if (post.Guide is { } guide) guide.Write(writer);
+            else if (includeGuide) writer.WriteByte(0);
         }
         Escort?.Write(writer);
         Square?.Write(writer);
     }
 
     internal static SavedLocalStep Read(SimReader reader, bool allowWaypost, bool allowEscort = false,
-        bool withSquare = false)
+        bool withSquare = false, bool allowGuide = false)
     {
         var step = new SavedLocalStep(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
             (SavedLocalScene)reader.ReadByte(), reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
@@ -207,7 +304,10 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
             OutdoorTurn = (flags & 2) != 0 ? reader.ReadInt32() : 0,
             RoomTurn = (flags & 4) != 0 ? reader.ReadInt32() : 0,
             Waypost = (flags & HasWaypost) != 0
-                ? new SavedWaypost(reader.ReadInt32(), reader.ReadInt32(), (flags & Returning) != 0) : null,
+                ? new SavedWaypost(reader.ReadInt32(), reader.ReadInt32(), (flags & Returning) != 0)
+                {
+                    Guide = allowGuide ? SavedSignGuide.Read(reader) : null,
+                } : null,
             Escort = (flags & HasEscort) != 0 ? SavedEscortPost.Read(reader, (flags & EscortReady) != 0)
                 with { OnAtlas = (flags & EscortOnAtlas) != 0 } : null,
             Square = withSquare ? SavedSquareWalk.Read(reader) : null,

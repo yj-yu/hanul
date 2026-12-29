@@ -19,6 +19,9 @@ internal sealed record TownDirections(int From, int To, int Hero, string Who, in
     internal RallyOffer? Watch { get; init; }
     // A walker to the next market. No appointment, fare or travel order.
     internal bool Market { get; init; }
+    // Where a passerby pointed, not a merchant escort or a paid assignment.
+    internal int? LocalSpeaker { get; init; }
+    internal bool WalkToSign => HasSearcher || Market || News != null || LocalSpeaker != null;
     // The company is walking to its own gate. It has no destination yet.
     internal int? Sortie { get; init; }
     internal StreetNews? News { get; init; }
@@ -60,8 +63,10 @@ public partial class FieldView
             if (!wasOnJourney)
             {
                 ClearDirections();
+                // The lantern belongs to the accepted road leg. It offers
+                // nothing at the far gate and must not block a new field save.
                 if (guide is { Landed: true, Returning: false, Directions: { } tip }
-                    && _wayFrom == tip.From && _wayTo == tip.To && _run!.HeroId == tip.Hero
+                    && !tip.HasSearcher && _wayFrom == tip.From && _wayTo == tip.To && _run!.HeroId == tip.Hero
                     && (tip.News == null || _run.FollowNewsLeg(tip))
                     && (!tip.Market || _run.FollowMarketLeg(tip)))
                 {
@@ -170,6 +175,8 @@ public partial class FieldView
         else return null;
         if (lead.Market)
             return Loc.IsEnglish ? "E Walk to the market" : "E 장터까지 걷기";
+        if (lead.LocalSpeaker == -1 && lead.Who.Length == 0)
+            return Loc.IsEnglish ? $"E Walk to the {goal}" : $"E {goal}까지 걷기";
         string who = lead.News is { } report ? run.PersonName(report.Speaker) : lead.Who;
         return Loc.IsEnglish ? $"E {who}’s directions  {goal}" : $"E {who}의 길안내  {goal}";
     }

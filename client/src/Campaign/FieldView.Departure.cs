@@ -115,11 +115,19 @@ public partial class FieldView
         _ => Loc.T("지금은 길을 떠날 수 없다"),
     };
 
+    // A restored walk can be within reach of the sign before the guide
+    // actually lands. Finishing that last step must still be free.
+    private RoadGuide? GuideToSign(Exit exit) =>
+        _guide is { Returning: false, Directions: { Sortie: null, Mission: null, Watch: null, Contact: null } tip } road
+        && road.Exit == exit && tip.WalkToSign && TownWalkAllowed ? road : null;
+
+    private bool ApproachingSign => _nearExit is { } post && GuideToSign(post) is { Landed: false };
+
     private void ApproachExit(Exit exit)
     {
         // Keep this walk on the bearer's lane. Once at the sign, commit
         // on the input frame just like E, before the guide is dismissed.
-        if (TownWalkAllowed && SearchRoad is { } road && road.Exit == exit)
+        if (GuideToSign(exit) is { } road)
         {
             if (!road.Landed)
             {
@@ -218,6 +226,14 @@ public partial class FieldView
     {
         // The callback confirms submission, not acceptance. Capture the terrain before the road replaces it.
         _pendingDeparture = new(hero, hero.Region, exit.Region, run.World.Tick, DepartureFeedback(run.World, exit), beyond);
+        // A paused departure can be saved before the first road frame. The
+        // run and save both require this very tick's accepted outward leg.
+        if (SearchRoad is { Landed: true, Directions: { } tip } guide && guide.Exit == exit
+            && _searchLead is { Homeward: false } walker && walker.Id == tip.Searcher
+            && tip.Hero == hero.Id && tip.From == hero.Region && tip.To == exit.Region
+            && run.RoadPlan == null && AvailableSearcher(run.World, hero.Region, tip.Searcher)
+            && (tip.Searcher < 0 || run.DayPay(tip.Searcher) is not { Left: true }))
+            run.SearchLeg = new(hero.Id, run.World.WayBetween(hero.Region, exit.Region), run.World.Tick, tip.Searcher);
         StepPausedField(run);
     }
 

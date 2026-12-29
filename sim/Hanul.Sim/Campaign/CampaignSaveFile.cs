@@ -53,6 +53,7 @@ public sealed record CampaignSaveExtras(IReadOnlyList<string> Chronicle, IReadOn
     public SavedShiftWalk? ShiftWalk { get; init; }
     public SavedMarketLeg? MarketLeg { get; init; }
     public SavedRoadFooting? RoadFooting { get; init; }
+    public SavedSearchLeg? SearchLeg { get; init; }
     public SavedSearchWatch? SearchWatch { get; init; }
     public SavedLocalStep? LocalStep { get; init; }
     public IReadOnlyList<SavedSharedBreak> SharedBreaks { get; init; } = [];
@@ -64,6 +65,9 @@ public readonly record struct SavedRoadFooting(int Hero, int Way, int Departure,
     int X16, int Y16, int Gather, int Searcher, int SiteX16, int SiteY16)
 {
     public const int NoGather = -2;
+
+    /// <summary>The player left the road before the next simulation tick.</summary>
+    public bool PendingHalt { get; init; }
 
     // The end tick of the accepted harvest. This is just the player's intent.
     // Movement still needs a fresh quote at the actual point on the road.
@@ -92,7 +96,9 @@ public readonly record struct SavedRoadFooting(int Hero, int Way, int Departure,
 
     public bool Fits(CampaignWorld world, int heroId) =>
         Hero == heroId && world.CharacterById(Hero) is { IsAlive: true } person
-        && world.RoadHaltStamp(person) == (Departure, Walked)
+        && (PendingHalt
+            ? Gather == NoGather && ReturnAfterWork == 0 && world.PendingHaltStamp(person) == (Departure, Walked)
+            : world.RoadHaltStamp(person) == (Departure, Walked))
         && (uint)Way < world.Ways.Count && world.WayOfTraveller(person) == Way
         && world.WildOf(world.Ways[Way]) is { Sea: false } wild
         && X16 is >= 0 and <= 1500 * 16 && Y16 is >= 0 and <= 420 * 16
@@ -748,7 +754,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = SquareWalkVersion;
+    public const int Version = SignGuideVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -810,6 +816,7 @@ public static class CampaignSaveFile
     private const int EscortPostVersion = 59;
     // Exactly this version appends the five meeting fields to a local step.
     private const int SquareWalkVersion = 60;
+    private const int SignGuideVersion = 61;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -849,10 +856,16 @@ public static class CampaignSaveFile
             && guide.Fits(world, header.HeroId) ? guide : null;
         SavedRoadFooting? footing = extras.RoadFooting?.Resolve(world, header.HeroId);
         SavedSearchWatch? watch = extras.SearchWatch is { } witness && witness.Fits(world, header.HeroId) ? witness : null;
-        SavedLocalStep? local = extras.LocalStep?.Resolve(world, header.HeroId, extras.RoadPlan, hostStop);
+        SavedLocalStep? local = ResolveLocalStep(extras.LocalStep, world, header.HeroId, extras.RoadPlan, streetNews, hostStop);
+        // A v51 halt already identifies its bearer. Only a lantern left
+        // waiting by the wreck can add anything to that record.
+        SavedSearchLeg? search = local == null && market == null && newsLeg == null && extras.RoadPlan == null
+            && extras.SearchLeg is { } rider && rider.Fits(world, header.HeroId)
+            && (footing == null || rider.AtSite && footing.Value.Searcher == rider.Searcher) ? rider : null;
         var sharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, extras.SharedBreaks);
         var crews = RallyCrew.Restore(world, header.HeroId, extras.RallyCrews, handoff);
-        int version = local?.Square != null ? SquareWalkVersion
+        int version = local?.Waypost?.Guide != null || search != null || footing is { PendingHalt: true } ? SignGuideVersion
+            : local?.Square != null ? SquareWalkVersion
             : local?.Escort != null ? EscortPostVersion
             : local?.Waypost != null ? WaypostVersion
             : crews.Count > 0 ? RallyCrewVersion
@@ -1170,6 +1183,7 @@ public static class CampaignSaveFile
         {
             writer.WriteBool(footing.HasValue);
             footing?.Write(writer);
+            if (version >= SignGuideVersion && footing is { } stop) writer.WriteBool(stop.PendingHalt);
         }
         if (version >= LocalWatchVersion) writer.WriteBool(watch != null);
         watch?.Write(writer);
@@ -1177,7 +1191,12 @@ public static class CampaignSaveFile
         if (version >= LocalStepVersion)
         {
             writer.WriteBool(local != null);
-            local?.Write(writer);
+            local?.Write(writer, version >= SignGuideVersion);
+            if (version >= SignGuideVersion && local == null)
+            {
+                writer.WriteBool(search.HasValue);
+                if (footing == null) search?.Write(writer);
+            }
         }
         if (version >= SharedBreakVersion)
         {
@@ -1316,6 +1335,7 @@ public static class CampaignSaveFile
         SavedInnLunch? lunch = null;
         SavedShiftWalk? walk = null;
         SavedRoadFooting? footing = null;
+        SavedSearchLeg? search = null;
         SavedSearchWatch? watch = null;
         SavedMarketLeg? market = null;
         SavedLocalStep? local = null;
@@ -1491,7 +1511,11 @@ public static class CampaignSaveFile
             if (header.Version == MarketLegVersion || header.Version >= MarketPackVersion && reader.ReadBool())
                 market = new SavedMarketLeg(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
             if (header.Version >= RoadFootingVersion && reader.ReadBool())
+            {
                 footing = SavedRoadFooting.Read(reader);
+                if (header.Version >= SignGuideVersion)
+                    footing = footing.Value with { PendingHalt = reader.ReadBool() };
+            }
             if (header.Version >= SearchWatchVersion && (header.Version < LocalWatchVersion || reader.ReadBool()))
                 watch = SavedSearchWatch.Read(reader);
             if (header.Version >= ReturnAfterWorkVersion)
@@ -1501,7 +1525,11 @@ public static class CampaignSaveFile
             }
             if (header.Version >= LocalStepVersion && reader.ReadBool())
                 local = SavedLocalStep.Read(reader, header.Version >= WaypostVersion, header.Version >= EscortPostVersion,
-                    withSquare: header.Version == SquareWalkVersion);
+                    withSquare: header.Version == SquareWalkVersion, allowGuide: header.Version >= SignGuideVersion);
+            if (header.Version >= SignGuideVersion && local == null && reader.ReadBool())
+                search = footing is { } stop
+                    ? new SavedSearchLeg(stop.Hero, stop.Way, stop.Departure, stop.Searcher, AtSite: true)
+                    : SavedSearchLeg.Read(reader);
             if (header.Version >= SharedBreakVersion)
             {
                 int count = reader.ReadByte();
@@ -1581,7 +1609,9 @@ public static class CampaignSaveFile
                 ? guide : null,
             SearchWatch = watch != null && watch.Fits(world, header.HeroId) ? watch : null,
             RoadFooting = footing?.Resolve(world, header.HeroId),
-            LocalStep = local?.Resolve(world, header.HeroId, road, hostStop),
+            SearchLeg = search is { } rider && market == null && newsLeg == null && road == null
+                && (footing == null || footing.Value.Fits(world, header.HeroId)) && rider.Fits(world, header.HeroId) ? rider : null,
+            LocalStep = ResolveLocalStep(local, world, header.HeroId, road, streetNews, hostStop),
             SharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, sharedBreaks),
             RallyCrews = RallyCrew.Restore(world, header.HeroId, crews, handoff),
             ShiftWalk = lunch == null && walk != null && walk.Fits(world, header.HeroId) ? walk : null,
@@ -1593,6 +1623,16 @@ public static class CampaignSaveFile
             ? pay.Where(item => item.Fits(world, hero)).OrderByDescending(item => item.Tick).ThenBy(item => item.Person)
                 .DistinctBy(item => item.Person).Take(CompanionPay.Limit).ToArray()
             : null;
+
+    private static SavedLocalStep? ResolveLocalStep(SavedLocalStep? saved, CampaignWorld world, int hero,
+        CampaignRoadPlan? road, SavedStreetNews? news, SavedHostStop? recentHost)
+    {
+        var step = saved?.Resolve(world, hero, road, recentHost);
+        if (step?.Waypost?.Guide is not { Kind: SavedGuideKind.News } lead) return step;
+        return news is { Kind: not RumorKind.War } tip && tip.Speaker == lead.Person && tip.Hero == hero
+            && tip.Region != step.Region && world.Tick - tip.Tick is >= 0 and < CampaignWorld.TicksPerDay
+            ? step : lead.OnAtlas ? null : step with { Waypost = null };
+    }
 
     private static SavedNewsLeg? ConfirmedNewsLeg(CampaignWorld world, SavedStreetNews? news, SavedNewsLeg? leg) =>
         news is { Kind: not RumorKind.War } tip && leg is { } step

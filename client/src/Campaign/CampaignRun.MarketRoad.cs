@@ -34,6 +34,12 @@ public sealed partial class CampaignRun
     private TownDirections MarketDirections(int from, int to) =>
         new(from, to, HeroId, Loc.IsEnglish ? "Trader" : "장꾼", -1, "market") { Market = true };
 
+    internal TownDirections? ResumeMarketRoad(int from, int to)
+    {
+        var selected = MarketDirections(from, to);
+        return CanLeadMarketRoad(selected) ? selected : null;
+    }
+
     private SavedMarketLeg? _marketLeg;
 
     internal TownDirections? TrackedMarketRoad => _marketLeg is { } leg && RoadPlan == null

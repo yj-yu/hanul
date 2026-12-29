@@ -17,6 +17,8 @@ public sealed partial class CampaignRun
     public const int HostPlayerId = -1;
     public const int BattleTickLimit = 12000;
 
+    internal SavedSearchLeg? SearchLeg { get; set; }
+
     private readonly Simulation<CampaignWorld> _simulation;
     private readonly List<CampaignAi> _commanders = new();
     private BandsAi _bands;
@@ -118,6 +120,18 @@ public sealed partial class CampaignRun
         SharedBreaks = extras.SharedBreaks;
         _rallyCrews.AddRange(extras.RallyCrews);
         RoadFooting = extras.RoadFooting;
+        // Restore the single previously requested halt in the new command
+        // queue. No clock advance, travel order or gathering on load.
+        if (RoadFooting is { PendingHalt: true } pending && pending.Fits(World, HeroId))
+            HaltOnWay(true);
+        SearchLeg = extras.SearchLeg;
+        // Carry a v51 halt's actual companion forward when the player rides on.
+        if (SearchLeg == null && RoadPlan == null && _marketLeg == null && _newsLeg == null
+            && RoadFooting is { Searcher: not -1 } stop && stop.Fits(World, HeroId))
+        {
+            var bearer = new SavedSearchLeg(stop.Hero, stop.Way, stop.Departure, stop.Searcher);
+            if (bearer.Fits(World, HeroId)) SearchLeg = bearer;
+        }
         _loadedStep = extras.LocalStep;
         _searchWatch = extras.SearchWatch;
         LastRiceHandoff = extras.RiceHandoff;
@@ -240,6 +254,11 @@ public sealed partial class CampaignRun
             }).ToArray();
 
         SavedArmyManeuver[] maneuvers = PlayerManeuvers(pending).ToArray();
+        var footing = RoadFooting;
+        if (footing is { PendingHalt: true }
+            && pending.OfType<HaltOnWayCommand>().LastOrDefault(command => command.Tick == World.Tick
+                && command.PlayerId == CampaignWorld.HeroPlayerId(HeroId)) is not { Halt: true })
+            footing = null;
         var (chronicle, chronicleLocations, chroniclePeople) = SavedChronicle();
 
         // A battle still running on a worker has no queued command, so it is fought after loading.
@@ -260,7 +279,8 @@ public sealed partial class CampaignRun
                 ShiftWalk = ShiftWalk,
                 SharedBreaks = SharedBreaks,
                 RallyCrews = _rallyCrews,
-                RoadFooting = RoadFooting,
+                RoadFooting = footing,
+                SearchLeg = SearchLeg,
                 LocalStep = localStep ?? _loadedStep,
                 SearchWatch = _searchWatch,
                 RiceHandoff = LastRiceHandoff,
@@ -719,6 +739,22 @@ public sealed partial class CampaignRun
             FollowTheLine(e);
             NoteOutcome(e);
             WatchStop(e);
+        }
+        // Let a confirmed salvage send the actual bearer home first. A halt
+        // left open on the map must not reappoint a lost bearer on reload.
+        if (SearchLeg is { } trail && (RoadPlan != null || !trail.Fits(world, HeroId)))
+        {
+            SearchLeg = null;
+            if (RoadFooting is { } foot && foot.Hero == trail.Hero && foot.Way == trail.Way
+                && foot.Departure == trail.Departure && foot.Searcher == trail.Searcher)
+                RoadFooting = foot with { Searcher = -1 };
+        }
+        // A neighbourhood lantern can expire on the very tick the halt
+        // is confirmed. Validate the rider after retiring the old bearer.
+        if (RoadFooting is { PendingHalt: true } pendingStop)
+        {
+            var confirmed = pendingStop with { PendingHalt = false };
+            RoadFooting = confirmed.Fits(world, HeroId) ? confirmed : null;
         }
         if (DojoVisit is { } planned && (Hero is not { IsAlive: true } visitor || visitor.Id != planned.Hero
             || (world.LocationOf(visitor) != planned.Region && RoadPlan?.Stops[^1] != planned.Region)))
@@ -1628,6 +1664,7 @@ public sealed partial class CampaignRun
             SharedBreaks = [];
             _rallyCrews.Clear();
             RoadFooting = null;
+            SearchLeg = null;
             _searchWatch = null;
             ForgetMarketLeg();
             LastRiceHandoff = null;

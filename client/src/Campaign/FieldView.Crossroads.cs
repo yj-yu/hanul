@@ -205,7 +205,11 @@ public partial class FieldView
         }
         if (!AtCrossroads || ChoosingSortie || (SpatialActive && (_spatialDirty || _spatial!.OrbitDragging))
             || !_exits.Contains(sign.Exit) || _run?.Hero is not { Army: < 0 }) return true;
-        BeginSwallowRoad(sign.Exit.Region, personal: true);
+        if (GuideToSign(sign.Exit) is { } road)
+        {
+            if (!road.Landed && !_followingSwallow) ToggleSwallowWalk();
+        }
+        else BeginSwallowRoad(sign.Exit.Region, personal: true);
         if (_guide != null)
         {
             _surveyRoads = false;

@@ -258,7 +258,12 @@ public partial class TownView
             }
             else if (offer.Watch.HasValue || run.World.QuoteRoadDeparture(hero, offer.To) != null)
                 started = WalkOutToRoad(new TownDirections(_region, offer.To, hero.Id, who, offer.Site, offer.Venue,
-                    Searcher: offer.Watch is { Won: false } ? SearcherOnTrail(offer.To) : -1) { Contact = offer.Contact });
+                    Searcher: offer.Watch is { Won: false } ? SearcherOnTrail(offer.To) : -1)
+                {
+                    Contact = offer.Contact,
+                    LocalSpeaker = offer.Watch == null && offer.Contact == null && offer.Site < 0
+                        && offer.Venue is "market" or "tavern" ? Math.Max(-1, offer.Speaker.Id) : null,
+                });
         }
         if (!started)
         {
