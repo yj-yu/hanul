@@ -173,31 +173,42 @@ internal sealed partial class TownSpatialView
         }
     }
 
-    private void AddGate(Vector2 centre, float span, Material stone, Material timber, Material ceramic)
+    private void AddGate(Vector2 centre, float span, Material stone, Material timber, Material ceramic,
+        bool clearMasonry = false)
     {
         // Keep both pillars outside the opening and put the beam above the walking space.
         float halfSpan = span / 2f;
         // In an active street the outermost edge of the footings and the
         // hanging lamps must clear the entire walkable width, including turns.
-        bool street = _townGround is not null;
+        bool street = _townGround is not null || _fieldSurvey is { South: true };
         foreach (float side in new[] { -1f, 1f })
         {
             Vector2 pier = centre + new Vector2(side * (halfSpan + (street ? 3.5f : 2f)), 0f);
             GatePiece(pier, 2f, new Vector3(7f, 4f, 17f), stone);
             GatePiece(pier, 12f, new Vector3(4f, 20f, 14f), timber);
-            Vector2 lantern = pier + new Vector2(street ? 0f : -side * 2f, 7f);
-            GatePiece(lantern, 16f, new Vector3(4f, 6f, 4f), _lanternPaper);
-            GatePiece(lantern, 19f, new Vector3(6f, 1.5f, 6f), timber);
+            // A tower may flank either side of the opening. Hang the paper
+            // outside its face, extending the wooden cap back into the beam.
+            float reach = clearMasonry ? GatePierSize(TownGround.Tile).X * .5f + 3f : 7f * DepthScale;
+            Vector2 lantern = pier + new Vector2(street ? 0f : -side * 2f, reach / DepthScale);
+            GatePiece(lantern, 16f, new Vector3(4f, 6f, 4f),
+                _townGround is null && street ? GatePaper() : _lanternPaper);
+            float extension = clearMasonry ? reach - 3f - 6f : 0f;
+            GatePiece(lantern - Vector2.Down * (extension * .5f / DepthScale), 19f,
+                new Vector3(6f, 1.5f, 6f + extension), timber);
             GatePiece(lantern, 13f, new Vector3(5f, 1.5f, 5f), timber);
         }
         GatePiece(centre, 22f, new Vector3(span + 10f, 5f, 16f), timber);
         GatePiece(centre, 25f, new Vector3(span + 14f, 3f, 28f), timber);
         GatePiece(centre, GateRidge, new Vector3(span + 18f, 2f, 3f), ceramic);
-        _fortifications.AddChild(new MeshInstance3D
+        var roof = GateRoof(halfSpan + 10f, ceramic);
+        var pose = new Transform3D(Basis.Identity, Spatial(centre));
+        _fortifications.AddChild(new MeshInstance3D { Mesh = roof, Transform = pose });
+        if (_townGround is null && street)
         {
-            Mesh = GateRoof(halfSpan + 10f, ceramic),
-            Position = Spatial(centre),
-        });
+            // The hollow space over the low eave belongs to the next roof.
+            _gateRoofs.Add((pose * roof.GetAabb(), "gate"));
+            _gateBuildings.Add((new GateTarget("gate"), roof.GenerateTriangleMesh(), pose.AffineInverse()));
+        }
     }
 
     private readonly record struct RoofMeshKey(Material Material, float HalfWidth, string Style);
@@ -211,7 +222,7 @@ internal sealed partial class TownSpatialView
         bool shells = roofStyle == "shell";
         Color accent = MaterialColor(shells ? "#aba487" : colors?.Accent ?? "#a66b53");
         Color plasterTint = MaterialColor(shells ? "#aa9680" : colors?.Wall ?? "#ad8b6b");
-        var gate = fieldTown ? SurveyedSideGate : null;
+        var gate = fieldTown ? SurveyedGate : null;
         bool streetSight = townLamps || gate != null && fieldRow != null;
         ShaderMaterial plaster = WallMaterial(shader, fieldTown && gate == null ? plasterTint.Darkened(0.14f) : plasterTint,
             new Vector2(17f, 14f), stagger: false);
@@ -233,12 +244,12 @@ internal sealed partial class TownSpatialView
             // The smaller rear row can have a different pitch and offset.
             // Map the joints, tile colour and snow back to their actual lot.
             var local = row.AffineInverse();
-            Vector4 frame = new(local.Origin.X, local.Origin.Z, local.Basis.X.Z, 0f);
+            Vector4 frame = new(local.Origin.X, local.Origin.Z, local.Basis.X.Z, gate.South ? -local.Basis.X.X : 0f);
             foreach (var material in new[] { stone, timber, plaster, ceramic, marketRoof, houseRoof, door })
             {
                 var surface = (ShaderMaterial)material;
                 surface.SetShaderParameter("gate_frame", frame);
-                if (material == ceramic || material == marketRoof || material == houseRoof)
+                if (!gate.South && (material == ceramic || material == marketRoof || material == houseRoof))
                     surface.SetShaderParameter("roof_key", new Vector2(-.94f, 1.1f) * gate.Inward.X);
                 _streetSurfaces.Add(surface);
             }
@@ -620,16 +631,19 @@ internal sealed partial class TownSpatialView
 
     private Dictionary<Material, List<Transform3D>>? _gateFittings;
 
-    // Only collect the town's static fittings. Other scenes use GatePiece
-    // independently, and a retained street already owns the finished batches.
     private void AddPerimeterWithGateFittings(TownPlan plan, int tile, TownStyleDef? style,
-        Material stone, Material timber, Material cap)
+        Material stone, Material timber, Material cap) =>
+        CollectGateFittings(() => AddTownPerimeter(plan, tile, style, stone, timber, cap));
+
+    // Group the permanent fittings only while building this entrance.
+    // A retained street already owns its finished batches.
+    private void CollectGateFittings(Action build)
     {
         var groups = new Dictionary<Material, List<Transform3D>>();
         _gateFittings = groups;
         try
         {
-            AddTownPerimeter(plan, tile, style, stone, timber, cap);
+            build();
         }
         finally
         {
@@ -639,7 +653,16 @@ internal sealed partial class TownSpatialView
         // The picking index reads every instance. Allocate exactly the
         // occupied slots, keeping each material's cutaway and lamp state.
         foreach (var (paint, pieces) in groups)
+        {
             AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = paint }, pieces);
+            // AddGate has now indexed the last triangle mesh. Keep each box,
+            // including the projecting lanterns, in the unpaired suffix.
+            if (_townGround is null && _fieldSurvey is { South: true })
+            {
+                var unit = new Aabb(-Vector3.One * .5f, Vector3.One);
+                foreach (var pose in pieces) _gateRoofs.Add((pose * unit, "gate"));
+            }
+        }
     }
 
     private void GatePiece(Vector2 centre, float height, Vector3 size, Material material)
@@ -650,7 +673,8 @@ internal sealed partial class TownSpatialView
             _fixedLamps.Add(at);
             material = GatePaper();
         }
-        if (_gateFittings is { } groups && material is ShaderMaterial { Shader: { } shader } && shader == _fittingShader)
+        if (_gateFittings is { } groups && (_townGround is null
+            || material is ShaderMaterial { Shader: { } shader } && shader == _fittingShader))
         {
             if (!groups.TryGetValue(material, out var pieces)) groups.Add(material, pieces = new());
             pieces.Add(new Transform3D(Basis.Identity.ScaledLocal(size), at));

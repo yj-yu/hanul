@@ -50,7 +50,7 @@ internal sealed partial class TownSpatialView
         int rows = Mathf.CeilToInt((reach - start) / (cobble ? 3.1f : 4.3f));
         float step = (reach - start) / rows;
         var earth = new Color(RegionalRoadPalette(_fieldBiome, highway: true).Surface);
-        var survey = SurveyedSideGate;
+        var survey = SurveyedGate;
         int inner = style.Roof == "curved_tile" && survey == null ? Mathf.FloorToInt(52f / step) : 0;
         for (int row = -inner; row < rows; row++)
         {
@@ -150,10 +150,11 @@ internal sealed partial class TownSpatialView
         {
             // The masonry and roof already belong to the field gate's batches.
             // Keep its click boxes and arms on those same two supports.
-            var survey = SurveyedSideGate;
+            var survey = SurveyedGate;
             float span = survey?.Span ?? FieldGateSpan;
             Vector3 front = survey == null ? FieldGateFront(gate) : Spatial(survey.Front);
             if (survey != null) _fieldGateCentre = front;
+            if (survey is { South: true }) return; // Low arch already supplies the click volumes.
             Vector3 pier = GatePierSize(TownGround.Tile);
             var signs = new List<Transform3D>(survey == null ? 2 : 4);
             Vector3 badge = new(0f, 10f, pier.Z * .5f + .2f);

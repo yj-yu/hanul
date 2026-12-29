@@ -133,19 +133,21 @@ internal sealed partial class TownSpatialView
     internal Vector2? OpeningGateAnchor()
     {
         var beam = _fieldGateCentre + Vector3.Up * 22f;
-        if (_fieldGateArms == null || _camera.IsPositionBehind(beam)) return null;
+        if (!HasFieldGate || _camera.IsPositionBehind(beam)) return null;
         var point = ProjectToView(beam);
         return new Rect2(Vector2.Zero, RenderSize).HasPoint(point) ? point : null;
     }
 
     internal bool HitsOpeningGate(FieldPickRay ray, Vector2 screen, float reach)
     {
-        if (_fieldGateArms == null) return false;
+        if (!HasFieldGate) return false;
         // GateRoofAt also calls the long outer walls "gate". Restrict this
         // first choice to the two supports, the roof and the open doorway.
-        float half = (SurveyedSideGate?.Span ?? FieldGateSpan) * .5f;
-        float width = half + GatePierSize(TownGround.Tile).X;
-        var volume = new Aabb(_fieldGateCentre - new Vector3(width, 0, 21), new Vector3(width * 2, 59, 42));
+        float half = (SurveyedGate?.Span ?? FieldGateSpan) * .5f;
+        bool south = SurveyedGate is { South: true };
+        float width = half + (south ? 10f : GatePierSize(TownGround.Tile).X);
+        var volume = new Aabb(_fieldGateCentre - new Vector3(width, 0, 21),
+            new Vector3(width * 2, south ? GateRidge + 2f : 59f, 42));
         float near = reach;
         if (!ray.Nearer(volume, ref near)) return false;
         var roof = GateRoofAt(ray, ref reach);

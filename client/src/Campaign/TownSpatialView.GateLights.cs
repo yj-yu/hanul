@@ -23,8 +23,8 @@ internal sealed partial class TownSpatialView
     {
         // A measured entrance has already placed its two piers' lights.
         // The original field list still owns the flat map and walking lanes.
-        if (gate && SurveyedSideGate != null) return;
-        if (!gate && SurveyedSideGate?.RoadLampSeats is { } seats && seats.TryGetValue(at, out var seat))
+        if (gate && SurveyedGate != null) return;
+        if (!gate && SurveyedGate?.RoadLampSeats is { } seats && seats.TryGetValue(at, out var seat))
             at = seat;
         PlantGateLight(GroundSpatial(at), toward, gate);
     }

@@ -29,8 +29,9 @@ public partial class TownView
     // original landing tile, even if the last stride reached the arch.
     private float LastGateStep(GateSurvey gate, Vector2 foot)
     {
-        if (_distanceFromLanding > Tile || Mathf.Abs(foot.Y - gate.Landing.Y) > .5f) return 0f;
-        float advance = (foot.X - gate.Landing.X) * gate.Inward.X;
+        Vector2 offset = foot - gate.Landing;
+        if (_distanceFromLanding > Tile || Mathf.Abs(offset.Cross(gate.Inward)) > .5f) return 0f;
+        float advance = offset.Dot(gate.Inward);
         float inset = Mathf.Min(advance, Tile * .5f - .5f);
         if (inset <= 0f) return 0f;
         Vector2 stone = gate.Landing + (Vector2)gate.Inward * inset;

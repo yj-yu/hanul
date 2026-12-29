@@ -1080,7 +1080,7 @@ internal sealed partial class TownSpatialView
         var roof = RoofMaterial(shader, roofColor, roofStyle);
         var footings = new List<(Rect2 Bounds, float Radius)>();
         GateApron? apron = null;
-        if (SurveyedSideGate is { } entry && style != null)
+        if (SurveyedGate is { } entry && style != null)
             AddGateWard(entry, shader, style, footings);
         else
         {

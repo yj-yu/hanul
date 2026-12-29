@@ -20,14 +20,15 @@ internal sealed partial record GateSurvey
     // Both the bypass and the masonry stop at the first missing wall cell.
     internal float StraightWall(int side)
     {
-        float pitch = TownGround.Tile * TownSpatialView.DepthScale;
+        float pitch = WallPitch;
         float limit = Mathf.Ceil(GateWard.Size.X / pitch) * pitch + 4f;
         float width = Span * .5f;
         while (width + pitch <= limit)
         {
             var mid = Front + Vector2.Right * (side * (width + pitch * .5f));
-            int y = Mathf.FloorToInt(ToTown(mid).Y / TownGround.Tile);
-            if (!Plan.InBounds(Arch.X, y) || Plan[Arch.X, y] is not (TownTile.Wall or TownTile.Tower)) break;
+            Vector2 cell = ToTown(mid) / TownGround.Tile;
+            int x = Mathf.FloorToInt(cell.X), y = Mathf.FloorToInt(cell.Y);
+            if (!Plan.InBounds(x, y) || Plan[x, y] is not (TownTile.Wall or TownTile.Tower)) break;
             width += pitch;
         }
         return width;
@@ -80,8 +81,9 @@ public partial class FieldView
             rear = Mathf.Clamp(FreeGateStrip(core, true, rebuild).Low, reach, rear);
 
         const int tile = TownGround.Tile;
-        float pitch = tile * TownSpatialView.DepthScale;
-        float thickness = TownSpatialView.GatePierSize(tile).Z;
+        float pitch = survey.WallPitch;
+        var pier = TownSpatialView.GatePierSize(tile);
+        float thickness = survey.South ? pier.X : pier.Z;
         float face = survey.Front.Y + thickness / (2f * TownSpatialView.DepthScale);
         var block = new Rect2(core.Position.X, rear, core.Size.X, face - rear);
         var (west, east) = FreeGateStrip(block, false, rebuild);

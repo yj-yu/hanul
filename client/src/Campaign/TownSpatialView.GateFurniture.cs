@@ -117,12 +117,12 @@ public partial class FieldView
             seat = default;
             const int tile = TownGround.Tile;
             int x = Mathf.FloorToInt(at.X / tile), y = Mathf.FloorToInt(at.Y / tile);
-            int side = survey.Inward.X;
+            int dx = survey.Inward.X, dy = survey.Inward.Y;
             var plan = survey.Plan;
-            if (!plan.InBounds(x, y) || plan[x, y] != TownTile.Open || !plan.InBounds(x + side, y)
-                || plan[x + side, y] != TownTile.Lane) return false;
-            float edge = (side > 0 ? x + 1 : x) * tile;
-            float room = (edge - at.X) * side;
+            if (!plan.InBounds(x, y) || plan[x, y] != TownTile.Open || !plan.InBounds(x + dx, y + dy)
+                || plan[x + dx, y + dy] != TownTile.Lane) return false;
+            float edge = (dx > 0 ? x + 1 : x) * tile;
+            float room = survey.South ? (at.Y - y * tile) * TownSpatialView.DepthScale : (edge - at.X) * dx;
             if (room >= 5f) return false;
             seat = feet + Vector2.Down * ((5.125f - room) / TownSpatialView.DepthScale);
             foreach (var site in _sites)
@@ -145,7 +145,7 @@ public partial class FieldView
                 || shoe.Position.Y < 0 || shoe.End.Y >= plan.Height * tile) return false;
             // Only roadside lights can continue over the surveyed bank.
             // Keep the entire pool of light on measured triangles, too.
-            float margin = gate ? 0f : TownSpatialView.RoadLampReach;
+            float margin = gate || survey.South ? 0f : TownSpatialView.RoadLampReach;
             if (shoe.Position.X < -margin || shoe.End.X > plan.Width * tile + margin) return false;
             for (int y = (int)(shoe.Position.Y / tile); y <= (int)(shoe.End.Y / tile); ++y)
             for (int x = Math.Max(0, (int)(shoe.Position.X / tile)); x < plan.Width && x <= (int)(shoe.End.X / tile); ++x)

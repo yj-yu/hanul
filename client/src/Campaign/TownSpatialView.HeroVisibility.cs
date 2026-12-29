@@ -138,7 +138,7 @@ internal sealed partial class TownSpatialView
         ShaderMaterial material = _heroSilhouetteMaterial!;
         if (_townGround is null)
         {
-            float reach = _fieldGateArms == null ? 0f
+            float reach = !HasFieldGate ? 0f
                 : 1f - Mathf.SmoothStep(25f, 52f, position.DistanceTo(_fieldGateCentre));
             if (_heroGateSight != reach) material.SetShaderParameter("at_gate", reach);
             _heroGateSight = reach;

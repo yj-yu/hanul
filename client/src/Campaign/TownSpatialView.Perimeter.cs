@@ -6,29 +6,39 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private readonly List<Vector2> _gateSteps = new();
+    private readonly List<(Vector2 Feet, bool Tiled)> _gateSteps = new();
     private readonly List<ShaderMaterial> _sideGateSurfaces = new();
 
     // A tall gallery crosses much more of the screen than a wall. Open just
     // around a single costume, retaining more space for a standard or party.
     private static Vector4 SideGateSight(Vector4 focus)
     {
-        focus.W *= Mathf.Lerp(.745f, .84f, Mathf.SmoothStep(27f, 45f, focus.W));
+        focus.W = TiledSight(focus.W);
         return focus;
     }
 
-    // Clear a step of pavement on either side of a walker under the arch.
-    // Measure from each open tile so wide and off-centre crossings work too.
+    private static float TiledSight(float radius) =>
+        radius * Mathf.Lerp(.745f, .84f, Mathf.SmoothStep(27f, 45f, radius));
+
+    // Keep the lintel and posts on both sides of an entrance. A clear
+    // circle around the walker is enough under a low tiled roof. Fenced
+    // openings still need the extra space to show the road under the arch.
     private float GateSight(Vector2 feet, float radius)
     {
         const float near = TownGround.Tile, far = 3 * TownGround.Tile;
         if (radius >= 34f) return radius;
         float distance = far * far;
-        foreach (Vector2 step in _gateSteps)
-            distance = Mathf.Min(distance, feet.DistanceSquaredTo(step));
+        bool tiled = false;
+        foreach (var step in _gateSteps)
+        {
+            float d = feet.DistanceSquaredTo(step.Feet);
+            if (d >= distance) continue;
+            distance = d;
+            tiled = step.Tiled;
+        }
         if (distance >= far * far) return radius;
-        // Preserve fades on a destination coming into focus.
-        return Mathf.Lerp(Mathf.Min(34f, radius * 1.5f), radius, Mathf.SmoothStep(near, far, Mathf.Sqrt(distance)));
+        float atGate = tiled ? TiledSight(radius) : Mathf.Min(34f, radius * 1.5f);
+        return Mathf.Lerp(atGate, radius, Mathf.SmoothStep(near, far, Mathf.Sqrt(distance)));
     }
 
     // In gate coordinates X runs along the wall. In the street these
@@ -53,6 +63,7 @@ internal sealed partial class TownSpatialView
         string tradition = style?.Wall ?? "stone";
         bool openGate = tradition is "wagon" or "wreck";
         bool fenced = tradition is "hedge" or "thorn" or "palisade" or "reed" or "wagon";
+        bool tiled = !fenced && !openGate && style?.Roof == "curved_tile";
         bool foliage = tradition is "hedge" or "thorn";
         bool shortWall = foliage || tradition == "wagon";
         bool thinReed = tradition == "reed";
@@ -71,9 +82,9 @@ internal sealed partial class TownSpatialView
             for (int x = 0; x < plan.Width; x++)
             {
                 TownTile kind = plan[x, y];
-                // Only a low front arch needs the wider pavement opening.
+                // Only a low front arch adjusts the pavement opening.
                 if (kind == TownTile.Gate && !SideGate(x, y))
-                    _gateSteps.Add(new Vector2(x + .5f, y + .5f) * tile);
+                    _gateSteps.Add((new Vector2(x + .5f, y + .5f) * tile, tiled));
                 if (kind == TownTile.Gate && (x == 0 || plan[x - 1, y] != TownTile.Gate))
                 {
                     int width = 1;
@@ -90,7 +101,8 @@ internal sealed partial class TownSpatialView
                         }
                         else
                         {
-                            AddGate(entry, width * tile, stone, timber, cap);
+                            AddGate(entry, width * tile, stone, timber, cap,
+                                clearMasonry: tiled);
                         }
                     }
                 }

@@ -141,7 +141,7 @@ internal sealed partial class TownSpatialView
             GateRoofAt(pick, ref reach, gateCut);
             if (reach < nearest || HitsGateLight(pick, nearest)) return true;
         }
-        else if (_fieldGateArms != null)
+        else if (HasFieldGate)
         {
             var from = camera.Origin + ray * CameraNear;
             var to = camera.Origin + ray * nearest;

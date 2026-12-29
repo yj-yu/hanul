@@ -130,6 +130,6 @@ public partial class TownView
         if (_roadGate is not { } gate || frame.Bearing is not { } bearing)
             return frame with { Surveyed = false };
         bearing.X -= 90f * gate.Inward.X;
-        return frame with { Bearing = bearing, Surveyed = frame.Surveyed && gate.Inward.X != 0 };
+        return frame with { Bearing = bearing, Surveyed = frame.Surveyed && _streetSurvey != null };
     }
 }

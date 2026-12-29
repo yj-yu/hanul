@@ -77,7 +77,7 @@ internal sealed partial class TownSpatialView
             Add(foot, name, Mathf.Lerp(eave, top, .5f), top, width, depth * .52f);
         }
         // The measured arch indexes its own lintel and piers, even with no houses.
-        if (SurveyedSideGate != null && (buildings.Count == 0 || buildings[0].RoofStyle == "curved_tile")) return;
+        if (SurveyedGate != null && (buildings.Count == 0 || buildings[0].RoofStyle == "curved_tile")) return;
         if (buildings.Count > 0 && buildings[0].RoofStyle == "curved_tile")
         {
             Vector3 porch = FieldGateFront(gate);
@@ -107,7 +107,7 @@ internal sealed partial class TownSpatialView
             var (box, name) = _gateRoofs[i];
             float reach = distance;
             if (!ray.Nearer(box, ref reach)) continue;
-            if (i >= _gateBuildings.Count && name == "gate" && reach < gateCut) continue;
+            if (name == "gate" && reach < gateCut) continue;
             if (i < _gateBuildings.Count)
             {
                 var (entry, faces, local) = _gateBuildings[i];

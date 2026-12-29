@@ -102,9 +102,29 @@ internal sealed partial class TownSpatialView
         var gate = new Gatehouse();
         var pierSize = GatePierSize(TownGround.Tile);
         var coping = GateCopingSize(TownGround.Tile);
-        var survey = SurveyedSideGate;
+        var survey = SurveyedGate;
         if (survey != null) AddApproachCrops(survey, stone, timber, style.Culture.Name == "cheonwon");
         if (survey != null) AddApproachFurniture(survey, stone, timber, style.Culture.Name);
+        if (survey is { South: true })
+        {
+            // Build the very same single-storey gate as AddTownPerimeter.
+            // Its posts sit on the first wall cells and carry no shields.
+            var (wall, wood, cap, _, _, _) = StreetPalette(StreetWalls.Value, style, _fieldBiome);
+            Vector3 origin = Spatial(survey.ToTown(Vector2.Zero));
+            Vector4 offset = new(origin.X, origin.Z, 0f, 0f);
+            foreach (var surface in new[] { wall, wood, cap })
+            {
+                surface.SetShaderParameter("gate_frame", offset);
+                _streetSurfaces.Add(surface);
+            }
+            // Keep the roof triangle in the same indexed prefix as the houses,
+            // before appending the unscaled wall boxes.
+            CollectGateFittings(() => AddGate(survey.Front, survey.Span, wall, wood, cap, clearMasonry: true));
+            AddSurveyedGateFront(survey, masonry, caps);
+            AddFieldInstances(new BoxMesh { Material = wall }, masonry);
+            AddFieldInstances(new BoxMesh { Material = cap }, caps);
+            return;
+        }
         float span = survey?.Span ?? FieldGateSpan;
         var front = new Transform3D(Basis.Identity, survey == null ? FieldGateFront(entrance) : Spatial(survey.Front));
         gate.TiledArch(front, span);

@@ -5,7 +5,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private GateSurvey? SurveyedSideGate => _fieldSurvey is { Inward.X: not 0 } survey ? survey : null;
+    private bool HasFieldGate => _fieldGateArms != null || _fieldSurvey is { South: true };
 
     private void AddApproachCrops(GateSurvey survey, Material stone, Material timber, bool irrigated)
     {
@@ -30,42 +30,56 @@ internal sealed partial class TownSpatialView
         const int tile = TownGround.Tile;
         Vector3 front = Spatial(survey.Front);
         // Keep the passage below the lintel clear for picking people and carts.
-        Pick(front, 19.5f, 37f, survey.Span + 24f, 41f);
-        Pick(front, 37f, 59f, GateGalleryWidth(survey.Span) + 15f, 32f);
+        bool south = survey.South;
+        // South gates already own exact boxes from CollectGateFittings.
+        if (!south)
+        {
+            Pick(front, 19.5f, 37f, survey.Span + 24f, 41f);
+            Pick(front, 37f, 59f, GateGalleryWidth(survey.Span) + 15f, 32f);
+        }
 
         Rect2 ward = survey.GateWard;
         if (!ward.HasArea()) return;
         Vector3 curtain = CurtainSize(tile), pier = GatePierSize(tile), coping = GateCopingSize(tile);
+        if (south)
+        {
+            curtain = new(curtain.Z, curtain.Y, curtain.X);
+            pier = new(pier.Z, pier.Y, pier.X);
+            coping = new(coping.Z, coping.Y, coping.X);
+        }
         Rect2 yard = new(ward.Position.X, ward.Position.Y * DepthScale, ward.Size.X, ward.Size.Y * DepthScale);
         // Only row zero may extend past the courtyard. The two broad
         // blockers stop at the same wall ends as the meshes and pick rays.
         Rect2 wing = new(yard.Position.X, yard.Position.Y, yard.Size.X, front.Z + pier.Z * .5f - yard.Position.Y);
         Rect2 frontage = new(survey.GateFrontage.Position.X, wing.Position.Y, survey.GateFrontage.Size.X, wing.Size.Y);
         Rect2 envelope = ward.Merge(survey.GateFrontage);
-        float a = survey.ToTown(envelope.Position).Y, b = survey.ToTown(envelope.End).Y;
+        float Across(Vector2 point) => south ? survey.ToTown(point).X : survey.ToTown(point).Y;
+        float a = Across(envelope.Position), b = Across(envelope.End);
         // Include an overhanging tower or cap one row beyond the crop.
         int first = Math.Max(0, Mathf.FloorToInt(Mathf.Min(a, b) / tile) - 1);
-        int last = Math.Min(survey.Plan.Height - 1, Mathf.FloorToInt(Mathf.Max(a, b) / tile) + 1);
-        int depth = Mathf.FloorToInt(wing.Size.Y / tile);
-        for (int y = first; y <= last; ++y)
+        int length = south ? survey.Plan.Width : survey.Plan.Height;
+        int last = Math.Min(length - 1, Mathf.FloorToInt(Mathf.Max(a, b) / tile) + 1);
+        int depth = Mathf.FloorToInt(wing.Size.Y / curtain.Z);
+        for (int along = first; along <= last; ++along)
         for (int row = 0; row <= depth; ++row)
         {
-            int x = survey.Arch.X + row * survey.Inward.X;
+            int x = south ? along : survey.Arch.X + row * survey.Inward.X;
+            int y = south ? survey.Arch.Y - row : along;
             if (!survey.Plan.InBounds(x, y)) break;
             TownTile kind = survey.Plan[x, y];
             if (kind == TownTile.Gate && !GateSurvey.IsSideOpening(survey.Plan, x, y))
             {
                 Vector2 step = survey.ToField(new Vector2(x + .5f, y + .5f) * tile);
-                if (ward.HasPoint(step)) _gateSteps.Add(step);
+                if (ward.HasPoint(step) || south && row == 0) _gateSteps.Add((step, true));
             }
             if (kind is not (TownTile.Wall or TownTile.Tower)) continue;
             var (point, tall, _) = PerimeterCell(survey.Plan, x, y, tile);
             Vector3 at = Spatial(survey.ToField(point));
             float across = Mathf.Abs(at.X - front.X) - survey.Span * .5f;
             // AddTiledGateTown already supplies the two piers of this opening.
-            if (row == 0 && across < curtain.X) continue;
+            if (!south && row == 0 && across < curtain.X) continue;
             Vector3 size = tall ? pier : curtain;
-            if (row == 0 && !tall)
+            if (!south && row == 0 && !tall)
             {
                 // A cut bay ends against the verge. Thicken its last
                 // half-course like the foot of a pier, without adding a

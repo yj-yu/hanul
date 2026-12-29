@@ -34,7 +34,10 @@ public partial class FieldView
         if (!gate.Plan.InBounds(x, y) || gate.Plan[x, y] is TownTile.Wall or TownTile.Tower or TownTile.Water
             || gate.Occupancy[y * gate.Plan.Width + x] != 0 || gate.NearGatePost(street, 9f)) return null;
         var feet = gate.ToField(street);
-        bool opening = feet.Y >= gate.GateWard.End.Y - 3f && feet.Y <= gate.Front.Y + 1f
+        // Match the bearer's last field step and first saved town step.
+        // At a south gate TileCentre puts the feet four units past the beam.
+        var sill = gate.ToField(gate.Landing + (Vector2)gate.Inward * tile);
+        bool opening = feet.Y >= gate.GateWard.End.Y - 3f && feet.Y <= sill.Y + 1f
             && Mathf.Abs(feet.X - gate.Front.X) < gate.Span * .5f;
         if (!(opening || gate.InGateWard(street, 3f)) || feet.DistanceSquaredTo(_hero) < 10 * 10
             || !InView(feet, 36f) || !_spatial.OpenGateFoot(feet)) return null;

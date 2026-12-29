@@ -10,6 +10,8 @@ internal sealed partial record GateSurvey(TownPlan Plan, ulong Stamp, Vector2I A
     Vector2 Landing, Vector2 Centre, float Span, Vector2 FieldFoot)
 {
     public Vector2 Front => ToField(Centre);
+    public bool South => Inward == Vector2I.Up;
+    public float WallPitch => TownGround.Tile * (South ? 1f : TownSpatialView.DepthScale);
     public int[] Occupancy { get; init; } = [];
     public List<TownSpatialView.Prop> Crops { get; init; } = new();
     internal Dictionary<TownSpatialView.Prop, TownSpatialView.Prop?>? RoadsideBeds { get; init; }
@@ -96,28 +98,32 @@ public partial class TownView
     {
         var world = run.World;
         TownPlan plan = world.TownPlanOf(region);
-        if (!plan.Walled || world.Content.TownStyleOf(world.RegionData(region).Culture)?.Roof != "curved_tile")
-            return null;
+        var style = world.Content.TownStyleOf(world.RegionData(region).Culture);
+        if (!plan.Walled || style?.Roof != "curved_tile") return null;
+        bool south = false;
 
         var layout = new TownView { _plan = plan, _defs = world.StructureList, _run = run, _region = region };
         try
         {
             layout.LayoutStreetTiles(plan);
             if (layout.LandGate() is not { } gate) return null;
-            // Only tiled side doors share the tall gatehouse on both sides.
-            if (gate.Inward.X == 0 || !IsGate(gate.Arch)) return null;
-            Vector2I across = Vector2I.Down;
+            // A south gate is the street's low lintel. It spans a horizontal
+            // run of tiles and has no quarter turn or stretch along the wall.
+            south = gate.Inward == Vector2I.Up;
+            if (south && style.Wall is "hedge" or "thorn" or "reed" or "wagon" or "wreck" or "palisade") return null;
+            if (!IsGate(gate.Arch)) return null;
+            Vector2I across = south ? Vector2I.Right : Vector2I.Down;
             Vector2I first = gate.Arch, last = gate.Arch;
             while (IsGate(first - across)) first -= across;
             while (IsGate(last + across)) last += across;
             if (!IsWall(first - across) || !IsWall(last + across)) return null;
             int tiles = (last - first).X + (last - first).Y + 1;
-            if (tiles > 3) return null;
+            if (tiles > (south ? 5 : 3)) return null;
 
             if (IsGate(first - across * 2) || IsGate(last + across * 2)) return null;
             Vector2 centre = ((Vector2)(first + last) + Vector2.One) * (Tile * .5f);
             var survey = new GateSurvey(plan, Signature(plan), gate.Arch, gate.Inward, TileCentre(gate.Arch - gate.Inward),
-                centre, tiles * Tile * TownSpatialView.DepthScale, foot) { Occupancy = layout._occupancy, GateWard = ward };
+                centre, tiles * Tile * (south ? 1f : TownSpatialView.DepthScale), foot) { Occupancy = layout._occupancy, GateWard = ward };
             // Dress the same public plots with the same local seed as the
             // street. Keep native lot coordinates right through crop batching.
             layout.LoadAmbience();
@@ -141,7 +147,9 @@ public partial class TownView
         }
         finally { layout.Free(); }
 
-        bool IsGate(Vector2I p) => GateSurvey.IsSideOpening(plan, p.X, p.Y);
+        bool IsGate(Vector2I p) => south
+            ? plan.InBounds(p.X, p.Y) && plan[p.X, p.Y] == TownTile.Gate && !GateSurvey.IsSideOpening(plan, p.X, p.Y)
+            : GateSurvey.IsSideOpening(plan, p.X, p.Y);
         bool IsWall(Vector2I p) => plan.InBounds(p.X, p.Y) && plan[p.X, p.Y] is TownTile.Wall or TownTile.Tower;
     }
 }
@@ -165,18 +173,12 @@ public partial class FieldView
     private GateSurvey? ReadLanding(bool rebuild = false)
     {
         if (OnWay || !_hasTown || _sea || _pierStart <= 0) return null;
-        var street = UseSpatial && !Peek
+        var survey = UseSpatial && !Peek
             ? TownView.SurveyGate(_run!, _region, GateApproachFoot, TownFootprint, s => FitGateWard(s, rebuild)) : null;
-        _solid[_pierStart - 1] = street?.GateWard ?? TownFootprint;
-        return street;
-    }
-
-    // Apply the measured footprint after generating the roads and local
-    // sites. Old saves keep their random stream, routes and gathering spots.
-    private GateSurvey? MeasureGate()
-    {
-        if (OnWay || !_hasTown || _sea || Peek || _pierStart < 0) return null;
-        var survey = _landingSurvey;
+        // Roads and sites are final, but OpenField has not restored a saved
+        // walk or escort yet. Validate them against the actual passage, not
+        // the temporary 48-unit notch that was used to generate the roads.
+        _solid[_pierStart - 1] = survey?.GateWard ?? TownFootprint;
         float centre = survey?.Front.X ?? _gate.X;
         float span = survey?.Span ?? 48f;
         float face = survey?.GateFrontage.End.Y ?? _gate.Y + 2f;
@@ -186,6 +188,14 @@ public partial class FieldView
         float east = centre + span * .5f;
         _solid[_pierStart] = new(left, back, centre - span * .5f - left, face - back);
         _solid[_pierStart + 1] = new(east, back, right - east, face - back);
+        return survey;
+    }
+
+    // Only crop clipping requires the terrain installed by PresentField.
+    private GateSurvey? MeasureGate()
+    {
+        if (OnWay || !_hasTown || _sea || Peek || _pierStart < 0) return null;
+        var survey = _landingSurvey;
         if (survey != null)
         {
             // Keep the original beds for a rebuild after a new road or

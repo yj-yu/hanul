@@ -97,8 +97,11 @@ internal sealed partial class TownSpatialView
     {
         var plan = survey.Plan;
         const int tile = TownGround.Tile;
+        // Only a side approach reshapes the outer rim. Keep a south fork
+        // on the measured deck rather than hovering over the corner hills.
+        float rim = survey.South ? 0f : ForkRimReach;
         if (survey.Occupancy.Length != plan.Tiles.Length || band.Position.Y < 0 || band.End.Y >= plan.Height * tile
-            || band.Position.X < -ForkRimReach || band.End.X > plan.Width * tile + ForkRimReach)
+            || band.Position.X < -rim || band.End.X > plan.Width * tile + rim)
             return false;
         // A band entirely on the west rim must not inherit column zero's occupancy.
         int left = Math.Max(0, Mathf.FloorToInt(band.Position.X / tile));
@@ -123,7 +126,7 @@ internal sealed partial class TownSpatialView
     private void KeepGateStone(GateSurvey survey, Vector2 a, Vector2 b, Vector2 c, Vector2 d,
         float back, float front, Color colour)
     {
-        float edge = survey.Front.Y + (TownGround.Tile * .5f + .02f) / DepthScale;
+        float edge = survey.Front.Y + (TownGround.Tile * .5f + .02f) / (survey.South ? 1f : DepthScale);
         if (c.Y <= edge) return;
         if (a.Y < edge)
         {

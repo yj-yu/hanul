@@ -101,11 +101,14 @@ internal sealed partial class TownSpatialView : Node2D
             #ifndef ROOM_FITTINGS
             roof_slope = NORMAL.y;
             #ifdef STREET_VIEW
-            // Outside a surveyed side gate keep the brick, glaze and snow
-            // patterns anchored to the very same points in the town.
+            // Anchor the brick, glaze and snow to the same points in town.
+            // Turned rows encode their signed quarter-turn scale in Z.
+            // Straight rows use -W for scale, with 0 for unit scale.
             if (gate_frame.z != 0.0) {
                 position_px.xz = gate_frame.xy + gate_frame.z * vec2(-position_px.z, position_px.x);
                 if (gate_frame.w > 0.0) face = face.zyx;
+            } else {
+                position_px.xz = gate_frame.xy + max(1.0, -gate_frame.w) * position_px.xz;
             }
             terrace_extent = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
             terrace_coord = VERTEX.xz * terrace_extent;
@@ -115,6 +118,8 @@ internal sealed partial class TownSpatialView : Node2D
                 #ifdef STREET_VIEW
                 if (gate_frame.z != 0.0) {
                     site = gate_frame.xy + gate_frame.z * vec2(-site.y, site.x);
+                } else {
+                    site = gate_frame.xy + max(1.0, -gate_frame.w) * site;
                 }
                 #endif
                 vec2 lot = floor(site * 0.125 + vec2(0.5));

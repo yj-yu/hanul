@@ -68,9 +68,12 @@ internal sealed partial class TownSpatialView
         foreach ((Vector2 feet, float height, uint seed) in trees)
         {
             Vector3 root = onField ? GroundSpatial(feet, 0f) : Spatial(feet, heightAt?.Invoke(feet) ?? 0f);
-            float turn = onField && _fieldSurvey is { } gate && gate.GroveSites.ContainsKey(seed)
-                ? gate.Inward.X * Mathf.Pi * .5f : 0f;
-            if (forest && turn == 0f)
+            // A south approach shares the street tree without rotating it.
+            // Select the same crown and branches on both sides of the gate.
+            float turn = 0f;
+            if (onField && _fieldSurvey is { } gate && gate.GroveSites.ContainsKey(seed))
+                turn = gate.Inward.X * Mathf.Pi * .5f;
+            else if (forest)
             {
                 AddForestBroadleaf(root, height, seed, atlas is not null, Branch, shade, sun, warm, sprays);
                 continue;

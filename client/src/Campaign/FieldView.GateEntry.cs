@@ -17,12 +17,13 @@ public partial class TownView
 
     private GateFrame? StreetDeparture(bool escape = false)
     {
-        if (!SpatialActive || Building || _streetSurvey is not { Inward.X: not 0 } gate) return null;
+        if (!SpatialActive || Building || _streetSurvey is not { } gate) return null;
         // Allow a couple of steps either side of this opening. An Esc from
         // deeper in town still resumes the ordinary view over the region.
-        float halfWidth = gate.Span / (2f * TownSpatialView.DepthScale);
-        if (Mathf.Abs(_hero.X - gate.Centre.X) > Tile * 2.5f
-            || Mathf.Abs(_hero.Y - 4f - gate.Centre.Y) > halfWidth + Tile) return null;
+        Vector2 offset = _hero - Vector2.Down * 4f - gate.Centre;
+        float halfWidth = gate.Span / (2f * (gate.South ? 1f : TownSpatialView.DepthScale));
+        if (Mathf.Abs(offset.Dot(gate.Inward)) > Tile * 2.5f
+            || Mathf.Abs(offset.Cross(gate.Inward)) > halfWidth + Tile) return null;
 
         var foot = _framedHero.DistanceSquaredTo(_hero) < 48f * 48f ? _framedHero : _hero;
         if (_spatial!.GateProjection(foot, exitSide: gate.Inward.X) is not { } frame) return null;
@@ -33,10 +34,10 @@ public partial class TownView
 
 internal sealed partial class TownSpatialView
 {
-    internal GateFrame? GateProjection(Vector2 feet, bool enteringTown = false, int exitSide = 0)
+    internal GateFrame? GateProjection(Vector2 feet, bool enteringTown = false, int? exitSide = null)
     {
-        if (exitSide != 0 && !CanReturnThroughGate) return null;
-        bool surveyed = exitSide != 0 || enteringTown && _fieldSurvey != null && UntouchedGateLens;
+        if (exitSide.HasValue && !CanReturnThroughGate) return null;
+        bool surveyed = exitSide.HasValue || enteringTown && _fieldSurvey != null && UntouchedGateLens;
         if (SteadyCamera && !surveyed || !_followReady || _orbitDragging) return null;
         // A walk commits its final move just before switching scenes. Use
         // the visible foot, not that new world point in the previous camera.
@@ -46,8 +47,8 @@ internal sealed partial class TownSpatialView
         if (pixel.X < 48f || pixel.Y < 40f || pixel.X > TownView.Width - 48 || pixel.Y > TownView.Height - 24)
             return null;
         // Undo AlignEntrance's quarter turn when returning to the field.
-        Vector2? bearing = (enteringTown || exitSide != 0) && UntouchedGateLens && _appliedCameraOrbit is { } pose
-            ? new Vector2(pose.Degrees.Y + 90f * exitSide, -pose.Degrees.X) : null;
+        Vector2? bearing = (enteringTown || exitSide.HasValue) && UntouchedGateLens && _appliedCameraOrbit is { } pose
+            ? new Vector2(pose.Degrees.Y + 90f * exitSide.GetValueOrDefault(), -pose.Degrees.X) : null;
         float scale = _opticalZoom / _framing;
         if (bearing.HasValue && surveyed && _visibleGroundPose is { } lens)
         {
@@ -83,7 +84,7 @@ internal sealed partial class TownSpatialView
             {
                 Held = SteadyCamera,
                 Quiet = SteadyCamera ? (frame.Pixel, feet, 1f) : null,
-                QuietZoom = SteadyCamera && frame.Exit.HasValue && _fieldZoom == 1f
+                QuietZoom = SteadyCamera && frame.Surveyed && _fieldZoom == 1f
                     ? Mathf.Clamp(frame.Scale * _framing, .72f, 2.2f) : null,
             };
         }
