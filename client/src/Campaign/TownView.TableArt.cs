@@ -44,6 +44,7 @@ public partial class TownView
             tint = view.ThresholdTint(tint, feet);
             AddSpatialPerson(view, guest.Culture, feet, left, TableWalked, TableMoving, tint,
                 guest.Look, person, rear, guest.CostumeTrade, paletteSeed: dye);
+            _dishStart = view.StreetSpriteCount;
         }
         else if (flat != null)
         {
@@ -61,7 +62,8 @@ public partial class TownView
             float scale = view == null ? 1f : WindowRiceScale;
             float step = TableMoving && !still ? .6f * Mathf.Sin(TableWalked * Mathf.Tau / 24f) : 0f;
             var art = LeavingTable ? DishParcel() : (RiceMeasures[0] ??= PaintRiceMeasure(false));
-            Dish(art, feet, side * ((rear ? 8f : 6.5f) * scale), (10f + step) * scale, scale, carried: true);
+            Dish(art, feet, side * (LoadReach(rear) * scale), (HeldLoadHeight + step) * scale,
+                HeldLoadScale * scale, carried: true);
             return;
         }
 
@@ -175,7 +177,7 @@ public partial class TownView
         foreach (var (art, bounds, depth) in _dishHits)
         {
             if (!bounds.HasPoint(pointer)) continue;
-            if (TableSeated && CameraView is { } room)
+            if (CameraView is { } room)
                 return room.AtSupperInk(pointer, _dishStart, _dishStart + _dishHits.Count);
             if (HeroCoversDish(pointer, depth)) continue;
             var size = art.GetSize();
@@ -323,10 +325,10 @@ internal sealed partial class TownSpatialView
     }
 
     internal (ImageTexture, Rect2, float) StageTableDish(ImageTexture art, Vector2 at, float scale, Color tint,
-        Vector2 holder = default, Vector2 grip = default, float reach = 0f, bool rear = false)
+        Vector2 holder = default, Vector2 grip = default, float reach = 0f, bool rear = false, float raise = 0f)
     {
         at.Y += PlateOffset - 3.8f;
-        Vector3 anchor = Spatial(at, DiningTop + .15f);
+        Vector3 anchor = Spatial(at, DiningTop + .15f + raise);
         if (reach > 0f)
         {
             var camera = _camera.GlobalTransform.Basis;

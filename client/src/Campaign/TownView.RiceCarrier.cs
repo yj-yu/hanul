@@ -6,7 +6,7 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private int _riceCarrierSlot = -1;
-    private (Npc Person, Texture2D Art, Vector2 Corner)? _flatRiceCarrier;
+    private (Npc Person, Texture2D Art, Rect2 Bounds)? _flatRiceCarrier;
     private List<Vector2I>? _riceRestRoute;
     private Vector2 _riceRestFeet;
     private float _riceRestSince;
@@ -20,7 +20,7 @@ public partial class TownView
         bool still = UiFx.Still || GameOptions.LowGraphics;
         float scale = windowFeet.HasValue ? WindowRiceScale : 1f;
         Vector2 side = (view?.RiceGroundRight ?? Vector2.Right) * (left ? -1f : 1f);
-        Vector2 grip = (windowFeet ?? npc.Position) + side * ((rear ? 8f : 6.5f) * scale);
+        Vector2 grip = (windowFeet ?? npc.Position) + side * (LoadReach(rear) * scale);
         float step = npc.Moving && !still ? Mathf.Sin(npc.Walked * Mathf.Tau / 24f) : 0f;
         float down = 0f;
         if (npc.Path.Count == 0)
@@ -56,7 +56,7 @@ public partial class TownView
                 grip = grip.Lerp(ground, down);
             }
         }
-        float height = Mathf.Lerp(10f + .6f * step, 6.5f, down);
+        float height = Mathf.Lerp(HeldLoadHeight + .6f * step, 6.5f, down);
         bool resting = down >= .85f;
         int given = resting && ServingBowls(npc) ? BowlsGiven(npc) : -1;
         float pass = given is 0 or 1 ? BowlPassing(npc) : -1f;
@@ -112,7 +112,8 @@ public partial class TownView
         }
         if (_flatRiceCarrier is not { } frame || frame.Person != npc) return false;
         Vector2 point = (screen - _world!.Position) / _zoom;
-        return (FlatGearInk(frame.Art, new Rect2(Vector2.Zero, frame.Art.GetSize()), point - frame.Corner, false)
+        Vector2 size = frame.Art.GetSize();
+        return (FlatGearInk(frame.Art, new Rect2(Vector2.Zero, size), (point - frame.Bounds.Position) * size / frame.Bounds.Size, false)
                 || _passingBowl is { } bowl && BowlInk(bowl, point))
             && FlatGearVisible(npc, point, screen);
     }

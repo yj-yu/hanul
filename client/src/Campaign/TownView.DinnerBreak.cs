@@ -75,9 +75,10 @@ public partial class TownView
         }
         if (DinerInReach is not { } guest) return false;
         string name = guest.Id < 0 ? FolkName(guest) : _run!.PersonName(guest.Id);
-        // Keep the prompt by the table, clear of the moving bundle.
+        // Keep the prompt on the same side as the bench action. The
+        // departing guest passes above the table during the pullback.
         ShowTownAction(Loc.IsEnglish ? $"E Follow {name}" : $"E {name} 따라가기",
-            ToView(_hero) + Vector2.Up * 27f);
+            ToView(_hero) + Vector2.Down * 10f, below: true);
         return true;
     }
 

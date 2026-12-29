@@ -9,7 +9,7 @@ internal sealed partial class TownSpatialView
     private Rect2 _roomBounds;
     private float _roomWallHeight;
     private Vector3? _roomRotation;
-    private Vector2 _roomFocus;
+    private Vector3 _roomFocus;
     internal readonly record struct RoomLens(Vector2 Feet, float Size, float Yaw, float Tilt);
     private RoomLens? _roomEntry;
     private Vector2 _entryHero;
@@ -30,6 +30,7 @@ internal sealed partial class TownSpatialView
     private Vector2 _meetingAnchor;
     private float _talkYaw;
     private Vector2 _talkMidpoint;
+    private Vector3 _talkSpan;
     private bool _acrossRoom;
     private Vector2 _roomKeeper;
     private float _callExtent;
@@ -229,10 +230,11 @@ internal sealed partial class TownSpatialView
     {
         if (speaker is { } keeper)
         {
-            // A worker can cross the sight line or yield to a second caller.
-            bool tracking = _acrossRoom && _talkBlend > 0f && !still;
+            // A new caller can interrupt the return before it reaches the floor.
+            bool tracking = _talkBlend > 0f && !still;
             Vector2 middle = (hero + keeper) * .5f;
             _talkMidpoint = tracking ? _talkMidpoint.Lerp(middle, 1f - Mathf.Exp(-9f * delta)) : middle;
+            _talkSpan = Spatial((hero - _talkMidpoint) * 2f);
             Vector3 line = Spatial(hero - keeper);
             float bearing = Mathf.Wrap(Mathf.RadToDeg(Mathf.Atan2(line.X, line.Z)) - RoomYaw - _orbitYaw, -90f, 90f);
             // Turn a long table or a distant workbench across the screen.
@@ -241,12 +243,14 @@ internal sealed partial class TownSpatialView
             float turn = still && !_acrossRoom ? 0f : Mathf.Clamp(angle - Mathf.Abs(bearing), 0f, 22f);
             // Don't pivot after a caller as they cross the aisle in front of us.
             turn *= 1f - RoomCallWeight;
-            float yaw = Mathf.Clamp(_orbitYaw + (bearing > 0f ? -turn : turn),
-                OrbitYawLimits.X, OrbitYawLimits.Y) - _orbitYaw;
+            float yaw = bearing > 0f ? -turn : turn;
             _talkYaw = tracking ? Mathf.MoveToward(_talkYaw, yaw, delta * 55f) : yaw;
         }
+        // A manual turn can reach the wall while the previous speaker fades.
+        _talkYaw = Mathf.Clamp(_talkYaw, RoomTurnLimits.X - _orbitYaw, RoomTurnLimits.Y - _orbitYaw);
         float goal = speaker.HasValue ? 1f : 0f;
-        _talkBlend = still ? goal : Mathf.MoveToward(_talkBlend, goal, delta * 3f);
+        float step = speaker.HasValue ? delta * 3f : Mathf.Min(delta, .075f) * 1.5f;
+        _talkBlend = still ? goal : Mathf.MoveToward(_talkBlend, goal, step);
         float amount = Mathf.SmoothStep(0f, 1f, _talkBlend);
         _baseCameraYaw = RoomRestYaw + _talkYaw * amount;
         return amount;
@@ -407,11 +411,6 @@ internal sealed partial class TownSpatialView
                 sanctuary.SetShaderParameter("strength", Mathf.Lerp(0.035f, 0.19f, day));
             }
         }
-        // An answer can lead straight into a conversation. Ease between
-        // those frames even though the speaker never left the room.
-        if (meetingAnchor.HasValue) _meetingAnchor = meetingAnchor.Value;
-        float meeting = meetingAnchor.HasValue ? 1f : 0f;
-        _meetingBlend = still ? meeting : Mathf.MoveToward(_meetingBlend, meeting, 3.8f * delta);
         // The stationary floor already shows the whole room. An invitation
         // must not cut in and out as the caller passes close on the way to work.
         if (still && !meetingAnchor.HasValue) worker = null;
@@ -427,9 +426,18 @@ internal sealed partial class TownSpatialView
             _callExtent = dining ? Mathf.MoveToward(_callExtent, span, 2.6f * delta) : Mathf.Max(_callExtent, span);
             if (dining) table = 1f - span;
         }
-        _tableBlend = still ? 0f : Mathf.MoveToward(_tableBlend, table, 2.8f * delta);
-        if (speaker.HasValue || worker.HasValue) _acrossRoom = !speaker.HasValue;
+        // Ease from a greeting into a conversation while the pair is present.
+        // On parting, hold the last composition so only _talkBlend pulls back.
+        if (speaker.HasValue || worker.HasValue)
+        {
+            if (meetingAnchor.HasValue) _meetingAnchor = meetingAnchor.Value;
+            float meeting = meetingAnchor.HasValue ? 1f : 0f;
+            _meetingBlend = still ? meeting : Mathf.MoveToward(_meetingBlend, meeting, 3.8f * delta);
+            _tableBlend = still ? 0f : Mathf.MoveToward(_tableBlend, table, 2.8f * delta);
+            _acrossRoom = !speaker.HasValue;
+        }
         float conversation = FrameConversation(hero, speaker ?? worker, delta, still);
+        if (_talkBlend == 0f) _meetingBlend = _tableBlend = 0f;
         AimThroughDoor(hero, delta, still, conversation);
         ApplyCameraOrbit();
         // Frame the counter and the threshold along the actual view axes. When
@@ -443,14 +451,15 @@ internal sealed partial class TownSpatialView
             * (1f - Mathf.SmoothStep(0f, 28f, Mathf.Abs(_orbitYaw)));
         float size = full * Mathf.Lerp(1f, 0.89f, follow) / _fieldZoom;
         Vector3 centre = Spatial(_roomBounds.GetCenter(), _roomWallHeight * 0.5f);
-        Vector3 offset = Spatial(hero, 10f) - centre;
-        Vector2 target = new Vector2(basis.X.Dot(offset) * 0.34f, basis.Y.Dot(offset) * 0.34f) * follow;
-        if (_roomRotation != _camera.Rotation || still || _roomFocus.DistanceSquaredTo(target) < 0.001f)
+        // Damp the walker in room space. Turning back from the conversation
+        // can then reproject each step without resetting the follow every frame.
+        Vector3 target = (Spatial(hero, 10f) - centre) * (.34f * follow);
+        if (!_roomRotation.HasValue || still || _roomFocus.DistanceSquaredTo(target) < 0.001f)
             _roomFocus = target;
         else
             _roomFocus = _roomFocus.Lerp(target, 1f - Mathf.Exp(-9f * delta));
         // Keep the last tread and the foot marker inside the fixed view.
-        Vector2 focus = still ? new Vector2(0f, -5f) : _roomFocus;
+        Vector2 focus = still ? new Vector2(0f, -5f) : new(basis.X.Dot(_roomFocus), basis.Y.Dot(_roomFocus));
         // Leave time to choose either turn after the entry walk has stopped.
         // Fit the usable width of the junction above the footer. Reduced motion
         // keeps the back wall and both turns in one stationary composition.
@@ -489,27 +498,26 @@ internal sealed partial class TownSpatialView
                 pairOffset.X = 0f;
                 // Fit both pairs of feet, leaving space above for the reply
                 // and below for the action key even at a distant workstation.
-                Vector3 span = Spatial((hero - _talkMidpoint) * 2f);
-                closeSize = Mathf.Max(closeSize, Mathf.Max(Mathf.Abs(basis.X.Dot(span)) * .85f,
-                    Mathf.Abs(basis.Y.Dot(span)) * 2.25f));
-                if (RoomCallWeight > 0f) FrameRoomCall(span, basis, RoomCallWeight, ref pairOffset, ref closeSize);
-            }
-            if (_meetingBlend > 0f && _acrossRoom)
-            {
-                // Keep the feet above the controls, including with the full
-                // action list at the right. Measure the span after orbiting.
-                Vector3 span = Spatial((hero - _talkMidpoint) * 2f);
-                float fit = Mathf.Max(closeSize, Mathf.Max(Mathf.Abs(basis.X.Dot(span)) * 2.1f,
-                    Mathf.Abs(basis.Y.Dot(span)) * 4.4f));
-                float blend = Mathf.SmoothStep(0f, 1f, _meetingBlend);
-                closeSize = Mathf.Lerp(closeSize, fit, blend);
-                pairOffset = pairOffset.Lerp(new(TownView.Width * .5f - _meetingAnchor.X,
-                    _meetingAnchor.Y - TownView.Height * .5f), blend);
+                float dx = Mathf.Abs(basis.X.Dot(_talkSpan)), dy = Mathf.Abs(basis.Y.Dot(_talkSpan));
+                closeSize = Mathf.Max(closeSize, Mathf.Max(dx * .85f, dy * 2.25f));
+                if (RoomCallWeight > 0f) FrameRoomCall(_talkSpan, basis, RoomCallWeight, ref pairOffset, ref closeSize);
+                if (_meetingBlend > 0f)
+                {
+                    // Keep the feet above the controls, including with the full action list at the right.
+                    float fit = Mathf.Max(closeSize, Mathf.Max(dx * 2.1f, dy * 4.4f));
+                    float blend = Mathf.SmoothStep(0f, 1f, _meetingBlend);
+                    closeSize = Mathf.Lerp(closeSize, fit, blend);
+                    pairOffset = pairOffset.Lerp(new(TownView.Width * .5f - _meetingAnchor.X,
+                        _meetingAnchor.Y - TownView.Height * .5f), blend);
+                }
             }
             Vector2 counter = new Vector2(basis.X.Dot(pair), basis.Y.Dot(pair))
                 + pairOffset * (closeSize / TownView.Height);
-            focus = focus.Lerp(counter, conversation);
-            size = Mathf.Lerp(size, closeSize, conversation);
+            // Orthographic pixel scale is reciprocal to size. Use the same
+            // screen-space easing for magnification and the point under it.
+            float weight = conversation * size / Mathf.Lerp(closeSize, size, conversation);
+            focus = focus.Lerp(counter, weight);
+            size = Mathf.Lerp(size, closeSize, weight);
         }
         // Look along the floor, framing the sleeper and the hearth together.
         // Use the last quilt position while standing up, never the moved feet.

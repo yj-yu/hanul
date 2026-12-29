@@ -50,15 +50,41 @@ public partial class TownView
             }
         }
 
+        float raise = 0f, scale = BowlScale;
         var art = BowlFrames[frame] ??= PaintTableBowl(frame);
+        // Use the last second of the existing break, even if the player
+        // has got up. Stack the actual place settings before lifting the
+        // parcel. The stairs then take over at the same hand height.
+        if (!still && setting == TableSetting.Finished && TableGuest is { Dining: true } diner
+            && _hostTrip is { MealLeft: < 1.2f } trip && trip.Walker == diner)
+        {
+            if (trip.MealLeft <= .55f)
+            {
+                if (hero) return;
+                var facing = FacingAlong(view?.FieldDirection(Vector2.Left) ?? Vector2.Left, true, false);
+                rear = facing.Rear;
+                float room = view == null ? 1f : WindowRiceScale;
+                art = DishParcel();
+                scale = HeldLoadScale * room;
+                reach = 1f - Mathf.SmoothStep(.05f, .55f, trip.MealLeft);
+                float bottom = HeldLoadHeight - art.GetHeight() * HeldLoadScale * .5f;
+                grip = new Vector2((facing.Left ? -1f : 1f) * LoadReach(rear), -bottom) * WindowRiceScale;
+            }
+            else if (hero)
+            {
+                float stack = 1f - Mathf.SmoothStep(.65f, 1.2f, trip.MealLeft);
+                plate.X += 10.4f * stack;
+                raise = stack * (1.55f + 8f * (1f - stack));
+            }
+        }
         if (view != null)
         {
-            _dishHits.Add(view.StageTableDish(art, plate, BowlScale, tint, seat, grip, reach, rear));
+            _dishHits.Add(view.StageTableDish(art, plate, scale, tint, seat, grip, reach, rear, raise));
         }
         else if (flat != null)
         {
-            var size = art.GetSize() * BowlScale;
-            var baseAt = (plate + Vector2.Up * 8f).Lerp(seat + grip * (PersonScale / RoomPersonScale), reach)
+            var size = art.GetSize() * scale;
+            var baseAt = (plate + Vector2.Up * (8f + raise)).Lerp(seat + grip * (PersonScale / RoomPersonScale), reach)
                 + Vector2.Up * (reach * (1f - reach) * 8f);
             var corner = (baseAt - new Vector2(size.X * .5f, size.Y)).Round();
             if (reach == 0f) flat.DrawRect(new Rect2(baseAt.Round() - new Vector2(3, 1), new Vector2(6, 2)), Shadow);

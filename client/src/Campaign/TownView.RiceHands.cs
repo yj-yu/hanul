@@ -38,6 +38,13 @@ public partial class TownView
         return (place, 6.5f);
     }
 
+    // Both bundles use a fifteen-pixel canvas. At shoulder height that
+    // covers an entire head. In the hands they span about two palms.
+    // Spread the cloth and its pick surface together when set down.
+    private const float HeldLoadScale = 2f / 3f;
+    private const float HeldLoadHeight = 7.1f;
+    private static float LoadReach(bool rear) => rear ? 6.8f : 5.4f;
+
     // A short measure of the rice already counted at the gate. Keep the
     // turquoise binding from the porter's sack as the measure changes hands.
     private void StageRiceHands(TownSpatialView? view, Node2D? flat, Vector2 giver, Vector2 receiver,
@@ -52,7 +59,7 @@ public partial class TownView
         var from = giver.MoveToward(receiver, Mathf.Min(7f, giver.DistanceTo(receiver) * .27f));
         var into = receiver.MoveToward(rest.Feet, 6.8f);
         Vector2 feet = from.Lerp(into, pass).Lerp(rest.Feet, down);
-        float height = Mathf.Lerp(10.5f + 6f * pass * (1f - pass), rest.Height, down);
+        float height = Mathf.Lerp(HeldLoadHeight + 5f * pass * (1f - pass), rest.Height, down);
         StageRiceMeasure(view, flat, feet, height, down, serving, Colors.White);
     }
 
@@ -64,12 +71,14 @@ public partial class TownView
         var art = dishes
             ? given >= 0 ? OpenDishParcel(given) : DishParcel(serving)
             : (RiceMeasures[serving ? 1 : 0] ??= PaintRiceMeasure(serving));
+        float opening = Mathf.Lerp(HeldLoadScale, 1f, Mathf.SmoothStep(.15f, .85f, down));
         if (view != null)
         {
             var tint = HandLoadTint(carrier == null ? null : light);
             if (!dishes) tint = tint.Darkened(.12f);
             float scale = windowFeet.HasValue ? WindowRiceScale : 1f;
-            var (_, bounds, depth) = view.ShowRiceMeasure(art, feet, height, down, tint, windowFeet ?? carrier?.Position, rear, scale);
+            var (_, bounds, depth) = view.ShowRiceMeasure(art, feet, height, down, tint,
+                windowFeet ?? carrier?.Position, rear, scale, opening);
             if (windowFeet.HasValue && carrier != null)
                 _windowRice = (carrier, art, bounds, depth);
             else if (carrier != null)
@@ -80,10 +89,12 @@ public partial class TownView
         }
         else if (flat != null)
         {
-            Vector2 corner = (feet - art.GetSize() * .5f + Vector2.Up * height).Round();
-            flat.DrawRect(new Rect2(feet.Round() - new Vector2(5, 1), new Vector2(10, 2)), Shadow);
-            flat.DrawTexture(art, corner);
-            if (carrier != null) _flatRiceCarrier = (carrier, art, corner);
+            Vector2 size = (art.GetSize() * opening).Round();
+            var bounds = new Rect2((feet - size * .5f + Vector2.Up * height).Round(), size);
+            float half = Mathf.Round(5f * opening);
+            flat.DrawRect(new Rect2(feet.Round() - new Vector2(half, 1), new Vector2(half * 2f, 2)), Shadow);
+            flat.DrawTextureRect(art, bounds, false);
+            if (carrier != null) _flatRiceCarrier = (carrier, art, bounds);
         }
     }
 
@@ -192,17 +203,17 @@ internal sealed partial class TownSpatialView
     internal Vector2 RiceGroundRight => GroundOffset(_camera.GlobalTransform.Basis.X);
 
     internal (ImageTexture, Rect2, float) ShowRiceMeasure(ImageTexture art, Vector2 feet, float height, float down, Color tint,
-        Vector2? carrier, bool rear, float scale)
+        Vector2? carrier, bool rear, float scale, float opening = 1f)
     {
         // The hand follows the sleeve over bridge steps even when the
         // shadow falls off the edge. Tuck the rim behind a rear sleeve.
-        AddContact(feet, scale: (.46f + .27f * down) * scale);
+        AddContact(feet, scale: (.46f + .27f * down) * scale * opening);
         var anchor = SpriteOrigin(feet);
         if (carrier is { } walker && down < 1f)
             anchor.Y = Mathf.Lerp(SpriteOrigin(walker).Y, anchor.Y, down);
         anchor += _camera.GlobalTransform.Basis.Z * (rear && down < .5f ? -.25f : .25f);
         // Through a doorway, pick the same projected hand as on the stairs,
         // including the depth adjustment for a sleeve in front of the bowls.
-        return TableBillboard(art, anchor, height * scale, scale, tint);
+        return TableBillboard(art, anchor, height * scale, scale * opening, tint);
     }
 }
