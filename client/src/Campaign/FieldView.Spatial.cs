@@ -170,7 +170,8 @@ public partial class FieldView
         }
         else if (DrawReturnTrail(_spatial, ribbon)) ribbon = null;
         bool barred = ApproachingSeasonBar;
-        _spatial.ShowRoadRibbon(_postcardFrame ? null : ribbon, _time, OnGateMarch ? GatePathPassed : -1f, barred);
+        _spatial.ShowRoadRibbon(_postcardFrame ? null : ribbon, _time, OnGateMarch ? GatePathPassed : -1f,
+            barred, FieldRoadPassed(ribbon));
         _spatial.UpdateAutumnLeaves(clock.Season);
         string? visualSeason = TownView.SeasonOverride ?? clock.Season;
         _spatial.UpdateGateSeason(world, _region, visualSeason);

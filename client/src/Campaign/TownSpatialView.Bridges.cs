@@ -195,45 +195,45 @@ internal sealed partial class TownSpatialView
     private readonly List<OmniLight3D> _fieldBridgeLights = [];
     private bool _fieldBridgeLightsOn;
 
-    private void AddFieldBridgeLanterns(FieldBridgeSpan span, Material timber, Material stone)
+    private const float StoneLampHeight = 8.8f;
+    private ArrayMesh? _stoneLantern;
+    private StandardMaterial3D? _stoneSilk, _stoneHalo, _stoneSpill;
+    private Node3D? _bridgeGlow;
+    private float _bridgeDusk;
+
+    private void AddFieldBridgeLanterns(FieldBridgeSpan span)
     {
-        Rect2 footprint = span.Bounds;
-        var cap = new CylinderMesh
+        _stoneSilk ??= RackMaterial(.12f);
+        _stoneLantern ??= MakeStoneLantern(_stoneSilk);
+        _stoneHalo ??= WatchGlow(0f, BaseMaterial3D.BillboardModeEnum.Enabled);
+        _stoneSpill ??= WatchGlow(0f, BaseMaterial3D.BillboardModeEnum.Disabled);
+        if (_bridgeGlow == null)
         {
-            TopRadius = 0.36f,
-            BottomRadius = 2.48f,
-            Height = 1.66f,
-            RadialSegments = 4,
-            Rings = 1,
-            Material = stone,
-        };
-        var centre = footprint.GetCenter();
-        foreach (int side in new[] { -1, 1 })
+            _bridgeGlow = new Node3D { Name = "BridgeLamplight", Visible = false };
+            _fortifications.AddChild(_bridgeGlow);
+            _bridgeDusk = -1f;
+        }
+
+        var feet = new Transform3D[2];
+        var papers = new Transform3D[2];
+        using var pools = FieldSurface();
+        Vector2 centre = span.Bounds.GetCenter();
+        for (int i = 0; i < 2; i++)
         {
-            Vector2 rail = centre + new Vector2((footprint.Size.X * 0.5f - 2.2f) * side, footprint.Size.Y * 0.5f * side);
-            float top = span.HeightAt(rail.X);
-            var lantern = new Node3D { Name = "FieldBridgeLantern", Position = Spatial(rail, top) };
-            _fortifications.AddChild(lantern);
-            AddPiece(lantern, new Vector3(0f, 3.65f, 0f), new Vector3(1.35f, 7.3f, 1.35f), timber);
-            AddPiece(lantern, new Vector3(0f, 6.07f, 0f), new Vector3(3.0f, 0.55f, 3.0f), stone);
-            AddPiece(lantern, new Vector3(0f, 7.28f, 0f), new Vector3(2.16f, 2.2f, 2.16f), _lanternPaper);
-            for (int x = -1; x <= 1; x += 2)
-            for (int z = -1; z <= 1; z += 2)
-            {
-                AddPiece(lantern, new Vector3(x * 1.14f, 7.31f, z * 1.14f), new Vector3(0.31f, 2.45f, 0.31f), timber);
-            }
-            lantern.AddChild(new MeshInstance3D
-            {
-                Mesh = cap,
-                Position = Vector3.Up * 8.85f,
-                Rotation = Vector3.Up * (Mathf.Pi / 4f),
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            });
+            int side = i * 2 - 1;
+            // Seat the stone clear of the end post, on the matching kerb.
+            Vector2 rail = centre + new Vector2(span.Bounds.Size.X * .5f - 4.3f, span.Bounds.Size.Y * .5f) * side;
+            Vector3 baseAt = Spatial(rail, span.HeightAt(rail.X));
+            Vector3 light = baseAt + Vector3.Up * StoneLampHeight;
+            feet[i] = new Transform3D(Basis.Identity, baseAt);
+            papers[i] = new Transform3D(Basis.Identity, light);
+            _bankWater?.Offer(light, 43f, 0f);
+            LightKerb(pools, span, baseAt, side);
             if (_fieldBridgeLights.Count < FieldBridgeLightLimit)
             {
                 var lamp = new OmniLight3D
                 {
-                    Position = new Vector3(0f, 7.28f, side * -0.8f),
+                    Position = light + Vector3.Forward * (.8f * side),
                     LightColor = new Color("#ffb76d"),
                     LightEnergy = 0.68f,
                     OmniRange = 21f,
@@ -241,22 +241,98 @@ internal sealed partial class TownSpatialView
                     ShadowEnabled = false,
                     Visible = false,
                 };
-                lantern.AddChild(lamp);
+                _fortifications.AddChild(lamp);
                 _fieldBridgeLights.Add(lamp);
+            }
+        }
+
+        // A span is one culling unit. Only the two opaque surfaces cast shadows.
+        AddFieldInstances(_stoneLantern, feet);
+        var halo = new QuadMesh { Size = Vector2.One * 23f, Material = _stoneHalo };
+        AddFieldInstances(halo, papers, _bridgeGlow, castShadows: false)!.ExtraCullMargin = 12f;
+        AddFieldSurface(pools, _stoneSpill, _bridgeGlow);
+    }
+
+    private static ArrayMesh MakeStoneLantern(Material silk)
+    {
+        using var frame = FieldSurface();
+        frame.SetSmoothGroup(uint.MaxValue);
+        Color ink = new("#302b38"), granite = new("#837367");
+        void Block(float y, float size, float height, Color tint) =>
+            RackBox(frame, new(0f, y, 0f), new(size, height, size), tint);
+
+        // Bed the plinth below both ends of the pitched paving stone.
+        Block(.24f, 4.8f, 2.4f, granite);
+        Block(1.68f, 5.1f, .82f, new("#b9a27d"));
+        Block(3.55f, 3.1f, 3.5f, granite);
+        Block(5.54f, 4.6f, .88f, new("#b88849"));
+        Block(6.16f, 5.9f, .94f, ink);
+        for (int x = -1; x <= 1; x += 2)
+        for (int z = -1; z <= 1; z += 2)
+            RackBox(frame, new(x * 2.42f, StoneLampHeight, z * 2.42f), new(.74f, 4.8f, .74f), ink);
+        Block(11.42f, 6.9f, .98f, new("#224c50"));
+        Block(12.31f, 5.1f, 1.04f, new("#407d76"));
+        Block(13.24f, 2f, 1.16f, new("#edac51"));
+        frame.GenerateNormals();
+        ArrayMesh mesh = FinishFieldSurface(frame, RackMaterial(.19f));
+        using var paper = FieldSurface();
+        Vector3 mid = Vector3.Up * StoneLampHeight;
+        RackBox(paper, mid, new(4.8f, 4.6f, 4.8f), new("#dfae91"));
+        RackBox(paper, mid, new(5.1f, 2.3f, 5.1f), Colors.White);
+        paper.GenerateNormals();
+        paper.SetMaterial(silk);
+        paper.Commit(mesh);
+        return mesh;
+    }
+
+    // Keep the light on the ten real deck planes, including the threshold.
+    // Stop exactly at the rail so the glow cannot float above the river.
+    private static void LightKerb(SurfaceTool pools, FieldBridgeSpan span, Vector3 foot, int side)
+    {
+        const float radius = 27f;
+        float inner = foot.Z - side * Mathf.Min(radius, span.Bounds.Size.Y * DepthScale);
+        foreach (FieldBridgeSlope piece in span.Deck)
+        {
+            float a = Mathf.Max(piece.Left, foot.X - radius);
+            float b = Mathf.Min(piece.Right, foot.X + radius);
+            if (a >= b) continue;
+            Vertex(a, inner); Vertex(b, inner); Vertex(a, foot.Z);
+            Vertex(a, foot.Z); Vertex(b, inner); Vertex(b, foot.Z);
+
+            void Vertex(float x, float z)
+            {
+                pools.SetUV(Vector2.One * .5f + new Vector2(x - foot.X, z - foot.Z) / (2f * radius));
+                pools.AddVertex(new Vector3(x, piece.Low + (x - piece.Left) * piece.Slope + .14f, z));
             }
         }
     }
 
-    private void SetFieldBridgeLights(bool night)
+    private void SetFieldBridgeLights()
     {
-        bool lit = night && !GameOptions.LowGraphics;
-        if (_fieldBridgeLightsOn == lit)
+        // The low-graphics path keeps the luminous paper and the depth-tested
+        // pool even when dynamic lights are off. The dye settles after town setup.
+        float dusk = _nightStrength;
+        bool changed = _bridgeDusk != dusk;
+        _bridgeDusk = dusk;
+        if (_bridgeGlow != null && changed)
+        {
+            Color hue = _lanternPaper.Emission;
+            var silk = _stoneSilk!;
+            silk.AlbedoColor = _lanternPaper.AlbedoColor.Lerp(hue, dusk);
+            silk.EmissionEnergyMultiplier = .12f + 1.42f * dusk;
+            _stoneHalo!.AlbedoColor = new Color(hue, .39f * dusk);
+            _stoneSpill!.AlbedoColor = new Color(hue, .48f * dusk);
+            _bridgeGlow.Visible = dusk > .01f;
+        }
+        bool lit = dusk > .01f && !GameOptions.LowGraphics;
+        if (_fieldBridgeLightsOn == lit && (!changed || !lit))
         {
             return;
         }
         _fieldBridgeLightsOn = lit;
         foreach (OmniLight3D light in _fieldBridgeLights)
         {
+            if (lit) light.LightEnergy = (light == _rackLamp ? 1.1f : .68f) * dusk;
             light.Visible = lit;
         }
     }

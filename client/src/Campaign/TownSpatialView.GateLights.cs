@@ -5,6 +5,7 @@ namespace Hanul.Client.Campaign;
 internal sealed partial class TownSpatialView
 {
     private const float GatePoolRadius = 36f;
+    private static readonly Color GatePoolTint = new(1f, 0.56f, 0.19f);
     private readonly List<Transform3D> _gateLights = new();
     private Node3D? _gateLightBatch;
     private Node3D? _gateLightGlow;
@@ -128,7 +129,7 @@ internal sealed partial class TownSpatialView
         _gateSilk!.EmissionEnergyMultiplier = 0.14f + 1.9f * night;
         _gateLightGlow!.Visible = night > 0.01f;
         _gateHalo!.AlbedoColor = new Color(1f, 0.53f, 0.12f, 0.46f * night);
-        _gateSpill!.AlbedoColor = new Color(1f, 0.56f, 0.19f, 0.33f * night);
+        _gateSpill!.AlbedoColor = new Color(GatePoolTint, 0.33f * night);
     }
 
     private void BuildGateLights()

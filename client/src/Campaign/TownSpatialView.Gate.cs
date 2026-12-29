@@ -38,10 +38,12 @@ internal sealed partial class TownSpatialView
             _ => Ridge + 3f + Gallery,
         };
     }
+    private static readonly Color TravelLanternPaper = new("#d09449");
+    private static readonly Color TravelLanternLight = new("#ffb24d");
     private readonly StandardMaterial3D _lanternPaper = new()
     {
-        AlbedoColor = new Color("#d09449"),
-        Emission = new Color("#ffb24d"),
+        AlbedoColor = TravelLanternPaper,
+        Emission = TravelLanternLight,
         EmissionEnergyMultiplier = 1.2f,
         Roughness = 1f,
     };

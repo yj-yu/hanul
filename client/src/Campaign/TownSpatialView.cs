@@ -706,7 +706,7 @@ internal sealed partial class TownSpatialView : Node2D
         float channelFlow = coast ? 0.65f : 1.6f;
         TerrainMaterial channelBed = coast ? TerrainMaterial.ShorebedSand : TerrainMaterial.RiverPebbles;
         Material water = WaterMaterial(channelColor, hasShore: true, flow: channelFlow, bed: channelBed,
-            coastalOptics: coast, freshwaterChannel: !coast);
+            coastalOptics: coast, freshwaterChannel: !coast, reflectLamps: true);
         Material? horizonWater = openHarbour
             ? WaterMaterial(channelColor, hasShore: true, flow: channelFlow, bed: channelBed,
                 coastalOptics: coast, freshwaterChannel: !coast, harbourHorizon: true)
@@ -759,6 +759,7 @@ internal sealed partial class TownSpatialView : Node2D
         {
             foreach (var surface in _seasonRoofs) surface.SetShaderParameter("terrace_roof", true);
         }
+        _bankWater?.CollectStreet(plan, tile, _fixedLamps);
         BakeLampMap(townSize, plan, tile, buildings);
         street.Shape = floor;
         street.Walls = _fortifications.GetChildren().ToArray();
@@ -1001,7 +1002,8 @@ internal sealed partial class TownSpatialView : Node2D
         }
 
         SetLanternEmission(night);
-        SetFieldBridgeLights(night);
+        SetFieldBridgeLights();
+        _bankWater?.Light(_nightStrength, _fieldRelief?.River, _gateLights, _lanternPaper);
         if (stageActors)
         {
             BeginActorFrame();

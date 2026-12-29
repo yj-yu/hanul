@@ -245,8 +245,29 @@ public partial class FieldView
         }
     }
 
-    private void LightPlannedWalk() =>
+    // Use the queued leg, not the closest point on the road. A switchback
+    // can come within one pace of the next turn on the far side of a ford.
+    private readonly List<float> _litStops = new();
+
+    private void LightPlannedWalk()
+    {
+        _litStops.Clear();
         _litSteps = _walkTo is { } first ? [_hero, first, .. _exitSteps] : null;
+        if (_litSteps is not { } path) return;
+        _litStops.Add(0f);
+        for (int i = 1; i < path.Length; i++)
+            _litStops.Add(_litStops[^1] + path[i - 1].DistanceTo(path[i]));
+    }
+
+    private float FieldRoadPassed(Vector2[]? lane)
+    {
+        if (lane == null || lane != _litSteps || _walkTo is not { } target) return -1f;
+        int end = lane.Length - 1 - _exitSteps.Count;
+        if (end < 1 || lane[end] != target) return -1f;
+        Vector2 from = lane[end - 1];
+        float step = (_hero - from).Dot(from.DirectionTo(target));
+        return Mathf.Clamp(_litStops[end - 1] + step, _litStops[end - 1], _litStops[end]);
+    }
 
     private void DrawSeasonStop(Vector2 point, float radius)
     {

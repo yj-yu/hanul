@@ -405,7 +405,11 @@ internal sealed partial class TownSpatialView
         _shoreTide = -1;
         _fieldBridgeSpans.Clear();
         _fieldBridgeLights.Clear();
+        _bridgeGlow = null;
         _fieldBridgeLightsOn = false;
+        // A ford has no AddFieldTown pass to replace the previous street's dye.
+        _lanternPaper.AlbedoColor = TravelLanternPaper;
+        _lanternPaper.Emission = TravelLanternLight;
         InvalidateCameraGround();
         _seasonRoofs.Clear();
         _seasonCanopy.Clear();
@@ -806,7 +810,7 @@ internal sealed partial class TownSpatialView
         // Adjacent strips share their shore and bed attributes.
         stream.Index();
         AddFieldSurface(stream, WaterMaterial(color.Darkened(0.08f), hasShore: true, flow: 7.4f,
-            bed: TerrainMaterial.RiverPebbles, freshwaterChannel: true));
+            bed: TerrainMaterial.RiverPebbles, freshwaterChannel: true, reflectLamps: true));
         AddRiverBanks(points, channel, canPlaceBank);
     }
 
@@ -1036,7 +1040,7 @@ internal sealed partial class TownSpatialView
             }
         }
         AddFieldBridgeArch(span, stone, plinth);
-        AddFieldBridgeLanterns(span, timber, plinth);
+        AddFieldBridgeLanterns(span);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
         foreach (float side in new[] { -1f, 1f })
         {

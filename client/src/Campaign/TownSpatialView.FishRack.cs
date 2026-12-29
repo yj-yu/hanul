@@ -60,7 +60,7 @@ internal sealed partial class TownSpatialView
             {
                 Position = new Vector3(13.4f, 20f, 4f),
                 LightColor = new Color("#ffb76d"),
-                LightEnergy = 1.1f,
+                LightEnergy = 1.1f * _nightStrength,
                 OmniRange = 36f,
                 OmniAttenuation = 1.45f,
                 ShadowEnabled = false,

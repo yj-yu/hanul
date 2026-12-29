@@ -31,6 +31,11 @@ internal sealed partial class TownSpatialView
         uniform vec2 flow_direction = vec2(0.0, 1.0);
         uniform bool has_local_lamp = false;
         uniform vec3 local_lamp;
+        uniform vec4 bank_lamps[6];
+        uniform int bank_count = 0;
+        uniform int bank_papers = 0;
+        uniform vec4 bank_glow : source_color = vec4(0.0);
+        uniform vec4 bank_road_glow : source_color = vec4(0.0);
         varying vec3 water_position;
         varying float shore_distance;
         #ifdef HARBOUR_HORIZON
@@ -219,6 +224,42 @@ internal sealed partial class TownSpatialView
                 vec3 light = mix(vec3(0.10, 0.51, 0.74), vec3(0.94, 0.49, 0.14), edge * broken);
                 EMISSION += light * (0.42 * upper_ripple + 0.17 * lines) * market_moon;
             }
+            // View-dependent reflection on the existing opaque water only.
+            // Fade the whole response once the bank is too small to resolve.
+            if (bank_glow.a > 0.0 && reach < 4.8) {
+                vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+                // Small ripples spread an upright reflection along the viewing
+                // direction. Keep its width narrow across the current.
+                vec2 across_ray = vec2(ray.z, -ray.x);
+                across_ray *= inversesqrt(max(0.10, dot(across_ray, across_ray)));
+                vec2 papers = vec2(0.0);
+                vec2 posts = vec2(0.0);
+                for (int i = 0; i < 6; i++) {
+                    if (i >= bank_count) break;
+                    vec4 lamp = bank_lamps[i];
+                    vec3 delta = lamp.xyz - water_position;
+                    float d2 = dot(delta, delta);
+                    float falloff = 1.0 - d2 * lamp.w;
+                    if (falloff <= 0.0) continue;
+                    // Distance from the paper to the reflected eye ray.
+                    // Reuse the river's normal and filtered crests, including in still mode.
+                    float along = max(dot(ray, delta), 0.0);
+                    float miss2 = max(0.0, d2 - along * along);
+                    float lateral = dot(across_ray, delta.xz);
+                    float streak = max(0.0, 1.0 - miss2 * 0.0036 - lateral * lateral * 0.014);
+                    // Both the pool and the glint reach zero with zero slope.
+                    float gleam = falloff * streak * streak * smoothstep(0.0, 0.24, falloff);
+                    vec2 response = vec2(falloff * falloff, gleam);
+                    if (i < bank_papers) papers = max(papers, response);
+                    else posts = max(posts, response);
+                }
+                float visible = 1.0 - smoothstep(2.25, 4.8, reach);
+                float flicker = smoothstep(0.1 - softness, 0.55 + softness, cross_wave) * ripple_detail;
+                vec2 gain = vec2(0.46 + 0.15 * broken + 0.46 * lines,
+                    0.57 + 0.87 * flicker + 0.96 * lines + 0.48 * upper_ripple);
+                vec3 bank_light = max(bank_glow.rgb * dot(papers, gain), bank_road_glow.rgb * dot(posts, gain));
+                EMISSION += bank_light * (bank_glow.a * visible);
+            }
             if (has_local_lamp) {
                 vec3 light_dir = mat3(VIEW_MATRIX) * normalize(local_lamp - water_position);
                 float reflected = max(dot(reflect(-VIEW, NORMAL), light_dir), 0.0);
@@ -249,6 +290,7 @@ internal sealed partial class TownSpatialView
         _fieldCoastalOptics.Clear();
         _fieldCoastalSun = null;
         _animatedWater.Clear();
+        _bankWater = null;
     }
 
     private void TrackWaterMotion(ShaderMaterial material)
@@ -337,7 +379,7 @@ internal sealed partial class TownSpatialView
 
     private ShaderMaterial WaterMaterial(Color deep, bool hasShore = false, float flow = 0f, Vector2? direction = null,
         TerrainMaterial? bed = null, bool quietPool = false, bool sideChannel = false, bool coastalOptics = false,
-        bool freshwaterChannel = false, bool harbourHorizon = false)
+        bool freshwaterChannel = false, bool harbourHorizon = false, bool reflectLamps = false)
     {
         Shader shader = harbourHorizon
             ? _harbourWaterShader ??= new Shader
@@ -350,6 +392,7 @@ internal sealed partial class TownSpatialView
         {
             material.RenderPriority = HorizonRenderPriority + 1;
         }
+        if (reflectLamps) _bankWater = new BankReflections(material);
         TrackWaterMotion(material);
         material.SetShaderParameter("deep_color", quietPool ? deep : new Color("#286a70").Lerp(deep, 0.46f));
         material.SetShaderParameter("has_shore", hasShore);

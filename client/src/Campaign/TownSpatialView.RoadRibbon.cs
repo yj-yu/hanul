@@ -21,8 +21,8 @@ internal sealed partial class TownSpatialView
             float across = abs(side);
             float fade = smoothstep(0.0, 9.0, min(along, span - along));
             if (passed >= 0.0) {
-                // Stay clear of the wayfinder at the player's feet in a narrow street.
-                fade *= 0.87 * smoothstep(9.0, 19.0, along - passed);
+                // Keep the traveller's feet and the near side of the crossing clear.
+                fade *= 0.92 * smoothstep(10.0, 24.0, along - passed);
             }
             float surge = 0.5 + 0.5 * cos(along * 0.047 - phase);
             float wave = surge * surge;
@@ -52,7 +52,7 @@ internal sealed partial class TownSpatialView
             float gilt = 1.0 - smoothstep(-0.2, edge, ink);
             float rim = 1.0 - smoothstep(0.55, edge + 0.9, ink);
             float bloom = (1.0 - smoothstep(0.0, 8.2, across))
-                * (0.19 + 0.27 * wave + 0.26 * (1.0 - smoothstep(1.0, 15.0, abs(y))));
+                * (0.075 + 0.15 * wave + 0.22 * (1.0 - smoothstep(1.0, 13.0, abs(y))));
             ALBEDO = mix(mix(glow_color, vec3(0.52, 0.22, 0.045), rim * 0.68), ink_color, gilt);
             ALPHA = fade * max(barred ? bloom * 0.52 : bloom, 0.43 * rim + 0.53 * gilt);
         }
@@ -66,8 +66,10 @@ internal sealed partial class TownSpatialView
     internal const float StreetRibbonScale = 0.74f;
     private float _ribbonPassed = -1f;
     private bool _ribbonBarred;
+    private bool _ribbonStreet;
 
-    internal void ShowRoadRibbon(IReadOnlyList<Vector2>? path, float time, float streetProgress = -1f, bool barred = false)
+    internal void ShowRoadRibbon(IReadOnlyList<Vector2>? path, float time, float streetProgress = -1f,
+        bool barred = false, float fieldProgress = -1f)
     {
         // Present and PresentField unparent and free the old terrain, including its ribbon.
         if (_roadRibbon is { } old && (!GodotObject.IsInstanceValid(old) || old.IsQueuedForDeletion()))
@@ -83,8 +85,9 @@ internal sealed partial class TownSpatialView
 
         _roadRibbonPaint ??= new ShaderMaterial { Shader = SharedRoadRibbon.Value };
         bool street = streetProgress >= 0f;
-        if (_ribbonLane is null || street != (_ribbonPassed >= 0f) || !_ribbonLane.SequenceEqual(path))
+        if (_ribbonLane is null || street != _ribbonStreet || !_ribbonLane.SequenceEqual(path))
         {
+            _ribbonStreet = street;
             _ribbonLane = path.ToArray();
             if (_roadRibbon is null)
             {
@@ -97,10 +100,13 @@ internal sealed partial class TownSpatialView
             }
             _roadRibbon.Mesh = RoadRibbonMesh(path, _roadRibbonPaint, street ? StreetRibbonScale : 1f);
         }
-        if (_ribbonPassed != streetProgress)
+        // Keep the preview and the walk on the same mesh and in the same
+        // units. Moving the reveal edge costs a single float, not a rebuild.
+        float passed = street ? streetProgress / StreetRibbonScale : fieldProgress;
+        if (_ribbonPassed != passed)
         {
-            _ribbonPassed = streetProgress;
-            _roadRibbonPaint.SetShaderParameter("passed", streetProgress / StreetRibbonScale);
+            _ribbonPassed = passed;
+            _roadRibbonPaint.SetShaderParameter("passed", passed);
         }
         if (_ribbonBarred != barred)
         {

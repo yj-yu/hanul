@@ -48,7 +48,7 @@ internal sealed partial class TownSpatialView
         stream.Index();
         shoal.Index();
         AddFieldSurface(stream, WaterMaterial(new Color("#406e67"), hasShore: true, flow: 2.3f, direction: Vector2.Right,
-            bed: TerrainMaterial.RiverPebbles, sideChannel: true, coastalOptics: true));
+            bed: TerrainMaterial.RiverPebbles, sideChannel: true, coastalOptics: true, reflectLamps: true));
         var silt = RoadMaterial("#927f65", TerrainMaterial.RiverbankSilt, 0.42f);
         silt.SetShaderParameter("graded_road", true);
         silt.SetShaderParameter("verge_pigment", new Color("#506252"));
