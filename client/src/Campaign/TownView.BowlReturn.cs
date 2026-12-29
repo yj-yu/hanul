@@ -21,7 +21,7 @@ public partial class TownView
         _stackFeet = FindDoorShoulder(place) ?? VenueDoor(place);
     }
 
-    private Vector2? FindDoorShoulder(Placed place, bool lunch = false)
+    private Vector2? FindDoorShoulder(Placed place, bool lunch = false, Vector2? avoid = null)
     {
         Vector2? chosen = null;
         var feet = VenueDoor(place);
@@ -56,6 +56,7 @@ public partial class TownView
         {
             var offset = across * along + forward * outwards;
             var at = feet + offset;
+            if (avoid is { } other && at.DistanceSquaredTo(other) < 16 * 16) return;
             if (!OpenHostLane(feet, at, true)) return;
             var tile = TileOf(at);
             float score = Math.Abs(along) + Math.Abs(offset.Cross(front)) + .2f * offset.Dot(front);

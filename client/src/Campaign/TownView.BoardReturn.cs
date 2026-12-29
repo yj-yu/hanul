@@ -6,7 +6,8 @@ namespace Hanul.Client.Campaign;
 public partial class TownView
 {
     private enum BoardVisitKind { Watch, SearchWalk, SearchPost, RiceWalk, RiceHand, Stall }
-    private readonly record struct BoardVisit(RallyReport Report, BoardVisitKind Kind, Npc? Person, Vector2 StallStep = default);
+    private readonly record struct BoardVisit(RallyReport Report, BoardVisitKind Kind, Npc? Person,
+        Vector2 StallStep = default, Placed? Workshop = null);
 
     // The paper follows the people already on this street. Looking out from
     // a room must not find a route from the hero's indoor coordinates.
@@ -33,6 +34,12 @@ public partial class TownView
                 && WalkingAfterWork(worker))
                 return new(report, BoardVisitKind.SearchWalk, worker);
         }
+
+        // The card pauses the last stride as well. Follow the same lamp
+        // while its owner crosses the sill and after they reach the bench.
+        if (!report.Won && PostedLamp(checkDuty) is { } post
+            && (post.Person.InWorkshop || _searchShift?.Entering == post.Door))
+            return new(report, BoardVisitKind.SearchPost, post.Person, Workshop: post.Door);
 
         if (_watchTrail is not { } trail || trail.Report != report) return null;
         if (!report.Won)
@@ -80,6 +87,7 @@ public partial class TownView
     private bool CanVisitFromBoard(BoardVisit visit)
     {
         if (!FreeAtNotice || _plan is not { } plan) return false;
+        if (visit.Workshop is { } door) return _townDoors.Contains(door) && DoorRoute(door) != null;
         var from = TileOf(_hero);
         // JoinResidentRoute catches up at the next paving stone, not the
         // position occupied when the paper was first opened.
@@ -129,6 +137,8 @@ public partial class TownView
             ApproachCaller(call);
             return true;
         }
+        if (visit.Workshop is { } door)
+            return PostedLampAt(npc, door) && TryGuidedDoor(door, useFoodStall: false);
         if (visit.Kind == BoardVisitKind.SearchPost) return VisitWaitingWorker(npc);
         if (visit.Kind != BoardVisitKind.RiceHand && TryFollowResident(npc)) return true;
         if (visit.Kind == BoardVisitKind.SearchWalk || npc.Path.Count > 0) return false;

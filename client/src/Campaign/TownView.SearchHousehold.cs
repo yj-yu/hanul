@@ -1,3 +1,4 @@
+using Godot;
 using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
@@ -34,16 +35,34 @@ public partial class TownView
         return stops;
     }
 
+    // A finished household watch remembers the bearer, not a lot number.
+    // Rank the same usable doors on both visits, never by the hero's saved
+    // room or the new position rolled for this resident on the street.
+    private Placed? HouseholdSearchDoor(List<string> venues)
+    {
+        if (_plan is not { } plan) return null;
+        var from = _landGate?.Arch ?? new Vector2I(plan.CenterX, plan.CenterY);
+        var gate = TileCentre(from);
+        foreach (var door in _townDoors.Where(p => p.Venue is { } v && venues.Contains(v))
+            .OrderBy(p => venues.IndexOf(p.Venue!))
+            .ThenBy(p => gate.DistanceSquaredTo(VenueDoor(p)))
+            .ThenBy(p => p.Lot?.Id))
+        {
+            var sill = VenueDoor(door);
+            if (!Doorsteps(door).Any(tile => IsLocalStop(tile) && StallShoulder(tile)
+                && ClearPost(TileCentre(tile)) && FindNearbyDoor(TileCentre(tile)) == null
+                && OpenHostLane(TileCentre(tile), sill, stayInside: true))) continue;
+            if (from == TileOf(sill) || FolkPath(from, TileOf(sill)) != null) return door;
+        }
+        return null;
+    }
+
     private void RestoreSearchWork(CampaignRun run)
     {
         if (!run.SearchWatchFinished(_region) || run.SearchHousehold(_region) is not { } hand
             || FindSearchHand(hand) is not { } npc || !CanWaitForVisitor(npc) || BusyAtStop(npc)
             || !CanLendHand(npc)) return;
-        foreach (var venue in SearchPosts(npc))
-        {
-            if (_townDoors.Find(p => p.Venue == venue) is not { } door) continue;
-            if (VisitingWorker(door) == null) BeginWorkVisit(door, npc, resumed: true);
-            return;
-        }
+        if (HouseholdSearchDoor(SearchPosts(npc)) is { } door && VisitingWorker(door) == null)
+            BeginWorkVisit(door, npc, resumed: true);
     }
 }

@@ -9,6 +9,7 @@ public partial class TownView
     private sealed record WorkVisit(Npc Person, Placed Door, int Day, List<Vector2I> Route)
     {
         public float Elapsed;
+        public bool BroughtLamp;
     }
 
     private readonly List<WorkVisit> _workVisits = new();
@@ -42,7 +43,8 @@ public partial class TownView
         if (_searchShift is { Working: true } shift && shift.Person == person
             && RestingAfterWork(person) && run.FinishedSearchHand(_region, shift.Key))
         {
-            if (shift.Entering != null) return CanLendHand(person) ? shift.Entering : null;
+            if ((shift.Entering ?? shift.LampPost) is { } sill)
+                return _townDoors.Contains(sill) && VisitingWorker(sill) == null && CanLendHand(person) ? sill : null;
             venue = person.AfterWorkVenue;
         }
         else if (_hostTrip is { Rice: false, Returning: false, NextStop: null } trip
@@ -74,34 +76,41 @@ public partial class TownView
 
     // If we walk away, the neighbour still enters on their own. Do not
     // skip a blocked doorway or drop the target on the last half tile.
-    private void StepToWorkDoor(SearchShift shift, float delta)
+    private bool StepToWorkDoor(SearchShift shift, float delta)
     {
         var npc = shift.Person;
         if ((shift.Entering ?? WorkStop(npc)) is not { } door || !_townDoors.Contains(door)
-            || VisitingWorker(door) != null || !CanLendHand(npc)) return;
+            || VisitingWorker(door) != null || !CanLendHand(npc)) return false;
         var sill = VenueDoor(door);
-        if (!OpenHostLane(npc.Position, sill, stayInside: true)) return;
+        if (!OpenHostLane(npc.Position, sill, stayInside: true)) return false;
         shift.Entering = door;
+        shift.LampPost = door;
         var step = npc.Position.MoveToward(sill, SearchWalkSpeed * Mathf.Min(delta, .1f));
         npc.FaceAlong(sill - npc.Position);
         npc.Walked += npc.Position.DistanceTo(step);
         npc.Position = step;
         npc.Moving = true;
         if (step == sill) BeginWorkVisit(door, npc);
+        return true;
     }
 
     private void BeginWorkVisit(Placed door, Npc person, bool resumed = false)
     {
+        // Returning to a different job later today must not move the pennant.
+        bool fromSearch = resumed || _searchShift is { Working: true } shift && shift.Person == person;
         if (person == _hostTrip?.Walker) _hostTrip = null;
         if (person == _searchShift?.Person) _searchShift = null;
         if (person == _afterMeeting) _afterMeeting = null;
+        if (person == _restPartner) _restPartner = null;
         person.InWorkshop = true;
         person.AfterWorkRoute = null;
         person.AfterWorkVenue = null;
         person.Wait = 0;
+        _boardEdition = null;
         _workVisits.Add(new(person, door, _run!.World.Day, person.Path)
         {
             Elapsed = resumed ? VisitorAisleSeconds : 0f,
+            BroughtLamp = fromSearch,
         });
     }
 
@@ -130,6 +139,7 @@ public partial class TownView
             {
                 person.InWorkshop = false;
                 _workVisits.RemoveAt(i);
+                _boardEdition = null;
                 continue;
             }
 

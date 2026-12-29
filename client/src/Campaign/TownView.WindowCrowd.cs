@@ -29,11 +29,16 @@ public partial class TownView
             Vector2 across = outward.Orthogonal();
             Vector2 depth = door.Venue == "market" && outward.Y < 0 ? -outward : outward;
 
+            Vector2? rack = null;
             if (door.Venue == "tavern" && _doorBowls[2] is { } stack && TryMarketPoint(stack, out var step))
             {
+                rack = step;
                 var art = DoorBowlArt(2);
                 view.ShowRiceMeasure(art, step, art.GetHeight() * .5f, 1f, HandLoadTint(street), null, false, WindowRiceScale);
             }
+            // Keep the street's placement order, even on a direct room load.
+            var tool = ShowWindowStand(view, street, door, outward, PrepareLunchTool(throughDoor: true), rack);
+            ShowWindowStand(view, street, door, outward, PrepareWorkLamp(throughDoor: true), rack, tool);
 
             // Reserve the first places for the actual queue and paid workers.
             // Do not pull anyone from another street to fill an empty view.
@@ -79,6 +84,31 @@ public partial class TownView
             }
         }
         view.EndMarketLoads();
+    }
+
+    // Draw each stand once before passing walkers. The outdoor pick slot
+    // belongs to the street and the person is already inside.
+    private Vector2? ShowWindowStand(TownSpatialView view, Color street, Placed room, Vector2 outward,
+        DoorStand? stand, Vector2? rack, Vector2? other = null)
+    {
+        if (stand is not { Feet: { } at }) return null;
+        Vector2 step;
+        Vector2 sill = VenueDoor(room);
+        if (stand.Door == room)
+        {
+            // The centre of our own landing is excluded from side-lane projection.
+            var local = (at - sill) / Tile;
+            if (room.Venue != "market" || !TryMarketPoint(at, out step))
+                step = view.DoorstepPoint(RoomExitPoint, local.Dot(outward.Orthogonal()), local.Dot(outward));
+        }
+        else if ((at - sill).Dot(outward) < 0f || !TryMarketPoint(at, out step)
+            || !TryMarketPoint(VenueDoor(stand.Door), out _) || !OpenHostLane(sill, at, stayInside: true)) return null;
+
+        if (rack?.DistanceSquaredTo(step) < 16 * 16 || other?.DistanceSquaredTo(step) < 16 * 16
+            || !WindowSpaceFree(step) || !view.ClearOfWindowWatch(step)) return null;
+        view.ShowRiceMeasure(stand.Art, step, stand.Art.GetHeight() * .5f, 1f,
+            HandLoadTint(street), null, false, WindowRiceScale);
+        return step;
     }
 
     private bool WindowShows(Npc person)

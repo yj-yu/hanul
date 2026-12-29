@@ -28,7 +28,11 @@ internal sealed partial class TownSpatialView
             grain ? new Color(.84f, .84f, .88f) : Colors.White, flip: false, markOcclusion: false);
     }
 
-    private static ImageTexture PaintPorterLoad(bool grain, bool lead)
+    private static ImageTexture? _postedLamp;
+    internal static ImageTexture PostedLampTexture =>
+        _postedLamp ??= PaintPorterLoad(grain: false, lead: true, posted: true);
+
+    private static ImageTexture PaintPorterLoad(bool grain, bool lead, bool posted = false)
     {
         // The front bearer flies a split silk pennant. The bundled rice and the
         // caged paper light also differ in silhouette at night and in still mode.
@@ -76,6 +80,26 @@ internal sealed partial class TownSpatialView
             ".......rc.s...",
             ".......s......",
         ];
+        // Stand the staff upright in a bronze foot. The loose cord
+        // hangs above the base instead of touching the paving.
+        if (posted) load =
+        [
+            .. load[..7],
+            "....kwkagggad.",
+            "....kwkahhhga.",
+            "....kwkghhhga.",
+            "....kwkagggad.",
+            "....kwkdbbbdk.",
+            "....kwk.kgk...",
+            "....kwk.trc...",
+            "....kwkrc.s...",
+            "....kwks......",
+            "....kwk.......",
+            "...kagakk.....",
+            "..kdwggadk....",
+            ".kkbbbbbbkk...",
+            "..kkkkkkkk....",
+        ];
         const string ink = "kbdwaghtcsrf";
         Color[] colours =
         [
@@ -90,6 +114,13 @@ internal sealed partial class TownSpatialView
         using var art = Image.CreateEmpty(load[0].Length, load.Length + (lead ? pennant.Length : 0), false, Image.Format.Rgba8);
         int y = 0;
         if (lead) Stamp(pennant);
+        if (posted)
+        {
+            // Keep the road pennant. Only the paper below has gone dark.
+            colours[ink.IndexOf('a')] = new("#9d5d42");
+            colours[ink.IndexOf('g')] = new("#c49164");
+            colours[ink.IndexOf('h')] = new("#e1c295");
+        }
         Stamp(load);
         return RallyArt(art);
 

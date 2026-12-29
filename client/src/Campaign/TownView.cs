@@ -843,7 +843,7 @@ public partial class TownView : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (!Chatting && click.ButtonIndex == MouseButton.Left && (WalkToLunchTool(local) || FollowBowlAt(local) || FollowWorkGearAt(local)))
+        if (!Chatting && click.ButtonIndex == MouseButton.Left && (WalkToDoorTool(local) || FollowBowlAt(local) || FollowWorkGearAt(local)))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -3130,7 +3130,7 @@ public partial class TownView : Control
         if (!Building)
             for (int i = 0; i < _doorBowls.Length; ++i)
                 if (_doorBowls[i] is { } feet && view.HasPoint(feet)) order.Add((feet.Y, 12, i));
-        OrderLunchTool(order, view);
+        OrderDoorTools(order, view);
         OrderFishSupper(order);
         if (!Building) OrderGrainLoad(order, view);
         ClearTraderHit();
@@ -3224,7 +3224,7 @@ public partial class TownView : Control
 
                     break;
                 case 13:
-                    PaintLunchTool(canvas);
+                    PaintDoorTool(canvas, index);
                     break;
                 case 12:
                     if (_doorBowls[index] is { } position)

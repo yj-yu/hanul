@@ -13,6 +13,7 @@ public partial class TownView
         public bool Working;
         public bool GreetedAtWork;
         public Placed? Entering;
+        public Placed? LampPost;
         public float? WaitBeforeChat;
         public float? LampCentre;
         public float LampTime;
@@ -71,7 +72,10 @@ public partial class TownView
             }
         }
 
-        trip ??= ResidentDoorRoute(npc, null, venues, nearby: false);
+        // An unfinished saved walk keeps its actual last stone. Only a
+        // new route can try another stop if this doorway is crowded.
+        var preferred = npc.Id < 0 ? HouseholdSearchDoor(venues) : null;
+        trip ??= ResidentDoorRoute(npc, preferred, venues, nearby: false);
         if (trip is not { Venue: { } venue, Path: var route })
         {
             npc.Position = origin;
@@ -84,6 +88,8 @@ public partial class TownView
         Vector2 stride = TileCentre(route[0]) - npc.Position;
         if (stride.X != 0 && stride.Y != 0) route.Insert(0, turn);
         _searchShift = new(npc, route[^1], id);
+        if (preferred != null && preferred.Venue == venue && Doorsteps(preferred).Contains(route[^1]))
+            _searchShift.LampPost = preferred;
         StartAfterWorkRoute(npc, route, venue);
         // The bearer is already walking in from the road. Only someone
         // waiting inside town turns back to greet us before setting out.
@@ -124,14 +130,13 @@ public partial class TownView
             if (_lastVisitor == npc && _walkPath.Count == 0 && WorkDoorWith(npc) != null)
                 _restPartner = npc;
         }
-        // A visitor who caught up can watch the resident work before asking
-        // about the road. Keep the tool and the greeting for that first call.
-        if (shift.Working && shift.Entering == null && !shift.GreetedAtWork && !Inside && run.SearchWatchFinished(_region)
-            && npc.Position.DistanceSquaredTo(_hero) <= ChatReach * ChatReach) return true;
+        // Talking holds the stop above. Standing by the door still lets
+        // the bearer finish the shift and go inside. Complete the walk
+        // even on frames where the walk clock trails the wait clock.
         if (npc.Wait > 0)
         {
+            if (shift.Working && npc.Wait <= 3f && StepToWorkDoor(shift, delta)) return true;
             npc.Wait -= delta;
-            if (shift.Working && npc.Wait <= 3f) StepToWorkDoor(shift, delta);
             return true;
         }
 
@@ -147,6 +152,7 @@ public partial class TownView
         shift.Working = true;
         RestAtAfterWorkStop(npc);
         run.FinishSearchWatch(_region, shift.Key);
+        shift.LampPost = WorkStop(npc);
         if (npc.Id >= 0 && (run.RecentHost(_region) is not { } visit || visit.Person == npc.Id
             && visit.FirstBowl == null && visit.SecondBowl == null && !SharedTableToday(npc)
             && run.RecentRiceHandoff(_region)?.Receiver != npc.Id))

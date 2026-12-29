@@ -832,6 +832,7 @@ public partial class TownView
             radius = Math.Max(radius, 31f);
         }
         var lunchStand = PrepareLunchTool();
+        var workLamp = PrepareWorkLamp();
         // Let the foreground eave open over the nearest item by the sill.
         if (subject == null && !Building)
         {
@@ -840,6 +841,12 @@ public partial class TownView
             {
                 nearest = peg.DistanceSquaredTo(_hero);
                 subject = peg;
+                radius = 24f;
+            }
+            if (workLamp?.Feet is { } lampAt && lampAt.DistanceSquaredTo(_hero) < nearest)
+            {
+                nearest = lampAt.DistanceSquaredTo(_hero);
+                subject = lampAt;
                 radius = 24f;
             }
             foreach (var doorstep in _doorBowls)
@@ -984,9 +991,12 @@ public partial class TownView
                 }
 
         int residents = view.StreetSpriteCount;
-        if (lunchStand is { Feet: { } standAt, Art: var tool } && visible.HasPoint(standAt))
+        StageStand(lunchStand);
+        StageStand(workLamp);
+        void StageStand(DoorStand? stand)
         {
-            lunchStand.Slot = view.StreetSpriteCount;
+            if (stand is not { Feet: { } standAt, Art: var tool } || !visible.HasPoint(standAt)) return;
+            stand.Slot = view.StreetSpriteCount;
             view.ShowRiceMeasure(tool, standAt, tool.GetHeight() * .5f, 1f,
                 HandLoadTint(ByLamplight(standAt, actorTint)), null, false, 1f);
         }
