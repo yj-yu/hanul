@@ -3697,11 +3697,9 @@ public partial class CampaignScene : Node2D
         }
 
         Vector2 p = riding ? Screen(fit) : StandingFeet(Screen(fit));
-        if (_fitScale * _zoom < 0.3f)
+        if (!ShowArmyBanners)
         {
-            canvas.DrawRect(new Rect2(p.X - 2, p.Y - 2, 5, 5), Ink);
-            canvas.DrawRect(new Rect2(p.X - 1, p.Y - 1, 3, 3), HeroColor);
-            canvas.DrawArc(p, 5, 0, Mathf.Tau, 16, HeroColor, 1);
+            DrawDistantTraveller(canvas, hero, at, p, riding, progress);
             return;
         }
 
@@ -3789,14 +3787,7 @@ public partial class CampaignScene : Node2D
                 : _factionColor.TryGetValue(army.Faction, out Color c) ? c : Neutral;
             if (!banners)
             {
-                // A whole world at a glance: a pin per army, the player's and the selected one ringed.
-                canvas.DrawRect(new Rect2(at.X - 2, at.Y - 2, 5, 5), Ink);
-                canvas.DrawRect(new Rect2(at.X - 1, at.Y - 1, 3, 3), color);
-                if (army.Id == _selectedArmy || _run!.Commands(army))
-                {
-                    canvas.DrawArc(at, 5, 0, Mathf.Tau, 16, army.Id == _selectedArmy ? Selection : Ink, 1);
-                }
-
+                DrawDistantArmy(canvas, army, at, color);
                 continue;
             }
 

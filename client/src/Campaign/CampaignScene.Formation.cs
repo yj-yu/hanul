@@ -136,6 +136,7 @@ public partial class CampaignScene
         _reservedGateCount = _formationBoxes.Count;
         _gateWalker = PlaceGateWalker(standing);
         // The road's click box also includes the small sign above the halo.
+        Rect2? walkerClearance = _gateWalker?.Clearance;
         if (personal is { } rider) _formationBoxes.Add(RoadHeroBounds(rider.Feet));
         else if (_gateWalker is { } atGate) _formationBoxes.Add(atGate.Clearance);
         else if (_run is { HeroMode: true, Hero: { IsAlive: true, Army: < 0 } hero }
@@ -144,10 +145,12 @@ public partial class CampaignScene
             Vector2 feet = (uint)hero.TravelTo < (uint)_projectedRegions.Length
                 ? Screen(MapTravelPoint(here, hero.TravelTo, HeroLinkProgress(hero, here)))
                 : StandingFeet(_projectedRegions[here]);
-            _formationBoxes.Add(ShowArmyBanners ? new Rect2(feet.X - 14, feet.Y - 22, 28, 28)
-                : new Rect2(feet.X - 6, feet.Y - 6, 12, 12));
+            var body = ShowArmyBanners ? new Rect2(feet.X - 14, feet.Y - 22, 28, 28)
+                : new Rect2(feet.X - 6, feet.Y - 6, 12, 12);
+            if (!ShowArmyBanners) walkerClearance = body;
+            _formationBoxes.Add(body);
         }
-        _regionLabels.ReserveWalker(_gateWalker?.Clearance);
+        _regionLabels.ReserveWalker(walkerClearance);
         if (!ShowArmyBanners)
         {
             // Keep distant pins individually addressable without testing

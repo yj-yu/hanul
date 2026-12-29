@@ -77,7 +77,7 @@ public partial class CampaignScene
         ResolveMarchMarkers();
         if (CanReopenPersonalField && !ExploringLocally && !_dragging && _selectedArmy < 0
             && _pickingMarchArmy < 0 && _pickingWaypointArmy < 0 && !_marchWaypoint.HasValue
-            && MapFrame.HasPoint(point) && _fitScale * _zoom >= 0.3f && _run!.Hero is { } rider)
+            && MapFrame.HasPoint(point) && _run!.Hero is { } rider)
         {
             int from = World.LocationOf(rider);
             if ((uint)from < (uint)_regionPixels.Length && rider.TravelTo < _regionPixels.Length)
@@ -85,7 +85,9 @@ public partial class CampaignScene
                 bool anchored = rider.TravelTo < 0;
                 Vector2 feet = anchored ? StandingFeet(Screen(_regionPixels[from]))
                     : Screen(MapTravelPoint(from, rider.TravelTo, HeroLinkProgress(rider, from)));
-                if (anchored ? AtTraveller(feet, point) : RoadHeroBounds(feet).HasPoint(point))
+                // The whole-map traveller has no overhead sign. A close tap
+                // still resumes the road or ship without taking a nearby army.
+                if (anchored || !ShowArmyBanners ? AtTraveller(feet, point) : RoadHeroBounds(feet).HasPoint(point))
                     return ReopenPersonalField();
             }
         }
