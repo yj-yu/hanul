@@ -494,9 +494,9 @@ public sealed class FieldFollowerMotionTests
             "if (loss != null) return 0f;", "true => 18f, false => 38f, null => FollowerGap", "return place.Gap;");
         string motion = CampaignMethod("FieldView.cs", "private bool UpdateFollowerMotion(");
         InOrder(motion, "if (!_sea)", "VisualFollowers(world, hero);", "desired += SetFollowerGap(i, delta);",
-            "FieldFollowerMotion.Spacing(_hero, _trail, 1, desired,", "_trail.Count >= 40 && desired > 0 ? available / desired : 1f",
+            "FieldFollowerMotion.Spacing(_hero, _trail, 1, desired,", "_trail.Count >= SavedEscortPost.MaxTrail && desired > 0 ? available / desired : 1f",
             "var (slot, person, loss) = _companyFile[rank];", "occupied |= 1 << slot;", "ref var motion = ref _followerMotion[slot];",
-            "float gap = _joiningFeet[slot].Gap * fit;", "behind += gap;", "_trail.Count < 40 && available < behind",
+            "float gap = _joiningFeet[slot].Gap * fit;", "behind += gap;", "_trail.Count < SavedEscortPost.MaxTrail && available < behind",
             "JoiningFollower(rank,", "FieldFollowerMotion.Sample(_hero, _trail, behind,", "JoinCompanyStep(slot, sample, delta);",
             "sample.Index >= 0 && (_fastRoadTrailRecorded || _localRouteTravelled > 0f)", "&& motion.Gait.Person == person.Id",
             "FieldFollowerMotion.TravelledOnTrail(sample.Feet, sample.Index, motion.Feet, _trail,",

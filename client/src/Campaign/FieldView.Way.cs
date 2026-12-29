@@ -791,11 +791,7 @@ public partial class FieldView
             }
             if (!_fastRoadTrailRecorded && _trail.Count > 0 && _trail[0].DistanceTo(_hero) > 6)
             {
-                _trail.Insert(0, _hero);
-                if (_trail.Count > 40)
-                {
-                    _trail.RemoveAt(_trail.Count - 1);
-                }
+                FieldFollowerMotion.PushFootprint(_trail, _hero);
             }
         }
 

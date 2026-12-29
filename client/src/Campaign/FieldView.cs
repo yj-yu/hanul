@@ -2046,11 +2046,7 @@ public partial class FieldView : Control
         }
         if (_trail[0].DistanceTo(_hero) > 6)
         {
-            _trail.Insert(0, _hero);
-            if (_trail.Count > 40)
-            {
-                _trail.RemoveAt(_trail.Count - 1);
-            }
+            FieldFollowerMotion.PushFootprint(_trail, _hero);
         }
     }
 
@@ -2109,20 +2105,7 @@ public partial class FieldView : Control
 
     private static void RecordFieldTrailLeg(List<Vector2> trail, Vector2 from, Vector2 to, bool corner)
     {
-        if (trail.Count == 0)
-        {
-            trail.Add(from);
-        }
-        // Keep reached corners even when closer than the normal six-pixel sample spacing.
-        float spacing = trail[0].DistanceSquaredTo(to);
-        if (spacing > 36f || (corner && spacing > 0.000001f))
-        {
-            trail.Insert(0, to);
-            if (trail.Count > SavedEscortPost.MaxTrail)
-            {
-                trail.RemoveAt(trail.Count - 1);
-            }
-        }
+        FieldFollowerMotion.RecordLocalLeg(trail, from, to, corner, static (a, b) => a.DistanceSquaredTo(b));
     }
 
     // Use the same 24-pixel gait cycle as UnitSprites.WalkFrame and the town walker.
@@ -2183,7 +2166,7 @@ public partial class FieldView : Control
                 static (a, b) => a.DistanceTo(b));
             // Once the trailhead drops out of a full buffer, compress the
             // whole file proportionally instead of stepping off a tight turn.
-            float fit = _trail.Count >= 40 && desired > 0 ? available / desired : 1f;
+            float fit = _trail.Count >= SavedEscortPost.MaxTrail && desired > 0 ? available / desired : 1f;
             float behind = 0;
             float station = OnGateMarch ? GateDistance : MarchArmy != null ? RoadDistance(MarchProgress) : 0f;
             for (int rank = 0; rank < _companyFile.Count; rank++)
@@ -2222,7 +2205,7 @@ public partial class FieldView : Control
                 }
                 float gap = _joiningFeet[slot].Gap * fit;
                 behind += gap;
-                var sample = _trail.Count < 40 && available < behind
+                var sample = _trail.Count < SavedEscortPost.MaxTrail && available < behind
                     ? JoiningFollower(rank, Mathf.Clamp(1f - (behind - available) / gap, 0f, 1f))
                     : FieldFollowerMotion.Sample(_hero, _trail, behind,
                         static (a, b) => a.DistanceTo(b), static (a, b, t) => a.Lerp(b, t));

@@ -1,8 +1,30 @@
+using Hanul.Sim.Campaign;
+
 namespace Hanul.Shared.Presentation;
 
 /// <summary>Distance sampling and independent walking phase for visual field companions.</summary>
 public static class FieldFollowerMotion
 {
+    // Keep the same length before and after stopping to save an escort.
+    // Drop the oldest point first so a full restored list never has to grow.
+    public static void PushFootprint<T>(List<T> trail, T point)
+    {
+        const int keep = SavedEscortPost.MaxTrail - 1;
+        if (trail.Count > keep) trail.RemoveRange(keep, trail.Count - keep);
+        trail.Insert(0, point);
+    }
+
+    /// <summary>Keep reached corners even inside the usual six-pixel sample spacing.</summary>
+    public static void RecordLocalLeg<T>(List<T> trail, T from, T to, bool corner, Func<T, T, float> distanceSquared)
+    {
+        if (trail.Count == 0) trail.Add(from);
+        float spacing = distanceSquared(trail[0], to);
+        if (spacing > 36f || (corner && spacing > 0.000001f))
+        {
+            PushFootprint(trail, to);
+        }
+    }
+
     // Samples run from the current leader position through the newest to oldest retained points.
     // Clamp to the oldest point until there is enough history; skip coincident samples.
     public static (T Feet, int Index) Sample<T>(T leader, IReadOnlyList<T> trail, float behind,
@@ -93,11 +115,7 @@ public static class FieldFollowerMotion
             {
                 return;
             }
-            trail.Insert(0, point);
-            if (trail.Count > 40)
-            {
-                trail.RemoveAt(trail.Count - 1);
-            }
+            PushFootprint(trail, point);
         }
     }
 
@@ -105,7 +123,6 @@ public static class FieldFollowerMotion
     public static void RecordRoadStep<T>(List<T> trail, IReadOnlyList<T> road, float fromIndex, float toIndex,
         T from, T to, Func<T, T, float> distance)
     {
-        const int limit = 40;
         if (trail.Count == 0 && fromIndex == toIndex && distance(from, to) <= 0.001f)
         {
             return;
@@ -135,11 +152,7 @@ public static class FieldFollowerMotion
             {
                 return;
             }
-            trail.Insert(0, point);
-            if (trail.Count > limit)
-            {
-                trail.RemoveAt(trail.Count - 1);
-            }
+            PushFootprint(trail, point);
         }
     }
 

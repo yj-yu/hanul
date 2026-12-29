@@ -1,6 +1,7 @@
 using System.Numerics;
 using Hanul.Client.Campaign;
 using Hanul.Shared.Presentation;
+using Hanul.Sim.Campaign;
 using Xunit;
 
 namespace Hanul.Sim.Tests;
@@ -233,11 +234,36 @@ public sealed class FieldWaypointSelectionTests
         Assert.Contains("FaceTravel(movement);", leg);
         Assert.Contains("RecordFieldTrailLeg(_trail, from, to, corner);", leg);
         string trail = ClientSource.CampaignMethod("FieldView.cs", "private static void RecordFieldTrailLeg(");
-        Assert.Contains("float spacing = trail[0].DistanceSquaredTo(to);", trail);
-        Assert.Contains("if (spacing > 36f || (corner && spacing > 0.000001f))", trail);
-        Assert.Contains("trail.Insert(0, to);", trail);
-        Assert.Contains("if (trail.Count > 40)\n            {\n                trail.RemoveAt(trail.Count - 1);", trail);
+        Assert.Contains("FieldFollowerMotion.RecordLocalLeg(trail, from, to, corner, static (a, b) => a.DistanceSquaredTo(b))", trail);
         Assert.DoesNotContain("AdvanceFieldStride(", pace + leg + trail);
+    }
+
+    [Fact]
+    public void LocalTrailKeepsNearCornersWithoutDuplicatingAStop()
+    {
+        var trail = new List<Vector2>();
+        var foot = Vector2.Zero;
+        var turn = new Vector2(6, 0);
+        FieldFollowerMotion.RecordLocalLeg(trail, foot, turn, false, Vector2.DistanceSquared);
+        Assert.Equal(foot, Assert.Single(trail));
+        FieldFollowerMotion.RecordLocalLeg(trail, turn, turn, true, Vector2.DistanceSquared);
+        FieldFollowerMotion.RecordLocalLeg(trail, turn, turn, true, Vector2.DistanceSquared);
+        FieldFollowerMotion.RecordLocalLeg(trail, turn, turn + Vector2.UnitY, true, Vector2.DistanceSquared);
+        Assert.Equal(new[] { turn + Vector2.UnitY, turn, foot }, trail);
+    }
+
+    [Fact]
+    public void FortyFirstFootprintDropsOnlyTheOldestAndFitsTheSavedColumn()
+    {
+        Assert.Equal(40, SavedEscortPost.MaxTrail);
+        var trail = new List<Vector2>(SavedEscortPost.MaxTrail);
+        for (int i = 0; i < 40; i++)
+        {
+            FieldFollowerMotion.RecordLocalLeg(trail, new Vector2(i * 7, 0), new Vector2((i + 1) * 7, 0),
+                false, Vector2.DistanceSquared);
+        }
+        Assert.Equal(Enumerable.Range(1, 40).Reverse().Select(i => new Vector2(i * 7, 0)), trail);
+        Assert.Equal(40, trail.Capacity);
     }
 
     [Fact]
