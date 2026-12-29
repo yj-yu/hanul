@@ -65,20 +65,21 @@ public partial class TownView
 
     private void StageRiceMeasure(TownSpatialView? view, Node2D? flat, Vector2 feet, float height, float down,
         bool serving, Color light, Npc? carrier = null, bool rear = false, Vector2? windowFeet = null,
-        int given = -1)
+        int given = -1, bool sharing = false)
     {
         bool dishes = carrier != null && CarriesDishes(carrier);
         var art = dishes
             ? given >= 0 ? OpenDishParcel(given) : DishParcel(serving)
             : (RiceMeasures[serving ? 1 : 0] ??= PaintRiceMeasure(serving));
-        float opening = Mathf.Lerp(HeldLoadScale, 1f, Mathf.SmoothStep(.15f, .85f, down));
+        float opening = given >= 0 ? ParcelScale : sharing ? HeldLoadScale
+            : Mathf.Lerp(HeldLoadScale, 1f, Mathf.SmoothStep(.15f, .85f, down));
         if (view != null)
         {
             var tint = HandLoadTint(carrier == null ? null : light);
             if (!dishes) tint = tint.Darkened(.12f);
             float scale = windowFeet.HasValue ? WindowRiceScale : 1f;
             var (_, bounds, depth) = view.ShowRiceMeasure(art, feet, height, down, tint,
-                windowFeet ?? carrier?.Position, rear, scale, opening);
+                windowFeet ?? carrier?.Position, rear, scale, opening, given >= 0);
             if (windowFeet.HasValue && carrier != null)
                 _windowRice = (carrier, art, bounds, depth);
             else if (carrier != null)
@@ -89,10 +90,16 @@ public partial class TownView
         }
         else if (flat != null)
         {
-            Vector2 size = (art.GetSize() * opening).Round();
-            var bounds = new Rect2((feet - size * .5f + Vector2.Up * height).Round(), size);
-            float half = Mathf.Round(5f * opening);
-            flat.DrawRect(new Rect2(feet.Round() - new Vector2(half, 1), new Vector2(half * 2f, 2)), Shadow);
+            Vector2 size = art.GetSize() * opening;
+            if (given < 0) size = size.Round();
+            var corner = feet - size * .5f + Vector2.Up * height;
+            var bounds = new Rect2(given < 0 ? corner.Round() : corner, size);
+            if (given >= 0) WorldContactShadow.Draw(flat, feet + Vector2.Up);
+            else
+            {
+                float half = Mathf.Round(5f * opening);
+                flat.DrawRect(new Rect2(feet.Round() - new Vector2(half, 1), new Vector2(half * 2f, 2)), Shadow);
+            }
             flat.DrawTextureRect(art, bounds, false);
             if (carrier != null) _flatRiceCarrier = (carrier, art, bounds);
         }
@@ -191,10 +198,15 @@ public partial class TownView
     private static ImageTexture PaintHandLoad(string[] rows, string keys, Color[] colors)
     {
         using var image = Image.CreateEmpty(rows[0].Length, rows.Length, false, Image.Format.Rgba8);
+        PaintLoadRows(image, rows, keys, colors, Vector2I.Zero);
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    private static void PaintLoadRows(Image image, string[] rows, string keys, Color[] colors, Vector2I at)
+    {
         for (int y = 0; y < rows.Length; y++)
         for (int x = 0; x < rows[y].Length; x++)
-            if (rows[y][x] != '.') image.SetPixel(x, y, colors[keys.IndexOf(rows[y][x])]);
-        return ImageTexture.CreateFromImage(image);
+            if (rows[y][x] != '.') image.SetPixel(at.X + x, at.Y + y, colors[keys.IndexOf(rows[y][x])]);
     }
 }
 
@@ -203,15 +215,18 @@ internal sealed partial class TownSpatialView
     internal Vector2 RiceGroundRight => GroundOffset(_camera.GlobalTransform.Basis.X);
 
     internal (ImageTexture, Rect2, float) ShowRiceMeasure(ImageTexture art, Vector2 feet, float height, float down, Color tint,
-        Vector2? carrier, bool rear, float scale, float opening = 1f)
+        Vector2? carrier, bool rear, float scale, float opening = 1f, bool spread = false)
     {
         // The hand follows the sleeve over bridge steps even when the
         // shadow falls off the edge. Tuck the rim behind a rear sleeve.
-        AddContact(feet, scale: (.46f + .27f * down) * scale * opening);
+        // Centre the shadow under the cloth instead of beyond the hem.
+        if (spread) AddContact(feet - StreetForeground * (2f * scale), scale: .96f * scale);
+        else AddContact(feet, scale: (.46f + .27f * down) * scale * opening);
         var anchor = SpriteOrigin(feet);
         if (carrier is { } walker && down < 1f)
             anchor.Y = Mathf.Lerp(SpriteOrigin(walker).Y, anchor.Y, down);
-        anchor += _camera.GlobalTransform.Basis.Z * (rear && down < .5f ? -.25f : .25f);
+        // The first pixels of a lifted bowl must draw just ahead of its fold.
+        if (!spread) anchor += _camera.GlobalTransform.Basis.Z * (rear && down < .5f ? -.25f : .25f);
         // Through a doorway, pick the same projected hand as on the stairs,
         // including the depth adjustment for a sleeve in front of the bowls.
         return TableBillboard(art, anchor, height * scale, scale * opening, tint);

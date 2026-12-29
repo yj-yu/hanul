@@ -352,7 +352,7 @@ public partial class TownView : Control
         _returnPost = arrival && run.WalkToVenue == null && run.ReturnToPost is { Sortie: not null } post
             && OpenPost(post) ? post : null;
         if (arrival && !visiting && run.WalkToVenue == null) BeginGateWalk(host);
-        if (returning != null && !visiting) ResumeHostTrip(returning);
+        if (returning != null && !visiting) ResumeHostTrip(returning, reentering: resume == null);
         RestoreBowlRound(returning);
         RestoreSearchWork(run);
         // A completed search shift is already at work on a later visit.
@@ -805,9 +805,8 @@ public partial class TownView : Control
             return;
         }
 
-        if (!Inside && !Chatting && click.ButtonIndex == MouseButton.Left && _hostTrip is { Walker: var walker }
-            && (RoadBundleAt(walker, local) || RiceCarrierAt(walker, local) || HostLanternAt(walker, local))
-            && TryFollowResident(walker))
+        if (!Inside && !Chatting && click.ButtonIndex == MouseButton.Left
+            && _hostTrip is { } trip && FollowHostGear(trip, local))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -1007,6 +1006,7 @@ public partial class TownView : Control
 
     private void ClearWalk()
     {
+        _servingInView = null;
         StopWaitingOutside(offerAgain: false);
         _pausedDoor = null;
         _streetNeighbour = null;
@@ -1040,6 +1040,7 @@ public partial class TownView : Control
         _newsSpeaker = null;
         _contactCaption = null;
         _pausedContact = null;
+        _dinnerContact = null;
         _askAtGate = false;
         _outboundRoad = _pausedSortie = null;
         _approachingLead = null;
@@ -1109,6 +1110,7 @@ public partial class TownView : Control
         if (_returningToLoad is { Indoors: false } porter && _npcs.Contains(porter))
             FaceHero(porter.Position - _hero);
         Npc? npc = _pendingNpc;
+        bool visitingSupper = _dinnerContact != null;
         bool gate = _pendingGate;
         var crossing = _gateCrossing;
         var bench = _walkingToBench;
@@ -1120,8 +1122,10 @@ public partial class TownView : Control
         Vector2? cityWorkSite = _pendingCityWorkSite;
         if (_followingFish && _fishVisit is { } visit) FaceHero(visit.Centre - _hero);
         RememberWelcome();
+        var arrivalView = _servingInView;
         if (npc != null && HasDetour) PauseVenueWalk();
         else ClearWalk();
+        _servingInView = arrivalView;
         if (Inside)
         {
             if (bench != null) SitAcross(bench);
@@ -1148,7 +1152,10 @@ public partial class TownView : Control
         if (npc is { Indoors: false } && _npcs.Contains(npc)
             && (_nearNpc == npc || npc.Position.DistanceSquaredTo(_hero) < 14 * 14 || WithinMeetingGap(npc)))
         {
-            InteractOnStreet(npc);
+            // Leave the handoff in view. The guest is still close enough
+            // for E, but opening dialogue here would freeze the entire queue.
+            if (visitingSupper) FaceHero(npc.Position - _hero);
+            else InteractOnStreet(npc);
             _lastVisitor = npc;
             return;
         }

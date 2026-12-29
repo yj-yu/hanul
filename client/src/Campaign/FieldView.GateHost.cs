@@ -78,15 +78,11 @@ public partial class FieldView
         door = null;
         if (_run is not { } run || !TownWalkAllowed || OnGateMarch || _guide != null
             || SortieProgress != null || InCustody
-            || run.RecentHost(_region) is not { Person: >= 0, Venue: not null } stop) return null;
+            || TownView.PublicHostAt(run, _region) is not { } stop) return null;
         int id = stop.Person;
-        var world = run.World;
         if (_gateGuide?.Person.Id == id || _stranded?.Person.Id == id || _searchLead?.Id == id
-            || _traveller?.Id == id || run.OnSearchShift(_region, id) || world.MissionOf(id) != null
-            || world.CharacterById(id) is not { } person || !run.IsNewsContact(person, _region)
-            || world.IsWorkingMarketShift(person) || world.SharedTableToday(run.HeroId, id, _region)
-            || run.RecentRiceHandoff(_region)?.Receiver == id) return null;
-        door = TownView.HostAddress(world, stop);
+            || _traveller?.Id == id) return null;
+        door = TownView.HostAddress(run.World, stop);
         return door == null ? null : stop;
     }
 

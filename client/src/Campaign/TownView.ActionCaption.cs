@@ -167,11 +167,13 @@ public partial class TownView
         if (ConfirmDoorWalk(keeper: enter)) return;
         if (_walkingToPlaza)
         {
-            // A deliberate stop retains only a name. Steering or picking
-            // another target cancels it, and Enter plans a fresh walk.
+            // Only a deliberate stop can keep a meal visit. Steering
+            // or picking another target drops its address in ClearWalk.
             int? contact = WalkingToContact ? _pendingNpc?.Id : null;
+            var visit = _dinnerContact;
             StopGateWalk();
             _pausedContact = contact;
+            if (contact != null) _dinnerContact = visit;
         }
         else if (enter && _pausedContact is int person && CanOpenTownGuide) ResumeContact(person);
         else if (enter && _pausedSortie is { } sortie && CanOpenTownGuide) BeginDeparture(sortie);

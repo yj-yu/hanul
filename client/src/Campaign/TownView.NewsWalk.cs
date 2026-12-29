@@ -11,11 +11,15 @@ public partial class TownView
 
     private string? _contactCaption;
     private int? _pausedContact;
+    private HostTrip? _dinnerContact;
 
     private void ResumeContact(int person)
     {
         _pausedContact = null;
-        if (!TryMeeting(person) && !WalkToContact(person)) ReportGuideWalkFailure();
+        var visit = _dinnerContact?.Walker.Id == person ? _dinnerContact : null;
+        _dinnerContact = null;
+        if (visit == null && TryMeeting(person)) return;
+        if (!PlanContactWalk(person, preview: false, atStop: visit)) ReportGuideWalkFailure();
     }
 
     private bool WalkingToContact => _contactCaption != null;
@@ -25,22 +29,68 @@ public partial class TownView
 
     internal bool WalkToContact(int person) => PlanContactWalk(person, preview: false);
 
+    // Both sides of the gate use the same recorded address. A meal at the
+    // inn only opens a public visit once the guest has taken the dishes out.
+    internal static SavedHostStop? PublicHostAt(CampaignRun run, int region)
+    {
+        if (run.RecentHost(region) is not { Person: >= 0, Venue: not null, SecondBowl: null } stop) return null;
+        int id = stop.Person;
+        var world = run.World;
+        if (run.OnSearchShift(region, id) || world.MissionOf(id) != null
+            || world.CharacterById(id) is not { } person || !run.IsNewsContact(person, region)
+            || world.IsWorkingMarketShift(person) || run.RecentRiceHandoff(region)?.Receiver == id) return null;
+        if (!world.SharedTableToday(run.HeroId, id, region)) return stop;
+        if (stop.Venue is not ("market" or "temple" or "office" or "school")
+            || run.Hero is not { } hero || world.IsBusy(hero)
+            || ResidentForStop(world, id) == null || run.ReturnedSearcher(region) == id || run.FinishedSearchHand(region, id)
+            || run.DayPay(id) is { Left: true } || run.WorkMeeting(region)?.Contact == id
+            || world.KitchenVisitFor(run.HeroId)?.Visitor == id
+            || world.SpouseVisitFor(run.HeroId) is { Finished: false } v && (id == v.Host || id == v.Visitor || id == v.Cover)
+            || world.TestimonyFor(run.HeroId) is { Stage: not TestimonyStage.Closed } t && (id == t.Witness || id == t.Listener))
+            return null;
+        return stop;
+    }
+
     // After ResumeHostTrip and the work/meal restores, only an ordinary
     // approach to the square may yield to the person actually at the stop.
     private void VisitRestoredHost(SavedHostStop stop)
     {
         if (_firstWalkCaption == null || _returningToLoad != null || _gateHost != null
-            || _pendingNpc != null || _pendingDoor != null || _pausedContact != null || WatchHasPriority
-            || _hostTrip is not { Walker: var npc, Path.Count: 0, Rice: false, Returning: false } trip
-            || npc.Id != stop.Person || npc.Path != trip.Path || trip.Venue != stop.Venue
-            || TileOf(npc.Position) != new Vector2I(stop.X, stop.Y)
-            || !_townDoors.Any(place => place.Venue == stop.Venue && Doorsteps(place).Contains(TileOf(npc.Position)))
-            || BusyAtStop(npc) || npc == _innBreak?.Person || npc == _rice?.Neighbour
-            || HasWarmBowl(npc) || SharedTableToday(npc) || !CanGiveLocalLead(npc)) return;
-        PlanContactWalk(stop.Person, preview: false, atStop: npc);
+            || _pendingNpc != null || _pendingDoor != null || _pausedContact != null
+            || _hostTrip is not { } trip || _run?.LastHostStop != stop) return;
+        PlanContactWalk(stop.Person, preview: false, atStop: trip);
     }
 
-    private bool PlanContactWalk(int person, bool preview, Npc? atStop = null)
+    private bool StillAtDoor(HostTrip trip)
+    {
+        if (!ReferenceEquals(trip, _hostTrip) || trip.Rice || trip.Path.Count != 0 || WatchHasPriority
+            || _run is not { } run || PublicHostAt(run, _region) is not { } stop) return false;
+        var npc = trip.Walker;
+        var tile = new Vector2I(stop.X, stop.Y);
+        return npc.Id == stop.Person && npc.Path == trip.Path && trip.Venue == stop.Venue
+            && TileOf(npc.Position) == tile
+            && _townDoors.Any(place => place.Venue == stop.Venue && Doorsteps(place).Contains(tile))
+            && !BusyAtStop(npc) && npc != _innBreak?.Person && npc != _rice?.Neighbour
+            && !HasWarmBowl(npc) && CanGiveLocalLead(npc) && trip.Returning == SharedTableToday(npc)
+            && (!trip.Returning || ServingBowls(npc));
+    }
+
+    // A spread cloth is a request to watch, just like the lantern outside.
+    // A direct click on the resident still opens their conversation.
+    private bool FollowHostGear(HostTrip trip, Vector2 pointer)
+    {
+        var guest = trip.Walker;
+        if (!RiceCarrierAt(guest, pointer))
+            return (RoadBundleAt(guest, pointer) || HostLanternAt(guest, pointer)) && TryFollowResident(guest);
+        if (!trip.Returning || !ServingBowls(guest) || !StillAtDoor(trip)) return TryFollowResident(guest);
+        if (!WithinMeetingGap(guest)) return PlanContactWalk(guest.Id, preview: false, atStop: trip);
+        ClearWalk();
+        FaceHero(guest.Position - _hero);
+        _lastVisitor = guest;
+        return true;
+    }
+
+    private bool PlanContactWalk(int person, bool preview, HostTrip? atStop = null)
     {
         if (!CanOpenTownGuide || _plan == null || _streetSpeaker?.Id == person || _joinedWatch
             || (_walkPath.Count != 0 && atStop == null) || _run is not { } run
@@ -51,7 +101,7 @@ public partial class TownView
         // visitor place on connected paving without displacing a scheduled guest.
         // Merely reading the reply must not add a walker or advance the town RNG.
         var npc = _npcs.Find(n => n.Id == person);
-        if (atStop != null && npc != atStop) return false;
+        if (atStop != null && (npc != atStop.Walker || !StillAtDoor(atStop))) return false;
         Vector2I? meeting = null;
         Vector2 origin;
         if (npc == null)
@@ -88,6 +138,9 @@ public partial class TownView
         ClearWalk();
         ApproachResident(npc, lane);
         if (_pendingNpc != npc) return false;
+        // Stopping for a moment can let the second household collect its
+        // dish. Never turn a cancelled serving visit into a generic summons.
+        _dinnerContact = atStop is { Returning: true } ? atStop : null;
         _walkingToPlaza = true;
         string name = run.PersonName(person);
         _contactCaption = Loc.IsEnglish ? $"E Stop    Meet {name}" : $"E 멈춤    {name} 만나러 가는 길";
@@ -100,7 +153,7 @@ public partial class TownView
     {
         if (!WalkingToContact || _pendingNpc is not { } npc) return true;
         if (CanWaitForVisitor(npc) && _run is { } run && run.World.CharacterById(npc.Id) is { } person
-            && run.IsNewsContact(person, _region)) return true;
+            && run.IsNewsContact(person, _region) && (_dinnerContact == null || StillAtDoor(_dinnerContact))) return true;
         ClearWalk();
         SetBuilderFooter(Loc.IsEnglish ? "We can't meet here just now." : "지금은 이곳에서 만날 수 없다.");
         _flash = 2.5f;

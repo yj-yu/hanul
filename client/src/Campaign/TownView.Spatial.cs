@@ -85,6 +85,10 @@ public partial class TownView
         return at;
     }
 
+    // Only the unguided walk in from the gate may frame a guest who
+    // reached a new doorstep while we were away. New input drops the look.
+    private Npc? _servingInView;
+
     // Aim along the actual turns of a planned walk. Ease back to the feet
     // before dialogue. The same camera transform drives picking and signs.
     private Vector2 StreetLook(float delta, bool enabled)
@@ -98,6 +102,13 @@ public partial class TownView
         Vector2 centre = ApproachingDoor
             ? _hero.Lerp(StreetAhead(2 * Tile).Lerp(StreetAhead(6 * Tile), 0.5f), 0.56f)
             : _hero.Lerp(StreetAhead(3 * Tile), 0.48f);
+        if (_servingInView is { } cook && _zoom == StreetZoom && !Inside
+            && ServingBowls(cook) && BowlsGiven(cook) < 2)
+        {
+            float glimpse = _walkPath.Count == 0 ? 1f
+                : 1f - Mathf.SmoothStep(0f, 6 * Tile, StreetDistanceLeft());
+            centre += ((cook.Position - centre) * .30f).LimitLength(3 * Tile) * glimpse;
+        }
         // Keep the new watch in sight from the barracks steps. Actual
         // player movement and any other destination take priority.
         if (!_moving && !_walkingToPlaza && _walkPath.Count == 0 && !HasDetour)

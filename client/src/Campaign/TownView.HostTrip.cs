@@ -178,7 +178,7 @@ public partial class TownView
                 }
     }
 
-    private void ResumeHostTrip(SavedHostStop visit)
+    private void ResumeHostTrip(SavedHostStop visit, bool reentering)
     {
         var stop = new Vector2I(visit.X, visit.Y);
         if (visit.Layout != _signature || _run is not { } run
@@ -218,7 +218,16 @@ public partial class TownView
         npc.Position = feet;
         npc.Path.Clear();
         npc.Jitter = Vector2.Zero;
-        _hostTick = _run!.World.Tick;
+        _hostTick = run.World.Tick;
+        if (reentering && !rice && visit.Venue == "tavern" && SharedTableToday(npc)
+            && DestinationAfterAbsence(npc, stop) is { } away)
+        {
+            npc.Position = TileCentre(away.Feet);
+            visit = visit with { X = away.Feet.X, Y = away.Feet.Y, Venue = away.Venue };
+            run.LastHostStop = visit;
+            if (_firstWalkCaption != null && _gateHost == null && _returningToLoad == null)
+                _servingInView = npc;
+        }
         bool returning = visit.Venue != "tavern" && SharedTableToday(npc);
         _hostTrip = new(npc, npc.Path, !returning && !rice && run.ArrivedTogether(npc.Id, _region), visit.Venue, rice, returning);
         if (rice) TraceRiceWalk(npc);
