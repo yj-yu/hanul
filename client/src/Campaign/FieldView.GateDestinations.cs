@@ -82,7 +82,7 @@ public partial class FieldView
     {
         if (_walkTo != null || _moving || _postcardFrame) return;
         Vector2 point = GetLocalMousePosition();
-        if (ShowReachHint(point)) return;
+        if (_rallyHit.HasPoint(point) || _travellerHint.HasPoint(point) || ShowReachHint(point)) return;
         if (PointsAtCompany(point))
         {
             if (!_musterHint.HasArea())
@@ -90,7 +90,7 @@ public partial class FieldView
             return;
         }
         if (!new Rect2(Vector2.Zero, Size).HasPoint(point)
-            || _rallyHit.HasPoint(point) || _foxHint.HasPoint(point) || SwallowOverlaps(new Rect2(point, Vector2.One))) return;
+            || _foxHint.HasPoint(point) || SwallowOverlaps(new Rect2(point, Vector2.One))) return;
         var centre = point + Vector2.Up * 19f;
         if (centre.Y < FieldHeaderHeight + 12f || _captionClockBounds.Grow(24).HasPoint(centre))
             centre = point + Vector2.Down * 23f;

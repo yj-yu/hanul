@@ -370,9 +370,6 @@ public partial class FieldView
         }
         if (!show) return;
         if (ProtectRoadCompany) ReserveSortieRanks();
-        // Exit tags are still drawn during an escort. Their letters must
-        // not cover the cart, standard or guards that take the click first.
-        if (!sortie && (_surveyRoads || _rallyHit.HasArea())) ReserveRoadActions();
         if (!_surveyRoads) return;
         _signInk ??= UiTheme.Flat(new Color("#141823e8"), new Color("#987348"), 4);
         _signGlow ??= UiTheme.Flat(new Color("#382515f8"), new Color("#ffdc86"), 4);
@@ -465,6 +462,28 @@ public partial class FieldView
         }
 
         void Person(Vector2 feet) => Reserve(feet, PersonSpriteOffset * PersonScale, Vector2.One * PersonSize);
+        if (CanMeetCart || _traveller is { Joined: false })
+        {
+            Person(_hero);
+            foreach (var guard in _watchFeet)
+                if (guard is { } at) Person(at);
+            foreach (var place in _companyFile)
+                if (_followerMotion[place.Slot].Gait.Person == place.Person.Id)
+                    Person(_followerMotion[place.Slot].Feet);
+            if (_stranded is { } friend) Person(friend.Feet);
+        }
+        if (_rackFeet is { } drying && InView(drying, 72f))
+        {
+            _regionalPlaques.Add(RackBodyBounds(drying));
+            Person(_salterFeet);
+        }
+        if (SpatialActive) _spatial!.ReserveRoadLights(_regionalPlaques);
+        else foreach (var light in _townLights)
+        {
+            if (!InView(light.Feet, 20f)) continue;
+            _regionalPlaques.Add(new Rect2(RackPoint(light.Feet, 0), Vector2.Zero)
+                .Expand(RackPoint(light.Feet, light.Gate ? 19 : 16)).Grow(10f));
+        }
         if (HostEavesBounds.HasArea()) _regionalPlaques.Add(HostEavesBounds.Grow(2f));
         if (_waitingFeet is { } greeter)
         {
@@ -625,6 +644,30 @@ public partial class FieldView
 
 internal sealed partial class TownSpatialView
 {
+    private readonly List<Rect2> _roadLightBounds = new();
+    private (Node3D Batch, Transform3D? Pose, float Fov, bool Opening, int Density, int Count)? _roadLightView;
+
+    // Surveyed lamps can sit away from the flat road. Match HitsGateLight,
+    // including the scaled gate lanterns but excluding the glow.
+    internal void ReserveRoadLights(List<Rect2> occupied)
+    {
+        if (RoomView || _gateLantern == null || _gateLightBatch is not { } batch
+            || !GodotObject.IsInstanceValid(batch) || !batch.IsVisibleInTree()) return;
+        // At rest only the glow changes. Reuse the projected solid parts.
+        var key = (batch, _visibleGroundPose, _viewFov, _openingFrustum, _renderDensity, _gateLights.Count);
+        if (_roadLightView != key)
+        {
+            _roadLightView = key;
+            _roadLightBounds.Clear();
+            var bounds = _gateLantern.GetAabb();
+            var visible = VisibleGround(112f);
+            foreach (var post in _gateLights)
+                if (visible.HasPoint(new Vector2(post.Origin.X, post.Origin.Z / DepthScale)))
+                    ReserveStreetProp(_roadLightBounds, post, bounds);
+        }
+        occupied.AddRange(_roadLightBounds);
+    }
+
     // Include the tilted axle and both handles in a single projection.
     // The ordinary flat cart silhouette cannot cover an overturned rig.
     internal void ReserveRoadCart(List<Rect2> occupied)

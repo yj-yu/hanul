@@ -1248,6 +1248,13 @@ public partial class TownView : Control
         FinishHouseWalk();
         while (_walkPath.Count > 0 && _walkPath[0].DistanceTo(_hero) < 2f)
         {
+            // A square escort has a fixed meeting stone. Walk the last
+            // fraction too, so resuming mid-street cannot shift the stop.
+            if (_walkPath.Count == 1 && !Inside && _walkingToPlaza && _firstWalkCaption != null
+                && _gateHost != null && _hostPath != null && _returningToLoad == null
+                && _pendingDoor == null && _pendingNpc == null && _gateCrossing == null
+                && _streetWalk is { Length: > 0 } lane && _walkPath[0] == lane[^1]
+                && !_hero.IsEqualApprox(_walkPath[0]) && !HeroBlocked(_walkPath[0])) break;
             // Stop eight to ten pixels from the quilt, even at walking pace.
             if (WalkingHomeToRest && InsideHome && _walkPath.Count == 1
                 && _walkPath[0].DistanceSquaredTo(_hero) > 1f) break;
@@ -2229,12 +2236,13 @@ public partial class TownView : Control
             }
 
             targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);
-            timeLeft -= follow && targetLeft == 0f ? distance / speed : stepTime;
+            timeLeft -= targetLeft == 0f ? distance / speed : stepTime;
 
             // Only consume intermediate stones, never the final interaction.
             // A blocked axis may have left us short of the intended corner.
-            if (!follow || targetLeft > 0f || timeLeft <= 0f || _walkPath.Count < 2
+            if (targetLeft > 0f || timeLeft <= 0f || _walkPath.Count < 2
                 || !_hero.IsEqualApprox(_walkPath[0])) continue;
+            if (!follow && (inside || heldDirection || !ContinueStraight(legStart, direction))) break;
             _walkPath.RemoveAt(0);
             previousLegs += legStart.DistanceTo(_hero);
             legStart = _hero;
@@ -2245,6 +2253,18 @@ public partial class TownView : Control
 
         CheckStuck(before, delta);
         return _hero - legStart;
+    }
+
+    // At walking pace a tile can end partway through a frame. Spend the
+    // remainder only along the same street. Keep the next frame for turns,
+    // changes of footing and interactions that choose their own last step.
+    private bool ContinueStraight(Vector2 start, Vector2 direction)
+    {
+        if (_houseWalk >= 0 || _walkingWithGuard || _joinedWatch || _followingFish
+            || _checkingShelf || _outboundRoad?.Sortie != null || _errandWalk != null) return false;
+        Vector2 next = _walkPath[1] - _hero;
+        return direction.Dot(next) > 0f && Mathf.IsZeroApprox(direction.Cross(next))
+            && _street[Index(TileOf(start))] == _street[Index(TileOf(_hero))];
     }
 
     private bool HeroBlocked(Vector2 feet) =>

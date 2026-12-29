@@ -110,18 +110,30 @@ public partial class FieldView
         }
     }
 
-    private Rect2 BirdCaption(Vector2 centre, string words)
+    private static Vector2 BirdCaptionSize(string words)
     {
         Font font = PixelFont.Small;
         int size = PixelFont.SmallSize;
         float width = Mathf.Min(Width - 12, Mathf.Ceil(font.GetStringSize(words, fontSize: size).X) + 14);
         float height = Mathf.Ceil(font.GetHeight(size)) + 8;
-        Rect2 box = new(new Vector2(Mathf.Clamp(centre.X - width / 2, 5, Width - width - 5),
-            Mathf.Clamp(centre.Y - height / 2, FieldHeaderHeight, Height - height - 3)).Round(), new Vector2(width, height));
+        return new Vector2(width, height);
+    }
+
+    private static Rect2 BirdCaptionBox(Vector2 centre, Vector2 size) =>
+        new(new Vector2(Mathf.Clamp(centre.X - size.X / 2, 5, Width - size.X - 5),
+            Mathf.Clamp(centre.Y - size.Y / 2, FieldHeaderHeight, Height - size.Y - 3)).Round(), size);
+
+    private Rect2 BirdCaption(Vector2 centre, string words) =>
+        PaintBirdCaption(BirdCaptionBox(centre, BirdCaptionSize(words)), words);
+
+    private Rect2 PaintBirdCaption(Rect2 box, string words)
+    {
+        Font font = PixelFont.Small;
+        int size = PixelFont.SmallSize;
         DrawRect(box, UiTheme.JourneyInk);
         DrawRect(box, UiTheme.JourneyBrass, filled: false);
         DrawString(font, box.Position + new Vector2(5, font.GetAscent(size) + 4), words,
-            HorizontalAlignment.Center, width - 10, size, UiPalette.GoldHi);
+            HorizontalAlignment.Center, box.Size.X - 10, size, UiPalette.GoldHi);
         return box;
     }
 }

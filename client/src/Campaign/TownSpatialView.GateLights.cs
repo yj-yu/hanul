@@ -74,6 +74,7 @@ internal sealed partial class TownSpatialView
             batch.GetParent()?.RemoveChild(batch);
             batch.QueueFree();
         }
+        _roadLightView = null;
         _gateLightBatch = null;
         _gateLightGlow = null;
         _gateStallHalos = null;

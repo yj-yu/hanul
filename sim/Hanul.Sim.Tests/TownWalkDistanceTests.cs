@@ -117,11 +117,12 @@ public sealed class TownWalkDistanceTests
         Assert.Contains("if (_hero == previous)\n            {\n                break;", floor);
         Assert.Contains("targetLeft = TownWalkDistance.RemainingAfterStep(targetLeft, distance, heldDirection);", floor);
 
-        // A resident can turn mid-frame. Only consume a reached intermediate stone.
+        // A resident can turn mid-frame. Ordinary street walks must continue straight.
         Assert.Contains("previousLegs = 0f;", floor);
         Assert.Contains("Vector2 legStart = _hero;", floor);
-        Assert.Contains("timeLeft -= follow && targetLeft == 0f ? distance / speed : stepTime;", floor);
-        Assert.Contains("if (!follow || targetLeft > 0f || timeLeft <= 0f || _walkPath.Count < 2\n                || !_hero.IsEqualApprox(_walkPath[0])) continue;", floor);
+        Assert.Contains("timeLeft -= targetLeft == 0f ? distance / speed : stepTime;", floor);
+        Assert.Contains("if (targetLeft > 0f || timeLeft <= 0f || _walkPath.Count < 2\n                || !_hero.IsEqualApprox(_walkPath[0])) continue;", floor);
+        Assert.Contains("if (!follow && (inside || heldDirection || !ContinueStraight(legStart, direction))) break;", floor);
         Assert.Contains("_walkPath.RemoveAt(0);\n            previousLegs += legStart.DistanceTo(_hero);\n            legStart = _hero;", floor);
         Assert.Contains("return _hero - legStart;", floor);
         Assert.DoesNotContain("AdvanceTownStride(", floor);

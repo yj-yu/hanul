@@ -242,14 +242,7 @@ public partial class FieldView
         if (_traveller is not { Joined: false } walk || !_surveyRoads || !TownWalkAllowed || _run is not { } run) return;
         string name = run.PersonName(walk.Id), town = run.RegionName(walk.Offer.To);
         string call = Loc.IsEnglish ? $"B  Follow {name}    {town}" : $"B  {name} 따라가기    {town} 방면";
-        var point = FieldPoint(walk.Feet, -_camera);
-        var centre = point + Vector2.Down * 27;
-        float half = PixelFont.Small.GetStringSize(call, fontSize: PixelFont.SmallSize).X / 2f + 9;
-        var bounds = new Rect2(centre - new Vector2(half, 13), new Vector2(half * 2, 26));
-        if (bounds.End.Y > Height - 10 || FieldActionOverlaps(bounds)
-            || bounds.Grow(12).HasPoint(FieldPoint(_hero, -_camera)) || _captionClockBounds.Intersects(bounds))
-            centre = point + Vector2.Up * 40;
-        _travellerHint = BirdCaption(centre, call);
-        _regionalPlaques.Add(_travellerHint.Grow(3));
+        var feet = _shownTraveller is { } shown && shown.Id == walk.Id ? shown.Feet : walk.Feet;
+        _travellerHint = DrawRoadInvitation(call, feet, 27);
     }
 }

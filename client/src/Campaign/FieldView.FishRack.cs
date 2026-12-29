@@ -62,16 +62,21 @@ public partial class FieldView
     private Vector2 RackPoint(Vector2 at, float height) => SpatialActive
         ? _spatial!.RackPoint(at, height) : at - _camera - Vector2.Down * height;
 
-    private bool ClickFishRack(Vector2 click)
+    private Rect2 RackBodyBounds(Vector2 at)
     {
-        if (!CanSeekRack || _rackFeet is not { } at) return false;
         var area = new Rect2(RackPoint(at, 0), Vector2.Zero);
-        foreach (int side in new[] { -1, 1 })
+        for (int side = -1; side <= 1; side += 2)
         {
             Vector2 post = at + Vector2.Right * side * 15f;
             area = area.Expand(RackPoint(post, 0)).Expand(RackPoint(post, 24f));
         }
-        if (!area.Grow(3f).HasPoint(click) && !RackSignBounds().HasPoint(click)
+        return area.Grow(3f);
+    }
+
+    private bool ClickFishRack(Vector2 click)
+    {
+        if (!CanSeekRack || _rackFeet is not { } at) return false;
+        if (!RackBodyBounds(at).HasPoint(click) && !RackSignBounds().HasPoint(click)
             && RackPoint(_salterFeet, 9f).DistanceSquaredTo(click) > 10f * 10f) return false;
         if (BesideRack && _nearSite == null && _nearExit == null) UseRack();
         else ApproachRack();

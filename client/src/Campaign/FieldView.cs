@@ -1293,7 +1293,15 @@ public partial class FieldView : Control
     {
         // The field still processes movement, input and the clock on every frame.
         // Only quiet frames in Light mode pace cosmetic canvas drawing.
-        if (GameOptions.LowGraphics && !_moving && !changed && tick == _paintedWorldTick)
+        bool idle = GameOptions.LowGraphics && !_moving && !changed && tick == _paintedWorldTick;
+        if (idle && SpatialActive)
+        {
+            // A parked hero can still orbit or zoom. Draw the signs and their
+            // hit rectangles with the 3D posts, even as the camera settles.
+            _idleFieldPaintTime = 0d;
+            if (!_spatial!.DrawingOutdoorFrame) return;
+        }
+        else if (idle)
         {
             _idleFieldPaintTime += delta;
             if (_idleFieldPaintTime < IdleFieldPaintInterval)
@@ -3337,10 +3345,13 @@ public partial class FieldView : Control
         DrawWaySwallow(o);
         DrawTraderCliff();
         DrawFoxOffer();
-        DrawRally();
-        DrawTraveller();
         DrawMusterRoute();
         DrawStandardOrders();
+        // Reserve the visible walkers before placing their clickable invitations.
+        if (!_postcardFrame && AcceptsWorldInput && _postedSortie == null && (_surveyRoads || CanMeetCart))
+            ReserveRoadActions();
+        DrawRally();
+        DrawTraveller();
         DrawDepartureAction();
         PaintCrossroads();
         DrawExitTags(o);

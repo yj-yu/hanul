@@ -515,19 +515,47 @@ public partial class FieldView
         if (CanJoinSearch && _shownSearchLead is { } bearer && _searchLead?.Id == bearer.Id
             && DrawSearchCall(line, bearer.Feet, feet)) return;
 
+        _rallyHit = DrawRoadInvitation(line, feet, 18, RallyReady || WaitingForEscort);
+    }
+
+    // Slide along the same shoulder before leaving the person or cart.
+    // Use the final clamped, rounded box for drawing, picking and later signs.
+    private Rect2 DrawRoadInvitation(string words, Vector2 feet, float drop, bool docked = false)
+    {
+        Vector2 size = BirdCaptionSize(words);
         Vector2 at = FieldPoint(feet, -_camera);
-        Vector2 centre = at + Vector2.Down * 18;
-        float half = PixelFont.Small.GetStringSize(line, fontSize: PixelFont.SmallSize).X / 2f + 9;
-        Rect2 box = new(centre - new Vector2(half, 12), new Vector2(half * 2, 24));
-        if (RallyReady || WaitingForEscort || box.End.Y > Height - 12 || box.Position.Y < FieldHeaderHeight + 4
-            || _captionClockBounds.Intersects(box) || FieldActionOverlaps(box) || SwallowOverlaps(box)
-            || _marketBody.HasArea() && box.Intersects(_marketBody)
-            || box.Grow(14).HasPoint(FieldPoint(_hero,-_camera))
-            || _searchLead is { } search && box.Grow(22).HasPoint(FieldPoint(search.Feet, -_camera))
-            || ReturningPorterFeet is { } leader && box.Grow(20).HasPoint(FieldPoint(leader, -_camera)))
-            centre = new Vector2(Width / 2, Height - 24);
-        _rallyHit = BirdCaption(centre, line);
-        _regionalPlaques.Add(_rallyHit.Grow(3));
+        Vector2 hero = FieldPoint(_hero, -_camera);
+        Vector2? searcher = _searchLead is { } search ? FieldPoint(search.Feet, -_camera) : null;
+        Vector2? porter = ReturningPorterFeet is { } leader ? FieldPoint(leader, -_camera) : null;
+        float shift = (at.X < hero.X ? -1 : 1) * size.X * .3f;
+        Vector2 lower = at + Vector2.Down * drop;
+        Vector2 upper = at + Vector2.Up * 42;
+        Vector2 side = Vector2.Right * shift;
+        Vector2 dock = new(Width / 2, Height - 24);
+        Span<Vector2> slots = stackalloc Vector2[]
+        {
+            lower, lower + side, lower + Vector2.Down * 10, lower + side + Vector2.Down * 10,
+            upper, upper + side, lower - side, upper - side,
+            dock, new(at.X, dock.Y), dock + side * 2, dock - side * 2, dock + Vector2.Up * (size.Y + 6),
+        };
+        if (docked || !new Rect2(0, 0, Width, Height).HasPoint(at)) slots = slots[8..];
+        var notice = ExitTagObstacle(_fieldNotice, GetGlobalTransformWithCanvas().AffineInverse());
+        Rect2 chosen = BirdCaptionBox(dock, size);
+        foreach (var centre in slots)
+        {
+            Rect2 candidate = BirdCaptionBox(centre, size);
+            Rect2 safe = candidate.Grow(2f);
+            if (safe.Position.Y < FieldHeaderHeight || safe.End.Y > Height - 4
+                || safe.Grow(12).HasPoint(hero) || _captionClockBounds.Intersects(safe)
+                || notice.Intersects(safe) || FieldActionOverlaps(safe) || SwallowOverlaps(safe)
+                || searcher is { } lead && candidate.Grow(22).HasPoint(lead)
+                || porter is { } home && candidate.Grow(20).HasPoint(home)
+                || LandmarkLabelCrowded(safe)) continue;
+            chosen = candidate;
+            break;
+        }
+        _regionalPlaques.Add(chosen.Grow(3));
+        return PaintBirdCaption(chosen, words);
     }
 
     // Keep the single actionable caption beside the actual lantern. Reserve
@@ -536,20 +564,23 @@ public partial class FieldView
     {
         var focus = RackPoint(feet, 12f);
         var hero = FieldPoint(_hero, -_camera);
-        float width = Mathf.Ceil(PixelFont.Small.GetStringSize(line, fontSize: PixelFont.SmallSize).X) + 14;
+        Vector2 size = BirdCaptionSize(line);
+        float width = size.X;
         float side = focus.X < hero.X ? -1 : 1;
         for (int i = 0; i < 3; i++)
         {
             var centre = i == 2 ? FieldPoint(feet, -_camera) + Vector2.Down * 22
                 : focus + new Vector2((i == 0 ? side : -side) * (width / 2 + 22), 0);
             centre.X = Mathf.Clamp(centre.X, width / 2 + 6, Width - width / 2 - 6);
-            var area = new Rect2(centre - new Vector2(width / 2, 13), new Vector2(width, 26));
+            var box = BirdCaptionBox(centre, size);
+            var area = box.Grow(3f);
             if (area.Position.Y < FieldHeaderHeight + 3 || area.End.Y > Height - 8
                 || area.Grow(18).HasPoint(focus) || area.Grow(25).HasPoint(hero)
                 || area.Grow(25).HasPoint(FieldPoint(cart, -_camera))
                 || _captionClockBounds.Intersects(area) || FieldActionOverlaps(area)
-                || _marketBody.Intersects(area) || SwallowOverlaps(area)) continue;
-            _rallyHit = BirdCaption(centre, line);
+                || LandmarkLabelCrowded(area) || SwallowOverlaps(area)) continue;
+            _rallyHit = PaintBirdCaption(box, line);
+            centre = box.GetCenter();
             _regionalPlaques.Add(_rallyHit.Grow(3));
             var tip = i == 2 ? new Vector2(centre.X, _rallyHit.Position.Y)
                 : new Vector2(focus.X > centre.X ? _rallyHit.End.X : _rallyHit.Position.X, centre.Y);

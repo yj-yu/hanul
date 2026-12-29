@@ -931,7 +931,8 @@ internal sealed partial class TownSpatialView : Node2D
         // Camera and character motion are independent at the edge of
         // the map. Only reuse the previous image when both are at rest.
         bool cameraMoving = TrackCamera(centre, zoom, delta);
-        bool stageActors = ScheduleOutdoorRender(delta, cameraMoving || movingSubject) || stageOnIdle;
+        DrawingOutdoorFrame = ScheduleOutdoorRender(delta, cameraMoving || movingSubject);
+        bool stageActors = DrawingOutdoorFrame || stageOnIdle;
         bool night = Daylight.IsNight(hour);
         SetOutdoorLight(hour, wetness);
         FrameStreetBatches();
@@ -955,6 +956,8 @@ internal sealed partial class TownSpatialView : Node2D
         }
         return stageActors;
     }
+
+    internal bool DrawingOutdoorFrame { get; private set; }
 
     internal Vector2 GroundToView(Vector2 world) => ProjectToView(GroundActorSpatial(world));
 
