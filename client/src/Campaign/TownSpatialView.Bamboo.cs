@@ -71,10 +71,10 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        AddFieldInstances(BambooCylinder("#47683d"), stalks);
-        AddFieldInstances(BambooCylinder("#6f8546"), joints);
-        AddFieldInstances(BambooCylinder("#567642"), branches, castShadows: false);
-        AddFieldInstances(BambooLeaf(), leaves, castShadows: false);
+        AddGroveInstances(BambooCylinder("#47683d"), stalks);
+        AddGroveInstances(BambooCylinder("#6f8546"), joints);
+        AddGroveInstances(BambooCylinder("#567642"), branches, castShadows: false);
+        AddGroveInstances(BambooLeaf(), leaves, castShadows: false);
 
         static void AddSegment(List<Transform3D> batch, Vector3 start, Vector3 end, float width)
         {
@@ -87,7 +87,7 @@ internal sealed partial class TownSpatialView
 
         static CylinderMesh BambooCylinder(string pigment) => new()
         {
-            Height = 1f, TopRadius = 0.43f, BottomRadius = 0.5f, RadialSegments = 5,
+            Height = 1f, TopRadius = 0.43f, BottomRadius = 0.5f, RadialSegments = 5, Rings = StraightRings,
             Material = FieldMaterial(new Color(pigment)),
         };
     }

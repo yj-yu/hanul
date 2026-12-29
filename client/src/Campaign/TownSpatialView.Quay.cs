@@ -157,11 +157,11 @@ internal sealed partial class TownSpatialView
 
         AddFieldInstances(new CylinderMesh
         {
-            Height = 1f, TopRadius = 0.39f, BottomRadius = 0.5f, RadialSegments = 6, Material = timber,
+            Height = 1f, TopRadius = 0.39f, BottomRadius = 0.5f, RadialSegments = 6, Rings = StraightRings, Material = timber,
         }, posts);
         AddFieldInstances(new CylinderMesh
         {
-            Height = 1f, RadialSegments = 5, Material = FieldMaterial(new Color("#997845")),
+            Height = 1f, RadialSegments = 5, Rings = StraightRings, Material = FieldMaterial(new Color("#997845")),
         }, lines, castShadows: false);
     }
 

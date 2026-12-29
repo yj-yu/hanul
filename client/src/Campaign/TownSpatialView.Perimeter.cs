@@ -179,7 +179,7 @@ internal sealed partial class TownSpatialView
         if (fenced)
         {
             AddMasonry(new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f,
-                RadialSegments = 5, Material = timber }, posts);
+                RadialSegments = 5, Rings = StraightRings, Material = timber }, posts);
             AddMasonry(new BoxMesh { Size = Vector3.One, Material = timber }, rails);
             if (foliage)
             {

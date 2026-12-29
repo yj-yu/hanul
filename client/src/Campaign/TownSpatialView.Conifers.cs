@@ -125,14 +125,14 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        AddFieldInstances(new CylinderMesh
+        AddGroveInstances(new CylinderMesh
         {
-            Height = 1f, TopRadius = 0.19f, BottomRadius = 0.5f, RadialSegments = 6,
+            Height = 1f, TopRadius = 0.19f, BottomRadius = 0.5f, RadialSegments = 6, Rings = StraightRings,
             Material = TreeBarkMaterials.Of(TreeBark.Conifer) ?? FieldMaterial(new Color("#5c493a")),
         }, wood);
         ShaderMaterial canopy = FoliageMaterial(foliage.Darkened(0.10f), seasonal: false);
         canopy.SetShaderParameter("needle_crown", true);
-        AddFieldInstances(ForestCrownMesh(canopy), crowns);
+        AddGroveInstances(ForestCrownMesh(canopy), crowns, wind: 4f);
         if (_coniferAtlas is { } needles)
         {
             AddFoliageSprays(needles, sprays, seasonal: false, ConiferBoughMesh, conifer: true);

@@ -39,9 +39,9 @@ internal sealed partial class TownSpatialView
                 blades.Add(new Transform3D(lance, previous));
             }
         }
-        AddFieldInstances(new CylinderMesh { TopRadius = 0.41f, BottomRadius = 0.5f, Height = 1f,
-            RadialSegments = 7, Material = FieldMaterial(new Color("#786449")) }, trunks);
-        AddFieldInstances(PalmFrond(), blades);
+        AddGroveInstances(new CylinderMesh { TopRadius = 0.41f, BottomRadius = 0.5f, Height = 1f,
+            RadialSegments = 7, Rings = StraightRings, Material = FieldMaterial(new Color("#786449")) }, trunks);
+        AddGroveInstances(PalmFrond(), blades, wind: 4f);
     }
 
     private ArrayMesh PalmFrond()

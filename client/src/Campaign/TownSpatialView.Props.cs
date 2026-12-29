@@ -216,7 +216,11 @@ internal sealed partial class TownSpatialView
         {
             Mesh mesh = key.Shape switch
             {
-                PropMesh.Pot => new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.38f, Height = 1f, RadialSegments = 10, Material = key.Material },
+                PropMesh.Pot => new CylinderMesh
+                {
+                    TopRadius = 0.5f, BottomRadius = 0.38f, Height = 1f, RadialSegments = 10,
+                    Rings = ReferenceEquals(key.Material, riceWater) ? 4 : StraightRings, Material = key.Material,
+                },
                 PropMesh.Cluster => new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4, Material = key.Material },
                 PropMesh.Rim => new TorusMesh { InnerRadius = .78f, OuterRadius = 1f, Rings = 12, RingSegments = 8, Material = key.Material },
                 _ => new BoxMesh { Size = Vector3.One, Material = key.Material },

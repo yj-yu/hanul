@@ -193,7 +193,7 @@ internal sealed partial class TownSpatialView
         }
 
         Mesh mesh = buildMesh(material);
-        if (seasonal && _townGround != null && _builtStreet == null && sprays.Count >= 12)
+        if (sprays.Count >= 12 && (CullFieldGroves || (seasonal && _townGround != null && _builtStreet == null)))
         {
             AddStreetSprays(mesh, sprays);
             return;

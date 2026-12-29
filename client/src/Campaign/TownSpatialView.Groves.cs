@@ -19,6 +19,37 @@ internal sealed partial class TownSpatialView
         float[] Visible, int Stride, IReadOnlyList<Transform3D>? Pieces, MultiMeshInstance3D Instance)
     {
         public bool ShadowOnly;
+
+        // The gate builder moves entire blocks after creating the instances,
+        // before their first frame. Test in field space, keeping the renderer's
+        // CustomAabb and instance buffer in the node's original local space.
+        private bool _placed;
+        public void Place()
+        {
+            if (_placed) return;
+            _placed = true;
+            Transform3D frame = Instance.Transform;
+            if (frame == Transform3D.Identity) return;
+            for (int i = 0; i < Cells.Count; ++i)
+            {
+                StreetCell cell = Cells[i];
+                Aabb bounds = frame * new Aabb(cell.Centre - cell.Extent, cell.Extent * 2f);
+                Cells[i] = cell with { Centre = bounds.GetCenter(), Extent = bounds.Size * .5f };
+            }
+        }
+    }
+
+    // Only static outdoor foliage goes through this path. Mountain passes can
+    // receive shadows far below the lowest bank used by FrameStreetBatches.
+    private bool CullFieldGroves => _fieldRelief is { MountainPass: false } && GameOptions.LowGraphics;
+
+    private void AddGroveInstances(Mesh mesh, IReadOnlyList<Transform3D> instances,
+        bool castShadows = true, float wind = 0f)
+    {
+        if (CullFieldGroves && instances.Count >= 24)
+            AddStreetBatch(mesh, instances, castShadows, wind);
+        else
+            AddFieldInstances(mesh, instances, castShadows: castShadows);
     }
 
     private void AddStreetBatch(Mesh mesh, IReadOnlyList<Transform3D> instances, bool casts, float wind, bool pickable = false)
@@ -93,6 +124,7 @@ internal sealed partial class TownSpatialView
         Vector3 shadow = sun.Y > 0.001f ? -sun / sun.Y : Vector3.Zero;
         foreach (var group in _streetBatches)
         {
+            group.Place();
             bool changed = false;
             bool hasBody = false, retained = false;
             foreach (var cell in group.Cells)

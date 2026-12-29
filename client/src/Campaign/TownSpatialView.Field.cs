@@ -387,6 +387,8 @@ internal sealed partial class TownSpatialView
         _lampMapLit = null;
         _streetSight = null;
         _streetTrees.Clear();
+        _streetBatches.Clear();
+        _streetBatchPose = null;
         _streetSurfaces.Clear();
         _sideGateSurfaces.Clear();
         _gateSteps.Clear();
@@ -1320,7 +1322,7 @@ internal sealed partial class TownSpatialView
         float boundsPadding = 0f, bool splitDepth = false, int splitAt = 1)
     {
         if (instances.Count == 0) return;
-        if (_townGround is not null && splitDepth && instances.Count >= 48 && _builtStreet is null)
+        if (splitDepth && instances.Count >= 48 && (CullFieldGroves || (_townGround is not null && _builtStreet is null)))
         {
             AddStreetBatch(mesh, instances, castShadows, boundsPadding);
             return;
@@ -1428,6 +1430,10 @@ internal sealed partial class TownSpatialView
         _fieldTiledMaterials.Add(mat);
         return mat;
     }
+
+    // Each straight run already ends at its bend, joint or rim. Keep both
+    // caps and every radial edge. Only opt in pieces without vertex motion.
+    private static int StraightRings => GameOptions.LowGraphics ? 0 : 4;
 
     private static StandardMaterial3D FieldMaterial(Color color) => new()
     {

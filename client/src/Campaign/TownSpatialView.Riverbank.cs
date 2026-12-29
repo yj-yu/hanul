@@ -60,9 +60,9 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        AddFieldInstances(CliffRock("#777760"), rocks);
-        AddFieldInstances(CliffRock("#918c72"), chips);
-        AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 6, Rings = 3,
+        AddGroveInstances(CliffRock("#777760"), rocks);
+        AddGroveInstances(CliffRock("#918c72"), chips);
+        AddGroveInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 6, Rings = 3,
             Material = FieldMaterial(new Color("#687145")) }, moss);
         AddWillows(willows, onField: true);
         AddRiverPlantClusters(plants);

@@ -69,11 +69,11 @@ internal sealed partial class TownSpatialView
         }
 
         _birchBark ??= BirchBark();
-        AddFieldInstances(new CylinderMesh
+        AddGroveInstances(new CylinderMesh
         {
             Height = 1f, TopRadius = 0.28f, BottomRadius = 0.5f, RadialSegments = 7, Rings = 0, Material = _birchBark,
         }, wood);
-        AddFieldInstances(CanopyVolume(FoliageMaterial(new Color("#59743d"), seasonal: false, autumn: true)), shade);
+        AddGroveInstances(CanopyVolume(FoliageMaterial(new Color("#59743d"), seasonal: false, autumn: true)), shade, wind: 4f);
         if (atlas is not null)
         {
             AddFoliageSprays(atlas, leaves, seasonal: false, BroadleafSprayMesh, autumn: true);

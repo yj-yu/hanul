@@ -137,8 +137,8 @@ internal sealed partial class TownSpatialView
         AddFieldInstances(UnderstoryCut(bark, taper: 0.47f), logs);
         AddFieldInstances(UnderstoryCut(FieldMaterial(new Color("#a38256")), taper: 0.48f), cutEnds);
         AddFieldInstances(Canopy("#607843"), moss, castShadows: false);
-        AddFieldInstances(GrassTuft("#72894f"), sprouts, castShadows: false);
-        AddFieldInstances(FieldOrb("#cfc27d"), flowers, castShadows: false);
+        AddGroveInstances(GrassTuft("#72894f"), sprouts, castShadows: false);
+        AddGroveInstances(FieldOrb("#cfc27d"), flowers, castShadows: false);
         AddFieldInstances(UnderstoryCut(FieldMaterial(new Color("#ad9a7a")), taper: 0.31f), fungiStipes, castShadows: false);
         AddFieldInstances(new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 4,
             IsHemisphere = true, Material = FieldMaterial(new Color("#b17b47")) }, fungiCaps, castShadows: false);
@@ -147,7 +147,7 @@ internal sealed partial class TownSpatialView
 
     private static CylinderMesh UnderstoryCut(Material material, float taper) => new()
     {
-        TopRadius = taper, BottomRadius = 0.5f, Height = 1f, RadialSegments = 7, Material = material,
+        TopRadius = taper, BottomRadius = 0.5f, Height = 1f, RadialSegments = 7, Rings = StraightRings, Material = material,
     };
 
     internal void AddBiomeLandmarks(Terrain terrain, Vector2 size, Vector2[] road, Vector2 bearing,
@@ -429,9 +429,9 @@ internal sealed partial class TownSpatialView
                 }
             }
         }
-        AddFieldInstances(GrassTuft("#536843"), bankGrass, castShadows: false);
-        AddFieldInstances(GrassTuft("#758454"), meadowGrass, castShadows: false);
-        AddFieldInstances(FieldOrb("#c7b67b"), blooms, castShadows: false);
+        AddGroveInstances(GrassTuft("#536843"), bankGrass, castShadows: false);
+        AddGroveInstances(GrassTuft("#758454"), meadowGrass, castShadows: false);
+        AddGroveInstances(FieldOrb("#c7b67b"), blooms, castShadows: false);
     }
 
     private static SphereMesh Canopy(string pigment) => new()

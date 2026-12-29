@@ -111,9 +111,9 @@ internal sealed partial class TownSpatialView
             }
         }
 
-        var branchMesh = new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f, RadialSegments = 6,
+        var branchMesh = new CylinderMesh { Height = 1f, TopRadius = 0.29f, BottomRadius = 0.5f, RadialSegments = 6, Rings = StraightRings,
             Material = BranchMaterial(TreeBark.Willow) ?? FieldMaterial(new Color("#63523e")) };
-        AddFieldInstances(branchMesh, wood);
+        AddGroveInstances(branchMesh, wood);
         ArrayMesh crownMesh = CanopyVolume(FoliageMaterial(new Color("#4e6138"), seasonal: !onField));
         if (AddFieldInstances(crownMesh, crowns) is { } crownBatch && hasPaintedLeaves)
         {
@@ -132,7 +132,7 @@ internal sealed partial class TownSpatialView
                 var fallback = new SphereMesh { Height = 1f, Radius = 0.5f, RadialSegments = 6, Rings = 4,
                     Material = FoliageMaterial(new Color(colours[i]), seasonal: !onField) };
                 var droop = foliage[i].Select(spray => spray.TranslatedLocal(Vector3.Down * 0.46f)).ToArray();
-                AddFieldInstances(fallback, droop, castShadows: false);
+                AddGroveInstances(fallback, droop, castShadows: false, wind: 4f);
                 continue;
             }
 
@@ -143,7 +143,7 @@ internal sealed partial class TownSpatialView
             {
                 _seasonCanopy.Add(material);
             }
-            AddFieldInstances(WillowSprayMesh(material), foliage[i], castShadows: false);
+            AddGroveInstances(WillowSprayMesh(material), foliage[i], castShadows: false, wind: 4f);
         }
 
         void AddBranch(Vector3 from, Vector3 to, float width)

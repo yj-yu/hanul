@@ -176,7 +176,7 @@ internal sealed partial class TownSpatialView
     private void AddCanopyBatches(Mesh mesh, List<Transform3D> crowns)
     {
         // A side of the town can contain only a few trees yet span the whole street.
-        if (_townGround != null && _builtStreet == null && crowns.Count >= 12)
+        if (crowns.Count >= 12 && (CullFieldGroves || (_townGround != null && _builtStreet == null)))
             AddStreetBatch(mesh, crowns, casts: true, wind: 4f);
         else
             AddFieldSections(mesh, crowns, boundsPadding: 4f, splitDepth: true, splitAt: 64);
