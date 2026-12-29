@@ -729,7 +729,7 @@ public partial class TownView : Control
         }
 
         Vector2 local = pointer;
-        if (local.X < 0 || local.Y < (HeaderHeight + 1f) / Scale.Y || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
+        if (local.X < 0 || InTownHeader(local) || local.X >= Width || local.Y >= Height - (Building ? 14 : 0))
         {
             return;
         }

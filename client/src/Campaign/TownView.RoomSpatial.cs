@@ -204,6 +204,11 @@ public partial class TownView
         {
             PaintDeepgateStone(floor);
         }
+        if (venue == "yard")
+        {
+            Vector2 size = floor.GetSize();
+            TrainingCourt.Paint(floor, size, apron: true);
+        }
         if (venue == "barracks") PaintMusterRanks(floor);
         return floor;
     }

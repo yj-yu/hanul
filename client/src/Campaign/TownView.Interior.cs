@@ -540,6 +540,17 @@ public partial class TownView
         else if (ShouldOfferRoomKeeper)
         {
             string action = KeeperWalkAction(_inside?.Venue);
+            // The counter can be on either side of the walker. Use the
+            // projected head while there is space above the keeper, leaving
+            // the work surface and the path to the speaker open to clicks.
+            if (CameraView is { } lens && !InsideHome && _roomHands.Count == 0)
+            {
+                var tip = KeeperCaptionTip(lens, _keeper);
+                PlaceTownAction(action, tip - Vector2.Down * 4f, keyed: true, below: false, aboveKeeper: true);
+                if (TownActionBounds() is { } box && box.End.Y <= tip.Y + 1f
+                    && !box.Intersects(CaptionClock?.CaptionBoundsIn(this) ?? default)
+                    && !CoversPatron(lens, box)) return;
+            }
             // Keep the bench and the workers' faces clear for direct clicks.
             var anchor = _roomHands.Count == 0 ? _keeper : _hero;
             PlaceTownAction(action, ToView(anchor) + Vector2.Down * 10f, keyed: true, below: true);
@@ -548,6 +559,18 @@ public partial class TownView
         {
             _townActionCaption!.Hide();
         }
+    }
+
+    private bool CoversPatron(TownSpatialView lens, Rect2 box)
+    {
+        foreach (var patron in _patrons)
+        {
+            Vector2 feet = ToView(patron.Feet);
+            Vector2 top = lens.ProjectRoomSpeech(patron.Feet, TownActorAtlasSize * RoomPersonScale);
+            float halfWidth = Mathf.Max(1f, (feet.Y - top.Y) * .36f);
+            if (box.Intersects(new Rect2(top.X - halfWidth, top.Y, 2f * halfWidth, feet.Y - top.Y))) return true;
+        }
+        return false;
     }
 
     private bool RoomBlocked(Vector2 feet, float clearance = 0f)

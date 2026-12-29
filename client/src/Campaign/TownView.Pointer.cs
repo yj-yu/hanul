@@ -48,8 +48,11 @@ public partial class TownView
             ClearStreetPreview(resetCursor: input is not InputEventMouseMotion);
     }
 
+    private bool InTownHeader(Vector2 pointer) =>
+        pointer.Y < 0 || pointer.Y < (HeaderHeight + 1f) / Scale.Y && !KeeperOfferAtPointer(pointer);
+
     private bool TownPointerOnHud(Vector2 pointer) =>
-        pointer.Y < (HeaderHeight + 1f) / Scale.Y || CaptionClock?.CaptionBoundsIn(this).HasPoint(pointer) == true
+        InTownHeader(pointer) || CaptionClock?.CaptionBoundsIn(this).HasPoint(pointer) == true
         || GetViewport().GuiGetHoveredControl() is { MouseFilter: Control.MouseFilterEnum.Stop };
 
     private void PreviewTownPointer(Vector2 pointer, bool inView)

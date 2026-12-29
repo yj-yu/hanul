@@ -219,10 +219,11 @@ internal sealed partial class TownSpatialView
                 case RoomModel.TrainingDummy:
                     Box(at, 0.8f, new Vector3(width, 1.6f, 6.8f), wood);
                     Box(at, 7.7f, new Vector3(1.85f, 14.2f, 1.85f), plank);
-                    Box(at, 12.2f, new Vector3(width, 1.6f, 1.6f), flax);
-                    Batch(soft, flax, at, 12.5f, new Vector3(6.7f, 8.3f, 5.1f));
-                    Pot(at, 10.1f, 6.15f, 1.2f, fabric);
-                    Batch(soft, flax, at, 18.05f, new Vector3(4.4f, 4.75f, 3.9f));
+                    Box(at, 12.2f, new Vector3(width, 1.9f, 2.1f), TrainingCourt.Straw);
+                    Batch(soft, TrainingCourt.Straw, at, 12.5f, new Vector3(7.7f, 8.8f, 6.3f));
+                    Pot(at, 10.1f, 7.65f, 1.8f, TrainingCourt.Sash);
+                    Pot(at, 16.4f, 5.4f, 1f, wood);
+                    Batch(soft, TrainingCourt.Straw, at, 18.65f, new Vector3(5.1f, 5.1f, 4.7f));
                     break;
                 case RoomModel.Shelf:
                     float ledge = hung ? 10.5f : 0f;

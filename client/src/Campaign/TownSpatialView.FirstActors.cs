@@ -79,16 +79,13 @@ internal sealed partial class TownSpatialView
             }
             // The player can turn at the arch and see a yard that the
             // initial camera missed. Submit just one real training floor.
-            if (_yardShader != null)
+            foreach (var node in street.Walls)
             {
-                foreach (var node in street.Walls)
-                {
-                    if (node is not MeshInstance3D { Mesh: PlaneMesh { Material: ShaderMaterial paint } } yard
-                        || !ReferenceEquals(paint.Shader, _yardShader) || !yard.IsVisibleInTree()) continue;
-                    _firstYard = (yard, yard.ExtraCullMargin);
-                    yard.ExtraCullMargin += yard.Position.DistanceTo(Spatial(feet));
-                    break;
-                }
+                if (node is not MeshInstance3D { Mesh: PlaneMesh { Material.ResourceName: nameof(TrainingCourt) } } yard
+                    || !yard.IsVisibleInTree()) continue;
+                _firstYard = (yard, yard.ExtraCullMargin);
+                yard.ExtraCullMargin += yard.Position.DistanceTo(Spatial(feet));
+                break;
             }
             // An empty atlas frame discards every pixel. Bind a resident
             // texture for the sampler without staging a character or a hit.

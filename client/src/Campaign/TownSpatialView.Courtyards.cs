@@ -4,39 +4,7 @@ namespace Hanul.Client.Campaign;
 
 internal sealed partial class TownSpatialView
 {
-    private const string YardShader = """
-        shader_type spatial;
-        render_mode specular_disabled;
-        uniform vec2 bounds;
-        uniform vec2 yard_patch;
-        uniform vec2 yard_offset;
-        uniform vec4 loam : source_color = vec4(0.49, 0.38, 0.27, 1.0);
-        uniform vec4 chalk : source_color = vec4(0.77, 0.70, 0.53, 1.0);
-
-        float grain(vec2 pixel) {
-            vec2 seed = fract(pixel * vec2(0.079, 0.137));
-            seed += dot(seed, seed.yx + 28.74);
-            return fract(seed.x * seed.y);
-        }
-
-        void fragment() {
-            vec2 point = (UV - 0.5) * yard_patch + yard_offset;
-            vec2 pixel = floor(point * 1.6);
-            float grit = grain(pixel);
-            float track = grain(floor(point * 0.5));
-            float wear = sin(point.x * 0.21 + point.y * 0.09) * sin(point.y * 0.27);
-            float centre = 1.0 - smoothstep(0.10, 0.94, length(point * (2.0 / bounds)));
-            ALBEDO = loam.rgb * (0.72 + grit * 0.15 + wear * 0.12 + track * 0.22 + centre * 0.18);
-            float ring_dist = abs(length(point) - min(bounds.x, bounds.y) * 0.26);
-            float marker = (1.0 - smoothstep(0.39, 0.96, ring_dist)) * smoothstep(0.13, 0.46, grit);
-            ALBEDO = mix(ALBEDO, chalk.rgb, marker * 0.61);
-            ROUGHNESS = 1.0;
-        }
-        """;
-
-    private Shader? _yardShader;
-
-    private static float YardRadius(Vector2 floor) => Mathf.Min(floor.X, floor.Y) * .26f;
+    private readonly TrainingCourt _trainingCourt = new();
 
     private void AddTrainingYard(Rect2 lot, Material stone, Material timber, Material straw,
         (Rect2 Patch, Transform3D Frame, GateTarget Door)? gate = null)
@@ -48,11 +16,7 @@ internal sealed partial class TownSpatialView
         // One worn ring on both sides of the gate. A bank can clip the
         // ground without moving the chalk line or stretching its texture.
         var patch = gatePatch ?? lot.Grow(-2f);
-        _yardShader ??= new Shader { Code = YardShader };
-        var ground = new ShaderMaterial { Shader = _yardShader };
-        ground.SetShaderParameter("bounds", floor);
-        ground.SetShaderParameter("yard_patch", patch.Size);
-        ground.SetShaderParameter("yard_offset", patch.GetCenter() - centre);
+        var ground = _trainingCourt.Ground(floor, new Rect2(patch.Position - centre, patch.Size));
         var mesh = new PlaneMesh { Size = new Vector2(patch.Size.X, patch.Size.Y * DepthScale), Material = ground };
         _fortifications.AddChild(new MeshInstance3D
         {
@@ -63,6 +27,7 @@ internal sealed partial class TownSpatialView
 
         var frames = new List<Transform3D>();
         var targets = new List<Transform3D>();
+        var ties = new List<Transform3D>();
         // Leave the middle of every side open, since the same lot can face any direction.
         for (int edge = 0; edge < 4; edge++)
         {
@@ -94,13 +59,17 @@ internal sealed partial class TownSpatialView
         foreach (float side in new[] { -1f, 1f })
         {
             Vector2 at = centre + new Vector2(side * floor.X * 0.30f, -floor.Y * 0.33f);
-            if (gatePatch is { } court && !court.Grow(-3f).HasPoint(at)) continue;
-            frames.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(1.25f, 7.4f, 1.35f)), Spatial(at, 3.55f)));
-            frames.Add(new Transform3D(Basis.Identity.ScaledLocal(new Vector3(5.3f, 0.8f, 0.95f)), Spatial(at, 5.1f)));
-            targets.Add(At(at, 6.2f, new Vector3(3.7f, 3.4f, 2.5f)));
-            targets.Add(At(at, 8f, new Vector3(1.8f, 1.9f, 1.6f)));
+            var footprint = new Vector2(4.05f, 1.8f / DepthScale);
+            if (gatePatch is { } court && !court.Encloses(new Rect2(at - footprint, 2f * footprint))) continue;
+            frames.Add(At(at, .6f, new Vector3(5.3f, 1.2f, 3.6f)));
+            frames.Add(At(at, 4.3f, new Vector3(1.45f, 8.5f, 1.45f)));
+            frames.Add(At(at, 6.1f, new Vector3(8.1f, 1.4f, 1.45f)));
+            targets.Add(At(at, 6.45f, new Vector3(4.6f, 4.7f, 3.25f)));
+            targets.Add(At(at, 9.5f, new Vector3(2.9f, 2.75f, 2.6f)));
+            ties.Add(At(at, 5.5f, new Vector3(4.35f, 1.25f, 3.25f)));
         }
 
+        AddDummies(new BoxMesh { Size = Vector3.One, Material = FieldMaterial(TrainingCourt.Sash) }, ties);
         AddFieldInstances(new BoxMesh { Size = Vector3.One, Material = stone }, edging, castShadows: false);
         AddDummies(new BoxMesh { Size = Vector3.One, Material = timber }, frames);
         AddDummies(new CylinderMesh { Height = 1f, TopRadius = 0.37f, BottomRadius = 0.49f, RadialSegments = 8, Material = straw }, targets);

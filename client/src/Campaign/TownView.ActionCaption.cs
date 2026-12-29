@@ -45,7 +45,7 @@ public partial class TownView
     }
 
     private void PlaceTownAction(string text, Vector2 anchor, bool keyed, bool below, bool stripKey = false,
-        bool post = false, bool officer = false, (Npc Guest, Placed Door)? invitation = null)
+        bool post = false, bool officer = false, (Npc Guest, Placed Door)? invitation = null, bool aboveKeeper = false)
     {
         // Identical labels can refer to different residents or different inns.
         _guestInvitation = invitation;
@@ -123,6 +123,12 @@ public partial class TownView
         Vector2 size = panel.Size * panel.Scale;
         float x = Mathf.Clamp(anchor.X - size.X * 0.5f, 3f, Width - size.X - 3f);
         float top = x + size.X > _headerRight ? TimeBar.BarHeight + UiTheme.Space2 : HeaderHeight + UiTheme.Space1;
+        // The entrance camera can briefly put a head level with the
+        // venue name. Only the clear gap between the name and clock is free.
+        if (aboveKeeper && _townHeaderPlate is { } plate && _townGuideButton is not { Visible: true }
+            && x * Scale.X > plate.Position.X + plate.Size.X + UiTheme.Space2
+            && x + size.X < _headerRight - UiTheme.Space2)
+            top = UiTheme.Space1;
         float y = Mathf.Clamp(below ? anchor.Y : anchor.Y - size.Y, top / Scale.Y, Height - size.Y - 15f);
         panel.Position = (new Vector2(x, y) * Scale).Round() / Scale;
         panel.Show();

@@ -138,7 +138,7 @@ internal sealed partial class TownSpatialView
     {
         Vector2 a = survey.ToTown(visible.Position), b = survey.ToTown(visible.End);
         var patch = new Rect2(a, b - a).Abs().Intersection(bounds.Grow(-2f));
-        float reach = YardRadius(bounds.Size - Vector2.One * 4f) + 2f;
+        float reach = TrainingCourt.Radius(bounds.Size - Vector2.One * 4f) + 2f;
         if (!patch.Encloses(new Rect2(bounds.GetCenter(), Vector2.Zero).Grow(reach))) return;
         for (int i = 0; i < 4; i++)
             if (!LampGround(survey.ToField(patch.Position + patch.Size * new Vector2(i % 2, i / 2)), true)) return;
