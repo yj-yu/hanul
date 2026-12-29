@@ -251,7 +251,7 @@ public partial class CampaignScene
                     // The run revalidates the exact witness, meeting and account before submitting.
                     run.TryHearPilgrimAccount(account);
                 }
-            }, Identity: $"pilgrim-account:{hero.Id}:{account.Witness}:{account.Meeting}:{account.CompletedDay}"));
+            }, Identity: NextUpPilgrimAccountIdentity.For(hero.Id, account)));
         }
         if (!WalkingField && run.World.MemorialInvitations(hero).FirstOrDefault(visit => CanOpenMemorialVisit(run, visit))
             is { DueDay: > 0 } memorial)
