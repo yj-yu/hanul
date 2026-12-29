@@ -748,7 +748,7 @@ public readonly record struct SavedTrainingVisit(int Hero, int Region, ContentId
 public static class CampaignSaveFile
 {
     /// <summary>The latest campaign save envelope.</summary>
-    public const int Version = EscortPostVersion;
+    public const int Version = SquareWalkVersion;
     private const int OriginalVersion = 1;
     private const int RoadPlanVersion = 2;
     private const int AnnalsVersion = 3;
@@ -808,6 +808,8 @@ public static class CampaignSaveFile
     private const int RallyCrewVersion = 57;
     private const int WaypostVersion = 58;
     private const int EscortPostVersion = 59;
+    // Exactly this version appends the five meeting fields to a local step.
+    private const int SquareWalkVersion = 60;
     private const int MaxChroniclePeoplePerLine = 4;
 
     private const uint Magic = 0x5653_4E48; // "HNSV" little-endian
@@ -847,10 +849,11 @@ public static class CampaignSaveFile
             && guide.Fits(world, header.HeroId) ? guide : null;
         SavedRoadFooting? footing = extras.RoadFooting?.Resolve(world, header.HeroId);
         SavedSearchWatch? watch = extras.SearchWatch is { } witness && witness.Fits(world, header.HeroId) ? witness : null;
-        SavedLocalStep? local = extras.LocalStep?.Resolve(world, header.HeroId, extras.RoadPlan);
+        SavedLocalStep? local = extras.LocalStep?.Resolve(world, header.HeroId, extras.RoadPlan, hostStop);
         var sharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, extras.SharedBreaks);
         var crews = RallyCrew.Restore(world, header.HeroId, extras.RallyCrews, handoff);
-        int version = local?.Escort != null ? EscortPostVersion
+        int version = local?.Square != null ? SquareWalkVersion
+            : local?.Escort != null ? EscortPostVersion
             : local?.Waypost != null ? WaypostVersion
             : crews.Count > 0 ? RallyCrewVersion
             : sharedBreaks.Count > 0 ? SharedBreakVersion
@@ -1497,7 +1500,8 @@ public static class CampaignSaveFile
                 if (footing is { } feet) footing = feet with { ReturnAfterWork = until };
             }
             if (header.Version >= LocalStepVersion && reader.ReadBool())
-                local = SavedLocalStep.Read(reader, header.Version >= WaypostVersion, header.Version >= EscortPostVersion);
+                local = SavedLocalStep.Read(reader, header.Version >= WaypostVersion, header.Version >= EscortPostVersion,
+                    withSquare: header.Version == SquareWalkVersion);
             if (header.Version >= SharedBreakVersion)
             {
                 int count = reader.ReadByte();
@@ -1541,6 +1545,7 @@ public static class CampaignSaveFile
                 .OrderBy(report => report.Tick).ToList();
         }
         CampaignRoadPlan? road = ValidateRoadPlan(world, plan);
+        hostStop = hostStop?.Resolve(world, header.HeroId);
         if (streetNews is { } tip && !tip.Fits(world, header.HeroId)) streetNews = null;
         if (lunch != null && !lunch.Fits(world, header.HeroId))
         {
@@ -1568,7 +1573,7 @@ public static class CampaignSaveFile
             StreetNews = streetNews,
             NewsLeg = ConfirmedNewsLeg(world, streetNews, newsLeg),
             CompanyPay = ValidCompanyPay(world, header.HeroId, pay),
-            HostStop = hostStop?.Resolve(world, header.HeroId),
+            HostStop = hostStop,
             RiceHandoff = handoff != null && handoff.Fits(world, header.HeroId) ? handoff : null,
             BowlRound = round != null && round.Fits(world, header.HeroId) ? round : null,
             InnLunch = lunch,
@@ -1576,7 +1581,7 @@ public static class CampaignSaveFile
                 ? guide : null,
             SearchWatch = watch != null && watch.Fits(world, header.HeroId) ? watch : null,
             RoadFooting = footing?.Resolve(world, header.HeroId),
-            LocalStep = local?.Resolve(world, header.HeroId, road),
+            LocalStep = local?.Resolve(world, header.HeroId, road, hostStop),
             SharedBreaks = SavedSharedBreak.Normalize(world, header.HeroId, sharedBreaks),
             RallyCrews = RallyCrew.Restore(world, header.HeroId, crews, handoff),
             ShiftWalk = lunch == null && walk != null && walk.Fits(world, header.HeroId) ? walk : null,

@@ -241,7 +241,7 @@ public partial class TownView : Control
             || LocalVisit(run) != null || PassGuestHere() != null)) arrival = false;
         ClearSquareGuide();
         // A restored street needs the same walkable gate and picking faces,
-        // but must not start the approach to the square a second time.
+        // but only an explicit unfinished walk may resume the approach.
         if (arrival || resume is { FromField: true } && resume.Layout == _signature) _roadGate = _landGate;
         ResolveStreetSurvey();
         _hero = arrival ? RoadLanding(inset: _roadGate.HasValue ? -1 : 1) : CompanyArrival(StartPoint());
@@ -272,7 +272,11 @@ public partial class TownView : Control
         (_festival, _festivalEve) = FestivalFor(run.World, _region, _moodDay);
         LayGarlands();
         int searcher = run.ReturnedSearcher(region);
-        int host = arrival && run.WalkToVenue == null && searcher == -1 ? run.GateHostAt(region) : -1;
+        var square = resume is { FromField: true, Scene: SavedLocalScene.Street } && saved != null
+            ? resume.Square : null;
+        int host = (arrival || square != null) && run.WalkToVenue == null && searcher == -1
+            ? run.GateHostAt(region) : -1;
+        if (!arrival && square?.Host != host) host = -1;
         var returning = run.RecentHost(region);
         if (searcher >= 0 && returning?.Person == searcher) returning = null;
         Vector2? reserved = returning?.Layout == _signature ? TileCentre(new Vector2I(returning.X, returning.Y)) : null;
@@ -364,6 +368,8 @@ public partial class TownView : Control
         AnimalsIntoStreets();
         RestoreWorkingHands(resume, saved?.Room);
         if (resume != null && saved is { } landing) RestoreLocalFeet(resume, landing.Feet, landing.Room);
+        if (square != null && square.Host == host && saved is { } start && _hero == start.Feet)
+            ResumeSquareWalk(square);
         OfferSavedMeeting();
         if (resume is { Scene: SavedLocalScene.Street, FromField: true } && saved is { } restored
             && _hero == restored.Feet && returning is { Venue: null, FirstBowl: null, SecondBowl: null })

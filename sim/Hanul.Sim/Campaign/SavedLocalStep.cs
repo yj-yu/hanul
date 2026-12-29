@@ -104,7 +104,7 @@ public sealed record SavedEscortPost(RallyOffer Offer, bool Ready, int HeadX16, 
 /// relative to the local scene. A guide can be restored without starting a walk.</summary>
 public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalScene Scene, ulong Layout,
     int X16, int Y16, int Door = -1, bool FromField = false, int OutdoorTurn = 0, int RoomTurn = 0,
-    SavedWaypost? Waypost = null, SavedEscortPost? Escort = null)
+    SavedWaypost? Waypost = null, SavedEscortPost? Escort = null, SavedSquareWalk? Square = null)
 {
     internal static bool InField(int x16, int y16) => (uint)x16 < 960 * 16 && (uint)y16 < 600 * 16;
 
@@ -135,9 +135,16 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
     }
 
     /// <summary>Keep valid feet when a guide has gone stale. An existing road plan supplies its own guide.</summary>
-    public SavedLocalStep? Resolve(CampaignWorld world, int heroId, CampaignRoadPlan? road = null)
+    public SavedLocalStep? Resolve(CampaignWorld world, int heroId, CampaignRoadPlan? road = null,
+        SavedHostStop? recentHost = null)
     {
         if (!Fits(world, heroId)) return null;
+        if (Square != null)
+        {
+            if (road == null && recentHost == null && Square.Fits(world, this)) return this;
+            // A cancelled welcome owns neither the player's feet nor another guide.
+            return (this with { Square = null }).Resolve(world, heroId, road);
+        }
         if (Waypost == null && Escort == null) return this;
         if (Scene == SavedLocalScene.Field && road == null && world.CharacterById(Hero) is { } hero)
         {
@@ -180,9 +187,11 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
             writer.WriteInt32(post.Beyond);
         }
         Escort?.Write(writer);
+        Square?.Write(writer);
     }
 
-    internal static SavedLocalStep Read(SimReader reader, bool allowWaypost, bool allowEscort = false)
+    internal static SavedLocalStep Read(SimReader reader, bool allowWaypost, bool allowEscort = false,
+        bool withSquare = false)
     {
         var step = new SavedLocalStep(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32(),
             (SavedLocalScene)reader.ReadByte(), reader.ReadUInt64(), reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
@@ -201,6 +210,7 @@ public sealed record SavedLocalStep(int Hero, int Region, int Tick, SavedLocalSc
                 ? new SavedWaypost(reader.ReadInt32(), reader.ReadInt32(), (flags & Returning) != 0) : null,
             Escort = (flags & HasEscort) != 0 ? SavedEscortPost.Read(reader, (flags & EscortReady) != 0)
                 with { OnAtlas = (flags & EscortOnAtlas) != 0 } : null,
+            Square = withSquare ? SavedSquareWalk.Read(reader) : null,
         };
     }
 }

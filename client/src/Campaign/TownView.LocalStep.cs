@@ -12,18 +12,24 @@ public partial class TownView
     internal bool OnTownWalk => Active && Visible && !Building && !InnOpen
         && !_settled.HasValue && !RestingInTown && _plan != null;
 
+    // The surveyed field entrance is a walkable road through the wall.
+    // A cancelled walk can still leave the traveller under that arch.
+    private bool CanSaveStreetTile(Vector2I tile) => IsLocalStop(tile)
+        || _roadGate is { } gate && tile == gate.Arch && IsGatePassage(tile);
+
     internal SavedLocalStep? CaptureLocalStep()
     {
         // A street greeting takes place on the same ground. Restore the step,
         // never the transient speech bubble. Road encounters own their exit.
         if (!OnTownWalk || RoadTalkActive || _run is not { } run || !_hero.IsFinite()) return null;
-        bool CanStand(Vector2 at) => Inside ? !RoomBlocked(at) : IsLocalStop(TileOf(at)) && !HeroBlocked(at);
+        bool CanStand(Vector2 at) => Inside ? !RoomBlocked(at) : CanSaveStreetTile(TileOf(at)) && !HeroBlocked(at);
         if (LocalFoot.Quantise(_hero, CanStand) is not { } foot) return null;
         var step = new SavedLocalStep(run.HeroId, _region, run.World.Tick,
             Inside ? SavedLocalScene.Room : SavedLocalScene.Street, _signature,
             foot.X, foot.Y, _inside?.Lot?.Id ?? -1,
             OutdoorTurn: _loadedStreetTurn != 0 ? _loadedStreetTurn : _spatial?.LocalTurn ?? 0,
-            RoomTurn: Inside ? _roomSpatial?.LocalTurn ?? 0 : 0);
+            RoomTurn: Inside ? _roomSpatial?.LocalTurn ?? 0 : 0,
+            Square: CaptureSquareWalk());
         return step.Fits(run.World, run.HeroId) ? step : null;
     }
 
@@ -50,7 +56,7 @@ public partial class TownView
         }
         var from = TileOf(_hero);
         var to = TileOf(feet);
-        if (!IsLocalStop(to) || HeroBlocked(feet) || room != null && !_street[Index(to)]
+        if (!CanSaveStreetTile(to) || HeroBlocked(feet) || room != null && !_street[Index(to)]
             || from != to && PathTo(from, to, streetsOnly: false, local: true).Count == 0) return null;
         return (feet, room);
     }

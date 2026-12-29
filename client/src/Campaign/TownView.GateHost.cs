@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
@@ -12,13 +13,14 @@ public partial class TownView
     private PatrolWalk? _hostPath;
     private float _hostPause, _hostReturn;
     private int _hostTick;
+    private static string SquareCaption => Loc.IsEnglish ? "E Stop    Town square" : "E 멈춤    마을 광장";
 
     private void BeginGateWalk(int id)
     {
         if (!_walkingToPlaza || _streetWalk == null || _streetDistances == null) return;
         _firstWalkCaption = _returningToLoad != null
             ? Loc.IsEnglish ? "E Stop    Market cart" : "E 멈춤    장터 수레"
-            : Loc.IsEnglish ? "E Stop    Town square" : "E 멈춤    마을 광장";
+            : SquareCaption;
         if (id < 0 || _walkPath.Count < 2 || _streetDistances[^1] < HostLead
             || _npcs.Find(n => n.Id == id) is not { } npc || !CanGiveLocalLead(npc))
         {
@@ -32,7 +34,11 @@ public partial class TownView
         }
 
         _gateHost = npc;
-        var path = MeetingPath();
+        LeadToSquare(npc, MeetingPath());
+    }
+
+    private void LeadToSquare(Npc npc, PatrolWalk path)
+    {
         path.Step(HostLead);
         _hostPath = path;
         _hostTick = _run!.World.Tick;
@@ -42,6 +48,59 @@ public partial class TownView
         npc.Path.Clear();
         npc.Position = path.Feet;
         npc.FaceAlong(_hero - npc.Position);
+    }
+
+    // Save a destination only after the lens has picked the two standing
+    // places. A normal click, a stopped walk and a departing host have none.
+    private SavedSquareWalk? CaptureSquareWalk()
+    {
+        if (Inside || !_walkingToPlaza || _firstWalkCaption == null || _gateCrossing != null
+            || _pendingDoor != null || _pendingNpc != null || _returningToLoad != null
+            || _gateHost is not { Id: >= 0 } host || _hostPath == null || !CanGiveLocalLead(host)
+            || _streetWalk == null || _hostPath.Points.Length != _streetWalk.Length + 1
+            || StreetProgress() < 0f || _walkPath[^1] != _streetWalk[^1]) return null;
+        var stop = TileOf(_streetWalk[^1]);
+        var foot = _hostPath.Points[^1] * 16f;
+        return new(host.Id, stop.X, stop.Y, Mathf.RoundToInt(foot.X), Mathf.RoundToInt(foot.Y));
+    }
+
+    // Rebuild the remaining street only. Never re-enter the gate, summon a
+    // different resident, start a job or move the traveller to catch up.
+    private void ResumeSquareWalk(SavedSquareWalk saved)
+    {
+        if (_plan is not { } plan || !CanOpenTownGuide || _hostTrip != null || _gateHost != null
+            || _walkPath.Count != 0 || _pausedContact != null || _returningToLoad != null
+            || _showingCart || _checkingShelf || WatchHasPriority
+            || _npcs.Find(n => n.Id == saved.Host) is not { } host || !CanGiveLocalLead(host) || BusyAtStop(host)
+            || !plan.InBounds(saved.X, saved.Y)) return;
+        var from = TileOf(_hero);
+        var to = new Vector2I(saved.X, saved.Y);
+        Vector2 stop = TileCentre(to);
+        Vector2 meet = new Vector2(saved.MeetX16, saved.MeetY16) / 16f;
+        if (_blocked[Index(to)] || IsTownExit(to) || !StallShoulder(TileOf(meet))
+            || !OpenHostLane(stop, meet, stayInside: true) || !Free(stop) || !Free(meet)) return;
+
+        // Local paths admit a walkable arch, never an exit at the map edge.
+        var route = PathTo(from, to, local: true);
+        if (from != to && route.Count == 0) route = PathTo(from, to, streetsOnly: false, local: true);
+        if (from != to && route.Count == 0) return;
+        // The saved feet can be inside the next tile but short of its turn.
+        // Round that corner before proceeding, without retracing a straight.
+        var centre = TileCentre(from);
+        if (from == to || _hero.DistanceSquaredTo(centre) > 4f
+            && (_hero - centre).Dot(TileCentre(route[0]) - centre) <= 0f)
+            _walkPath.Add(centre);
+        foreach (var tile in route) _walkPath.Add(TileCentre(tile));
+        if (_watchCart is { Resting: true } parked) PassParkedCart(parked);
+        _walkingToPlaza = true;
+        LightStreetWalk();
+        _firstWalkCaption = SquareCaption;
+        _gateHost = host;
+        LeadToSquare(host, new PatrolWalk([.. _streetWalk!, meet]));
+        if (_loadedStreetTurn == 0) _manualFocus = false;
+
+        bool Free(Vector2 feet) => FindNearbyDoor(feet) == null
+            && !_npcs.Exists(n => n != host && !n.Indoors && n.Position.DistanceSquaredTo(feet) < 12 * 12);
     }
 
     // The harbour may face a different way from the previous street. Start

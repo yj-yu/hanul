@@ -23,6 +23,109 @@ public sealed class LocalStepSaveTests
         return (world, header with { HeroId = world.CreatedHero }, world.People[world.CreatedHero]);
     }
 
+    private static Character SquareHost(CampaignWorld world, Character hero) =>
+        world.People.First(p => p.Id != hero.Id && p.Region == hero.Region && p.IsAlive
+            && p.IsAdultAt(world.Day, world.DaysPerYear) && p.Post == CharacterPost.Drifter
+            && p.Follows < 0 && p.TravelTo < 0 && p.HeldBy < 0 && p.Army < 0 && !world.IsOfficer(p)
+            && !world.IsJailed(p) && !world.IsBusy(p) && !world.IsAsleep(p) && world.MissionOf(p.Id) == null);
+
+    [Fact]
+    public void OnlyAnUnfinishedWelcomeExtendsTheOpeningStreetSave()
+    {
+        var (world, header, hero) = Opening();
+        var host = SquareHost(world, hero);
+        var plan = world.TownPlanOf(hero.Region);
+        int x = plan.CenterX, y = plan.CenterY;
+        var square = new SavedSquareWalk(host.Id, x, y, x * 256 + 128, y * 256 + 192 + 20 * 16);
+        var feet = new SavedLocalStep(hero.Id, hero.Region, world.Tick, SavedLocalScene.Street,
+            ulong.MaxValue, 133 * 16 + 11, 71 * 16 + 7, FromField: true, OutdoorTurn: -900);
+        var step = feet with { Square = square };
+        var extras = new CampaignSaveExtras(["광장  Square"], []);
+        byte[] Save(SavedLocalStep at) => CampaignSaveFile.Write(header, extras with { LocalStep = at }, world);
+        var before = new StateHasher();
+        world.WriteHash(before);
+        var plain = Save(feet);
+        Assert.Equal(55, CampaignSaveFile.ReadHeader(plain).Version);
+        var bytes = Save(step);
+        var loaded = CampaignSaveFile.Restore(Content.Value, bytes);
+        Assert.Equal(60, loaded.Header.Version);
+        Assert.Equal(step, loaded.Extras.LocalStep);
+        Assert.Null(loaded.Extras.HostStop);
+        Assert.Empty(loaded.World.Heroes);
+        var after = new StateHasher();
+        loaded.World.WriteHash(after);
+        Assert.Equal(before.Finish(), after.Finish());
+        Assert.Equal(bytes, CampaignSaveFile.Write(loaded.Header, loaded.Extras, loaded.World));
+        Assert.Equal(plain, CampaignSaveFile.Write(loaded.Header, loaded.Extras with { LocalStep = feet }, loaded.World));
+
+        // An interrupted or completed walk must not appoint the resident again.
+        var stop = new SavedHostStop(hero.Id, host.Id, hero.Region, world.Day, feet.Layout, x, y, null);
+        var completed = CampaignSaveFile.Restore(Content.Value, CampaignSaveFile.Write(header,
+            extras with { HostStop = stop, LocalStep = step }, world));
+        Assert.Equal(feet, completed.Extras.LocalStep);
+        Assert.Equal(stop, completed.Extras.HostStop);
+        Assert.Equal(feet, step.Resolve(world, hero.Id, new CampaignRoadPlan(hero.Id, hero.Region, [hero.Region], null)));
+        foreach (var other in new[]
+        {
+            feet with { FromField = false },
+            feet with { Scene = SavedLocalScene.Field, Layout = 0, FromField = false },
+            feet with { Scene = SavedLocalScene.Room, Door = plan.Lots[0].Id },
+        })
+            Assert.Equal(Save(other), Save(other with { Square = square }));
+
+        var edge = square with { X = x - 3, MeetX16 = (x - 3) * 256 + 128, MeetY16 = y * 256 + 192 + 22 * 16 };
+        Assert.Equal(edge, (step with { Square = edge }).Resolve(world, hero.Id)?.Square);
+        foreach (var stale in new[]
+        {
+            square with { Host = -1 }, square with { Host = hero.Id }, square with { Host = int.MaxValue },
+            square with { X = int.MinValue }, square with { Y = int.MaxValue },
+            square with { MeetX16 = -1 }, square with { MeetY16 = int.MaxValue },
+            edge with { MeetY16 = edge.MeetY16 + 1 }, edge with { X = x - 4, MeetX16 = edge.MeetX16 - 256 },
+        })
+            Assert.Equal(plain, Save(step with { Square = stale }));
+
+        // Consume all five values even if the host is stale. The next bytes
+        // still describe the real visits, crews and world snapshot.
+        var encoded = new SimWriter();
+        square.Write(encoded);
+        int offset = bytes.AsSpan().IndexOf(encoded.WrittenMemory.Span);
+        Assert.True(offset >= 0);
+        var bad = new SimWriter();
+        (square with { Host = hero.Id }).Write(bad);
+        bad.WrittenMemory.Span.CopyTo(bytes.AsSpan(offset));
+        var repaired = CampaignSaveFile.Restore(Content.Value, bytes);
+        Assert.Equal(feet, repaired.Extras.LocalStep);
+        Assert.Equal(plain, CampaignSaveFile.Write(repaired.Header, repaired.Extras, repaired.World));
+    }
+
+    [Fact]
+    public void AHostWhoCannotWalkLeavesTheTravellerAtTheSameFeet()
+    {
+        var (world, _, hero) = Opening();
+        var host = SquareHost(world, hero);
+        var plan = world.TownPlanOf(hero.Region);
+        int x = plan.CenterX, y = plan.CenterY;
+        var feet = new SavedLocalStep(hero.Id, hero.Region, world.Tick, SavedLocalScene.Street, 1, 888, 999, FromField: true);
+        var walk = feet with { Square = new(host.Id, x, y, x * 256 + 128 + 16 * 20, y * 256 + 192) };
+        Assert.Equal(walk, walk.Resolve(world, hero.Id));
+        host.DeathDay = world.Day;
+        Assert.Equal(feet, walk.Resolve(world, hero.Id));
+        host.DeathDay = -1;
+        host.Follows = hero.Id;
+        Assert.Equal(feet, walk.Resolve(world, hero.Id));
+        host.Follows = -1;
+        host.TravelTo = world.LandRegions.First(region => region != hero.Region);
+        Assert.Equal(feet, walk.Resolve(world, hero.Id));
+        host.TravelTo = -1;
+        var life = world.LifeOrNew(host);
+        life.BusyUntil = world.Tick + 1;
+        Assert.Equal(feet, walk.Resolve(world, hero.Id));
+        life.BusyUntil = world.Tick;
+        Assert.Equal(walk, walk.Resolve(world, hero.Id));
+        world.SoulOf(host.Id)!.Officer = world.Armies[0].Id;
+        Assert.Equal(feet, walk.Resolve(world, hero.Id));
+    }
+
     [Theory]
     [InlineData(SavedLocalScene.Field, false)]
     [InlineData(SavedLocalScene.Street, false)]
