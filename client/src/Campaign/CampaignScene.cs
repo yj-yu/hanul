@@ -772,8 +772,13 @@ public partial class CampaignScene : Node2D
             _factionColor[f] = colour;
         }
 
-        _art = CampaignMapArt.Find(World);
-        LayOutRegions();
+        _art = CampaignMapArt.Find(World, out var pixels);
+        using (pixels)
+        {
+            LayOutRegions();
+            if (pixels != null && _art != null && TownSpatialView.ExplorationEnabled)
+                _relief = SampleRelief(_art, pixels.Heights, pixels.Ids);
+        }
         IReadOnlyDictionary<(int, int), Vector2>? bends = _art?.RoadBends(World, FitOf);
         _life = new MapLife(World, bends) { Ships = _ships };
         _marks = new MapMarks(World, bends);
@@ -998,6 +1003,7 @@ public partial class CampaignScene : Node2D
         }
 
         HoldClock();
+        if (!_atlasActive && WalkingField && _relief != null) _idleCode.RequestMap();
         if (_idleCode.Pending)
             _idleCode.Update(delta, _run.Time.PlayerPaused && !_run.Autoplay && _screenshotPath == null
                 && (_run.Time.Holds is ClockHold.None or ClockHold.Story)
@@ -6279,7 +6285,14 @@ public partial class CampaignScene : Node2D
             _scene = scene;
         }
 
-        public override void _Draw() => _scene.PaintMap(this);
+        public override void _Draw()
+        {
+            // Showing the clip from a key event can flush a redraw before
+            // the first atlas frame. Its roofs and label anchors are not
+            // ready yet. The map pass queues their redraw with the camera.
+            if (_scene._relief != null) return;
+            _scene.PaintMap(this);
+        }
     }
 
     private void ShowWaysForScreenshot(int home)

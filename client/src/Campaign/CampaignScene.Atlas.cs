@@ -26,8 +26,23 @@ public partial class CampaignScene
             if (_atlas == null && _scene._art is { Terrain: { } terrain } art &&
                 TownSpatialView.ExplorationEnabled && terrain.GetShaderParameter("data").AsGodotObject() is ImageTexture data)
             {
-                using Image heights = data.GetImage();
-                _atlas = new Atlas(_scene, art, heights);
+                var relief = _scene._relief;
+                // A quality switch between loading and the first map can
+                // change the grid size. Only that case needs a read-back.
+                if (relief == null || relief.Light != GameOptions.LowGraphics)
+                {
+                    using Image heights = data.GetImage();
+                    using Image ids = art.Ids.GetImage();
+                    relief = _scene.SampleRelief(art, heights, ids);
+                }
+                _atlas = new Atlas(_scene, art, relief);
+            }
+            // Release the first-paint guard even when the renderer can
+            // only show the flat fallback. Queue once for a late reveal.
+            if (_scene._relief != null)
+            {
+                _scene._relief = null;
+                QueueRedraw();
             }
             _scene._atlasActive = _atlas != null;
             _atlas?.Frame((float)delta);
@@ -55,7 +70,7 @@ public partial class CampaignScene
         private readonly ShaderMaterial _shadow;
         private readonly Dictionary<(AtlasTown.Style Style, bool Seat, bool Night, bool Fortified, bool Compact), AtlasTown.Model> _models = new();
         private readonly (MeshInstance3D? Model, bool Seat, AtlasTown.Style? Style, AtlasTown.Model? Shape)[] _settlements;
-        private readonly List<(int From, int To, MeshInstance3D Model)> _lanes = new();
+        private readonly List<LaneBatch> _laneBatches = new();
         private bool? _night, _autumn;
         private bool _undergrowth;
         private readonly List<(MultiMesh Instances, bool Pine)> _woods = new();
@@ -70,7 +85,7 @@ public partial class CampaignScene
         internal static float TownScale(float unit) =>
             Mathf.Clamp(unit * 1.28f, .32f, 1.16f + 1.12f * Mathf.SmoothStep(.75f, 3.65f, unit));
 
-        internal Atlas(CampaignScene scene, CampaignMapArt art, Image heights)
+        internal Atlas(CampaignScene scene, CampaignMapArt art, Relief relief)
         {
             _scene = scene;
             _view.Size = (Vector2I)MapFrame.Size;
@@ -101,7 +116,7 @@ public partial class CampaignScene
             scene._picture!.Hide();
             scene._territory!.Hide();
 
-            LayOutLand(art, heights);
+            LayOutLand(art, relief);
             _known = new bool[scene._regionPixels.Length];
             _settlements = new (MeshInstance3D?, bool, AtlasTown.Style?, AtlasTown.Model?)[_known.Length];
             for (int r = 0; r < scene._regionPixels.Length; r++)
@@ -228,9 +243,8 @@ public partial class CampaignScene
                     float size = scale / zoom;
                     model.Scale = new Vector3(size, size / _land.Scale.Y, size);
                 }
-                foreach (var (a, b, model) in _lanes)
-                    model.Visible = unit >= .45f && _known[a] && _known[b];
             }
+            if (moved || discovery) ShowLanes(unit, discovery);
             SetGateTransform(zoom, watchChanged || moved || discovery);
             bool undergrowth = !GameOptions.LowGraphics && _groveCell * zoom >= 8f;
             if (_autumn != autumn || _night != night || _undergrowth != undergrowth)

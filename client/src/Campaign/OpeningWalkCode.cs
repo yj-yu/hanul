@@ -4,7 +4,7 @@ using Hanul.Sim.Campaign;
 
 namespace Hanul.Client.Campaign;
 
-// Compile the first walk, overnight rules and first battle on one worker while the player reads.
+// Compile the first walk, map, overnight rules and first battle on one worker while the player reads.
 // Never construct a node, call a view method, touch simulation state or wait for this work.
 internal static class OpeningWalkCode
 {
@@ -39,6 +39,9 @@ internal static class OpeningWalkCode
     private static volatile QuietWindow? _requested;
     private static MethodInfo[]? _daily;
     private static MethodInfo[]? _battle;
+    private static MethodInfo[]? _map;
+    private static int _mapNext;
+    private static volatile bool _mapReady;
     private static bool _dayReady;
     private static int _next;
 
@@ -47,7 +50,17 @@ internal static class OpeningWalkCode
     {
         private double _quiet;
         private bool _field;
-        internal bool Pending => Supported && (!_idleReady || _field && _part == WalkPart.Entry);
+        private bool _mapWanted;
+        internal bool Pending => Supported && (!_idleReady || _field && _part == WalkPart.Entry || _mapWanted && !_mapReady);
+
+        // Starting on foot skips the overview. Warm its code only after
+        // reaching the field, even if the chapter already covered the walk.
+        internal void RequestMap()
+        {
+            if (!Supported || _mapWanted || _mapReady) return;
+            Stop();
+            _mapWanted = true;
+        }
 
         // Opt in on the bare campaign atlas only. The ordinary idle checks
         // still own the delay and preemption, even after title work finished.
@@ -71,6 +84,7 @@ internal static class OpeningWalkCode
             if (_quiet < .2d) return;
             _requested = this;
             bool field = _field;
+            bool map = _mapWanted;
             Queue(() =>
             {
                 if (_requested != this) return;
@@ -79,6 +93,7 @@ internal static class OpeningWalkCode
                     PrepareIdle(this, beforeWalk: true);
                     if (_requested == this) Prepare(CancellationToken.None, this);
                 }
+                if (map && !_mapReady && _requested == this) PrepareMap(this);
                 if (_requested == this) PrepareIdle(this, beforeWalk: false);
             });
         }
@@ -105,6 +120,41 @@ internal static class OpeningWalkCode
 
     private static bool CanPrepare(MethodInfo method) => !method.IsSpecialName && !method.IsAbstract
         && !method.ContainsGenericParameters && !method.IsDefined(typeof(CompilerGeneratedAttribute), false);
+
+    private static IEnumerable<MethodInfo> MapMethods()
+    {
+        foreach (var method in typeof(CampaignScene).GetMethods(Local))
+            if (method.Name is "PaintMap" or "DrawRegions" or "DrawArmies" or "DrawHero" or "DrawSelectedPath"
+                or "DrawSeasonalCrossings" or "UpdateMapInfo" or "UpdateCommandAtlas" or "MeasureTownSpacing"
+                or "ResolveMarchMarkers" or "ProjectRegions" or "DrawMarchPreview" or "DrawJourneyTerrain")
+                yield return method;
+        foreach (var type in new[] { typeof(CampaignHud), typeof(MapRegionLabels), typeof(MapLife), typeof(MapMarks),
+            typeof(WayMarks), typeof(MapWeather), typeof(AtlasTown), typeof(AtlasWoods) })
+            foreach (var method in type.GetMethods(Local))
+                if (method.Name is "Info" or "Draw" or "DrawGround" or "DrawTowns" or "DrawSky" or "DrawFires"
+                    or "Place" or "PlaceRank" or "PlaceRoad" or "Build" or "ForRegion")
+                    yield return method;
+        if (typeof(CampaignScene).GetNestedType("Atlas", BindingFlags.NonPublic) is { } atlas)
+            foreach (var method in atlas.GetMethods(Local))
+                if (method.Name is "Frame" or "LayOutLand" or "ShowLanes" or "LaneMesh" or "BuildTown" or "ShowKnownGroves" or "PlaceGateWatch")
+                    yield return method;
+    }
+
+    // May interrupt either the daily or the battle list. Keep its cursor independent.
+    private static void PrepareMap(QuietWindow window)
+    {
+        try
+        {
+            _map ??= MapMethods().Where(CanPrepare).ToArray();
+            if (!Compile(_map, window, ref _mapNext)) return;
+        }
+        catch (Exception failure) when (failure is not OutOfMemoryException)
+        {
+            System.Diagnostics.Debug.WriteLine(failure);
+        }
+        _map = null;
+        _mapReady = true;
+    }
 
     // A handful of entry points account for most of the native code on the way
     // from the road to a first order. Bindings differ between editor and export.
@@ -138,7 +188,7 @@ internal static class OpeningWalkCode
             if (!_dayReady)
             {
                 _daily ??= DayMethods().Where(CanPrepare).ToArray();
-                if (!Compile(_daily, window)) return;
+                if (!Compile(_daily, window, ref _next)) return;
                 _daily = null;
                 _dayReady = true;
             }
@@ -146,7 +196,7 @@ internal static class OpeningWalkCode
             // takes priority over it. The same queue resumes the battle afterwards.
             if (beforeWalk || _requested != window) return;
             _battle ??= BattleMethods().Where(CanPrepare).ToArray();
-            if (!Compile(_battle, window)) return;
+            if (!Compile(_battle, window, ref _next)) return;
         }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
@@ -156,14 +206,14 @@ internal static class OpeningWalkCode
         _idleReady = true;
     }
 
-    private static bool Compile(MethodInfo[] methods, QuietWindow window)
+    private static bool Compile(MethodInfo[] methods, QuietWindow window, ref int cursor)
     {
-        while (_next < methods.Length)
+        while (cursor < methods.Length)
         {
             if (_requested != window) return false;
-            RuntimeHelpers.PrepareMethod(methods[_next++].MethodHandle);
+            RuntimeHelpers.PrepareMethod(methods[cursor++].MethodHandle);
         }
-        _next = 0;
+        cursor = 0;
         return true;
     }
 

@@ -4,6 +4,54 @@ namespace Hanul.Client.Campaign;
 
 public partial class CampaignScene
 {
+    // Sample while the PNGs are still on the CPU. Keep only the texels the
+    // heightfield needs, using the very same fitted coordinates as its mesh.
+    private readonly record struct LandSample(float Elevation, ushort Grove);
+    private sealed record Relief(Vector2 Origin, float Cell, int Columns, int Rows, bool Light,
+        LandSample[] Samples, byte[] Water);
+    private Relief? _relief;
+
+    private Relief SampleRelief(CampaignMapArt art, Image heights, Image ids)
+    {
+        Vector2 origin = FitOf(art.OriginUnits);
+        Vector2 span = art.Picture.GetSize() * (_fitScale / art.PixelsPerUnit);
+        // A pass in Five Continents can be only eight cells across. Give
+        // narrow passes room without enlarging the small scenario grids.
+        bool light = GameOptions.LowGraphics;
+        int divisions = light ? 204 : 292;
+        if (_fitScale < .25f) divisions += light ? 68 : 92;
+        float cell = span.X / divisions;
+        int columns = Mathf.CeilToInt(span.X / cell) + 1;
+        int rows = Mathf.CeilToInt(span.Y / cell) + 1;
+        var samples = new LandSample[columns * rows];
+        var water = new byte[samples.Length];
+        Vector2I size = heights.GetSize();
+        // Round each axis in map space before truncating to a source texel.
+        int Texel(float start, int at, float extent, int pixels) =>
+            Math.Min((int)((start + at * cell - start) / extent * pixels), pixels - 1);
+        var xs = new int[columns];
+        for (int x = 0; x < columns; x++)
+            xs[x] = Texel(origin.X, x, span.X, size.X);
+        for (int y = 0; y < rows; y++)
+        {
+            int ty = Texel(origin.Y, y, span.Y, size.Y);
+            for (int x = 0; x < columns; x++)
+            {
+                int i = x + y * columns;
+                Color sample = heights.GetPixel(xs[x], ty);
+                water[i] = (byte)sample.G8;
+                ushort region = 0;
+                if (water[i] <= 2 && Atlas.GrovePatch(x, y, columns, sample.B8, light))
+                {
+                    Color id = ids.GetPixel(xs[x], ty);
+                    region = (ushort)(id.R8 + 256 * id.G8);
+                }
+                samples[i] = new(sample.R, region);
+            }
+        }
+        return new Relief(origin, cell, columns, rows, light, samples, water);
+    }
+
     // The same water samples that flatten the relief guide the garrison.
     // Keep one byte per vertex instead of reading a texture while panning.
     private (Vector2 Origin, float Cell, int Columns, byte[] Water) _shore;
@@ -29,50 +77,71 @@ public partial class CampaignScene
         private float _groveCell;
         private readonly List<(int Region, Transform3D Pose)>[] _groves = { new(), new() };
 
-        private void LayOutLand(CampaignMapArt art, Image heights)
+        private sealed class LaneBatch
         {
-            Vector2 origin = _scene.FitOf(art.OriginUnits);
-            Vector2 span = art.Picture.GetSize() * (_scene._fitScale / art.PixelsPerUnit);
-            // A bounded lattice for the whole scenario. Generate once, never on
-            // pan or zoom. The painter encodes elevation, water and cover in RGB.
-            // A pass between two neighbours in Five Continents can be only
-            // eight cells across. Sample it finely enough to keep a ridge
-            // between its roads, without increasing the small scenario grids.
-            int divisions = GameOptions.LowGraphics ? 204 : 292;
-            if (_scene._fitScale < .25f) divisions += GameOptions.LowGraphics ? 68 : 92;
-            float cell = span.X / divisions;
+            internal readonly List<(int From, int To, bool Road, Vector2[] Points, Rect2 Bounds)> Links = new();
+            internal Rect2 Bounds;
+            internal ulong Known, Drawn;
+            internal MeshInstance3D? Model;
+        }
+
+        private void LayOutLand(CampaignMapArt art, Relief relief)
+        {
+            var (origin, cell, columns, rows, _, samples, water) = relief;
             _groveCell = cell;
-            int columns = Mathf.CeilToInt(span.X / cell) + 1;
-            int rows = Mathf.CeilToInt(span.Y / cell) + 1;
             int total = columns * rows;
-            var water = new byte[total];
             _scene._shore = (origin, cell, columns, water);
             var clearance = new float[total];
             Array.Fill(clearance, float.PositiveInfinity);
+            var roadDistanceSquared = new float[total];
+            Array.Fill(roadDistanceSquared, float.PositiveInfinity);
             float unit = Math.Min(1f, _scene._fitScale);
             Vector2 Fit(int col, int row) => origin + new Vector2(col, row) * cell;
+            var dx2 = new float[columns];
 
             // Keep the distance to the edge of a road or a town pad, in
             // cells. A vertex may serve several routes at a busy junction.
-            void Level(Vector2 point, float radius)
+            void Level(Vector2 point, float radius, bool road)
             {
                 Vector2 g = (point - origin) / cell;
                 int reach = Mathf.CeilToInt(radius / cell) + 5;
                 int x = Mathf.RoundToInt(g.X), y = Mathf.RoundToInt(g.Y);
-                for (int j = Math.Max(0, y - reach); j <= Math.Min(rows - 1, y + reach); j++)
-                    for (int i = Math.Max(0, x - reach); i <= Math.Min(columns - 1, x + reach); i++)
+                int left = Math.Max(0, x - reach), right = Math.Min(columns - 1, x + reach);
+                int bottom = Math.Min(rows - 1, y + reach);
+                for (int i = left; i <= right; i++)
+                {
+                    float dx = origin.X + i * cell - point.X;
+                    dx2[i] = dx * dx;
+                }
+                for (int j = Math.Max(0, y - reach); j <= bottom; j++)
+                {
+                    float dy = origin.Y + j * cell - point.Y;
+                    float dy2 = dy * dy;
+                    int row = j * columns;
+                    for (int i = left; i <= right; i++)
                     {
-                        float margin = (Fit(i, j).DistanceTo(point) - radius) / cell;
-                        clearance[j * columns + i] = Math.Min(clearance[j * columns + i], margin);
+                        int at = row + i;
+                        float d2 = dx2[i] + dy2;
+                        if (road)
+                        {
+                            if (d2 < roadDistanceSquared[at]) roadDistanceSquared[at] = d2;
+                        }
+                        else
+                            clearance[at] = Math.Min(clearance[at], (Mathf.Sqrt(d2) - radius) / cell);
                     }
+                }
             }
 
             float shoulder = unit * Shoulder;
+            // About sixteen regions per square, regardless of scenario scale.
+            // A dense square can fill several batches of 64 independent links.
+            float laneCell = 4f * cell * Mathf.Sqrt(total / (float)Math.Max(1, _scene.World.RegionCount));
+            var active = new Dictionary<Vector2I, LaneBatch>();
             for (int a = 0; a < _scene.World.RegionCount; a++)
             {
                 if (_scene.World.IsSea(a)) continue;
                 bool seat = _scene.World.RegionData(a).Capital || _scene._seats.Contains(a);
-                Level(_scene._regionPixels[a], (seat ? 20f : 16.5f) * unit);
+                Level(_scene._regionPixels[a], (seat ? 20f : 16.5f) * unit, road: false);
                 foreach (int b in _scene.World.TravelLinksOf(a))
                 {
                     if (b <= a || _scene.World.IsSea(b)) continue;
@@ -82,11 +151,20 @@ public partial class CampaignScene
                     for (int k = 0; k <= count; k++)
                     {
                         points[k] = _scene.MapTravelPoint(a, b, k / (float)count);
-                        Level(points[k], shoulder);
+                        Level(points[k], shoulder, road: true);
                     }
                     // Seasonal crossings keep the original passable/closed symbol.
-                    if (_scene.World.LinksOf(a).Contains(b))
-                        AddLane(a, b, points, shoulder);
+                    if (!_scene.World.LinksOf(a).Contains(b)) continue;
+                    var key = (Vector2I)((points[count / 2] - origin) / laneCell).Floor();
+                    if (!active.TryGetValue(key, out var batch) || batch.Links.Count == 64)
+                    {
+                        batch = new LaneBatch();
+                        active[key] = batch;
+                        _laneBatches.Add(batch);
+                    }
+                    var bounds = new Rect2(start, Vector2.Zero);
+                    foreach (var point in points) bounds = bounds.Expand(point);
+                    batch.Links.Add((a, b, _scene.World.IsRoad(a, b), points, bounds));
                 }
             }
 
@@ -94,8 +172,6 @@ public partial class CampaignScene
             var uv = new Vector2[total];
             var indices = new int[6 * (columns - 1) * (rows - 1)];
             int at = 0;
-            using Image ids = art.Ids.GetImage();
-            Vector2I mapSize = heights.GetSize();
             var trees = new List<(int Cell, int Region, int Kind)>();
             for (int y = 0; y < rows; y++)
                 for (int x = 0; x < columns; x++)
@@ -103,27 +179,23 @@ public partial class CampaignScene
                     int i = x + y * columns;
                     Vector2 fit = Fit(x, y);
                     uv[i] = fit;
-                    Vector2I p = (Vector2I)((fit - origin) / span * mapSize);
-                    int tx = Math.Min(p.X, mapSize.X - 1), ty = Math.Min(p.Y, mapSize.Y - 1);
-                    Color sample = heights.GetPixel(tx, ty);
-                    water[i] = (byte)sample.G8;
+                    LandSample sample = samples[i];
+                    // All roads share a shoulder. Only the nearest sample can
+                    // lower the ground, so take one root per vertex, not per bend.
+                    float margin = (Mathf.Sqrt(roadDistanceSquared[i]) - shoulder) / cell;
+                    clearance[i] = Math.Min(clearance[i], margin);
                     // Allow the full triangle diagonal plus a margin for
                     // points between the samples along a road. Beyond the
                     // shoulder let the ground climb toward the painted ridge.
-                    float elevation = sample.G8 > 2 ? 0 : Mathf.Max(0, sample.R - .06f);
+                    float elevation = water[i] > 2 ? 0 : Mathf.Max(0, sample.Elevation - .06f);
                     float heightLimit = Mathf.Max(0f, clearance[i] - 1.55f) * .77f;
                     float h = Math.Min(elevation * 3.35f, heightLimit) * cell;
                     vertices[i] = At(fit, h);
-                    // Stable thinning derived solely from the painted cell.
-                    uint hash = Scatter((uint)i);
-                    if (sample.G8 <= 2 && sample.B8 is >= 48 and < 200 && clearance[i] > 1.6f
-                        && (hash & 255) < sample.B8 * (GameOptions.LowGraphics ? 1.3f : 1.64f)
-                        && GrovePatch(x, y, columns))
+                    if (sample.Grove != 0 && clearance[i] > 1.6f)
                     {
-                        var code = ids.GetPixel(tx, ty);
-                        int region = art.RegionForTexel(code.R8 + 256 * code.G8);
+                        int region = art.RegionForTexel(sample.Grove);
                         if (region >= 0)
-                            trees.Add((i, region, sample.R > .36f || (hash & 1024) == 0 ? 1 : 0));
+                            trees.Add((i, region, sample.Elevation > .36f || (Scatter((uint)i) & 1024) == 0 ? 1 : 0));
                     }
                     if (x == 0 || y == 0) continue;
                     indices[at++] = i - columns - 1;
@@ -177,11 +249,13 @@ public partial class CampaignScene
         }
 
         // Overlapping, offset cells leave open pasture between stands.
-        private static bool GrovePatch(int x, int y, int columns)
+        internal static bool GrovePatch(int x, int y, int columns, int cover, bool light)
         {
+            if (cover is < 48 or >= 200 || (Scatter((uint)(x + y * columns)) & 255) >= cover * (light ? 1.3f : 1.64f))
+                return false;
             uint broad = Scatter((uint)(x / 6 + y / 5 * columns));
             uint edge = Scatter((uint)((x + 3) / 5 + (y + 1) / 4 * columns));
-            return broad % 3 == 0 || edge % 7 < (GameOptions.LowGraphics ? 1 : 2);
+            return broad % 3 == 0 || edge % 7 < (light ? 1 : 2);
         }
 
         private static uint Scatter(uint cell)
@@ -208,40 +282,92 @@ public partial class CampaignScene
             }
         }
 
-        private void AddLane(int from, int to, Vector2[] points, float unit)
+        private void ShowLanes(float unit, bool discovery)
         {
-            // A joined strip in fitted map space stays the same width east-west
-            // and north-south even when the camera changes pitch. Store each
-            // vertex's displacement from the route separately for close zoom.
-            var vertices = new Vector3[points.Length * 2];
+            // Bounds include every bend. Pad for the full strip and the
+            // subpixel shift from lifting it slightly above the terrain.
+            float shoulder = Shoulder * Math.Min(1f, _scene._fitScale);
+            var view = new Rect2(_scene.FitFromScreen(MapFrame.Position), MapFrame.Size / _scene._zoom)
+                .Grow(shoulder + 1f / _scene._zoom);
+            foreach (var batch in _laneBatches)
+            {
+                if (discovery)
+                {
+                    ulong mask = 0;
+                    for (int i = 0; i < batch.Links.Count; i++)
+                    {
+                        var link = batch.Links[i];
+                        if (!_known[link.From] || !_known[link.To]) continue;
+                        batch.Bounds = mask == 0 ? link.Bounds : batch.Bounds.Merge(link.Bounds);
+                        mask |= 1UL << i;
+                    }
+                    batch.Known = mask;
+                }
+
+                // Retain the last mesh across pans and zooms. A discovery
+                // outside this view can wait until the batch comes into view.
+                bool visible = unit >= .45f && batch.Known != 0 && batch.Bounds.Intersects(view);
+                if (visible && batch.Known != batch.Drawn)
+                {
+                    var mesh = LaneMesh(batch, shoulder);
+                    if (batch.Model == null)
+                    {
+                        batch.Model = new MeshInstance3D { Mesh = mesh, MaterialOverride = _lane };
+                        _land.AddChild(batch.Model);
+                    }
+                    else batch.Model.Mesh = mesh;
+                    batch.Drawn = batch.Known;
+                }
+                if (batch.Model is { } model && model.Visible != visible) model.Visible = visible;
+            }
+        }
+
+        private static ArrayMesh LaneMesh(LaneBatch batch, float unit)
+        {
+            int samples = 0, segments = 0;
+            for (int i = 0; i < batch.Links.Count; i++)
+            {
+                if ((batch.Known & (1UL << i)) == 0) continue;
+                int length = batch.Links[i].Points.Length;
+                samples += length;
+                segments += length - 1;
+            }
+            var vertices = new Vector3[samples * 2];
             var offsets = new Vector2[vertices.Length];
             var uv = new Vector2[vertices.Length];
-            var indices = new int[(points.Length - 1) * 6];
-            bool road = _scene.World.IsRoad(from, to);
-            float along = 0;
-            for (int i = 0; i < points.Length; i++)
+            var indices = new int[segments * 6];
+            int next = 0, first = 0;
+            for (int link = 0; link < batch.Links.Count; link++)
             {
-                Vector2 tangent = points[Math.Min(i + 1, points.Length - 1)] - points[Math.Max(0, i - 1)];
-                Vector3 side = At(tangent.Orthogonal().Normalized() * unit);
-                Vector3 centre = At(points[i], road ? .09f : .06f);
-                if (i > 0) along += points[i].DistanceTo(points[i - 1]);
-                int v = i * 2;
-                vertices[v] = centre - side;
-                vertices[v + 1] = centre + side;
-                offsets[v] = new(-side.X, -side.Z);
-                offsets[v + 1] = -offsets[v];
-                // Signed distance distinguishes a made road from a trail.
-                float run = (1f + along / unit) * (road ? 1f : -1f);
-                uv[v] = new(-1f, run);
-                uv[v + 1] = new(1f, run);
-                if (i == 0) continue;
-                int first = (i - 1) * 6;
-                indices[first] = v - 2;
-                indices[first + 1] = v - 1;
-                indices[first + 2] = v;
-                indices[first + 3] = v;
-                indices[first + 4] = v - 1;
-                indices[first + 5] = v + 1;
+                if ((batch.Known & (1UL << link)) == 0) continue;
+                var (_, _, road, points, _) = batch.Links[link];
+                // Restart both grain and triangles at each independent strip.
+                // UV2 keeps its shoulder offsets for the close-zoom shader.
+                float along = 0;
+                for (int i = 0; i < points.Length; i++)
+                {
+                    Vector2 tangent = points[Math.Min(i + 1, points.Length - 1)] - points[Math.Max(0, i - 1)];
+                    Vector3 side = At(tangent.Orthogonal().Normalized() * unit);
+                    Vector3 centre = At(points[i], road ? .09f : .06f);
+                    if (i > 0) along += points[i].DistanceTo(points[i - 1]);
+                    int v = next;
+                    next += 2;
+                    vertices[v] = centre - side;
+                    vertices[v + 1] = centre + side;
+                    offsets[v] = new(-side.X, -side.Z);
+                    offsets[v + 1] = -offsets[v];
+                    // Signed distance distinguishes a made road from a trail.
+                    float run = (1f + along / unit) * (road ? 1f : -1f);
+                    uv[v] = new(-1f, run);
+                    uv[v + 1] = new(1f, run);
+                    if (i == 0) continue;
+                    indices[first++] = v - 2;
+                    indices[first++] = v - 1;
+                    indices[first++] = v;
+                    indices[first++] = v;
+                    indices[first++] = v - 1;
+                    indices[first++] = v + 1;
+                }
             }
             using var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Mesh.ArrayType.Max);
@@ -251,9 +377,7 @@ public partial class CampaignScene
             arrays[(int)Mesh.ArrayType.Index] = indices;
             var lane = new ArrayMesh();
             lane.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-            var model = new MeshInstance3D { Mesh = lane, MaterialOverride = _lane };
-            _land.AddChild(model);
-            _lanes.Add((from, to, model));
+            return lane;
         }
 
         private const string LaneShader = """

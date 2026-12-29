@@ -544,10 +544,33 @@ public sealed class CampaignMapArt
 
     public Vector2I Size { get; }
 
+    /// <summary>The original PNG pixels used to upload the map textures. Dispose after sampling the atlas grid.</summary>
+    internal sealed class SourceImages : IDisposable
+    {
+        internal SourceImages(Image heights, Image ids) => (Heights, Ids) = (heights, ids);
+
+        public Image Heights { get; }
+        public Image Ids { get; }
+
+        public void Dispose()
+        {
+            Heights.Dispose();
+            Ids.Dispose();
+        }
+    }
+
     /// <summary>The picture whose regions are exactly the world's, or null when none was painted for them.</summary>
     public static CampaignMapArt? Find(CampaignWorld world)
     {
+        var art = Find(world, out var pixels);
+        pixels?.Dispose();
+        return art;
+    }
+
+    internal static CampaignMapArt? Find(CampaignWorld world, out SourceImages? pixels)
+    {
         ArgumentNullException.ThrowIfNull(world);
+        pixels = null;
         using DirAccess? dir = DirAccess.Open(Root);
         if (dir is null)
         {
@@ -592,17 +615,44 @@ public sealed class CampaignMapArt
                 continue;
             }
 
-            ImageTexture? ids = LoadPng(Root + name + "_ids.png");
-            if (ids is null)
+            Image? idImage = null, heights = null;
+            ImageTexture? ids = null, data = null, detail = null;
+            CampaignMapArt? art = null;
+            try
             {
-                picture.Dispose();
-                continue;
-            }
+                idImage = new Image();
+                ids = LoadPng(Root + name + "_ids.png", idImage);
+                if (ids is null)
+                {
+                    continue;
+                }
 
-            ImageTexture? data = LoadPng(Root + name + "_data.png");
-            ImageTexture? detail = LoadPng(Root + "detail.png");
-            bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
-            return new CampaignMapArt(side, picture, ids, data, detail, regionOfId, seaOfId);
+                heights = new Image();
+                data = LoadPng(Root + name + "_data.png", heights);
+                detail = LoadPng(Root + "detail.png");
+                bool[] seaOfId = regionOfId.Select(world.IsSea).ToArray();
+                art = new CampaignMapArt(side, picture, ids, data, detail, regionOfId, seaOfId);
+                if (data is not null)
+                {
+                    pixels = new SourceImages(heights, idImage);
+                }
+                return art;
+            }
+            finally
+            {
+                if (pixels is null)
+                {
+                    heights?.Dispose();
+                    idImage?.Dispose();
+                }
+                if (art is null)
+                {
+                    picture.Dispose();
+                    ids?.Dispose();
+                    data?.Dispose();
+                    detail?.Dispose();
+                }
+            }
         }
 
         return null;
@@ -687,6 +737,12 @@ public sealed class CampaignMapArt
 
     private static ImageTexture? LoadPng(string path, bool mipmaps = false)
     {
+        using var image = new Image();
+        return LoadPng(path, image, mipmaps);
+    }
+
+    private static ImageTexture? LoadPng(string path, Image image, bool mipmaps = false)
+    {
         byte[] bytes = Godot.FileAccess.GetFileAsBytes(path);
         if (bytes.Length == 0)
         {
@@ -694,7 +750,6 @@ public sealed class CampaignMapArt
         }
 
         // FileAccess reads the kept PNG in both the editor and the exported pack.
-        using var image = new Image();
         Error error = image.LoadPngFromBuffer(bytes);
         if (error != Error.Ok)
         {
