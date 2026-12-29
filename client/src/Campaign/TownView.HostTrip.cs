@@ -19,6 +19,7 @@ public partial class TownView
         public float RetryAt { get; set; }
         public (List<Vector2I> Path, string? Venue)? NextStop { get; set; }
         public bool MeetingAtSquare { get; set; }
+        public bool SayingGoodbye { get; set; }
     }
     private HostTrip? _trip;
     private HostTrip? _hostTrip
@@ -89,7 +90,12 @@ public partial class TownView
         }
         FinishWelcome(npc);
         // Even if all the doors are occupied, don't cut their goodbye short.
-        npc.Wait = _hostTrip?.Walker == npc ? npc.Wait + farewell : Mathf.Max(npc.Wait, farewell);
+        if (_hostTrip is { } departure && departure.Walker == npc)
+        {
+            npc.Wait += farewell;
+            departure.SayingGoodbye = true;
+        }
+        else npc.Wait = Mathf.Max(npc.Wait, farewell);
         npc.FaceAlong(_hero - npc.Position);
         return true;
     }
@@ -166,6 +172,8 @@ public partial class TownView
             _hostTrip = null;
             return;
         }
+        if (trip.SayingGoodbye && (npc.Wait <= 0f || npc == _chatNpc || npc == _streetSpeaker))
+            trip.SayingGoodbye = false;
         // Speaking can replace Wait with 999 seconds and then a short
         // farewell. It must never lower the measure back onto the street.
         if (trip.PickupFeet.HasValue && trip.PickupLeft > 0f)

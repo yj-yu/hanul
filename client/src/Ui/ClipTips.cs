@@ -32,6 +32,65 @@ public static class ClipTips
         };
     }
 
+    // Rebuilt rows can disappear under an open tooltip. Keep the hint in the same
+    // canvas and out of the pointer path, avoiding embedded window teardown (Godot #89657).
+    internal static void Inline(Control row, Control surface, string text, Label? summary = null)
+    {
+        if (text.Length == 0) return;
+        row.AccessibilityDescription = text;
+        // These buttons opt out of the automatic native tooltip before entering the tree.
+        if (row is Button) row.SetMeta(AutoMeta, string.Empty);
+
+        Tween? delay = null;
+        Label? hint = null;
+        void Clear()
+        {
+            delay?.Kill();
+            delay = null;
+            if (hint is { } active && GodotObject.IsInstanceValid(active))
+            {
+                active.Hide();
+                active.QueueFree();
+            }
+            hint = null;
+        }
+
+        void Show()
+        {
+            delay = null;
+            if (!row.IsVisibleInTree()) return;
+            // A complete line already under the pointer needs no second copy.
+            // Preserve different explanations, including prices and conditions.
+            if (row is Button chip && !Clipped(chip)) return;
+            if (summary != null && summary.Text.Contains(text, System.StringComparison.Ordinal)
+                && summary.GetThemeFont("font").GetStringSize(summary.Text,
+                    fontSize: summary.GetThemeFontSize("font_size")).X <= summary.Size.X) return;
+            hint = Widgets.Text(text, TextStyle.Body, Vector2.Zero);
+            hint.AddThemeStyleboxOverride("normal", UiKit.Box("panel", 5));
+            surface.AddChild(hint);
+            float width = Mathf.Min(surface.Size.X * 0.5f, hint.GetCombinedMinimumSize().X);
+            hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            hint.Size = new Vector2(width, 0);
+            hint.Size = new Vector2(width, hint.GetCombinedMinimumSize().Y);
+
+            Vector2 at = row.GlobalPosition - surface.GlobalPosition;
+            float x = Mathf.Clamp(at.X, 4, surface.Size.X - width - 4);
+            float y = at.Y - hint.Size.Y - 4;
+            if (y < 4) y = at.Y + row.Size.Y + 4;
+            hint.Position = new Vector2(x, Mathf.Max(4, y)).Round();
+        }
+
+        row.MouseEntered += () =>
+        {
+            Clear();
+            delay = row.CreateTween().SetIgnoreTimeScale(true);
+            delay.TweenInterval(ProjectSettings.GetSetting("gui/timers/tooltip_delay_sec").AsDouble());
+            delay.TweenCallback(Callable.From(Show));
+        };
+        row.MouseExited += Clear;
+        row.TreeExiting += Clear;
+    }
+
     private static void Check(Button button)
     {
         string auto = button.GetMeta(AutoMeta).AsString();

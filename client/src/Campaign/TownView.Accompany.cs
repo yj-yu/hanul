@@ -134,6 +134,14 @@ public partial class TownView
         ClearWalk();
         if (JoinResidentRoute(npc))
         {
+            // Choosing to go together ends the square farewell. Leave work,
+            // pickups and later stops on their own clocks.
+            if (_hostTrip is { SayingGoodbye: true, Rice: false, Returning: false, Path.Count: > 0 } trip
+                && trip.Walker == npc && trip.Path == npc.Path && npc != _chatNpc && npc != _streetSpeaker)
+            {
+                trip.SayingGoodbye = false;
+                npc.Wait = 0f;
+            }
             if (WalkingAfterWork(npc) && npc != RememberedWalker && npc != _searchShift?.Person) RememberShiftWalk(npc);
         }
         else

@@ -1072,7 +1072,7 @@ public partial class ActionMenu : Control
             // A different way of saying it each turn, so the chips read like a person's own words.
             string words = ways[(_turns + topic.Name.Length) % Math.Min(ways.Count, 6)];
             Button chip = Widgets.Button(words, Vector2.Zero, new Vector2(0, 18), small: true);
-            chip.TooltipText = words;
+            ClipTips.Inline(chip, this, words);
             chip.ClipText = true;
             chip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             chip.CustomMinimumSize = new Vector2(40, 18);
@@ -1316,13 +1316,14 @@ public partial class ActionMenu : Control
 
         if (option.Entry.Text is { } text)
         {
-            card.TooltipText = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
+            string hint = text.Local().Replace("{other}", _context?.Person?.Shown() ?? Loc.T("상대"), StringComparison.Ordinal);
             if (option.ReliefHandoff.HasValue || option.RoadFood.HasValue || option.HomeRoad.HasValue || option.Welcome.HasValue || option.RumourAftermath.HasValue
                 || option.RoadDirections.HasValue || option.FoodReunion.HasValue || option.PeaceMeal.HasValue || option.PilgrimAccount.HasValue
                 || option.Entry.Builtin?.Verb is "hire_companion" or "request_house_aid" or "propose" || IsPersonalSupport(option.Entry))
             {
-                card.TooltipText += "\n" + detail;
+                hint += "\n" + detail;
             }
+            ClipTips.Inline(card, this, hint, meta);
         }
 
         card.MouseEntered += () => Select(index);
