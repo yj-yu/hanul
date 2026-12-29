@@ -10,17 +10,31 @@ public partial class CampaignScene
     private sealed partial class MapLayer
     {
         private Atlas? _atlas;
+        private double _rest;
+        private bool _surveyed;
 
         internal bool OnBuilding(int region, Vector2 point) => _atlas?.OnBuilding(region, point) == true;
 
         public override void _Process(double delta)
         {
             _scene._run?.StepGateClashes((float)delta);
-            // The overland scene keeps the map node alive. Do no terrain work
-            // until the player opens it, and stop both targets when it closes.
+            // Both render targets sleep while walking. A pause at the
+            // gate can prepare static route data without drawing any map.
             if (!IsVisibleInTree())
             {
                 _atlas?.Sleep();
+                if (!_surveyed && _scene._relief is { } relief)
+                {
+                    bool resting = _scene._fieldView is { RestingAtGate: true }
+                        && _scene._run is { Time.PlayerPaused: true, Autoplay: false }
+                        && !SceneFade.Busy && !Input.IsAnythingPressed();
+                    _rest = resting ? _rest + Math.Min(.05, delta) : 0;
+                    if (_rest >= .25)
+                    {
+                        var survey = relief.Survey ??= new Atlas.RoadSurvey(relief);
+                        _surveyed = survey.Advance(_scene, relief, finish: false);
+                    }
+                }
                 return;
             }
             if (_atlas == null && _scene._art is { Terrain: { } terrain } art &&
@@ -70,7 +84,7 @@ public partial class CampaignScene
         private readonly ShaderMaterial _shadow;
         private readonly Dictionary<(AtlasTown.Style Style, bool Seat, bool Night, bool Fortified, bool Compact), AtlasTown.Model> _models = new();
         private readonly (MeshInstance3D? Model, bool Seat, AtlasTown.Style? Style, AtlasTown.Model? Shape)[] _settlements;
-        private readonly List<LaneBatch> _laneBatches = new();
+        private readonly List<LaneBatch> _laneBatches;
         private bool? _night, _autumn;
         private bool _undergrowth;
         private readonly List<(MultiMesh Instances, bool Pine)> _woods = new();
@@ -117,7 +131,7 @@ public partial class CampaignScene
             scene._picture!.Hide();
             scene._territory!.Hide();
 
-            LayOutLand(art, relief);
+            _laneBatches = LayOutLand(art, relief);
             _known = new bool[scene._regionPixels.Length];
             _settlements = new (MeshInstance3D?, bool, AtlasTown.Style?, AtlasTown.Model?)[_known.Length];
             for (int r = 0; r < scene._regionPixels.Length; r++)
@@ -259,7 +273,7 @@ public partial class CampaignScene
             if (_autumn != autumn || _night != night || _undergrowth != undergrowth)
                 foreach (var (instances, pine) in _woods)
                     instances.Mesh = AtlasWoods.Build(pine, autumn, night, undergrowth);
-            if (_asleep || discovery || resized) ShowKnownGroves(zoom);
+            if (moved || discovery) ShowLandscape(zoom, _asleep || discovery || resized);
             _tick = tick;
             _asleep = false;
             _centre = centre;

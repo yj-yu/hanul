@@ -3736,10 +3736,15 @@ public partial class CampaignScene : Node2D
             }
             int frame = walking ? UnitSprites.WalkFrame(walked, directional is not null) : 0;
             Rect2 source = _sprites.CommanderFrameRect(frame, sheet, World, hero);
-            if (standing is { } atDoor)
-                DrawStandingTraveller(canvas, sheet, source, atDoor, _sprites.FrameSize, heading.X < 0);
+            // Keep the click area, shadow and route on the same projected
+            // point. Only the painted figure has an asymmetric cell margin.
+            bool left = heading.X < 0;
+            float scale = standing is { Small: true } ? 10f / _sprites.FrameSize : UnitSprites.PersonDisplayScale;
+            Vector2 anchor = p + Vector2.Right * _sprites.Commanders.MapTravellerOffset(sheet, source, scale, left);
+            if (standing.HasValue)
+                DrawStandingTraveller(canvas, sheet, source, anchor, scale, left);
             else
-                ArmyTokens.DrawFigure(canvas, sheet, source, p, _sprites.FrameSize, heading.X < 0);
+                ArmyTokens.DrawFigure(canvas, sheet, source, anchor, _sprites.FrameSize, left);
         }
         else
         {

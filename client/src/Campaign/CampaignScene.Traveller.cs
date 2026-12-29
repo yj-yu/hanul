@@ -116,12 +116,11 @@ public partial class CampaignScene
     }
 
     private static void DrawStandingTraveller(CanvasItem canvas, Texture2D sheet, Rect2 frame,
-        GateWalker walker, int frameSize, bool left)
+        Vector2 anchor, float scale, bool left)
     {
         // Keep the same person on the regional map. Only the scale changes.
-        float scale = walker.Small ? 10f / frameSize : UnitSprites.PersonDisplayScale;
-        float width = scale * frameSize;
-        Rect2 bounds = new(walker.Feet.X - width / 2, walker.Feet.Y - width + 4 * scale,
+        float width = scale * frame.Size.X;
+        Rect2 bounds = new(anchor.X - width / 2, anchor.Y - width + 4 * scale,
             left ? -width : width, width);
         var edge = bounds;
         edge.Position += Vector2.Down;

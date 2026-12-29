@@ -193,6 +193,7 @@ public partial class FieldView : Control
     private bool AcceptsWorldInput => WorldInputBlocked?.Invoke() != true;
 
     internal bool CanAdjustCamera => AcceptsWorldInput && Active && Visible && SpatialActive && !InteractionOpen;
+    internal bool RestingAtGate => CanAdjustCamera && _hasTown && !_moving && _walkTo == null && !OnWay && !Peek;
     internal TownSpatialView? AdjustableCamera => CanAdjustCamera ? _spatial : null;
 
     internal void ResetViewCamera()

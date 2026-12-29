@@ -229,7 +229,8 @@ public sealed class UnitSprites
     }
 
     /// <summary>Pins the upper body across the gameplay walk poses in the loaded atlas.</summary>
-    internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false, bool preserveArmMotion = false)
+    internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false,
+        bool preserveArmMotion = false, float[]? bootOffsets = null)
     {
         int poses = directional ? 8 : 4;
         int stripWidth = (poses + 1) * size;
@@ -287,6 +288,8 @@ public sealed class UnitSprites
             if (idleMask is not null)
             {
                 ReadMask(anchorPose * size, idleMask);
+                if (size == 40 && bootOffsets != null && row / size < bootOffsets.Length)
+                    bootOffsets[row / size] = RestingBootOffset(idleMask);
             }
             for (int pose = firstPose; pose <= poses; pose++)
             {
@@ -313,6 +316,32 @@ public sealed class UnitSprites
                     }
                 }
             }
+        }
+    }
+
+    // Use the same resting mask as the fixed head. Tracking the planted
+    // foot on each walking pose would rock the whole figure on every step.
+    private static float RestingBootOffset(byte[] mask)
+    {
+        const int size = 40;
+        float middle = Centre(24, 0, size - 1, (size - 1) * .5f);
+        // A staff or tail can touch the floor beyond the boots. Limit the
+        // search to the width of a stance either side of the waist.
+        float boots = Centre(size - 2, Math.Max(0, Mathf.CeilToInt(middle - 11)),
+            Math.Min(size - 1, Mathf.FloorToInt(middle + 11)), middle);
+        return boots + .5f - size * .5f;
+
+        float Centre(int y, int from, int to, float fallback)
+        {
+            int first = size, last = -1;
+            for (int x = from; x <= to; x++)
+            {
+                int i = y * size + x;
+                if (mask[i] == 0 && mask[i + size] == 0) continue;
+                first = Math.Min(first, x);
+                last = x;
+            }
+            return last < 0 ? fallback : (first + last) * .5f;
         }
     }
 

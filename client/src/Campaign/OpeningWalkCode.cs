@@ -126,17 +126,33 @@ internal static class OpeningWalkCode
         foreach (var method in typeof(CampaignScene).GetMethods(Local))
             if (method.Name is "PaintMap" or "DrawRegions" or "DrawArmies" or "DrawHero" or "DrawSelectedPath"
                 or "DrawSeasonalCrossings" or "UpdateMapInfo" or "UpdateCommandAtlas" or "MeasureTownSpacing"
+                or "PlaceArmies" or "UpdateMapArt" or "UpdateAtlasRoads" or "MapRegionInfo" or "MapMarketBrief"
                 or "ResolveMarchMarkers" or "ProjectRegions" or "DrawMarchPreview" or "DrawJourneyTerrain")
                 yield return method;
         foreach (var type in new[] { typeof(CampaignHud), typeof(MapRegionLabels), typeof(MapLife), typeof(MapMarks),
             typeof(WayMarks), typeof(MapWeather), typeof(AtlasTown), typeof(AtlasWoods) })
             foreach (var method in type.GetMethods(Local))
                 if (method.Name is "Info" or "Draw" or "DrawGround" or "DrawTowns" or "DrawSky" or "DrawFires"
-                    or "Place" or "PlaceRank" or "PlaceRoad" or "Build" or "ForRegion")
+                    or "Place" or "PlaceRank" or "PlaceRoad" or "Build" or "ForRegion" or "PresentMapCommands")
                     yield return method;
         if (typeof(CampaignScene).GetNestedType("Atlas", BindingFlags.NonPublic) is { } atlas)
+        {
             foreach (var method in atlas.GetMethods(Local))
-                if (method.Name is "Frame" or "LayOutLand" or "ShowLanes" or "LaneMesh" or "BuildTown" or "ShowKnownGroves" or "PlaceGateWatch")
+                if (method.Name is "Frame" or "LayOutLand" or "ShowLanes" or "LaneMesh" or "BuildTown" or "ShowKnownGroves"
+                    or "ShowLandscape" or "PlaceGateWatch" or "PlaceGatePath" or "GatePaving")
+                    yield return method;
+            if (atlas.GetNestedType("GroundGrid", BindingFlags.NonPublic) is { } grid)
+                foreach (var method in grid.GetMethods(Local))
+                    if (method.Name is "Cover" or "Block")
+                        yield return method;
+            if (atlas.GetNestedType("RoadSurvey", BindingFlags.NonPublic) is { } survey)
+                foreach (var method in survey.GetMethods(Local))
+                    if (method.Name == "Advance")
+                        yield return method;
+        }
+        if (typeof(AtlasTown).GetNestedType("Builder", BindingFlags.NonPublic) is { } builder)
+            foreach (var method in builder.GetMethods(Local))
+                if (method.Name is "Build" or "Court" or "Keep" or "Hip" or "Entrance" or "Hall" or "Wing" or "Pavilion" or "Finish")
                     yield return method;
     }
 

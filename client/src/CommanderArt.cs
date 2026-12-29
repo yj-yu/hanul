@@ -32,6 +32,7 @@ public sealed partial class CommanderArt
     private readonly Dictionary<string, ImageTexture?> _directionalTravel = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Culture, bool Female), (ImageTexture? Front, ImageTexture? Rear)> _peacefulTravel = new();
     private readonly ConditionalWeakTable<Character, PersonalTravel> _personalTravel = new();
+    private readonly ConditionalWeakTable<ImageTexture, float[]> _mapBoots = new();
     private sealed record PersonalTravel(int Age, (ImageTexture? Front, ImageTexture? Rear) Pair);
     private readonly Dictionary<string, ImageTexture?> _directionalBattle = new(StringComparer.Ordinal);
     private readonly int[] _male = { 0 };
@@ -328,14 +329,17 @@ public sealed partial class CommanderArt
                     AlignMisttowerFemaleTravel(image);
                 }
                 // Anchor the traveller's head while keeping the authored sleeve and robe motion.
-                UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true, preserveArmMotion: authoredTravel);
+                float[]? boots = authoredTravel ? new float[image.GetHeight() / _frameSize] : null;
+                UnitSprites.StabilizeWalk(image, _frameSize, directional: true, anchorIdle: true,
+                    preserveArmMotion: authoredTravel, bootOffsets: boots);
                 if (authoredTravel && portrait != null && image.GetHeight() == _frameSize)
                 {
                     DressAmanagiTraveller(image, portrait, key);
                 }
                 texture = ImageTexture.CreateFromImage(image);
-                if (authoredTravel)
+                if (boots != null)
                 {
+                    _mapBoots.Add(texture, boots);
                     RegisterTravellerIdle(image, texture, key);
                 }
             }
@@ -343,6 +347,17 @@ public sealed partial class CommanderArt
         }
 
         return texture;
+    }
+
+    // Each front/rear sheet has its own margins. The source coordinates of
+    // hand-painted details stay fixed. Flip the correction with the figure.
+    internal float MapTravellerOffset(ImageTexture sheet, Rect2 source, float scale, bool left)
+    {
+        if (!_mapBoots.TryGetValue(sheet, out var centres)) return 0;
+        int row = (int)source.Position.Y / _frameSize;
+        if ((uint)row >= (uint)centres.Length) return 0;
+        float offset = Mathf.Round(centres[row] * scale);
+        return left ? offset : -offset;
     }
 
     // The female story pair drifts horizontally across its authored cells. Translate whole poses
