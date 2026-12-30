@@ -31,9 +31,21 @@
     <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/../tools/mobile/pack.py&quot;" />
   </Target>
 
+  <!-- Only shared objects are loaded by Godot. The Mono static archives are linker inputs. -->
+  <Target Name="SkipAndroidStaticLibraries" AfterTargets="ComputeFilesToPublish" Condition="'$(GodotTargetPlatform)' == 'android'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(ResolvedFileToPublish.Extension)' == '.a'" />
+    </ItemGroup>
+  </Target>
+
   <!-- Apple devices have no JIT. Keep the DTOs used by the content and save readers. -->
   <PropertyGroup Condition="'$(GodotTargetPlatform)' == 'ios'">
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <IlcGenerateCompleteTypeMetadata>true</IlcGenerateCompleteTypeMetadata>
+    <!-- Preserve warnings for the rooted JSON readers and the JIT-only warm-up,
+         which is guarded by RuntimeFeature.IsDynamicCodeCompiled. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2026;IL3050;IL2075;IL2111</WarningsNotAsErrors>
+    <ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup Condition="'$(GodotTargetPlatform)' == 'ios'">
     <TrimmerRootAssembly Include="Hanul.Sim" />

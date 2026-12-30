@@ -8,7 +8,8 @@ log="$PWD/build/proof/export.log"
 out="$PWD/build/ios"
 "$GODOT" --headless --path client --import > build/proof/import.log 2>&1
 "$GODOT" --headless --verbose --path client --export-release iOS "$out/Heavenspire.ipa" > "$log" 2>&1 || {
-    grep -iE 'error|exception|failed' "$log" | tail -80 | cut -c1-450 || true
+    grep -iE 'error|exception|failed' "$log" | tail -30 | cut -c1-450 || true
+    find "$HOME/Library/Application Support/Godot/mono/build_logs" -name msbuild_log.txt -exec grep -iE 'error (MSB|IL|CS|NETSDK)|: error:|undefined symbols' {} + | tail -30 | cut -c1-420 || true
     exit 1
 }
 test -d "$out/Heavenspire.xcodeproj"

@@ -48,6 +48,16 @@ public partial class BattleScene : Node2D
     private bool[] _visibleSquadForOverlay = [];
     private SquadDrawFacing[] _squadDrawFacing = [];
 
+    internal bool NeedsTouchOrders => _commandMode || _resultShown;
+
+    // The thumb controls occupy the lower corners. Restore both panels as soon as the
+    // player switches to command mode or folds the controls to inspect the battlefield.
+    internal void ShowTouchPanels(bool visible)
+    {
+        if (_squadHud is not null) _squadHud.Visible = visible;
+        if (_commandPlate is not null) _commandPlate.Visible = visible;
+    }
+
     private readonly record struct SoldierDrawPose(Vector2 Feet, bool TerrainDepth);
     private readonly record struct SquadDrawFacing(bool Rear, bool Right, bool Concealed);
     private UnitSprites? _sprites;
@@ -3119,7 +3129,7 @@ public partial class BattleScene : Node2D
         }
         if (_battleControlsToggle is { } controls)
             controls.Position = new Vector2(rosterTop > controls.Position.Y ? nextToSiege : 6f, controls.Position.Y);
-        if (_squadHud is not null && LocalSide >= 0)
+        if (_squadHud is { Visible: true } && LocalSide >= 0)
         {
             _squadHud.Present(World, LocalSide, _selectedSquads, _sprites!, accentUs, rosterTop,
                 MoveTargeting ? BlockedMarchSquads : _moveReceiptBlocked, showingMoveReceipt: !MoveTargeting, nextToSiege: nextToSiege);

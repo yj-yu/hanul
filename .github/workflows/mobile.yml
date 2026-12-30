@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: mobile-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: 4.7.2
@@ -66,3 +66,66 @@ jobs:
           name: iPhone-unsigned
           path: build/Heavenspire-iOS-arm64-unsigned.ipa
           if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install the .NET editor and Android template
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_mono"
+          tpl="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable.mono"
+          mkdir -p "$tpl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/editor.zip" "${base}_linux_x86_64.zip"
+          unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP/editor"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/templates.tpz" "${base}_export_templates.tpz"
+          unzip -qj "$RUNNER_TEMP/templates.tpz" templates/android_release.apk templates/android_debug.apk templates/version.txt -d "$tpl"
+          editor=$(find "$RUNNER_TEMP/editor" -name '*mono_linux.x86_64' -type f | head -1)
+          chmod +x "$editor"
+          "$editor" --version
+          echo "GODOT=$editor" >> "$GITHUB_ENV"
+          sed -i 's/8.0.100/9.0.100/' global.json
+          dotnet --version
+          echo "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)" >> "$GITHUB_PATH"
+      - name: Build a release with the emulator ABI
+        run: |
+          set -euo pipefail
+          bash tools/mobile/android.sh x86_64
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -alias test -storepass android -keypass android -dname "CN=Emulator" -keyalg RSA -keysize 2048 -validity 2
+          zipalign -P 16 -f 4 build/android/Heavenspire-x86_64.apk build/android/test.apk
+          apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:android --out build/android/emulator.apk build/android/test.apk
+          apksigner verify build/android/emulator.apk
+      - name: Enable KVM on the disposable runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and enter a skirmish with touch
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6144M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: bash tools/mobile/android-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-evidence
+          path: build/proof/
+          retention-days: 7
