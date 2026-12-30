@@ -41,9 +41,10 @@
   <!-- Apple devices have no JIT. Keep the DTOs used by the content and save readers. -->
   <PropertyGroup Condition="'$(GodotTargetPlatform)' == 'ios'">
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
-    <!-- Preserve warnings for the rooted JSON readers and the JIT-only warm-up,
-         which is guarded by RuntimeFeature.IsDynamicCodeCompiled. -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2026;IL3050;IL2075;IL2111</WarningsNotAsErrors>
+    <!-- The Godot SDK roots the client and GodotSharp bridge, which uses
+         reflection. Keep the analyzer diagnostics visible for those calls,
+         the rooted DTOs below and the guarded JIT-only warm-up. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2026;IL3050;IL2075;IL2111;IL2065;IL2072;IL2055;IL2070;IL2067;IL2059</WarningsNotAsErrors>
     <ILLinkTreatWarningsAsErrors>false</ILLinkTreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup Condition="'$(GodotTargetPlatform)' == 'ios'">

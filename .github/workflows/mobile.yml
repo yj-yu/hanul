@@ -19,7 +19,7 @@ jobs:
   iphone:
     if: github.ref_name != 'mobile/android'
     runs-on: macos-latest
-    timeout-minutes: 55
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,8 +46,36 @@ jobs:
           # Use SDK 9 in this ephemeral mobile checkout only.
           sed -i '' 's/8.0.100/9.0.100/' global.json
           dotnet --version
+      - name: Identify the game and native toolchain
+        id: project
+        run: |
+          set -euo pipefail
+          id=$({ git ls-tree HEAD -- client sim/Hanul.Sim shared/Hanul.Shared content tools/mobile/pack.py Directory.Build.props global.json
+                 "$GODOT" --version
+                 dotnet --version
+                 xcodebuild -version
+                 uname -m
+               } | shasum -a 256 | cut -d' ' -f1)
+          echo "key=ios-project-v1-$id" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: export
+        with:
+          key: ${{ steps.project.outputs.key }}
+          path: |
+            build/ios
+            client/.godot/mono/temp/bin/ExportRelease/*_aot.xcframework
+      - name: Export the iPhone and Simulator native libraries
+        if: steps.export.outputs.cache-hit != 'true'
+        run: bash tools/mobile/ios.sh export
+      - uses: actions/cache/save@v4
+        if: steps.export.outputs.cache-hit != 'true'
+        with:
+          key: ${{ steps.project.outputs.key }}
+          path: |
+            build/ios
+            client/.godot/mono/temp/bin/ExportRelease/*_aot.xcframework
       - name: Build device archive and run on iPhone Simulator
-        run: bash tools/mobile/ios.sh
+        run: bash tools/mobile/ios.sh build
       - name: Collect the export and simulator results
         if: always()
         run: |

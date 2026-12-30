@@ -6,15 +6,20 @@ cd "$(dirname "$0")/../.."
 mkdir -p build/ios build/proof
 log="$PWD/build/proof/export.log"
 out="$PWD/build/ios"
-"$GODOT" --headless --path client --import > build/proof/import.log 2>&1
-"$GODOT" --headless --verbose --path client --export-release iOS "$out/Heavenspire.ipa" > "$log" 2>&1 || {
-    grep -iE 'error|exception|failed' "$log" | tail -30 | cut -c1-450 || true
-    find "$HOME/Library/Application Support/Godot/mono/build_logs" -name msbuild_log.txt -exec grep -iE 'error (MSB|IL|CS|NETSDK)|: error:|undefined symbols' {} + | tail -30 | cut -c1-420 || true
-    exit 1
-}
+if [[ ${1:-all} != build ]]; then
+    "$GODOT" --headless --path client --import > build/proof/import.log 2>&1
+    "$GODOT" --headless --verbose --path client --export-release iOS "$out/Heavenspire.ipa" > "$log" 2>&1 || {
+        grep -iE 'error|exception|failed' "$log" | tail -30 | cut -c1-450 || true
+        find "$HOME/Library/Application Support/Godot/mono/build_logs" -name msbuild_log.txt -exec grep -iE 'error (MSB|IL|CS|NETSDK)|: error:|undefined symbols' {} + | tail -30 | cut -c1-420 || true
+        exit 1
+    }
+    # The editor can exit zero even after a failed C# publish.
+    if grep -E 'dotnet publish exited with code: [1-9]' "$log"; then exit 1; fi
+fi
 test -d "$out/Heavenspire.xcodeproj"
 find "$out" -name '*.xcframework' -prune | tee build/proof/frameworks.log
 grep -q '_aot.xcframework' build/proof/frameworks.log
+if [[ ${1:-all} == export ]]; then exit 0; fi
 cd "$out"
 build_app() {
     local sdk="$1" dest="$2" output="$3"
