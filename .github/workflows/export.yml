@@ -143,6 +143,7 @@ jobs:
           git tag -f latest
           git push -f origin latest
           NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Heavenspire.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is signed ad hoc, not notarized: if it will not open, right-click > Open (or System Settings > Privacy & Security > Open Anyway), or run 'xattr -cr Heavenspire.app' in Terminal. See README.md for controls and command-line flags."
+          NOTES="$(printf '%s\n\n%s\n\n%s' '[휴대폰 설치와 터치 조작](https://github.com/yj-yu/hanul/blob/main/docs/mobile.md) · [플레이 영상](https://raw.githubusercontent.com/yj-yu/hanul/main/docs/media/hanul-mobile.mp4)' '휴대폰용 파일은 별도 검증 후 추가합니다. Android는 ARM64 APK를 사용하세요. iOS에서 unsigned IPA를 설치하려면 Apple 서명이 필요합니다.' "$NOTES")"
           if gh release view latest >/dev/null 2>&1; then
             # Upload before retiring older desktop packages. Independently signed phone
             # builds, checksums and media must survive a new desktop export.
