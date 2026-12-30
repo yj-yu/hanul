@@ -282,8 +282,10 @@ def create_app(args):
         return web.json_response({'lease': await game.claim(req.query.get('tiles') == '1')})
 
     async def input_batch(req):
+        events = await req.json()
+        # A new device can take over while the preceding request uploads.
         game.check(req.headers.get('X-Hanul'))
-        game.controls.apply(await req.json())
+        game.controls.apply(events)
         return web.Response(status=204)
 
     async def frame(req):

@@ -151,14 +151,19 @@ setInterval(()=>{
 async function drain(){
     if(sending) return;
     sending=true;
+    const current=lease;
     try{
-        while(queue.length && lease) {
-            const current=lease;
-            const r=await request('/input',{method:'POST',body:JSON.stringify(queue.splice(0,64))});
-            if(!r.ok && lease===current) throw Error('input');
+        while(queue.length && current && current===lease) {
+            const batch=queue.splice(0,64);
+            const r=await request('/input',{method:'POST',body:JSON.stringify(batch),
+                keepalive:batch.some(e=>e[0]==='reset')});
+            if(!r.ok) throw Error('input');
         }
-    }catch{if(lease) showCover('다시 연결','연결이 끊겼습니다.')}
-    finally{sending=false}
+    }catch{if(current && lease===current) showCover('다시 연결','연결이 끊겼습니다.')}
+    finally{
+        sending=false;
+        if(lease && queue.length) drain();
+    }
 }
 function input(...events){
     if(!lease) return;
@@ -183,11 +188,15 @@ function stopMouse(){
     mouse=0; point=null;
 }
 function releaseAll(){
-    stopMouse();
+    // WebKit can cancel a redundant POST as a page is leaving. Send one
+    // release only for actual held inputs, including a dragged mouse button.
+    const pressed=held.size || mouse;
+    clearTimeout(longPress);
+    mouse=0; point=null; pinch=null;
+    held.clear();
     clearStick();
     touches.clear();
-    pinch=null; held.clear();
-    input(['reset']);
+    if(pressed) input(['reset']);
     document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'));
 }
 function coords(e){
