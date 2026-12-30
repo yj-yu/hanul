@@ -44,7 +44,13 @@ public static class PostFx
         """;
 
     private const string ShaderCode = """
-        shader_type canvas_item;
+        #if PANEL_FILTERS
+        uniform vec4 panel = vec4(0., 0., 640., 360.);
+        varying vec2 local;
+        void vertex() {
+            local = VERTEX;
+        }
+        #endif
         uniform sampler2D screen_tex : hint_screen_texture, filter_nearest;
         uniform float vignette : hint_range(0.0, 1.0) = 0.40;
         uniform vec4 flash : source_color = vec4(0.0, 0.0, 0.0, 0.0);
@@ -56,7 +62,16 @@ public static class PostFx
 
         void fragment() {
             vec3 c = texture(screen_tex, SCREEN_UV).rgb;
-            if (tilt > 0.0) {
+            #if PANEL_FILTERS
+            // The campaign panel is clipped. Beyond the rim plus the outermost
+            // six-pixel tap the backdrop is uniform, too dark to contribute glow.
+            vec2 margin = fwidth(local) * 7.;
+            bool detailed = all(greaterThanEqual(local, panel.xy - margin))
+                         && all(lessThanEqual(local, panel.zw + margin));
+            #else
+            bool detailed = true;
+            #endif
+            if (detailed && tilt > 0.0) {
                 // Tilt-shift, the miniature look of HD-2D: the top and bottom of the screen go softly out of focus
                 // while the middle band stays sharp, which makes the field read like a diorama.
                 float away = smoothstep(0.22, 0.5, abs(SCREEN_UV.y - 0.5)) * tilt;
@@ -77,7 +92,7 @@ public static class PostFx
                     c = mix(c, (soft + c * 2.0) / 8.0, away);
                 }
             }
-            if (bloom > 0.0 && !battle_crowd) {
+            if (detailed && bloom > 0.0 && !battle_crowd) {
                 // A cheap bloom: what is brighter than the threshold in a ring of 16 taps bleeds a soft glow around
                 // flames, spells and flashes.
                 vec3 glow = vec3(0.0);
@@ -104,14 +119,21 @@ public static class PostFx
         }
         """;
 
+    private const string Prefix = "shader_type canvas_item;\n#define PANEL_FILTERS ";
     private static Shader? _shader;
+    private static Shader? _panelShader;
     private static readonly NodePath LayerPath = new("PostFx");
 
-    internal static void SetExplorationGrade(Node scene, bool spatial, bool covered)
+    internal static void SetExplorationGrade(Node scene, bool spatial, bool covered, Rect2 panel)
     {
         if (scene is not Campaign.CampaignScene || scene.GetNodeOrNull<CanvasLayer>(LayerPath) is not { } layer) return;
         bool visible = !covered && (!spatial || !GameOptions.LowGraphics);
         if (layer.Visible != visible) layer.Visible = visible;
+        if (visible && layer.GetChild<ColorRect>(0).Material is ShaderMaterial material)
+        {
+            var rim = panel.Grow(9);
+            material.SetShaderParameter("panel", new Vector4(rim.Position.X, rim.Position.Y, rim.End.X, rim.End.Y));
+        }
     }
 
     /// <summary>Adds the grade and vignette over a scene's world canvas; returns the rect so a scene can flash it.</summary>
@@ -119,8 +141,10 @@ public static class PostFx
         float tilt = 0f, bool battleDepth = false)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        _shader ??= new Shader { Code = ShaderCode };
-        var material = new ShaderMaterial { Shader = _shader };
+        Shader shader = scene is Campaign.CampaignScene
+            ? _panelShader ??= new Shader { Code = Prefix + "1\n" + ShaderCode }
+            : _shader ??= new Shader { Code = Prefix + "0\n" + ShaderCode };
+        var material = new ShaderMaterial { Shader = shader };
         material.SetShaderParameter("vignette", vignette);
         void ApplyQuality()
         {

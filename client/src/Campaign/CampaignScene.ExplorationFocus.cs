@@ -346,6 +346,7 @@ public partial class CampaignScene
 
     private TownSpatialView? _gradingView;
     private bool _coveredByStory;
+    private bool? _gradedFocus;
 
     // A doorway, the map or settings can change views after the parent
     // processes. Grade only the live room or landscape, before the HUD.
@@ -361,12 +362,16 @@ public partial class CampaignScene
         // The optional road inset has its own viewport and must still be prepared.
         bool covered = _prologue is { Playing: true };
         if (covered && !_openingWalk) _fieldView?.OutdoorView?.SkipCoveredFrame();
-        if (view == _gradingView && _coveredByStory == covered) return;
+        if (view == _gradingView && _coveredByStory == covered && _gradedFocus == _explorationFocused) return;
+        _gradedFocus = _explorationFocused;
         _coveredByStory = covered;
         _gradingView?.SetExplorationGrade(false);
         _gradingView = view;
         view?.SetExplorationGrade(true);
-        PostFx.SetExplorationGrade(this, view != null, covered);
+        var panel = _explorationFocused
+            ? new Rect2(ExplorationPosition, MapFrame.Size * (ExplorationWidth / TownView.Width))
+            : MapFrame;
+        PostFx.SetExplorationGrade(this, view != null, covered, panel);
     }
 
     private void BuildExplorationFocus()
