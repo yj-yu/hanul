@@ -48,7 +48,7 @@ public partial class Main : Node
         // A build without its content folder cannot run at all: say so on screen instead of failing later in a scene.
         try
         {
-            ContentPaths.Resolve();
+            _ = ContentPaths.Loader();
         }
         catch (System.IO.DirectoryNotFoundException ex)
         {

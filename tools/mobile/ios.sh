@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Build an iPhone archive for local signing, then boot the same content on Simulator.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+: "${GODOT:?Point GODOT to the .NET editor executable}"
+mkdir -p build/ios build/proof
+log="$PWD/build/proof/export.log"
+out="$PWD/build/ios"
+"$GODOT" --headless --path client --import > build/proof/import.log 2>&1
+"$GODOT" --headless --verbose --path client --export-release iOS "$out/Heavenspire.ipa" > "$log" 2>&1 || {
+    grep -iE 'error|exception|failed' "$log" | tail -80 | cut -c1-450 || true
+    exit 1
+}
+test -d "$out/Heavenspire.xcodeproj"
+find "$out" -iname '*_aot.xcframework' | grep .
+cd "$out"
+build_app() {
+    local sdk="$1" dest="$2" output="$3"
+    xcodebuild -project Heavenspire.xcodeproj -scheme Heavenspire -configuration Release \
+        -sdk "$sdk" -destination "$dest" -derivedDataPath "$out/DerivedData" \
+        CODE_SIGN_IDENTITY= CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= \
+        ARCHS=arm64 CONFIGURATION_BUILD_DIR="$out/$output" build > "../proof/$sdk.log" 2>&1 || {
+            grep -iE 'error:|undefined symbols|failed' "../proof/$sdk.log" | tail -60 | cut -c1-450 || true
+            exit 1
+        }
+    test -x "$output/Heavenspire.app/Heavenspire"
+    test -d "$output/Heavenspire.app/Frameworks"
+}
+build_app iphoneos 'generic/platform=iOS' device
+mkdir -p Payload
+ditto device/Heavenspire.app Payload/Heavenspire.app
+test "$(plutil -extract CFBundleIdentifier raw Payload/Heavenspire.app/Info.plist)" = game.hanul.heavenspire
+zip -qry ../Heavenspire-iOS-arm64-unsigned.ipa Payload
+build_app iphonesimulator 'generic/platform=iOS Simulator' sim
+device=$(xcrun simctl list devices available -j | python3 -c '
+import sys,json
+phones = [p for r,ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for p in ds if p["name"].startswith("iPhone")]
+print(phones[-1]["udid"])')
+xcrun simctl boot "$device"
+xcrun simctl bootstatus "$device" -b
+xcrun simctl install "$device" sim/Heavenspire.app
+pid=$(xcrun simctl launch --stdout="$out/../proof/stdout.log" --stderr="$out/../proof/stderr.log" "$device" game.hanul.heavenspire | awk '{print $NF}')
+for n in 1 2 3; do
+    sleep 12
+    xcrun simctl io "$device" screenshot "../proof/ios-$n.png"
+    kill -0 "$pid"
+done
+if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)' ../proof/{stdout,stderr}.log; then exit 1; fi

@@ -9,6 +9,7 @@
     <AssemblyName>Hanul.Client</AssemblyName>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework Condition="'$(GodotTargetPlatform)' == 'android' or '$(GodotTargetPlatform)' == 'ios'">net9.0</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>
@@ -17,7 +18,26 @@
     <EmbeddedResource Include="assets/i18n/watch.csv" LogicalName="Hanul.Client.watch.csv" />
     <ProjectReference Include="../sim/Hanul.Sim/Hanul.Sim.csproj" />
     <ProjectReference Include="../shared/Hanul.Shared/Hanul.Shared.csproj" />
-    <ProjectReference Include="../shared/Hanul.Sense/Hanul.Sense.csproj" />
+    <ProjectReference Include="../shared/Hanul.Sense/Hanul.Sense.csproj" Condition="'$(GodotTargetPlatform)' != 'android' and '$(GodotTargetPlatform)' != 'ios'" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(GodotTargetPlatform)' == 'android' or '$(GodotTargetPlatform)' == 'ios'">
+    <BundleHanulContent>true</BundleHanulContent>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BundleHanulContent)' == 'true'">
+    <EmbeddedResource Include=".godot/mobile-content.zip" LogicalName="Hanul.Client.content.zip" />
+  </ItemGroup>
+  <Target Name="BundleGameData" BeforeTargets="PrepareForBuild" Condition="'$(BundleHanulContent)' == 'true'">
+    <Exec Command="python3 &quot;$(MSBuildProjectDirectory)/../tools/mobile/pack.py&quot;" />
+  </Target>
+
+  <!-- Apple devices have no JIT. Keep the DTOs used by the content and save readers. -->
+  <PropertyGroup Condition="'$(GodotTargetPlatform)' == 'ios'">
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(GodotTargetPlatform)' == 'ios'">
+    <TrimmerRootAssembly Include="Hanul.Sim" />
+    <TrimmerRootAssembly Include="Hanul.Shared" />
   </ItemGroup>
 
 </Project>

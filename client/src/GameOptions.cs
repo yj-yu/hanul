@@ -143,8 +143,8 @@ public static class GameOptions
         // Until the player chooses, a software renderer or a PC's integrated graphics start light (Apple's own chips
         // carry the full look well).
         RenderingDevice.DeviceType adapter = RenderingServer.GetVideoAdapterType();
-        LowGraphics = adapter == RenderingDevice.DeviceType.Cpu
-            || (adapter == RenderingDevice.DeviceType.IntegratedGpu && OS.GetName() != "macOS");
+        LowGraphics = !OS.HasFeature("mobile") && (adapter == RenderingDevice.DeviceType.Cpu
+            || (adapter == RenderingDevice.DeviceType.IntegratedGpu && OS.GetName() != "macOS"));
         FrameCap = LowGraphics ? LightDefaultFrameCapIndex : 0;
         var file = new ConfigFile();
         if (file.Load(SettingsPath) == Error.Ok)
@@ -232,7 +232,7 @@ public static class GameOptions
         Engine.MaxFps = FrameCaps[FrameCap];
         ApplyAudio();
         ApplyDirectionalShadowBudget();
-        if (DisplayServer.GetName() == "headless")
+        if (DisplayServer.GetName() == "headless" || OS.HasFeature("mobile"))
         {
             return;
         }

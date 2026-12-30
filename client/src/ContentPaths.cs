@@ -1,4 +1,8 @@
+using System.IO.Compression;
+using System.Text;
 using Godot;
+using Hanul.Shared.Actions;
+using Hanul.Shared.Talk;
 using Hanul.Sim.Content;
 
 namespace Hanul.Client;
@@ -9,6 +13,55 @@ namespace Hanul.Client;
 /// </summary>
 public static class ContentPaths
 {
+    private const string Resource = "Hanul.Client.content.zip";
+    private static readonly bool Bundled = typeof(ContentPaths).Assembly.GetManifestResourceNames().Contains(Resource);
+    private static readonly Lazy<ContentDatabase> BuiltIn = new(() => ContentDatabase.Load(Files()));
+    private static readonly Lazy<ActionContent> Actions = new(() =>
+        new ActionContent(Read<IntentDef>("intents"), Read<BuiltinActionDef>("actions")));
+    private static readonly Lazy<IReadOnlyList<TopicDef>> Topics = new(() => Read<TopicDef>("topics"));
+
+    // Only the installed pack is immutable. Keep the exact relative names and bytes used for
+    // the desktop content hash, without extracting thousands of tiny files into the save area.
+    private static IEnumerable<ContentFile> Files(string? folder = null)
+    {
+        using var data = typeof(ContentPaths).Assembly.GetManifestResourceStream(Resource)!;
+        using var zip = new ZipArchive(data, ZipArchiveMode.Read);
+        foreach (var entry in zip.Entries)
+        {
+            if (folder is not null && (entry.FullName.Split('/') is not [_, var name, _] || name != folder))
+            {
+                continue;
+            }
+            using var input = entry.Open();
+            byte[] bytes = new byte[checked((int)entry.Length)];
+            input.ReadExactly(bytes);
+            yield return new ContentFile(entry.FullName, bytes);
+        }
+    }
+
+    private static T[] Read<T>(string folder) =>
+        Files(folder).Select(file => ActionContent.Parse<T>(Encoding.UTF8.GetString(file.Bytes.Span))).ToArray();
+
+    internal static ActionContent LoadActions() => Bundled ? Actions.Value : ActionContent.LoadDirectory(Resolve());
+
+    internal static IReadOnlyList<TopicDef> LoadTopics() => Bundled ? Topics.Value : FreeTalk.LoadTopics(Resolve());
+
+    internal static Func<IReadOnlyList<TopicDef>> TopicLoader()
+    {
+        if (Bundled) return () => Topics.Value;
+        string root = Resolve();
+        return () => FreeTalk.LoadTopics(root);
+    }
+
+    internal static ContentDatabase Load() => Bundled ? BuiltIn.Value : ContentDatabase.LoadDirectory(Resolve());
+
+    internal static Func<ContentDatabase> Loader()
+    {
+        if (Bundled) return () => BuiltIn.Value;
+        string root = Resolve();
+        return () => ContentDatabase.LoadDirectory(root);
+    }
+
     // A title visit and its setup screens share one set of rules. Parse the JSON
     // alongside the opening vista. Resolve and all Godot objects stay on the main thread.
     private static Task<ContentDatabase>? _selection;
@@ -17,12 +70,11 @@ public static class ContentPaths
     internal static void PrepareSelection()
     {
         if (_selection is { IsCompleted: false }) return;
-        string root = Resolve();
-        _selection = Task.Run(() => ContentDatabase.LoadDirectory(root));
+        _selection = Task.Run(Loader());
     }
 
     internal static ContentDatabase Selection =>
-        (_selection ??= Task.FromResult(ContentDatabase.LoadDirectory(Resolve()))).GetAwaiter().GetResult();
+        (_selection ??= Task.FromResult(Load())).GetAwaiter().GetResult();
 
     // No permanent directory cache. The next title visit can pick up edited packs.
     // A load or a campaign battle already has the database of its living world.
@@ -30,10 +82,10 @@ public static class ContentPaths
     {
         var selected = _selection;
         _selection = null;
-        return current ?? selected?.GetAwaiter().GetResult() ?? ContentDatabase.LoadDirectory(Resolve());
+        return current ?? selected?.GetAwaiter().GetResult() ?? Load();
     }
 
-    public static string Resolve()
+    private static string Resolve()
     {
         string exeDir = OS.GetExecutablePath().GetBaseDir();
         string besideExecutable = System.IO.Path.Combine(exeDir, "content");

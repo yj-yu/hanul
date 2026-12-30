@@ -3,7 +3,9 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+#if !GODOT_MOBILE
 using Hanul.Sense;
+#endif
 using Hanul.Shared.Actions;
 using Hanul.Shared.Sense;
 using Hanul.Shared.Talk;
@@ -25,7 +27,9 @@ public sealed partial class CampaignRun
     // jobs and handles root exit. Workers never wait on the Godot main loop.
     private static readonly CancellationTokenSource SenseExit = new();
     private static Task _senseJobs = Task.CompletedTask;
+#if !GODOT_MOBILE
     private static SenseTransformer? _senseSession;
+#endif
     private static Task<CachedEncoder?>? _encoder;
     private Task<(ActionSearch Search, FreeTalk Talk)?>? _deep;
 
@@ -58,7 +62,7 @@ public sealed partial class CampaignRun
         Task<CachedEncoder?> encoder = _encoder;
         WarmMeanings(encoder, cache, stop);
         ActionCatalog catalog = Advisor.Catalog;
-        string content = ContentPaths.Resolve();
+        var loadTopics = ContentPaths.TopicLoader();
         _deep = TrackSense(Task.Run<(ActionSearch, FreeTalk)?>(async () =>
         {
             if (await encoder.ConfigureAwait(false) is not { } model)
@@ -69,7 +73,7 @@ public sealed partial class CampaignRun
             stop.ThrowIfCancellationRequested();
             var search = new ActionSearch(catalog, model);
             stop.ThrowIfCancellationRequested();
-            FreeTalk talk = FreeTalk.For(FreeTalk.LoadTopics(content), model);
+            FreeTalk talk = FreeTalk.For(loadTopics(), model);
             SaveCache(model, cache, stop);
             return (search, talk);
         }, stop));
@@ -108,14 +112,20 @@ public sealed partial class CampaignRun
         finally
         {
             _encoder = null;
+#if !GODOT_MOBILE
             _senseSession?.Dispose();
             _senseSession = null;
+#endif
             SenseExit.Dispose();
         }
     }
 
     private static Task<CachedEncoder?> OpenEncoder(string cache, CancellationToken stop)
     {
+#if GODOT_MOBILE
+        // Use the offline sense.bin table. Desktop ONNX binaries cannot run on the phone.
+        return Task.FromResult<CachedEncoder?>(null);
+#else
         if (!Godot.FileAccess.FileExists(ModelPath) || !Godot.FileAccess.FileExists(VocabPath))
         {
             return Task.FromResult<CachedEncoder?>(null);
@@ -151,6 +161,7 @@ public sealed partial class CampaignRun
                 return null;
             }
         }, stop);
+#endif
     }
 
     private static readonly object CacheGate = new();

@@ -8,7 +8,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Desktop CI runs style checks with the pinned .NET 8 analyzers. Godot's
+         Android and iOS publishers require the newer .NET 9 SDK. -->
+    <EnforceCodeStyleInBuild Condition="'$(GodotTargetPlatform)' != 'android' and '$(GodotTargetPlatform)' != 'ios'">true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest</AnalysisLevel>
     <Deterministic>true</Deterministic>
     <InvariantGlobalization>true</InvariantGlobalization>

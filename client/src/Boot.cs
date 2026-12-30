@@ -18,7 +18,7 @@ public partial class Boot : Node2D
         string status;
         try
         {
-            ContentDatabase content = ContentDatabase.LoadDirectory(ContentPaths.Resolve());
+            ContentDatabase content = ContentPaths.Load();
             BattleSetup setup = BattleSetup.Skirmish(
                 content,
                 seed: 42,
