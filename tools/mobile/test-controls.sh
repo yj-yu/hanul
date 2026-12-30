@@ -23,9 +23,10 @@ run_scene() {
         exit 1
     }
     if grep -E 'TOUCH FAILED|ERROR:|Exception:' "$log"; then exit 1; fi
-    grep -F 'Phone shortcuts opened' "$log" >/dev/null
+    if [[ "$driver" != gesture-smoke ]]; then grep -F 'Phone shortcuts opened' "$log" >/dev/null; fi
     grep -F 'TOUCH PASSED' "$log"
 }
+run_scene gesture-smoke gestures
 run_scene touch-smoke skirmish
 grep -F 'Phone control guide opened' "$suite/skirmish/test.log" >/dev/null
 run_scene save-smoke campaign --campaign --speed=0 --scenario=border --seed=3 --fast-forward=300
