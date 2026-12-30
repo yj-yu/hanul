@@ -18,6 +18,21 @@ if [[ ${1:-all} != build ]]; then
     if grep -E 'dotnet publish exited with code: [1-9]' "$log"; then exit 1; fi
 fi
 test -d "$out/Heavenspire.xcodeproj"
+# Godot launches this project using Release. The template's distribution
+# identity conflicts with automatic signing for a personal Run. Clear the
+# placeholder only on our generated project, leaving configured teams alone.
+python3 - "$out/Heavenspire.xcodeproj/project.pbxproj" <<'PY'
+from pathlib import Path
+import sys
+
+pbx = Path(sys.argv[1])
+text = pbx.read_text()
+if 'DEVELOPMENT_TEAM = XXXXXXXXXX;' in text:
+    text = text.replace('DEVELOPMENT_TEAM = XXXXXXXXXX;', 'DEVELOPMENT_TEAM = "";')
+    text = text.replace('CODE_SIGN_IDENTITY = "Apple Distribution";',
+                        'CODE_SIGN_IDENTITY = "Apple Development";')
+    pbx.write_text(text)
+PY
 find "$out" -name '*.xcframework' -prune | tee build/proof/frameworks.log
 grep -q '_aot.xcframework' build/proof/frameworks.log
 if [[ ${1:-all} == export ]]; then exit 0; fi
@@ -67,23 +82,64 @@ print(phones[-1]["udid"])')
 xcrun simctl bootstatus "$device" -b
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl install "$device" sim/Heavenspire.app
+app=game.hanul.heavenspire
+data=$(xcrun simctl get_app_container "$device" "$app" data)
+# The Rosetta simulator may still show the splash screen after 30 seconds.
+# Use the game's own completed frames and a new save slot for this run.
+run=smoke-$(uuidgen)
 check_scene() {
-    local name="$1" pid
+    local name="$1" pid frame="" until_time
     shift
     pid=$(xcrun simctl launch --stdout="$out/../proof/$name-stdout.log" --stderr="$out/../proof/$name-stderr.log" \
-        "$device" game.hanul.heavenspire "$@" | awk '{print $NF}')
-    for n in 1 2 3; do
-        sleep 10
-        xcrun simctl io "$device" screenshot "../proof/$name-$n.png"
-        kill -0 "$pid"
+        "$device" "$app" -- "$@" | awk 'END {print $NF}')
+    echo "Waiting for $name from process $pid"
+    until_time=$((SECONDS + 360))
+    while (( SECONDS < until_time )); do
+        frame=$(find "$data" -type f -name "$run-$name.png" -print)
+        # Godot can exit normally immediately after writing the PNG.
+        if [[ -s "$frame" && $(tail -c 8 "$frame" | head -c 4) == IEND ]]; then break; fi
+        if ! kill -0 "$pid" 2>/dev/null; then
+            frame=$(find "$data" -type f -name "$run-$name.png" -print)
+            break
+        fi
+        sleep 3
     done
-    test "$(wc -c < "../proof/$name-3.png")" -gt 120000
-    if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)|Program linking failed|Shader compilation failed' "../proof/$name-"{stdout,stderr}.log; then
-        exit 1
+    if [[ ! -s "$frame" || $(tail -c 8 "$frame" | head -c 4) != IEND ]]; then
+        xcrun simctl io "$device" screenshot "../proof/$name-failure.png" || true
+        find "$data" -type f \( -name errors.log -o -name crash.log \) -exec tail -40 {} \;
+        echo "Missing finished $name frame"
+        return 1
     fi
+    cp "$frame" "../proof/$name.png"
+    sips -g pixelWidth -g pixelHeight "../proof/$name.png"
+    if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)|Program linking failed|Shader compilation failed' "../proof/$name-"{stdout,stderr}.log; then
+        return 1
+    fi
+    if kill -0 "$pid" 2>/dev/null; then xcrun simctl terminate "$device" "$app" || true; fi
 }
-check_scene title
-xcrun simctl terminate "$device" game.hanul.heavenspire
-check_scene battle -- --skirmish --seed=42 --terrain=plain --hour=13
-xcrun simctl terminate "$device" game.hanul.heavenspire
-check_scene campaign -- --campaign --scenario=border --speed=0 --seed=3 --fast-forward=300
+check_scene title "--title-screenshot=user://$run-title.png" --screenshot-frame=12
+check_scene battle --skirmish --seed=42 --terrain=plain --hour=13 \
+    "--screenshot=user://$run-battle.png" --screenshot-tick=60
+check_scene campaign --campaign --scenario=border --speed=0 --seed=3 --fast-forward=300 \
+    "--save=$run" "--map-screenshot=user://$run-campaign.png" --screenshot-frame=12
+save=$(find "$data" -type f -name "$run.hsav" -print)
+test -s "$save"
+# Read the CampaignSaveFile header. A non-empty file alone doesn't prove that the simulation ran.
+python3 - "$save" <<'PY'
+import struct, sys
+with open(sys.argv[1], 'rb') as f:
+    def skip_string():
+        f.seek(struct.unpack('<I', f.read(4))[0], 1)
+    if f.read(4) != b'HNSV':
+        raise SystemExit('Not a campaign save')
+    f.read(4)  # version
+    for _ in range(3):  # scenario and both factions
+        skip_string()
+    seed, faction, hero = struct.unpack('<Qii', f.read(16))
+    for _ in range(4):  # content version, title, subtitle and timestamp
+        skip_string()
+    tick, = struct.unpack('<i', f.read(4))
+    print(f'iPhone save seed={seed} tick={tick}')
+    if (seed, tick) != (3, 300):
+        raise SystemExit('Unexpected campaign state')
+PY

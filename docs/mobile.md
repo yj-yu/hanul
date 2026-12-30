@@ -23,7 +23,7 @@ E3:0C:A7:CE:7D:FD:86:6B:53:DC:01:26:D9:C5:3D:90:7B:59:30:97:89:E4:FB:07:67:2E:8F
 ### Mac에서 아이폰으로 앱 실행하기
 
 1. 릴리스에 `Heavenspire-Xcode-…zip`이 있으면 Mac에서 풀고 `ios/Heavenspire.xcodeproj`를 Xcode로 연다. 게임 코드와 데이터를 포함하므로 별도로 Godot과 .NET을 설치할 필요가 없다. 직접 프로젝트를 만들려면 아래의 iOS 빌드 과정을 따른다.
-2. Xcode의 **Settings → Accounts** 또는 **Apple Accounts**에 본인의 Apple 계정을 추가한다. 프로젝트의 **Heavenspire** 타깃에서 **Signing & Capabilities → Automatically manage signing**을 켜고 **Team**에 본인의 개인 팀이나 개발 팀을 지정한다. 내보낼 때 넣은 팀 값은 임시 값이다.
+2. Xcode의 **Settings → Accounts** 또는 **Apple Accounts**에 본인의 Apple 계정을 추가한다. 프로젝트의 **Heavenspire** 타깃에서 **Signing & Capabilities → Automatically manage signing**을 켜고 **Team**에 본인의 개인 팀이나 개발 팀을 지정한다. 릴리스용 프로젝트는 팀 값을 비워 둔다. 예전 프로젝트에 임시 값 `XXXXXXXXXX`가 있으면 본인 팀으로 바꾼다. 기기에서 실행할 때 서명 인증서가 `Apple Distribution`으로 고정되어 있다면 `Apple Development`로 설정한다.
 3. 번들 ID를 등록할 수 없다는 오류가 나오면 본인만 쓰는 고유한 ID를 입력한다. 같은 폰에 이후 버전을 설치할 때도 동일한 팀과 ID를 유지한다.
 4. 아이폰을 Mac과 연결하고 기기를 신뢰한 뒤 실행 대상으로 선택한다. 기기에서 요청하면 개발자 모드를 켠다. **Product → Run**으로 실행한다.
 
@@ -79,7 +79,7 @@ bash tools/mobile/sign-android.sh build/android/Heavenspire-arm64-v8a.apk build/
 
 ### iOS
 
-Mac에서 Xcode와 iPhone 시뮬레이터 런타임을 설치한다. `bash tools/mobile/ios.sh`가 기기용 앱, 서명 전 IPA와 시뮬레이터용 앱을 만든다. 시뮬레이터의 화면과 실행 로그는 `build/proof`에 남는다.
+Mac에서 Xcode와 iPhone 시뮬레이터 런타임을 설치한다. `bash tools/mobile/ios.sh`가 기기용 앱, 서명 전 IPA와 시뮬레이터용 앱을 만든다. 타이틀, 60틱까지 진행한 전투, 300틱짜리 캠페인의 게임 화면과 실행 로그는 `build/proof`에 남는다. 새 저장 슬롯을 만들어 시드와 저장 시점도 확인한다.
 
 기기에서 실행하려면 위의 Mac 설치 절차에서 직접 생성한 `build/ios/Heavenspire.xcodeproj`를 사용한다. 시뮬레이터용 라이브러리의 아키텍처는 실제 파일을 검사해 선택한다.
 
