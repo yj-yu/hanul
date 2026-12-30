@@ -95,10 +95,19 @@ jobs:
           path: build/proof/
           retention-days: 7
       - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('build/Heavenspire-iOS-arm64-unsigned.ipa') != ''
         with:
           name: iPhone-unsigned
           path: build/Heavenspire-iOS-arm64-unsigned.ipa
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('build/Heavenspire-iOS-arm64-unsigned.ipa') != ''
+        with:
+          name: iPhone-Xcode
+          path: build/Heavenspire-Xcode.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
   android:
     if: github.ref_name != 'mobile/ios'
     runs-on: ubuntu-latest
