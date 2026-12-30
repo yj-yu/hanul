@@ -10,7 +10,7 @@ using Hanul.Sim.Content;
 namespace Hanul.Client;
 
 /// <summary>
-/// The front door of the game: the key art, the title and a four-line menu. Enter opens the campaign, B a skirmish
+/// The front door of the game: the key art, the title and the main menu. Enter opens the campaign, B a skirmish
 /// battle, O the settings (language) and Esc leaves. Command-line switches bypass it, so the tooling and screenshots keep their direct routes.
 /// </summary>
 public partial class TitleScene : Node2D
@@ -205,12 +205,14 @@ public partial class TitleScene : Node2D
         _entries.Add((Loc.T("세계관"), "book", Entry.World));
         _entries.Add((Loc.T("설정"), "star", Entry.Settings));
         _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
+        if (JourneyArt.Waybook.Value is { } sheet) _menuPaint = new MenuPaint(sheet);
         int entrySpacing = _entries.Count > 10 ? 27 : _entries.Count > 9 ? 30 : 33;
         int top = Height - 61 - (_entries.Count - 1) * entrySpacing;
         for (int i = 0; i < _entries.Count; i++)
         {
             int index = i;
             Button button = Widgets.Button(_entries[i].Label, new Vector2(Width - 176, top + i * entrySpacing), new Vector2(150, 22), primary: i == 0, icon: _entries[i].Icon);
+            _menuPaint?.Dress(button, _entries[i].Action);
             if (_entries[i].Action == Entry.Letters)
                 button.Name = "LetterStories";
             button.Alignment = HorizontalAlignment.Left;
@@ -251,8 +253,12 @@ public partial class TitleScene : Node2D
             _fade.Color = new Color(0f, 0f, 0f, 0f);
         }
 
-        GameAudio.Attach(this);
-        GameAudio.PlayMusic("title_theme", -8f);
+        // A one-shot PNG under the dummy driver exits before an Ogg playback can drain.
+        if (_screenshotPath is null || AudioServer.GetDriverName() != "Dummy")
+        {
+            GameAudio.Attach(this);
+            GameAudio.PlayMusic("title_theme", -8f);
+        }
         if (showIntro)
         {
             _introPlayed = true;
@@ -559,7 +565,9 @@ public partial class TitleScene : Node2D
 
         if (_screenshotPath is not null && ++_frames > _screenshotFrame)
         {
-            Error saved = GetViewport().GetTexture().GetImage().SavePng(_screenshotPath);
+            using ViewportTexture viewport = GetViewport().GetTexture();
+            using Image frame = viewport.GetImage();
+            Error saved = frame.SavePng(_screenshotPath);
             GD.Print($"screenshot {_screenshotPath} {saved}");
             _screenshotPath = null;
             GetTree().Quit();
@@ -703,7 +711,7 @@ public partial class TitleScene : Node2D
         logo.AddChild(title);
 
         // The name in the other script, spaced out like an engraving.
-        var spaced = new FontVariation { BaseFont = PixelFont.Title, SpacingGlyph = 3 };
+        using var spaced = new FontVariation { BaseFont = PixelFont.Title, SpacingGlyph = 3 };
         Label other = Widgets.Text(Loc.IsEnglish ? "천추" : "HEAVENSPIRE", TextStyle.Title, new Vector2(3, size + 10), color: UiPalette.Gold);
         other.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         other.AddThemeFontOverride("font", spaced);
@@ -912,8 +920,14 @@ void fragment() {
         for (int i = 0; i < _buttons.Count; i++)
         {
             Button button = _buttons[i];
+            if (_menuPaint is not null)
+            {
+                _menuPaint.Highlight(button, i == index);
+                continue;
+            }
             string piece = i == 0 ? "button_primary" : "button";
-            button.AddThemeStyleboxOverride("normal", UiKit.Box(i == index ? piece + "_hover" : piece));
+            using StyleBox normal = UiKit.Box(i == index ? piece + "_hover" : piece);
+            button.AddThemeStyleboxOverride("normal", normal);
             button.AddThemeColorOverride("font_color", i == 0 ? UiPalette.OnGold : i == index ? UiPalette.GoldHi : UiPalette.Cream);
         }
     }

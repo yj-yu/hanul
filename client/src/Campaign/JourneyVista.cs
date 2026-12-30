@@ -56,6 +56,17 @@ internal sealed partial class JourneyVista : TextureRect
                               smoothstep(hour, hour + .46, dusk));
                 }
             }
+            if (z > 84. && point.y < 2.5 && abs(point.x) < 140.) {
+                vec2 cell = floor(point.xz * vec2(1.25, .52));
+                float grain = fract(52.982 * fract(dot(cell, vec2(.06711,.00584))));
+                dye *= .958 + .085 * grain;
+                // Four paper lamps light the edges of the causeway and the lower fields.
+                vec2 post = vec2(abs(point.x) - 12., z - 97.);
+                vec2 arch = vec2(point.x < 0. ? point.x + 16. : point.x - 13., z - 206.);
+                float pool = max(0., 1. - min(dot(post, post) / 178., dot(arch, arch) / 462.));
+                dye += vec3(.49,.20,.034) * pool * pool * (.64 + .93 * dusk);
+                dye += vec3(.145,.116,.046) * step(.965, grain) * (1. - dusk) * (.38 + light);
+            }
             if (abs(point.x) < 8. && abs(z - convoy_z) < 14. && point.y < 2.6) {
                 // Project contact shadows on the receiver, including both
                 // slopes and the flat banks. No second plane above the planks.
@@ -177,14 +188,52 @@ internal sealed partial class JourneyVista : TextureRect
         return vista;
     }
 
-    // 먼 하늘만 화면에 고정한다. 해 앞을 지나는 능선은 아래의 입체 지형이다.
+    // The four ridges share the sun and horizon with the river and the moving camera.
     private sealed partial class Dawn : Control
     {
+        private const string PassShader = "res://scenes/hd2d/dawn_pass.gdshader";
+        private static readonly Lazy<Texture2D?> Pass = new(LoadPass);
+        private ShaderMaterial? _pass;
         internal bool Setup;
         private float _dusk, _open = 1f;
         private const int MoonX = 466;
         private int SunX => Setup ? 166 : Mathf.RoundToInt(Mathf.Lerp(166, 396, _open));
         internal float Glint => Mathf.Lerp(SunX - 320, MoonX - 320, Mathf.SmoothStep(.28f, .75f, _dusk));
+
+        private static Texture2D? LoadPass() => ResourceLoader.Exists(PassShader) ? JourneyArt.Peaks.Value : null;
+
+        internal bool SetPass(bool cold, bool dry)
+        {
+            if (Pass.Value == null)
+            {
+                return false;
+            }
+            if (_pass == null)
+            {
+                if (GD.Load<Shader>(PassShader) is not { } shader)
+                {
+                    return false;
+                }
+                TextureFilter = TextureFilterEnum.Nearest;
+                _pass = new ShaderMaterial { Shader = shader };
+                Material = _pass;
+                QueueRedraw();
+            }
+            _pass.SetShaderParameter("climate", cold ? -1f : dry ? 1f : 0f);
+            return true;
+        }
+
+        internal void Aim(float yaw, float age)
+        {
+            if (_pass == null)
+            {
+                return;
+            }
+            float close = Setup ? 1f : 1f - _open;
+            _pass.SetShaderParameter("disc", new Vector4(SunX, Mathf.Round(67 + 12 * close),
+                Mathf.Round(19 - 9 * close), _dusk));
+            _pass.SetShaderParameter("travel", new Vector2(yaw + 5, age));
+        }
 
         internal void Twilight(float dusk, float open)
         {
@@ -194,11 +243,19 @@ internal sealed partial class JourneyVista : TextureRect
             if (next == _dusk && _open == open) return;
             _dusk = next;
             _open = open;
-            QueueRedraw();
+            if (_pass == null)
+            {
+                QueueRedraw();
+            }
         }
 
         public override void _Draw()
         {
+            if (_pass != null && Pass.Value is { } layers)
+            {
+                DrawTextureRect(layers, new Rect2(0, 0, Size.X, 224), false);
+                return;
+            }
             int x = SunX, y = Setup ? 79 : Mathf.RoundToInt(Mathf.Lerp(79, 67, _open));
             Color night = new Color("#172247").Lerp(new("#070c22"), _dusk);
             Color violet = new Color("#83588a").Lerp(new("#162957"), _dusk);
@@ -254,6 +311,7 @@ internal sealed partial class JourneyVista : TextureRect
         _river = new JourneyRiver(_view);
         _view.AddChild(_town);
         _view.AddChild(_trees);
+        _view.AddChild(_plums);
         _view.AddChild(_road);
         _town.MaterialOverride = _land.MaterialOverride = _trees.MaterialOverride = _road.MaterialOverride = _light;
         _eye.Current = true;
@@ -271,7 +329,7 @@ internal sealed partial class JourneyVista : TextureRect
         bool port = home?.Port ?? true;
         bool cold = home?.Terrain == Terrain.Mountain;
         bool dry = home?.Terrain is Terrain.Desert or Terrain.Steppe;
-        _land.Mesh = JourneyLandscape.Build(seed, port, cold, dry);
+        _land.Mesh = JourneyLandscape.Build(seed, port, cold, dry, drawValley: !_sky.SetPass(cold, dry));
         int walls = home?.City.Walls ?? 3;
         bool capital = home?.Capital ?? true;
         _homeView = capital || walls >= 3 ? 342 : walls == 2 ? 320 : 296;
@@ -294,7 +352,7 @@ internal sealed partial class JourneyVista : TextureRect
         var grove = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            Mesh = Copse(cold || forest, dry || (!cold && seed % 3 == 1)),
+            Mesh = Orchard(dry, cold, forest, seed),
             InstanceCount = central + (_settingOut ? dry ? 6 : 28 : 0),
         };
         for (int i = 0; i < grove.InstanceCount; i++)
@@ -382,6 +440,8 @@ internal sealed partial class JourneyVista : TextureRect
             _light.SetShaderParameter("hand_lamp", _road.Transform * JourneyCaravan.Lamp);
             _sky.Twilight(dusk, open);
         }
+        _sky.Aim(_eye.RotationDegrees.Y, _age);
+        _foliage?.SetShaderParameter("weather", new Vector2(_age, dusk));
         float sun = _settingOut ? 43f : _sky.Glint + offset;
         _river.Frame(_age, (sun * _eye.Size / Size.Y - 55 * _eye.Basis.X.Z) / _eye.Basis.X.X, dusk);
         // On a deferred scene change the viewport may draw before the next

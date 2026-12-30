@@ -30,8 +30,13 @@ internal sealed class JourneyRiver
             float bands = floor((ripples + 1.) * 2.5) * .045;
             vec3 dye = mix(channel, shallows, bank * .52 + bands);
             vec3 gold = vec3(1.0, .74, .37);
+            // A broad apron of warm reflected sky around the disc's narrow broken path.
+            float apron = 1. - smoothstep(18., 164., abs(flow - sun_x));
+            float glass = clamp(.25 + bands + .11 * ripples, 0., .66) * (1. - bank * .78);
+            vec3 reflected = mix(vec3(.74, .45, .56), vec3(1., .67, .44), gleam);
+            dye = mix(dye, reflected, glass * apron);
             dye += gleam * vec3(.14, .047, .03);
-            dye = mix(dye, gold, step(.42, ripples + gleam * .23) * gleam * .79);
+            dye = mix(dye, gold, step(.38, ripples + gleam * .31) * gleam * .91);
             if (ripples > .94) dye = mix(dye, vec3(.95, 1., .87), .38);
             if (dusk > 0.) {
                 // sun_x is the sky disc's intercept at the channel centre.

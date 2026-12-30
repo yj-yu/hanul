@@ -39,7 +39,8 @@ public static class Widgets
     {
         ArgumentNullException.ThrowIfNull(root);
         var theme = new Theme { DefaultFont = PixelFont.Large, DefaultFontSize = PixelFont.LargeSize };
-        theme.SetStylebox("panel", "TooltipPanel", UiKit.Box("panel", 5));
+        using StyleBox tooltip = UiKit.Box("panel", 5);
+        theme.SetStylebox("panel", "TooltipPanel", tooltip);
         theme.SetFont("font", "TooltipLabel", PixelFont.Large);
         theme.SetFontSize("font_size", "TooltipLabel", PixelFont.SmallSize + 1);
         theme.SetColor("font_color", "TooltipLabel", UiPalette.Cream);
@@ -100,6 +101,16 @@ public static class Widgets
         return label;
     }
 
+    // Only for newly created boxes. Control retains a native reference, so these wrappers
+    // need not outlive a menu or race shutdown on the .NET finalizer thread.
+    private static void SetOwnedStyle(Control control, StringName slot, StyleBox style)
+    {
+        using (style)
+        {
+            control.AddThemeStyleboxOverride(slot, style);
+        }
+    }
+
     public const int VerticalScrollbarWidth = 8;
 
     /// <summary>Gives a vertical scroll area a narrow track and the same hover feedback as other controls.</summary>
@@ -107,17 +118,17 @@ public static class Widgets
     {
         VScrollBar bar = scroll.GetVScrollBar();
         bar.CustomMinimumSize = new Vector2(VerticalScrollbarWidth, 0);
-        bar.AddThemeStyleboxOverride("scroll", UiTheme.Flat(UiTheme.Glass, UiTheme.Hairline, UiTheme.RadiusSmall));
-        bar.AddThemeStyleboxOverride("grabber", UiTheme.Flat(UiPalette.CreamLo, UiTheme.Hairline, UiTheme.RadiusSmall));
-        bar.AddThemeStyleboxOverride("grabber_highlight", UiTheme.Flat(UiPalette.GoldHi, UiTheme.Accent, UiTheme.RadiusSmall));
-        bar.AddThemeStyleboxOverride("grabber_pressed", UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall));
+        SetOwnedStyle(bar, "scroll", UiTheme.Flat(UiTheme.Glass, UiTheme.Hairline, UiTheme.RadiusSmall));
+        SetOwnedStyle(bar, "grabber", UiTheme.Flat(UiPalette.CreamLo, UiTheme.Hairline, UiTheme.RadiusSmall));
+        SetOwnedStyle(bar, "grabber_highlight", UiTheme.Flat(UiPalette.GoldHi, UiTheme.Accent, UiTheme.RadiusSmall));
+        SetOwnedStyle(bar, "grabber_pressed", UiTheme.Flat(UiTheme.Accent, UiPalette.GoldHi, UiTheme.RadiusSmall));
     }
 
     /// <summary>A panel in one of the kit's pieces.</summary>
     public static Panel Panel(string piece, Vector2 position, Vector2 size, float alpha = 1f)
     {
         var panel = new Panel { Position = position, Size = size, MouseFilter = Control.MouseFilterEnum.Ignore };
-        panel.AddThemeStyleboxOverride("panel", UiKit.Box(piece, alpha: alpha));
+        SetOwnedStyle(panel, "panel", UiKit.Box(piece, alpha: alpha));
         return panel;
     }
 
@@ -125,7 +136,7 @@ public static class Widgets
     public static void Skin(Panel panel, string piece, float alpha = 1f)
     {
         ArgumentNullException.ThrowIfNull(panel);
-        panel.AddThemeStyleboxOverride("panel", UiKit.Box(piece, alpha: alpha));
+        SetOwnedStyle(panel, "panel", UiKit.Box(piece, alpha: alpha));
     }
 
     /// <summary>
@@ -144,12 +155,12 @@ public static class Widgets
             Alignment = HorizontalAlignment.Center,
         };
         button.BeginBulkThemeOverride();
-        button.AddThemeStyleboxOverride("normal", UiKit.Box(baseName, padding));
-        button.AddThemeStyleboxOverride("hover", UiKit.Box(baseName + "_hover", padding));
-        button.AddThemeStyleboxOverride("pressed", UiKit.Box(baseName + "_pressed", padding));
-        button.AddThemeStyleboxOverride("hover_pressed", UiKit.Box(baseName + "_pressed", padding));
-        button.AddThemeStyleboxOverride("disabled", UiKit.Box("button_disabled", padding));
-        button.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        SetOwnedStyle(button, "normal", UiKit.Box(baseName, padding));
+        SetOwnedStyle(button, "hover", UiKit.Box(baseName + "_hover", padding));
+        SetOwnedStyle(button, "pressed", UiKit.Box(baseName + "_pressed", padding));
+        SetOwnedStyle(button, "hover_pressed", UiKit.Box(baseName + "_pressed", padding));
+        SetOwnedStyle(button, "disabled", UiKit.Box("button_disabled", padding));
+        SetOwnedStyle(button, "focus", new StyleBoxEmpty());
         Color ink = primary ? UiPalette.OnGold : UiPalette.Cream;
         button.AddThemeColorOverride("font_color", ink);
         button.AddThemeColorOverride("font_hover_color", primary ? UiPalette.OnGold : UiPalette.GoldHi);
@@ -200,7 +211,7 @@ public static class Widgets
     public static PanelContainer Chip(string piece = "chip")
     {
         var chip = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        chip.AddThemeStyleboxOverride("panel", UiKit.Box(piece));
+        SetOwnedStyle(chip, "panel", UiKit.Box(piece));
         return chip;
     }
 
@@ -238,7 +249,7 @@ public static class Widgets
     public static PanelContainer KeyCap(string key)
     {
         var cap = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        cap.AddThemeStyleboxOverride("panel", UiKit.Box("keycap"));
+        SetOwnedStyle(cap, "panel", UiKit.Box("keycap"));
         var label = new Label { Text = key, MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Center };
         label.AddThemeFontOverride("font", PixelFont.Small);
         label.AddThemeFontSizeOverride("font_size", PixelFont.SmallSize);

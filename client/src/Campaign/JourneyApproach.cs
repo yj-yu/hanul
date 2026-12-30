@@ -156,6 +156,21 @@ internal static class JourneyApproach
                         Vector3 top = new(0, wet ? .55f : .94f, -.8f);
                         land.Face(a, b, b + top, a + top, bed.Lerp(shade, .47f));
                         land.Face(a + top, b + top, b + Vector3.Forward * 2.7f, a + Vector3.Forward * 2.7f, crop);
+                        // Short clumps leave gaps for the flooded rows to mirror the sky.
+                        // The occasional raised ear is lit against the dark side of the levee.
+                        uint key = TownGround.Hash(row * 11 + k, s, (ulong)seed + (first ? 1UL : 0UL));
+                        int stems = (int)((right - left) / (wet ? 7f : 4.2f));
+                        for (int stem = 0; stem < stems; stem++)
+                        {
+                            uint h = TownGround.Hash(stem, s, key);
+                            if (h % 5 == 1) continue;
+                            float u = (stem + .21f + (h >> 8) % 7 * .09f) / stems;
+                            Vector3 root = a.Lerp(b, u) + top;
+                            Vector3 tip = root + new Vector3(.56f, .84f + h % 4 * .38f, -.35f);
+                            Vector3 width = Vector3.Right * (wet ? .6f : 1.23f);
+                            Color ear = crop.Lerp(sun, .26f + (h >> 4) % 6 * .106f);
+                            land.Face(root - width, root + width, tip, tip - width * .62f, ear);
+                        }
                         if (wet && s > 0)
                         {
                             Vector3 glint = a.Lerp(b, .3f + .1f * (k % 2)) + new Vector3(0, .07f, 1);

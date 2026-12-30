@@ -112,8 +112,9 @@ public sealed partial class GameMenu : CanvasLayer
         _rowNormal = UiTheme.Flat(UiTheme.Tint, Colors.Transparent, UiTheme.RadiusSmall, borderWidth: 0, content: padding);
         _rowSelected = UiTheme.Flat(UiTheme.CommandSelected, UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: padding);
         _toast = Widgets.Text(string.Empty, TextStyle.Overlay, Vector2.Zero, Vector2.Zero, UiPalette.GoldHi, HorizontalAlignment.Center);
-        _toast.AddThemeStyleboxOverride("normal", UiTheme.Flat(new Color(UiPalette.Void, .94f),
-            UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: [8, 3, 8, 3]));
+        using var toastStyle = UiTheme.Flat(new Color(UiPalette.Void, .94f),
+            UiTheme.JourneyBrass, UiTheme.RadiusSmall, content: [8, 3, 8, 3]);
+        _toast.AddThemeStyleboxOverride("normal", toastStyle);
         _toast.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _toast.MouseFilter = Control.MouseFilterEnum.Ignore;
         _toast.Hide();

@@ -19,7 +19,7 @@ internal static class JourneyLandscape
         return Mathf.Lerp(Height(i), Height(i + 1), span - i);
     }
 
-    internal static Mesh Build(int seed, bool port, bool cold, bool dry)
+    internal static Mesh Build(int seed, bool port, bool cold, bool dry, bool drawValley)
     {
         using var land = new StoryGeometry();
         // 세계 생성과 분리된 풍경의 변주. 같은 고을을 다시 고르면 능선과 물굽이도 같다.
@@ -38,7 +38,10 @@ internal static class JourneyLandscape
             land.Face(new(x, y, z), new(x + w, y, z), new(x + w, y, z + d), new(x, y, z + d), color);
         }
 
-        JourneyValley.Draw(land, seed, port, cold, dry);
+        if (drawValley)
+        {
+            JourneyValley.Draw(land, seed, port, cold, dry);
+        }
 
         // 강폭은 교각 근처에서 고정하고 포구 양옆에서만 넓힌다.
         for (int s = -1; s <= 1; s += 2)
