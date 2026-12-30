@@ -1,0 +1,68 @@
+name: mobile
+on:
+  workflow_dispatch:
+  push:
+    branches: ['mobile/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+      - name: Install the .NET editor and iOS template
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_mono"
+          tpl="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable.mono"
+          mkdir -p "$tpl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/editor.zip" "${base}_macos.universal.zip"
+          ditto -x -k "$RUNNER_TEMP/editor.zip" "$RUNNER_TEMP/editor"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/templates.tpz" "${base}_export_templates.tpz"
+          unzip -qj "$RUNNER_TEMP/templates.tpz" templates/ios.zip templates/version.txt -d "$tpl"
+          editor=$(find "$RUNNER_TEMP/editor" -path '*/Contents/MacOS/Godot' -type f | head -1)
+          "$editor" --version
+          echo "GODOT=$editor" >> "$GITHUB_ENV"
+          xcodebuild -version
+          # Use SDK 9 in this ephemeral mobile checkout only.
+          sed -i '' 's/8.0.100/9.0.100/' global.json
+          dotnet --version
+      - name: Build device archive and run on iPhone Simulator
+        run: bash tools/mobile/ios.sh
+      - name: Collect the export and simulator results
+        if: always()
+        run: |
+          mkdir -p build/proof
+          find "$HOME/Library/Application Support/Godot/mono/build_logs" -name msbuild_issues.csv -exec cp {} build/proof/ \; || true
+          if test -f build/proof/msbuild_issues.csv; then head -40 build/proof/msbuild_issues.csv | cut -c1-340; fi
+          if test -f build/proof/stderr.log; then tail -40 build/proof/stderr.log; fi
+          if test -f build/proof/stdout.log; then tail -40 build/proof/stdout.log; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iPhone-evidence
+          path: build/proof/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iPhone-unsigned
+          path: build/Heavenspire-iOS-arm64-unsigned.ipa
+          if-no-files-found: error
