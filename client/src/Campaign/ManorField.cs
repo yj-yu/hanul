@@ -881,7 +881,7 @@ public readonly record struct ManorPiece(Texture2D? Texture, Rect2 Source, int R
 /// The painted manor sheet (tools/manorpaint) and, when present, a second sheet under hf/ whose pieces win by name,
 /// so hand-finished or generated art can replace the painter's piece by piece.
 /// </summary>
-public sealed class ManorArt
+public sealed partial class ManorArt
 {
     private const string Root = "res://assets/manor/";
     private static ManorArt? _cached;
@@ -918,7 +918,7 @@ public sealed class ManorArt
         Manifest? manifest;
         try
         {
-            manifest = JsonSerializer.Deserialize<Manifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            manifest = JsonSerializer.Deserialize(json, ManorFieldJson.Default.Manifest);
         }
         catch (JsonException error)
         {
@@ -939,6 +939,10 @@ public sealed class ManorArt
             _pieces[pair.Key] = new ManorPiece(texture, new Rect2(p.X, p.Y, p.W, p.H), p.Rise);
         }
     }
+
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
+    [JsonSerializable(typeof(Manifest))]
+    private sealed partial class ManorFieldJson : JsonSerializerContext { }
 
     private sealed class Manifest
     {

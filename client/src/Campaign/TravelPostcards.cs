@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Godot;
 using Hanul.Shared.Presentation;
 
@@ -20,7 +19,7 @@ internal static class TravelPostcards
             {
                 return false;
             }
-            File.WriteAllText(path + ".json", JsonSerializer.Serialize(caption));
+            File.WriteAllText(path + ".json", PostcardArchive.WriteCaption(caption));
             return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

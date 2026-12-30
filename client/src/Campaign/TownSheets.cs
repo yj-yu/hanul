@@ -47,7 +47,7 @@ public sealed class TownSprite
 /// A culture's town sheets: the painted sheet of tools/townpaint/culture.py (every structure in three views, the
 /// wall, gates, paving and props) under the Higgsfield pieces of client/assets/town/hf, which win by name.
 /// </summary>
-public sealed class TownSheets
+public sealed partial class TownSheets
 {
     private const string Root = "res://assets/town/";
     private static readonly Dictionary<string, TownSheets?> Cache = new(StringComparer.Ordinal);
@@ -255,7 +255,7 @@ public sealed class TownSheets
         Manifest? manifest;
         try
         {
-            manifest = JsonSerializer.Deserialize<Manifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            manifest = JsonSerializer.Deserialize(json, TownSheetsJson.Default.Manifest);
         }
         catch (JsonException error)
         {
@@ -314,6 +314,10 @@ public sealed class TownSheets
 
         return pieces;
     }
+
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
+    [JsonSerializable(typeof(Manifest))]
+    private sealed partial class TownSheetsJson : JsonSerializerContext { }
 
     private sealed class Manifest
     {

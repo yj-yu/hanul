@@ -13,7 +13,8 @@ out="$PWD/build/ios"
     exit 1
 }
 test -d "$out/Heavenspire.xcodeproj"
-find "$out" -iname '*_aot.xcframework' | grep .
+find "$out" -name '*.xcframework' -prune | tee build/proof/frameworks.log
+grep -q '_aot.xcframework' build/proof/frameworks.log
 cd "$out"
 build_app() {
     local sdk="$1" dest="$2" output="$3"
@@ -37,8 +38,8 @@ device=$(xcrun simctl list devices available -j | python3 -c '
 import sys,json
 phones = [p for r,ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for p in ds if p["name"].startswith("iPhone")]
 print(phones[-1]["udid"])')
-xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b
+trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl install "$device" sim/Heavenspire.app
 pid=$(xcrun simctl launch --stdout="$out/../proof/stdout.log" --stderr="$out/../proof/stderr.log" "$device" game.hanul.heavenspire | awk '{print $NF}')
 for n in 1 2 3; do
@@ -46,4 +47,5 @@ for n in 1 2 3; do
     xcrun simctl io "$device" screenshot "../proof/ios-$n.png"
     kill -0 "$pid"
 done
-if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)' ../proof/{stdout,stderr}.log; then exit 1; fi
+test "$(wc -c < ../proof/ios-3.png)" -gt 120000
+if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)|Program linking failed|Shader compilation failed' ../proof/{stdout,stderr}.log; then exit 1; fi

@@ -53,7 +53,10 @@ jobs:
         run: |
           mkdir -p build/proof
           find "$HOME/Library/Application Support/Godot/mono/build_logs" -name msbuild_issues.csv -exec cp {} build/proof/ \; || true
-          if test -f build/proof/msbuild_issues.csv; then head -40 build/proof/msbuild_issues.csv | cut -c1-340; fi
+          if test -f build/proof/msbuild_issues.csv; then
+            grep '^error,' build/proof/msbuild_issues.csv | tail -40 | cut -c1-400 || true
+            head -6 build/proof/msbuild_issues.csv | cut -c1-220
+          fi
           if test -f build/proof/stderr.log; then tail -40 build/proof/stderr.log; fi
           if test -f build/proof/stdout.log; then tail -40 build/proof/stdout.log; fi
       - uses: actions/upload-artifact@v4

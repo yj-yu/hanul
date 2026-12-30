@@ -1,9 +1,11 @@
 using System.IO.Compression;
-using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Godot;
 using Hanul.Shared.Actions;
 using Hanul.Shared.Talk;
 using Hanul.Sim.Content;
+using Hanul.Sim.Content.Json;
 
 namespace Hanul.Client;
 
@@ -19,6 +21,13 @@ public static class ContentPaths
     private static readonly Lazy<ActionContent> Actions = new(() =>
         new ActionContent(Read<IntentDef>("intents"), Read<BuiltinActionDef>("actions")));
     private static readonly Lazy<IReadOnlyList<TopicDef>> Topics = new(() => Read<TopicDef>("topics"));
+
+    static ContentPaths()
+    {
+        if (!Bundled) return;
+        ContentJson.Options.TypeInfoResolver = PackJson.Default.WithAddedModifier(PackJson.KeepDefaults);
+        ContentJson.Options.MakeReadOnly();
+    }
 
     // Only the installed pack is immutable. Keep the exact relative names and bytes used for
     // the desktop content hash, without extracting thousands of tiny files into the save area.
@@ -39,8 +48,12 @@ public static class ContentPaths
         }
     }
 
-    private static T[] Read<T>(string folder) =>
-        Files(folder).Select(file => ActionContent.Parse<T>(Encoding.UTF8.GetString(file.Bytes.Span))).ToArray();
+    private static T[] Read<T>(string folder)
+    {
+        var reader = (JsonTypeInfo<T>)ContentJson.Options.GetTypeInfo(typeof(T));
+        return Files(folder).Select(file => JsonSerializer.Deserialize(file.Bytes.Span, reader)
+            ?? throw new InvalidDataException(file.RelativePath)).ToArray();
+    }
 
     internal static ActionContent LoadActions() => Bundled ? Actions.Value : ActionContent.LoadDirectory(Resolve());
 

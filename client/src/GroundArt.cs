@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Sim.Battle;
@@ -11,10 +12,9 @@ namespace Hanul.Client;
 /// shader lays over it (water, shallows, road, marsh) and a sheet of decorations (trees, rocks, reeds) that the scene
 /// scatters by seed along the woods, marshes, shores and hills of the simulation's <see cref="Battlefield"/>. Purely for the eye.
 /// </summary>
-public sealed class GroundArt
+public sealed partial class GroundArt
 {
     private const string Root = "res://assets/ground/";
-    private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 
     internal const string PaintedPixelSampling = """
         vec2 painted_texels(vec2 p, vec2 dx, vec2 dy) {
@@ -426,7 +426,7 @@ public sealed class GroundArt
         Manifest? manifest;
         try
         {
-            manifest = JsonSerializer.Deserialize<Manifest>(json, Options);
+            manifest = JsonSerializer.Deserialize(json, GroundArtJson.Default.Manifest);
         }
         catch (JsonException error)
         {
@@ -1078,6 +1078,10 @@ public sealed class GroundArt
 
         public Rect2 Destination => new(Feet.X - Source.Size.X / 2, Feet.Y - FeetOffset, Source.Size.X, Source.Size.Y);
     }
+
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
+    [JsonSerializable(typeof(Manifest))]
+    private sealed partial class GroundArtJson : JsonSerializerContext { }
 
     private sealed record Manifest(int Version, int Tile, string[] Terrains, Dictionary<string, DecorCell> Decor, Dictionary<string, ScatterSpec> Scatter, Dictionary<string, FeatureSpec>? Features);
 

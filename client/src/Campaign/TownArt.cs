@@ -8,7 +8,7 @@ namespace Hanul.Client.Campaign;
 public readonly record struct TownPiece(string Name, Rect2 Source, int Feet, int Door);
 
 /// <summary>The town sheet painted by tools/townpaint/paint.py and its atlas.</summary>
-public sealed class TownArt
+public sealed partial class TownArt
 {
     private const string Root = "res://assets/town/";
     private readonly Dictionary<string, TownPiece> _pieces;
@@ -38,7 +38,7 @@ public sealed class TownArt
         Manifest? manifest;
         try
         {
-            manifest = JsonSerializer.Deserialize<Manifest>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            manifest = JsonSerializer.Deserialize(json, TownArtJson.Default.Manifest);
         }
         catch (JsonException error)
         {
@@ -61,6 +61,10 @@ public sealed class TownArt
 
         return new TownArt(ImageTexture.CreateFromImage(image), pieces);
     }
+
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
+    [JsonSerializable(typeof(Manifest))]
+    private sealed partial class TownArtJson : JsonSerializerContext { }
 
     private sealed class Manifest
     {

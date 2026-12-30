@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Godot;
 using Hanul.Sim.Campaign;
 using Hanul.Sim.Content;
@@ -778,7 +779,7 @@ public sealed partial class CampaignMapArt
 
         try
         {
-            return JsonSerializer.Deserialize<Sidecar>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return JsonSerializer.Deserialize(json, CampaignMapArtJson.Default.Sidecar);
         }
         catch (JsonException error)
         {
@@ -841,6 +842,10 @@ public sealed partial class CampaignMapArt
     }
 
     private sealed record RoadCurve(string A, string B, double[] Bend);
+
+    [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true, GenerationMode = JsonSourceGenerationMode.Metadata)]
+    [JsonSerializable(typeof(Sidecar))]
+    private sealed partial class CampaignMapArtJson : JsonSerializerContext { }
 
     private sealed record Sidecar(int Version, string Scenario, double OriginX, double OriginY, double PixelsPerUnit, double Scale, int Width, int Height, string[] Regions, RoadCurve[]? Roads);
 }

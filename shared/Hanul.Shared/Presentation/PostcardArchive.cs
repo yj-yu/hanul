@@ -1,12 +1,20 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Hanul.Shared.Presentation;
 
 /// <summary>Reads local journey postcards without letting one damaged or unavailable caption hide older ones.</summary>
-public static class PostcardArchive
+public static partial class PostcardArchive
 {
     public sealed record Caption(string Place, string Date, string? Region);
     public sealed record Card(string ImagePath, Caption Caption);
+
+    [JsonSerializable(typeof(Caption))]
+    private sealed partial class CaptionJson : JsonSerializerContext
+    {
+    }
+
+    public static string WriteCaption(Caption caption) => JsonSerializer.Serialize(caption, CaptionJson.Default.Caption);
 
     /// <summary>Reselecting the displayed postcard should not rebuild the journal or decode its PNG again.</summary>
     public static bool SelectionChanged(string? displayedPath, string? requestedPath) =>
@@ -32,7 +40,7 @@ public static class PostcardArchive
 
                 try
                 {
-                    if (JsonSerializer.Deserialize<Caption>(File.ReadAllText(path)) is { } caption
+                    if (JsonSerializer.Deserialize(File.ReadAllText(path), CaptionJson.Default.Caption) is { } caption
                         && !string.IsNullOrEmpty(caption.Place) && !string.IsNullOrEmpty(caption.Date))
                     {
                         cards.Add(new Card(imagePath, caption));

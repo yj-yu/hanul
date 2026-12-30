@@ -55,7 +55,7 @@ public sealed class RuleMind : IWorldMind
 }
 
 /// <summary>Where the player's own model runs: an OpenAI-compatible endpoint on this machine (llama.cpp server, Ollama, LM Studio).</summary>
-public sealed record LocalMindSettings
+public sealed partial record LocalMindSettings
 {
     public bool Enabled { get; init; }
 
@@ -71,7 +71,7 @@ public sealed record LocalMindSettings
     {
         try
         {
-            return File.Exists(path) ? JsonSerializer.Deserialize<LocalMindSettings>(File.ReadAllText(path), Json) ?? new() : new();
+            return File.Exists(path) ? JsonSerializer.Deserialize(File.ReadAllText(path), SettingsJson.Default.LocalMindSettings) ?? new() : new();
         }
         catch (JsonException)
         {
@@ -83,11 +83,15 @@ public sealed record LocalMindSettings
         }
     }
 
-    internal static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
+    [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true)]
+    [JsonSerializable(typeof(LocalMindSettings))]
+    private sealed partial class SettingsJson : JsonSerializerContext
+    {
+    }
 }
 
 /// <summary>A mind backed by a model the player runs locally. It refuses any endpoint that is not this machine.</summary>
-public sealed class LocalModelMind : IWorldMind, IDisposable
+public sealed partial class LocalModelMind : IWorldMind, IDisposable
 {
     private readonly HttpClient _http;
     private readonly string _model;
@@ -216,13 +220,13 @@ public sealed class LocalModelMind : IWorldMind, IDisposable
         var request = new ChatRequest(_model, new[] { new ChatMessage("system", system), new ChatMessage("user", user) }, maxTokens, 0.7);
         try
         {
-            using HttpResponseMessage response = await _http.PostAsJsonAsync("chat/completions", request, LocalMindSettings.Json, cancel).ConfigureAwait(false);
+            using HttpResponseMessage response = await _http.PostAsJsonAsync("chat/completions", request, ChatJson.Default.ChatRequest, cancel).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
                 return null;
             }
 
-            ChatResponse? body = await response.Content.ReadFromJsonAsync<ChatResponse>(LocalMindSettings.Json, cancel).ConfigureAwait(false);
+            ChatResponse? body = await response.Content.ReadFromJsonAsync(ChatJson.Default.ChatResponse, cancel).ConfigureAwait(false);
             return body?.Choices is { Count: > 0 } choices ? choices[0].Message?.Content : null;
         }
         catch (HttpRequestException)
@@ -246,6 +250,13 @@ public sealed class LocalModelMind : IWorldMind, IDisposable
     }
 
     public void Dispose() => _http.Dispose();
+
+    [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true)]
+    [JsonSerializable(typeof(ChatRequest))]
+    [JsonSerializable(typeof(ChatResponse))]
+    private sealed partial class ChatJson : JsonSerializerContext
+    {
+    }
 
     private sealed record ChatMessage([property: JsonPropertyName("role")] string Role, [property: JsonPropertyName("content")] string Content);
 
