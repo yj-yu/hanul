@@ -28,6 +28,7 @@ public partial class TouchDeck : Control
     private bool _folded;
     private bool _arrows;
     private bool _menu;
+    private bool _guide;
     private bool _battle;
     private bool _orders;
     private Node? _scene;
@@ -36,9 +37,12 @@ public partial class TouchDeck : Control
     private static readonly Color TextColor = new("ffefd4");
     private static readonly Color Vermilion = new("903d30db");
 
+    internal static bool Enabled { get; private set; }
+
     public static void Install(SceneTree tree)
     {
         if (!OS.HasFeature("mobile") && !OS.GetCmdlineUserArgs().Contains("--touch")) return;
+        Enabled = true;
         Input.EmulateMouseFromTouch = false;
         tree.QuitOnGoBack = false;
         tree.Root.ContentScaleStretch = Window.ContentScaleStretchEnum.Fractional;
@@ -57,6 +61,7 @@ public partial class TouchDeck : Control
 
     public override void _ExitTree()
     {
+        Enabled = false;
         Loc.Changed -= Layout;
         GetViewport().SizeChanged -= Layout;
         ResetInput();
@@ -71,7 +76,8 @@ public partial class TouchDeck : Control
         }
         if (what == NotificationWMGoBackRequest)
         {
-            if (_menu) ToggleMenu();
+            if (_guide) CloseGuide();
+            else if (_menu) ToggleMenu();
             else Tap(Key.Escape);
         }
     }
@@ -84,7 +90,7 @@ public partial class TouchDeck : Control
         _battle = _scene is BattleScene;
         _orders = _scene is BattleScene { NeedsTouchOrders: true };
         _folded = _orders || (!_battle && _scene is not CampaignScene);
-        _menu = _arrows = false;
+        _guide = _menu = _arrows = false;
         Layout();
     }
 
@@ -124,6 +130,8 @@ public partial class TouchDeck : Control
             }
         }
 
+        if (_battle && !_folded)
+            GD.Print($"Phone deck {Mathf.RoundToInt(left)} {Mathf.RoundToInt(right)}");
         _pads.Add(new(new(left + 23, 105), 17, _folded ? "•••" : "−", Action: ActionKind.Fold));
         if (_folded) return;
         _pads.Add(new(new(left + 23, 146), 17, "☰", Action: ActionKind.Menu));
@@ -167,8 +175,55 @@ public partial class TouchDeck : Control
             HorizontalAlignment.Left, -1, size, color);
     }
 
+    internal void OpenGuide()
+    {
+        ResetInput();
+        _menu = false;
+        _guide = true;
+        GD.Print("Phone control guide opened");
+        QueueRedraw();
+    }
+
+    private void CloseGuide()
+    {
+        _guide = false;
+        QueueRedraw();
+    }
+
+    private void DrawGuide()
+    {
+        DrawRect(new Rect2(0, 0, 640, 360), new Color("070d19b0"));
+        var sheet = new Rect2(67, 33, 506, 294);
+        DrawRect(sheet, new Color("111826f9"));
+        DrawRect(sheet, Gold, false);
+        DrawRect(sheet.Grow(-4), new Color(Gold, .3f), false);
+        LabelAt(new Vector2(320, 61), Loc.T("터치 조작"), 17, Gold);
+        Row(0, Loc.T("이동"), Loc.T("왼쪽 스틱을 움직이세요. W를 누르면 방향키로 바뀝니다."));
+        Row(1, Loc.T("전투"), Loc.T("오른쪽에서 공격과 기술을 쓰고 지휘로 부대에 명령하세요."));
+        Row(2, Loc.T("지도"), Loc.T("한 번 눌러 선택하고 길게 눌러 명령하세요."));
+        Row(3, Loc.T("확대"), Loc.T("두 손가락을 벌리면 확대되고 오므리면 축소됩니다."));
+        Row(4, Loc.T("조작판"), Loc.T("− 로 접고 ••• 로 펼치세요. ☰ 에서 단축키를 엽니다."));
+        LabelAt(new Vector2(320, 299), Loc.T("화면을 눌러 닫기"), 11, Gold);
+
+        void Row(int index, string label, string description)
+        {
+            int y = 101 + index * 39;
+            DrawLine(new Vector2(90, y - 19), new Vector2(550, y - 19), new Color(Gold, .24f));
+            LabelAt(new Vector2(130, y), label, 12, Gold);
+            int size = 11;
+            while (size > 8 && PixelFont.Bold.GetStringSize(description, fontSize: size).X > 368) size--;
+            DrawString(PixelFont.Bold, new Vector2(179, y + size * .34f), description,
+                HorizontalAlignment.Left, -1, size, TextColor);
+        }
+    }
+
     public override void _Draw()
     {
+        if (_guide)
+        {
+            DrawGuide();
+            return;
+        }
         if (_menu)
         {
             DrawRect(new Rect2(0, 0, 640, 360), new Color("070d19a8"));
@@ -213,6 +268,13 @@ public partial class TouchDeck : Control
 
     public override void _Input(InputEvent input)
     {
+        if (_guide)
+        {
+            GetViewport().SetInputAsHandled();
+            if (input is InputEventScreenTouch { Pressed: true } or InputEventMouseButton { Pressed: true }
+                or InputEventKey { Pressed: true, Keycode: Key.Escape or Key.Enter }) CloseGuide();
+            return;
+        }
         if (input is InputEventScreenTouch touch)
         {
             GetViewport().SetInputAsHandled();
@@ -308,6 +370,7 @@ public partial class TouchDeck : Control
     {
         ResetInput();
         _menu = !_menu;
+        if (_menu) GD.Print("Phone shortcuts opened");
         QueueRedraw();
     }
 

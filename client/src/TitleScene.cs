@@ -74,6 +74,7 @@ public partial class TitleScene : Node2D
         World,
         Settings,
         Quit,
+        Touch,
     }
 
     /// <summary>Set before the scene reloads for a new language, so the settings card comes back open.</summary>
@@ -204,7 +205,10 @@ public partial class TitleScene : Node2D
 
         _entries.Add((Loc.T("세계관"), "book", Entry.World));
         _entries.Add((Loc.T("설정"), "star", Entry.Settings));
-        _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
+        if (TouchDeck.Enabled)
+            _entries.Add((Loc.T("터치 조작"), "book", Entry.Touch));
+        else
+            _entries.Add((Loc.T("나가기"), "pause", Entry.Quit));
         if (JourneyArt.Waybook.Value is { } sheet) _menuPaint = new MenuPaint(sheet);
         int entrySpacing = _entries.Count > 10 ? 27 : _entries.Count > 9 ? 30 : 33;
         int top = Height - 61 - (_entries.Count - 1) * entrySpacing;
@@ -212,7 +216,7 @@ public partial class TitleScene : Node2D
         {
             int index = i;
             Button button = Widgets.Button(_entries[i].Label, new Vector2(Width - 176, top + i * entrySpacing), new Vector2(150, 22), primary: i == 0, icon: _entries[i].Icon);
-            _menuPaint?.Dress(button, _entries[i].Action);
+            _menuPaint?.Dress(button, _entries[i].Action == Entry.Touch ? Entry.World : _entries[i].Action);
             if (_entries[i].Action == Entry.Letters)
                 button.Name = "LetterStories";
             button.Alignment = HorizontalAlignment.Left;
@@ -229,7 +233,9 @@ public partial class TitleScene : Node2D
         layer.AddChild(tag);
         _menuItems.Add(tag);
 
-        HBoxContainer hints = Widgets.KeyHints(Loc.T("↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기"));
+        HBoxContainer hints = Widgets.KeyHints(TouchDeck.Enabled
+            ? Loc.T("터치:선택|•••:조작판|☰:단축키")
+            : Loc.T("↑↓:고르기|Enter:시작|B:전투|O:설정|Esc:나가기"));
         hints.Position = new Vector2(30, Height - 22);
         layer.AddChild(hints);
         _hint = hints;
@@ -672,7 +678,8 @@ public partial class TitleScene : Node2D
                 Activate(IndexOf(Entry.Settings));
                 break;
             case Key.Escape:
-                Activate(IndexOf(Entry.Quit));
+                if (!TouchDeck.Enabled) Activate(IndexOf(Entry.Quit));
+                else if (!OS.HasFeature("ios")) GetTree().Quit();
                 break;
             default:
                 return;
@@ -991,6 +998,9 @@ void fragment() {
                 break;
             case Entry.World:
                 OpenCodex();
+                break;
+            case Entry.Touch:
+                GetTree().Root.GetNodeOrNull<TouchDeck>("PhoneControls/TouchDeck")?.OpenGuide();
                 break;
             case Entry.Settings:
                 GameAudio.Play("bookOpen", -6f, 100);

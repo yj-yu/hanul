@@ -177,7 +177,9 @@ public sealed partial class NewGamePanel : Control
         _back = Widgets.Button(Loc.T("돌아가기"), new Vector2(18, CardHeight - 36), new Vector2(90, 24), small: true);
         _back.Pressed += Close;
         _card.AddChild(_back);
-        _hints = Widgets.KeyHints(Loc.T("↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기"));
+        _hints = Widgets.KeyHints(TouchDeck.Enabled
+            ? Loc.T("터치:항목 변경|•••:조작판")
+            : Loc.T("↑↓:고르기|←→:바꾸기|E:세계 설정|Enter:시작|Esc:돌아가기"));
         AddChild(_hints);
         _world = new WorldSettingCard(_content);
         _world.Closed += Refresh;
@@ -429,6 +431,7 @@ public sealed partial class NewGamePanel : Control
                 BattleType.Defense => Loc.T("궁병으로 공성 장비를 불태우거나 예비대를 출격시킨다."),
                 BattleType.RidgePractice => Loc.T("천원 강노병을 위쪽 능선에, 장창진을 아래쪽 길목에 세워 보자. 다시 싸우면 같은 곳에서 다른 배치를 시험할 수 있다."),
                 BattleType.GrandHost => Loc.T("양군이 각각 다섯 군단을 세 전열로 나누어 넓은 전장에서 맞붙는다."),
+                _ when TouchDeck.Enabled => Loc.T("왼쪽 스틱으로 장군을 움직이고 오른쪽 버튼으로 공격하세요. 지휘를 누르면 부대에 명령할 수 있습니다."),
                 _ => Loc.T("두 겨레의 군대가 한 들판에서 맞선다. 장군을 직접 몰고(WASD) 부대에 명령한다(1~9, G, F, H, B)."),
             };
         }

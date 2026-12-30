@@ -49,6 +49,10 @@ func _process(_dt):
     if scene.ends_with("Title.tscn"):
         match timeline:
             10: root.size = Vector2i(1560, 720)
+            23: tap(Vector2(535, 310))
+            32:
+                snap("guide")
+                tap(Vector2(320, 301))
             45:
                 check(root.has_node("PhoneControls/TouchDeck"), "touch controls not attached")
                 snap("title")

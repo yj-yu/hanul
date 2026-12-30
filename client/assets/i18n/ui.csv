@@ -6949,3 +6949,13 @@ R 경로 비교,R Compare routes
 지휘,Orders
 기술 1,Skill 1
 기술 2,Skill 2
+터치:선택|•••:조작판|☰:단축키,Tap:Select|•••:Controls|☰:Shortcuts
+터치:항목 변경|•••:조작판,Tap:Change option|•••:Controls
+왼쪽 스틱으로 장군을 움직이고 오른쪽 버튼으로 공격하세요. 지휘를 누르면 부대에 명령할 수 있습니다.,Move with the left stick and attack on the right. Tap Orders to command troops.
+왼쪽 스틱을 움직이세요. W를 누르면 방향키로 바뀝니다.,Move with the left stick. Tap W to switch to arrow keys.
+오른쪽에서 공격과 기술을 쓰고 지휘로 부대에 명령하세요.,Use attacks and skills on the right. Tap Orders to command troops.
+한 번 눌러 선택하고 길게 눌러 명령하세요.,Tap to select. Touch and hold to issue an order.
+두 손가락을 벌리면 확대되고 오므리면 축소됩니다.,Spread two fingers to zoom in. Pinch to zoom out.
+조작판,Controls
+− 로 접고 ••• 로 펼치세요. ☰ 에서 단축키를 엽니다.,"Tap − to hide controls, ••• to show them and ☰ for shortcuts."
+화면을 눌러 닫기,Tap anywhere to close
