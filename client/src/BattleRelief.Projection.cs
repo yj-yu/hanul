@@ -8,7 +8,7 @@ public partial class BattleRelief
     internal const float MinPitch = 8f;
     internal const float MaxPitch = 80f;
     internal const float MaxYaw = 180f;
-    private static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(DefaultPitch));
+    internal static readonly float MeshStretch = 1f / Mathf.Sin(Mathf.DegToRad(DefaultPitch));
     private const float VisibleElevation = 0.93f;
     private const float PerspectiveStartsAt = 36f;
     private const float LowFieldOfView = 28f;

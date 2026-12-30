@@ -1373,7 +1373,8 @@ public partial class BattleScene : Node2D
         _fx.DrawMarchDust(this, view, relief, _viewYawRadians);
         _playerCommanderBadgeAt = null;
         _drawOrder.Clear();
-        _feet!.Begin();
+        bool sunlit = relief is not null && !GameOptions.LowGraphics && _zoom >= CrowdZoom && World.Soldiers.Length <= 1500;
+        var shadowLight = _feet!.Begin(sunlit ? BattleLighting.At(_hour, World.Weather) : null, right, depth);
         relief?.BeginTerrainTroops();
         if (CampaignHandoff.Rally != null) DrawGrainCart(relief);
         BattleRelief? siege = relief?.HasSiegeWalls == true ? relief : null;
@@ -1461,13 +1462,17 @@ public partial class BattleScene : Node2D
 
                 var (shadow, anchor) = FootShadow(soldier.Side, shadowStyle, relief is not null);
                 Color tint = soldier.State == SoldierState.Routing ? new Color(1f, 1f, 1f, 0.45f) : Colors.White;
+                float sizeFactor = shadowStyle == FootShadowStyle.Foot ? 1f : 1.25f;
+                bool cast = shadowLight.HasValue && !squads[soldier.SquadId].Hidden && unit.Sprite.Body != "none";
                 if (terrainDepth)
                 {
+                    if (cast) relief!.CastTroopShadow(shadowLight!.Value, feet, sizeFactor, tint.A);
                     relief!.AddTerrainFootMark(shadow, anchor, feet, tint);
                 }
                 else
                 {
                     Vector2 screenFeet = new(feet.Dot(right), feet.Dot(depth));
+                    if (cast) _feet.Cast(screenFeet, sizeFactor, tint.A);
                     _feet.Add(shadow, screenFeet - anchor, tint);
                 }
             }
@@ -1484,6 +1489,7 @@ public partial class BattleScene : Node2D
             var (shadow, anchor) = FootShadow(LocalSide, FootShadowStyle.Foot, relief is not null);
             if (terrain)
             {
+                if (shadowLight is { } shade) relief!.CastTroopShadow(shade, companion.Feet, 1.18f, 1f);
                 relief!.AddTerrainFootMark(shadow, anchor, companion.Feet, Colors.White, alignToSlope: true);
                 relief.AddTerrainTroop(companion.Sheet, companion.Source, companion.Feet, companion.Right,
                     Colors.White, CommanderDisplayScale, fallen: false, mark: BattleRelief.TroopMark.Companion);
@@ -1491,21 +1497,37 @@ public partial class BattleScene : Node2D
             }
             Vector2 foot = companion.Feet.Round();
             if (relief is not null) foot = relief.ProjectGroundFoot(foot);
-            _feet.Add(shadow, new Vector2(foot.Dot(right), foot.Dot(depth)) - anchor, Colors.White);
+            Vector2 screen = new(foot.Dot(right), foot.Dot(depth));
+            _feet.Cast(screen, 1.18f, 1f);
+            _feet.Add(shadow, screen - anchor, Colors.White);
             _flatCompanions[i] = companion with { Feet = foot };
             _drawOrder.Add((companion.Feet.Dot(depth), CompanionDrawKind, i));
         }
-        _feet.End();
         for (int i = 0; i < World.Generals.Count; i++)
         {
             Vector2 p = _fx.GeneralAt(i, alpha);
             if (view.HasPoint(p) && (!perspective || relief!.GroundSpriteInView(p, 58f)))
             {
+                if (shadowLight is { } shade && World.Generals[i].IsAlive)
+                {
+                    Vector2 feet = perspective ? p : p.Round();
+                    if (UsesTerrainDepth(feet))
+                    {
+                        relief!.CastTroopShadow(shade, feet, 1.36f, 1f);
+                    }
+                    else
+                    {
+                        Vector2 screen = relief!.ProjectGroundFoot(feet);
+                        _feet.Cast(new Vector2(screen.Dot(right), screen.Dot(depth)), 1.36f, 1f);
+                    }
+                }
                 // In the flat view let the commander read in front of the nearest rank.
                 float lead = InVanguard && i == LocalGeneralId && !World.IsSiege ? PixelsPerTile : 0f;
                 _drawOrder.Add((p.Dot(depth) + (World.Generals[i].IsAlive ? lead : -100000), 1, i));
             }
         }
+
+        _feet.End();
 
         if (_decor is not null)
         {
@@ -1606,6 +1628,12 @@ public partial class BattleScene : Node2D
                 {
                     // Our own men lying in the woods: drawn faint, the way the enemy does not see them at all.
                     tint = new Color(0.75f, 0.85f, 0.75f, 0.5f);
+                }
+                else if (!pose.TerrainDepth && relief is not null && LocalSide >= 0 && soldier.IsAlive && unit.Sprite.Body != "none")
+                {
+                    // Borrow a little sky or warm bounce where the canvas sprites meet the relief ranks.
+                    var reflected = soldier.Side == LocalSide ? new Color(1.035f, 1.17f, 1.24f) : new Color(1.19f, 1.075f, 1.025f);
+                    tint *= reflected;
                 }
                 float flash = _fx.Flash(index);
                 if (sheet is not null && pose.TerrainDepth)

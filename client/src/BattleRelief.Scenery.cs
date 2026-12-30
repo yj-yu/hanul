@@ -13,7 +13,7 @@ public partial class BattleRelief
         Pine, FrostedPine, PineBough, FirBough, Stone, Boulder, Crag, HillCrag,
         BankStone, LowWall, BankMoss, ShoreLeaves, ShoreFan, Stump, Reed, Cactus, Shadow, WillowTrunk, ConiferTrunk,
         CompactLeaf, CompactGold, CompactBlossoms, CompactPine, CompactFir, CompactWillow,
-        FieldGrass, FieldFlowers, FieldDryGrass, FieldLilies, FieldShrub, FieldMushrooms,
+        FieldGrass, FieldFlowers, FieldDryGrass, FieldLilies, FieldShrub, FieldMushrooms, SwordGrass, Bramble, WindPine,
         BlueSlate, FrostSlate, Quartz, MountainPine,
     }
 
@@ -33,6 +33,10 @@ public partial class BattleRelief
         // Use the lighter crowns on low graphics without thinning the woods
         // or dropping contact shadows and troop cover on regular fields.
         bool simpleCrowns = distantScenery || GameOptions.LowGraphics;
+        bool meadow = !simpleCrowns && field.Terrain is Terrain.Plain or Terrain.Hills or Terrain.River or Terrain.Forest;
+        ArrayMesh? grass = meadow ? PropMeshes.Journey("sword-grass") : null;
+        ArrayMesh? shrub = meadow ? PropMeshes.Journey("bramble") : null;
+        ArrayMesh? pine = meadow ? PropMeshes.Journey("pass-pine") : null;
         float woodlandScale = field.Terrain == Terrain.Forest ? 1.34f : 1f;
         int modelBudget = distantScenery ? 1200 : 4200;
         int stride = Math.Max(1, (decor.Count + modelBudget - 1) / modelBudget);
@@ -115,8 +119,9 @@ public partial class BattleRelief
                         float angle = turn + i * 2.4f;
                         Vector2 spread = Vector2.FromAngle(angle) * (i == 0 ? 1.2f : width * 0.39f);
                         float lift = height + (i == 0 ? 1.8f : -(i % 2) * 2.7f);
-                        if (woodlandScale > 1f)
+                        if (woodlandScale > 1f || meadow)
                         {
+                            // Break the round outline in the outlying woods as well as in deep forest.
                             Scenery spray = leaf == Scenery.GoldenLeaf ? Scenery.CompactGold
                                 : leaf == Scenery.Blossoms ? Scenery.CompactBlossoms : Scenery.CompactLeaf;
                             float layer = i == 0 ? 1f : 0.63f;
@@ -164,6 +169,12 @@ public partial class BattleRelief
                 case "bush":
                 case "berry_bush":
                 case "thicket":
+                    if (shrub != null)
+                    {
+                        Place(Scenery.Bramble, Vector3.Zero, Vector3.One * (.76f + variation * .41f));
+                        CastContact(0f, 9f, 6f);
+                        break;
+                    }
                     Place(Scenery.Leaf, new Vector3(-2.7f, 2.3f, 0.3f), new Vector3(7f, 5.4f, 6f));
                     Place(Scenery.Leaf, new Vector3(2.9f, 2.1f, -0.6f), new Vector3(6f, 4.2f, 5.7f));
                     break;
@@ -207,6 +218,12 @@ public partial class BattleRelief
             void SmallProp()
             {
                 float size = 0.83f + variation * 0.29f;
+                if (!compact && grass != null && piece.Name is "flowers" or "tall_grass")
+                {
+                    Place(Scenery.SwordGrass, Vector3.Zero, Vector3.One * (size * .76f));
+                    CastContact(0f, size * 13f, size * 6f);
+                    return;
+                }
                 switch (piece.Name)
                 {
                     case "bush":
@@ -340,6 +357,15 @@ public partial class BattleRelief
 
             void Conifer(float height, bool snow)
             {
+                // Vary crown spread while retaining each pine's surveyed feet and cover height.
+                if (!snow && pine != null)
+                {
+                    float width = .134f - variation * .052f;
+                    Place(Scenery.WindPine, Vector3.Zero, new Vector3(width, .171f, width) * height);
+                    CastTreeShade(height * .94f, height * .66f);
+                    CastContact(0f, height * .36f, height * .31f);
+                    return;
+                }
                 Vector3 top = new(height * (0.06f + variation * 0.035f), height, 0f);
                 Branch(Scenery.ConiferTrunk, Vector3.Down * 0.6f, top, height * 0.081f);
                 Scenery core = snow ? Scenery.FrostedPine : Scenery.Pine;
@@ -432,6 +458,43 @@ public partial class BattleRelief
         AddFordWaymarks(_scenery, field);
 
         var meshes = new Dictionary<Scenery, Mesh>();
+        if (grass != null || shrub != null || pine != null)
+        {
+            // Linear Blender vertex colours, shared by the folded grass and the windward pines.
+            // The battle already projects a shadow at each stem so hide the flat ground patch.
+            var dyes = new ShaderMaterial { Shader = new Shader { Code = """
+                shader_type spatial;
+                render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+                varying vec3 branch;
+                void vertex() {
+                    if (UV.x < .05) VERTEX = vec3(0.);
+                    branch = VERTEX;
+                }
+                void fragment() {
+                    vec3 dye = OUTPUT_IS_SRGB ? pow(COLOR.rgb, vec3(.454545)) : COLOR.rgb;
+                    if (UV.x > .3 && UV.x < .4) {
+                        vec2 point = floor((branch.xy + branch.z * vec2(.37, .75)) * 3.1);
+                        float speck = fract(52.982 * fract(dot(point, vec2(.06711,.00584))));
+                        dye *= .92 + .31 * speck;
+                        dye += vec3(.14, .126, .02) * step(.78,speck);
+                    }
+                    ALBEDO = dye;
+                    EMISSION = dye * (UV.x > .65 ? .22 : .105);
+                    ROUGHNESS = 1.;
+                }
+                """ } };
+            Dye(Scenery.SwordGrass, grass);
+            Dye(Scenery.Bramble, shrub);
+            Dye(Scenery.WindPine, pine);
+
+            void Dye(Scenery kind, ArrayMesh? source)
+            {
+                if (source == null) return;
+                var model = (ArrayMesh)source.Duplicate();
+                model.SurfaceSetMaterial(0, dyes);
+                meshes.Add(kind, model);
+            }
+        }
         foreach ((var key, List<GroundedTransform> copies) in batches)
         {
             if (!meshes.TryGetValue(key.Shape, out Mesh? mesh))

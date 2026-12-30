@@ -53,8 +53,18 @@ public partial class BattleRelief
             // Keep a second bright row in the collar at overview scale.
             float trim = (1.0 - smoothstep(0.016, 0.045, seam - 0.024 * night))
                 * (1.0 - smoothstep(0.13, 0.21, shoulder));
-            float sky = (1.0 - smoothstep(0.32, 0.64, UV.y)) * (0.19 + 0.29 * night);
-            direct += (1.0 - direct) * braid.rgb * (braid.a * paint * (trim + sky));
+            float sky = (1.0 - smoothstep(0.27, 0.71, UV.y)) * (0.28 + 0.32 * night);
+            vec3 room = max(vec3(0.), 1.0 - direct);
+            direct += room * braid.rgb * (braid.a * paint * (.93 * trim + sky));
+            if (braid.a > .0 && UV.y < .68) {
+                // Sample one source texel above the helmet, clamped to its own pose.
+                // Concealed, fallen and unmarked units keep their original ink.
+                vec2 texel = 1.0 / vec2(textureSize(atlas, 0));
+                vec2 above = frame.xy + max(UV * frame.zw - vec2(0.,texel.y), texel * .5);
+                float rim = 1.0 - texture(atlas, above).a;
+                vec3 edge = mix(vec3(1., .88, .62), vec3(.56,.76,1.), night);
+                direct += room * (edge * (.20 * rim + .047 * paint) + braid.rgb * (.12 * rim));
+            }
             float boot = smoothstep(0.76, 1.0, UV.y);
             ALBEDO = direct * (1.0 - 0.13 * boot) + vec3(0.015, 0.032, 0.038) * boot;
         }
@@ -206,6 +216,21 @@ public partial class BattleRelief
     }
 
     private Color _troopLight = Colors.White;
+
+    internal void CastTroopShadow(FootLayer.SunShadow shade, Vector2 feet, float scale, float opacity)
+    {
+        // The deck may end halfway across a cast. Keep just the foot mark near the parapet.
+        if (_wallFooting.Length > 0 && NearSiegeWall(feet)) return;
+        float ground = HeightAt(feet, out Vector2 rise);
+        if (HasPerspective && TerrainPixelsPerUnit(feet, ground) < 0.35f) return;
+        Vector2 slope = rise / BattleScene.PixelsPerTile;
+        Vector3 across = GroundPosition(shade.Across, slope.Dot(shade.Across)) * scale;
+        Vector3 reach = GroundPosition(shade.Reach, slope.Dot(shade.Reach)) * scale;
+        Vector3 centre = GroundPosition(feet, ground) + Vector3.Up * 0.38f + reach * 0.5f;
+        Color ink = new(shade.Ink, shade.Ink.A * opacity);
+        TerrainTroopBatch batch = TerrainBatch(shade.Mask, _terrainFootMarkShader ??= new Shader { Code = FootMarkShaderCode });
+        batch.Add(across, reach, Vector3.Up, centre, ink, new Rect2(Vector2.Zero, shade.Mask.GetSize()));
+    }
 
     internal void AddTerrainFootMark(Texture2D texture, Vector2 anchor, Vector2 feet, Color tint, bool alignToSlope = false)
     {

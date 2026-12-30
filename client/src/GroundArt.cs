@@ -70,7 +70,7 @@ public sealed class GroundArt
         uniform bool alpine = false;
         uniform bool woodland = false;
         #endif
-        uniform sampler2D shore_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+        uniform sampler2D edge_tex : filter_linear_mipmap_anisotropic, repeat_enable;
         #endif
         uniform float field_px = 3200.0;
         uniform float tile_px = 128.0;
@@ -118,13 +118,23 @@ public sealed class GroundArt
             float patch = m2.b + d * 0.055;
             float dry = smoothstep(0.52, 0.76, patch);
             float lush = 1.0 - smoothstep(0.26, 0.49, patch);
-            col = mix(col, dry_tint, dry * 0.70);
-            col = mix(col, lush_tint, lush * 0.60);
-            if (farmland && m.b < 0.1 && m.r < 0.1 && m2.g < 0.1 && m.g < 0.07 && m2.r < 0.1) {
-                float strip = smoothstep(0.61, 0.78, patch);
-                vec2 grain = floor(px / 2.0) * 2.0;
-                float stubble = step(0.52, fract(dot(grain, vec2(0.016, 0.048))));
-                col *= 1.0 - strip * (0.06 + 0.20 * stubble);
+            if (farmland) {
+                // A strip of turned earth follows a low patch of the simulated pasture.
+                // Keep its broken ridges in field pixels and let the grass return at both ends.
+                float blades = dot(col, vec3(.24,.61,.15));
+                vec3 straw = dry_tint * (.51 + 1.09 * blades);
+                vec3 green = lush_tint * (.49 + 1.04 * blades);
+                col = mix(col, straw, dry * .81);
+                col = mix(col, green, lush * .72);
+                float ridge = dot(cell, vec2(.016,.054)) + blades * .69 + m2.b * .81;
+                float strip = smoothstep(.62, .82, patch) * (1. - smoothstep(.06,.38, max(max(m.r,m.b),max(m.g,m2.r))));
+                strip *= 1. - smoothstep(.0,.15,m2.g);
+                float swath = smoothstep(.11,.29,fract(ridge)) * (1. - smoothstep(.29,.67,fract(ridge)));
+                col *= 1.0 - strip * (.028 + .136 * swath);
+                col += vec3(.14,.095,.034) * (strip * step(.78,fract(ridge)) * smoothstep(.35,.68,blades));
+            } else {
+                col = mix(col, dry_tint, dry * 0.70);
+                col = mix(col, lush_tint, lush * 0.60);
             }
             #elif RELIEF_GROUND
             // Use an existing mask channel for broad changes of meadow colour on grand fields.
@@ -223,7 +233,10 @@ public sealed class GroundArt
                 float shoulder = smoothstep(0.13, 0.72, edge);
                 float wear = smoothstep(0.48, 0.78, edge) * (1.0 - smoothstep(0.78, 0.98, edge));
                 vec3 path = mix(gravel, dry_tint, 0.38) * (0.91 + m2.b * 0.18);
-                path += vec3(0.09, 0.09, 0.075) * wear;
+                // A wheel packs down the middle of each rut. Its outer lip catches the light.
+                float lip = smoothstep(.29,.43,edge) * (1. - smoothstep(.44,.58,edge));
+                path = path * (1. - .15 * wear) + vec3(.089,.070,.048) * lip;
+                path += vec3(.057,.042,.023) * smoothstep(.83,.99,edge);
                 col = mix(col, path, shoulder * (0.83 + 0.17 * wear));
             }
             #elif LANDSCAPE_DETAIL
@@ -561,9 +574,22 @@ public sealed class GroundArt
                             lit += vec3(0.025, 0.04, 0.07) * (1.0 - max(sunward, 0.0));
                         }
                         if (w <= 0.28 && woodland) {
+                            // Litter in the deep woods, moss on the banks and warm clearings.
+                            // Keep the cool canopy tied to the same cells as troop concealment.
                             float canopy = smoothstep(0.13, 0.82, m.r);
-                            vec3 coolShade = vec3(0.77, 0.88, 0.82);
-                            lit *= mix(vec3(1.02, 0.99, 0.93), coolShade, canopy * 0.90);
+                            float clear = 1.0 - smoothstep(.04, .36, max(max(m2.g, m2.a), max(m.g, m2.r)));
+                            float leaf = dot(col, vec3(.24, .61, .15));
+                            vec3 grass = sample_ground(edge_tex, tuv * .9, tile_dx * .9, tile_dy * .9);
+                            float growth = smoothstep(.33, .67, 1. - m2.b + .34 * (grass.g - .40) + d * .05);
+                            float density = clear * (.10 + growth * .56) * (1. - .81 * canopy) * (1. - snow);
+                            vec3 bank = grass * vec3(.83, .95, 1.23) * (.69 + .81 * leaf);
+                            bank += vec3(.003, .018, .039) * growth;
+                            lit = mix(lit, bank * clamp(directional, .72, 1.21), density);
+                            lit *= mix(vec3(1.06, 1.01, .91), vec3(.63, .83, .89), canopy);
+                            lit += vec3(.006, .032, .067) * canopy * (1. - ground_night);
+                            // Patches of sunlight stay fixed in world space across pans and zooms.
+                            float gap = smoothstep(.5, .64, .38 * leaf + .49 * grass.g + .34 * m2.b);
+                            lit += vec3(.099, .073, .028) * gap * clear * (1. - .76 * canopy) * sun_strength;
                         }
                         #endif
                         if (w <= 0.28 && ocean) {
@@ -571,7 +597,7 @@ public sealed class GroundArt
                             sand *= 1.0 - max(max(m2.g, m2.a), m.r) * 0.85;
                             float wetSand = smoothstep(0.125, 0.26, m.g);
                             if (sand > 0.0) {
-                                vec3 shells = sample_ground(shore_tex, tuv, tile_dx, tile_dy);
+                                vec3 shells = sample_ground(edge_tex, tuv, tile_dx, tile_dy);
                                 vec3 drySand = shells * mix(0.85, 1.06, m2.b);
                                 vec3 swashSand = drySand * vec3(0.69, 0.74, 0.76);
                                 lit = mix(lit, mix(drySand, swashSand, wetSand) * directional, sand * 0.91);
@@ -720,7 +746,8 @@ public sealed class GroundArt
         Texture2D? sand = coast ? TerrainMaterialAtlas.Tile(palette.Ground) : null;
         Texture2D? scrub = coast ? TerrainMaterialAtlas.Tile(TerrainMaterial.PaintedCoastalGrass) : null;
         Texture2D? gravel = relief ? TerrainMaterialAtlas.Tile(palette.Road) : null;
-        SetTexture(material, "base_tex", sand ?? openSoil ?? slate ?? Tile(terrain));
+        Texture2D? meadow = (terrain == "plain" || paintedForest) && _manifest.Tile == 256 ? JourneyArt.Meadow.Value : null;
+        SetTexture(material, "base_tex", sand ?? openSoil ?? slate ?? meadow ?? Tile(terrain));
         SetTexture(material, "forest_tex", scrub ?? leafLitter ?? Tile(terrain == "jungle" ? "jungle" : "forest"));
         SetTexture(material, "water_tex", Tile("water"));
         SetTexture(material, "shallow_tex", Tile("shallow"));
@@ -741,11 +768,15 @@ public sealed class GroundArt
             if (!coastProgram)
             {
                 material.SetShaderParameter("alpine", field.Terrain == Terrain.Mountain);
-                material.SetShaderParameter("woodland", field.Terrain == Terrain.Forest);
+                material.SetShaderParameter("woodland", paintedForest && meadow != null);
             }
             if (field.Terrain == Terrain.Coast)
             {
-                SetTexture(material, "shore_tex", CachedTile("battle-foreshore-v2") ?? Tile(terrain));
+                SetTexture(material, "edge_tex", CachedTile("battle-foreshore-v2") ?? Tile(terrain));
+            }
+            else if (paintedForest && meadow != null)
+            {
+                SetTexture(material, "edge_tex", meadow);
             }
         }
         if (landscapePigment)
@@ -910,6 +941,7 @@ public sealed class GroundArt
         Terrain.Hills => (new Color("#9b8f65"), new Color("#556942")),
         Terrain.Mountain => (new Color("#a69c72"), new Color("#497b65")),
         Terrain.Steppe => (new Color("#bc9b5d"), new Color("#777543")),
+        Terrain.Plain => (new Color("#bc985b"), new Color("#385e49")),
         Terrain.Desert => (new Color("#d1a777"), new Color("#99704e")),
         _ => (new Color("#aea05d"), new Color("#506b40")),
     };
