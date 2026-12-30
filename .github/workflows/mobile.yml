@@ -94,14 +94,17 @@ jobs:
           name: iPhone-evidence
           path: build/proof/
           retention-days: 7
+      # Checking existence with hashFiles reads the entire IPA twice and can
+      # hit its expression timeout. The uploader reports missing files and a digest.
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('build/Heavenspire-iOS-arm64-unsigned.ipa') != ''
+        if: ${{ !cancelled() }}
         with:
           name: iPhone-unsigned
           path: build/Heavenspire-iOS-arm64-unsigned.ipa
+          compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('build/Heavenspire-iOS-arm64-unsigned.ipa') != ''
+        if: ${{ !cancelled() }}
         with:
           name: iPhone-Xcode
           path: build/Heavenspire-Xcode.zip
