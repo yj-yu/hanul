@@ -64,6 +64,38 @@ internal sealed partial class TownSpatialView
         return new(Mathf.Sqrt(lamp), pane, side, day);
     }
 
+    // Use the same costume pass on either side of a gate. In the field there
+    // is no baked lamp map. Sample the nearest post at the traveller's feet.
+    internal Vector4 TravellerLight(Vector2 feet)
+    {
+        if (RoomView) return PersonLight(feet);
+        var light = _fieldRelief == null ? PersonLight(feet) : new Vector4(0f, 0f, .8f, 1f - _nightStrength);
+        if (_nightStrength <= 0f) return light;
+        if (_fieldRelief != null && _gateLights.Count != 0)
+        {
+            Vector3 foot = GroundActorSpatial(feet);
+            float reach = GatePoolRadius * 1.65f;
+            float best = reach * reach;
+            Vector3 toLight = default;
+            foreach (var post in _gateLights)
+            {
+                Vector3 ray = post.Origin - foot;
+                if (ray.LengthSquared() >= best) continue;
+                best = ray.LengthSquared();
+                toLight = ray;
+            }
+            if (best < reach * reach)
+            {
+                light.X = _nightStrength * (1f - best / (reach * reach));
+                light.Z = Mathf.Clamp(toLight.Dot(_camera.GlobalTransform.Basis.X) / 8f, -1f, 1f);
+            }
+        }
+        // Read a cool shoulder against the road even beyond the last lamp.
+        light.X = Mathf.Max(light.X, .38f * _nightStrength);
+        light.Y = Mathf.Max(light.Y, .58f * _nightStrength);
+        return light;
+    }
+
     // Use the existing, depth-tested sprite and atlas. UV already carries
     // the walked frame and its mirror. No halo quad or extra depth pass.
     private const string PersonShader = """

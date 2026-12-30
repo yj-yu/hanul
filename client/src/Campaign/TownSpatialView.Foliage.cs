@@ -69,6 +69,7 @@ internal sealed partial class TownSpatialView
 
     internal void UpdateAutumnLeaves(string? season)
     {
+        BankSeason(season);
         bool autumn = _temperateAutumn && season?.EndsWith("autumn", StringComparison.Ordinal) == true;
         if (_autumnLeaves == autumn)
         {

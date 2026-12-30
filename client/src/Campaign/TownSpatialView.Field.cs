@@ -368,6 +368,16 @@ internal sealed partial class TownSpatialView
         return TerrainMaterialAtlas.Tile(material);
     }
 
+    // Both sides of a gate, the connecting road and the region sample the same ground in field pixels.
+    private Texture2D? FieldTile(Terrain terrain)
+    {
+        if (terrain is Terrain.Plain or Terrain.Hills && JourneyArt.Meadow.Value is { } turf)
+        {
+            return turf;
+        }
+        return MaterialTile(TerrainMaterialAtlas.Palette(terrain).Ground);
+    }
+
     private void UpdateFieldDaylight(Color tint)
     {
         _fieldDaylight = tint;
@@ -427,14 +437,14 @@ internal sealed partial class TownSpatialView
         _temperateAutumn = biome is not (Terrain.Desert or Terrain.Jungle);
         if (!sea)
         {
-            terrain = MaterialTile(TerrainMaterialAtlas.Palette(biome).Ground) ?? terrain;
+            terrain = FieldTile(biome) ?? terrain;
             if (fromBiome is { } leaving)
             {
-                from = MaterialTile(TerrainMaterialAtlas.Palette(leaving).Ground) ?? from;
+                from = FieldTile(leaving) ?? from;
             }
             if (toBiome is { } entering)
             {
-                to = MaterialTile(TerrainMaterialAtlas.Palette(entering).Ground) ?? to;
+                to = FieldTile(entering) ?? to;
             }
         }
         _regionalRoadVerge = !sea && !fromBiome.HasValue && !toBiome.HasValue ? terrain : null;
@@ -1128,6 +1138,8 @@ internal sealed partial class TownSpatialView
         List<(Vector2 Feet, float Height, uint Seed)> trees, Func<Vector2, bool> roadside)
     {
         var bushes = new List<Transform3D>();
+        ArrayMesh? thicket = terrain is Terrain.Plain or Terrain.Hills or Terrain.River or Terrain.Forest or Terrain.Coast
+            ? PropMeshes.Journey("bramble") : null;
         var pines = new List<(Vector2 Feet, float Height, uint Seed, string Species)>();
         var palms = new List<(Vector2 Feet, float Height, uint Seed)>();
         var willows = new List<(Vector2 Feet, float Height, uint Seed)>();
@@ -1194,6 +1206,12 @@ internal sealed partial class TownSpatialView
                 }
                 else if (piece.Name is "bush" or "thicket")
                 {
+                    if (thicket is not null)
+                    {
+                        float yaw = TownGround.Hash((int)at.X, (int)at.Y, 673) % 88 * .071f;
+                        bushes.Add(FieldTransform(at, -.14f, Vector3.One * (height * .085f), yaw));
+                        continue;
+                    }
                     for (int i = -1; i <= 1; i++)
                     {
                         bushes.Add(FieldTransform(at + new Vector2(i * height * 0.23f, -Mathf.Abs(i) * 1.8f),
@@ -1218,7 +1236,8 @@ internal sealed partial class TownSpatialView
             Terrain.Jungle => ("#375b4e", "#54785f", "#706a60", "#3a5e53"),
             _ => ("#546d45", "#80905d", "#817b73", "#496653"),
         };
-        AddFieldInstances(FieldOrb(canopy), bushes);
+        if (thicket is not null) PlantBank(thicket, bushes, casts: true);
+        else AddFieldInstances(FieldOrb(canopy), bushes);
         AddBroadleafTrees(trees, FieldMaterial(new Color("#665041")), onField: true);
         if (rocks.Count > 0)
         {

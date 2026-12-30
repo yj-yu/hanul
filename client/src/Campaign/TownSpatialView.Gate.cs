@@ -75,7 +75,14 @@ internal sealed partial class TownSpatialView
             vec4 colour = pigment * texture(paint, UV);
             if (colour.a < 0.5) discard;
             ALBEDO = colour.rgb;
-            if (street_lit) EMISSION = light_color.rgb * 1.2;
+            if (street_lit && light_color.a > .01) {
+                vec2 d = abs(UV * 2.0 - 1.0);
+                float hot = 1.0 - smoothstep(.14, .89, d.x * d.x + d.y * d.y);
+                vec3 silk = mix(light_color.rgb, vec3(1.,.45,.10), .54);
+                float frame = 1.0 - smoothstep(.74,.96,max(d.x,d.y));
+                ALBEDO *= mix(.23, .55, frame);
+                EMISSION = mix(silk, vec3(1.,.76,.26), hot) * (.29 + .68 * frame);
+            }
             ROUGHNESS = 0.92;
         }
         """;
@@ -244,7 +251,7 @@ internal sealed partial class TownSpatialView
         }
         Material marketRoof = RoofMaterial(shader, marketPigment.Darkened(glaze ? 0.06f : 0.11f), roofStyle);
         Color slate = roofStyle == "curved_tile" ? roofColor.Lerp(MaterialColor("#48596a"), 0.53f) : roofColor;
-        Material houseRoof = RoofMaterial(shader, slate.Darkened(glaze ? 0.08f : 0.16f), roofStyle, varyPigment: glaze);
+        Material houseRoof = RoofMaterial(shader, slate.Darkened(glaze ? 0.08f : 0.16f), roofStyle, varyPigment: glaze || roofStyle is "reed" or "thatch" or "palm");
         ShaderMaterial door = WallMaterial(shader, accent.Darkened(0.53f), new Vector2(4f, 21f), stagger: false);
         PaintArchitecture(door, TerrainMaterial.PaintedPine);
         if (gate != null && fieldRow is { } row)
@@ -346,6 +353,10 @@ internal sealed partial class TownSpatialView
         if (style?.Culture.Name == "haein_tidecourt")
         {
             AddTideCourtMarketShades(buildings, timber);
+        }
+        if (!EstateView && _temperateAutumn && roofStyle is "reed" or "curved_tile")
+        {
+            PlantCourtyards(trees, plantAll: roofStyle == "reed");
         }
         AddBroadleafTrees(trees, bark, onField: false);
         AddWillows(willows, onField: false);
@@ -520,8 +531,10 @@ internal sealed partial class TownSpatialView
             {
                 Vector2 at = edge + shift * side;
                 Piece(at, eave - 1.45f, new Vector3(0.45f, 3.2f, 0.45f), timber);
+                Piece(at, eave - 2.58f, new Vector3(3.65f, .68f, 3.65f), timber);
                 Piece(at, eave - 4.75f, new Vector3(3.1f, 4.1f, 3.1f), _lanternPaper);
                 Piece(at, eave - 7f, new Vector3(3.3f, 0.55f, 3.3f), timber);
+                Piece(at, eave - 8.39f, new Vector3(.69f, 2.42f, .69f), door);
             }
         }
         Piece(centre, fascia, new Vector3(width + 4f, 3f, depth + 4f), timber);
@@ -582,6 +595,17 @@ internal sealed partial class TownSpatialView
         });
         Vector3 crest = roofTurns ? new Vector3(3f, 1.2f, roofWidth + 3.5f) : new Vector3(roofWidth + 3.5f, 1.2f, 3f);
         Piece(centre, building.Ridge + 3.25f, crest, ceramic);
+        if (roofStyle is "reed" or "palm" or "thatch")
+        {
+            // Short ties across the ridge cap use the house's own timber and picking batch.
+            Vector2 along = roofTurns ? Vector2.Down / DepthScale : Vector2.Right;
+            Vector3 tie = roofTurns ? new Vector3(4.8f, 1.7f, 1.65f) : new Vector3(1.65f, 1.7f, 4.8f);
+            int pairs = Mathf.Max(1, Mathf.RoundToInt(roofWidth / 32f));
+            for (int i = -pairs; i <= pairs; i++)
+            {
+                Piece(centre + along * (i * (roofWidth * .5f - .5f) / pairs), building.Ridge + 3.18f, tie, timber);
+            }
+        }
 
         if (building.Gallery > 0f)
         {

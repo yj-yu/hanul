@@ -17,7 +17,9 @@ public static class PostFx
             float luma = dot(ink, vec3(0.25, 0.62, 0.13));
             float flame = smoothstep(0.04, 0.29, ink.r - ink.b) * smoothstep(0.32, 0.65, ink.r);
             float shade = smoothstep(0.012, 0.18, luma) * (1.0 - smoothstep(0.39, 0.81, luma));
-            vec3 cool = ink * vec3(0.77, 0.97, 1.10) + vec3(0.005, 0.024, 0.091) * shade;
+            vec3 cool = ink * vec3(0.82, 0.96, 1.045) + vec3(0.012, 0.028, 0.069) * shade;
+            // Protect bright paper and snow from a second blue cast.
+            cool = mix(cool, ink, smoothstep(.53, .91, luma));
             vec3 gold = ink * vec3(1.14, 1.07, 0.90);
             return mix(ink, mix(cool, gold, flame), moonlight);
         }

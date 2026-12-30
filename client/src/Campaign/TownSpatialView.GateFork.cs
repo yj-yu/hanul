@@ -209,7 +209,7 @@ internal sealed partial class TownSpatialView
         var mesh = new ArrayMesh();
         if (survey.Fork.Roads.Count > 0)
         {
-            var verge = MaterialTile(TerrainMaterialAtlas.Palette(street.Terrain).Ground) ?? street.Rim;
+            var verge = FieldTile(street.Terrain) ?? street.Rim;
             Append(false, verge);
             Append(true, verge);
         }

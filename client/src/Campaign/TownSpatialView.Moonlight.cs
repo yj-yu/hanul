@@ -47,6 +47,7 @@ internal sealed partial class TownSpatialView
 
         _lastLightHour = -1f;
         _nightStrength = strength;
+        _bankDyes?.SetShaderParameter("moon", strength);
         // Field and town share the same canvas pass. Apply the night palette here
         // even on a road without market lights, before the HUD is composited.
         ((ShaderMaterial)Material).SetShaderParameter("moonlight", strength);

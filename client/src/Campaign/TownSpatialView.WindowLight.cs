@@ -30,8 +30,10 @@ internal sealed partial class TownSpatialView
             float streak = sin(floor(UV.x * 15.0) * 2.21 + floor(UV.y * 9.0) * 1.94);
             float grain = 0.96 + streak * 0.045;
             vec3 outside = paper.rgb * (0.51 + grain * 0.14);
-            ALBEDO = mix(outside, paper.rgb * grain, lit);
-            EMISSION = paper.rgb * (0.14 + grain * 0.26) * lit;
+            float warmth = 1.0 - smoothstep(.05, .5, abs(pane_height));
+            vec3 lamp = mix(paper.rgb, vec3(1.,.61,.21), .53 + .19 * warmth);
+            ALBEDO = mix(outside, lamp * grain * .84, lit);
+            EMISSION = lamp * (.32 + grain * .23 + .23 * warmth) * lit;
             if (horizontal_lattice) {
                 // Paint the two narrow rails into the paper. The upright mullions are solid wood.
                 float rail = abs(abs(pane_height) - 0.195);

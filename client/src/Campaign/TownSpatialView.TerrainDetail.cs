@@ -124,7 +124,7 @@ internal sealed partial class TownSpatialView
     private Material OutskirtsMaterial(Texture2D? original, Texture2D paving, Terrain terrain, Vector2 harbourLand,
         GateSurvey? approach)
     {
-        if (approach != null) original = MaterialTile(TerrainMaterialAtlas.Palette(terrain).Ground) ?? original;
+        if (approach != null) original = FieldTile(terrain) ?? original;
         _outskirtsMaterial.AlbedoTexture = original;
         if (original is null)
         {

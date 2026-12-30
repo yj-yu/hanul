@@ -67,6 +67,7 @@ internal sealed partial class TownSpatialView : Node2D
         uniform bool vary_roof_pigment = false;
         uniform bool continuous_roof = false;
         uniform bool painted_roof = false;
+        uniform bool reed_courses = false;
         uniform bool round_glaze = false;
         uniform sampler2D roof_detail : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
         uniform vec2 roof_detail_span = vec2(94.0, 103.0);
@@ -91,6 +92,7 @@ internal sealed partial class TownSpatialView : Node2D
         varying vec3 face;
         #ifndef ROOM_FITTINGS
         varying float roof_slope;
+        varying vec2 roof_local;
         varying float pigment_mix;
         """ + "\n" + PaintedPixelSampling + """
 
@@ -100,6 +102,7 @@ internal sealed partial class TownSpatialView : Node2D
             face = abs(NORMAL);
             #ifndef ROOM_FITTINGS
             roof_slope = NORMAL.y;
+            roof_local = VERTEX.xz;
             #ifdef STREET_VIEW
             // Anchor the brick, glaze and snow to the same points in town.
             // Turned rows encode their signed quarter-turn scale in Z.
@@ -185,13 +188,23 @@ internal sealed partial class TownSpatialView : Node2D
             #ifndef ROOM_FITTINGS
             if (painted_roof) {
                 vec2 pattern = abs(fract((coord + vec2(29.0, 11.0)) / roof_detail_span) * 2.0 - 1.0);
-                vec2 art_dx = dFdx(pattern);
-                vec2 art_dy = dFdy(pattern);
+                // Every pitched roof runs from a local ridge at Z = 0 to eaves at +/-19.
+                // Anchor the ropes to the mesh, even when the whole town is turned in the field.
+                float reed = reed_courses && roof_slope > 0.2 && roof_slope < .97 ? 1.0 : 0.0;
+                vec2 course = vec2(roof_local.x / 48.0 + .5, abs(roof_local.y) / 19.0);
+                vec2 art_dx = mix(dFdx(pattern), dFdx(course), reed);
+                vec2 art_dy = mix(dFdy(pattern), dFdy(course), reed);
+                pattern = mix(pattern, vec2(fract(course.x), course.y), reed);
                 vec2 art_size = vec2(textureSize(roof_detail, 0));
                 vec2 art_uv = painted_texels(pattern * art_size, art_dx * art_size, art_dy * art_size) / art_size;
                 vec3 pigment = textureGrad(roof_detail, art_uv, art_dx, art_dy).rgb;
                 float value = dot(pigment, vec3(0.24, 0.58, 0.18));
-                face_color *= mix(0.79, 1.21, smoothstep(0.15, 0.68, value));
+                if (reed > 0.0) {
+                    face_color = mix(face_color, vec3(.64, .42, .22), .19);
+                    face_color *= mix(.58, 1.44, smoothstep(.24, .76, value));
+                } else {
+                    face_color *= mix(0.79, 1.21, smoothstep(0.15, 0.68, value));
+                }
             }
             if (round_glaze) {
                 float curve = 1.0 - smoothstep(0.18, 0.55, abs(unit.x - 0.43));
@@ -250,9 +263,11 @@ internal sealed partial class TownSpatialView : Node2D
             }
             if (street_lit) {
                 float pool = texture(lamp_map, position_px.xz * lamp_scale).r;
-                float falloff = 1.0 - smoothstep(7.0, 34.0, position_px.y);
-                float bounce = roof_surface ? 0.44 : 1.0;
-                EMISSION = vec3(0.37, 0.166, 0.043) * (0.36 + ALBEDO) * pool * falloff * bounce;
+                float falloff = 1.0 - smoothstep(12.0, 37.0, position_px.y);
+                float bounce = roof_surface ? 0.58 : 1.0;
+                float firelight = pool * falloff * bounce;
+                ALBEDO *= 1. - vec3(.10,.20,.52) * firelight;
+                EMISSION = vec3(.67,.26,.04) * (.52 + ALBEDO * .62) * firelight;
             }
             #endif
             ROUGHNESS = 0.94;
@@ -840,7 +855,9 @@ internal sealed partial class TownSpatialView : Node2D
         material.SetShaderParameter("continuous_roof", surface.JointWidth <= 0.01f);
         material.SetShaderParameter("roof_joint_shade", surface.JointShade);
         material.SetShaderParameter("weathered_tile", surface.Family is RoofFamily.Tile or RoofFamily.Wood);
-        if (RoofTexture(surface.Family) is { } detail)
+        var reed = surface.Family == RoofFamily.Thatch ? JourneyArt.Reeds.Value : null;
+        material.SetShaderParameter("reed_courses", reed != null);
+        if ((reed ?? RoofTexture(surface.Family)) is { } detail)
         {
             material.SetShaderParameter("roof_detail", detail);
             material.SetShaderParameter("roof_detail_span", surface.TextureSpan);

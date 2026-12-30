@@ -14,6 +14,7 @@ internal sealed partial class TownSpatialView
     private TriangleMesh? _gateLanternShape;
     private ForkRim? _gateLightRim;
     private StandardMaterial3D? _gateSilk;
+    private ShaderMaterial? _gateDyes;
     private StandardMaterial3D? _gateHalo;
     private StandardMaterial3D? _gateSpill;
     private float _gateDusk = -1f;
@@ -126,7 +127,14 @@ internal sealed partial class TownSpatialView
         night = Mathf.Clamp(night, 0f, 1f);
         if (_gateDusk == night) return;
         _gateDusk = night;
-        _gateSilk!.EmissionEnergyMultiplier = 0.14f + 1.9f * night;
+        if (_gateDyes is { } dyes)
+        {
+            dyes.SetShaderParameter("night", night);
+        }
+        else
+        {
+            _gateSilk!.EmissionEnergyMultiplier = 0.14f + 1.9f * night;
+        }
         _gateLightGlow!.Visible = night > 0.01f;
         _gateHalo!.AlbedoColor = new Color(1f, 0.53f, 0.12f, 0.46f * night);
         _gateSpill!.AlbedoColor = new Color(GatePoolTint, 0.33f * night);
@@ -136,9 +144,20 @@ internal sealed partial class TownSpatialView
     {
         _gateLightBatch = new Node3D { Name = "GateLanterns" };
         _fortifications.AddChild(_gateLightBatch);
-        _gateSilk ??= RackMaterial(0.14f);
-        _gateLantern ??= MakeGateLantern(_gateSilk);
-        AddFieldInstances(_gateLantern, _gateLights, _gateLightBatch);
+        const string shader = "res://scenes/hd2d/way_lantern.gdshader";
+        if (_gateLantern == null && ResourceLoader.Exists(shader)
+            && PropMeshes.Journey("way-lantern") is { } lampMesh && GD.Load<Shader>(shader) is { } paint)
+        {
+            _gateLantern = lampMesh;
+            _gateDyes = new ShaderMaterial { Shader = paint };
+        }
+        _gateLantern ??= MakeGateLantern(_gateSilk ??= RackMaterial(0.14f));
+        var posts = AddFieldInstances(_gateLantern, _gateLights, _gateLightBatch);
+        // Shared geometry, local material. The title may be finishing its crossing in another viewport.
+        if (posts != null && _gateDyes != null)
+        {
+            posts.MaterialOverride = _gateDyes;
+        }
 
         // The glow stays behind intervening geometry. No extra lights or shadow
         // maps are needed, so the low-graphics path retains both the lamp and pool.

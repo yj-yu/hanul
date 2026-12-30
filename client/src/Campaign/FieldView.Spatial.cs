@@ -866,8 +866,18 @@ public partial class FieldView
         spatial.AddFieldNature(decor, biome, towardShore, meadow, at => NearRoad(at, 39f));
         yield return true;
 
-        spatial.AddFieldUnderstory(decor, onWay ? [_wayRoad] : _roads,
-            at => Walkable(at) && !IsWater(at) && !NearRoad(at, 11f) && ClearForDecoration(at));
+        IReadOnlyList<Vector2[]> paths = onWay ? [_wayRoad] : _roads;
+        bool VergeClear(Vector2 at) => Walkable(at) && !IsWater(at) && !NearRoad(at, 11f) && ClearForDecoration(at);
+        spatial.AddFieldUnderstory(decor, paths, VergeClear);
+        if (!onWay || (!_waySea && !_wayRiver))
+        {
+            spatial.PlantRoadBanks(paths, world.Seed ^ (ulong)(onWay ? _way : _region), VergeClear, at => !NearRoad(at, 40f) && VergeClear(at)
+                && !_townLights.Exists(light => light.Feet.DistanceSquaredTo(at) < 52f * 52f)
+                && !(spatial.SurveyedGate is { } gate && gate.NearGatePost(gate.ToTown(at), 45f))
+                && !_exits.Exists(exit => exit.Point.DistanceSquaredTo(at) < 52f * 52f)
+                && !_nodes.Exists(node => node.Feet.DistanceSquaredTo(at) < 29f * 29f)
+                && !decor.Any(piece => piece.Feet.DistanceSquaredTo(at) < 16f * 16f));
+        }
         spatial.AddTerrainDetails(biome, _decor, courtyard, frontage, _onBypass);
     }
 
@@ -1300,7 +1310,8 @@ public partial class FieldView
             Color coat = slot == 0 && MarchArmy == null ? tint.Lerp(Colors.White,
                 .56f * FieldClock(world).Moon) : tint;
             view.AddSprite(sheet, source, feet, PersonSpriteOffset, coat, left,
-                markOcclusion: person.Id == hero.Id, pixelSize: size);
+                markOcclusion: person.Id == hero.Id, pixelSize: size,
+                light: slot == 0 && MarchArmy == null ? view.TravellerLight(feet) : null);
             if (slot == 0 && SearchingAtWreck(world, hero)) ShowSearchProbe(view, feet, left);
             _stagedFieldActors.Add(person.Id);
             if (slot == StrandedPick && _rescue is { Price: > 0 })

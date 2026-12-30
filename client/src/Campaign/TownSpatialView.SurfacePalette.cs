@@ -90,7 +90,7 @@ internal sealed partial class TownSpatialView
                         pool += (1.0 - pool) * (.88 * sill_light.w * edge * fade * contact.g);
                     }
                 }
-                EMISSION = vec3(0.32, 0.149, 0.038) * pool * (0.37 + colour * stone_light);
+                EMISSION = vec3(.59, .249, .058) * pool * (.43 + colour * stone_light);
             }
             ROUGHNESS = 1.0;
         }

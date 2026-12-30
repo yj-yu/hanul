@@ -1291,6 +1291,7 @@ public partial class TownView
         }
         float scale = view.RoomView ? RoomPersonScale : PersonScale;
         view.AddContact(feet, scale: scale);
-        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, markOcclusion, pixelSize: scale, light: view.PersonLight(feet));
+        view.AddSprite(sheet, source, feet, PersonSpriteOffset, tint, left, markOcclusion, pixelSize: scale,
+            light: markOcclusion ? view.TravellerLight(feet) : view.PersonLight(feet));
     }
 }
