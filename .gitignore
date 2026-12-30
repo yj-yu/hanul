@@ -8,6 +8,14 @@ TestResults/
 *.trx
 artifacts/
 
+# Exported packages, device tests and local signing material
+/build/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.mobileprovision
+
 # Godot
 client/.godot/
 client/.mono/

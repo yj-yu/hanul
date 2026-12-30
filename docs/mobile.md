@@ -1,6 +1,6 @@
 # 천추를 휴대폰에서 플레이하기
 
-[최신 버전 받기](https://github.com/yj-yu/hanul/releases/tag/latest) · [플레이 영상](https://raw.githubusercontent.com/yj-yu/hanul/main/docs/media/hanul-play.mp4)
+[최신 버전 받기](https://github.com/yj-yu/hanul/releases/tag/latest) · [터치 플레이 영상](https://raw.githubusercontent.com/yj-yu/hanul/main/docs/media/hanul-mobile.mp4)
 
 ## 안드로이드
 
@@ -18,7 +18,7 @@ E3:0C:A7:CE:7D:FD:86:6B:53:DC:01:26:D9:C5:3D:90:7B:59:30:97:89:E4:FB:07:67:2E:8F
 
 **개인 플레이 링크가 있다면** Safari에서 열고 **플레이**를 누른다. 공유 메뉴의 **홈 화면에 추가**를 선택하면 아이콘으로 다시 열 수 있다. 이 방식은 개인 호스트가 실행 중이어야 하고 한 기기에서만 이용할 수 있다. 소리는 전달되지 않는다. [개인 호스트 설정](../tools/phone/README.md)
 
-**기기용 앱**은 iOS 15 이상과 Apple 서명이 필요하다. 릴리스에서 `unsigned.ipa`로 표시한 파일은 서명 전 패키지이므로 Safari에서 받은 파일을 누르는 것만으로는 설치되지 않는다. Mac에서 직접 테스트하려면 아래 절차대로 기기용 Xcode 프로젝트를 만들고 개인 팀이나 개발 팀을 지정해 기기에 실행한다. 개인 팀 서명은 주기적으로 갱신해야 한다.
+**기기용 앱**은 iOS 15 이상과 Apple 서명이 필요하다. 릴리스에서 `unsigned`로 표시한 파일은 서명 전 패키지이므로 Safari에서 받은 파일을 누르는 것만으로는 설치되지 않는다. Mac에서 직접 테스트하려면 아래 절차대로 기기용 Xcode 프로젝트를 만들고 개인 팀이나 개발 팀을 지정해 기기에 실행한다. 개인 팀 서명은 주기적으로 갱신해야 한다.
 
 ## 터치로 시작하기
 
@@ -58,5 +58,13 @@ Mac에서 Xcode와 iPhone 시뮬레이터 런타임을 설치한다. `bash tools
 직접 기기에 실행할 때는 `build/ios/Heavenspire.xcodeproj`를 열고 **Signing & Capabilities**에서 자동 서명과 자신의 팀을 선택한다. 내보내기 프리셋의 팀 값은 프로젝트를 생성하기 위한 자리 표시자다. 개인 팀에서 번들 ID가 이미 사용 중이면 본인 소유의 고유 ID를 지정한다. 신뢰한 기기를 연결해 실행 대상을 고르고 **Run**을 누른다. 필요하면 기기에서 개발자 모드를 켠다.
 
 ### 회귀 검사
+
+Linux에서 .NET 8, Xvfb와 편집기의 경로를 지정한 `GODOT` 환경 변수를 준비한다. 다음 명령은 게임과 같은 터치 이벤트로 이동과 공격을 동시에 입력하고, 별도 캠페인에서 빠른 저장 후 불러오기까지 확인한다. 임시 저장 파일과 화면은 `build/phone-tests.*`에 남는다.
+
+```sh
+"$GODOT" --headless --path client --import
+dotnet build client/Hanul.Client.csproj -p:BundleHanulContent=true
+bash tools/mobile/test-controls.sh
+```
 
 Android는 x86_64 에뮬레이터에서 앱을 설치하고 화면을 터치해 전투를 연다. 기기용 ARM64 APK는 내장 런타임, 게임 데이터, 파일 정렬과 서명을 검사한다. iOS는 기기용 ARM64 앱과 별개로 동일한 소스의 시뮬레이터 빌드를 실행한다. 실제 기기의 발열과 프레임 속도는 기종별로 확인해야 한다.
