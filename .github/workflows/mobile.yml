@@ -17,6 +17,7 @@ env:
 
 jobs:
   iphone:
+    if: github.ref_name != 'mobile/android'
     runs-on: macos-latest
     timeout-minutes: 55
     steps:
@@ -67,6 +68,7 @@ jobs:
           path: build/Heavenspire-iOS-arm64-unsigned.ipa
           if-no-files-found: error
   android:
+    if: github.ref_name != 'mobile/ios'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -119,9 +121,10 @@ jobs:
           arch: x86_64
           target: default
           profile: pixel_6
+          cores: 4
           ram-size: 4096M
           disk-size: 6144M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -no-snapshot -camera-back none
           script: bash tools/mobile/android-smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()

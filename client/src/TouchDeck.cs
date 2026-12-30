@@ -80,6 +80,7 @@ public partial class TouchDeck : Control
     {
         ResetInput();
         _scene = GetTree().CurrentScene;
+        if (_scene != null) GD.Print($"Phone scene {_scene.SceneFilePath}");
         _battle = _scene is BattleScene;
         _orders = _scene is BattleScene { NeedsTouchOrders: true };
         _folded = _orders || (!_battle && _scene is not CampaignScene);
