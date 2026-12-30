@@ -271,13 +271,12 @@ public partial class BattleRelief : Node2D
             }
         }
 
-        bool mergeFlatRows = field.Size >= BattleSetup.GrandFieldSize;
-        int indexCount = mergeFlatRows
-            ? WriteTerrainIndices(field.Size, positions, normals, mergeFlatRows, Span<int>.Empty)
-            : field.Size * field.Size * 6;
+        // The regular battlefield has the same flat ground as the grand one.
+        // Keep every river edge, slope and normal change at its original resolution.
+        int indexCount = WriteTerrainIndices(field.Size, positions, normals, Span<int>.Empty);
         var indices = new int[indexCount];
-        WriteTerrainIndices(field.Size, positions, normals, mergeFlatRows, indices);
-        if (mergeFlatRows)
+        WriteTerrainIndices(field.Size, positions, normals, indices);
+        if (indexCount < field.Size * field.Size * 6)
         {
             CompactTerrainVertices(indices, ref positions, ref normals, ref uv);
         }
@@ -417,7 +416,7 @@ public partial class BattleRelief : Node2D
         }
     }
 
-    private static int WriteTerrainIndices(int size, Vector3[] positions, Vector3[] normals, bool mergeFlatRows, Span<int> indices)
+    private static int WriteTerrainIndices(int size, Vector3[] positions, Vector3[] normals, Span<int> indices)
     {
         int stride = size + 1;
         int index = 0;
@@ -429,16 +428,13 @@ public partial class BattleRelief : Node2D
                 int bottom = top + stride;
                 int width = 1;
                 // A flat strip has the same interpolated world UV and light normal as the original tiles.
-                if (mergeFlatRows)
+                float height = positions[top].Y;
+                if (FlatVertex(top, height) && FlatVertex(bottom, height)
+                    && FlatVertex(top + 1, height) && FlatVertex(bottom + 1, height))
                 {
-                    float height = positions[top].Y;
-                    if (FlatVertex(top, height) && FlatVertex(bottom, height)
-                        && FlatVertex(top + 1, height) && FlatVertex(bottom + 1, height))
+                    while (x + width < size && FlatVertex(top + width + 1, height) && FlatVertex(bottom + width + 1, height))
                     {
-                        while (x + width < size && FlatVertex(top + width + 1, height) && FlatVertex(bottom + width + 1, height))
-                        {
-                            width++;
-                        }
+                        width++;
                     }
                 }
 

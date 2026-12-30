@@ -345,6 +345,7 @@ public partial class CampaignScene
     }
 
     private TownSpatialView? _gradingView;
+    private bool _coveredByStory;
 
     // A doorway, the map or settings can change views after the parent
     // processes. Grade only the live room or landscape, before the HUD.
@@ -356,11 +357,16 @@ public partial class CampaignScene
         var view = GameOptions.LowGraphics && _explorationFocused == true
             ? _townView?.ExplorationView ?? _fieldView?.OutdoorView
             : null;
-        if (view == _gradingView) return;
+        // Each prologue page owns an opaque background, including its cross-fades.
+        // The optional road inset has its own viewport and must still be prepared.
+        bool covered = _prologue is { Playing: true };
+        if (covered && !_openingWalk) _fieldView?.OutdoorView?.SkipCoveredFrame();
+        if (view == _gradingView && _coveredByStory == covered) return;
+        _coveredByStory = covered;
         _gradingView?.SetExplorationGrade(false);
         _gradingView = view;
         view?.SetExplorationGrade(true);
-        PostFx.SetExplorationGrade(this, view != null);
+        PostFx.SetExplorationGrade(this, view != null, covered);
     }
 
     private void BuildExplorationFocus()

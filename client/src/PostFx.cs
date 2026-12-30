@@ -107,10 +107,10 @@ public static class PostFx
     private static Shader? _shader;
     private static readonly NodePath LayerPath = new("PostFx");
 
-    internal static void SetExplorationGrade(Node scene, bool spatial)
+    internal static void SetExplorationGrade(Node scene, bool spatial, bool covered)
     {
         if (scene is not Campaign.CampaignScene || scene.GetNodeOrNull<CanvasLayer>(LayerPath) is not { } layer) return;
-        bool visible = !spatial || !GameOptions.LowGraphics;
+        bool visible = !covered && (!spatial || !GameOptions.LowGraphics);
         if (layer.Visible != visible) layer.Visible = visible;
     }
 

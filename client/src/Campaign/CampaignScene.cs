@@ -1085,7 +1085,7 @@ public partial class CampaignScene : Node2D
         bool exploring = ExploringLocally;
         if (_clip is not null)
         {
-            _clip.Visible = !exploring && !_openingWalk;
+            _clip.Visible = !exploring && !_openingWalk && _prologue is not { Playing: true };
         }
 
         if (!exploring && !_openingWalk)

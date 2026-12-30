@@ -194,6 +194,8 @@ internal sealed partial class JourneyVista : TextureRect
         private const string PassShader = "res://scenes/hd2d/dawn_pass.gdshader";
         private static readonly Lazy<Texture2D?> Pass = new(LoadPass);
         private ShaderMaterial? _pass;
+        private SubViewport? _skyPixels;
+        private TextureRect? _bands;
         internal bool Setup;
         private float _dusk, _open = 1f;
         private const int MoonX = 466;
@@ -216,7 +218,21 @@ internal sealed partial class JourneyVista : TextureRect
                 }
                 TextureFilter = TextureFilterEnum.Nearest;
                 _pass = new ShaderMaterial { Shader = shader };
-                Material = _pass;
+                // The shader snaps to integer game pixels before every operation.
+                // Sample the clouds and ridges once per such pixel even on a 3x display.
+                _skyPixels = new SubViewport
+                {
+                    Disable3D = true, GuiDisableInput = true, Size = new Vector2I((int)Size.X, 224),
+                    RenderTargetUpdateMode = SubViewport.UpdateMode.Once,
+                };
+                _bands = new TextureRect
+                {
+                    Material = _pass, Texture = Pass.Value, Size = _skyPixels.Size,
+                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                    TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore,
+                };
+                AddChild(_skyPixels);
+                _skyPixels.AddChild(_bands);
                 QueueRedraw();
             }
             _pass.SetShaderParameter("climate", cold ? -1f : dry ? 1f : 0f);
@@ -233,6 +249,13 @@ internal sealed partial class JourneyVista : TextureRect
             _pass.SetShaderParameter("disc", new Vector4(SunX, Mathf.Round(67 + 12 * close),
                 Mathf.Round(19 - 9 * close), _dusk));
             _pass.SetShaderParameter("travel", new Vector2(yaw + 5, age));
+            if (_skyPixels!.Size.X != (int)Size.X)
+            {
+                _skyPixels.Size = new((int)Size.X, 224);
+                _bands!.Size = _skyPixels.Size;
+                QueueRedraw();
+            }
+            _skyPixels.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
         }
 
         internal void Twilight(float dusk, float open)
@@ -251,9 +274,9 @@ internal sealed partial class JourneyVista : TextureRect
 
         public override void _Draw()
         {
-            if (_pass != null && Pass.Value is { } layers)
+            if (_skyPixels != null)
             {
-                DrawTextureRect(layers, new Rect2(0, 0, Size.X, 224), false);
+                DrawTexture(_skyPixels.GetTexture(), Vector2.Zero);
                 return;
             }
             int x = SunX, y = Setup ? 79 : Mathf.RoundToInt(Mathf.Lerp(79, 67, _open));

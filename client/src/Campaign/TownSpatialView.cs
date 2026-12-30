@@ -934,6 +934,14 @@ internal sealed partial class TownSpatialView : Node2D
                 ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Disabled;
     }
 
+    // Called immediately before draw, after simulation, input and camera updates.
+    // The next visible process step schedules its normal full-resolution frame.
+    internal void SkipCoveredFrame()
+    {
+        _viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        _idleRenderElapsed = OutdoorIdleRenderInterval;
+    }
+
     private void RequestLiveRender()
     {
         // The action menu can still stage a conversation by hand while

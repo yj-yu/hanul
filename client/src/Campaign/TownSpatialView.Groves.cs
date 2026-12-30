@@ -41,7 +41,7 @@ internal sealed partial class TownSpatialView
 
     // Only static outdoor foliage goes through this path. Mountain passes can
     // receive shadows far below the lowest bank used by FrameStreetBatches.
-    private bool CullFieldGroves => _fieldRelief is { MountainPass: false } && GameOptions.LowGraphics;
+    private bool CullFieldGroves => _fieldRelief is { MountainPass: false };
 
     private void AddGroveInstances(Mesh mesh, IReadOnlyList<Transform3D> instances,
         bool castShadows = true, float wind = 0f)
