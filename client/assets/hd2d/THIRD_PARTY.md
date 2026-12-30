@@ -15,3 +15,7 @@
 | textures/rock_01_nor_gl_1k.jpg | `7a7146f51159a7667233c2c14c34ff18a9f4374cc8869d53a1162648d0941023` |
 | textures/rock_01_rough_1k.jpg | `e98b9c8ffb35513bd7b36a8730bf9745d05325376a85fae87ebf56a7c071a123` |
 | rock_01_1k.gltf.png | `b8fc60993bc3348086268b2ab5d732a0bbb0e74ed02fcbcb4e52c8eeb9e0a757` |
+
+## 새벽과 길가 풍경
+
+`journey/`의 픽셀 원화와 소품은 천추용으로 직접 제작했다. 원화 렌더링에는 [PixelCore](https://github.com/xikhar/pixelcore/blob/d136d716ee02b6f2df9df9ccdcaea386108ba0e3/LICENSE) 0.4.0(MIT, Copyright © 2026 Shikhar), 입체 소품 제작에는 Blender 4.3.2를 사용했다. [제작 소스와 재생성 방법](../../../tools/hd2d/first_light/README.md)을 참조한다.

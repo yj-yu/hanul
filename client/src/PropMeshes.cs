@@ -6,6 +6,14 @@ internal static class PropMeshes
 {
     private static readonly Dictionary<string, ArrayMesh?> GlbMeshes = new(StringComparer.Ordinal);
 
+    // Files from the Blender journey project have one surface, vertex dyes and a material strip in UV.x.
+    internal static ArrayMesh? Journey(string name)
+    {
+        string path = $"res://assets/hd2d/journey/{name}.glb";
+        return Godot.FileAccess.FileExists(path) && LoadGlb(path) is { } mesh && mesh.GetSurfaceCount() == 1
+            ? mesh : null;
+    }
+
     internal static ArrayMesh? LoadGlb(string path)
     {
         if (!GlbMeshes.TryGetValue(path, out ArrayMesh? mesh))
