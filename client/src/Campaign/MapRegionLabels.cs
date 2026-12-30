@@ -381,6 +381,10 @@ internal sealed class MapRegionLabels
             }
             else
             {
+                // Keep thin Hangul strokes visible on snow, trees and pale beaches. Use the
+                // already reserved box, so a quiet name never steals a click from a garrison.
+                var paper = label.Bounds;
+                canvas.DrawRect(paper.GrowIndividual(0, -1, 0, -1), new Color(.032f, .055f, .099f, .61f));
                 label.Caption.Line.DrawOutline(item, origin, 1, Outline);
             }
 

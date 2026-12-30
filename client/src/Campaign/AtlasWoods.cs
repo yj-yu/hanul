@@ -7,7 +7,7 @@ internal static class AtlasWoods
 {
     internal enum Detail { Distant, Pair, Undergrowth }
 
-    internal static Mesh Build(bool pine, bool autumn, bool night, Detail detail)
+    internal static Mesh Build(bool pine, bool autumn, bool winter, bool night, Detail detail)
     {
         using var grove = new StoryGeometry();
         Color ink = new("#16262c"), trunk = new("#50362b");
@@ -26,10 +26,36 @@ internal static class AtlasWoods
             sun = pine ? new("#89c5cd") : autumn ? new("#d9997e") : new("#a2c985");
         }
 
-        // Down on the road a third, shorter stem picks out the front edge
-        // of each grove. At atlas resolution it would merge the two crowns.
-        Tree(-1.48f, -.52f, 8.6f, 2.36f, sun);
-        Tree(1.71f, .48f, 6.3f, 2.03f, sun.Darkened(.14f));
+        if (winter)
+        {
+            Color frost = night ? new("#9cc7dd") : new("#e2edea");
+            leaves = leaves.Lerp(frost, pine ? .21f : .44f);
+            shade = shade.Lerp(night ? new Color("#223354") : new Color("#455771"), .56f);
+            sun = frost;
+        }
+        if (detail == Detail.Distant)
+        {
+            // A single crown and a lower west-facing shoulder, small enough to remain
+            // inside the cleared fan at a bend. A pair of thin trunks flickers at this size.
+            Vector3 a = new(-3.68f, -.17f, -.45f), b = new(.51f, -.14f, 2.82f), c = new(3.77f, 0, -.57f);
+            Vector3 d = new(-.25f, 0, -2.55f);
+            Vector3 top = new(-.43f, pine ? 7.6f : 5.2f, -.71f);
+            Vector3 shoulder = new(pine ? -1.84f : -3.1f, 3.72f, .28f);
+            Vector3 rim = new(-.23f, 4.08f, 1.77f);
+            Vector3 side = new(pine ? 1.76f : 2.94f, pine ? 3.05f : 3.46f, .63f);
+            grove.Face(a, b, c, d, ink);
+            grove.Face(a, b, rim, shoulder, leaves.Lerp(shade, .10f));
+            grove.Face(b, c, side, rim, shade);
+            grove.Face(shoulder, rim, top, d, leaves.Lerp(sun, .46f));
+            grove.Face(rim, side, d, top, leaves.Lerp(shade, .27f));
+            grove.Face(d, side, c, d, leaves);
+            grove.Face(a, shoulder, d, a, leaves.Lerp(sun, .32f));
+            return grove.Finish();
+        }
+
+        // A low light-catching canopy distinct from the darker evergreen spires.
+        Tree(-1.17f, -.52f, pine ? 7.7f : 6.3f, 2.68f, sun);
+        Tree(1.51f, .78f, pine ? 5.6f : 4.73f, 2.32f, sun.Darkened(.13f));
         if (detail == Detail.Undergrowth) Tree(-.32f, 2.07f, 4.45f, 1.58f, sun.Lightened(.12f));
         return grove.Finish();
 
@@ -41,21 +67,6 @@ internal static class AtlasWoods
             Vector3 shadow = foot + east * .26f + south * .16f;
             grove.Face(shadow - east, shadow - south * .74f, shadow + east, shadow + south * .74f, ink);
             Vector3 top = new(x, height, z);
-            if (detail == Detail.Distant)
-            {
-                // Below three pixels per terrain cell the trunks and crown
-                // tiers fall inside one pixel. Keep the two separate heights,
-                // contact shadows and sunlit caps. The camera is always south
-                // of these stands, including their small random turns.
-                float taper = pine ? .15f : .54f;
-                Vector3 basePoint = foot - Vector3.Up * .35f;
-                Vector3 edge = east * taper;
-                Vector3 ridge = top + south * taper - Vector3.Up * (height * .14f);
-                grove.Face(basePoint - east, basePoint + south, ridge, top - edge, leaves.Lerp(lit, .58f));
-                grove.Face(basePoint + south, basePoint + east, top + edge, ridge, shade);
-                grove.Face(top - edge, top - south * taper, top + edge, ridge, lit);
-                return;
-            }
             Vector3 bark = east * .23f;
             Vector3 stem = Vector3.Up * 1.6f;
             // The pair sits astride a sampled point on a slope. Sink the

@@ -260,10 +260,15 @@ public partial class CampaignScene
                 uint hash = Scatter((uint)index);
                 // The fan contains a disk of radius 1/sqrt(2). Smaller
                 // trees at the verge leave the road clear of their crowns.
-                float scale = cell * Math.Min(.182f + ((hash >> 13) & 15) * .005f, (clearance[index] + .70f) * .12f);
-                // Keep the shaded sides facing away from the same sky light.
-                float turn = ((hash >> 24) / 255f - .5f) * .74f;
-                var pose = new Transform3D(new Basis(Vector3.Up, turn).Scaled(Vector3.One * scale), vertices[index]);
+                float scale = cell * Math.Min(.165f + ((hash >> 13) & 15) * .0075f, (clearance[index] + .70f) * .12f);
+                // Keep roots on the surveyed heights and lean the upper branches into the glade.
+                // Near a lane the whole stand, including its crown, stays inside the cleared fan.
+                float open = Mathf.SmoothStep(1.7f, 3.8f, clearance[index]);
+                float turn = ((hash >> 24) / 255f - .5f) * 1.18f;
+                var axes = new Basis(Vector3.Up, turn);
+                axes.Y = new Vector3((((hash >> 4) & 15) - 7.5f) * .037f * open,
+                    .88f + ((hash >> 20) & 15) * .022f, (((hash >> 9) & 15) - 7.5f) * .034f * open);
+                var pose = new Transform3D(axes.Scaled(Vector3.One * scale), vertices[index]);
                 _groves[kind].Add((region, pose));
             }
 

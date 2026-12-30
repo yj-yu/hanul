@@ -81,7 +81,9 @@ public partial class CampaignScene
         private readonly Dictionary<(AtlasTown.Style Style, bool Seat, bool Night, bool Fortified, bool Compact), AtlasTown.Model> _models = new();
         private readonly (MeshInstance3D? Model, bool Seat, AtlasTown.Style? Style, AtlasTown.Model? Shape)[] _settlements;
         private readonly List<LaneBatch> _laneBatches;
-        private bool? _night, _autumn;
+        private bool? _night, _autumn, _winter;
+        private readonly Sprite2D _surface;
+        private int _density;
         private AtlasWoods.Detail _groveDetail;
         private readonly List<(MultiMesh Instances, bool Pine)> _woods = new();
         private Vector2 _centre;
@@ -103,8 +105,11 @@ public partial class CampaignScene
         internal Atlas(CampaignScene scene, CampaignMapArt art, Relief relief)
         {
             _scene = scene;
-            _view.Size = (Vector2I)MapFrame.Size;
-            _paint.Size = _view.Size + Vector2I.One * (2 * Margin);
+            // Keep the chart in logical map units. Only the final geometry needs the finer
+            // coverage of the high preset, including the outer edge of an individual roof.
+            _density = GameOptions.SpatialRenderDensity;
+            _view.Size = (Vector2I)MapFrame.Size * _density;
+            _paint.Size = (Vector2I)MapFrame.Size + Vector2I.One * (2 * Margin);
             _view.AddChild(_paint);
             _base = new Sprite2D { Centered = false, Texture = art.Picture, Material = art.Terrain };
             _border = new Sprite2D { Centered = false, Texture = art.Ids, Material = art.Overlay,
@@ -122,13 +127,14 @@ public partial class CampaignScene
             _material.SetShaderParameter("extent", (Vector2)_paint.Size);
             _lane = new ShaderMaterial { Shader = LaneProgram.Value };
             _shadow = new ShaderMaterial { Shader = ShadowProgram.Value };
-            var surface = new Sprite2D
+            _surface = new Sprite2D
             {
                 Centered = false, Texture = _view.GetTexture(), TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                Scale = Vector2.One / _density,
             };
             var clip = scene._clip!;
-            clip.AddChild(surface);
-            clip.MoveChild(surface, scene._map.GetIndex());
+            clip.AddChild(_surface);
+            clip.MoveChild(_surface, scene._map.GetIndex());
             scene._picture!.Hide();
             scene._territory!.Hide();
 
@@ -153,7 +159,8 @@ public partial class CampaignScene
                 || !_known[region]) return false;
             // Use the centre of the actual viewport pixel. After the camera
             // transform the orthographic view has +Y up and no perspective.
-            Vector2 sample = (point.Floor() + Vector2.One * .5f - MapFrame.GetCenter()) / _zoom;
+            Vector2 centre = ((point * _density).Floor() + Vector2.One * .5f) / _density;
+            Vector2 sample = (centre - MapFrame.GetCenter()) / _zoom;
             return shape.Covers(_eye.GlobalTransform.AffineInverse() * model.GlobalTransform, new(sample.X, -sample.Y));
         }
 
@@ -212,7 +219,14 @@ public partial class CampaignScene
             float zoom = _scene._zoom;
             float unit = _scene._fitScale * zoom;
             Vector2 centre = _scene._camera;
-            bool resized = zoom != _zoom;
+            bool densityChanged = _density != GameOptions.SpatialRenderDensity;
+            if (densityChanged)
+            {
+                _density = GameOptions.SpatialRenderDensity;
+                _view.Size = (Vector2I)MapFrame.Size * _density;
+                _surface.Scale = Vector2.One / _density;
+            }
+            bool resized = zoom != _zoom || densityChanged;
             bool moved = _asleep || centre != _centre || resized;
             var tick = _scene.World.Tick;
             int revision = _scene._art!.TerritoryRevision;
@@ -241,8 +255,9 @@ public partial class CampaignScene
             float hour = _scene.MapHour;
             bool night = Daylight.IsNight(hour);
             bool autumn = _scene._seasonAutumn > .5f;
+            bool winter = _scene._seasonWinter > .5f;
             if (!NeedsSurface(seconds, watchChanged || moved || territoryChanged || discovery ||
-                tick != _tick || hour != _sunHour || _night != night || _autumn != autumn)) return;
+                tick != _tick || hour != _sunHour || _night != night || _autumn != autumn || _winter != winter)) return;
             _view.RenderTargetUpdateMode = _paint.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
             if (moved)
             {
@@ -333,12 +348,12 @@ public partial class CampaignScene
             if (moved || discovery) ShowLanes(unit, discovery);
             SetGateTransform(zoom, watchChanged || moved || discovery);
             float grovePixels = _groveCell * zoom;
-            var detail = grovePixels < 3f ? AtlasWoods.Detail.Distant
+            var detail = grovePixels < 3.8f ? AtlasWoods.Detail.Distant
                 : !GameOptions.LowGraphics && grovePixels >= 8f ? AtlasWoods.Detail.Undergrowth
                 : AtlasWoods.Detail.Pair;
-            if (_autumn != autumn || _night != night || _groveDetail != detail)
+            if (_autumn != autumn || _winter != winter || _night != night || _groveDetail != detail)
                 foreach (var (instances, pine) in _woods)
-                    instances.Mesh = AtlasWoods.Build(pine, autumn, night, detail);
+                    instances.Mesh = AtlasWoods.Build(pine, autumn, winter, night, detail);
             if (moved || discovery) ShowLandscape(zoom, _asleep || discovery || resized);
             _tick = tick;
             _territoryRevision = revision;
@@ -347,6 +362,7 @@ public partial class CampaignScene
             _zoom = zoom;
             _night = night;
             _autumn = autumn;
+            _winter = winter;
             _groveDetail = detail;
         }
 

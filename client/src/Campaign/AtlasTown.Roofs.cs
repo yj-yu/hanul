@@ -72,7 +72,7 @@ internal static partial class AtlasTown
         {
             Block(new(x, eave, z), width - 1.8f, depth - 1.8f, eave - floor, _p.Shade, _p.Trim, _p.Shade);
             float face = z + depth / 2 - .83f;
-            int windows = _compact ? 1 : 3;
+            int windows = _compact && !_night ? 1 : 3;
             float bay = (width - 2.4f) / windows;
             float half = Mathf.Min(bay * .34f, 2.5f);
             float high = Mathf.Min(3.2f, eave - floor - .9f);
@@ -80,7 +80,7 @@ internal static partial class AtlasTown
             {
                 float cx = x + (i - .5f * (windows - 1)) * bay;
                 Panel(new(cx - half, eave - .7f, face), new(cx + half, eave - .7f, face),
-                    high, i == windows / 2 ? _lamp : _p.Wall);
+                    high, i == windows / 2 ? _lamp : _night ? _gold.Darkened(.12f) : _p.Wall);
             }
         }
 

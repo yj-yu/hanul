@@ -6,6 +6,9 @@ extends "guest_grain.gd"
 ## with the Bukgwan lesson started in counter_visit.gd.
 var atlas_step := 1 if "--six" in args else 2
 var student := "--student" in args
+# The expanded time label sits to the left of the 3D town at the current zoom.
+# Warp uses window pixels. push_input below uses the logical 640 × 360 canvas.
+const TRAVEL_TIME := Vector2(125, 175)
 
 func zoom_at(point: Vector2) -> void:
 	for down in [true, false]:
@@ -38,9 +41,9 @@ func _process(delta: float) -> bool:
 			if not student: zoom_at(Vector2(181, 162))
 		60: snap("zoom")
 		63:
-			if not student: Input.warp_mouse(Vector2(362, 378))
+			if not student: Input.warp_mouse(TRAVEL_TIME * 2)
 		68: snap("label")
-		73: grain_hit(Vector2(181, 164 if student else 189))
+		73: grain_hit(Vector2(181, 164) if student else TRAVEL_TIME)
 		82: snap("walk")
 		103: snap("half")
 		124: snap("post")
@@ -64,7 +67,12 @@ func _process(delta: float) -> bool:
 			173: tap(KEY_E)
 			188: snap("town")
 			210: snap("market")
-			226: snap("square")
+			226:
+				snap("square")
+				if not visible_control("TownHeader"):
+					push_error("The trip did not reach the town. Check the time label and the gate.")
+					quit(1)
+					return false
 			232: tap(KEY_F5)
 			237: finish("arrived", 1)
 	return false

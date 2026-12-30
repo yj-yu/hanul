@@ -16,7 +16,7 @@ internal static partial class AtlasTown
     {
         private readonly Style _style;
         private readonly Paint _p;
-        private readonly bool _seat, _compact, _walled;
+        private readonly bool _seat, _compact, _walled, _night;
         private readonly float _x, _z, _wall, _opening;
         private readonly Color _stone, _rim, _gold, _water, _roof, _lamp;
 
@@ -25,6 +25,7 @@ internal static partial class AtlasTown
             _style = style;
             _p = Palette(style, night);
             _seat = seat;
+            _night = night;
             _compact = compact;
             _walled = seat || fortified;
             _x = seat ? 12 : 9;
@@ -34,10 +35,10 @@ internal static partial class AtlasTown
             // Match the cool stone and the recessed glaze seen from the gate.
             // Keep the cultural pigment, including on a red-tiled roof.
             bool tile = style.Roof == RoofForm.Tile;
-            _roof = _p.Roof.Lerp(_p.Ink, night ? .30f : tile ? .16f : 0f);
+            _roof = _p.Roof.Lerp(_p.Ink, night ? .14f : tile ? .16f : 0f);
             _stone = _p.Wall.Lerp(tile ? new Color("#45516a") : _p.Shade, tile ? .44f : .25f);
             _rim = _p.Wall.Lightened(night ? .06f : .14f);
-            _lamp = night ? _p.Light : _p.Light.Lerp(_p.Wall, .48f);
+            _lamp = night ? _p.Light.Lerp(new Color("#ffc05a"), .65f) : _p.Light.Lerp(_p.Wall, .48f);
             _gold = new Color("#ffca64").Lerp(_p.Accent, .17f);
             _water = night ? new("#37728d") : new("#408f99");
             // Leave space for the paired pass towers or the harbour boat
@@ -156,9 +157,12 @@ internal static partial class AtlasTown
                 Block(new(x, top, _z), jamb, 3, top - .8f, _rim, _p.Trim, _p.Shade);
                 if (pass)
                     Hip(x, _z, 4.1f, 4.5f, top, top + 2.4f, _roof, _p.Crest, .65f);
-                if (!_compact)
-                    Panel(new(x - .56f, lintel - .24f, _z + 1.56f),
-                        new(x + .56f, lintel - .24f, _z + 1.56f), 1.45f, _lamp);
+                if (!_compact || _night)
+                {
+                    float half = _night ? .77f : .56f;
+                    Panel(new(x - half, lintel - .24f, _z + 1.56f),
+                        new(x + half, lintel - .24f, _z + 1.56f), _night ? 1.97f : 1.45f, _lamp);
+                }
             }
             float width = 2 * _opening + 4.9f;
             Block(new(0, lintel + .65f, _z), width - 1, 2.8f, .88f, _p.Accent, _p.Trim, _p.Shade);
