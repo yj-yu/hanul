@@ -18,20 +18,35 @@ if [[ ${1:-all} != build ]]; then
     if grep -E 'dotnet publish exited with code: [1-9]' "$log"; then exit 1; fi
 fi
 test -d "$out/Heavenspire.xcodeproj"
-# Godot launches this project using Release. The template's distribution
-# identity conflicts with automatic signing for a personal Run. Clear the
-# placeholder only on our generated project, leaving configured teams alone.
-python3 - "$out/Heavenspire.xcodeproj/project.pbxproj" <<'PY'
+# Godot launches this project using Release. Use automatic development
+# signing by default. Leave real, already-configured teams untouched.
+python3 - "$out" <<'PY'
 from pathlib import Path
+import plistlib
 import sys
 
-pbx = Path(sys.argv[1])
-text = pbx.read_text()
+root = Path(sys.argv[1])
+pbx = root / "Heavenspire.xcodeproj/project.pbxproj"
+original = pbx.read_text()
+text = original
 if 'DEVELOPMENT_TEAM = XXXXXXXXXX;' in text:
     text = text.replace('DEVELOPMENT_TEAM = XXXXXXXXXX;', 'DEVELOPMENT_TEAM = "";')
     text = text.replace('CODE_SIGN_IDENTITY = "Apple Distribution";',
                         'CODE_SIGN_IDENTITY = "Apple Development";')
+# Xcode also stores a team in TargetAttributes, independently of build settings.
+text = ''.join(line for line in text.splitlines(keepends=True)
+               if line.strip() != 'DevelopmentTeam = XXXXXXXXXX;')
+if text != original:
     pbx.write_text(text)
+
+options = root / "Heavenspire/export_options.plist"
+if options.is_file():
+    config = plistlib.loads(options.read_bytes())
+    if config.get('teamID') == 'XXXXXXXXXX':
+        del config['teamID']
+        if not any(config.get('provisioningProfiles', {}).values()):
+            config.pop('provisioningProfiles', None)
+        options.write_bytes(plistlib.dumps(config, sort_keys=False))
 PY
 find "$out" -name '*.xcframework' -prune | tee build/proof/frameworks.log
 grep -q '_aot.xcframework' build/proof/frameworks.log
