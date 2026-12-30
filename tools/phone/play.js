@@ -1,15 +1,27 @@
 'use strict';
 const el = id => document.getElementById(id);
 const main = document.querySelector('main'), canvas = el('game'), ctx = canvas.getContext('2d', {alpha:false});
+const panel=el('panel');
+const hasModal=typeof panel.showModal==='function';
+function closePanel(){
+    if(hasModal) panel.close();
+    else {panel.removeAttribute('open');main.classList.remove('blocked')}
+}
+function openPanel(){
+    releaseAll();
+    if(hasModal) panel.showModal();
+    else {panel.setAttribute('open','');main.classList.add('blocked')}
+}
 const held = new Set(), touches = new Map(), moves = new Set();
 let lease, ws, connecting = false, session = 0, arrows = false, first, lastFrame;
 let queue = [], sending = false, longPress = 0, point, mouse = 0, pinch, joystick;
 const captions = {
     save:['f5','빠른 저장'], load:['f9','불러오기'], pause:['space','유세 정지'], battle:['p','전투 정지'],
-    close:['escape','메뉴'], leave:['v','들판'], quick:['r','기술 2'], rally:['q','집결'],
-    left:['[','시점 ◀'], right:[']','시점 ▶'], far:['pgdn','시점 낮게'], near:['pgup','시점 높게'],
+    close:['escape','메뉴'], leave:['v','들판'], quick:['r','기술 2'], rally:['q','집결'], duel:['t','일기토'],
+    left:['[','시점 왼쪽'], right:[']','시점 오른쪽'], far:['pgdn','시점 낮게'], near:['pgup','시점 높게'],
     angle:['f8','전장 시점'], home:['home','원위치'], one:['1','1'],two:['2','2'],three:['3','3'],four:['4','4'],
-    five:['5','5'],six:['6','6'],seven:['7','7'],eight:['8','8'],nine:['9','9'], help:['f1','도움말']
+    five:['5','5'],six:['6','6'],seven:['7','7'],eight:['8','8'],nine:['9','9'],
+    zero:['0','0'], erase:['backspace','한 칸 삭제'], help:['f1','도움말'], battleHelp:['f10','전투 조작']
 };
 const request = (url, opts = {}) => fetch(url, {cache:'no-store', ...opts,
     headers:{'X-Hanul':lease || 'new', 'Content-Type':'application/json'}, credentials:'same-origin'});
@@ -18,7 +30,7 @@ function showCover(label,message) {
     releaseAll();
     session++;
     if(ws) ws.close();
-    if(el('panel').open) el('panel').close();
+    if(panel.hasAttribute('open')) closePanel();
     ws=lease=null;
     connecting=false;
     queue=[];
@@ -123,7 +135,7 @@ function input(...events){
         ws.send(JSON.stringify(events));return;
     }
     for(const event of events) {
-        if(event[0]==='move' && queue.at(-1)?.[0]==='move') queue.pop();
+        if(event[0]==='move' && queue[queue.length-1]?.[0]==='move') queue.pop();
         queue.push(event);
     }
     drain();
@@ -258,24 +270,28 @@ function resizeGame(big){
 }
 el('expand').onclick=()=>resizeGame(true);
 el('restore').onclick=()=>resizeGame(false);
-el('extras').onclick=()=>{releaseAll();el('panel').showModal()};
-el('close').onclick=()=>el('panel').close();
+el('extras').onclick=openPanel;
+el('close').onclick=closePanel;
 for(const [k,name] of Object.values(captions)){
     const b=document.createElement('button');
     b.textContent=name;
-    b.onclick=()=>{el('panel').close();clickKey(k)};
+    b.onclick=()=>{closePanel();clickKey(k)};
     el('shortcuts').appendChild(b);
 }
 el('fullscreen').hidden=!document.fullscreenEnabled;
 el('fullscreen').onclick=async()=>{
-    el('panel').close();
+    closePanel();
     if(document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
 };
 const convert={Enter:'return',Escape:'escape',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',
     ' ':'space',Tab:'tab',Shift:'shift',PageUp:'pgup',PageDown:'pgdn'};
 function physical(e){
-    if(main.hidden || el('panel').open || e.metaKey || e.ctrlKey || e.altKey)return;
+    if(panel.hasAttribute('open')){
+        if(!hasModal && e.key==='Escape' && e.type==='keydown') closePanel();
+        return;
+    }
+    if(main.hidden || e.metaKey || e.ctrlKey || e.altKey)return;
     const k=convert[e.key]||e.key.toLowerCase();
     if(!/^(?:[a-z0-9=\[\].,-]|f(?:[1-9]|10)|return|escape|shift|up|down|left|right|home|space|tab|pgup|pgdn|backspace)$/.test(k))return;
     e.preventDefault();

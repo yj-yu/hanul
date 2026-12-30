@@ -36,7 +36,7 @@
         <div class="movement">
             <button id="mode" aria-label="이동과 방향키 전환" aria-pressed="false">이동</button>
             <div id="stick" role="group" aria-label="이동 스틱">
-                <span>▲</span><span>▶</span><span>▼</span><span>◀</span><b></b>
+                <span></span><span></span><span></span><span></span><b></b>
             </div>
         </div>
     </aside>
@@ -47,7 +47,7 @@
         <div class="buttons">
             <button data-key="tab">전환</button>
             <button data-key="shift">돌진</button>
-            <button data-key="e">행동</button>
+            <button data-key="e" aria-label="행동, 전투에서는 기술 1">행동</button>
             <button data-key="space" class="fight">공격</button>
         </div>
         <button data-key="return" class="primary">확인</button>
@@ -55,10 +55,10 @@
     <footer>화면을 탭해 선택하고 길게 눌러 명령하세요.</footer>
     <button id="restore" hidden>조작 표시</button>
 </main>
-<dialog id="panel">
-    <header><h2>추가 조작</h2><button id="close" aria-label="돌아가기">×</button></header>
+<dialog id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <header><h2 id="panel-title">추가 조작</h2><button id="close" aria-label="돌아가기">×</button></header>
     <div id="shortcuts"></div>
-    <div class="tips">길게 누르면 우클릭, 두 손가락을 벌리면 확대됩니다. 이동 스틱 위의 버튼을 누르면 방향키로 바뀝니다. 유세를 마치기 전에 저장하세요.</div>
+    <div class="tips">화면을 길게 눌러 명령하고 두 손가락으로 확대하세요. 전투에서는 행동으로 기술 1을 쓰고 전환으로 부대를 지휘합니다. 게임을 떠나기 전에 저장하세요.</div>
     <button id="fullscreen">전체 화면</button>
 </dialog>
 </body>
