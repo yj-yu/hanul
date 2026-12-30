@@ -41,6 +41,13 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 
 ## 플레이하기
 
+### 휴대폰에서 플레이하기
+
+[휴대폰 설치와 터치 조작 안내](docs/mobile.md) · [최신 배포 파일](https://github.com/yj-yu/hanul/releases/tag/latest)
+
+안드로이드는 ARM64 APK를 설치한다. 아이폰에서 기기용 앱을 설치하려면 Apple 서명이 필요하다.
+개인 플레이 링크가 있으면 두 플랫폼 모두 브라우저로 열 수 있다.
+
 ### 1. 그냥 받아서 실행 (설치 없음)
 
 `main`에 푸시될 때마다 [export 워크플로](../../actions/workflows/export.yml)가 Windows/macOS/Linux 빌드를 만든다.
