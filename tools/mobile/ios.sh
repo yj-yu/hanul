@@ -41,11 +41,21 @@ print(phones[-1]["udid"])')
 xcrun simctl bootstatus "$device" -b
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl install "$device" sim/Heavenspire.app
-pid=$(xcrun simctl launch --stdout="$out/../proof/stdout.log" --stderr="$out/../proof/stderr.log" "$device" game.hanul.heavenspire | awk '{print $NF}')
-for n in 1 2 3; do
-    sleep 12
-    xcrun simctl io "$device" screenshot "../proof/ios-$n.png"
-    kill -0 "$pid"
-done
-test "$(wc -c < ../proof/ios-3.png)" -gt 120000
-if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)|Program linking failed|Shader compilation failed' ../proof/{stdout,stderr}.log; then exit 1; fi
+check_scene() {
+    local name="$1" pid
+    shift
+    pid=$(xcrun simctl launch --stdout="$out/../proof/$name-stdout.log" --stderr="$out/../proof/$name-stderr.log" \
+        "$device" game.hanul.heavenspire "$@" | awk '{print $NF}')
+    for n in 1 2 3; do
+        sleep 10
+        xcrun simctl io "$device" screenshot "../proof/$name-$n.png"
+        kill -0 "$pid"
+    done
+    test "$(wc -c < "../proof/$name-3.png")" -gt 120000
+    if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)|Program linking failed|Shader compilation failed' "../proof/$name-"{stdout,stderr}.log; then
+        exit 1
+    fi
+}
+check_scene title
+xcrun simctl terminate "$device" game.hanul.heavenspire
+check_scene battle -- --skirmish --seed=42 --terrain=plain --hour=13

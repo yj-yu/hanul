@@ -144,9 +144,15 @@ jobs:
           git push -f origin latest
           NOTES="Automatic build of main @ ${GITHUB_SHA::7}. Unzip into a new, empty folder and run Hanul (Windows: Hanul.exe, macOS: Heavenspire.app, Linux: Hanul.x86_64). The .NET runtime is bundled. macOS is signed ad hoc, not notarized: if it will not open, right-click > Open (or System Settings > Privacy & Security > Open Anyway), or run 'xattr -cr Heavenspire.app' in Terminal. See README.md for controls and command-line flags."
           if gh release view latest >/dev/null 2>&1; then
-            # Drop the previous build's files so the release holds only this one.
-            for asset in $(gh release view latest --json assets -q '.assets[].name'); do gh release delete-asset latest "$asset" -y; done
+            # Upload before retiring older desktop packages. Independently signed phone
+            # builds, checksums and media must survive a new desktop export.
             gh release upload latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --clobber
+            gh release view latest --json assets -q '.assets[].name' | while IFS= read -r asset; do
+              case "$asset" in
+                Hanul-linux-x86_64-v*.zip|Hanul-windows-x86_64-v*.zip|Hanul-macos-universal-v*.zip|Heavenspire-Demo-windows-x86_64-v*.zip)
+                  if ! test -f "build/$asset"; then gh release delete-asset latest "$asset" -y; fi ;;
+              esac
+            done
             gh release edit latest --notes "$NOTES" --prerelease --title "latest (${GITHUB_SHA::7})"
           else
             gh release create latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"
@@ -202,7 +208,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release delete-asset latest "$NAME" -y -R "$GITHUB_REPOSITORY" || true
           gh release upload latest "signed/$NAME" --clobber -R "$GITHUB_REPOSITORY"
       - name: Boot the signed build headless
         continue-on-error: true
