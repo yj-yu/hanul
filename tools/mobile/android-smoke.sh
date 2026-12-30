@@ -32,12 +32,12 @@ wait_for_marker "Phone scene res://scenes/Title.tscn"
 sleep 9
 # A cold start can leave the emulator launcher's own ANR dialog over the game.
 # Dismiss only that system component. A game ANR or any other overlay must fail.
-adb shell dumpsys window windows > build/proof/focus.txt
+adb shell dumpsys window > build/proof/focus.txt
 if grep -F 'mCurrentFocus=' build/proof/focus.txt | grep -F 'Application Not Responding: com.android.launcher3}'; then
     adb shell am force-stop com.android.launcher3
     sleep 4
 fi
-adb shell dumpsys window windows | grep -F 'mCurrentFocus=' | grep -F "$app"
+adb shell dumpsys window | grep -F 'mCurrentFocus=' | grep -F "$app"
 snap title
 adb shell input tap 1070 620
 wait_for_marker "Phone control guide opened"
