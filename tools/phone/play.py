@@ -19,6 +19,11 @@ from urllib.parse import urlsplit
 
 from aiohttp import WSMsgType, web
 
+if __package__:
+    from . import jpeg_tiles
+else:
+    import jpeg_tiles
+
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = {'/': ROOT / 'index.html', '/play.css': ROOT / 'play.css', '/play.js': ROOT / 'play.js',
@@ -106,6 +111,8 @@ class Game:
         self.private = Path(self.temp.name)
         self.process = self.video = self.display = self.reader = self.controls = None
         self.jpeg = None
+        self.can_tile = jpeg_tiles.supported()
+        self.tiled = False
         self.seq = 0
         self.ready = asyncio.Condition()
         self.lock = asyncio.Lock()
@@ -141,7 +148,7 @@ class Game:
                 return
         raise RuntimeError('Display startup timed out')
 
-    async def claim(self):
+    async def claim(self, tiles=False):
         async with self.lock:
             if not self.display:
                 self.args.data.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -164,6 +171,7 @@ class Game:
                 self.process.send_signal(signal.SIGCONT)
             self.suspended = False
             if self.reader is None or self.reader.done():
+                self.tiled = self.can_tile and tiles
                 self.reader = asyncio.create_task(self.frames())
             self.seen = time.monotonic()
             self.lease = secrets.token_urlsafe(24)
@@ -173,14 +181,16 @@ class Game:
         video = await asyncio.create_subprocess_exec(
             'ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'x11grab', '-framerate', '18',
             '-draw_mouse', '0', '-video_size', '1280x720', '-i', self.env['DISPLAY'],
-            '-an', '-filter_threads', '1', '-threads', '2', '-c:v', 'mjpeg', '-q:v', '3',
-            '-pix_fmt', 'yuvj444p', '-f', 'image2pipe', 'pipe:1', env=self.env,
+            *(jpeg_tiles.ARGS if self.tiled else []), *jpeg_tiles.ENCODER, env=self.env,
             stdout=asyncio.subprocess.PIPE, stderr=self.log, limit=3*1024*1024)
         self.video = video
         try:
             while self.process.returncode is None and not self.suspended:
                 frame = await video.stdout.readuntil(b'\xff\xd9')
-                if frame == self.jpeg or self.jpeg is None and len(frame) < 18000:
+                if self.tiled:
+                    frame = jpeg_tiles.landscape(frame)
+                # Slice restart markers make a blank 720p X display about 28 KiB.
+                if frame == self.jpeg or (self.jpeg is None and len(frame) < (35000 if self.tiled else 18000)):
                     continue
                 async with self.ready:
                     self.seq += 1
@@ -188,6 +198,10 @@ class Game:
                     self.ready.notify_all()
         except asyncio.IncompleteReadError:
             pass
+        except ValueError as error:
+            # An incompatible encoder should not keep breaking reconnects.
+            self.can_tile = False
+            logging.warning("Switching to full frames on reconnect: %s", error)
         finally:
             # A child with a full stdout pipe cannot complete wait() until drained.
             if video.returncode is None:
@@ -265,7 +279,7 @@ def create_app(args):
         return web.FileResponse(PUBLIC[req.path])
 
     async def start(req):
-        return web.json_response({'lease': await game.claim()})
+        return web.json_response({'lease': await game.claim(req.query.get('tiles') == '1')})
 
     async def input_batch(req):
         game.check(req.headers.get('X-Hanul'))
@@ -286,11 +300,15 @@ def create_app(args):
         slots = asyncio.BoundedSemaphore(2)
         async def paint():
             last = -1
+            tiles = game.tiled and req.query.get('tiles') == '1'
+            previous = []
             try:
                 while not ws.closed:
                     await asyncio.wait_for(slots.acquire(), 5)
                     last, image = await game.get_frame(token, last)
                     if image:
+                        if tiles:
+                            image, previous = jpeg_tiles.packet(image, previous)
                         await ws.send_bytes(image)
                     else:
                         await ws.send_str('live')

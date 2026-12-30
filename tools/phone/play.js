@@ -74,10 +74,40 @@ async function httpFrames(id) {
         }
     }
 }
+// An ordered connection owns one reference image. A fresh socket starts
+// with every tile, and HTTP always gets ordinary self-contained JPEGs.
+function jpegFrame(buffer, tiles) {
+    const sizes=new DataView(buffer);
+    const count=sizes.getUint16(0);
+    if(count===0xffd8) {
+        tiles.length=0;
+        return new Blob([buffer],{type:'image/jpeg'});
+    }
+    if(!count || count>2048) throw Error('tile count');
+    const source=new Uint8Array(buffer);
+    let offset=2+count*2, total=0;
+    for(let i=0;i<count;i++) {
+        const n=sizes.getUint16(2+i*2);
+        // Copy just the changed interval so one static corner cannot retain
+        // a whole packet from an old frame.
+        if(n) tiles[i]=source.slice(offset,offset+n);
+        else if(!tiles[i]) throw Error('missing tile');
+        total+=tiles[i].length;
+        offset+=n;
+    }
+    if(offset!==buffer.byteLength || count!==tiles.length || total>3*1024*1024) throw Error('incomplete frame');
+    // Giving the decoder a single buffer avoids hundreds of Blob parts per frame.
+    const image=new Uint8Array(total);
+    let at=0;
+    for(const part of tiles) {image.set(part,at);at+=part.length}
+    return new Blob([image],{type:'image/jpeg'});
+}
 function connect(id) {
-    const url=new URL('/live',location.href);
+    const url=new URL('/live?tiles=1',location.href);
     url.protocol=location.protocol==='https:'?'wss:':'ws:';
     const socket=new WebSocket(url);
+    socket.binaryType='arraybuffer';
+    const tiles=[];
     let decoding=Promise.resolve();
     const timeout=setTimeout(()=>{if(ws!==socket) socket.close()},3500);
     socket.onopen=()=>{ if(id===session) socket.send(lease); else socket.close() };
@@ -85,7 +115,7 @@ function connect(id) {
         if(id!==session) return;
         if(e.data==='live'){if(!first)lastFrame=Date.now();return}
         if(e.data==='ready'){ws=socket;clearTimeout(timeout);return}
-        decoding=decoding.then(()=>display(e.data,id)).then(()=>{
+        decoding=decoding.then(()=>display(jpegFrame(e.data,tiles),id)).then(()=>{
             if(socket.readyState===WebSocket.OPEN) socket.send('ack');
         }).catch(()=>socket.close());
     };
@@ -106,11 +136,12 @@ el('start').onclick=async()=>{
     const id=++session;
     first=true; lastFrame=Date.now();
     try{
-        const response=await request('/start',{method:'POST'});
+        const http=location.search.includes('transport=http');
+        const response=await request(http?'/start':'/start?tiles=1',{method:'POST'});
         if(id!==session) return;
         if(!response.ok) throw Error('start');
         lease=(await response.json()).lease;
-        if(location.search.includes('transport=http')) httpFrames(id); else connect(id);
+        if(http) httpFrames(id); else connect(id);
     }catch{if(session===id) showCover('다시 시도','게임에 연결하지 못했습니다.')}
 };
 setInterval(()=>{
