@@ -2414,7 +2414,7 @@ public partial class FieldView : Control
             } : null;
             bool hasKey = action.HasValue;
             PanelContainer key = _fieldActionKey!;
-            key.Visible = hasKey;
+            key.Visible = hasKey && !TouchDeck.Portrait;
             if (hasKey)
             {
                 key.GetChild<Label>(0).Text = text[..1];
@@ -2428,7 +2428,7 @@ public partial class FieldView : Control
             // The complete, wrapped caption sits over this transparent hit area.
             // A hover tooltip would cover the route and repeat the whole quote.
             button.AccessibilityName = caption;
-            float keySpace = hasKey ? key.Size.X + UiTheme.Space2 : 0f;
+            float keySpace = key.Visible ? key.Size.X + UiTheme.Space2 : 0f;
             float textWidth = caption.Split('\n').Max(line =>
                 Mathf.Ceil(PixelFont.Bold.GetStringSize(line, fontSize: fontSize).X)) + 2f;
             float width = Mathf.Min(maxWidth - keySpace, textWidth);

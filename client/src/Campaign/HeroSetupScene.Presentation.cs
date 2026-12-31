@@ -33,14 +33,14 @@ public partial class HeroSetupScene
 
     private void Build()
     {
-        var layer = new CanvasLayer();
+        var layer = new CanvasLayer { Visible = !TouchDeck.Portrait };
         AddChild(layer);
         var root = new Control { Size = new Vector2(Width, Height), MouseFilter = Control.MouseFilterEnum.Ignore };
         layer.AddChild(root);
         root.AddChild(new ColorRect { Size = root.Size, Color = UiPalette.Void, MouseFilter = Control.MouseFilterEnum.Ignore });
-        if (TownSpatialView.ExplorationEnabled)
+        if (TownSpatialView.ExplorationEnabled && !TouchDeck.Portrait)
             _vista = JourneyVista.Attach(root, setup: true);
-        else if (KeyArt.Load(KeyArt.HeroCreation) is { } backdrop)
+        else if (!TouchDeck.Portrait && KeyArt.Load(KeyArt.HeroCreation) is { } backdrop)
         {
             root.AddChild(new TextureRect
             {

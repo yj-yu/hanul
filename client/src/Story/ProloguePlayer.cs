@@ -88,6 +88,21 @@ public partial class ProloguePlayer : Control
     /// <summary>Whether the prologue is playing.</summary>
     public bool Playing => Visible;
 
+    // The phone reader shows the complete page, including the same first-road
+    // choices. Keep Step's frame fence so a tap cannot skip a new painting.
+    internal Texture2D? PhonePicture => _picture?.Texture;
+    internal string PhoneText => _text?.Text ?? "";
+    internal string PhoneCaption => _caption?.Text ?? "";
+    internal string PhonePage => _count?.Text ?? "";
+    internal string PhoneNext => _next?.Text ?? "";
+    internal bool PhoneHasBack => _back is { Disabled: false };
+    internal bool PhoneCanSkip => _skip is { Visible: true };
+    internal string? PhoneGate => _gateMark?.Text;
+    internal string? PhoneWay => _wayMark?.Text;
+    internal void PhoneTurn(int by) => Step(by);
+    internal void PhoneSkip() { if (PhoneCanSkip) Finish(); }
+    internal void TakeRoad(bool gate) => ChooseFirstRoad(gate ? _gateMark : _wayMark);
+
     /// <summary>Plays the panels from one of them (0 for the start).</summary>
     public void Play(IReadOnlyList<ProloguePanel> panels, int from = 0, int year = Hanul.Sim.Campaign.CampaignWorld.FirstStrifeYear)
     {

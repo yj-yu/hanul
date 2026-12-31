@@ -59,7 +59,7 @@ public partial class Main : Node
 
         string scene = heroSetup ? HeroSetupScenePath : campaign ? CampaignScenePath : battle ? BattleScenePath : TitleScenePath;
         SceneTree tree = GetTree();
-        if (scene != BattleScenePath && Campaign.TownSpatialView.ExplorationEnabled)
+        if (scene != BattleScenePath && !TouchDeck.Portrait && Campaign.TownSpatialView.ExplorationEnabled)
         {
             // The first scene can take several seconds to construct. Let the
             // renderer start on the same landscape as the title instead of an

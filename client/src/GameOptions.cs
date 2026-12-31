@@ -52,6 +52,8 @@ public static class GameOptions
     /// <summary>Whether blows and blasts shake the battle camera (some players feel sick with it).</summary>
     public static bool ScreenShake { get; set; }
 
+    internal static bool PhoneLeftHand { get; set; }
+
     /// <summary>Reduce automatic camera turns and travel effects.</summary>
     public static bool ReduceCameraMotion { get; set; }
 
@@ -160,6 +162,7 @@ public static class GameOptions
                 // Untouched volumes from before the quieter defaults: move them to the new ones once.
                 (MasterVolume, MusicVolume, EffectsVolume) = (6, 4, 5);
             }
+            PhoneLeftHand = (bool)file.GetValue("phone", "left_hand", false);
             ScreenShake = (bool)file.GetValue("display", "shake", false);
             ReduceCameraMotion = (bool)file.GetValue("display", "reduce_camera_motion", false);
             LowGraphics = (bool)file.GetValue("display", "low_graphics", LowGraphics);
@@ -188,6 +191,7 @@ public static class GameOptions
         file.SetValue("audio", "defaults", 2);
         file.SetValue("display", "frame_cap", FrameCap);
         file.SetValue("display", "shake", ScreenShake);
+        file.SetValue("phone", "left_hand", PhoneLeftHand);
         file.SetValue("display", "reduce_camera_motion", ReduceCameraMotion);
         file.SetValue("display", "low_graphics", LowGraphics);
         file.SetValue("display", "balanced_spatial", _balancedSpatial);
@@ -232,7 +236,7 @@ public static class GameOptions
         Engine.MaxFps = FrameCaps[FrameCap];
         ApplyAudio();
         ApplyDirectionalShadowBudget();
-        if (DisplayServer.GetName() == "headless" || OS.HasFeature("mobile"))
+        if (DisplayServer.GetName() == "headless" || OS.HasFeature("mobile") || TouchDeck.Portrait)
         {
             return;
         }

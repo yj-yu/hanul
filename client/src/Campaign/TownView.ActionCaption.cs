@@ -57,18 +57,18 @@ public partial class TownView
             const float inset = UiTheme.Space3;
             const int fontSize = UiTheme.JourneyDetailSize;
             PanelContainer key = _townActionKey!;
-            key.Visible = keyed;
+            key.Visible = keyed && !TouchDeck.Portrait;
             if (keyed)
             {
                 key.Size = key.GetCombinedMinimumSize();
             }
-            float keyRoom = keyed ? key.Size.X + UiTheme.Space2 : 0f;
+            float keyRoom = key.Visible ? key.Size.X + UiTheme.Space2 : 0f;
             PanelContainer enter = _townPostKey!;
-            enter.Visible = post;
+            enter.Visible = post && !TouchDeck.Portrait;
             if (post)
             {
                 enter.Size = enter.GetCombinedMinimumSize();
-                keyRoom = Mathf.Max(keyRoom, enter.Size.X + UiTheme.Space2);
+                if (enter.Visible) keyRoom = Mathf.Max(keyRoom, enter.Size.X + UiTheme.Space2);
             }
             if (_outboundRoad?.Mission != null) keyRoom += MissionSeal.Gutter;
             panel.QueueRedraw();

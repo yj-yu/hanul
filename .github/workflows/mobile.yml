@@ -113,6 +113,10 @@ jobs:
           retention-days: 7
   android:
     if: github.ref_name != 'mobile/ios'
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [x86_64, arm64-v8a]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -145,7 +149,23 @@ jobs:
           sed -i 's/8.0.100/9.0.100/' global.json
           dotnet --version
           echo "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | grep -E '^[0-9.]+$' | sort -V | tail -1)" >> "$GITHUB_PATH"
+      - name: Prepare device APK for local signing
+        if: matrix.abi == 'arm64-v8a'
+        run: |
+          set -euo pipefail
+          bash tools/mobile/android.sh arm64-v8a
+          zipalign -P 16 -f 4 build/android/Heavenspire-arm64-v8a.apk build/android/base.apk
+          sha256sum build/android/base.apk
+      - uses: actions/upload-artifact@v4
+        if: matrix.abi == 'arm64-v8a'
+        with:
+          name: Android-base
+          path: build/android/base.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
       - name: Build a release with the emulator ABI
+        if: matrix.abi == 'x86_64'
         run: |
           set -euo pipefail
           bash tools/mobile/android.sh x86_64
@@ -154,11 +174,13 @@ jobs:
           apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass pass:android --out build/android/emulator.apk build/android/test.apk
           apksigner verify build/android/emulator.apk
       - name: Enable KVM on the disposable runner
+        if: matrix.abi == 'x86_64'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Install and enter a skirmish with touch
+        if: matrix.abi == 'x86_64'
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
         with:
           api-level: 35
@@ -171,7 +193,7 @@ jobs:
           emulator-options: -no-window -gpu swangle -noaudio -no-boot-anim -no-snapshot -camera-back none
           script: bash tools/mobile/android-smoke.sh
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.abi == 'x86_64'
         with:
           name: Android-evidence
           path: build/proof/

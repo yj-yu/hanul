@@ -9,6 +9,7 @@ internal sealed class PanelTable
 {
     private readonly List<Label> _labels = new();
     private (string Title, int X)[] _columns = [];
+    internal IReadOnlyList<(string Title, int X)> Titles => _columns;
     private int _right, _top, _step, _used, _shown;
 
     public void Begin(Control owner, (string Title, int X)[] columns, int width, int top, int rowHeight)

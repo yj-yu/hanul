@@ -93,6 +93,7 @@ public sealed partial class CampaignHud : Control
     private Panel? _helpSheet;
     private Panel? _explorationHelp;
     private CommandDock? _dock;
+    internal IEnumerable<CommandDock.PhoneAction> PhoneActions => _dock?.PhoneActions() ?? [];
     private Panel? _log;
     private Panel? _infoPanel;
     private HBoxContainer? _mapCommands;

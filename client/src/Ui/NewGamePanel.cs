@@ -118,7 +118,7 @@ public sealed partial class NewGamePanel : Control
     public override void _Ready()
     {
         AddChild(new ColorRect { Size = Size, Color = new Color(UiPalette.Void, 0.7f), MouseFilter = MouseFilterEnum.Ignore });
-        if (Campaign.TownSpatialView.ExplorationEnabled)
+        if (Campaign.TownSpatialView.ExplorationEnabled && !TouchDeck.Portrait)
         {
             _landscape = new ColorRect { Size = Size, Color = UiPalette.Void, MouseFilter = MouseFilterEnum.Ignore };
             AddChild(_landscape);
@@ -524,7 +524,23 @@ public sealed partial class NewGamePanel : Control
         }
     }
 
-    private void Start()
+    internal bool PhoneWorld => _world?.Visible == true;
+    internal GameStart.Kind PhoneMode => _mode;
+    internal int PhoneRows => RowCount;
+    internal string PhoneArmy(bool opponent) => RidgePracticeSelected
+        ? (opponent ? RidgePractice.EnemyCulture : RidgePractice.OwnCulture).Name
+        : _armies[opponent ? _opponent : _side].Id.Name;
+    internal string PhoneName(int i) => _rows[i].Name.Text;
+    internal string PhoneValue(int i) => _rows[i].Value.Text.Trim('◀', '▶', ' ');
+    internal bool PhoneCanChange(int i) => !_rows[i].Value.Disabled;
+    internal void PhoneChange(int i, int step) => Change(i, step);
+    internal void PhoneSetMode(GameStart.Kind mode)
+    {
+        SetMode(mode);
+        Refresh();
+    }
+
+    internal void Start()
     {
         GameStart start;
         if (RidgePracticeSelected)

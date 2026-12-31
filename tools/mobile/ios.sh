@@ -127,6 +127,13 @@ check_scene() {
     fi
     cp "$frame" "../proof/$name.png"
     sips -g pixelWidth -g pixelHeight "../proof/$name.png"
+    python3 - "../proof/$name.png" <<'PY'
+from pathlib import Path
+import struct, sys
+width, height = struct.unpack('>II', Path(sys.argv[1]).read_bytes()[16:24])
+if not 0 < width < height:
+    raise SystemExit(f'Expected a portrait phone frame, got {width} x {height}')
+PY
     if grep -Ei 'unhandled exception|Exception:|failed to load project assembly|missing (UI picture|sound)|Program linking failed|Shader compilation failed' "../proof/$name-"{stdout,stderr}.log; then
         return 1
     fi

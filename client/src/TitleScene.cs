@@ -61,7 +61,7 @@ public partial class TitleScene : Node2D
     private CrashNotice? _crashNotice;
     private bool _forceCrashNotice;
 
-    private enum Entry
+    internal enum Entry
     {
         Continue,
         NewCampaign,
@@ -141,14 +141,14 @@ public partial class TitleScene : Node2D
 
         // The campaign tells the story once the player has chosen a life.
         // Keep the illustrated title sequence available on request and in 2D.
-        bool showIntro = (_forceIntro || (_screenshotPath is null && !TownSpatialView.ExplorationEnabled))
+        bool showIntro = !TouchDeck.Portrait && (_forceIntro || (_screenshotPath is null && !TownSpatialView.ExplorationEnabled))
             && !_introPlayed && !_reopenSettings;
-        if (TownSpatialView.ExplorationEnabled)
+        if (TownSpatialView.ExplorationEnabled && !TouchDeck.Portrait)
         {
             _dawn = JourneyVista.Attach(layer, setup: false);
             _dawn.Visit(null);
         }
-        else if ((KeyArt.Load(KeyArt.Title) ?? KeyArt.Load(ArtRoot + "title_keyart_960.png")) is { } art)
+        else if (!TouchDeck.Portrait && (KeyArt.Load(KeyArt.Title) ?? KeyArt.Load(ArtRoot + "title_keyart_960.png")) is { } art)
         {
             layer.AddChild(new TextureRect
             {
@@ -939,6 +939,47 @@ void fragment() {
         }
     }
 
+    internal GameMenu? PhoneMenu => _menu;
+    internal SaveSlotInfo? PhoneSave => _latest;
+    internal NewGamePanel? PhoneSetup => _newGame is { Visible: true } ? _newGame : null;
+    internal bool PhoneNotice => _crashNotice != null;
+    internal bool PhoneDetails => _letterPicker != null || _annals is { Visible: true }
+        || _credits is { Visible: true } || _achievements is { Visible: true } || _codex is { Visible: true }
+        || _newGame is { PhoneWorld: true };
+
+    internal Campaign.PhoneBook? ReadPhonePage(bool inspect)
+    {
+        if (_codex is { Visible:true }) return _codex.PhonePage(inspect);
+        if (_annals is { Visible:true }) return _annals.PhonePage();
+        if (_letterPicker != null)
+        {
+            var b = new Campaign.PhoneBook("letters", Loc.T("이야기"));
+            b.Contents(_letterPicker);
+            return b;
+        }
+        return _newGame?.PhoneSetting;
+    }
+
+    internal void PreparePhone()
+    {
+        if (_layer != null) _layer.Visible = false;
+    }
+
+    internal void ShowPhoneDetails(bool visible)
+    {
+        if (_layer != null) _layer.Visible = visible;
+    }
+
+    internal string? PhoneEntry(Entry entry) => _entries.Find(e => e.Action == entry).Label;
+
+    internal void ChoosePhone(Entry entry)
+    {
+        int index = _entries.FindIndex(e => e.Action == entry);
+        if (index >= 0) Activate(index);
+    }
+
+    internal void ClosePhoneSetup() => _newGame?.Close();
+
     private void Activate(int index)
     {
         if (_leaving)
@@ -966,6 +1007,7 @@ void fragment() {
             case Entry.NewCampaign:
                 GameAudio.Play("bookOpen", -6f, 100);
                 _newGame ??= BuildNewGame();
+                if (TouchDeck.Portrait) _newGame.PhoneSetMode(GameStart.Kind.Hero);
                 _newGame.Open();
                 break;
             case Entry.Load:

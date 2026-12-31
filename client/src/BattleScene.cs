@@ -76,6 +76,11 @@ public partial class BattleScene : Node2D
     private Vector2? _lookAt;
 
     private ContentDatabase? _content;
+    internal GameMenu? PhoneMenu => _menu;
+    internal void SetPhoneHud(bool compact)
+    {
+        if (_hudLayer != null) _hudLayer.Visible = !compact;
+    }
     private GameMenu? _menu;
     private IBattleSession? _session;
     private bool _sidesKnown;
@@ -2434,6 +2439,13 @@ public partial class BattleScene : Node2D
         if (GeneralHeld(GeneralKey.Duel))
         {
             buttons |= GeneralButtons.Duel;
+        }
+
+        if (TouchDeck.Portrait)
+        {
+            buttons |= _phoneStrike;
+            _phoneStrike = GeneralButtons.None;
+            if (!Input.IsMouseButtonPressed(MouseButton.Left)) aim = PhoneAim(general,move,buttons);
         }
 
         return new GeneralInputCommand

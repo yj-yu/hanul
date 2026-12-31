@@ -158,6 +158,24 @@ public sealed partial class CommandDock : HBoxContainer
     /// <summary>Hides the commands that do not apply now and the menus left empty.</summary>
     public void Refresh() => RefreshMenus(_open);
 
+    internal sealed record PhoneAction(MenuGroup Group, string Name, string? Id, Action Invoke);
+
+    internal IEnumerable<PhoneAction> PhoneActions()
+    {
+        foreach (var (group, commands) in _commands)
+        foreach (Command command in commands)
+        {
+            bool Attached() => !_exposed.Contains(group) || command.Item is not { } row
+                || (IsInstanceValid(row) && !row.IsQueuedForDeletion() && row.GetParent() == _lists[group]);
+            if (!Attached() || command.Available?.Invoke() == false || !CommandDockPolicy.IsAvailable(command.Id, Applies)) continue;
+            yield return new PhoneAction(group, Loc.T(command.Words), command.Id, () =>
+            {
+                if (!Attached() || command.Available?.Invoke() == false) return;
+                CommandDockPolicy.TryInvoke(command.Id, Applies, () => { Close(); command.Invoke(); });
+            });
+        }
+    }
+
     private void RefreshMenus(MenuGroup requested)
     {
         if (Applies is null && requested == MenuGroup.None) return;

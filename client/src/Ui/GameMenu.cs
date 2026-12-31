@@ -579,7 +579,7 @@ public sealed partial class GameMenu : CanvasLayer
         GameAudio.Play("tick_001", -6f, 40);
     }
 
-    private void ToTitle()
+    internal void ToTitle()
     {
         GetTree().Paused = false;
         Campaign.CampaignHandoff.Abandon();

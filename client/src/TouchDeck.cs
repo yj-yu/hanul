@@ -43,10 +43,12 @@ public partial class TouchDeck : Control
     {
         if (!OS.HasFeature("mobile") && !OS.GetCmdlineUserArgs().Contains("--touch")) return;
         Enabled = true;
+        PhoneStream = OS.GetCmdlineUserArgs().Contains("--phone-stream");
+        Portrait = PhoneStream || OS.HasFeature("mobile") || tree.Root.Size.Y > tree.Root.Size.X;
         Input.EmulateMouseFromTouch = false;
         tree.QuitOnGoBack = false;
         tree.Root.ContentScaleStretch = Window.ContentScaleStretchEnum.Fractional;
-        tree.Root.ContentScaleAspect = Window.ContentScaleAspectEnum.Keep;
+        tree.Root.ContentScaleAspect = Portrait ? Window.ContentScaleAspectEnum.Ignore : Window.ContentScaleAspectEnum.Keep;
         var layer = new CanvasLayer { Name = "PhoneControls", Layer = 120, ProcessMode = ProcessModeEnum.Always };
         layer.AddChild(new TouchDeck { Name = "TouchDeck", MouseFilter = MouseFilterEnum.Ignore, Size = new Vector2(640, 360) });
         tree.Root.CallDeferred(Node.MethodName.AddChild, layer);
@@ -56,14 +58,17 @@ public partial class TouchDeck : Control
     {
         GetViewport().SizeChanged += Layout;
         Loc.Changed += Layout;
+        if (PhoneStream) ConnectStream();
         SceneChanged();
     }
 
     public override void _ExitTree()
     {
         Enabled = false;
+        if (Portrait) ShutdownPortrait();
         Loc.Changed -= Layout;
         GetViewport().SizeChanged -= Layout;
+        Portrait = PhoneStream = false;
         ResetInput();
     }
 
@@ -76,7 +81,8 @@ public partial class TouchDeck : Control
         }
         if (what == NotificationWMGoBackRequest)
         {
-            if (_guide) CloseGuide();
+            if (Portrait) PhoneBack();
+            else if (_guide) CloseGuide();
             else if (_menu) ToggleMenu();
             else Tap(Key.Escape);
         }
@@ -91,13 +97,19 @@ public partial class TouchDeck : Control
         _orders = _scene is BattleScene { NeedsTouchOrders: true };
         _folded = _orders || (!_battle && _scene is not CampaignScene);
         _guide = _menu = _arrows = false;
+        if (Portrait) EnterPortrait();
         Layout();
     }
 
     public override void _Process(double delta)
     {
         if (_scene != GetTree().CurrentScene) SceneChanged();
-        if (_scene is BattleScene battle && _orders != battle.NeedsTouchOrders)
+        if (Portrait)
+        {
+            UpdatePortrait(delta);
+            if (_remoteEnded) return;
+        }
+        else if (_scene is BattleScene battle && _orders != battle.NeedsTouchOrders)
         {
             ResetInput();
             _folded = _orders = battle.NeedsTouchOrders;
@@ -114,6 +126,11 @@ public partial class TouchDeck : Control
 
     private void Layout()
     {
+        if (Portrait)
+        {
+            SizePortrait();
+            return;
+        }
         if (_scene is BattleScene battle && IsInstanceValid(battle)) battle.ShowTouchPanels(_folded);
         _pads.Clear();
         QueueRedraw();
@@ -177,6 +194,7 @@ public partial class TouchDeck : Control
 
     internal void OpenGuide()
     {
+        if (Portrait) { GoTo(Page.Guide); return; }
         ResetInput();
         _menu = false;
         _guide = true;
@@ -219,6 +237,11 @@ public partial class TouchDeck : Control
 
     public override void _Draw()
     {
+        if (Portrait)
+        {
+            DrawPortrait();
+            return;
+        }
         if (_guide)
         {
             DrawGuide();
@@ -268,6 +291,11 @@ public partial class TouchDeck : Control
 
     public override void _Input(InputEvent input)
     {
+        if (Portrait)
+        {
+            PortraitInput(input);
+            return;
+        }
         if (_guide)
         {
             GetViewport().SetInputAsHandled();
@@ -384,6 +412,7 @@ public partial class TouchDeck : Control
 
     private void ResetInput()
     {
+        if (Portrait) ReleasePhoneButtons();
         EndGesture();
         _screen.Clear();
         StopStick();
@@ -445,7 +474,8 @@ public partial class TouchDeck : Control
         if (_button == MouseButton.None)
         {
             if (at.DistanceTo(_origin) < 7) return;
-            Mouse(MouseButton.Left, true, _origin);
+            bool moveMap = Portrait && _page == Page.Play && _scene is CampaignScene { PhoneMap: true };
+            Mouse(moveMap ? MouseButton.Middle : MouseButton.Left, true, _origin);
         }
         Motion(at);
     }
@@ -477,6 +507,7 @@ public partial class TouchDeck : Control
     {
         MouseButton.Left => MouseButtonMask.Left,
         MouseButton.Right => MouseButtonMask.Right,
+        MouseButton.Middle => MouseButtonMask.Middle,
         _ => 0,
     };
 

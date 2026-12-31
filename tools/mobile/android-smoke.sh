@@ -12,9 +12,9 @@ snap() {
 trap 'adb logcat -d > build/proof/logcat.txt; grep -E "Godot Engine|Hanul.Client|FATAL EXCEPTION|Exception:|ERROR:|Fatal signal" build/proof/logcat.txt | tail -60 | cut -c1-380 || true' EXIT
 adb wait-for-device
 adb shell settings put secure immersive_mode_confirmations confirmed
-adb shell wm size 720x1280
+adb shell wm size 720x1440
 adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1
+adb shell settings put system user_rotation 0
 # Let Quickstep finish its first configuration change on this cold-booted emulator.
 sleep 8
 adb install -r build/android/emulator.apk
@@ -38,31 +38,47 @@ if grep -F 'mCurrentFocus=' build/proof/focus.txt | grep -F 'Application Not Res
     sleep 4
 fi
 adb shell dumpsys window | grep -F 'mCurrentFocus=' | grep -F "$app"
+wait_for_marker "Portrait layout 360 x"
+# Coordinates are phone points in the game's safe rectangle. Account for
+# status/navigation bars on Android images with different system cutouts.
+read -r top bottom < <(adb logcat -d -s godot | tr -d '\r' | awk '/Portrait layout 360 x/ { edge=$NF } END {split(edge,v,/\.\./); print v[1],v[2]}')
+(( top >= 0 && top <= 65 && bottom > 600 && bottom <= 720 ))
+press() { adb shell input tap "$(($1 * 2))" "$(($2 * 2))"; }
 snap title
-adb shell input tap 1070 620
+python3 - <<'PY'
+from pathlib import Path
+import struct
+width,height = struct.unpack('>II', Path('build/proof/title.png').read_bytes()[16:24])
+assert (width,height) == (720,1440), (width,height)
+PY
+press 311 "$((bottom-34))"
 wait_for_marker "Phone control guide opened"
 sleep 3
 snap guide
-adb shell input tap 632 610
-sleep 2
-adb shell input tap 1070 336
+press 180 "$((bottom-42))"
+sleep 3
+press 87 "$((bottom-128))"
 sleep 6
 snap setup
-adb shell input tap 846 588
-wait_for_marker "Phone scene res://scenes/Battle.tscn"
-wait_for_marker "Phone deck "
-sleep 12
+press 182 "$((bottom-44))"
+wait_for_marker "Portrait scene res://scenes/Battle.tscn"
+sleep 10
 snap battle
-# System cutouts can shift the stick even on a landscape 1280 x 720 emulator.
-read -r left right < <(adb logcat -d -s godot | tr -d '\r' | awk '/Phone deck / { l=$(NF-1); r=$NF } END { print l,r }')
-(( left >= 0 && left <= 50 && right >= 590 && right <= 640 ))
-adb shell input swipe "$((134+left*2))" 534 "$((212+left*2))" 492 1100
-adb shell input tap "$((right*2-96))" 532
+adb shell input swipe 162 "$(((bottom-83)*2))" 240 "$(((bottom-110)*2))" 1100
+press 299 "$((bottom-58))"
 sleep 3
 snap action
-adb shell input tap "$((46+left*2))" 292
-wait_for_marker "Phone shortcuts opened"
-sleep 4
+press 55 "$((bottom-229))"
+wait_for_marker "Portrait orders True"
+sleep 2
+snap orders
+press 62 "$((bottom-128))"
+press 62 "$((bottom-75))"
+sleep 2
+press 226 "$((top+244))"
+press 26 "$((top+31))"
+wait_for_marker "Portrait menu opened"
+sleep 3
 snap menu
 adb logcat -d > build/proof/logcat.txt
 if grep -Ei 'godot *:.*(ERROR:|Exception:|Program linking failed|failed to load project assembly|Missing (UI picture|sound))|Fatal signal|FATAL EXCEPTION|ANR in game\.hanul\.heavenspire|Application Not Responding: game\.hanul\.heavenspire' build/proof/logcat.txt; then exit 1; fi

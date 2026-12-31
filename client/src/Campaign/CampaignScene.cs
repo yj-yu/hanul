@@ -127,6 +127,7 @@ public partial class CampaignScene : Node2D
     private string? _openCourt;
     private RealmPanel? _realm;
     private ManorView? _manorView;
+    internal GameMenu? PhoneMenu => _menu;
     private GameMenu? _menu;
     private int _lastAutosaveDay;
 
@@ -806,7 +807,7 @@ public partial class CampaignScene : Node2D
         BuildFieldView();
         PostFx.Attach(this, vignette: 0.30f, bloom: 0.3f, tilt: 0.45f);
         BuildHud();
-        BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
+        if (!TouchDeck.Portrait) BuildFirstSteps(OS.GetCmdlineUserArgs().Contains("--first-steps"));
         BuildMenu();
         if (SaveSlots.RecoveredNote is { } recovered)
         {
@@ -2858,6 +2859,8 @@ public partial class CampaignScene : Node2D
     private void ClampCamera()
     {
         Vector2 half = MapArea.Size / (2 * _zoom);
+        if (_phoneSpan > 0 && TouchDeck.Portrait)
+            half.X = Math.Min(half.X, Math.Max(12, _phoneSpan / 2 - 24) / _zoom);
         float minX = MapFrame.Position.X + half.X;
         float maxX = MapFrame.End.X - half.X;
         float minY = MapFrame.Position.Y + half.Y;
@@ -4301,6 +4304,7 @@ public partial class CampaignScene : Node2D
         }
 
         string standing = run.HeroMode ? HeroStanding(run) : RealmStanding(run);
+        if (TouchDeck.Portrait) PhoneStatus = standing;
         _hudView!.Tally("purse", Purse(run));
         _hudView.Chip("standing", run.HeroMode ? "star" : "crown", standing);
         _hudView.Chip("realm", "lantern", run.RealmChip(), "chip");
@@ -4439,7 +4443,9 @@ public partial class CampaignScene : Node2D
         var subject = (Army: army?.Id ?? -1, Traveller: traveller?.Id ?? -1, Region: regionSubject);
         bool supply = army is not null && run.AwaitingBattle is null && run.AutoResolvingBattle is null && run.CanReadArmySupplyLine(army);
         bool withdraw = army is not null && !CampaignOverlayOpen && !ExploringLocally && run.CanWithdrawArmyOrders(army);
-        _hudView!.Info(title, subtitle, stats, info.ToString().TrimEnd(), subject, localActions, follow, supply, withdraw, run.HeroInCustody);
+        string body = info.ToString().TrimEnd();
+        if (TouchDeck.Portrait) RememberPhoneRegion(title, subtitle, stats, body);
+        _hudView!.Info(title, subtitle, stats, body, subject, localActions, follow, supply, withdraw, run.HeroInCustody);
     }
 
     private (string Name, string Subtitle) MapRegionInfo(CampaignRun run, int region, bool resident,
@@ -6195,6 +6201,7 @@ public partial class CampaignScene : Node2D
         string location = run.RegionName(waiting.Region);
         string ours = Loc.F("아군  {0}", run.ArmyName(ownArmyId));
         string enemy = Loc.F("적군  {0}", run.ArmyName(ownIsB ? waiting.ArmyA : waiting.ArmyB));
+        if (TouchDeck.Portrait) PhoneClash = (location, ours, enemy);
         _hudView!.Prompt($"{location}\n{ours}\n{enemy}", _siegeBrief, _openingSpirit, _fieldSurvey, _encounterSkills,
             _encounterTechniqueOption, confirmAuto: _confirmAutoBattle == waiting.Id,
             resolvingAuto: run.AutoResolvingBattle is not null, cardOnLeft: ExploringLocally ? null : _encounterCardOnLeft,
