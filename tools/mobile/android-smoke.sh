@@ -7,7 +7,26 @@ mkdir -p build/proof
 snap() {
     adb exec-out screencap -p > "build/proof/$1.png"
     adb shell pidof "$app" | grep -q '[0-9]'
-    test "$(wc -c < "build/proof/$1.png")" -gt 120000
+    # Flat menus compress far better than the battlefield. Check the frame
+    # dimensions and actual scan lines instead of the compressed byte count.
+    python3 - "build/proof/$1.png" <<'PY'
+import struct, sys, zlib
+from pathlib import Path
+png = Path(sys.argv[1]).read_bytes()
+assert png[:8] == b'\x89PNG\r\n\x1a\n'
+width, height = struct.unpack_from('>II', png, 16)
+assert (width, height) == (720, 1440), (width, height)
+pos, chunks = 8, []
+while pos < len(png):
+    length, kind = struct.unpack_from('>I4s', png, pos)
+    if kind == b'IDAT':
+        chunks.append(png[pos+8:pos+8+length])
+    pos += 12 + length
+raw = zlib.decompress(b''.join(chunks))
+stride = len(raw) // height
+assert len(raw) == stride * height and stride >= width * 3
+assert len({raw[i:i+stride] for i in range(0, len(raw), stride)}) > 80, 'blank phone screen'
+PY
 }
 trap 'adb logcat -d > build/proof/logcat.txt; grep -E "Godot Engine|Hanul.Client|FATAL EXCEPTION|Exception:|ERROR:|Fatal signal" build/proof/logcat.txt | tail -60 | cut -c1-380 || true' EXIT
 adb wait-for-device
@@ -45,12 +64,6 @@ read -r top bottom < <(adb logcat -d -s godot | tr -d '\r' | awk '/Portrait layo
 (( top >= 0 && top <= 65 && bottom > 600 && bottom <= 720 ))
 press() { adb shell input tap "$(($1 * 2))" "$(($2 * 2))"; }
 snap title
-python3 - <<'PY'
-from pathlib import Path
-import struct
-width,height = struct.unpack('>II', Path('build/proof/title.png').read_bytes()[16:24])
-assert (width,height) == (720,1440), (width,height)
-PY
 press 311 "$((bottom-34))"
 wait_for_marker "Phone control guide opened"
 sleep 3
