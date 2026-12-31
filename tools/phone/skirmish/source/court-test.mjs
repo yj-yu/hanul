@@ -32,6 +32,10 @@ for(const continent of [false,true]){
     const initial=map();
     assert.equal(initial.nations[initial.side].culture,side);
     assert.equal(initial.towns.length,continent?60:10);
+    assert.equal(initial.raiseMinimum,40);
+    for(const t of initial.towns){
+      assert.ok(t.canRaise?t.muster>0&&t.muster<=t.recruits:t.muster===0);
+    }
     const mine=initial.armies.filter(a=>a.side===initial.side);
     const general=mine.find(a=>a.node===initial.seat);
     assert.ok(general.leader.includes('류')&&general.leader.includes('예솔'),general.leader);
@@ -120,3 +124,25 @@ while(map().tick<route.arrival&&!map().encounter){
 assert.equal(map().tick,route.arrival);
 assert.equal(unit().node,route.region);
 console.log('Fast clock stopped on the exact arrival tick',route.arrival);
+
+if(process.argv.includes('--recruit')){
+  // The displayed reserve pool includes soldiers left over after squad rounding.
+  core.OpenRealm(1,51,'',false,true,'');
+  let before,town;
+  for(let n=0;n<65;n++){
+    before=map();
+    if(before.encounter){core.CloseField(true);continue}
+    town=before.towns.find(t=>t.canRaise);
+    if(town)break;
+    core.AdvanceBorder(3600);
+  }
+  assert.ok(town&&town.muster>0&&town.muster<town.recruits);
+  order('recruit',town.id);
+  const after=map();
+  const army=after.armies.find(a=>a.side===before.side&&!a.militia&&!before.armies.some(old=>old.id===a.id));
+  assert.equal(army.node,town.id);
+  assert.equal(army.strength,town.muster);
+  assert.equal(after.silver,before.silver-town.price);
+  assert.equal(after.towns[town.id].recruits,town.recruits-town.muster);
+  console.log('Recruitment matches forecast',town.name,army.strength,town.price);
+}

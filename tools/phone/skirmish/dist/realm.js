@@ -54,7 +54,8 @@ export function createRealm(api){
       paint();atlas.focus(id);
       if(info)strategy.townPanel();
     },
-    staff:filter=>council.staff(filter),desk:tab=>council.desk(tab),townPanel:()=>strategy.townPanel()};
+    staff:filter=>council.staff(filter),desk:tab=>council.desk(tab),townPanel:()=>strategy.townPanel(),
+    recruitmentLink:()=>strategy.recruitmentLink()};
   const council=createCouncil(ops);
   const strategy=createStrategy(ops);
   async function ask(render){
@@ -232,6 +233,11 @@ export function createRealm(api){
     if(remote)return ['swords','다른 전선의 전투 정산 중',()=>{}];
     if(map.affairs.length)return ['council','결정을 기다리는 안건 '+map.affairs.length+'건',()=>council.desk(0)];
     if(map.offers.length)return ['treaties','다른 세력의 제안 '+map.offers.length+'건',()=>council.parley()];
+    if(!landCount(map))return ['alert',active()?'보유 고을 없음 · 거점 확보':'고을과 군단 없음 · 전황 보기',strategy.foothold];
+    if(!active()){
+      const ready=map.towns.filter(t=>t.canRaise).length;
+      return ['flag',ready?'부대 모집 가능 · '+ready+'곳':'야전군 없음 · 모집 조건 확인',strategy.recruitList];
+    }
     const threatened=map.towns.find(t=>t.owner===map.side&&t.capturing>=0);
     if(threatened)return ['alert',threatened.name+' 수비 지원 필요',()=>ops.target(threatened.id,true)];
     if(news){
@@ -256,15 +262,16 @@ export function createRealm(api){
     txt('silver',money(map.silver));txt('lands',landCount(map)+' / '+map.goal);
     const badge=portrait(a?.portrait||nation(map.side).face);
     if($('crest').dataset.badge!==badge){$('crest').innerHTML=badge;$('crest').dataset.badge=badge}
-    txt('commander',a?.leader||'부대 모집');
-    txt('strength',a?people(a.strength)+' · '+(a.acting?'위임':march?'행군 중':location(a)):'지휘할 군대 없음');
+    const noBase=!a&&!landCount(map);
+    txt('commander',a?.leader||(noBase?nation(map.side).name:'지휘할 부대 없음'));
+    txt('strength',a?people(a.strength)+' · '+(a.acting?'위임':march?'행군 중':location(a)):noBase?'보유 고을 없음':'고을별 모집 조건 확인');
     txt('destination',t.name);
     $('townInfo').className=t.owner===map.side?'own':nation(t.owner)?.relation===0?'foe':'neutral';
     txt('townStatus',allegiance(t)+' · '+(t.capital?'수도':terrainNames[t.terrain]));
     let caption='행군지 선택',glyph='route',tip='';
     if(map.encounter){caption=remote?'전투 정산 중':'전투 확인';glyph='swords'}
     else if(map.victor>=0){caption='전쟁 결과';glyph='flag'}
-    else if(!a){caption='부대 모집';glyph='flag'}
+    else if(!a){caption=noBase?'전황 보기':'부대 모집';glyph=noBase?'map':'flag'}
     else if(a.acting){caption='직접 지휘';glyph='flag'}
     else if(march&&target===t.id){
       caption=auto?'행군 중지':'행군 정보';glyph=auto?'pause':'route';
@@ -333,7 +340,7 @@ export function createRealm(api){
     act(()=>{
       const a=active(),t=place();
       if(eventScreen())return;
-      if(!a){strategy.domain();return}
+      if(!a){strategy.recruitList();return}
       if(a.acting){order('delegate',armyId,0);return}
       if(moving(a)&&goal(a)===townId){
         if(was)order('halt',armyId);
@@ -452,6 +459,7 @@ export function createRealm(api){
       help('flag','부대 선택','하단 군단에서 부대를 고르세요. 군사 지도에서 청록색은 아군, 붉은색은 적군이에요. 겹친 지도 아이콘을 누르면 표시가 바뀌어요.')+
       help('pin','이동과 공격','고을 이름이나 주둔 병력을 누르고 행군 계획을 여세요. 여러 부대에 명령만 내린 뒤 함께 출발할 수 있어요.')+
       help('swords','야전 지휘','군대가 만나면 직접 싸울지 맡길지 정할 수 있어요. 공성전과 다른 세력끼리의 전투는 자동으로 계산해요.')+
+      help('flag','부대 모집','군단에서 부대 모집을 열면 고을별 동원 인원과 비용이 보여요. 계획을 확인한 뒤 모집을 눌러야 은화를 써요.')+
       help('people','장수와 태수','장수에서 지휘관을 교체하거나 부관을 배치하세요. 태수를 바꾸려면 내정에서 고을을 먼저 선택하세요.')+
       help('council','조정과 외교','안건을 처리하고 연구와 칙령을 선택하세요. 외교로 평화와 동맹을 제안하거나 영토를 요구할 수 있어요.')+
       help('clock','시간 조절','행군을 시작하면 시간이 흐르고 도착하거나 교전하면 멈춰요. 상단 날짜에서 한 번에 넘길 시간을 정할 수 있어요.')+
@@ -471,14 +479,39 @@ export function createRealm(api){
       '<button data-do="map-'+prefix+'-'+i+'" aria-pressed="'+(selected===i)+'">'+name+'</button>').join('')+'</div>';
   }
 
+  function campaignResult(){
+    const win=map.victor===map.side,id=map.victor;
+    const winner=text(label(id)),total=map.towns.filter(t=>!t.sea).length;
+    const count=i=>map.towns.filter(t=>!t.sea&&t.owner===i).length;
+    const held=count(id);
+    const reason=map.victoryType===1?(held>=map.goal?held+'곳을 차지해 영토 목표 '+map.goal+'곳을 달성했어요.':
+        '마지막까지 영토를 보유한 유일한 세력이에요.'):
+      map.victoryType===2?'번영과 평균 치안이 모두 승리 기준을 충족했어요.':
+      map.victoryType===3?'세력의 불가사의를 완성하고 필요한 기간 동안 지켜냈어요.':'전쟁이 끝났어요.';
+    const how=['승리','정복 승리','번영 승리','천추 승리'][map.victoryType]||'승리';
+    const shares=map.nations.map(n=>({id:n.id,lands:count(n.id)}))
+      .sort((a,b)=>b.lands-a.lands||a.id-b.id);
+    const rows=shares.map(n=>'<div class="territory-row'+(n.id===map.side?' mine':'')+'">'+
+      '<b>'+text(label(n.id))+(n.id===map.side?' · 나':'')+'</b><span>'+n.lands+'곳</span>'+
+      '<div aria-hidden="true"><i style="width:'+Math.round(100*n.lands/Math.max(1,total))+'%"></i></div></div>').join('');
+    modal('endWar',win?'전쟁에서 승리했어요':'전쟁이 끝났어요',
+      '<div class="panorama victory"><small>'+title()+' · 개전 '+(map.date+1)+'일째</small><h2>'+winner+' '+how+
+      '</h2><p>'+reason+'</p></div>'+
+      details([['내 고을',landCount(map)+' / '+total],['국고','은화 '+money(map.silver)]])+
+      '<h3>세력별 영토</h3>'+rows+
+      (saveError?'<p class="tip danger">'+text(saveError)+'</p>':''),
+      saveError?command('save','저장 확인','save','gold'):
+        command('home','첫 화면으로','home','gold')+command('new','다른 캠페인 시작','flag'),null);
+  }
+  function survivors(side,after,before){
+    const share=Math.min(100,Math.max(0,Math.round(100*after/Math.max(1,before))));
+    return '<div class="after-battle'+(side===map.side?' mine':'')+'"><b>'+text(label(side))+' 생존</b>'+
+      '<span>'+money(after)+' / '+people(before)+'</span><div aria-hidden="true"><i style="width:'+share+'%"></i></div></div>';
+  }
   function eventScreen(){
     if(map.victor>=0){
       stop();
-      const win=map.victor===map.side;
-      modal('endWar',win?'전쟁에서 승리했어요':'전쟁이 끝났어요',
-        '<div class="result">'+image(map.victor)+'<div><h2>'+label(map.victor)+' 승리</h2><p>개전 '+(map.date+1)+'일째</p></div></div>'+
-        details([['내 고을',landCount(map)+' / '+map.towns.filter(t=>!t.sea).length],['국고','은화 '+money(map.silver)]]),
-        command('home','첫 화면으로','home','gold')+command('new','다른 캠페인 시작','flag'),null);
+      campaignResult();
       return true;
     }
     if(!map.encounter)return false;
@@ -540,12 +573,13 @@ export function createRealm(api){
       if(saved&&prev&&readSlot(true)?.revision===prev.revision)api.eraseField();
       if(!automatic)goHome();
       reveal();refresh();
-      const rows=[[label(report.sideA)+' 생존',report.left+' / '+report.a+'명'],[label(report.sideB)+' 생존',report.right+' / '+report.b+'명']];
+      const rows=[survivors(report.sideA,report.left,report.a),survivors(report.sideB,report.right,report.b)];
       if(report.sideB===map.side)rows.reverse();
       modal('mapOutcome',t.name+' 전투',
         '<div class="result">'+(nation(winner)&&!even?image(winner):icon('flag'))+'<div><h2>'+title+'</h2>'+
         '<p>'+(automatic?'지휘관에게 맡긴 전투':'직접 지휘한 전투')+'</p></div></div>'+
-        details(rows)+(saveError?'<p class="note">'+text(saveError)+'</p>':''),
+        rows.join('')+(map.victor<0&&!active()?'<p class="note">'+(landCount(map)?'남은 야전군이 없어요. 지도에서 부대 모집을 확인하세요.':
+          '보유 고을과 야전군이 없어요. 지도에서 전황 보기를 열어 보세요.')+'</p>':'')+(saveError?'<p class="note">'+text(saveError)+'</p>':''),
         actionButton('result','지도 확인','map','gold'),null);
     }catch(err){fault(err)}
   }

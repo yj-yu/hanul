@@ -14,7 +14,7 @@ using Hanul.Sim.Core;
 internal record TownView(int Id, string Name, int X, int Y, int Terrain, int Owner, bool Capital,
     int Food, int Recruits, int Order, int Walls, int Development, int Income, int Capturing,
     int[] Links, bool CanRaise, int Price, string[] Buildings, string Project, int Days,
-    int Governor, string Official, int TargetOrder, int Recruitment, int Capacity, int Hurry, int Capture, bool Sea);
+    int Governor, string Official, int TargetOrder, int Recruitment, int Capacity, int Hurry, int Capture, bool Sea, int Muster);
 internal record ForceView(int Id, int Side, int Culture, string Leader, int Valour, int Command, int Strength,
     int Maximum, int Node, int Area, int Edge, int Food, int Morale, int Fatigue, bool Militia, bool Acting,
     int State, double X, double Y, int[] Path, int Commander, FaceView? Portrait, int Arrival,
@@ -24,7 +24,7 @@ internal record EngagementView(int Id, int Region, int Ally, int Rival, bool Sie
 internal record RealmView(int Tick, int Seed, int Seat, int Side, string Season, int Day, int Hour, int Victor,
     int Silver, int Tax, int Limit, TownView[] Towns, ForceView[] Armies, EngagementView? Encounter,
     bool Continent, NationView[] Nations, AccountView Ledger, int Date, int Goal, int MinDay, int VictoryType,
-    int[] Affairs, int[] Offers, int Learned, string Study, int TotalStudies);
+    int[] Affairs, int[] Offers, int Learned, string Study, int TotalStudies, int RaiseMinimum);
 internal record SkillView(string Name, string Description, int Cost, int Rank);
 internal record ClashResult(int Winner, int SideA, int SideB, int Region, int A, int B, int Left, int Right);
 
@@ -261,7 +261,9 @@ internal static partial class Program
                 realm.Project >= 0 ? w.BuildingList[realm.Project].Names.Ko : "", realm.ProjectDays,
                 w.GovernorOf(i)?.Id ?? -1, w.GovernorOf(i)?.Name ?? "", town.Owner < 0 ? 0 : w.OrderTargetOf(i),
                 w.RecruitsPerDay(i), w.FoodCap(i), realm.Project >= 0 ? w.HurryPrice(i) : 0,
-                town.CaptureTicks, w.IsSea(i));
+                town.CaptureTicks, w.IsSea(i),
+                // Reserve pools can exceed the unit cap. Show the actual size after rounding each squad.
+                ready ? w.RaisedSquads(_ruler, i).Sum(squad => squad.Count) : 0);
         }
 
         ForceView ArmyView(Army a)
@@ -287,7 +289,7 @@ internal static partial class Program
             w.Day, (towns.Count(t => !t.Sea) * w.Victory.ConquestPercent + 99) / 100,
             w.Victory.MinDay, (int)w.VictoryKind, w.PendingAffairs.Where(a=>a.Faction==_ruler).Select(a=>a.Id).ToArray(),
             w.Offers.Where(o=>o.To==_ruler).Select(o=>o.Id).ToArray(), w.RealmOfFaction(_ruler).Doctrines.Count,
-            w.RealmOfFaction(_ruler).Researching is int study and >=0 ? w.DoctrineList[study].Names.Ko : "", w.DoctrineList.Count);
+            w.RealmOfFaction(_ruler).Researching is int study and >=0 ? w.DoctrineList[study].Names.Ko : "", w.DoctrineList.Count, CampaignWorld.RaiseMinimum);
         return JsonSerializer.Serialize(view, ViewJson.Default.RealmView);
     }
 

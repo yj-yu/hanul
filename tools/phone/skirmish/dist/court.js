@@ -54,8 +54,8 @@ export function createCouncil(ui){
     let intro='';
     if(filter===1)intro=a?tile('troops','flag',textArmy(a),'다른 부대로 전환','부관 '+data.people.filter(p=>p.follows===a.id).length+' / 3')+
       note('지휘 적성은 능력치에 전공, 현지 경험, 동료 관계와 신뢰를 더한 값이에요.') :
-      tile('domain','keep','부대 모집','내 고을에서 야전군을 모집하세요.');
-    if(filter===2)intro=tile('domain','keep',town(t.id),hasTown()?'태수를 임명할 고을 변경':'내 고을을 먼저 선택하세요.',hasTown()?'치안 '+t.order:'');
+      ui.recruitmentLink();
+    if(filter===2)intro=!landCount(map())?ui.recruitmentLink():tile('domain','keep',town(t.id),hasTown()?'태수를 임명할 고을 변경':'내 고을을 먼저 선택하세요.',hasTown()?'치안 '+t.order:'');
     if(filter===3)intro=code('국고 '+money(map().silver)+' · 등용을 거절한 인재에게는 나중에 다시 제안할 수 있어요.');
     modal('mapStaff','장수',
       tabs('roster',[[0,'장수록'],[1,'군단 배치'],[2,'태수'],[3,'등용']],filter)+intro+

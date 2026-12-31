@@ -77,6 +77,9 @@
 #panel button.link{display:flex;color:var(--a);font-size:var(--label);margin-left:auto;gap:6px;flex-shrink:0}
 #panel .link svg{width:18px}
 .lower-head{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:35px;margin:14px 0 7px}
+#panel button.enlist{min-height:44px;padding:0 12px;color:var(--jade);border:1px solid #80d9c56b;
+  background:#20413f85;border-radius:12px;white-space:nowrap}
+#panel button.enlist svg{width:18px;height:18px}
 .lower-head:first-child,.pills+.lower-head{margin-top:1px}
 #paper .lower-head h3{margin:0}
 .lower-head small{font-size:var(--meta);color:var(--hint);text-align:right}
@@ -218,6 +221,17 @@
 .chronicle svg{color:var(--gilt);width:18px}
 .chronicle span{display:grid;gap:4px}
 .chronicle b{font-size:var(--label);font-weight:500}
+.territory-row,.after-battle{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:8px;
+  padding:10px 0;font-size:var(--label);--bar:#c5a370}
+.territory-row.mine,.after-battle.mine{--bar:var(--jade)}
+.territory-row.mine b,.after-battle.mine b{color:var(--jade)}
+.territory-row>div,.after-battle>div{grid-column:1/-1;height:7px;overflow:hidden;border-radius:5px;background:#334058}
+.territory-row i,.after-battle i{display:block;height:100%;background:var(--bar);border-radius:inherit}
+.after-battle{padding:13px;border:1px solid #445475;border-radius:12px;background:#172238;margin-bottom:10px;
+  font-size:var(--body);--bar:var(--rust)}
+.after-battle b{overflow-wrap:anywhere}
+.after-battle>span{font-size:var(--label)}
+.after-battle>div{height:10px}
 .progressline{display:grid;grid-template-columns:1fr auto;gap:9px;padding:12px 2px 13px;border-bottom:1px solid #64658055;margin:3px 0 10px}
 .progressline strong{color:var(--sun)}
 .progressline small,.progressline>div{grid-column:1/-1}
