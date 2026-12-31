@@ -3,7 +3,6 @@
 import argparse
 import asyncio
 import contextlib
-import ctypes
 import json
 import logging
 import os
@@ -11,7 +10,6 @@ from pathlib import Path
 import secrets
 import shutil
 import signal
-import string
 import subprocess
 import tempfile
 import time
@@ -26,71 +24,71 @@ else:
 
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC = {'/': ROOT / 'index.html', '/play.css': ROOT / 'play.css', '/play.js': ROOT / 'play.js',
-          '/cover.png': ROOT / 'cover.png',
+UI = ROOT / 'ui'
+PUBLIC = {'/': UI / 'index.html', '/play.css': UI / 'play.css', '/play.js': UI / 'play.js',
+          '/cover.png': ROOT.parents[1] / 'client/assets/keyart/phone_dawn.png',
+          '/title.ttf': ROOT.parents[1] / 'client/assets/fonts/SongMyung-Regular.ttf',
           **{f'/icon-{n}.png': ROOT / f'icon-{n}.png' for n in (180, 192, 512)},
-          '/mark.svg': ROOT / 'mark.svg', '/manifest.webmanifest': ROOT / 'manifest.webmanifest'}
-KEYS = {k: ord(k) for k in string.ascii_lowercase + string.digits + '[]=-.,'}
-KEYS.update({'up': 0xff52, 'left': 0xff51, 'down': 0xff54, 'right': 0xff53,
-             'return': 0xff0d, 'escape': 0xff1b, 'shift': 0xffe1, 'tab': 0xff09,
-             'space': 32, 'home': 0xff50, 'pgup': 0xff55, 'pgdn': 0xff56,
-             'backspace': 0xff08, **{f'f{i}': 0xffbd+i for i in range(1, 11)}})
+          '/mark.svg': ROOT / 'mark.svg', '/manifest.webmanifest': UI / 'manifest.webmanifest'}
+RESOLUTION = f'{jpeg_tiles.WIDTH}x{jpeg_tiles.HEIGHT}'
+
+
+def phone_line(event, prompt=''):
+    """Validate whole events, including width, before writing to the child."""
+    if type(event) is not list or not event or type(event[0]) is not str:
+        raise ValueError('Expected an input event')
+    kind = event[0]
+    if kind in ('d', 'm', 'u', 'c') and len(event) == 4:
+        _, finger, x, y = event
+        if (type(finger) is int and 0 <= finger < 16 and type(x) in (int, float) and 0 <= x <= 360
+                and type(y) in (int, float) and 0 <= y <= 800):
+            return f'{kind} {finger} {x:.2f} {y:.2f}'
+    if kind == 'size' and len(event) == 2 and type(event[1]) is int and 556 <= event[1] <= 800:
+        return f'size {event[1]}'
+    if kind in ('back', 'reset', 'cancel-name') and len(event) == 1:
+        return kind
+    if kind == 'name' and len(event) == 2 and type(event[1]) is str:
+        name = event[1]
+        limit = 48 if prompt in ('edit:2', 'edit:3', 'edit:4') else 16
+        if name.isprintable() and len(name.encode('utf-16-le')) <= limit*2 and name.strip():
+            return 'name ' + name.strip()
+    raise ValueError('Invalid touch, layout or name')
 
 
 class Controller:
-    def __init__(self, name):
-        self.x = ctypes.CDLL('libX11.so.6')
-        self.xt = ctypes.CDLL('libXtst.so.6')
-        self.x.XOpenDisplay.restype = ctypes.c_void_p
-        self.display = ctypes.c_void_p(self.x.XOpenDisplay(name.encode()))
-        if not self.display:
-            raise RuntimeError('Display connection failed')
-        self.codes = {k: self.x.XKeysymToKeycode(self.display, v) for k, v in KEYS.items()}
-        self.keys = set()
-        self.buttons = set()
-
-    def set_key(self, name, down):
-        key = self.codes.get(name)
-        if not key or down == (key in self.keys):
-            return
-        (self.keys.add if down else self.keys.discard)(key)
-        self.xt.XTestFakeKeyEvent(self.display, key, int(down), 0)
-
-    def button(self, button, down):
-        if button not in (1, 2, 3, 4, 5) or down == (button in self.buttons):
-            return
-        (self.buttons.add if down else self.buttons.discard)(button)
-        self.xt.XTestFakeButtonEvent(self.display, button, int(down), 0)
+    """Write only to our own game's standard input, never to the desktop."""
+    def __init__(self):
+        self.pipe = None
+        self.prompt = ''
+        self.painted = False
 
     def release(self):
-        for code in self.keys:
-            self.xt.XTestFakeKeyEvent(self.display, code, 0, 0)
-        self.keys.clear()
-        for button in list(self.buttons):
-            self.button(button, False)
-        self.x.XFlush(self.display)
+        if self.pipe and not self.pipe.is_closing():
+            self.pipe.write(b'reset\n')
 
     def apply(self, events):
-        if not isinstance(events, list) or len(events) > 80:
-            return
-        for item in events:
-            match item:
-                case ['key', str(key), bool(down)]:
-                    self.set_key(key, down)
-                case ['move', int(x), int(y)]:
-                    self.xt.XTestFakeMotionEvent(self.display, 0, min(1279, max(0, x)), min(719, max(0, y)), 0)
-                case ['button', int(n), bool(down)] if 1 <= n <= 3:
-                    self.button(n, down)
-                case ['wheel', int(n)] if n in (-1, 1):
-                    self.button(4 if n > 0 else 5, True)
-                    self.button(4 if n > 0 else 5, False)
-                case ['reset']:
-                    self.release()
-        self.x.XFlush(self.display)
+        if type(events) is not list or len(events) > 64:
+            raise ValueError('Invalid event batch')
+        if not self.pipe or self.pipe.is_closing():
+            raise web.HTTPGone()
+        lines = [phone_line(event, self.prompt) for event in events]
+        if self.pipe.transport.get_write_buffer_size() > 65536:
+            self.release()
+            raise web.HTTPTooManyRequests()
+        if any(line == 'cancel-name' or line.startswith('name ') for line in lines):
+            self.prompt = ''
+        if lines:
+            self.pipe.write(('\n'.join(lines) + '\n').encode('utf-8'))
 
-    def close(self):
-        self.release()
-        self.x.XCloseDisplay(self.display)
+    async def read_log(self, process, output):
+        while line := await process.stdout.readline():
+            request = line.strip()
+            if request == b'Phone frame ready' and self.pipe is process.stdin:
+                self.painted = True
+            if request in (b'Phone edit 0', b'Phone edit 1', b'Phone edit 2', b'Phone edit 3', b'Phone edit 4') and self.pipe is process.stdin:
+                self.prompt = 'edit:' + chr(request[-1])
+            output.write(line)
+            output.flush()
 
 
 async def stop(process):
@@ -109,7 +107,8 @@ class Game:
         self.args = args
         self.temp = tempfile.TemporaryDirectory(prefix='hanul-phone-')
         self.private = Path(self.temp.name)
-        self.process = self.video = self.display = self.reader = self.controls = None
+        self.process = self.video = self.display = self.reader = self.console = None
+        self.controls = Controller()
         self.jpeg = None
         self.can_tile = jpeg_tiles.supported()
         self.tiled = False
@@ -136,23 +135,20 @@ class Game:
                        text=True, check=True, env=self.env)
         self.display = await asyncio.create_subprocess_exec(
             self.args.xvfb, display, '-nolisten', 'tcp', '-noreset', '-auth', str(auth),
-            '-screen', '0', '1280x720x24', env=self.env, stdout=self.log, stderr=self.log)
+            '-screen', '0', RESOLUTION + 'x24', env=self.env, stdout=self.log, stderr=self.log)
         for _ in range(80):
             await asyncio.sleep(.05)
             if self.display.returncode is not None:
                 raise RuntimeError('Could not allocate a private display')
             if Path('/tmp/.X11-unix/X' + display[1:]).exists():
-                # Xlib reads this file on initial connection. This process has no other X clients.
-                os.environ['XAUTHORITY'] = str(auth)
-                self.controls = Controller(display)
                 return
         raise RuntimeError('Display startup timed out')
 
-    async def claim(self, tiles=False):
+    async def claim(self, tiles=False, height=720):
         async with self.lock:
             if not self.display:
                 self.args.data.mkdir(mode=0o700, parents=True, exist_ok=True)
-                self.log = open(self.args.data / 'session.log', 'wb')
+                self.log = open(self.args.data / 'session.log', 'wb', buffering=0)
                 cfg = self.args.data / 'Heavenspire/settings.cfg'
                 if not cfg.exists():
                     cfg.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -164,12 +160,18 @@ class Game:
                 self.jpeg = None
                 game = self.args.game.resolve()
                 self.process = await asyncio.create_subprocess_exec(
-                    str(game), '--windowed', '--resolution', '1280x720', '--position', '0,0',
+                    str(game), '--windowed', '--resolution', RESOLUTION, '--position', '0,0',
                     '--display-driver', 'x11', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy',
-                    '--', '--lang=ko', env=self.env, cwd=game.parent, stdout=self.log, stderr=self.log)
+                    '--', '--lang=ko', '--touch', '--phone-stream', env=self.env, cwd=game.parent,
+                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=self.log, limit=1024*1024)
+                self.controls.prompt = ''
+                self.controls.painted = False
+                self.controls.pipe = self.process.stdin
+                self.console = asyncio.create_task(self.controls.read_log(self.process, self.log))
             elif self.suspended:
                 self.process.send_signal(signal.SIGCONT)
             self.suspended = False
+            self.controls.apply([['size', height]])
             if self.reader is None or self.reader.done():
                 self.tiled = self.can_tile and tiles
                 self.reader = asyncio.create_task(self.frames())
@@ -179,8 +181,8 @@ class Game:
 
     async def frames(self):
         video = await asyncio.create_subprocess_exec(
-            'ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'x11grab', '-framerate', '18',
-            '-draw_mouse', '0', '-video_size', '1280x720', '-i', self.env['DISPLAY'],
+            'ffmpeg', '-nostdin', '-loglevel', 'error', '-f', 'x11grab', '-framerate', '22',
+            '-draw_mouse', '0', '-video_size', RESOLUTION, '-i', self.env['DISPLAY'],
             *(jpeg_tiles.ARGS if self.tiled else []), *jpeg_tiles.ENCODER, env=self.env,
             stdout=asyncio.subprocess.PIPE, stderr=self.log, limit=3*1024*1024)
         self.video = video
@@ -188,9 +190,9 @@ class Game:
             while self.process.returncode is None and not self.suspended:
                 frame = await video.stdout.readuntil(b'\xff\xd9')
                 if self.tiled:
-                    frame = jpeg_tiles.landscape(frame)
-                # Slice restart markers make a blank 720p X display about 28 KiB.
-                if frame == self.jpeg or (self.jpeg is None and len(frame) < (35000 if self.tiled else 18000)):
+                    frame = jpeg_tiles.restore_frame(frame)
+                # Slice restart markers make the initial blank private display about 35 KiB.
+                if not self.controls.painted or frame == self.jpeg or (self.jpeg is None and len(frame) < (44000 if self.tiled else 21500)):
                     continue
                 async with self.ready:
                     self.seq += 1
@@ -217,14 +219,22 @@ class Game:
             await asyncio.sleep(1)
             async with self.lock:
                 age = time.monotonic() - self.seen
-                if age > 4:
+                if age > 4 and not self.suspended:
                     self.controls.release()
-                if age > 12 and not self.suspended and self.process and self.process.returncode is None:
-                    self.suspended = True
-                    self.process.send_signal(signal.SIGSTOP)
-                    if self.reader:
-                        await self.reader
-                    self.lease = ''
+                if age > 12 and not self.suspended:
+                    await self.suspend()
+
+    async def suspend(self):
+        """Called under lock. Stop simulation and capture together when the phone leaves."""
+        self.lease = ''
+        if not self.process or self.process.returncode is not None or self.suspended:
+            return
+        self.suspended = True
+        self.controls.release()
+        with contextlib.suppress(ProcessLookupError):
+            self.process.send_signal(signal.SIGSTOP)
+        if self.reader:
+            await self.reader
 
     def check(self, token):
         if not self.lease or not token or self.lease != token:
@@ -245,11 +255,12 @@ class Game:
     async def shutdown(self, app):
         if self.clock:
             self.clock.cancel()
-        if self.controls:
-            self.controls.close()
+        self.controls.release()
         if self.process and self.process.returncode is None and self.suspended:
             self.process.send_signal(signal.SIGCONT)
         await stop(self.process)
+        if self.console:
+            await self.console
         if self.reader:
             await self.reader
         await stop(self.display)
@@ -270,7 +281,8 @@ def create_app(args):
             raise web.HTTPForbidden()
         response = await handler(request)
         if not response.prepared:
-            response.headers.update({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+            response.headers.update({'Cache-Control': 'private, no-cache' if request.path in PUBLIC else 'no-store',
+                'X-Content-Type-Options': 'nosniff',
                 'Content-Security-Policy': "default-src 'self'; img-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'",
                 'Referrer-Policy': 'no-referrer'})
         return response
@@ -279,35 +291,61 @@ def create_app(args):
         return web.FileResponse(PUBLIC[req.path])
 
     async def start(req):
-        return web.json_response({'lease': await game.claim(req.query.get('tiles') == '1')})
+        height = req.query.get('height', '720')
+        if not height.isascii() or not height.isdecimal() or len(height) != 3 or not 556 <= int(height) <= 800:
+            raise web.HTTPBadRequest()
+        return web.json_response({'lease': await game.claim(req.query.get('tiles') == '1', int(height))})
+
+    async def pause(req):
+        # Safari may deliver a keepalive POST after another tab has taken over.
+        async with game.lock:
+            game.check(req.headers.get('X-Hanul'))
+            await game.suspend()
+        return web.Response(status=204)
 
     async def input_batch(req):
-        events = await req.json()
-        # A new device can take over while the preceding request uploads.
-        game.check(req.headers.get('X-Hanul'))
-        game.controls.apply(events)
+        try:
+            events = await req.json()
+            # A new device can take over while the preceding request uploads.
+            game.check(req.headers.get('X-Hanul'))
+            game.controls.apply(events)
+        except (ValueError, RecursionError):
+            raise web.HTTPBadRequest()
         return web.Response(status=204)
 
     async def frame(req):
-        seq, image = await game.get_frame(req.headers.get('X-Hanul'), int(req.query.get('after','-1')))
+        try:
+            since = int(req.query.get('after', '-1'))
+        except ValueError:
+            raise web.HTTPBadRequest()
+        seq, image = await game.get_frame(req.headers.get('X-Hanul'), since)
         return web.Response(body=image, status=200 if image else 204, content_type='image/jpeg',
-                            headers={'X-Frame':str(seq)})
+                            headers={'X-Frame':str(seq), 'X-Edit': game.controls.prompt})
 
     async def socket(req):
         ws = web.WebSocketResponse(max_msg_size=8192, heartbeat=12)
         await ws.prepare(req)
-        token = await ws.receive_str(timeout=6)
-        game.check(token)
+        try:
+            token = await ws.receive_str(timeout=6)
+            game.check(token)
+        except (web.HTTPException, TypeError, TimeoutError, ConnectionError):
+            await ws.close()
+            return ws
         await ws.send_str('ready')
         slots = asyncio.BoundedSemaphore(2)
         async def paint():
             last = -1
             tiles = game.tiled and req.query.get('tiles') == '1'
             previous = []
+            prompt = ''
             try:
                 while not ws.closed:
                     await asyncio.wait_for(slots.acquire(), 5)
                     last, image = await game.get_frame(token, last)
+                    if game.controls.prompt != prompt:
+                        prompt = game.controls.prompt
+                        if prompt:
+                            await ws.send_str(prompt)
                     if image:
                         if tiles:
                             image, previous = jpeg_tiles.packet(image, previous)
@@ -328,7 +366,7 @@ def create_app(args):
                         slots.release()
                 else:
                     game.controls.apply(json.loads(message.data))
-        except (web.HTTPException, ValueError):
+        except (web.HTTPException, ValueError, RecursionError):
             await ws.close()
         finally:
             send.cancel()
@@ -340,6 +378,7 @@ def create_app(args):
     for resource in PUBLIC:
         app.router.add_get(resource, static)
     app.router.add_post('/start', start)
+    app.router.add_post('/pause', pause)
     app.router.add_get('/frame', frame)
     app.router.add_post('/input', input_batch)
     app.router.add_get('/live', socket)

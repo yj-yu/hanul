@@ -2,10 +2,11 @@
   "name": "천추 · Heavenspire",
   "short_name": "천추",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "start_url": "./",
   "lang": "ko",
-  "theme_color": "#101321",
-  "background_color": "#101321",
+  "theme_color": "#100f24",
+  "background_color": "#100f24",
   "icons": [
     {"src":"icon-192.png","type":"image/png","sizes":"192x192"},
     {"src":"icon-512.png","type":"image/png","sizes":"512x512"}

@@ -43,10 +43,11 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 
 ### 휴대폰에서 플레이하기
 
-[휴대폰 설치와 터치 조작 안내](docs/mobile.md) · [최신 배포 파일](https://github.com/yj-yu/hanul/releases/tag/latest)
+[휴대폰 세로 플레이 영상 · 27초](https://raw.githubusercontent.com/yj-yu/hanul/main/docs/media/hanul-mobile.mp4) · [설치와 조작 안내](docs/mobile.md) · [최신 배포 파일](https://github.com/yj-yu/hanul/releases/tag/latest)
 
-안드로이드는 ARM64 APK를 설치한다. 아이폰에서 기기용 앱을 설치하려면 Apple 서명이 필요하다.
-개인 플레이 링크가 있으면 두 플랫폼 모두 브라우저로 열 수 있다.
+폰을 세로로 들고 **빠른 전투 → 전투 시작**을 누른다. 스틱을 움직이면서 공격하거나 기술을 쓰고, **지휘**에서 부대를 고른다. **새 여정 시작**에서는 장수와 군주 중 하나를 선택한다. 저장된 여정이 있으면 첫 화면에 **이어하기**가 나타난다.
+
+안드로이드는 ARM64 APK를 설치한다. 아이폰은 [개인 플레이 호스트](tools/phone/README.md)의 주소를 Safari에서 열 수 있다. 기기에 직접 설치할 때는 Mac에서 Xcode 프로젝트에 본인의 Apple 개발 팀을 지정해 서명한다.
 
 ### 1. 그냥 받아서 실행 (설치 없음)
 
@@ -74,7 +75,7 @@ godot --path client -- --campaign --hero --scenario=border --seed=3 --walk=0 --h
 `--hd2d-town`을 켜고 세계 지도에서 `들판 탐험`을 열면 고을 주변과 여행로도 같은 3D 시점으로 보인다. `--hd2d-field`는 들판과 여행로만 켠다. 저사양 설정에서는 기존 2D 화면을 사용한다.
 
 `--scenario=border|world|five_continents`, `--culture=ID`로 세력을 고르고, `--hero=CULTURE`로 영웅의 출신을 정한다.
-타이틀 화면 버튼: 이어하기(저장이 있을 때) / 유세를 시작한다 / 불러오기 / 소규모 전투 / 나가기.
+데스크톱 타이틀 화면에는 이어하기(저장이 있을 때) / 유세를 시작한다 / 불러오기 / 소규모 전투 / 나가기가 있다.
 
 저장은 자동 저장(10일마다, 그리고 직접 싸우는 전투 직전), 빠른 저장(F5), 1~4번 칸으로 나뉜다. 파일은 Windows `%APPDATA%\Heavenspire\saves`, macOS `~/Library/Application Support/Heavenspire/saves`, Linux `~/.local/share/Heavenspire/saves`에 있다. 같은 폴더에 설정(`settings.cfg`)과 오류 기록(`logs/errors.log`, `logs/crash.log`)도 있다. 전체 엔진 출력이 필요한 테스트에는 `--log-file <경로>`를 사용한다. 기본은 1280×720 창 모드이고 Esc 메뉴의 설정에서 전체 화면과 음량을 바꾼다. `--load=SLOT`(auto, quick, 1~4)으로 바로 열 수도 있다.
 

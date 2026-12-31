@@ -2,15 +2,15 @@
 
 One 80 x 16 tile is a row of ten 8 x 16 MCUs in FFmpeg's 4:4:4 MJPEG.
 Stacking the tiles before encoding puts a restart marker after each one.
-The MCU order stays the same in the normal 1280 x 720 frame. Only the
+The MCU order stays the same in the normal 720 x 1600 frame. Only the
 dimensions in the baseline JPEG header need restoring. No second encode.
 """
 import re
 import struct
 import subprocess
 
-WIDTH, HEIGHT = 1280, 720
-COLUMNS = 16
+WIDTH, HEIGHT = 720, 1600
+COLUMNS = 9
 ROWS = HEIGHT // 16
 COUNT = COLUMNS * ROWS
 TILE_WIDTH = WIDTH // COLUMNS
@@ -25,7 +25,7 @@ RESTART = re.compile(rb'\xff[\xd0-\xd7]')
 HEADER = struct.Struct(f'>{COUNT + 1}H')
 
 
-def landscape(frame):
+def restore_frame(frame):
     """Only accept the layout we tested. Never expose a tall filmstrip to the player."""
     at = frame.find(SOF + STACK, 0, 2048)
     if at < 0 or DRI not in frame[:2048]:
@@ -59,7 +59,7 @@ def supported():
              '-video_size', f'{WIDTH}x{HEIGHT}', '-i', 'pipe:0', *ARGS, *ENCODER],
             input=bytes(WIDTH * HEIGHT * 4), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             check=True, timeout=5).stdout
-        _, parts = packet(landscape(sample), [])
+        _, parts = packet(restore_frame(sample), [])
         return len(parts) == COUNT and sample.count(b'\xff\xd9') == 1
     except (OSError, subprocess.SubprocessError, ValueError):
         return False

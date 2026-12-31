@@ -35,7 +35,7 @@ class TileTests(unittest.TestCase):
         raw = b'\xff\xd8ordinary jpeg\xff\xd9'
         self.assertEqual(fmt.packet(raw, []), (raw, []))
         with self.assertRaises(ValueError):
-            fmt.landscape(raw)
+            fmt.restore_frame(raw)
 
     def test_packet_boundaries_and_new_connection(self):
         def frame(value):
@@ -65,7 +65,7 @@ class TileTests(unittest.TestCase):
         def pixels(image):
             return run_ffmpeg(['-f', 'mjpeg', '-i', 'pipe:0', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], image)
         baseline = encode([])
-        tiled = [fmt.landscape(blob) for blob in encode(fmt.ARGS)]
+        tiled = [fmt.restore_frame(blob) for blob in encode(fmt.ARGS)]
         sent = received = []
         for index in (0, 2, 3):  # A slow phone can miss an intermediate frame.
             data, sent = fmt.packet(tiled[index], sent)
