@@ -52,7 +52,7 @@ public partial class TouchDeck
     private double _paintAfter;
     private double _noticeUntil;
     private string _notice = "";
-    private bool _busy;
+    private volatile bool _busy;
     private string _progress = "";
     private Action? _afterPaint;
     private int _loadFrames;
@@ -126,6 +126,10 @@ public partial class TouchDeck
     private void Reframe()
     {
         if (_height <= 0) return;
+        // Full phone pages cover every pixel of the atlas and street. Stop
+        // their offscreen draws, preserving the clock, camera and scene quality.
+        if (_scene is CampaignScene campaign && IsInstanceValid(campaign))
+            campaign.PhoneCovered = _page == Page.Details ? Reading : _page != Page.Play;
         Rect2 area = new(0, _top, PhoneWidth, Available);
         float scale = PhoneWidth / 640;
         Vector2 focus = WorldCenter;
@@ -237,10 +241,10 @@ public partial class TouchDeck
         {
             _viewPoint = WorldCenter;
             _viewScale = 1;
-            if (_scene is TitleScene) ClearBook();
+            if (_scene is TitleScene or BattleScene) ClearBook();
         }
         SetDetailMode(next == Page.Details);
-        if (next == Page.Details && _scene is TitleScene) UpdateBook();
+        if (next == Page.Details && _scene is TitleScene or BattleScene) UpdateBook();
         Reframe();
         QueueRedraw();
     }
@@ -254,6 +258,7 @@ public partial class TouchDeck
     private void ShutdownPortrait()
     {
         _remoteEnded = true;
+        if (_scene is CampaignScene campaign && IsInstanceValid(campaign)) campaign.PhoneCovered = false;
         if (PhoneStream) RenderingServer.FramePostDraw -= ReadyToStream;
         Unpause();
         GetViewport().GlobalCanvasTransform = Transform2D.Identity;
@@ -270,7 +275,7 @@ public partial class TouchDeck
     private void PhoneBack()
     {
         if (_busy) return;
-        if (_rename != null) { CloseName(); return; }
+        if (_editor != null) { CloseName(); return; }
         if (_page == Page.Details) { ExitDetail(); return; }
         if (_page != Page.Play) { BackPage(); return; }
         switch (_scene)
@@ -306,6 +311,7 @@ public partial class TouchDeck
             Box(toast, new("111d2b"), LineGold, 12);
             Paragraph(_notice, toast.Grow(-7), 14, Paper, 2, true);
         }
+        if (_rename != null) DrawEditor();
         if (_screenHeight > _height) DrawRect(new(0, _height, PhoneWidth, _screenHeight - _height), Night);
         if (_height > 0)
         {
@@ -326,7 +332,7 @@ public partial class TouchDeck
             GetViewport().SetInputAsHandled();
             TouchPoint(drag.Index, 'm', _stage * drag.Position);
         }
-        else if (input is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false } && _page != Page.Details)
+        else if (input is InputEventKey { Keycode: Key.Escape, Pressed: true, Echo: false } && (_page != Page.Details || Reading || _rename != null))
         {
             GetViewport().SetInputAsHandled();
             PhoneBack();
@@ -342,7 +348,7 @@ public partial class TouchDeck
 
     private void TouchPoint(int id, char phase, Vector2 at)
     {
-        if (Reading && SlideBook(id,phase,at)) return;
+        if (_rename == null && Reading && SlideBook(id,phase,at)) return;
         if (phase is 'u' or 'c')
         {
             if (_presses.Remove(id, out var pressed))

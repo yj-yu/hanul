@@ -1086,7 +1086,7 @@ public partial class CampaignScene : Node2D
         bool exploring = ExploringLocally;
         if (_clip is not null)
         {
-            _clip.Visible = !exploring && !_openingWalk && _prologue is not { Playing: true };
+            _clip.Visible = !PhoneCovered && !exploring && !_openingWalk && _prologue is not { Playing: true };
         }
 
         if (!exploring && !_openingWalk)
@@ -1879,7 +1879,7 @@ public partial class CampaignScene : Node2D
                 break;
             case "map.act":
                 OpenActionMenu();
-                _actionMenu?.FocusAsk();
+                if (!TouchDeck.Portrait) _actionMenu?.FocusAsk();
                 break;
             case "map.command":
                 OpenCommandBar();

@@ -96,6 +96,7 @@ public partial class ProloguePlayer : Control
     internal string PhonePage => _count?.Text ?? "";
     internal string PhoneNext => _next?.Text ?? "";
     internal bool PhoneHasBack => _back is { Disabled: false };
+    internal bool PhoneLastPage => _index == _panels.Count - 1 && !FirstNight;
     internal bool PhoneCanSkip => _skip is { Visible: true };
     internal string? PhoneGate => _gateMark?.Text;
     internal string? PhoneWay => _wayMark?.Text;

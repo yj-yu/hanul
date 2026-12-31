@@ -37,6 +37,9 @@ public partial class TouchDeck
             {
                 while (!_remoteEnded && source.ReadLine() is { } line)
                 {
+                    // Taps made while the world loads belong to the loading
+                    // page. Never replay them over the next scene's buttons.
+                    if (_busy && line.Length > 1 && line[1] == ' ') continue;
                     if (_streamInput.Count >= 512) { _streamInput.Clear(); _streamInput.Enqueue("reset"); }
                     else if (line.Length <= 72) _streamInput.Enqueue(line);
                 }
@@ -52,10 +55,11 @@ public partial class TouchDeck
     {
         for (int i = 0; i < 128 && _streamInput.TryDequeue(out string? line); i++)
         {
-            if (line.StartsWith("name ", StringComparison.Ordinal) && _scene is Campaign.HeroSetupScene hero && _nameIndex >= 0)
+            if (line.StartsWith("name ", StringComparison.Ordinal) && _editor is { } edit)
             {
-                hero.RenameHero(_nameIndex,line[5..].Trim());
-                CloseName();
+                string value = line[5..].Trim();
+                if (value.Length <= (edit.Field < 2 ? 16 : 48)) AcceptText(value);
+                else CloseName();
                 continue;
             }
             if (line == "cancel-name") { CloseName(); continue; }

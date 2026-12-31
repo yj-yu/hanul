@@ -20,6 +20,7 @@ public partial class TouchDeck
 
     private void UpdatePhoneScene()
     {
+        if (_scene is BattleScene && _page == Page.Details) UpdateBook();
         if (_scene is TitleScene title)
         {
             if (_page == Page.Details && !title.PhoneDetails) { ClearBook(); BackPage(); }
@@ -47,6 +48,7 @@ public partial class TouchDeck
 
     private void SetDetailMode(bool on)
     {
+        if (_scene is BattleScene && _page == Page.Details) UpdateBook();
         if (_scene is TitleScene title) title.ShowPhoneDetails(on);
         if (_scene is BattleScene battle) battle.SetPhoneHud(!on);
         if (_scene is CampaignScene map) map.PhoneDetails(on);

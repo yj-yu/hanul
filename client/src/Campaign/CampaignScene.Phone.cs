@@ -9,6 +9,7 @@ namespace Hanul.Client.Campaign;
 /// <summary>Read the same campaign and dispatch the same gated commands as the desktop dock.</summary>
 public partial class CampaignScene
 {
+    internal bool PhoneCovered { get; set; }
     private float _phoneSpan;
     private bool _phoneCentred;
     internal ProloguePlayer? PhoneIntroduction => _prologue is { Playing: true } ? _prologue : null;

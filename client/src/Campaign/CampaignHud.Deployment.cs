@@ -7,6 +7,7 @@ public sealed partial class CampaignHud
 {
     private DoorCard? _deploymentCard;
 
+    internal PhoneBook? PhoneDeployment => DeploymentOpen ? _deploymentCard?.PhonePage() : null;
     internal bool DeploymentOpen => _deploymentCard?.IsOpen == true;
     internal bool HandleDeployment(InputEventKey key) => _deploymentCard?.HandleKey(key) == true;
 

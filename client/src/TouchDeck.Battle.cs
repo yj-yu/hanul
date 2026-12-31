@@ -66,7 +66,7 @@ public partial class TouchDeck
         }
         if (!battle.PhoneOrders)
         {
-            Medal(29,y+95,Glyph.Expand,()=>GoTo(Page.Details));
+            Medal(29,y+95,Glyph.Scroll,()=>GoTo(Page.Details));
             Medal(331,y+95,Glyph.Target,()=>battle.ChangeCamera(.78f));
         }
         else

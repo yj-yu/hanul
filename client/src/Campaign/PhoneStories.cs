@@ -118,12 +118,22 @@ public partial class CampaignScene
         if (_codex is {Visible:true}) return _codex.PhonePage(inspect);
         if (_storyCard is {Visible:true}) return _storyCard.PhonePage();
         if (_sagaCard is {Visible:true} && _codex is not {Visible:true}) return _sagaCard.PhonePage();
+        if (_retirementDialog is { Visible:true })
+        {
+            var b = new PhoneBook("retire", Loc.IsEnglish ? "Succession" : "후계자 선택");
+            b.Contents(_retirementDialog);
+            return b;
+        }
+        if (_commandBar is { IsOpen:true }) return _commandBar.PhonePage();
+        if (_actionMenu is { IsOpen:true }) return _actionMenu.PhonePage();
+        if (_hudView?.PhoneDeployment is { } deployment) return deployment;
         if (PhoneDoor() is { } dialog) return dialog;
-        if (_retirementDialog is { Visible:true }
-            || _hudView is {DeploymentOpen:true} || _commandBar is { IsOpen:true } || _actionMenu is { IsOpen:true }) return null;
+        if (_hudView?.NextUp is { IsOpen:true } tasks) return tasks.PhonePage();
         if (_hudView?.ChronicleBook is {IsOpen:true} book) return book.PhonePage();
         if (_explorePanel is {BookOpen:true}) return _explorePanel.PhonePage();
         if (_peoplePanel is {BookOpen:true}) return _peoplePanel.PhonePage();
+        if (PhoneCouncil() is { } council) return council;
+        if (_manorView is { Visible:true }) return _manorView.PhonePage();
         if (_town is {Visible:true}) return _town.PhonePage(inspect);
         if (_heroScreen is {Visible:true} hero)
         {

@@ -438,7 +438,7 @@ public partial class TitleScene : Node2D
         _settings = shade;
     }
 
-    private void OpenCredits()
+    internal void OpenCredits()
     {
         if (_credits is null)
         {
@@ -483,7 +483,7 @@ public partial class TitleScene : Node2D
         _codex.Browse(ContentPaths.Selection);
     }
 
-    private void OpenAchievements()
+    internal void OpenAchievements()
     {
         // Built fresh each time so it shows the tally as it stands now.
         _achievements?.QueueFree();
@@ -951,6 +951,14 @@ void fragment() {
     {
         if (_codex is { Visible:true }) return _codex.PhonePage(inspect);
         if (_annals is { Visible:true }) return _annals.PhonePage();
+        if (_achievements is { Visible:true } || _credits is { Visible:true })
+        {
+            bool credits = _credits is { Visible:true };
+            var b = new Campaign.PhoneBook(credits ? "credits" : "deeds", credits
+                ? (Loc.IsEnglish ? "Credits" : "만든 사람들") : (Loc.IsEnglish ? "Achievements" : "업적"));
+            b.Contents(credits ? _credits : _achievements);
+            return b;
+        }
         if (_letterPicker != null)
         {
             var b = new Campaign.PhoneBook("letters", Loc.T("이야기"));

@@ -149,7 +149,7 @@ public partial class TouchDeck
         if (_scene is not TitleScene title) return;
         Bar(Say("이야기","Stories"));
         float y = _top+57;
-        float cover = Math.Min(235, Available-389);
+        float cover = Math.Min(235, Available-421);
         ImageAt(KeyArt.Road,new(0,y,360,cover));
         Wash(new(0,y,360,cover),Clear,Night);
         Type(Say("천추의 기록","Chronicles"),18,y+cover-28,25,Paper,Across,face:PixelFont.Title);
@@ -167,6 +167,16 @@ public partial class TouchDeck
         Story(Entry.Letters,Glyph.Scroll,Say("기록에 남은 인물과 사건","Lives and events in the archives"));
         Story(Entry.Annals,Glyph.Crown,Say("기록한 시대를 돌아봅니다.","Revisit a recorded era."));
         Story(Entry.World,Glyph.Book,Say("나라와 인물, 오래된 전설","Realms, people and legends"));
+        ButtonAt(new(16,_bottom-65,160,49),Say("업적","Achievements"),() =>
+        {
+            title.OpenAchievements();
+            GoTo(Page.Details);
+        },icon:Glyph.Star,size:15);
+        ButtonAt(new(184,_bottom-65,160,49),Say("만든 사람들","Credits"),() =>
+        {
+            title.OpenCredits();
+            GoTo(Page.Details);
+        },icon:Glyph.People,size:15);
     }
 
     private void DrawPause()

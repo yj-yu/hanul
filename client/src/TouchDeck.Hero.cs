@@ -8,7 +8,7 @@ public partial class TouchDeck
 {
     private int _heroPage;
     private int _heroStart;
-    private int _nameIndex = -1;
+    private PhoneBook.Editor? _editor;
     private LineEdit? _rename;
     private static readonly int[][] Fields = [[2,3,4,14],[7,8,9,10,11],[5,6,12,13]];
 
@@ -105,29 +105,40 @@ public partial class TouchDeck
             {
                 if (hero.BeginJourney() is { } problem) Message(problem);
             }),true,Glyph.Flag,size:18);
-        if (_rename != null)
+    }
+
+    private void DrawEditor()
+    {
+        float head = _top+57;
+        if (_rename != null && _editor != null)
         {
             DrawRect(new(0,0,360,_height),Shade);
             _targets.Clear();
             Box(new(15,head,330,225),Night,LineGold,12);
-            Centre(hero.PhoneCaption(_nameIndex),head+34,20,Gilt);
+            Centre(_editor.Caption,head+34,20,Gilt);
             ButtonAt(new(35,head+144,131,53),Say("취소","Cancel"),CloseName);
             ButtonAt(new(178,head+144,147,53),Say("확인","OK"),AcceptName,true);
         }
     }
 
-    private void Rename(HeroSetupScene hero, int field)
+    private void Rename(HeroSetupScene hero, int field) =>
+        EditText(new PhoneBook.Editor(field,hero.PhoneCaption(field),hero.PhoneValue(field),text =>
+        {
+            if (IsInstanceValid(hero) && hero == _scene) hero.RenameHero(field,text);
+        }));
+
+    private void EditText(PhoneBook.Editor field)
     {
         CloseName();
-        _nameIndex = field;
+        _editor = field;
         if (PhoneStream)
         {
-            GD.Print("Phone edit ",field);
+            GD.Print("Phone edit ",field.Field);
             return;
         }
         var edit = new LineEdit
         {
-            Text = hero.PhoneValue(field), MaxLength = 16, Size = new(290,54), Position = new(35,_top+122),
+            Text = field.Initial, MaxLength = field.Field < 2 ? 16 : 48, Size = new(290,54), Position = new(35,_top+122),
             VirtualKeyboardEnabled = true, ClearButtonEnabled = true, Alignment = HorizontalAlignment.Center,
         };
         edit.AddThemeFontOverride("font",PixelFont.Bold);
@@ -140,17 +151,24 @@ public partial class TouchDeck
         edit.SelectAll();
     }
 
-    private void AcceptName()
+    private void AcceptName() => AcceptText(_rename?.Text ?? "");
+
+    private void AcceptText(string value)
     {
-        if (_scene is HeroSetupScene hero && _nameIndex >= 0 && _rename != null)
-            hero.RenameHero(_nameIndex,_rename.Text.Trim());
+        var edit = _editor;
         CloseName();
+        if (edit == null || !IsInstanceValid(_scene) || _scene != GetTree().CurrentScene) return;
+        edit.Submit(value.Trim());
+        _readAgain = 0;
+        _scroll = 0;
+        _paintAfter = 0;
+        QueueRedraw();
     }
 
     private void CloseName()
     {
         if (_rename != null) { _rename.QueueFree(); _rename = null; }
-        _nameIndex = -1;
+        _editor = null;
         QueueRedraw();
     }
 }

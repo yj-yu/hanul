@@ -7,10 +7,14 @@ namespace Hanul.Client.Campaign;
 /// A snapshot of the page the simulation is already showing. Entries keep the
 /// original callbacks and their availability checks. No second campaign state.
 /// </summary>
-internal sealed class PhoneBook(string id, string title)
+internal sealed partial class PhoneBook(string id, string title)
 {
+    internal sealed record Editor(int Field, string Caption, string Initial, Action<string> Submit);
     internal sealed record Entry(string Text, string Note = "", Action? Choose = null, bool Primary = false,
-        bool Selected = false, Texture2D? Face = null);
+        bool Selected = false, Texture2D? Face = null, Editor? Input = null)
+    {
+        internal bool Interactive => Choose != null || Input != null;
+    }
     internal sealed record Tab(string Label, bool Active, Action Open);
     internal readonly string Id = id;
     internal readonly string Title = title;
@@ -24,9 +28,17 @@ internal sealed class PhoneBook(string id, string title)
     internal bool Inspect;
     internal bool Table;
 
+    internal void Ask(int field, string label, string hint, Action<string> submit, string initial = "")
+        => Rows.Add(new Entry(label, hint, Input:new Editor(field, label, initial, submit)));
+
     internal void Text(string? words)
     {
-        if (!string.IsNullOrWhiteSpace(words)) Rows.Add(new Entry("",words.Trim()));
+        if (string.IsNullOrWhiteSpace(words)) return;
+        string label = words.Trim();
+        if (label is "›" or "‹" or "→" or "←") return;
+        // On a phone these instructions are already represented by tappable rows.
+        if (label.StartsWith("↑↓", StringComparison.Ordinal)) return;
+        Rows.Add(new Entry("",label.Replace(", Enter","",StringComparison.Ordinal)));
     }
 
     internal static string Clean(string value)
@@ -61,7 +73,12 @@ internal sealed class PhoneBook(string id, string title)
     internal void AddButton(Button? button,string? caption = null,string note = "",bool main = false)
     {
         if (button == null || !Active(button)) return;
-        string label = Clean(caption ?? button.Text);
+        string label = (caption ?? button.Text).Trim() switch
+        {
+            "◀" or "‹" => Loc.IsEnglish ? "Previous" : "이전 항목",
+            "▶" or "›" => Loc.IsEnglish ? "Next" : "다음 항목",
+            var value => Clean(value),
+        };
         if (label is "" or "×" or "✕" or "X") return;
         if (label == "?") { Text(button.TooltipText); return; }
         if (button.Disabled && note.Length == 0) note = button.TooltipText;

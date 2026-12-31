@@ -37,6 +37,16 @@ public partial class TouchDeck
         int columns = _groups.Length > 6 ? 4 : 3;
         float w = (Across + 6) / columns;
         float y = _top + 69;
+        bool canAct = map.PhoneCan("map.act");
+        void Open(string id)
+        {
+            ResumePlay();
+            map.PhoneCommand(id);
+        }
+        ButtonAt(new(16,y,canAct ? 160 : Across,48),Say("찾기","Search"),()=>Open("map.command"),icon:Glyph.Target);
+        if (canAct)
+            ButtonAt(new(184,y,160,48),Say("대화와 행동","Interact"),()=>Open("map.act"),true,Glyph.People,size:15);
+        y += 58;
         for (int i=0; i<_groups.Length; i++)
         {
             var group = _groups[i].Key;
@@ -58,6 +68,7 @@ public partial class TouchDeck
         var actions = _groups[_commandGroup];
         int per = Math.Max(2,(int)((_bottom-y-74)/53));
         int pages = (actions.Count()+per-1)/per;
+        _commandPage = Math.Min(_commandPage,Math.Max(0,pages-1));
         int start = _commandPage * per;
         foreach (var action in actions.Skip(start).Take(per))
         {

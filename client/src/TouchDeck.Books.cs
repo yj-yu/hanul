@@ -38,6 +38,7 @@ public partial class TouchDeck
     {
         CampaignScene map when map.PhoneHasPanel => map.PhoneBookForPanel(inspect,_bookTab,tab=>_bookTab=tab),
         TitleScene title when title.PhoneDetails => title.ReadPhonePage(inspect),
+        BattleScene battle => battle.PhoneReport(),
         _ => null,
     };
 
@@ -97,12 +98,14 @@ public partial class TouchDeck
         }
         else if (_scene is CampaignScene map) map.PhoneClose();
         else if (_scene is TitleScene) Dismiss();
+        else if (_scene is BattleScene) { ClearBook(); BackPage(); return; }
         UpdateBook();
         QueueRedraw();
     }
 
     private void SelectBookRow(PhoneBook.Entry row)
     {
+        if (row.Input != null) { EditText(row.Input); return; }
         if (_book is { Table:true, Inspect:false }) { _listScroll = _scroll; _inspect = true; }
         if (_scene is not TitleScene { PhoneSetup.PhoneWorld: true }) _scroll = 0;
         _fling = 0;
@@ -116,7 +119,8 @@ public partial class TouchDeck
         Canvas();
         float top = _top+57 + (b.Tabs.Count>1 ? 62 : 0);
         float floor = _bottom-73;
-        _well = new(0,top,360,floor-top);
+        float edge = b.Notice.Length == 0 ? floor : floor-72;
+        _well = new(0,top,360,edge-top);
         _maxScroll = Math.Max(0,_paperHeight-_well.Size.Y);
         _scroll = Mathf.Clamp(_scroll,0,_maxScroll);
         float origin = top-_scroll;
@@ -162,7 +166,7 @@ public partial class TouchDeck
             var rect = new Rect2(16,at,328,h);
             bool down = Down(rect) && !_sliding;
             Color fill = row.Primary ? new("f8c477") : down ? new("353f5b") : row.Selected ? new("313146") : Slate;
-            Color ink = row.Primary ? Umber : row.Selected ? Gilt : row.Choose!=null ? Paper : Muted;
+            Color ink = row.Primary ? Umber : row.Selected ? Gilt : row.Interactive ? Paper : Muted;
             Box(rect,fill,row.Primary || row.Selected ? LineGold : Edge,10);
             float x = 30;
             if (row.Face != null)
@@ -175,7 +179,7 @@ public partial class TouchDeck
             int n = b.Table && !b.Inspect ? Math.Min(1,lines.Count) : lines.Count;
             for (int i=0; i<n; i++)
                 Type(lines[i]+(i==n-1 && lines.Count>n ? "…" : ""),x,at+41+20*i,14,row.Primary ? Umber : Muted,315-x,face:PixelFont.Large);
-            if (row.Choose != null)
+            if (row.Interactive)
             {
                 Icon(row.Primary ? Glyph.Check : Glyph.Next,new(325,mid),16,row.Primary ? Umber : Gilt);
                 Hit(rect.Intersection(_well),()=>SelectBookRow(row));
@@ -221,7 +225,7 @@ public partial class TouchDeck
                 });
             }
         }
-        DrawRect(new(0,floor,360,_height-floor),Night);
+        DrawRect(new(0,edge,360,_height-edge),Night);
         DrawLine(new(0,floor),new(360,floor),Edge);
         if (b.Notice.Length>0)
         {

@@ -18,6 +18,7 @@ public partial class TouchDeck
 
     private void ExitDetail()
     {
+        if (_scene is BattleScene && _book != null) { BookBack(); return; }
         if (_scene is TitleScene { PhoneDetails: true }) { BookBack(); return; }
         if (_panel && _scene is CampaignScene { PhoneHasPanel: true }) { BookBack(); return; }
         BackPage();

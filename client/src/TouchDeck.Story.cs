@@ -9,6 +9,22 @@ public partial class TouchDeck
     private int _readPage;
     private string _lastPassage = "";
 
+    private void EnterRoad(Action enter)
+    {
+        Loading(Say("첫 여정을 준비하는 중","Preparing the road"),() =>
+        {
+            try { enter(); }
+            finally
+            {
+                // The atlas, town and opening walk live in the same scene.
+                // Release the loading plate when the first view is ready.
+                _busy = false;
+                _paintAfter = 0;
+                QueueRedraw();
+            }
+        });
+    }
+
     private void DrawPrologue(ProloguePlayer intro)
     {
         if (_lastPassage != intro.PhoneText) { _lastPassage = intro.PhoneText; _readPage = 0; }
@@ -33,7 +49,7 @@ public partial class TouchDeck
             Box(skip.Grow(-4),Down(skip) ? Slate : Shade,new("ffe0a54a"),18);
             Type(Say("건너뛰기","Skip"),286,_top+34,14,Paper,72,true);
             Icon(Glyph.Next,new(326,_top+34),13,Gilt);
-            Hit(skip,intro.PhoneSkip);
+            Hit(skip,()=>EnterRoad(intro.PhoneSkip));
         }
         Type(intro.PhoneCaption,21,horizon-28,25,Gilt,317,face:PixelFont.Title,shadow:true);
         DrawLine(new(22,horizon),new(338,horizon),LineGold);
@@ -42,6 +58,7 @@ public partial class TouchDeck
         void Next()
         {
             if (_readPage < pages-1) _readPage++;
+            else if (intro.PhoneLastPage) EnterRoad(()=>intro.PhoneTurn(1));
             else intro.PhoneTurn(1);
         }
         void Prev()
@@ -55,8 +72,8 @@ public partial class TouchDeck
             var gate = intro.PhoneGate;
             var way = intro.PhoneWay;
             float w = gate == null || way == null ? Across : 160;
-            if (gate != null) ButtonAt(new(16,bottom+3,w,51), gate,()=>intro.TakeRoad(true),true,Glyph.House);
-            if (way != null) ButtonAt(new(344-w,bottom+3,w,51), way,()=>intro.TakeRoad(false),true,Glyph.Flag);
+            if (gate != null) ButtonAt(new(16,bottom+3,w,51), gate,()=>EnterRoad(()=>intro.TakeRoad(true)),true,Glyph.House);
+            if (way != null) ButtonAt(new(344-w,bottom+3,w,51), way,()=>EnterRoad(()=>intro.TakeRoad(false)),true,Glyph.Flag);
         }
         bool prev = intro.PhoneHasBack || _readPage > 0;
         if (prev) ButtonAt(new(16,_bottom-70,103,54),Say("이전","Back"),Prev,icon:Glyph.Back);

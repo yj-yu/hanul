@@ -360,8 +360,12 @@ public partial class CampaignScene
             : null;
         // Each prologue page owns an opaque background, including its cross-fades.
         // The optional road inset has its own viewport and must still be prepared.
-        bool covered = _prologue is { Playing: true };
-        if (covered && !_openingWalk) _fieldView?.OutdoorView?.SkipCoveredFrame();
+        bool covered = PhoneCovered || _prologue is { Playing: true };
+        if (covered && !_openingWalk)
+        {
+            _fieldView?.OutdoorView?.SkipCoveredFrame();
+            _townView?.ExplorationView?.SkipCoveredFrame();
+        }
         if (view == _gradingView && _coveredByStory == covered && _gradedFocus == _explorationFocused) return;
         _gradedFocus = _explorationFocused;
         _coveredByStory = covered;
