@@ -35,6 +35,7 @@ def notes(sha, assets):
         mobile = [link("안드로이드 앱 " + tag, apks[-1])]
         for label, asset in (("세로 플레이 영상", f"hanul-mobile-{tag}.mp4"),
                              ("휴대폰 화면 모음", f"hanul-phone-{tag[1:]}.zip"),
+                             ("웹 전투 측정 자료", f"phone-cpu-{tag}.csv"),
                              ("체크섬", f"Heavenspire-mobile-{tag}.sha256")):
             if asset in files:
                 mobile.append(link(label, asset))
@@ -43,6 +44,7 @@ def notes(sha, assets):
     lines.extend([
         "**휴대폰 웹 버전**은 받은 플레이 주소를 아이폰 Safari나 안드로이드 Chrome에서 엽니다. "
         "**캠페인 시작**에서 국경 전쟁이나 대륙 전쟁을 골라 첫 장수를 만드세요. "
+        "**새 후보**로 두 인물을 비교하고 오른쪽 위에서 변경을 되돌릴 수 있습니다. "
         "이 브라우저에 캠페인 세 개와 **빠른 전투** 한 건이 따로 저장됩니다.", "",
         "**기기용 게임**에서는 **빠른 전투 → 전투 시작**을 누르세요. "
         "스틱을 끌면서 공격하고 **지휘**에서 부대를 고릅니다. "
@@ -50,7 +52,9 @@ def notes(sha, assets):
         "<p>", *[f'  <img src="{media}/phone-{name}.png" alt="{alt}" width="31%">'
                  for name, alt in (("title", "첫 화면"), ("action", "장수 조작"), ("orders", "부대 지휘"))],
         "</p>", "",
-        f"[설치와 터치 조작]({root}/docs/mobile.md) · [브라우저용 빌드]({root}/tools/phone/skirmish/source/README.md)", "",
+        f"[설치와 터치 조작]({root}/docs/mobile.md) · [장수 비율 비교]({media}/phone-characters.png) · "
+        f"[후보 비교]({media}/phone-compare.png) · [행군 계획]({media}/phone-march.png) · "
+        f"[브라우저용 빌드]({root}/tools/phone/skirmish/source/README.md)", "",
         "Android 7 이상, ARM64, OpenGL ES 3 기기에서 APK를 설치하세요. 업데이트 시 기존 앱과 데이터를 유지하세요.", "",
     ])
     for number in versions:

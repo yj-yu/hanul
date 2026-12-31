@@ -27,6 +27,12 @@ const modes=['flag','crown','coins','people'];
 const charts=['border_war','world_war'];
 const palette=['#5bdac4','#ff977a','#d2a2ff','#9dd5ff','#d1cbc3','#7f9efa','#85b8ff','#fae38b','#f693bf','#b4e385'];
 const boot=new Map();
+// Reused while pinch-zooming. Avoid building a fresh spiral for every capital every frame.
+const aroundSeat=[];
+for(let r=24;r<=144;r+=12)for(let k=0;k<12;k++){
+  const a=k*Math.PI/6;
+  aroundSeat.push([Math.round(r*Math.cos(a)),Math.round(r*Math.sin(a))]);
+}
 function sprite(src){
   if(!boot.has(src))boot.set(src,loadImage(src).catch(error=>{boot.delete(src);throw error}));
   return boot.get(src);
@@ -39,6 +45,11 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
   const atlas=$('atlas'),canvas=$('terrain'),cities=$('cities'),zoom=$('mapZoom');
   const home=$('mapHome'),layer=$('mapLayer'),g=canvas.getContext('2d',{alpha:false});
   const fingers=new Map(),heroes=new Map();
+  let ground=null,groundKey='',previousView='';
+  function release(){
+    if(ground)ground.width=ground.height=0;
+    ground=null;groundKey=previousView='';
+  }
   let art,wide=false,board,chosen,leader,zoomLevel=1,dx=0,dy=0,W=0,H=0,frame=0;
   let multi=false,ignoreClick=false,mode=0,focusNext=null,loadId=0,scale=1,dots=[],captions=[],overview=false;
   async function preload(continent=false){
@@ -47,12 +58,15 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
       sprite('data/'+name+'.png'),json('data/'+name+'.json'),sprite('data/manor.png'),json('data/manor.json')
     ]);
     if(stamp!==loadId)return;
+    release();
     art={world,scale:meta,houses,pieces:info.pieces};
     wide=!!continent;
   }
   function reset(){
+    release();
     fingers.clear();multi=ignoreClick=false;dx=dy=0;zoomLevel=1;mode=0;layer.innerHTML=icon('layers');
     layer.setAttribute('aria-label',layers[0]+' · 지도 정보 전환');
+    layer.setAttribute('data-active','false');
     cities.replaceChildren();captions=[];dots=[];focusNext='initial';board=null;
   }
   function update(data,town,army){
@@ -112,7 +126,7 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
     const cx=(left+right)/2,cy=(top+bottom)/2;
     const cell=clamp(Math.min(W/390,H/480),.82,1.15),baseMargin=wide?28:43*cell;
     let sx=(Math.max(W,292)-2*baseMargin)/(right-left);
-    let sy=(Math.max(H,305)-2*baseMargin)/(bottom-top);
+    let sy=(Math.max(H,185)-2*baseMargin)/(bottom-top);
     if(wide)sx=sy=Math.min(sx,sy);
     else {sx=Math.min(sx,sy*1.48);sy=Math.min(sy,sx*1.48)}
     scale=Math.min(sx,sy);
@@ -136,15 +150,6 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
     const spots=towns.map(t=>point(t.x,t.y));
     dots=spots;overview=wide&&scale*zoomLevel<1.84;
     const size=clamp(scale*zoomLevel/2.55,.74,cell*1.08);
-    const {originX,originY,pixelsPerUnit}=art.scale;
-    g.fillStyle='#183451';g.fillRect(0,0,W,H);
-    g.save();g.translate(tx,ty);g.scale(sx,sy);g.rotate(angle);
-    g.imageSmoothingEnabled=true;
-    g.drawImage(art.world,originX,originY,art.scale.width/pixelsPerUnit,art.scale.height/pixelsPerUnit);
-    g.restore();
-    const wash=g.createRadialGradient(W/2,H/2,W*.22,W/2,H/2,Math.hypot(W,H)*.54);
-    wash.addColorStop(0,'#fff1c407');wash.addColorStop(.65,'#1725351c');wash.addColorStop(1,'#0c132885');
-    g.fillStyle=wash;g.fillRect(0,0,W,H);
     const nation=id=>board.nations[id];
     const sideOf=f=>f===side?0:f<0?2:[1,3,4][nation(f)?.relation]??2;
     const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -157,25 +162,58 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
     const route=board.routes?.[leader]?.find(r=>r.region===chosen);
     const plan=active?.state===1?active.path.at(-1)??active.edge:-1;
     const preview=plan!==chosen&&route?route.path:null;
-    const roadWidth=overview?1:1.5;
+    // Reuse only the opaque landscape. Routes, banners, settlements and units
+    // are drawn live, even when a time step does not move the camera.
+    function landscape(g){
+      const {originX,originY,pixelsPerUnit}=art.scale;
+      g.fillStyle='#183451';g.fillRect(0,0,W,H);
+      g.save();g.translate(tx,ty);g.scale(sx,sy);g.rotate(angle);
+      g.imageSmoothingEnabled=true;
+      g.drawImage(art.world,originX,originY,art.scale.width/pixelsPerUnit,art.scale.height/pixelsPerUnit);
+      g.restore();
+      const wash=g.createRadialGradient(W/2,H/2,W*.22,W/2,H/2,Math.hypot(W,H)*.54);
+      wash.addColorStop(0,'#fff1c407');wash.addColorStop(.65,'#1725351c');wash.addColorStop(1,'#0c132885');
+      g.fillStyle=wash;g.fillRect(0,0,W,H);
+      const roadWidth=overview?1:1.5;
+      g.lineJoin='round';g.lineCap='round';
+      // A translucent field at settlement gates is deliberately softer than a drawn border.
+      if(mode===1||overview)for(const t of towns){
+        const [x,y]=spots[t.id],r=25*scale*zoomLevel;
+        if(x+r<0||x-r>W||y+r<0||y-r>H)continue;
+        const fill=g.createRadialGradient(x,y,r*.1,x,y,r),hue=color(t.owner);
+        fill.addColorStop(0,hue+'a3');fill.addColorStop(.72,hue+'5a');fill.addColorStop(1,hue+'00');
+        g.fillStyle=fill;g.fillRect(x-r,y-r,2*r,2*r);
+      }
+      for(const t of towns)for(const target of t.links){
+        if(target<=t.id)continue;
+        const [x,y]=spots[t.id],[u,v]=spots[target];
+        if(Math.max(x,u)<0||Math.max(y,v)<0||Math.min(x,u)>W||Math.min(y,v)>H)continue;
+        line(g,x,y,u,v,'#241624ba',roadWidth+2);
+        g.setLineDash(overview?[2,4]:[3,4]);
+        line(g,x,y,u,v,(mode===1&&towns[target].owner===t.owner)?color(t.owner):'#fbe4b3',roadWidth);
+        g.setLineDash([]);
+      }
+    }
+    const colored=mode===1||overview;
+    const key=!fingers.size&&pw*ph<=2000000?
+      [W,H,dpr,tx,ty,sx,sy,angle,overview,mode===1,colored?towns.map(t=>t.owner).join(','):''].join('|'):'';
+    // Do not allocate or copy a bitmap per frame while dragging or pinching.
+    if(key&&key===previousView&&groundKey!==key){
+      ground??=document.createElement('canvas');
+      if(ground.width!==pw||ground.height!==ph){ground.width=pw;ground.height=ph}
+      const ctx=ground.getContext?.('2d',{alpha:false});
+      if(ctx){
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        landscape(ctx);
+        groundKey=key;
+      }
+    }
+    previousView=key;
+    if(key&&groundKey===key){
+      g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;
+      g.drawImage(ground,0,0);g.restore();
+    }else landscape(g);
     g.lineJoin='round';g.lineCap='round';
-    // A translucent field at settlement gates is deliberately softer than a drawn border.
-    if(mode===1||overview)for(const t of towns){
-      const [x,y]=spots[t.id],r=25*scale*zoomLevel;
-      if(x+r<0||x-r>W||y+r<0||y-r>H)continue;
-      const fill=g.createRadialGradient(x,y,r*.1,x,y,r),hue=color(t.owner);
-      fill.addColorStop(0,hue+'a3');fill.addColorStop(.72,hue+'5a');fill.addColorStop(1,hue+'00');
-      g.fillStyle=fill;g.fillRect(x-r,y-r,2*r,2*r);
-    }
-    for(const t of towns)for(const target of t.links){
-      if(target<=t.id)continue;
-      const [x,y]=spots[t.id],[u,v]=spots[target];
-      if(Math.max(x,u)<0||Math.max(y,v)<0||Math.min(x,u)>W||Math.min(y,v)>H)continue;
-      line(g,x,y,u,v,'#241624ba',roadWidth+2);
-      g.setLineDash(overview?[2,4]:[3,4]);
-      line(g,x,y,u,v,(mode===1&&towns[target].owner===t.owner)?color(t.owner):'#fbe4b3',roadWidth);
-      g.setLineDash([]);
-    }
     function trace(path,tint){
       const p=[point(active.x,active.y),...path.filter(i=>i>=0).map(i=>spots[i])];
       g.beginPath();for(const [x,y] of p)g.lineTo(x,y);
@@ -190,7 +228,7 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
     }
     if(plan>=0)trace([active.edge,...active.path],preview?'#a5def4':'#ffe489');
     if(preview)trace(preview,route.hostile?'#ffae66':'#ffeb9d');
-function ellipse(x,y,r,bg,outline,lineWidth=1){
+    function ellipse(x,y,r,bg,outline,lineWidth=1){
       g.beginPath();g.ellipse(x,y,r,r*.53,0,0,tau);
       if(bg){g.fillStyle=bg;g.fill()}
       if(outline){g.strokeStyle=outline;g.lineWidth=lineWidth;g.stroke()}
@@ -221,25 +259,48 @@ function ellipse(x,y,r,bg,outline,lineWidth=1){
         button.style.cssText='left:'+(x-22)+'px;top:'+(y-22+i*51)+'px;right:auto;bottom:auto';
       });
     }
-    const names=[],markers=[],leaders=[];
+    const names=[],markers=[],leaders=[],badgesToDraw=[];
     const controls=[home,layer,zoom].map(b=>({x:parseFloat(b.style.left)+22,y:parseFloat(b.style.top)+22,w:44,h:44}));
     captions=[];
     const obs=spots.map(([x,y],i)=>({x,y,i,w:overview?(towns[i].capital?22:10):30*size,h:overview?(towns[i].capital?21:10):33*size}));
     const overlap=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+2&&Math.abs(a.y-b.y)<(a.h+b.h)/2+2;
-    const labelBoxes=[];
+    // Tappable text, toolbar buttons and army badges must not cover each other.
+    const labelBoxes=controls.slice();
+    const clear=b=>b.x>=b.w/2+2&&b.x<=W-b.w/2-2&&b.y>=b.h/2+2&&b.y<=H-b.h/2-2&&
+      !labelBoxes.some(o=>overlap(o,b));
+    function reserve(box,id){
+      labelBoxes.push(box);
+      captions.push({...box,id});
+    }
+    // Try above or below the gate, then either side.
+    // Avoid covering a neighbour's marker even when the text itself is clear.
+    function atGate(box,x,y,id,above=false){
+      const {w,h}=box,signed=x<W/2?1:-1;
+      const below=Math.round(14*size),top=-Math.round(30*size+h/2);
+      const side=Math.round(21*size+w/2),shift=Math.min(22,Math.round(w*.36));
+      const rows=above?[top]:[below,top];
+      const fits=b=>clear(b)&&!obs.some(o=>o.i!==id&&overlap(o,b));
+      if(fits(box))return box;
+      for(const v of rows)for(const d of [0,shift,-shift]){
+        const b={x:clamp(x+signed*d,w/2+3,W-w/2-3),y:y+v,w,h};
+        if(fits(b))return b;
+      }
+      for(const d of [side,-side])for(const v of [0,18,-18]){
+        const b={x:x+signed*d,y:y+v,w,h};
+        if(fits(b))return b;
+      }
+      return null;
+    }
     // In the continent view the marker spacing can be smaller than a single nation name.
     // Find clear water or land near each capital and connect displaced labels to their seats.
     function placeName(box,x,y,id){
       let cost=Infinity,best;
       const candidates=[[0,20],[0,-21],[box.w/2+14,0],[-box.w/2-14,0]];
-      for(let r=24;r<=144;r+=12)for(let k=0;k<12;k++){
-        const a=k*Math.PI/6;
-        candidates.push([Math.round(r*Math.cos(a)),Math.round(r*Math.sin(a))]);
-      }
+      candidates.push(...aroundSeat);
       for(const [u,v] of candidates){
         const b={...box,x:clamp(x+u,box.w/2+4,W-box.w/2-4),y:clamp(y+v,box.h/2+4,H-box.h/2-4)};
         const d=Math.hypot(b.x-x,b.y-y);
-        if(d>=cost||controls.some(o=>overlap(o,b))||labelBoxes.some(o=>overlap(o,b)))continue;
+        if(d>=cost||!clear(b))continue;
         let score=d;
         if(d>37)for(const o of obs){
           if(o.i===id)continue;
@@ -255,14 +316,14 @@ function ellipse(x,y,r,bg,outline,lineWidth=1){
         if(score<cost){cost=score;best=b}
         if(cost<=21)break;
       }
-      return best||box;
+      return best;
     }
     const strong=(t)=>chosen===t.id?8:t.id===active?.node?7:board.encounter?.region===t.id?6:
       t.capital?5:t.owner===side?4:here[t.id].length?3:0;
     const stack=towns.filter(t=>visible(spots[t.id])).sort((a,b)=>strong(b)-strong(a));
+    const hit=overview?44:clamp(Math.floor(30*scale*zoomLevel),44,Math.round(64*cell));
     for(const t of towns){
       const [x,y]=spots[t.id],focus=t.id===chosen,btn=cities.children[t.id],group=here[t.id];
-      const hit=overview?44:clamp(Math.floor(30*scale*zoomLevel),44,Math.round(64*cell));
       const box='left:'+Math.round(x-hit/2)+'px;top:'+Math.round(y-hit/2-2)+'px;width:'+hit+'px;height:'+hit+'px';
       const count=group.reduce((sum,a)=>sum+a.strength,0);
       const label=t.name+(t.capital?' 수도':'')+', '+allegiance(t.owner)+(group.length?', 주둔 '+count+'명':'');
@@ -308,23 +369,23 @@ function ellipse(x,y,r,bg,outline,lineWidth=1){
       const fs=overview?12:clamp(Math.round(14*size),12,17),w=Math.max(38,caption.length*fs+(overview?9:15));
       const h=fs+(overview?5:8),row=overview?14:Math.round(14*size);
       let box={x:clamp(x,w/2+3,W-w/2-3),y:y+row,w,h};
-      if(visible([x,y])&&x>=3&&x<W-3&&y>-4&&y<=H){
-        const busy=b=>labelBoxes.some(x=>overlap(x,b))||obs.some(o=>o.i!==id&&overlap(o,b));
-        if(overview){
-          box=placeName(box,x,y,id);
+      if(x>=0&&x<=W&&y>=0&&y<=H){
+        const fallback=overview||focus||forced||t.capital;
+        const placed=overview?null:atGate(box,x,y,id);
+        box=placed||(fallback?placeName(box,x,y,id):null);
+        if(box){
           const len=Math.hypot(box.x-x,box.y-y);
-          if(len>22)leaders.push(()=>{
-            const a=x+(box.x-x)*11/len,b=y+(box.y-y)*11/len;
-            line(g,a,b,box.x,box.y,'#1c1421',3.6);
-            line(g,a,b,box.x,box.y,focus?'#ffe096':bright,1.8);
-          });
-        }else if(busy(box)||box.y+h/2>=H){
-          const alt={...box,y:y-38*size};
-          if(!group.length&&alt.y>h/2&&!busy(alt))box.y=alt.y;
+          if(len>(overview?22:28)){
+            leaders.push(()=>{
+              const off=overview?11:14*size;
+              const a=x+(box.x-x)*off/len,b=y+(box.y-y)*off/len;
+              line(g,a,b,box.x,box.y,'#1c1421',3.6);
+              line(g,a,b,box.x,box.y,focus?'#ffe096':bright,1.8);
+            });
+          }
+          reserve(box,id);
+          names.push(()=>tag(box.x,box.y,w,h,focus?'#ffe096':bg,focus?'#5a3624':bright,caption,focus?'#321816':'#fff6df',fs));
         }
-        captions.push({...box,id});
-        labelBoxes.push(box);
-        names.push(()=>tag(box.x,box.y,w,h,focus?'#ffe096':bg,focus?'#5a3624':bright,caption,focus?'#321816':'#fff6df',fs));
       }
       if(overview)continue;
       let note='',nHue=bright,nBg=bg;
@@ -336,19 +397,23 @@ function ellipse(x,y,r,bg,outline,lineWidth=1){
         [nHue,nBg]=badges(group[0].side);
         note=group.some(a=>sideOf(a.side)===1)&&group.some(a=>a.side===side)?'교전':String(group.reduce((n,a)=>n+a.strength,0));
       }
-      if(note){
+      if(note&&x>=0&&x<=W&&y>=0&&y<=H){
         const w=note.replace(/[^0-9+]/g,'aa').length*7+13;
         const ax=clamp(x-Math.round(12*size),w/2+3,W-w/2-3),ay=Math.max(10,y-Math.round((t.capital?32:26)*size));
         const main=forced&&mode===0;
-        markers.push({x:ax,y:ay,w,h:18,main,draw:()=>tag(ax,ay,w,18,main?'#ffdf91':nBg,main?'#72481d':nHue,note,main?'#332019':'#fff5dd',12)});
+        const placeBadge=()=>{
+          const box=atGate({x:ax,y:ay,w,h:18},x,y,id,true);
+          if(!box)return;
+          reserve(box,id);
+          badgesToDraw.push(()=>tag(box.x,box.y,w,18,main?'#ffdf91':nBg,main?'#72481d':nHue,note,main?'#332019':'#fff5dd',12));
+        };
+        // Reserve the player's strength before placing less important town names.
+        if(main)placeBadge();else markers.push(placeBadge);
       }
     }
-    for(const draw of leaders)draw();
-    for(const draw of names.reverse())draw();
-    for(const dot of markers)if(dot.main||!labelBoxes.some(b=>overlap(dot,b)))dot.draw();
-    const occupied=[];
-    for(const army of armies){
-      if(army.node>=0)continue;
+    // Give field armies priority over the optional income, order or garrison badges.
+    const moving=armies.filter(a=>a.node<0).sort((a,b)=>Number(b.id===leader)-Number(a.id===leader));
+    for(const army of moving){
       const [ax,ay]=point(army.x,army.y);
       if(!visible([ax,ay]))continue;
       let x=ax,y=ay;
@@ -357,31 +422,53 @@ function ellipse(x,y,r,bg,outline,lineWidth=1){
       if(overview){
         ellipse(x,y,main?6:4,main?'#ffdf91':bright,'#1e1924',1.6);continue;
       }
-      const blocked=(a,b)=>a<19||a>W-19||b<26||b>H-18||
-        spots.some(([tx,ty])=>Math.abs(a-tx)<47&&b>ty-42&&b<ty+52)||
-        occupied.some(([tx,ty])=>Math.abs(a-tx)<38&&Math.abs(b-ty)<48);
+      const blocked=(a,b)=>{
+        const bounds={x:a,y:b-8,w:40,h:54};
+        return !clear(bounds)||obs.some(o=>overlap(o,bounds));
+      };
       if(blocked(x,y)){
         const sign=x<W/2?1:-1;
-        const offsets=[[0,-45],[0,54],[47,0],[-47,0],[52,0],[-52,0],[48,-30],[-48,-30],[48,29],[-48,29]];
-        const place=offsets.find(([ox,oy])=>!blocked(ax+ox*sign,ay+oy));
+        const offsets=[[36,0],[-36,0],[0,-45],[0,48],[48,-30],[-48,-30],[48,29],[-48,29],[56,0],[-56,0]];
+        const free=([ox,oy])=>!blocked(ax+ox*sign,ay+oy);
+        const place=offsets.find(free)||(main&&aroundSeat.find(p=>Math.hypot(...p)<75&&free(p)));
         if(place){
           x+=place[0]*sign;y+=place[1];
           line(g,ax,ay,x,y,'#1a1628',2.5);line(g,ax,ay,x,y,'#ffe9b1',1.2);
-        }else if(!main){ellipse(ax,ay,6,bright,bg,2);continue}
+        }else{
+          // Short screens can lack room for a 40px figure between two gates.
+          // Keep the selected column's strength visible, linked to its true position.
+          const freeCount=([ox,oy])=>{
+            const box={x:ax+ox,y:ay+oy,w:36,h:18};
+            return clear(box)&&!obs.some(o=>overlap(o,box));
+          };
+          const pin=main&&([[0,0]].find(freeCount)||aroundSeat.find(freeCount));
+          if(pin){
+            const [u,v]=pin;
+            labelBoxes.push({x:ax+u,y:ay+v,w:36,h:18});
+            line(g,ax,ay,ax+u,ay+v,'#1c1421',3.5);
+            line(g,ax,ay,ax+u,ay+v,'#ffe09a',1.5);
+            badgesToDraw.push(()=>tag(ax+u,ay+v,36,18,'#ffe09a',bright,String(army.strength),'#2a1717',12));
+          }else if(clear({x:ax,y:ay,w:12,h:9}))ellipse(ax,ay,6,main?'#ffe09a':bright,bg,2);
+          continue;
+        }
       }
-      occupied.push([x,y]);
+      labelBoxes.push({x,y:y-8,w:40,h:54});
       ellipse(x,y,14,'#201929b0',main?'#ffe09a':bright,2);
       const general=heroes.get(costume(army));
       if(general)g.drawImage(general,0,40*(army.portrait?.dye||0),40,40,x-20,y-35,40,40);
       tag(x,y+10,36,18,main?'#ffe09a':bg,bright,String(army.strength),main?'#2a1717':'white',12);
     }
+    for(const placeBadge of markers)placeBadge();
+    for(const draw of leaders)draw();
+    for(const draw of names.reverse())draw();
+    for(const draw of badgesToDraw)draw();
     const zoomed=zoomLevel>1.01;
     if(zoom.dataset.zoomed!==String(zoomed)){
       zoom.dataset.zoomed=String(zoomed);zoom.innerHTML=icon(zoomed?'expand':'plus');
       zoom.setAttribute('aria-label',zoomed?'지도 전체 보기':'지도 확대');
     }
   }
-// Keep a touched location under the user's fingertips while pinching.
+  // Keep a touched location under the user's fingertips while pinching.
   function magnify(k,x=0,y=0){
     const n=clamp(zoomLevel*k,1,wide?5.5:2.8),q=n/zoomLevel;
     dx=x+(dx-x)*q;dy=y+(dy-y)*q;zoomLevel=n;
@@ -397,15 +484,18 @@ function ellipse(x,y,r,bg,outline,lineWidth=1){
     if(!e.detail||ignoreClick)return;
     const rect=cities.getBoundingClientRect();
     const x=e.clientX-rect.left,y=e.clientY-rect.top;
-    const label=captions.find(b=>Math.abs(b.x-x)<=b.w/2+2&&Math.abs(b.y-y)<=b.h/2+2);
+    const label=captions.find(b=>Math.abs(b.x-x)<=b.w/2+1&&Math.abs(b.y-y)<=b.h/2+1);
     if(label){
       e.stopPropagation();if(overview)focus(label.id);select(label.id);return;
     }
-    if(!overview)return;
     let hit=-1,dist=25;
-    dots.forEach(([u,v],i)=>{const d=Math.hypot(u-x,v-y);if(d<dist){dist=d;hit=i}});
+    dots.forEach(([u,v],i)=>{
+      if(u<0||v<0||u>W||v>H)return;
+      const d=Math.hypot(u-x,v-y);
+      if(d<dist){dist=d;hit=i}
+    });
     if(hit<0)return;
-    e.stopPropagation();focus(hit);select(hit);
+    e.stopPropagation();if(overview)focus(hit);select(hit);
   },true);
   cities.onpointerdown=e=>{
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,u:e.clientX,v:e.clientY});
@@ -432,5 +522,5 @@ function ellipse(x,y,r,bg,outline,lineWidth=1){
   window.addEventListener('resize',schedule);
   document.fonts?.ready.then(schedule);
 
-  return {preload,reset,update,focus,center};
+  return {preload,reset,update,focus,center,release};
 }

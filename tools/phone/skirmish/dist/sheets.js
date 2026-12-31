@@ -72,6 +72,7 @@ export function sheetControls($,close){
   }
   function reveal(page,old){
     exit.hidden=back.hidden||$('realm').hidden||!nested.has(page);
+    $('undoDraft').hidden=$('redoDraft').hidden=page!=='craft';
     bar.classList.toggle('draggable',!back.hidden);
     paper.scrollTop=old!==page?positions.get(key(page))||0:0;
     for(const item of paper.querySelectorAll('.pills [aria-pressed="true"]')){

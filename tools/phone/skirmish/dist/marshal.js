@@ -53,9 +53,52 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
   let side=0,wide=false,draft=null,edit=null,style=2,pane=0,busy=false,change=0;
   let proposal=null,returnScroll=0;
   const flag=()=>cultures[side];
-  const reset=()=>{change++;cancelRoll();draft=edit=proposal=null;pane=0;busy=false};
+  // Only the current new-campaign sheet owns these choices. Browsing other
+  // factions must not throw away the commander appointed for this one.
+  const appointments=new Map(),past=[],future=[];
+  let editingField=null;
+  const clone=p=>({...p,stats:[...p.stats]});
+  const snapshot=(label,scroll=$('paper').scrollTop)=>({label,scroll,edit:clone(edit),style,pane});
+  function clearHistory(){
+    past.length=future.length=0;editingField=null;
+  }
+  function note(label,field=null,scroll){
+    // A whole drag or a run of text (including Korean composition) is one edit.
+    if(field&&editingField===field)return;
+    editingField=field;
+    past.push(snapshot(label,scroll));
+    if(past.length>50)past.shift();
+    future.length=0;
+  }
+  function historyButtons(){
+    for(const [id,stack,action] of [['undoDraft',past,'되돌리기'],['redoDraft',future,'다시 실행']]){
+      const button=$(id);
+      button.disabled=!stack.length;
+      const label=(stack.length?stack.at(-1).label+' ':'')+action;
+      button.setAttribute('aria-label',label);button.title=label;
+    }
+  }
+  function revert(from,to){
+    if(!edit||!from.length||$('modal').dataset.page!=='craft')return;
+    change++;cancelRoll();busy=false;
+    const prev=from.pop();
+    to.push(snapshot(prev.label));
+    edit=prev.edit;pane=prev.pane;style=prev.style;
+    draw();$('paper').scrollTop=prev.scroll;
+    toast(prev.label+(from===past?' 되돌림':' 다시 적용'),1200);
+  }
+  const reset=()=>{change++;cancelRoll();draft=edit=proposal=null;pane=0;busy=false;clearHistory()};
   function fresh(index=0,continent=false){
+    appointments.clear();
     reset();side=index;wide=continent;setup();
+  }
+  function country(index){
+    if(side!==index){
+      reset();side=index;
+      const prior=appointments.get(side);
+      if(prior?.active)draft=prior.person;
+    }
+    setup();
   }
   function setup(){
     const info=flag(),who=draft?esc(fullName(draft,side)):'';
@@ -76,7 +119,7 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
       tabs('world',[[0,'국경 전쟁'],[1,'대륙 전쟁']],+wide)+header+
       '<div class="lower-head"><h3>내 세력</h3>'+(wide?'<small>옆으로 넘겨 선택</small>':'<small>첫 플레이 추천</small>')+'</div>'+
       '<div class="countries '+(wide?'many':'')+'">'+countries+'</div>'+details+commander+
-      (draft?command('default','장수 자동 배정으로 변경','','link'):'')+
+      (appointments.has(side)?command('default',draft?'장수 자동 배정으로 변경':'내 장수 다시 임명',draft?'':'undo','link'):'')+
       '<p class="note">'+condition+'</p>'+
       (existing?tile('archives','save','저장할 자리 바꾸기',existing,'','mini'):''),
       command('start',wide?'대륙에서 시작':'지도에서 시작','map','gold')+
@@ -96,13 +139,14 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
       if(what==='candidate'){
         proposal=p;busy=false;compare();return;
       }
+      if(what!=='new')note({stats:'능력치 배분',name:'이름 변경',traits:'성격 변경'}[what]);
       style=nextStyle;
       if(what==='new')edit=p;
       if(what==='stats'){edit.stats=p.stats}
       if(what==='name'){edit.given=p.given;edit.family=p.family}
       if(what==='traits'){edit.first=p.first;edit.second=p.second}
       busy=false;
-      draw();
+      draw(what!=='new');
     }catch(e){
       if(stamp===change){
         busy=false;
@@ -115,7 +159,10 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
   // player chooses a new candidate. Back also cancels an outstanding reroll.
   function finishComparison(choose=false){
     change++;cancelRoll();busy=false;
-    if(choose&&proposal){edit=proposal;style=specialty(edit);pane=0;returnScroll=0}
+    if(choose&&proposal){
+      note('후보 선택',null,returnScroll);
+      edit=proposal;style=specialty(edit);pane=0;returnScroll=0;
+    }
     proposal=null;draw();$('paper').scrollTop=returnScroll;
   }
   function compare(){
@@ -137,9 +184,10 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
       command('takePick','후보 선택','check','gold')+'</div>',()=>finishComparison());
   }
   function craft(){
-    pane=0;
-    if(!draft){roll('new',2);return}
-    edit=JSON.parse(JSON.stringify(draft));style=specialty(edit);draw();
+    pane=0;clearHistory();
+    const current=draft||appointments.get(side)?.person;
+    if(!current){roll('new',2);return}
+    edit=clone(current);style=specialty(edit);draw();
   }
   function identity(){
     const field=(name,key,max=12)=>'<label>'+name+'<input id="make-'+key+'" autocomplete="off" maxlength="'+max+'" value="'+
@@ -185,6 +233,7 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
       points?'능력치 '+points+'점을 더 배분하세요.':'';
   }
   function sync(){
+    historyButtons();
     const error=changes();
     const done=$('applyOfficer');
     if(done){done.disabled=!!error;done.querySelector('span').textContent=error||'장수로 임명'}
@@ -202,13 +251,15 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
       }
     });
   }
-  function distribute(i,value){
+  function distribute(i,value,field=null){
     const want=Math.min(85,Math.max(10,value));
     const amount=Math.min(want,250-sum(edit)+edit.stats[i]);
     if(amount!==want)toast('다른 능력을 낮추면 점수를 옮길 수 있어요.',1600);
+    if(amount!==edit.stats[i])note('능력치 조정',field);
     edit.stats[i]=amount;sync();
   }
   function draw(keep=false){
+    editingField=null;
     const scroll=keep?$('paper').scrollTop:0;
     const top='<div class="commanderScene"><span id="craftFace"></span><div><small>'+flag().name+
       '　<span id="stars"></span></small><h2 id="officerName"></h2><div class="tags"><span>'+traits[edit.first]+
@@ -224,8 +275,11 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
     if(pane===0){
       for(const field of ['given','family','age']){
         const input=$('make-'+field);
+        input.onblur=()=>{editingField=null};
         input.oninput=()=>{
-          edit[field]=field==='age'?Number(input.value):input.value;sync();
+          const value=field==='age'&&input.value!==''?Number(input.value):input.value;
+          if(edit[field]!==value)note(field==='age'?'나이 변경':'이름 변경',input);
+          edit[field]=value;sync();
           if(field==='age'){
             const all=$('paper').querySelectorAll('.faces button .face');
             all.forEach((e,i)=>{e.style.backgroundPosition=(i*100/7)+'% '+Math.floor(asFace(edit,side).tile/8)*20+'%'});
@@ -233,16 +287,28 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
         };
       }
     }
-    if(pane===1)edit.stats.forEach((v,i)=>{$('stat-'+i).oninput=e=>distribute(i,Number(e.target.value))});
+    if(pane===1)edit.stats.forEach((v,i)=>{
+      const slider=$('stat-'+i);
+      slider.oninput=()=>distribute(i,Number(slider.value),slider);
+      slider.onchange=slider.onblur=slider.onpointercancel=()=>{editingField=null};
+    });
   }
   function act(key,n){
     const actions={
-      world:()=>{if(wide!==!!n){wide=!!n;if(!wide&&side>1){side=0;reset()}}setup()},
-      side:()=>{if(side!==n){side=n;reset()}setup()},
-      default:()=>{reset();setup()},craft,
+      world:()=>{wide=!!n;country(!wide&&side>1?0:side)},
+      side:()=>country(n),
+      default:()=>{
+        const prior=appointments.get(side);
+        if(!prior)return;
+        prior.active=!draft;draft=prior.active?prior.person:null;
+        setup();
+      },craft,
+      undo:()=>revert(past,future),redo:()=>revert(future,past),
       start:()=>onStart(false),cross:()=>onStart(true),
-      pane:()=>{pane=n;draw()},face:()=>{edit.tile=n;draw(true)},
-      sex:()=>{edit.female=!!n;draw(true)},style:()=>roll('stats',n),
+      pane:()=>{pane=n;draw()},
+      face:()=>{if(edit.tile!==n){note('얼굴 선택');edit.tile=n;draw(true)}},
+      sex:()=>{if(edit.female!==!!n){note('성별 변경');edit.female=!!n;draw(true)}},
+      style:()=>roll('stats',n),
       names:()=>roll('name'),rollstats:()=>roll('stats'),rolltraits:()=>roll('traits'),
       reroll:()=>{
         if(!proposal)returnScroll=$('paper').scrollTop;
@@ -250,10 +316,12 @@ export function createMuster({$,modal,request,cancelRoll,toast,effect,close,onSt
       },
       keepPick:()=>finishComparison(),takePick:()=>finishComparison(true),
       sub:()=>distribute(n,edit.stats[n]-1),add:()=>distribute(n,edit.stats[n]+1),
-      trait:()=>{if(n!==edit.first&&n!==edit.second){edit.first=edit.second;edit.second=n;draw(true)}},
+      trait:()=>{if(n!==edit.first&&n!==edit.second){note('성격 변경');edit.first=edit.second;edit.second=n;draw(true)}},
       apply:()=>{
         const error=changes();if(error){toast(error);return}
-        change++;cancelRoll();busy=false;draft=edit;edit=null;effect('book');setup();
+        change++;cancelRoll();busy=false;draft=edit;edit=null;clearHistory();
+        appointments.set(side,{person:draft,active:true});
+        effect('book');setup();
       }
     };
     if(!Object.hasOwn(actions,key))return false;

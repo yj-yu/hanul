@@ -340,6 +340,12 @@
 #panel #back{grid-column:1;margin:0}
 #caption{grid-column:2}
 #closeSheet{grid-column:3;color:#dbcbb7;min-width:44px}
+#modal[data-page="craft"] #panel>header{grid-template-columns:48px minmax(0,1fr) 46px 46px}
+#undoDraft,#redoDraft{grid-column:3;width:44px;height:44px;min-height:44px;color:var(--sun);
+  background:#ffffff08;border:1px solid #f9deb75e;border-radius:14px}
+#redoDraft{grid-column:4}
+#undoDraft:disabled,#redoDraft:disabled{border-color:transparent;color:var(--hint);opacity:.43;background:none}
+#modal[data-page="craft"] #caption{margin-left:clamp(0px,calc(100cqw - 325px),44px)}
 #panel>header.draggable{position:relative;touch-action:none;padding-top:10px}
 #panel>header.draggable::before{position:absolute;content:"";top:5px;left:calc(50% - 19px);
   width:38px;height:4px;border-radius:4px;background:#728099}

@@ -28,6 +28,17 @@ class DownloadTests(unittest.TestCase):
         self.assertNotIn('-399.zip', body)
         self.assertNotIn('.ipa)', body)
 
+    def test_phone_proof_belongs_to_the_verified_mobile_version(self):
+        assets = uploaded('Heavenspire-mobile-v0.5.0.sha256',
+                          'Heavenspire-Android-arm64-v0.5.0-4cfb2b5.apk',
+                          'phone-cpu-v0.5.0.csv', 'phone-cpu-v0.4.1.csv',
+                          'hanul-phone-0.5.0.zip', 'hanul-mobile-v0.5.0.mp4')
+        body = notes(SHA, assets)
+        for path in ('phone-cpu-v0.5.0.csv', 'hanul-phone-0.5.0.zip', 'hanul-mobile-v0.5.0.mp4'):
+            self.assertIn('/download/latest/' + path + ')', body)
+        self.assertNotIn('phone-cpu-v0.4.1.csv', body)
+        self.assertNotIn('chatgpt.site', body)
+
     def test_hide_partial_missing_and_obsolete_uploads(self):
         assets = uploaded('Heavenspire-mobile-v0.4.9.sha256',
                           'Heavenspire-Android-arm64-v0.4.9-abcdef0.apk',

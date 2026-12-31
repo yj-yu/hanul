@@ -1,0 +1,13 @@
+pair,view,terrain,samples,median_cpu_us,p90_cpu_us
+1,local,redraw,30,15028,18960
+1,continent,redraw,30,20485.5,24727
+1,local,reuse,30,5403.5,6345
+1,continent,reuse,30,3424.5,7083
+2,local,reuse,30,6211.5,8702
+2,continent,reuse,30,4286.5,5130
+2,local,redraw,30,10612,14201
+2,continent,redraw,30,15693.5,23278
+3,local,redraw,30,15728,17210
+3,continent,redraw,30,16098.5,22613
+3,local,reuse,30,3334,3660
+3,continent,reuse,30,3024,3733

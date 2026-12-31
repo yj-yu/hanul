@@ -49,6 +49,8 @@ const glyphs = {
   map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>',
   sun:'<circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   hero:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  undo:'<path d="m9 4-6 6 6 6M3 10h11a7 7 0 0 1 7 7v2"/>',
+  redo:'<path d="m15 4 6 6-6 6m6-6H10a7 7 0 0 0-7 7v2"/>',
   restart:'<path d="M3 5v6h6M4 10a8 8 0 118 10 8 8 0 01-7-4"/>',
   home:'<path d="m2 11 10-8 10 8m-17-1v10h5v-6h4v6h5V10"/>',
   hand:'<path d="M8 14V4a2 2 0 014 0v7-3a2 2 0 014 0v4-1a2 2 0 014 0v4c0 4-3 7-7 7-3 0-5-1-7-4l-3-5q1-3 5 1z"/>',

@@ -449,8 +449,8 @@ export function createRealm(api){
   function guide(){
     modal('mapGuide',title()+' 길잡이',
       help('keep','승리 조건','개전 후 '+map.minDay+'일이 지나면 영토와 번영을 판정해요. 고을 '+map.goal+'곳을 다스리거나 조정에서 다른 승리 조건을 확인하세요.')+
-      help('flag','부대 선택','하단 군단에서 부대를 고르세요. 지도에서 청록색은 아군, 붉은색은 적군이에요. 지도 오른쪽에서 표시할 정보를 바꿀 수 있어요.')+
-      help('pin','이동과 공격','지도에서 고을을 누르고 아래쪽 계획을 여세요. 부대마다 명령만 미리 내려둔 뒤 동시에 출발할 수 있어요.')+
+      help('flag','부대 선택','하단 군단에서 부대를 고르세요. 군사 지도에서 청록색은 아군, 붉은색은 적군이에요. 겹친 지도 아이콘을 누르면 표시가 바뀌어요.')+
+      help('pin','이동과 공격','고을 이름이나 주둔 병력을 누르고 행군 계획을 여세요. 여러 부대에 명령만 내린 뒤 함께 출발할 수 있어요.')+
       help('swords','야전 지휘','군대가 만나면 직접 싸울지 맡길지 정할 수 있어요. 공성전과 다른 세력끼리의 전투는 자동으로 계산해요.')+
       help('people','장수와 태수','장수에서 지휘관을 교체하거나 부관을 배치하세요. 태수를 바꾸려면 내정에서 고을을 먼저 선택하세요.')+
       help('council','조정과 외교','안건을 처리하고 연구와 칙령을 선택하세요. 외교로 평화와 동맹을 제안하거나 영토를 요구할 수 있어요.')+
@@ -513,7 +513,7 @@ export function createRealm(api){
     stop();const a=force(e.ally),b=force(e.rival);
     armyId=a.id;townId=e.region;
     const record=ignore?null:battleRecord();
-    close();show('realm',false);
+    close();atlas.release();show('realm',false);
     startField({border:true,campaign,warId:e.id,commanders:[a.portrait,b.portrait],left:a.culture,right:b.culture,
       terrain:map.towns[e.region].terrain,seed:map.seed,weather:e.weather},record);
   }
@@ -585,7 +585,7 @@ export function createRealm(api){
     pickForce:troops,forces:troops,townInfo:townPanel,parley:council.parley,staff:()=>council.staff(0),cabinet:()=>council.desk(),
     dispatchNews:()=>headline()[2]()}))on(id,()=>act(handler));
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)background();
+    if(document.hidden){atlas.release();background()}
     else resumeReports();
   });
   window.addEventListener('pagehide',background);
@@ -595,5 +595,5 @@ export function createRealm(api){
   window.addEventListener('pageshow',resumeReports);
   window.addEventListener('storage',e=>{if(library.matches(e.key)){refresh();if(visible())background()}});
   return {refresh,receive,failure,action,visible,cancel,finish,inControl,fieldKey:library.fieldKey,menu:()=>act(menu),
-    leave:()=>{clearTimeout(timer);auto=false;horizon=0;future=null;show('realm',false)}};
+    leave:()=>{atlas.release();clearTimeout(timer);auto=false;horizon=0;future=null;show('realm',false)}};
 }

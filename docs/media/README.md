@@ -33,11 +33,28 @@
   <img src="phone-orders.png" width="32%" alt="부대별 명령을 고르는 지휘 화면">
 </p>
 
+## 휴대폰에서 부대 지휘하기
+
+| iPhone 시뮬레이터에서 행군 준비 | Android 15 x86_64 에뮬레이터에서 전투 지휘 |
+| --- | --- |
+| [![국경 전쟁에서 제일군의 주둔 위치와 행군 버튼](phone-iphone-campaign.png)](phone-iphone-campaign.png) | [![전투 중 부대를 선택해 명령 내리기](phone-android-orders.png)](phone-android-orders.png) |
+
+[휴대폰 화면과 장수 비교 24장 받기](https://github.com/yj-yu/hanul/releases/download/latest/hanul-phone-0.5.0.zip)
+
 ## 장수와 병사의 신체 비율
 
 투구 장식과 자세를 살리면서 머리와 몸의 비율을 맞췄습니다. 그림은 각 인물의 같은 동작을 변경 전후로 비교한 것입니다.
 
 ![천원 장수, 궁병과 다른 세력의 장수 비교](phone-characters.png)
+
+## 대륙 전쟁에서 고을 고르기
+
+<p>
+  <img src="phone-map-overview.png" width="47%" alt="천원 제국에서 선택한 대륙 전쟁의 고을">
+  <img src="phone-map-local.png" width="47%" alt="태경과 주변 고을의 병력 표시">
+</p>
+
+웹판 대륙 전쟁에서 수도를 누르면 주변이 확대됩니다. 고을 이름이나 주둔 병력을 눌러 목적지를 고른 뒤 **행군 계획**을 여세요. 두 그림은 게임의 지도 코드를 Node.js와 Canvas에서 실행해 얻었습니다.
 
 ## 가로 화면으로 보는 여정
 

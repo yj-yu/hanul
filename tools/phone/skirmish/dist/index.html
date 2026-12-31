@@ -135,7 +135,10 @@
   <div id="flash" aria-live="polite" hidden></div>
   <section id="modal" role="dialog" aria-modal="true" aria-labelledby="caption" hidden>
     <div id="panel">
-      <header><button id="back" aria-label="뒤로" data-icon="left"></button><h2 id="caption"></h2><button id="closeSheet" aria-label="닫고 지도로 돌아가기" data-icon="close" hidden></button></header>
+      <header><button id="back" aria-label="뒤로" data-icon="left"></button><h2 id="caption"></h2><button id="closeSheet" aria-label="닫고 지도로 돌아가기" data-icon="close" hidden></button>
+        <button id="undoDraft" data-do="map-undo" aria-label="되돌리기" data-icon="undo" hidden disabled></button>
+        <button id="redoDraft" data-do="map-redo" aria-label="다시 실행" data-icon="redo" hidden disabled></button>
+      </header>
       <div id="paper"></div>
       <footer id="foot"></footer>
     </div>

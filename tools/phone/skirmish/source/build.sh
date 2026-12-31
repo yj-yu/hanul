@@ -36,4 +36,6 @@ node source/worker-test.mjs
 node source/checkpoint-test.mjs
 node source/border-test.mjs
 node source/court-test.mjs
+node source/muster-test.mjs
+node source/atlas-test.mjs
 node source/verify.mjs 400
