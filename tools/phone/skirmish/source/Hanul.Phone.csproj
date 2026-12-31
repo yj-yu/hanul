@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <HANUL_REPO Condition="'$(HANUL_REPO)'==''">$(MSBuildThisFileDirectory)../../../..</HANUL_REPO>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <WasmEnableWebcil>true</WasmEnableWebcil>
+    <WasmMainJSPath>../dist/engine.js</WasmMainJSPath>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- ContentDatabase reads the original JSON using reflection. Root the entire game
+         assembly, including all content records, and keep its trim diagnostic visible. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2026</WarningsNotAsErrors>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="obj/skirmish.zip" LogicalName="skirmish.zip" />
+    <SupportedPlatform Include="browser" />
+    <TrimmerRootAssembly Include="Hanul.Sim" />
+    <Compile Remove="sim/**/*.cs" />
+    <ProjectReference Include="sim/Hanul.Sim.csproj" />
+  </ItemGroup>
+</Project>

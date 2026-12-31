@@ -33,6 +33,14 @@ PUBLIC = {'/': UI / 'index.html', '/play.css': UI / 'play.css', '/play.js': UI /
 RESOLUTION = f'{jpeg_tiles.WIDTH}x{jpeg_tiles.HEIGHT}'
 
 
+def game_command(game):
+    # In the Linux export, Godot buffers stdout when it isn't a terminal.
+    # The first frame and text prompts must arrive while the game is running.
+    return ('stdbuf', '-oL', str(game), '--windowed', '--resolution', RESOLUTION,
+            '--position', '0,0', '--display-driver', 'x11', '--rendering-driver', 'opengl3',
+            '--audio-driver', 'Dummy', '--', '--lang=ko', '--touch', '--phone-stream')
+
+
 def phone_line(event, prompt=''):
     """Validate whole events, including width, before writing to the child."""
     if type(event) is not list or not event or type(event[0]) is not str:
@@ -160,9 +168,7 @@ class Game:
                 self.jpeg = None
                 game = self.args.game.resolve()
                 self.process = await asyncio.create_subprocess_exec(
-                    str(game), '--windowed', '--resolution', RESOLUTION, '--position', '0,0',
-                    '--display-driver', 'x11', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy',
-                    '--', '--lang=ko', '--touch', '--phone-stream', env=self.env, cwd=game.parent,
+                    *game_command(game), env=self.env, cwd=game.parent,
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=self.log, limit=1024*1024)
                 self.controls.prompt = ''
                 self.controls.painted = False
@@ -395,6 +401,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not args.xvfb or not os.access(args.game, os.X_OK):
         parser.error('Pass a Linux game executable and the Xvfb binary.')
+    if not shutil.which('stdbuf', path='/usr/bin:/bin'):
+        parser.error('Install GNU coreutils for line-buffered game events.')
     args.game = args.game.absolute()
     args.data = args.data.resolve()
     preview = os.environ.get('CODEX_PREVIEW_HOST')

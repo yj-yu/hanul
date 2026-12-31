@@ -1,6 +1,8 @@
 """Phone input and single-device session tests. No desktop, X display or saved game is used."""
 import asyncio
+import shutil
 import signal
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
@@ -64,6 +66,31 @@ class PhoneInput(unittest.TestCase):
         self.stream.is_closing.return_value = True
         with self.assertRaises(web.HTTPGone):
             self.controller.apply([['back']])
+
+
+class ExportOutput(unittest.IsolatedAsyncioTestCase):
+    @unittest.skipUnless(sys.platform == 'linux' and shutil.which('stdbuf'), 'Linux streaming host')
+    async def test_release_sends_signals_before_exit(self):
+        # Write through libc, like the export, then wait for the other end.
+        # A fully buffered stdout pipe would deadlock at the first signal.
+        command = play.game_command(sys.executable)
+        stub = """
+import ctypes, sys
+for line in (b'Phone frame ready', b'Phone edit 0'):
+    ctypes.CDLL(None).puts(line)
+    sys.stdin.buffer.read(1)
+"""
+        child = await asyncio.create_subprocess_exec(
+            *command[:command.index('--windowed')], '-c', stub,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+        try:
+            for expected in (b'Phone frame ready\n', b'Phone edit 0\n'):
+                self.assertEqual(await asyncio.wait_for(child.stdout.readline(), 3), expected)
+                child.stdin.write(b'\n')
+                await child.stdin.drain()
+            self.assertEqual(await asyncio.wait_for(child.wait(), 3), 0)
+        finally:
+            await play.stop(child)
 
 
 class PhoneRoutes(unittest.IsolatedAsyncioTestCase):

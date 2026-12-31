@@ -1,0 +1,7 @@
+# Recreate these from the checked-out game and the .NET browser runtime.
+/dist/art/
+/dist/_framework/
+/dist/data/
+/dist/cultures.js
+/dist/*.zip
+/node_modules/

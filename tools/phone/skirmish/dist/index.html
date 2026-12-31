@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111229">
+<meta name="description" content="장수를 직접 움직이는 빠른 전투와 열 고을을 다투는 국경 전쟁.">
+<title>천추 | 한뫼와 천원</title>
+<link rel="icon" href="art/icon-192.png">
+<link rel="apple-touch-icon" href="art/icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="preload" as="image" href="art/dawn.webp">
+<link rel="preload" as="font" href="art/title.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="realm.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="app">
+  <section id="home" aria-label="첫 화면">
+    <div id="petals" aria-hidden="true"></div>
+    <div class="corners">
+      <button id="sound" class="orb" aria-label="효과음" aria-pressed="true" data-icon="sound"></button>
+      <button id="how" class="orb"><span data-icon="book"></span>조작법</button>
+      <button id="settings" class="orb" aria-label="게임 설정" data-icon="gear"></button>
+    </div>
+    <header class="mast">
+      <h1>천추</h1>
+      <div class="wordmark" lang="en">Heavenspire</div>
+    </header>
+    <div class="entry">
+      <button id="match" class="match" aria-label="양쪽 진영 바꾸기"></button>
+      <button id="start" class="gold"><span data-icon="swords"></span><span id="startLabel">전투 시작</span></button>
+      <div class="twins">
+        <button class="scene" id="choose"><b><span data-icon="flag"></span><span id="setupLabel">전장 설정</span></b><small>진영 · 지형 · 날씨</small></button>
+        <button class="scene" id="war"><b><span data-icon="map"></span>국경 전쟁</b><small id="warLabel">캠페인 시작</small></button>
+      </div>
+    </div>
+  </section>
+  <section id="realm" aria-label="국경 전쟁" hidden>
+    <header class="ledger">
+      <button id="court" aria-label="국경 전쟁 메뉴" data-icon="list"></button>
+      <button id="day" aria-label="날짜와 시간"><b id="date"></b><span id="hour"></span></button>
+      <button id="domain" aria-label="내 고을"><span data-icon="keep"></span><b id="lands"></b></button>
+      <button id="treasury" aria-label="국고와 세금"><span data-icon="coins"></span><b id="silver"></b></button>
+    </header>
+    <div id="atlas">
+      <canvas id="terrain" aria-hidden="true"></canvas>
+      <div id="cities" role="group" aria-label="고을 선택"></div>
+      <button class="orb" id="mapZoom" aria-label="지도 확대" data-icon="plus"></button>
+    </div>
+    <section id="council" aria-label="행군과 내정">
+      <div id="dispatch">
+        <button id="pickForce" aria-label="부대 바꾸기"><img id="crest" alt=""><span><b id="commander"></b><small id="strength"></small></span><i data-icon="right"></i></button>
+        <span class="route" data-icon="move"></span>
+        <button id="townInfo"><span><b id="destination"></b><small id="townStatus"></small></span><i data-icon="right"></i></button>
+      </div>
+      <button id="march" class="gold"></button>
+      <nav id="mapNav" aria-label="전략 메뉴">
+        <button id="forces"><span data-icon="flag"></span>부대</button>
+        <button id="manage"><span data-icon="keep"></span>내정</button>
+        <button id="pace" aria-label="진행 속도"><b id="mapSpeed">1×</b>속도</button>
+        <button id="flow"><span data-icon="play"></span><span id="flowLabel">시간 진행</span></button>
+      </nav>
+    </section>
+  </section>
+  <section id="game" aria-label="전투" hidden>
+    <div class="scores">
+      <button id="pause" aria-label="일시정지" data-icon="pause"></button>
+      <div class="score ally"><span id="allyLabel">아군</span><b id="aCount"></b></div>
+      <button id="timeButton" aria-label="전투 속도 변경"><b id="clock">00:00</b><span id="speed">1×</span></button>
+      <div class="score foe"><span id="foeLabel">적군</span><b id="eCount"></b></div>
+      <button id="report" aria-label="전황 보기" data-icon="list"></button>
+      <div class="balance"><i id="balance"></i></div>
+    </div>
+    <div id="arena">
+      <canvas id="field" aria-label="전장. 손가락으로 드래그하고 두 손가락으로 확대할 수 있어요."></canvas>
+      <div class="field-tools">
+        <button class="orb" id="recenter" aria-label="내 장수 찾기" data-icon="locate"></button>
+        <button id="pursuit" aria-pressed="false" hidden><span data-icon="flag"></span><span id="pursuitLabel">적에게 이동</span></button>
+        <button class="orb" id="zoom" aria-label="전장 전체 보기" data-icon="expand"></button>
+      </div>
+      <button id="hint" hidden>목적지를 눌러 이동 <span data-icon="close"></span></button>
+      <div class="unit-tools">
+        <button id="command" class="onfield"><span data-icon="flag"></span><span id="commandLabel">지휘</span></button>
+        <button id="rally" class="onfield"><span data-icon="horn"></span><span>집결</span><b></b></button>
+      </div>
+    </div>
+    <div id="controls">
+      <div id="heroControls">
+        <div class="gauges">
+          <div><span data-icon="heart"></span><div><i id="life"></i></div><small id="health"></small></div>
+          <div><span data-icon="bolt"></span><div><i id="breath"></i></div><small id="energy"></small></div>
+        </div>
+        <div class="thumbs">
+          <div id="drive" aria-label="장수 이동">
+            <div class="track"><i></i><i></i><i></i><i></i><div id="stick" data-icon="compass"></div></div>
+          </div>
+          <div id="skills">
+            <button class="skill" id="skill1"><span data-icon="spark"></span><span class="name"></span><b></b></button>
+            <button class="skill" id="skill2"><span data-icon="mist"></span><span class="name"></span><b></b></button>
+            <button class="skill" id="dash"><span data-icon="wind"></span>돌진<b></b></button>
+            <button class="skill" id="attack"><span data-icon="sword"></span>공격<b></b></button>
+          </div>
+        </div>
+      </div>
+      <div id="orders" hidden>
+        <div class="orders-top">
+          <button id="prevSquad" data-icon="left" aria-label="이전 부대"></button>
+          <span id="selected">부대 지휘</span>
+          <button id="all">전체</button>
+          <button id="formation">진형</button>
+          <button id="nextSquad" data-icon="right" aria-label="다음 부대"></button>
+        </div>
+        <div id="platoons"></div>
+        <div id="orderPad"></div>
+      </div>
+    </div>
+  </section>
+  <div id="flash" aria-live="polite" hidden></div>
+  <section id="modal" role="dialog" aria-modal="true" aria-labelledby="caption" hidden>
+    <div id="panel">
+      <header><button id="back" aria-label="뒤로" data-icon="left"></button><h2 id="caption"></h2><div></div></header>
+      <div id="paper"></div>
+      <footer id="foot"></footer>
+    </div>
+  </section>
+  <section id="loading" hidden aria-live="polite">
+    <div class="loader">
+      <span data-icon="flag"></span>
+      <h2 id="loadingLabel">전장으로 가는 중</h2>
+      <p id="loadingHint">두 군대가 모이고 있어요.</p>
+      <div class="progress"><i id="progressFill"></i></div>
+      <button id="cancelLoading" class="soft">취소</button>
+    </div>
+  </section>
+</main>
+<p id="rotate">휴대폰을 세로로 들면 전장이 더 넓게 보여요.</p>
+<noscript>JavaScript를 켜고 다시 열어 주세요.</noscript>
+</body>
+</html>

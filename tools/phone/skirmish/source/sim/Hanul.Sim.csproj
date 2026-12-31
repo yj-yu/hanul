@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Link the original rules plus the browser-only checkpoint for the field AI. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <HANUL_REPO Condition="'$(HANUL_REPO)'==''">$(MSBuildThisFileDirectory)../../../../..</HANUL_REPO>
+    <Rules>$(HANUL_REPO)/sim/Hanul.Sim</Rules>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Hanul.Phone" />
+    <Compile Include="$(Rules)/**/*.cs" Exclude="$(Rules)/obj/**;$(Rules)/bin/**" LinkBase="Rules" />
+  </ItemGroup>
+</Project>

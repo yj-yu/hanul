@@ -154,6 +154,8 @@ jobs:
                   if ! test -f "build/$asset"; then gh release delete-asset latest "$asset" -y; fi ;;
               esac
             done
+            # The rolling release also contains mobile packages built at a different SHA.
+            NOTES="$(gh release view latest --json assets | python3 tools/phone/release_notes.py "$GITHUB_SHA")"
             gh release edit latest --notes "$NOTES" --prerelease --title "latest (${GITHUB_SHA::7})"
           else
             gh release create latest build/Hanul-*.zip build/Heavenspire-Demo-*.zip --prerelease --title "latest (${GITHUB_SHA::7})" --notes "$NOTES"

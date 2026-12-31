@@ -47,7 +47,9 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 
 폰을 세로로 들고 **빠른 전투 → 전투 시작**을 누른다. 스틱을 움직이면서 공격하거나 기술을 쓰고, **지휘**에서 부대를 고른다. **새 여정 시작**에서는 장수와 군주 중 하나를 선택한다. 저장된 여정이 있으면 첫 화면에 **이어하기**가 나타난다.
 
-안드로이드는 ARM64 APK를 설치한다. 아이폰은 [개인 플레이 호스트](tools/phone/README.md)의 주소를 Safari에서 열 수 있다. 기기에 직접 설치할 때는 Mac에서 Xcode 프로젝트에 본인의 Apple 개발 팀을 지정해 서명한다.
+[휴대폰 웹 버전](tools/phone/skirmish/source/README.md)은 아이폰 Safari와 안드로이드 Chrome에서 빠른 전투와 국경 전쟁을 기기에서 실행한다. 받은 주소를 열고 **전투 시작** 또는 **국경 전쟁**을 고른다. 진행 기록은 같은 브라우저에서 이어간다.
+
+안드로이드는 ARM64 APK를 설치한다. 아이폰은 [개인 플레이 호스트](tools/phone/README.md)의 주소를 Safari에서 열어 장수 여정까지 진행할 수 있다. 기기에 직접 설치할 때는 Mac에서 Xcode 프로젝트에 본인의 Apple 개발 팀을 지정해 서명한다.
 
 ### 1. 그냥 받아서 실행 (설치 없음)
 

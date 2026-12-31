@@ -1,11 +1,13 @@
 # 개인용 휴대폰 플레이
 
+브라우저에서 바로 계산하는 빠른 전투와 국경 전쟁은 [휴대폰 웹 버전](skirmish/source/README.md)을 사용한다. 아래는 장수 여정을 포함한 리눅스판을 원격으로 조작하는 방법이다.
+
 리눅스용 천추를 전용 가상 화면에서 실행하고, 휴대폰 브라우저로 화면과 터치 입력을 주고받는다. 게임과 저장 파일은 호스트에 남는다. 한 사람이 한 기기에서 쓰는 무음 플레이 방식이며, 인터넷 연결과 실행 중인 호스트가 필요하다.
 
 ## 실행
 
 1. 서버와 게임 모두 v0.4.1 이상을 사용한다. [최신 릴리스](https://github.com/yj-yu/hanul/releases/tag/latest)의 Linux x86_64 ZIP을 새 폴더에 푼다. 실행 파일 옆에 `content`와 런타임 폴더가 있어야 한다.
-2. Linux에서 Python 3.11 이상과 `aiohttp` 3.x, Xvfb, xauth, FFmpeg, Mesa OpenGL 드라이버, 한글 글꼴을 준비한다.
+2. Linux에서 Python 3.11 이상과 `aiohttp` 3.x, Xvfb, xauth, FFmpeg, GNU coreutils의 `stdbuf`, Mesa OpenGL 드라이버, 한글 글꼴을 준비한다.
 3. 저장소 루트에서 다음 명령을 실행한다. 게임 경로를 실제 폴더로 바꾼다.
 
 ```sh

@@ -1,0 +1,160 @@
+// The exact Heavenspire skirmish runs apart from rendering and touch input.
+import { dotnet } from './_framework/dotnet.js';
+
+let core, runtime, timer, generation = 0, started = false;
+let walking = [0,0], held = 0, taps = 0, speed = 1, next = 0, active = false;
+
+let queued=[],tick=0,lastSaved=0;
+function checkpoint(request=false){
+  // Orders issued while the simulation is paused have not reached the world yet.
+  try{
+    const value=core.Checkpoint();
+    if(value){
+      postMessage({type:'checkpoint',generation,request,tick,value,queued});
+      lastSaved=tick;
+    }else if(request){
+      postMessage({type:'cannotSave',generation,request});
+    }
+  }catch{postMessage({type:'cannotSave',generation,request})}
+}
+function order(mask,action,x,y){
+  const n=core.Order(mask,action,x,y);
+  if(n)queued.push([mask,action,x,y]);
+  return n;
+}
+
+function fail(error) {
+  stop();
+  postMessage({type:'error', generation, reason: String(error).slice(0,220)});
+}
+function stop(){
+  active=false;
+  clearTimeout(timer);
+  walking=[0,0]; held=taps=0;
+}
+function snapshot(type, extra={}) {
+  const frame = new Float32Array(core.Frame());
+  // Transferring the buffer detaches this view in the worker.
+  const playing = frame[1] < 0;
+  tick=frame[0];
+  postMessage({type,generation,frame,...extra}, [frame.buffer]);
+  return playing;
+}
+function run(){
+  if (!active) return;
+  try {
+    const now=performance.now();
+    let n=0;
+    // Limit catch-up if WebKit suspended this page while the player was away.
+    while(now >= next && n++ < 2) {
+      core.Step(walking[0],walking[1],held|taps);
+      taps=0;queued.length=0;
+      next+=50/speed;
+    }
+    if (n && !snapshot('frame')) {stop();return}
+    if(n && (tick-lastSaved>=60||lastSaved===-1))checkpoint();
+    const after=performance.now();
+    if (next < after-70) next=after;
+    timer=setTimeout(run, Math.max(1,next-after));
+  } catch (error) {fail(error)}
+}
+const loaded = dotnet.create().then(async r=>{
+  runtime=r;
+  core=(await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).Program;
+  postMessage({type:'ready'});
+});
+loaded.catch(fail);
+
+// A campaign is loaded on demand. Keep one authoritative world, even while
+// the player is fighting on the field, and serialize changes on this worker.
+let mapEpoch=0, catalogueLoaded=false, fetching;
+async function border(e) {
+  const current=++mapEpoch;
+  const reply=data=>{if(current===mapEpoch)postMessage({type:'border',ticket:e.ticket,...data})};
+  try {
+    await loaded;
+    if(current!==mapEpoch)return;
+    const out={};
+    switch(e.op){
+      case 'open':
+        stop();started=false;
+        if(!catalogueLoaded){
+          reply({phase:'download'});
+          fetching=new AbortController();
+          const response=await fetch('./data/border.zip',{signal:fetching.signal});
+          if(!response.ok)throw Error('campaign download '+response.status);
+          const bytes=new Uint8Array(await response.arrayBuffer());
+          if(current!==mapEpoch)return;
+          fetching=null;
+          reply({phase:'catalogue'});
+          core.LoadBorderAssets(bytes);
+          catalogueLoaded=true;
+        }
+        reply({phase:'world'});
+        core.OpenBorder(e.side,e.seed,e.save||'',!!e.ferry);
+        if(!e.save&&e.ferry)core.AdvanceBorder(1);
+        break;
+      case 'advance': core.AdvanceBorder(e.ticks);break;
+      case 'order': out.accepted=core.OrderBorder(e.kind,e.a,e.b);break;
+      case 'buildings': reply({projects:JSON.parse(core.Projects(e.town))});return;
+      case 'snapshot': break;
+      case 'finish':
+        stop();started=false;
+        out.report=JSON.parse(core.CloseField(!!e.auto));
+        break;
+      default: throw Error('unknown campaign operation');
+    }
+    out.map=JSON.parse(core.ReadBorder());
+    if(e.op!=='advance'||e.saveNow||out.map.encounter||out.map.victor>=0)
+      out.save=core.KeepBorder();
+    reply(out);
+  } catch(error) { reply({error:String(error).slice(0,240)}) }
+}
+
+self.onmessage = async ({data:e})=>{
+  try {
+    if(e.type==='cancelBorder'){mapEpoch++;fetching?.abort();return}
+    if(e.type==='border'){await border(e);return}
+    if (e.type==='start'){
+      mapEpoch++;
+      stop();
+      started=false;
+      const id=generation=e.generation;
+      await loaded;
+      if(id!==generation)return;
+      const ids=(e.border?core.EnterField():core.Start(e.left,e.right,e.seed,e.terrain,e.weather)).split(',');
+      queued=[];lastSaved=-1;
+      if(e.record){
+        try{
+          core.Restore(e.record.value);
+          for(const args of e.record.queued)order(...args);
+          lastSaved=e.record.tick;
+        }catch{
+          postMessage({type:'restoreFailure',generation});
+          return;
+        }
+      }
+      speed=1;
+      started=true;
+      snapshot('setup',{ids,skills:JSON.parse(core.ActiveSkills()),map: new Uint8Array(core.Field())});
+      return;
+    }
+    if (generation!==e.generation || !started) return;
+    switch(e.type) {
+      case 'pause': stop();checkpoint();break;
+      case 'checkpoint': checkpoint(true);break;
+      case 'resume': if(!active){active=true;next=performance.now()+50/speed;run()} break;
+      case 'speed': speed=e.value; break;
+      case 'move': walking=[e.x,e.y]; break;
+      case 'press': if(active){held|=e.key;taps|=e.key} break;
+      case 'release': held&=~e.key; break;
+      case 'clear': held=taps=0;walking=[0,0];break;
+      case 'order': {
+        const count=order(e.mask,e.action,e.x||0,e.y||0);
+        postMessage({type:'sent',generation,count,action:e.action});
+        break;
+      }
+      case 'leave': stop();started=false;break;
+    }
+  } catch(error){fail(error)}
+};

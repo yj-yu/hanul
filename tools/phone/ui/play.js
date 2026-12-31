@@ -7,7 +7,7 @@ const fingers = new Map(), moves = new Map();
 const request = (url, opts = {}) => fetch(url, {cache:'no-store', ...opts,
     headers:{'X-Hanul':lease || 'new', 'Content-Type':'application/json'}, credentials:'same-origin'});
 const status = text => { el('status').textContent = text; };
-let lease, ws, connecting = false, session = 0, first, lastFrame, height = 720;
+let lease, ws, polling, connecting = false, session = 0, first, lastFrame, height = 720;
 let queue = [], sending = false, pending = false, editing = false, ignorePrompt = 0;
 
 function fit() {
@@ -37,6 +37,8 @@ fit();
 function showCover(label,message) {
     releaseAll();
     session++;
+    polling?.abort();
+    polling=null;
     if (ws) ws.close();
     ws = lease = null;
     connecting = false;
@@ -97,10 +99,12 @@ async function display(blob, id) {
     } finally {URL.revokeObjectURL(object)}
 }
 async function httpFrames(id) {
+    const controller = new AbortController();
+    polling = controller;
     let after=-1;
     while(id===session){
         try {
-            const reply=await request('/frame?after='+after);
+            const reply=await request('/frame?after='+after, {signal:controller.signal});
             if(id!==session) return;
             if(!reply.ok) {
                 showCover('다시 연결',reply.status===409?'다른 탭에서 연결했거나 게임이 일시 정지됐습니다.':'플레이를 다시 시작할 수 있습니다.');
@@ -294,6 +298,11 @@ window.addEventListener('keydown',e => {
 window.addEventListener('blur',releaseAll);
 function leaveGame() {
     if (!lease) return;
+    // End the outstanding long poll before /pause invalidates this lease.
+    // Resetting the controls on the server also releases any held fingers.
+    polling?.abort();
+    fingers.clear();
+    moves.clear();
     // This request keeps its own lease even if another phone connects first.
     // If the OS cuts the network, the server's idle timer is the fallback.
     request('/pause',{method:'POST',keepalive:true}).catch(()=>{});
