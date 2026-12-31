@@ -1,6 +1,7 @@
 using Godot;
 using Hanul.Client.Campaign;
 using Hanul.Client.Story;
+using Hanul.Sim.Campaign;
 
 namespace Hanul.Client;
 
@@ -8,6 +9,9 @@ public partial class TouchDeck
 {
     private int _heroPage;
     private int _heroStart;
+    private int[][] _plans = [];
+    private int _chosenPlan;
+    private static readonly Color[] AbilityInk = [new("ff977d"), new("9fb9fa"), new("8ae5ce"), new("f6c97f"), new("e1a6e5")];
     private PhoneBook.Editor? _editor;
     private LineEdit? _rename;
     private static readonly int[][] Fields = [[2,3,4,14],[7,8,9,10,11],[5,6,12,13]];
@@ -15,7 +19,7 @@ public partial class TouchDeck
     private void DrawHero(HeroSetupScene hero)
     {
         Canvas();
-        Bar(Loc.T("인물 선택"), PhoneBack, () => GoTo(Page.Guide));
+        Bar(hero.Drafting ? Loc.T("장수 만들기") : Loc.T("인물 선택"), PhoneBack, () => GoTo(Page.Guide));
         int page = hero.FindingHero ? 3 : _heroPage;
         float step = Mathf.Clamp((Available - 320)/5, 49, 61);
         float bottom = _bottom-70;
@@ -36,7 +40,8 @@ public partial class TouchDeck
         Type(hero.PhoneName,158,cy-32,25,Gilt,190,face:PixelFont.Title);
         Paragraph(hero.PhoneHome,new(158,cy-8,189,47),14,Paper,2);
         if (page != 1 && h >= 158) Paragraph(hero.PhoneDetails,new(158,cy+39,183,42),12,Muted,2);
-        Tabs(tabs,[Loc.C("phoneHero", "인물"),Loc.C("phoneHero", "능력"),Loc.T("외모와 성격"),Loc.T("기존 인물")], page, i =>
+        string[] tabsText = [Loc.C("phoneHero", "인물"),Loc.C("phoneHero", "능력"),Loc.T("외모와 성격"),Loc.T("기존 인물")];
+        Tabs(tabs, hero.Drafting ? tabsText[..3] : tabsText, page, i =>
         {
             _heroPage = i == 3 ? 0 : i;
             hero.FindHero(i==3);
@@ -86,7 +91,14 @@ public partial class TouchDeck
             }
             foreach (int field in Fields[page])
             {
-                Stepper(y,hero.PhoneCaption(field),hero.PhoneValue(field),d=>hero.ChangeHero(field,d),height:step-5);
+                if (page == 1) DrawAbility(hero, field-7, y, step-5);
+                else if (hero.Drafting && field is 2 or 14)
+                {
+                    Box(new(16,y,328,step-5),Slate,Edge);
+                    Type(field == 2 ? Loc.T("문화") : Loc.T("주둔지"),30,y+(step-5)/2,14,Muted,75);
+                    Type(hero.PhoneValue(field),328,y+(step-5)/2,15,Paper,209,right:true);
+                }
+                else Stepper(y,hero.PhoneCaption(field),hero.PhoneValue(field),d=>hero.ChangeHero(field,d),height:step-5);
                 y += step;
             }
             if (page == 1)
@@ -95,16 +107,147 @@ public partial class TouchDeck
                 Type(hero.PhoneBudget,245,cy+44,14,Gilt,160,true);
             }
         }
-        ButtonAt(new(16,bottom,105,54),Loc.T("무작위"),() =>
+        string roll = page switch { 1 => Loc.T("추천 배분"), 2 => Loc.T("새 얼굴"), 0 => Loc.T("새 후보"), _ => Loc.T("무작위") };
+        ButtonAt(new(16,bottom,105,54),roll,() =>
         {
+            if (page == 1)
+            {
+                _plans = hero.TrainingChoices();
+                _chosenPlan = Enumerable.Range(0, _plans.Length).MaxBy(hero.AbilityPoints);
+                GoTo(Page.Training);
+                return;
+            }
+
+            if (page == 2)
+            {
+                hero.ChangePortrait();
+                return;
+            }
+
+            if (page == 0)
+            {
+                _originalHero = hero.CurrentDraft();
+                _newHero = hero.PreviewCandidate(_originalHero);
+                GoTo(Page.Candidates);
+                return;
+            }
             hero.RollHero();
             _heroStart = hero.CurrentPerson/4*4;
         },icon:Glyph.Reroll,size:15);
-        ButtonAt(new(131,bottom,213,54),Loc.T("길 떠나기"),() =>
+        int remaining = HeroSetup.PointBudget - Enumerable.Range(0,5).Sum(hero.AbilityPoints);
+        string start = hero.Drafting ? (remaining > 0 ? Loc.F("{0}점 배분하기", remaining) : Loc.T("임명하고 통치 시작")) : Loc.T("길 떠나기");
+        ButtonAt(new(131,bottom,213,54),start,() =>
+        {
+            if (hero.Drafting && remaining > 0)
+            {
+                _heroPage = 1;
+                Message(Loc.F("능력 점수 {0}점을 더 배분하세요", remaining));
+                return;
+            }
             Loading(Loc.T("첫 여정을 준비하는 중"),() =>
             {
                 if (hero.BeginJourney() is { } problem) Message(problem);
-            }),true,Glyph.Flag,size:18);
+            });
+        },true,Glyph.Flag,size:18);
+    }
+
+    private void DrawAbility(HeroSetupScene hero, int ability, float y, float height)
+    {
+        int field = ability + 7;
+        int value = hero.AbilityPoints(ability);
+        float mid = y + height/2;
+        var cell = new Rect2(Margin,y,Across,height);
+        Box(cell,Slate,Edge,8);
+        Type(hero.PhoneCaption(field),28,mid,14,Paper,72);
+        Type(value.ToString(),103,mid,17,AbilityInk[ability],32,right:true);
+        var less = Disc(129,mid,22);
+        var more = Disc(320,mid,22);
+        Box(new(155,mid-3,138,6),Night,Clear,3);
+        Box(new(155,mid-3,138f*value/HeroSetup.MaxStart,6),AbilityInk[ability],Clear,3);
+        Icon(Glyph.Minus,less.GetCenter(),19,Down(less)?Gilt:Paper);
+        Icon(Glyph.Plus,more.GetCenter(),19,Down(more)?Gilt:Paper);
+        Hit(less,()=>hero.ChangeHero(field,-1));
+        Hit(more,()=>
+        {
+            if (Enumerable.Range(0,5).Sum(hero.AbilityPoints) >= HeroSetup.PointBudget)
+                Message(Loc.T("다른 능력을 먼저 낮추면 점수를 옮길 수 있어요."));
+            else hero.ChangeHero(field,1);
+        });
+        // Tap the bar to assign a larger number of points, still constrained by the real budget.
+        for (int k = 0; k < 17; k++)
+        {
+            int target = Math.Max(HeroSetup.MinStart,(k+1)*5);
+            Hit(new(155 + k*138f/17,mid-22,138f/17,44),()=>
+            {
+                int change = target - hero.AbilityPoints(ability);
+                if (change > 0 && Enumerable.Range(0,5).Sum(hero.AbilityPoints) >= HeroSetup.PointBudget)
+                    Message(Loc.T("다른 능력을 먼저 낮추면 점수를 옮길 수 있어요."));
+                else hero.ChangeHero(field,change);
+            });
+        }
+    }
+
+    private void DrawTraining(HeroSetupScene hero)
+    {
+        Bar(Loc.T("추천 배분"),BackPage);
+        string[] titles = [Loc.T("선봉장"),Loc.T("책사"),Loc.T("총사령관"),Loc.T("행정가"),Loc.T("외교관")];
+        string[] descriptions =
+        [
+            Loc.T("무력을 높여 직접 공격할 때 더 오래 버텨요."),
+            Loc.T("지략을 키워 연구와 계책에 힘을 실어요."),
+            Loc.T("통솔로 부대를 지휘하고 방어력을 높여요."),
+            Loc.T("정무에 집중해 고을을 다스려요."),
+            Loc.T("매력을 살려 인재를 설득하고 교섭해요."),
+        ];
+        Glyph[] icons = [Glyph.Sword,Glyph.Scroll,Glyph.Flag,Glyph.House,Glyph.People];
+        float bottom = _bottom - 70;
+        float band = Math.Clamp((Available - 333)/5,40,60);
+        float list = bottom - 26 - band*5;
+        float top = _top + 66;
+        if (list - top > 226 && hero.PhoneFace is { } face)
+        {
+            ImageAt(face,new(22,top+3,70,89));
+            Type(hero.PhoneName,106,top+18,18,Paper,230);
+            Type(titles[_chosenPlan],106,top+50,24,AbilityInk[_chosenPlan],226,face:PixelFont.Title);
+            top += 102;
+        }
+        else
+        {
+            Type(titles[_chosenPlan],Margin,top+14,21,AbilityInk[_chosenPlan],230,face:PixelFont.Title);
+            top += 34;
+        }
+        Paragraph(descriptions[_chosenPlan],new(Margin,top,Across,43),14,Paper,2);
+        float tabs = list - 75;
+        for (int i=0;i<5;i++)
+        {
+            int index = i;
+            var button = new Rect2(15+67*i,tabs,62,63);
+            Color accent = AbilityInk[i];
+            bool selected = _chosenPlan == i;
+            Box(button,selected?new Color("313949"):Slate,selected?accent:Edge,8);
+            Icon(icons[i],button.GetCenter()-new Vector2(0,11),21,selected?accent:Muted);
+            Type(titles[i],button.GetCenter().X,tabs+47,13,selected?accent:Paper,58,true);
+            Hit(button,()=>_chosenPlan=index);
+        }
+        for (int i=0;i<5;i++)
+        {
+            int old = hero.AbilityPoints(i);
+            int points = _plans[_chosenPlan][i];
+            float y = list + band*(i+.5f);
+            Type(hero.PhoneCaption(i+7),18,y,14,Paper,66);
+            Type(old.ToString(),109,y,14,Muted,35,right:true);
+            Box(new(121,y-5,162,10),Slate,Clear,3);
+            Box(new(121,y-5,162f*points/HeroSetup.MaxStart,10),AbilityInk[i],Clear,3);
+            float mark = 121 + 162f*old/HeroSetup.MaxStart;
+            DrawLine(new(mark,y-8),new(mark,y+8),Paper,2);
+            Type(points.ToString(),337,y,18,AbilityInk[i],50,right:true);
+        }
+        ButtonAt(new(16,bottom,104,54),Loc.T("다시 뽑기"),()=>_plans=hero.TrainingChoices(),icon:Glyph.Reroll,size:14);
+        ButtonAt(new(129,bottom,215,54),Loc.T("능력치만 적용"),()=>
+        {
+            hero.SelectTraining(_plans[_chosenPlan]);
+            BackPage();
+        },true,Glyph.Check);
     }
 
     private void DrawEditor()

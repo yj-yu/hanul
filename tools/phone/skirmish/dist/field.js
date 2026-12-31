@@ -120,7 +120,12 @@ export class Field {
   }
   async setup(event,opts,progress,current=()=>true) {
     const {ids,frame,map}=event;
-    const roster=[...ids,'general_'+cultures[opts.left].id,'general_'+cultures[opts.right].id];
+    const portraits=opts.border&&opts.commanders||[];
+    const roster=[...ids,...[opts.left,opts.right].map((n,i)=>{
+      const model=portraits[i];
+      return model?cultures[n].sheets[model.female?'f':'m']:'general_'+cultures[n].id;
+    })];
+    this.uniforms=[0,1].map(i=>(portraits[i]?.dye||0)&3);
     const files=new Set([...ground,'decor',bases[opts.terrain]]);
     for(const id of roster){files.add('army/'+id+'_front');files.add('army/'+id+'_rear')}
     const textures={};let n=0;
@@ -311,7 +316,7 @@ Field.prototype.paint=function(t){
     const strike=this.attack[idx]?t-this.attack[idx]:999;
     const hit=this.hurt[idx]?t-this.hurt[idx]:999;
     const rear=Math.sin(facing)<-.36?1:0;
-    const sheet=this.sheets[q][rear], row=hero?0:idx%4;
+    const sheet=this.sheets[q][rear], row=hero?this.uniforms[side]:idx%4;
     const pose=dead?(t-this.death[idx]<145?18:19):hit<130?16:
       strike<270?10+Math.min(5,Math.floor(strike/45)):
       moving?1+((Math.floor((p[0]-1+blend)*.63)+idx*3)&7):0;

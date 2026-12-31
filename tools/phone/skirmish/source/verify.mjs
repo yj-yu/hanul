@@ -3,8 +3,8 @@ import {dotnet} from '../dist/_framework/dotnet.js';
 try {
  const runtime=await dotnet.create();
  const x=(await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).Program;
- for(let i=0;i<6;i++){
-    const units=x.Start(i,(i+1)%6,42+i,[0,1,3,4,6,7][i],i%4).split(',');
+ for(let i=0;i<10;i++){
+    const units=x.Start(i,(i+1)%(i<6?6:10),42+i,[0,1,3,4,6,7][i%6],i%4).split(',');
     const map=x.Field();
     assert.equal(map.length,40000);
     let p=x.Frame();

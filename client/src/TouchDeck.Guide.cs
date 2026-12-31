@@ -97,9 +97,9 @@ public partial class TouchDeck
                 Hint(Glyph.Person,Loc.T("직접 싸우기"),Loc.T("장수 버튼을 누르면 스틱과 공격 버튼이 다시 나타나요."));
                 break;
             default:
-                Hint(Glyph.Map,Loc.T("대륙 살피기"),Loc.T("원하는 지역을 한 번 누르세요. 지도를 끌고 두 손가락으로 확대할 수 있어요."));
+                Hint(Glyph.Map,Loc.T("대륙 살피기"),Loc.T("군주로 통치할 때 작은 지도를 눌러 먼 고을을 찾으세요. 두 손가락으로 확대해요."));
                 Hint(Glyph.Time,Loc.T("시간 조절"),Loc.T("지도의 시간 버튼을 눌러 진행하거나 멈춰요. 빠르기도 바꿀 수 있어요."));
-                Hint(Glyph.Expand,Loc.T("자세히 보기"),Loc.T("작은 글자는 +로 키우고 ‘선택’을 눌러 화면 이동으로 전환하세요."));
+                Hint(Glyph.Pin,Loc.T("행군 계획"),Loc.T("부대에서 고을을 눌러 군량과 적군을 확인하세요. 명령 대기는 시간을 멈춰 둬요."));
                 Hint(Glyph.Disk,Loc.T("기록 남기기"),Loc.T("전투를 마친 뒤 지도 메뉴에서 저장하세요. 앱과 웹의 기록은 따로 보관해요."));
                 break;
         }

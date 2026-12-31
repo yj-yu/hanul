@@ -36,6 +36,7 @@ public static class CampaignHandoff
     public static ContentId? HeroOrigin { get; set; }
 
     public static HeroSetup? HeroSetup { get; set; }
+    internal static int DraftCourt { get; set; } = -1;
 
     public static int HeroPick { get; set; } = -1;
 
@@ -48,6 +49,7 @@ public static class CampaignHandoff
         PreparedMap?.Dispose();
         PreparedMap = null;
         HeroSetup = null;
+        DraftCourt = -1;
         HeroPick = -1;
         Scenario = null;
         Seed = null;

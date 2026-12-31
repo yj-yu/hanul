@@ -91,10 +91,12 @@ async function border(e) {
           catalogueLoaded=true;
         }
         reply({phase:'world'});
-        core.OpenBorder(e.side,e.seed,e.save||'',!!e.ferry);
+        core.OpenRealm(e.side,e.seed,e.save||'',!!e.ferry,!!e.continent,e.draft?JSON.stringify(e.draft):'');
         if(!e.save&&e.ferry)core.AdvanceBorder(1);
         break;
-      case 'advance': core.AdvanceBorder(e.ticks);break;
+      case 'draft': reply({draft:JSON.parse(core.Draft(e.side,e.style,e.seed))});return;
+      case 'council': reply({council:JSON.parse(core.Council(e.army,e.town))});return;
+      case 'advance': core.AdvanceRealm(e.ticks);break;
       case 'order': out.accepted=core.OrderBorder(e.kind,e.a,e.b);break;
       case 'buildings': reply({projects:JSON.parse(core.Projects(e.town))});return;
       case 'snapshot': break;
@@ -104,9 +106,26 @@ async function border(e) {
         break;
       default: throw Error('unknown campaign operation');
     }
+    // Distant courts fight on their own. Bound each batch so a player can pause, save,
+    // or choose a new order even in a crowded opening week on the continent.
     out.map=JSON.parse(core.ReadBorder());
-    if(e.op!=='advance'||e.saveNow||out.map.encounter||out.map.victor>=0)
+    const remote=()=>out.map.encounter&&[out.map.encounter.ally,out.map.encounter.rival].every(id=>
+      out.map.armies.find(a=>a.id===id)?.side!==out.map.side);
+    out.reports=[];
+    if(e.op==='advance'&&e.ticks===0&&remote()&&out.map.victor<0){
+      const report=JSON.parse(core.CloseField(true));
+      out.reports.push({...report,tick:out.map.tick});
+      out.map=JSON.parse(core.ReadBorder());
+    }
+    out.remote=!!remote();
+    if(e.op!=='advance'||e.saveNow||out.map.encounter||out.reports.length||out.map.victor>=0)
       out.save=core.KeepBorder();
+    if(e.op!=='snapshot'&&!out.map.encounter&&out.map.victor<0){
+      // One path table per mobile army. Forecast before the tap so movement feels instant.
+      out.map.routes={};
+      for(const a of out.map.armies)if(a.side===out.map.side&&!a.militia&&!a.acting)
+        out.map.routes[a.id]=JSON.parse(core.Routes(a.id));
+    }
     reply(out);
   } catch(error) { reply({error:String(error).slice(0,240)}) }
 }

@@ -155,6 +155,14 @@ public partial class TouchDeck
             ButtonAt(customize,Loc.T("이야기 설정"),
                 () => { setup.OpenWorld(); GoTo(Page.Details); }, icon:Glyph.Book,size:14);
         }
+        if (setup.PhoneDraftAvailable)
+        {
+            ButtonAt(new(16, start, 149, 56), Loc.T("장수 만들기"),
+                () => Loading(Loc.T("여정을 준비하는 중"), setup.StartWithOfficer), icon: Glyph.Person);
+            ButtonAt(new(173, start, 171, 56), Loc.T("통치 시작"),
+                () => Loading(Loc.T("여정을 준비하는 중"), setup.Start), true, Glyph.Crown, size: 18);
+            return;
+        }
         ButtonAt(new(16, start, 328, 56), battle ? Loc.T("전투 시작")
                 : hero ? Loc.T("인물 선택") : Loc.T("통치 시작"),
             () => Loading(battle ? Loc.C("phone", "전장으로 가는 중") : Loc.T("여정을 준비하는 중"),

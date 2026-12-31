@@ -20,6 +20,7 @@
     <CompressionEnabled>false</CompressionEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="obj/classic.zip" LogicalName="classic.zip" />
     <EmbeddedResource Include="obj/skirmish.zip" LogicalName="skirmish.zip" />
     <SupportedPlatform Include="browser" />
     <TrimmerRootAssembly Include="Hanul.Sim" />

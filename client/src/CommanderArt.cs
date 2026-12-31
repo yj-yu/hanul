@@ -286,7 +286,8 @@ public sealed partial class CommanderArt
             return TravellerIdlePolicy.HasMatchingRows(_frameSize, sheet.GetHeight(), opposite?.GetHeight() ?? 0) ? sheet : null;
         }
 
-        if (person.Id != world.CreatedHero && !world.IsHero(person.Id) && FaceArt.PaintedRank(world, person) < 0)
+        if (person.Id != world.CreatedHero && !world.IsHero(person.Id) && !FaceSubjects.UsesGallery(person.Looks)
+            && FaceArt.PaintedRank(world, person) < 0)
         {
             int age = person.AgeAt(world.Day, world.DaysPerYear);
             string band = FaceBank.AgeBand(age) == "young" ? "_young" : "_mature";
@@ -305,7 +306,8 @@ public sealed partial class CommanderArt
             : person.Looks.Shown(LookGene.Hair) + 3 * person.Looks.Shown(LookGene.Face) + person.Looks.Hidden(LookGene.Trinket);
 
     private static bool HasAuthoredTravel(CampaignWorld world, Character person) =>
-        person.Id == world.CreatedHero || world.IsHero(person.Id) || FaceArt.PaintedRank(world, person) == 0;
+        person.Id == world.CreatedHero || world.IsHero(person.Id) || FaceSubjects.UsesGallery(person.Looks)
+        || FaceArt.PaintedRank(world, person) == 0;
 
     private static string DirectionalKey(Character person, bool rear, string ageSuffix = "") =>
         $"{person.Culture.Name}_{(person.Sex == Sex.Female ? "f" : "m")}{ageSuffix}_{(rear ? "rear" : "front")}";
@@ -322,6 +324,11 @@ public sealed partial class CommanderArt
                 image.LoadPngFromBuffer(Godot.FileAccess.GetFileAsBytes(path)) == Error.Ok &&
                 image.GetWidth() == _frameSize * frames && image.GetHeight() % _frameSize == 0)
             {
+                if (_frameSize == 40 && prefix.StartsWith("directional40/", StringComparison.Ordinal))
+                {
+                    UnitSprites.FitDirectional(image, path);
+                }
+
                 bool authoredTravel = TravellerIdlePolicy.CanRegister(prefix == "directional40/story_", _frameSize, frames);
                 if (authoredTravel && (key is "misttower_f_front" or "misttower_f_rear") &&
                     _frameSize == MisttowerTravelAlignment.Size && image.GetHeight() == _frameSize)

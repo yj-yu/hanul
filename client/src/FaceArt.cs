@@ -62,7 +62,8 @@ public static class FaceArt
 
         int rank = PaintedRank(world, person);
         FaceSubject subject = FaceSubjects.Of(world, person);
-        FaceChoice? choice = Book is { } book ? FaceComposer.Choose(book, subject) : null;
+        int initialAge = FaceAge(person, subject.Age, world.DaysPerYear);
+        FaceChoice? choice = Book is { } book ? FaceSubjects.PortraitChoice(book, subject, initialAge) : null;
         if (rank >= 0 && person.IsAdultAt(world.Day, world.DaysPerYear)
             && PortraitArt.CultureBust(person.Culture.Name, person.Sex != Sex.Male, rank) is { } painted)
         {
@@ -71,7 +72,7 @@ public static class FaceArt
         }
 
         if (subject.Age >= FaceComposer.AdultAge && choice is not null
-            && BankPick(person.Culture.Name, choice, FaceAge(person, subject.Age, world.DaysPerYear), FaceBank.SeedOf(person.Looks)) is { } pick && pick.Bank.Frame(pick.Index) is { } frame)
+            && BankPick(person.Culture.Name, choice, initialAge, FaceBank.SeedOf(person.Looks)) is { } pick && pick.Bank.Frame(pick.Index) is { } frame)
         {
             Busts.Add(frame);
             BankPiece piece = pick.Bank.Pieces[pick.Index];
@@ -163,7 +164,7 @@ public static class FaceArt
     /// </summary>
     public static int[]? LooksFor(string cultureKey, FaceSubject template, int index)
     {
-        var key = (cultureKey, template.Male, FaceBank.AgeBand(template.Age), index);
+        var key = (cultureKey, template.Male, template.Age, index);
         if (ChosenLooks.TryGetValue(key, out int[]? known))
         {
             return known;
@@ -176,7 +177,7 @@ public static class FaceArt
         return found;
     }
 
-    private static readonly Dictionary<(string, bool, string, int), int[]?> ChosenLooks = new();
+    private static readonly Dictionary<(string, bool, int, int), int[]?> ChosenLooks = new();
 
     /// <summary>
     /// The age a person's painted bust is chosen at: the age they had when the world began (founders), or just grown for
@@ -253,9 +254,10 @@ public static class FaceArt
         }
 
         FaceSubject subject = FaceSubjects.Of(world, person);
-        FaceChoice choice = FaceComposer.Choose(book, subject);
+        int initialAge = FaceAge(person, subject.Age, world.DaysPerYear);
+        FaceChoice choice = FaceSubjects.PortraitChoice(book, subject, initialAge);
         if (subject.Age >= FaceComposer.AdultAge && PaintedRank(world, person) < 0
-            && BankPick(person.Culture.Name, choice, FaceAge(person, subject.Age, world.DaysPerYear), FaceBank.SeedOf(person.Looks)) is { } pick)
+            && BankPick(person.Culture.Name, choice, initialAge, FaceBank.SeedOf(person.Looks)) is { } pick)
         {
             BankPiece piece = pick.Bank.Pieces[pick.Index];
             // the chibi's hair greys with the years as the portrait's does
@@ -457,7 +459,9 @@ public static class FaceArt
             }
         }
 
-        return founders.Rank.GetValueOrDefault(person.Id, -1);
+        // A manually appointed founding officer occupies a normal court slot. Keep their
+        // chosen features instead of replacing them with that slot's stock painting.
+        return FaceSubjects.UsesGallery(person.Looks) ? -1 : founders.Rank.GetValueOrDefault(person.Id, -1);
     }
 
     public static ImageTexture? Of(FaceSubject subject)

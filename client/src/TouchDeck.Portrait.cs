@@ -16,13 +16,13 @@ public partial class TouchDeck
 
     private enum Page
     {
-        Play, Pause, Settings, Guide, Library, Save, Load, Leave, Details, Journal,
+        Play, Pause, Settings, Guide, Library, Save, Load, Leave, Details, Journal, Training, Candidates, Forces, MarchPlan, Chart,
     }
 
     private enum TouchKind { Button, Stick, Key, Pan, Action }
 
     private sealed record Target(Rect2 Box, Action? Run, Key Key = Key.None, TouchKind Kind = TouchKind.Button,
-        bool Round = false)
+        bool Round = false, Action<Vector2>? Pick = null)
     {
         internal bool Contains(Vector2 at) => Round ? at.DistanceTo(Box.GetCenter()) <= Box.Size.X / 2 : Box.HasPoint(at);
     }
@@ -221,9 +221,11 @@ public partial class TouchDeck
         ResetInput();
         _targets.Clear();
         _notice = "";
+        if (_page == Page.MarchPlan && _scene is CampaignScene map) map.PhoneRejectOrder(next == Page.Play);
+        if (_page == Page.Candidates) _originalHero = _newHero = null;
         _page = next;
         if (next == Page.Pause) GD.Print("Portrait menu opened");
-        if (next is Page.Pause or Page.Journal && !GetTree().Paused && PhoneMenu?.PauseTree == true)
+        if (next is Page.Pause or Page.Journal or Page.Forces or Page.MarchPlan or Page.Chart && !GetTree().Paused && PhoneMenu?.PauseTree == true)
         {
             GetTree().Paused = true;
             _ownsPause = true;
@@ -283,7 +285,10 @@ public partial class TouchDeck
                 if (title.PhoneSetup != null) { title.ClosePhoneSetup(); QueueRedraw(); }
                 else GoTo(Page.Guide);
                 break;
-            case HeroSetupScene: SceneFade.Go(GetTree(),Main.TitleScenePath); break;
+            case HeroSetupScene:
+                CampaignHandoff.ClearHeroChoice();
+                SceneFade.Go(GetTree(), Main.TitleScenePath);
+                break;
             case CampaignScene { PhoneMarch: true } map: map.PhoneCommand("map.march_target"); break;
             case CampaignScene { PhoneWalking: true, PhoneIntroduction: null } walk: walk.PhoneClose(); break;
             default: GoTo(Page.Pause); break;
@@ -350,6 +355,7 @@ public partial class TouchDeck
 
     private void TouchPoint(int id, char phase, Vector2 at)
     {
+        if (_page == Page.Chart && !_busy && TouchChart(id, phase, at)) return;
         if (_rename == null && Reading && SlideBook(id,phase,at)) return;
         if (phase is 'u' or 'c')
         {
@@ -360,6 +366,7 @@ public partial class TouchDeck
                 if (phase == 'u' && !_busy && pressed.Kind == TouchKind.Button && pressed.Contains(at))
                 {
                     pressed.Run?.Invoke();
+                    pressed.Pick?.Invoke(at);
                     _targets.Clear();
                     Reframe();
                 }
@@ -425,6 +432,7 @@ public partial class TouchDeck
     private void ReleasePhoneButtons()
     {
         _presses.Clear();
+        _chartTouches.Clear();
         _swipe = -1;
         _sliding = false;
         _fling = 0;

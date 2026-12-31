@@ -17,7 +17,7 @@ run_scene() {
         > "$XDG_DATA_HOME/Heavenspire/settings.cfg"
     local log="$HANUL_SCREENSHOTS/test.log"
     local size=1280x720
-    if [[ "$driver" == portrait-smoke ]]; then size=720x1440; fi
+    if [[ "$driver" == portrait-* ]]; then size=720x1440; fi
     timeout 180 xvfb-run -a -s '-screen 0 1920x1600x24' "$GODOT" --path client --windowed --resolution "$size" \
         --audio-driver Dummy --rendering-driver opengl3 --fixed-fps 30 \
         --script "$PWD/tools/mobile/$driver.gd" -- --touch --lang=ko "$@" > "$log" 2>&1 || {
@@ -25,7 +25,9 @@ run_scene() {
         exit 1
     }
     if grep -E 'TOUCH FAILED|ERROR:|Exception:' "$log"; then exit 1; fi
-    if [[ "$driver" == portrait-smoke ]]; then
+    if [[ "$driver" == portrait-draft ]]; then
+        grep -F 'Portrait scene res://scenes/Campaign.tscn' "$log" >/dev/null
+    elif [[ "$driver" == portrait-smoke ]]; then
         grep -F 'Portrait menu opened' "$log" >/dev/null
     elif [[ "$driver" != gesture-smoke ]]; then
         grep -F 'Phone shortcuts opened' "$log" >/dev/null
@@ -41,3 +43,4 @@ run_scene portrait-smoke portrait-battle
 grep -F 'Portrait orders True' "$suite/portrait-battle/test.log" >/dev/null
 run_scene portrait-smoke portrait-map --campaign --speed=0 --scenario=border --seed=3 --fast-forward=300
 test -s "$suite/portrait-map/user/Heavenspire/saves/quick.hsav"
+run_scene portrait-draft commander --seed=3

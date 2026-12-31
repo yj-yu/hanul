@@ -7101,7 +7101,7 @@ R 경로 비교,R Compare routes
 외모와 성격,Traits
 왼쪽,Left
 움직임 줄이기,Reduced motion
-원하는 지역을 한 번 누르세요. 지도를 끌고 두 손가락으로 확대할 수 있어요.,Tap a region. Drag the map or pinch to zoom.
+군주로 통치할 때 작은 지도를 눌러 먼 고을을 찾으세요. 두 손가락으로 확대해요.,As ruler tap the little map to find distant towns. Pinch to zoom.
 위쪽 일시정지 버튼으로 전투를 멈춰요. 다시 누르면 이어집니다.,Tap pause at the top. Tap again to resume.
 음량,Volume
 이동을 누르고 목적지를 찍으세요. 두 손가락을 벌리면 확대돼요.,"Tap Move, then a destination. Spread two fingers to zoom."
@@ -7120,7 +7120,7 @@ R 경로 비교,R Compare routes
 자금 바꾸기,Change funds
 자동 저장은 게임에서 관리해요.,Automatic saves are managed by the game.
 자세히 보기,Inspect
-작은 글자는 +로 키우고 ‘선택’을 눌러 화면 이동으로 전환하세요.,Enlarge small text with +. Tap Select to switch to Pan.
+부대에서 고을을 눌러 군량과 적군을 확인하세요. 명령 대기는 시간을 멈춰 둬요.,Tap a nearby town for rations and foes. Queue keeps time paused.
 잠깐 멈추기,Take a break
 장수 버튼을 누르면 스틱과 공격 버튼이 다시 나타나요.,Tap Hero to bring back the stick and attack buttons.
 장수 이동,Move
@@ -7166,3 +7166,77 @@ R 경로 비교,R Compare routes
 화면 이동,Pan
 화질,Detail
 후계자 선택,Succession
+새 얼굴,New face
+다른 능력을 먼저 낮추면 점수를 옮길 수 있어요.,Lower another stat first to free up points.
+선봉장,Vanguard
+총사령관,Marshal
+행정가,Steward
+외교관,Envoy
+무력을 높여 직접 공격할 때 더 오래 버텨요.,More valour raises your attack and health in battle.
+지략을 키워 연구와 계책에 힘을 실어요.,Wisdom helps with research and schemes.
+통솔로 부대를 지휘하고 방어력을 높여요.,Command improves your defence in the field.
+정무에 집중해 고을을 다스려요.,Invest in governance to rule a town.
+매력을 살려 인재를 설득하고 교섭해요.,Charm helps win over new recruits.
+다시 뽑기,Reroll
+능력치만 적용,Apply stats only
+위임,Delegated
+점령 중,Capturing
+닿을 수 있는 고을을 고르세요,Choose a reachable town
+이미 이 고을에 있어요,Already at this town
+지나온 길로 회군,Retrace this road
+중립,Neutral
+더보기,More
+목적지를 눌러 경로 확인,Tap a town to inspect the route
+군량 {0}일,Food {0}d
+경로 변경,Reroute
+{0}개 부대   {1}명,{0} armies   {1} troops
+지휘할 부대를 고르세요,Choose an army
+지휘할 수 있는 부대가 없어요,No armies to command
+행군 계획,March orders
+예상 도착,Expected arrival
+아군 병력,Our forces
+목적지 적군,At destination
+필요 군량,Rations needed
+{0}시간분,{0} hours
+도착 시 피로,Fatigue at arrival
+{0}에서 교전 가능,Possible contact at {0}
+현재 경로에 적군 없음,No enemies on this route at present
+{0}부터 군량 부족,Short of supplies at {0}
+적군에 예상 민병 {0}명 포함,Includes {0} likely militia
+점령에 추가로 {0}시간 필요,Allow {0} more hours to capture
+직접 명령하면 위임이 풀려요,Issuing orders ends delegation
+이동 중 전황은 바뀔 수 있어요,The situation can change during the march
+행군 경로를 다시 확인하세요,Check the route again
+시간을 재개하면 출발해요,March begins when time resumes
+회군 시작,Turn back
+행군 시작,Start march
+장수 만들기,Create officer
+능력 점수 {0}점을 더 배분하세요,Spend {0} more ability points
+장수 이름을 다시 확인하세요,Please check the officer's name
+주둔지,Garrison
+{0}점 배분하기,Spend {0} points
+임명하고 통치 시작,Appoint & begin
+나라의 첫 부대를 이끌 장수예요. 능력과 성격을 정하세요.,Choose the skills and traits of your first commander.
+가까운 고을,Nearby towns
+눌러서 행군 계획 보기,Tap to preview
+예상 적군 {0}명,{0} expected enemies
+군량 부족,Low rations
+등용 비용   은 {0},Cost   {0} silver
+등용 확률 {0},Chance {0}
+적군 주둔 없음,No garrison
+적 영토에 현재 주둔군 없음,No garrison in enemy territory
+등용 제안 중,Offer sent
+시간을 재개하면 등용 결과를 알 수 있어요.,Resume time for the reply to your offer.
+제안 중,Pending
+전황 지도,War map
+고을을 누르면 선택,Tap a town
+영지 {0} / {1},Towns {0} / {1}
+주둔군 {0}명,Guard {0}
+그 외,Other
+위치 보기,Locate
+행군 {0},March {0}
+새 후보,New pick
+후보 비교,Compare candidates
+현재 인물,Current
+현재 유지,Keep current
+후보 선택,Choose candidate

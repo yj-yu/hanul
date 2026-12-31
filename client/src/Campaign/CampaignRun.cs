@@ -38,11 +38,12 @@ public sealed partial class CampaignRun
     public CampaignRun(ContentDatabase content, CampaignSetup setup, int playerFaction, bool autoplay, bool hero = false, ContentId? heroCulture = null, int heroId = -1, int leadArmy = -1)
     {
         Content = content ?? throw new ArgumentNullException(nameof(content));
-        Setup = setup ?? throw new ArgumentNullException(nameof(setup));
+        ArgumentNullException.ThrowIfNull(setup);
+        Setup = setup.WithOfficerTraining();
         AnnalsRunId = Guid.NewGuid();
         Autoplay = autoplay;
         FightOwnBattles = !autoplay;
-        _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(setup));
+        _simulation = new Simulation<CampaignWorld>(CampaignWorld.Create(Setup));
         if (leadArmy >= 0 && World.ArmyById(leadArmy) is { General: >= 0 } vanguard)
             heroId = vanguard.General;
         HeroId = heroId >= 0 && World.CharacterById(heroId) is { IsAlive: true } ? heroId : World.CreatedHero >= 0 ? World.CreatedHero : hero ? PickHero(World, heroCulture) : -1;
@@ -2150,9 +2151,14 @@ public sealed partial class CampaignRun
     /// <summary>A culture's Korean name, or its id when the content does not know it.</summary>
     public string CultureName(ContentId culture) => Content.TryGetCulture(culture, out Culture? found) && found is not null ? found.Names.Local() : culture.ToString();
 
+    internal bool RecruitPending(int person) => _simulation.Commands.Count > 0 &&
+        _simulation.Commands.Snapshot().Any(command => command is RecruitCharacterCommand order &&
+            order.CharacterId == person && order.PlayerId == PlayerId && order.Tick == World.Tick);
+
     /// <summary>Sends envoys to a drifter; the world answers with a CharacterRecruited or CharacterRefused event.</summary>
     public void Recruit(int characterId)
     {
+        if (RecruitPending(characterId)) return;
         _simulation.Submit(new RecruitCharacterCommand { Tick = World.Tick, PlayerId = PlayerId, Sequence = _sequence++, CharacterId = characterId });
     }
 

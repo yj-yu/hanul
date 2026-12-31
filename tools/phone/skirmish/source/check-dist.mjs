@@ -6,20 +6,23 @@ import {cultures} from '../dist/cultures.js';
 const root=new URL('../dist/',import.meta.url);
 const read=name=>readFileSync(new URL(name,root),'utf8');
 const required=new Set(['_framework/dotnet.js','data/border.zip','data/border_war.png','data/border_war.json',
-  'data/manor.json','data/manor.png','art/dotnet-license.txt','art/dotnet-notices.txt']);
+  'data/world_war.png','data/world_war.json','data/manor.json','data/manor.png','art/dotnet-license.txt','art/dotnet-notices.txt']);
 const html=read('index.html');
 const ids=Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate HTML IDs');
-const code=['app.js','icons.js','engine.js','field.js','realm.js','atlas.js'].map(read).join('\n');
-for(const ref of code.matchAll(/(?:\$|\bon|\bshow)\('([a-zA-Z0-9]+)'\s*[,)]/g)){
-  assert(ids.includes(ref[1]),'Missing element '+ref[1]);
+const code=['app.js','icons.js','engine.js','field.js','realm.js','atlas.js',
+  'sheets.js','court.js','marshal.js','strategy.js','archives.js'].map(read).join('\n');
+const rendered=new Set([...ids,...Array.from(code.matchAll(/\bid="([a-zA-Z0-9-]+)"/g),m=>m[1])]);
+for(const ref of code.matchAll(/(?:\$|\bon|\bshow|\btxt)\('([a-zA-Z0-9]+)'\s*[,)]/g)){
+  assert(rendered.has(ref[1]),'Missing element '+ref[1]);
 }
 for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g))required.add(m[1]);
-for(const m of (read('style.css')+read('realm.css')).matchAll(/url\(['"]?([^'")]+)['"]?\)/g))required.add(m[1]);
+for(const m of (read('style.css')+read('realm.css')+read('court.css')).matchAll(/url\(['"]?([^'")]+)['"]?\)/g))required.add(m[1]);
 for(const m of code.matchAll(/from ['"](\.\/[^'"]+)['"]/g))required.add(m[1]);
 for(const c of cultures){
   required.add('art/'+c.id+'.png');
-  for(const kind of ['general_'+c.id,...Object.keys(c.units)]){
+  required.add('data/court-'+c.id+'.webp');
+  for(const kind of ['general_'+c.id,...Object.values(c.sheets),...Object.keys(c.units)]){
     for(const dir of ['front','rear'])required.add('art/army/'+kind+'_'+dir+'.webp');
   }
 }

@@ -37,12 +37,21 @@ for key in factions:
         unit=ref.split('/')[-1]
         record=json.loads((repo/f'content/core/units/{unit}.json').read_text())
         units[unit]=[record['names']['ko'],record['role'],record['description']['ko']]
-    for name in [*units, 'general_'+key]:
+    default='general_'+key
+    sheets={}
+    for sex in ('m','f'):
+        personal=default+'_'+sex
+        folder=client/'sprites/directional40'
+        same=all((folder/f'{default}_{v}.png').read_bytes()==(folder/f'{personal}_{v}.png').read_bytes()
+                 for v in ('front','rear'))
+        sheets[sex]=default if same else personal
+    for name in dict.fromkeys([*units, default, *sheets.values()]):
         for side in ('front','rear'):
             asset(f'sprites/directional40/{name}_{side}.png',f'army/{name}_{side}.png')
     catalogue.append(dict(id=key,name=data['names']['ko'],short=data['adjective']['ko'],
-        description=data['tagline']['ko'],color=data['palette']['base'],units=units,
+        description=data['tagline']['ko'],color=data['palette']['base'],units=units,sheets=sheets,
+        familyFirst=data['nameRules'].get('familyFirst',False),separator=data['nameRules'].get('separator',' '),
         skills=[dict(name=skill['names']['ko'],description=skill['description']['ko'],cost=skill['stamina'],
         cooldown=skill['cooldown'],kind=skill['kind']) for skill in data['general']['skills']]))
 (site/'cultures.js').write_text('export const cultures = '+json.dumps(catalogue,ensure_ascii=False,separators=(',',':'))+';\n')
-print('Six factions,',sum(len(c['units']) for c in catalogue),'units. Source images copied at original resolution.')
+print(len(catalogue),'factions,',sum(len(c['units']) for c in catalogue),'units. Source images copied at original resolution.')

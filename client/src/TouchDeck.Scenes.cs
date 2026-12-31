@@ -12,6 +12,8 @@ public partial class TouchDeck
     {
         _panMode = _panel = false;
         _heroPage = _heroStart = _battalionPage = 0;
+        _originalHero = _newHero = null;
+        _columns = [];
         _readPage = _commandPage = 0;
         ClearBook();
         _titleStamp = default;
@@ -29,7 +31,8 @@ public partial class TouchDeck
             if (stamp != _titleStamp) { _titleStamp = stamp; QueueRedraw(); }
         }
         if (_scene is not CampaignScene map || _busy) return;
-        if (_page == Page.Play && map.PhoneHasPanel)
+        if (_page == Page.Play && map.PhoneOrder != null) GoTo(Page.MarchPlan);
+        else if (_page == Page.Play && map.PhoneHasPanel)
         {
             ClearBook();
             _panel = true;

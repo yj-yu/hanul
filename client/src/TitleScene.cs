@@ -351,10 +351,11 @@ public partial class TitleScene : Node2D
         {
             Campaign.CampaignHandoff.Abandon();
             Campaign.CampaignHandoff.Run = null;
-            if (start.Mode == GameStart.Kind.Hero)
+            Campaign.CampaignHandoff.ClearHeroChoice();
+            if (start.Mode == GameStart.Kind.Hero || start.DraftOfficer)
             {
-                // A hero's road starts at the setup screen: make a person or take one of the world's, then the map.
-                Campaign.CampaignHandoff.ClearHeroChoice();
+                // An opening general and an independent adventurer use the same face and stat editor.
+                if (start.DraftOfficer) Campaign.CampaignHandoff.DraftCourt = start.CourtIndex;
                 Campaign.CampaignHandoff.Scenario = start.Scenario;
                 Campaign.CampaignHandoff.Seed = start.Seed;
                 Campaign.CampaignHandoff.HeroCulture = start.Culture is null ? null : ContentId.Parse(start.Culture);
@@ -1020,7 +1021,7 @@ void fragment() {
             case Entry.NewCampaign:
                 GameAudio.Play("bookOpen", -6f, 100);
                 _newGame ??= BuildNewGame();
-                if (TouchDeck.Portrait) _newGame.PhoneSetMode(GameStart.Kind.Hero);
+                if (TouchDeck.Portrait) _newGame.PhoneSetMode(GameStart.Kind.Court);
                 _newGame.Open();
                 break;
             case Entry.Load:

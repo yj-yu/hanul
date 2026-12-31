@@ -628,6 +628,7 @@ public partial class CampaignScene : Node2D
             }
         }
 
+        int selectedCourt = -1;
         if (CampaignHandoff.Run is null && GameStart.Take() is { Mode: not GameStart.Kind.Skirmish } start)
         {
             // Started from the title's new-game card rather than from flags.
@@ -637,6 +638,7 @@ public partial class CampaignScene : Node2D
             hero = start.Mode == GameStart.Kind.Hero;
             heroCulture = hero ? start.Culture : null;
             culture = hero ? null : start.Culture;
+            selectedCourt = start.CourtIndex;
         }
 
         _content = ContentPaths.StartScene(CampaignHandoff.Run?.Content);
@@ -683,6 +685,16 @@ public partial class CampaignScene : Node2D
 
             int heroPick = CampaignHandoff.HeroPick;
             HeroSetup? madeHero = CampaignHandoff.HeroSetup;
+            HeroSetup? officer = null;
+            if (CampaignHandoff.DraftCourt >= 0 && madeHero != null)
+            {
+                officer = madeHero;
+                madeHero = null;
+                heroPick = -1;
+                hero = false;
+                culture = officer.Culture.ToString();
+                selectedCourt = CampaignHandoff.DraftCourt;
+            }
             hero |= heroPick >= 0 || madeHero is not null;
             CampaignHandoff.ClearHeroChoice();
             if (_cloudtowerWalk)
@@ -734,7 +746,14 @@ public partial class CampaignScene : Node2D
 
             setup = setup.WithLegacy(Story.AgeBook.ForNewWorld());
 
-            int playerFaction = culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
+            // Several courts can share a culture. Keep the particular seat that the player tapped.
+            int playerFaction = (uint)selectedCourt < (uint)setup.Factions.Count ? selectedCourt :
+                culture is null ? 0 : Math.Max(0, CampaignSetup.FactionOf(setup, ContentId.Parse(culture)));
+            if (officer != null)
+            {
+                int column = Enumerable.Range(0, setup.Armies.Count).First(i => setup.Armies[i].Faction == playerFaction);
+                setup = setup.WithCommander(column, officer);
+            }
             _scenarioName = _content.GetScenario(scenarioId).Names.Local();
             _run = new CampaignRun(_content, setup, playerFaction, autoplay, hero, heroCulture is null ? null : ContentId.Parse(heroCulture), heroPick, leadArmy) { FightOwnBattles = !autoplay || fight, ScenarioKey = scenarioId.ToString(), LeftCulture = left, RightCulture = right };
             if (maenaru)
@@ -1110,7 +1129,10 @@ public partial class CampaignScene : Node2D
             _followedArmy = -1;
         }
 
-        _hoverRegion = RegionAt(GetLocalMousePosition());
+        // The emulated pointer rests at the centre on phones. A stale hover would draw
+        // a second (often reverse) route immediately after the march was confirmed.
+        if (!TouchDeck.Portrait || PhoneHero) _hoverRegion = RegionAt(GetLocalMousePosition());
+        else if (_selectedArmy >= 0) _hoverRegion = -1;
         if (_selectedArmy >= 0 && World.ArmyById(_selectedArmy) is not { IsAlive: true })
         {
             _selectedArmy = -1;
@@ -1328,7 +1350,7 @@ public partial class CampaignScene : Node2D
                 {
                     CancelMarchTarget();
                 }
-                else if (MapFrame.HasPoint(at) && OrderMapMarch(_pickingMarchArmy, RegionAt(at)))
+                else if (MapFrame.HasPoint(at) && PickMarchTarget(RegionAt(at)))
                 {
                     CancelMarchTarget();
                 }
@@ -1341,6 +1363,7 @@ public partial class CampaignScene : Node2D
                 }
                 CancelMarchWaypoint();
                 _selectedArmy = ArmyAt(at);
+                if (TouchDeck.Portrait && !PhoneHero) _hoverRegion = _selectedArmy >= 0 ? -1 : RegionAt(at);
                 if (_selectedArmy >= 0)
                 {
                     GameAudio.PlayOneOf("drawKnife", 3, -8f, 120, 0.08f);
@@ -3223,6 +3246,7 @@ public partial class CampaignScene : Node2D
 
     private bool CancelMarchTarget()
     {
+        PhoneHint = "";
         bool wasPicking = _pickingMarchArmy >= 0;
         _pickingMarchArmy = -1;
         return wasPicking;

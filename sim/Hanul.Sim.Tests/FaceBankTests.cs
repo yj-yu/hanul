@@ -126,6 +126,24 @@ public sealed class FaceBankTests
         }
     }
     [Fact]
+    public void AChosenCommanderKeepsTheSamePaintingAfterIllnessAndBirthdays()
+    {
+        List<BankPiece> bank = FaceBank.Parse(File.ReadAllText(BankPath("amanagi")), Book.Value);
+        int pick = bank.FindIndex(p => p.Name == "m90");
+        Assert.True(pick >= 0);
+        FaceSubject editor = Subject("core:culture/amanagi", true, 20, 3) with { Plain = true };
+        var variants = Assert.IsType<int[]>(FaceBank.LooksFor(Book.Value, bank, editor, pick));
+        for (int g = 0; g < Looks.GeneCount; g++)
+            editor.Looks.SetBoth((LookGene)g, variants[g]);
+        foreach (int age in new[] { 20, 21, 36, 60 })
+        {
+            FaceSubject general = editor with { Age = age, Blood = ["comely", "sickly"], Plain = false, Armoured = true };
+            FaceChoice match = FaceSubjects.PortraitChoice(Book.Value, general, editor.Age);
+            Assert.Equal(pick, FaceBank.Best(bank, match, editor.Age, FaceBank.SeedOf(general.Looks)));
+        }
+    }
+
+    [Fact]
     public void EveryBustPickedByHandHasLooksThatTheWorldMatchesToIt()
     {
         List<BankPiece> bank = FaceBank.Parse(File.ReadAllText(BankPath("amanagi")), Book.Value);

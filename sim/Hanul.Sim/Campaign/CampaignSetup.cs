@@ -1,3 +1,4 @@
+using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 
 namespace Hanul.Sim.Campaign;
@@ -118,6 +119,44 @@ public sealed class CampaignSetup
     /// <summary>The player's own person for the hero's road, made as a drifter when the world starts; null when none is asked for.</summary>
     public HeroSetup? Hero { get; init; }
 
+    /// <summary>An optional replacement for one opening general. Becomes a normal, saved court member.</summary>
+    public (int Army, HeroSetup Officer)? Commander { get; private init; }
+
+    /// <summary>
+    /// New single-player games opt into differentiated officers. Legacy replays, network setups
+    /// and the bootstrap world for old saves keep their original deterministic founding rolls.
+    /// Training is fully baked into the saved people and never applied on load.
+    /// </summary>
+    public bool OfficerTraining { get; private init; }
+
+    public CampaignSetup WithOfficerTraining() => OfficerTraining ? this : WithOfficers(Commander);
+
+    public CampaignSetup WithCommander(int army, HeroSetup officer)
+    {
+        ArgumentNullException.ThrowIfNull(officer);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)army, (uint)Armies.Count);
+        if (officer.Validate(Content) is not null || !Enum.IsDefined(officer.Sex)
+            || !Enum.IsDefined(officer.TraitA) || !Enum.IsDefined(officer.TraitB)
+            || officer.Culture != Factions[Armies[army].Faction].Culture
+            || officer.Abilities.Sum() != HeroSetup.PointBudget || officer.Age < Character.AdultAge
+            || officer.GivenName.Concat(officer.FamilyName).Any(c => char.IsControl(c) || char.IsSurrogate(c)))
+        {
+            throw new ArgumentException("Invalid opening commander.", nameof(officer));
+        }
+
+        // A draft may remain open in another view. Keep a snapshot of paid abilities and appearance.
+        var copy = officer with { Abilities = officer.Abilities.ToArray(), Looks = officer.Looks?.ToArray() };
+        return WithOfficers((army, copy));
+    }
+
+    private CampaignSetup WithOfficers((int Army, HeroSetup Officer)? pick) =>
+        new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
+        {
+            Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = SagaEra,
+            SagaOff = SagaOff, SagaOn = SagaOn, Legacy = Legacy, OpeningRegency = OpeningRegency,
+            Commander = pick, OfficerTraining = true,
+        };
+
     /// <summary>The age the world opens in (see <see cref="SagaEraDef"/>); the default age when null.</summary>
     public ContentId? SagaEra { get; init; }
 
@@ -137,7 +176,7 @@ public sealed class CampaignSetup
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
             Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
-            Legacy = Legacy, OpeningRegency = OpeningRegency,
+            Legacy = Legacy, OpeningRegency = OpeningRegency, Commander = Commander, OfficerTraining = OfficerTraining,
         };
 
     /// <summary>The same setup opening in another age with other stories switched off or on.</summary>
@@ -145,7 +184,7 @@ public sealed class CampaignSetup
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
             Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = era, SagaOff = off, SagaOn = on,
-            Legacy = Legacy, OpeningRegency = OpeningRegency,
+            Legacy = Legacy, OpeningRegency = OpeningRegency, Commander = Commander, OfficerTraining = OfficerTraining,
         };
 
     /// <summary>The same setup carrying the annals of past games (or none).</summary>
@@ -153,7 +192,7 @@ public sealed class CampaignSetup
         new(Content, Seed, Factions, Armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
             Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
-            Legacy = legacy, OpeningRegency = OpeningRegency,
+            Legacy = legacy, OpeningRegency = OpeningRegency, Commander = Commander, OfficerTraining = OfficerTraining,
         };
 
     /// <summary>The calendar the seasons turn on, or null when they never change.</summary>
@@ -240,7 +279,7 @@ public sealed class CampaignSetup
         return new CampaignSetup(Content, Seed, Factions, armies, Regions, LevyPercent, Calendar, StartSeason, Drifters)
         {
             Wars = Wars, Victory = Victory, Storyteller = Storyteller, Hero = Hero, SagaEra = SagaEra, SagaOff = SagaOff, SagaOn = SagaOn,
-            Legacy = Legacy, OpeningRegency = OpeningRegency,
+            Legacy = Legacy, OpeningRegency = OpeningRegency, Commander = Commander, OfficerTraining = OfficerTraining,
         };
     }
 

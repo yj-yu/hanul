@@ -55,6 +55,11 @@ public partial class TouchDeck
         Medal(28,top+29,Glyph.Target,map.PhoneCentre);
         Medal(332,top+29,Glyph.Plus,()=>map.PhoneZoomBy(true));
         Medal(332,top+76,Glyph.Minus,()=>map.PhoneZoomBy(false));
+        if (!map.PhoneHero && map.PhoneSelectedForce() is { } selected)
+        {
+            DrawFieldOrders(map, selected, foot);
+            return;
+        }
         if (map.PhoneMarch)
         {
             var hint = new Rect2(57,top+10,246,44);
@@ -67,7 +72,7 @@ public partial class TouchDeck
             if (map.PhoneHero && map.PhoneCan("hero.fields"))
                 FieldChip(12,foot-57,Glyph.Mountain,Loc.C("phone", "들판 걷기"),()=>map.PhoneCommand("hero.fields"),114);
             else if (map.PhoneCan("map.next_army"))
-                FieldChip(12,foot-57,Glyph.Flag,Loc.T("다음 부대"),()=>map.PhoneCommand("map.next_army"),114);
+                FieldChip(12,foot-57,Glyph.Flag,Loc.T("부대 선택"),()=>OpenForces(map),114);
             if (map.PhoneHero && map.PhoneCan("hero.town"))
                 FieldChip(235,foot-57,Glyph.House,Loc.C("phone", "마을로"),()=>map.PhoneCommand("hero.town"),113);
             else if (map.PhoneCan("map.march_target"))
@@ -97,11 +102,7 @@ public partial class TouchDeck
         }
         else
         {
-            Dock(_bottom-65,
-                (Glyph.Crown,Loc.T("내정"),()=>map.PhoneCommand("map.realm")),
-                (Glyph.People,Loc.T("궁정"),()=>map.PhoneCommand("map.court")),
-                (Glyph.Book,Loc.T("연대기"),()=>map.PhoneCommand("map.chronicle")),
-                (Glyph.Menu,Loc.T("모든 명령"),()=>OpenCommands(map)));
+            CourtDock(map);
         }
     }
 

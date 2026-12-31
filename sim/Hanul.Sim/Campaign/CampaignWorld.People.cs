@@ -1,6 +1,7 @@
 using Hanul.Sim.Battle;
 using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
+using Hanul.Sim.Core;
 using Hanul.Sim.Hashing;
 using Hanul.Sim.Numerics;
 using Hanul.Sim.Serialization;
@@ -225,8 +226,21 @@ public sealed partial class CampaignWorld
         int? signatureSlot = null, ContentId? secondSignaturePath = null)
     {
         ArgumentNullException.ThrowIfNull(army);
+        return FieldStats(army, CharacterById(army.General), equipSignature, signaturePath, signatureSlot, secondSignaturePath);
+    }
+
+    /// <summary>Preview command without temporarily moving a person, their gear or their officers.</summary>
+    public GeneralStats PreviewCommand(Army army, Character candidate)
+    {
+        ArgumentNullException.ThrowIfNull(army);
+        ArgumentNullException.ThrowIfNull(candidate);
+        return FieldStats(army, candidate, null, null, null, null);
+    }
+
+    private GeneralStats FieldStats(Army army, Character? general, bool? equipSignature,
+        ContentId? signaturePath, int? signatureSlot, ContentId? secondSignaturePath)
+    {
         GeneralStats stats = BattleSetup.GeneralStatsOf(_content, army.Culture);
-        Character? general = CharacterById(army.General);
         if (general is null || !general.IsAlive)
         {
             return stats;
@@ -362,14 +376,14 @@ public sealed partial class CampaignWorld
     {
         for (int f = 0; f < _factions.Length; f++)
         {
-            GenerateCourt(f);
+            GenerateCourt(f, setup);
         }
 
         for (int i = 0; i < setup.Drifters; i++)
         {
             int region = _landRegions[Random.NextInt(_landRegions.Length)];
             Culture culture = _content.GetCulture(_regionData[region].Culture);
-            Character drifter = NewPerson(culture, faction: -1, Random.NextInt(16, 41), CharacterPost.Drifter, region);
+            Character drifter = NewPerson(culture, faction: -1, Random.NextInt(16, 41), CharacterPost.Drifter, region, opening: setup);
             drifter.Fame = Random.NextInt(0, 15);
             drifter.Silver = 60 + Random.NextInt(121);
             if (Random.NextInt(5) == 0 && DrawItem(null, 1, 1) is { } ware)
@@ -382,7 +396,7 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A ruler and perhaps a family, a general for every army, a governor for every region but the seat, and four courtiers.</summary>
-    private void GenerateCourt(int f)
+    private void GenerateCourt(int f, CampaignSetup setup)
     {
         Faction faction = _factions[f];
         Culture culture = _content.GetCulture(faction.Culture);
@@ -401,7 +415,8 @@ public sealed partial class CampaignWorld
         seat = Math.Max(0, seat);
         faction.Silver = StartingSilver;
 
-        Character ruler = NewPerson(culture, f, Random.NextInt(35, 56), CharacterPost.Ruler, seat, bias: new[] { Ability.Command, Ability.Governance, Ability.Charm });
+        Character ruler = NewPerson(culture, f, Random.NextInt(35, 56), CharacterPost.Ruler, seat,
+            bias: new[] { Ability.Command, Ability.Governance, Ability.Charm }, opening: setup);
         ruler.Loyalty = Character.MaxLoyalty;
         ruler.Fame = 50;
         faction.Ruler = ruler.Id;
@@ -421,7 +436,8 @@ public sealed partial class CampaignWorld
         if (Random.NextInt(4) < 3)
         {
             Sex sex = ruler.Sex == Sex.Male ? Sex.Female : Sex.Male;
-            Character spouse = NewPerson(culture, f, Random.NextInt(30, 52), CharacterPost.Courtier, seat, sex, new[] { Ability.Charm, Ability.Wisdom });
+            Character spouse = NewPerson(culture, f, Random.NextInt(30, 52), CharacterPost.Courtier, seat,
+                sex, new[] { Ability.Charm, Ability.Wisdom }, opening: setup);
             spouse.Loyalty = 90;
             int children = Random.NextInt(0, 4);
             var births = new int[children];
@@ -437,10 +453,11 @@ public sealed partial class CampaignWorld
             Marry(ruler, spouse, wedDay);
             for (int c = 0; c < children; c++)
             {
-                NewChild(ruler, spouse, births[c], f, seat);
+                CreateChild(ruler, spouse, births[c], f, seat, setup);
             }
         }
 
+        Ability? previous = null;
         for (int i = 0; i < _armies.Count; i++)
         {
             Army army = _armies[i];
@@ -449,7 +466,11 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            Character general = NewPerson(culture, f, Random.NextInt(25, 51), CharacterPost.General, -1, bias: new[] { Ability.Valour, Ability.Command, Ability.Valour });
+            HeroSetup? pick = setup.Commander is { } entry && entry.Army == army.Id ? entry.Officer : null;
+            Character general = NewPerson(culture, f, Random.NextInt(25, 51), CharacterPost.General, -1,
+                bias: setup.OfficerTraining ? null : [Ability.Valour, Ability.Command, Ability.Valour],
+                draft: pick, previous: previous, opening: setup);
+            previous = general.BestAbility();
             general.Army = army.Id;
             army.General = general.Id;
             general.Loyalty = Random.NextInt(60, 91);
@@ -469,7 +490,8 @@ public sealed partial class CampaignWorld
                 continue;
             }
 
-            Character governor = NewPerson(culture, f, Random.NextInt(28, 58), CharacterPost.Governor, r, bias: new[] { Ability.Governance, Ability.Wisdom, Ability.Governance });
+            Character governor = NewPerson(culture, f, Random.NextInt(28, 58), CharacterPost.Governor, r,
+                bias: new[] { Ability.Governance, Ability.Wisdom, Ability.Governance }, opening: setup);
             governor.Governs = r;
             governor.Loyalty = Random.NextInt(55, 86);
             governor.Silver = Random.NextInt(60);
@@ -479,16 +501,32 @@ public sealed partial class CampaignWorld
         for (int i = 0; i < 4; i++)
         {
             var bias = new[] { (Ability)Random.NextInt(Character.AbilityCount), (Ability)Random.NextInt(Character.AbilityCount) };
-            Character courtier = NewPerson(culture, f, Random.NextInt(18, 45), CharacterPost.Courtier, seat, bias: bias);
+            Character courtier = NewPerson(culture, f, Random.NextInt(18, 45), CharacterPost.Courtier, seat, bias: bias, opening: setup);
             courtier.Loyalty = Random.NextInt(50, 81);
             courtier.Fame = Random.NextInt(0, 11);
             courtier.Silver = Random.NextInt(40);
         }
     }
 
+    private string OpeningName(CampaignSetup? setup, Culture culture, string family, string given)
+    {
+        if (setup?.OfficerTraining != true)
+        {
+            return given;
+        }
+
+        // Explicitly named characters win ties. Name revisions must never consume the world's next roll.
+        HeroSetup? reserved = setup.Commander?.Officer;
+        bool Taken(string name) =>
+            (reserved?.Culture == culture.Id && reserved.FamilyName.Trim() == family && reserved.GivenName.Trim() == name)
+            || _people.Any(p => p.Culture == culture.Id && p.FamilyName == family && p.GivenName == name);
+        var local = new DeterministicRandom(Seed ^ (ulong)_people.Count ^ 0x4E414D45UL);
+        return CommanderDraft.RefineName(culture, family, given, local, Taken);
+    }
+
     /// <summary>A grown person of the culture: named by its rules, abilities 15..60 plus 15 for each bias, two traits.</summary>
     private Character NewPerson(Culture culture, int faction, int age, CharacterPost post, int region, Sex? sex = null, Ability[]? bias = null,
-        OpeningCourtPerson? named = null)
+        OpeningCourtPerson? named = null, HeroSetup? draft = null, Ability? previous = null, CampaignSetup? opening = null)
     {
         int birthDay = Day - age * DaysPerYear - Random.NextInt(DaysPerYear);
         Sex drawn = named?.Sex ?? sex ?? (Random.NextBool() ? Sex.Male : Sex.Female);
@@ -504,6 +542,19 @@ public sealed partial class CampaignWorld
             family = named.Family;
             house = null;
         }
+        if (draft is not null)
+        {
+            family = draft.FamilyName.Trim();
+            given = draft.GivenName.Trim();
+            drawn = draft.Sex;
+            birthDay += (age - draft.Age) * DaysPerYear;
+            house = FindHouse(culture.Id, family);
+        }
+        else if (named is null)
+        {
+            given = OpeningName(opening, culture, family, given);
+        }
+
         var person = new Character(_people.Count, culture.Id, drawn, given, family, culture.NameRules.FamilyFirst, culture.NameRules.Separator, birthDay)
         {
             Faction = faction,
@@ -524,8 +575,22 @@ public sealed partial class CampaignWorld
         }
 
         DrawTraits(person);
+        if (draft is not null)
+        {
+            person.TraitA = draft.TraitA;
+            person.TraitB = draft.TraitB;
+            for (int a = 0; a < Character.AbilityCount; a++)
+            {
+                person.Set((Ability)a, draft.Abilities[a]);
+            }
+        }
+        else if (post == CharacterPost.General && opening?.OfficerTraining == true)
+        {
+            CommanderDraft.TrainFounder(person, previous);
+        }
+
         FounderBlood(person);
-        FounderLooks(person);
+        ChosenLooks(person, draft?.Looks);
         AddPerson(person);
         if (house is null)
         {
@@ -553,11 +618,14 @@ public sealed partial class CampaignWorld
     }
 
     /// <summary>A child of two people: the father's house, abilities seeded from both parents, one trait often inherited; grown up already when born before today.</summary>
-    private Character NewChild(Character father, Character mother, int birthDay, int faction, int region)
+    private Character NewChild(Character father, Character mother, int birthDay, int faction, int region) =>
+        CreateChild(father, mother, birthDay, faction, region, null);
+
+    private Character CreateChild(Character father, Character mother, int birthDay, int faction, int region, CampaignSetup? opening)
     {
         Culture culture = _content.GetCulture(father.Culture);
         Sex sex = Random.NextBool() ? Sex.Male : Sex.Female;
-        string given = PersonNames.Given(culture, Random);
+        string given = OpeningName(opening, culture, father.FamilyName, PersonNames.Given(culture, Random));
         var child = new Character(_people.Count, father.Culture, sex, given, father.FamilyName, father.FamilyFirst, father.Separator, birthDay)
         {
             Faction = faction,

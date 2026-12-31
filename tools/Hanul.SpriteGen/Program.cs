@@ -1,7 +1,25 @@
 using System.Globalization;
 using System.Text.Json;
+using Hanul.Shared.Presentation;
 using Hanul.Sim.Content;
 using Hanul.SpriteGen;
+
+// Raw sheet filter for build pipelines. Use the same registration as the native texture cache.
+if (args is ["--directional", string sheet, string widthArg, string heightArg])
+{
+    int width = int.Parse(widthArg, CultureInfo.InvariantCulture);
+    int height = int.Parse(heightArg, CultureInfo.InvariantCulture);
+    if (width is not (360 or 800) || height is <= 0 or > 2560 || height % 40 != 0)
+    {
+        return 2;
+    }
+
+    byte[] raw = new byte[width * height * 4];
+    Console.OpenStandardInput().ReadExactly(raw);
+    FigureProportions.Fit(sheet, raw, width, height);
+    Console.OpenStandardOutput().Write(raw);
+    return 0;
+}
 
 // hanul-spritegen --content <dir> --out <dir>
 string? contentRoot = null;

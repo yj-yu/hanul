@@ -43,13 +43,19 @@ dotnet run --project server/Hanul.Server -- --role battle --headless-ticks 2000 
 
 ### 휴대폰에서 플레이하기
 
-[휴대폰 세로 플레이 영상 · 27초](https://raw.githubusercontent.com/yj-yu/hanul/main/docs/media/hanul-mobile.mp4) · [설치와 조작 안내](docs/mobile.md) · [최신 배포 파일](https://github.com/yj-yu/hanul/releases/tag/latest)
+[세로 플레이 영상](https://raw.githubusercontent.com/yj-yu/hanul/main/docs/media/hanul-mobile.mp4) · [장수 비율 비교](docs/media/phone-characters.png) · [설치와 조작](docs/mobile.md) · [최신 배포](https://github.com/yj-yu/hanul/releases/tag/latest)
 
-폰을 세로로 들고 **빠른 전투 → 전투 시작**을 누른다. 스틱을 움직이면서 공격하거나 기술을 쓰고, **지휘**에서 부대를 고른다. **새 여정 시작**에서는 장수와 군주 중 하나를 선택한다. 저장된 여정이 있으면 첫 화면에 **이어하기**가 나타난다.
+**아이폰과 안드로이드 웹**에서 받은 플레이 주소를 열고 **캠페인 시작**을 누른다. 국경 전쟁은 2개국과 10개 고을, 대륙 전쟁은 7개국과 60개 고을로 시작한다. 내 장수를 만들어 군단을 지휘하고 내정, 등용, 연구와 외교로 나라를 키운다. 캠페인 세 개와 빠른 전투 하나를 같은 브라우저에 보관한다. [웹 버전 안내와 빌드](tools/phone/skirmish/source/README.md)
 
-[휴대폰 웹 버전](tools/phone/skirmish/source/README.md)은 아이폰 Safari와 안드로이드 Chrome에서 빠른 전투와 국경 전쟁을 기기에서 실행한다. 받은 주소를 열고 **전투 시작** 또는 **국경 전쟁**을 고른다. 진행 기록은 같은 브라우저에서 이어간다.
+**기기용 게임**은 세로 화면에서 **새 여정 시작 → 군주로 통치 → 장수 만들기**로 첫 지휘관을 정한다. **장수로 살기**로 개인 여정을 시작할 수도 있다. 바로 싸우려면 **빠른 전투 → 전투 시작**을 누른다.
 
-안드로이드는 ARM64 APK를 설치한다. 아이폰은 [개인 플레이 호스트](tools/phone/README.md)의 주소를 Safari에서 열어 장수 여정까지 진행할 수 있다. 기기에 직접 설치할 때는 Mac에서 Xcode 프로젝트에 본인의 Apple 개발 팀을 지정해 서명한다.
+<p>
+  <img src="docs/media/phone-draft.png" width="32%" alt="첫 지휘관의 능력 배분">
+  <img src="docs/media/phone-company.png" width="32%" alt="부대와 행군지 고르기">
+  <img src="docs/media/phone-officers.png" width="32%" alt="장수의 다섯 능력치 비교">
+</p>
+
+안드로이드는 ARM64 APK를 설치한다. 아이폰에서 장수 여정까지 진행하려면 [개인 플레이 호스트](tools/phone/README.md)의 주소를 Safari에서 열거나 Mac의 Xcode에서 본인의 Apple 개발 팀으로 서명해 설치한다.
 
 ### 1. 그냥 받아서 실행 (설치 없음)
 

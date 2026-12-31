@@ -18,6 +18,8 @@ public sealed record GameStart(GameStart.Kind Mode, string Scenario, string? Cul
 
     /// <summary>True for a great battle (대군 전투): four corps in two lines a side, some three thousand men each.</summary>
     public ContentId? HeroOrigin { get; init; }
+    public int CourtIndex { get; init; } = -1;
+    public bool DraftOfficer { get; init; }
     public bool Grand { get; init; }
     public bool Maenaru { get; init; }
     public bool GrandHost { get; init; }
@@ -74,6 +76,7 @@ public sealed partial class NewGamePanel : Control
     private readonly Dictionary<ContentId, List<FactionSetup>> _factions = new();
     private readonly List<(Label Name, Button Value)> _rows = new();
     private readonly Dictionary<ContentId, Region?[]> _homes = new();
+    private readonly Dictionary<ContentId, HashSet<int>> _militaryCourts = new();
     private Control? _landscape;
     private Campaign.JourneyVista? _vista;
     internal Campaign.JourneyVista? HomeView => Visible && _landscape is { Visible: true } ? _vista : null;
@@ -283,6 +286,7 @@ public sealed partial class NewGamePanel : Control
                 : CampaignSetup.FromScenario(_content, scenario.Id, 1);
             list = setup.Factions.ToList();
             _factions[scenario.Id] = list;
+            _militaryCourts[scenario.Id] = setup.Armies.Select(a => a.Faction).ToHashSet();
             // 문화가 같은 영주들도 실제 거점은 다르다. 첫 칸은 직접 만들 때의 첫 고을과 맞춘다.
             Region[] land = setup.Regions.Where(r => !r.IsSea).ToArray();
             var homes = new Region?[list.Count + 1];
@@ -540,7 +544,14 @@ public sealed partial class NewGamePanel : Control
         Refresh();
     }
 
-    internal void Start()
+    internal bool PhoneDraftAvailable => _mode == GameStart.Kind.Court &&
+        _militaryCourts.TryGetValue(CurrentScenario.Id, out var eligible) && eligible.Contains(_side);
+
+    internal void Start() => StartGame(false);
+
+    internal void StartWithOfficer() => StartGame(PhoneDraftAvailable);
+
+    private void StartGame(bool draft)
     {
         GameStart start;
         if (RidgePracticeSelected)
@@ -573,6 +584,8 @@ public sealed partial class NewGamePanel : Control
                 : factions[Math.Clamp(_side, 0, factions.Count - 1)].Culture.ToString();
             start = new GameStart(_mode, CurrentScenario.Id.ToString(), culture, string.Empty, FreshSeed())
             {
+                DraftOfficer = draft,
+                CourtIndex = _mode == GameStart.Kind.Court ? _side : -1,
                 HeroOrigin = _mode == GameStart.Kind.Hero ? _homes[CurrentScenario.Id][_side]?.Id : null,
             };
         }

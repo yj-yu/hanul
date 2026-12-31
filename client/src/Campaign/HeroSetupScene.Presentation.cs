@@ -115,7 +115,7 @@ public partial class HeroSetupScene
 
     private void ShowTab(int value)
     {
-        if (_tab == value)
+        if (_tab == value || Drafting && value != 0)
             return;
 
         _tab = value;

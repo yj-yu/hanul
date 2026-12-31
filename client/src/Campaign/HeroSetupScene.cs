@@ -138,12 +138,20 @@ public partial class HeroSetupScene : Node2D
             _preparedMap = new CampaignMapArt.PreparedMap(preview.Content, preview.Seed, scenario);
             TreeExiting += () => _preparedMap?.Dispose();
         }
-        _previewTask = System.Threading.Tasks.Task.Run(() => CampaignWorld.Create(preview));
+        if (!Drafting) _previewTask = System.Threading.Tasks.Task.Run(() => CampaignWorld.Create(preview.WithOfficerTraining()));
         foreach (ContentId id in _setup.Regions.Where(r => r.Kind == RegionKind.Land).Select(r => r.Culture).Distinct().OrderBy(c => c.Value, StringComparer.Ordinal))
         {
             _cultures.Add(_content.GetCulture(id));
         }
 
+        if (Drafting)
+        {
+            _tab = 0;
+            _cultures.Clear();
+            _cultures.Add(_content.GetCulture(_setup.Factions[CampaignHandoff.DraftCourt].Culture));
+            CommanderDraft.Train(Ability.Command, _names).CopyTo(_abilities, 0);
+            (_traitA, _traitB) = CommanderDraft.Temperament(Ability.Command, _names);
+        }
         if (CampaignHandoff.HeroCulture is { } wanted)
         {
             int at = _cultures.FindIndex(c => c.Id == wanted);
@@ -239,6 +247,7 @@ public partial class HeroSetupScene : Node2D
         switch (key.Keycode)
         {
             case Key.Escape:
+                CampaignHandoff.ClearHeroChoice();
                 SceneFade.Go(GetTree(), Main.TitleScenePath);
                 break;
             case Key.Tab:
@@ -300,13 +309,19 @@ public partial class HeroSetupScene : Node2D
     private void RollNames()
     {
         var random = new DeterministicRandom(_names.NextUInt64());
-        _given = PersonNames.Given(Current, random);
-        _family = PersonNames.Family(Current, random);
+        (_family, _given) = CommanderDraft.Name(Current, random);
     }
 
     private void RefreshOrigins()
     {
         _origins.Clear();
+        if (Drafting)
+        {
+            var post = _setup!.Armies.First(a => a.Faction == CampaignHandoff.DraftCourt);
+            _origins.Add(_setup.Regions.First(r => r.Id == post.Region));
+            _origin = 0;
+            return;
+        }
         foreach (Region region in _setup!.Regions)
         {
             if (region.Kind == RegionKind.Land && region.Culture == Current.Id)
@@ -328,32 +343,9 @@ public partial class HeroSetupScene : Node2D
         _culture = _names.NextInt(_cultures.Count);
         _sex = _names.NextInt(2) == 0 ? Sex.Male : Sex.Female;
         _age = 16 + _names.NextInt(20);
-        int budget = HeroSetup.PointBudget;
-        for (int i = 0; i < _abilities.Length; i++)
-        {
-            _abilities[i] = HeroSetup.MinStart + 10;
-            budget -= _abilities[i];
-        }
-
-        while (budget > 0)
-        {
-            int a = _names.NextInt(_abilities.Length);
-            if (_abilities[a] < HeroSetup.MaxStart)
-            {
-                _abilities[a]++;
-                budget--;
-            }
-        }
-
-        int first = _names.NextInt(TraitCount);
-        int second = _names.NextInt(TraitCount - 1);
-        if (second >= first)
-        {
-            second++;
-        }
-
-        _traitA = (CharacterTrait)first;
-        _traitB = (CharacterTrait)second;
+        var focus = (Ability)_names.NextInt(Character.AbilityCount);
+        CommanderDraft.Train(focus, _names).CopyTo(_abilities, 0);
+        (_traitA, _traitB) = CommanderDraft.Temperament(focus, _names);
         RollNames();
         RollLooks();
         RefreshOrigins();
@@ -384,6 +376,8 @@ public partial class HeroSetupScene : Node2D
             case Row.Given or Row.Family:
                 RollNames();
                 break;
+            case Row.Culture when Drafting:
+                return;
             case Row.Culture:
                 _culture = (_culture + Math.Sign(delta) + _cultures.Count) % _cultures.Count;
                 RollNames();
@@ -592,7 +586,9 @@ public partial class HeroSetupScene : Node2D
         _ => Loc.T("장신구"),
     };
 
-    private bool PreviewReady => _preview is not null || _previewTask is { IsCompletedSuccessfully: true };
+    // A founding commander receives a fixed culture and posting, unlike a roaming hero.
+    internal bool Drafting => CampaignHandoff.DraftCourt >= 0;
+    private bool PreviewReady => Drafting || _preview is not null || _previewTask is { IsCompletedSuccessfully: true };
 
     private void EnsurePreview()
     {
@@ -604,7 +600,7 @@ public partial class HeroSetupScene : Node2D
         if (_previewTask is { IsFaulted: true } or null)
         {
             _previewTask = null;
-            _preview = CampaignWorld.Create(_setup!);
+            _preview = CampaignWorld.Create(_setup!.WithOfficerTraining());
         }
         else if (_previewTask.IsCompletedSuccessfully)
         {
@@ -641,6 +637,16 @@ public partial class HeroSetupScene : Node2D
         if (_tab == 0)
         {
             HeroSetup hero = MakeSetup();
+            if (Drafting && Points != HeroSetup.PointBudget)
+            {
+                Notice(Loc.F("능력 점수 {0}점을 더 배분하세요", HeroSetup.PointBudget - Points));
+                return;
+            }
+            if (Drafting && hero.GivenName.Concat(hero.FamilyName).Any(c => char.IsControl(c) || char.IsSurrogate(c)))
+            {
+                Notice(Loc.T("장수 이름을 다시 확인하세요"));
+                return;
+            }
             if (hero.Validate(_content!) is { } why)
             {
                 Notice(why switch

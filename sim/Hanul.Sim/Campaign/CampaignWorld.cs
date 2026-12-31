@@ -73,7 +73,9 @@ public sealed partial class CampaignWorld : SimWorld
     private readonly List<Army> _armies = new();
     private readonly List<PendingBattle> _battles = new();
     private readonly List<CampaignEvent> _events = new();
-    private readonly List<int> _factionsPresent = new();
+    // Rebuilt from the armies each step. Keep the existing region order for militia and captures.
+    private readonly bool[] _occupied;
+    private readonly int[] _occupier;
     private int _nextArmyId;
     private int _nextBattleId;
 
@@ -83,6 +85,8 @@ public sealed partial class CampaignWorld : SimWorld
         _content = setup.Content;
         _regionData = setup.Regions.ToArray();
         _regions = new RegionState[_regionData.Length];
+        _occupied = new bool[_regionData.Length];
+        _occupier = new int[_regionData.Length];
         for (int i = 0; i < _regionData.Length; i++)
         {
             _regionIndex[_regionData[i].Id] = i;
@@ -679,6 +683,13 @@ public sealed partial class CampaignWorld : SimWorld
     internal MarchTable MarchTable(Army army, int from, MarchSearchWorkspace workspace)
     {
         ArgumentNullException.ThrowIfNull(army);
+        Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
+        Season? season = CurrentSeason;
+        if (workspace.Reusable(this, from, perDay, army.GraceTicks > 0, season))
+        {
+            return workspace.Last!;
+        }
+        workspace.Begin(this, perDay, army.GraceTicks > 0, season);
         Fix64[] cost = workspace.Cost;
         int[] previous = workspace.Previous;
         bool[] done = workspace.Done;
@@ -688,7 +699,6 @@ public sealed partial class CampaignWorld : SimWorld
         Array.Clear(done);
         open.Clear();
 
-        Fix64 perDay = MarchUnitsPerDay * SlowestSpeed(army) / ReferenceUnitSpeed;
         cost[from] = Fix64.Zero;
         open.Push(Fix64.Zero, from);
         while (open.Count > 0)
@@ -710,15 +720,25 @@ public sealed partial class CampaignWorld : SimWorld
                     continue;
                 }
 
-                Fix64 length = k < _lengths[current].Length ? _lengths[current][k] : LinkLength(current, next);
-                int? departure = SeasonalCrossingSeason(current, next) is not null
-                    ? Tick + cost[current].FloorToInt() : null;
-                Fix64 ticks = length / MarchPerTick(army, perDay, current, next, departure);
-                if (departure is int departureTick
-                    && !CanCompleteSeasonalCrossing(current, next, departureTick, ticks.FloorToInt() + 1))
+                // TravelLinksOf appends the seasonal links to the permanent ones.
+                Fix64 ticks;
+                if (k < _lengths[current].Length)
                 {
-                    continue;
+                    ticks = _lengths[current][k] / MarchPace(perDay, current, next, season, army.GraceTicks > 0);
                 }
+                else
+                {
+                    int departure = Tick + cost[current].FloorToInt();
+                    ticks = LinkLength(current, next) / MarchPerTick(army, perDay, current, next, departure);
+                    int duration = ticks.FloorToInt() + 1;
+                    bool available = CanCompleteSeasonalCrossing(current, next, departure, duration);
+                    workspace.RememberCrossing(current, next, departure, duration, available);
+                    if (!available)
+                    {
+                        continue;
+                    }
+                }
+
                 Fix64 total = cost[current] + ticks;
                 if (total < cost[next])
                 {
@@ -729,7 +749,7 @@ public sealed partial class CampaignWorld : SimWorld
             }
         }
 
-        return new MarchTable(from, cost, previous);
+        return workspace.Finish(from);
     }
 
     /// <summary>Applies a fought battle: survivors replace the squads, the loser falls back and the winner takes heart.</summary>
@@ -2499,9 +2519,21 @@ public sealed partial class CampaignWorld : SimWorld
             PruneHomecomings();
         }
 
+        Array.Clear(_occupied);
+        foreach (Army army in _armies)
+        {
+            if (army is { Node: >= 0, State: ArmyState.Idle, GraceTicks: 0 } && army.Strength >= MinCaptureStrength)
+            {
+                _occupied[army.Node] = true;
+            }
+        }
+
         for (int r = 0; r < _regions.Length; r++)
         {
-            RaiseMilitia(r);
+            if (_occupied[r])
+            {
+                RaiseMilitia(r);
+            }
         }
 
         DropLostBattles();
@@ -2896,13 +2928,13 @@ public sealed partial class CampaignWorld : SimWorld
             for (int j = i + 1; j < _armies.Count; j++)
             {
                 Army b = _armies[j];
-                if (!CanFight(b) || !Hostile(a, b))
+                if (!CanFight(b))
                 {
                     continue;
                 }
 
                 int region = MeetingRegion(a, b);
-                if (region < 0)
+                if (region < 0 || !Hostile(a, b))
                 {
                     continue;
                 }
@@ -2963,35 +2995,52 @@ public sealed partial class CampaignWorld : SimWorld
 
     private bool AtNodeEnd(Army marching, int node)
     {
-        Fix64 length = LinkLength(marching.EdgeFrom, marching.EdgeTo);
         if (marching.EdgeFrom == node)
         {
             return marching.Progress < EncounterDistance;
         }
 
-        return marching.EdgeTo == node && length - marching.Progress < EncounterDistance;
+        return marching.EdgeTo == node && LinkLength(marching.EdgeFrom, marching.EdgeTo) - marching.Progress < EncounterDistance;
+    }
+
+    private void IndexOccupiers()
+    {
+        // -1 means no qualifying side. -2 means the gate is contested.
+        Array.Fill(_occupier, -1);
+        foreach (Army army in _armies)
+        {
+            if (army.Node < 0 || !army.IsAlive || army.State == ArmyState.InBattle || army.Raiding
+                || army.Strength < MinCaptureStrength)
+            {
+                continue;
+            }
+
+            int side = SideOf(army);
+            if (side < 0)
+            {
+                continue;
+            }
+
+            ref int present = ref _occupier[army.Node];
+            if (present == -1)
+            {
+                present = side;
+            }
+            else if (present != side)
+            {
+                present = -2;
+            }
+        }
     }
 
     private void UpdateCaptures()
     {
+        IndexOccupiers();
         for (int r = 0; r < _regions.Length; r++)
         {
             if (_sea[r])
             {
                 continue;
-            }
-
-            _factionsPresent.Clear();
-            for (int i = 0; i < _armies.Count; i++)
-            {
-                Army army = _armies[i];
-                int side = SideOf(army);
-                if (army.IsAlive && side >= 0 && army.Node == r && army.State != ArmyState.InBattle && army.Strength >= MinCaptureStrength
-                    && !army.Raiding && !_factionsPresent.Contains(side))
-                {
-                    // Outlaws and bands without a contract take no ground; a hired band takes it for its employer.
-                    _factionsPresent.Add(side);
-                }
             }
 
             RegionState region = _regions[r];
@@ -3003,14 +3052,14 @@ public sealed partial class CampaignWorld : SimWorld
                 continue;
             }
 
-            if (_factionsPresent.Count != 1 || !MayOccupy(_factionsPresent[0], region.Owner))
+            int faction = _occupier[r];
+            if (!MayOccupy(faction, region.Owner))
             {
                 region.CapturingFaction = -1;
                 region.CaptureTicks = 0;
                 continue;
             }
 
-            int faction = _factionsPresent[0];
             if (region.CapturingFaction != faction)
             {
                 region.CapturingFaction = faction;
@@ -3038,6 +3087,8 @@ public sealed partial class CampaignWorld : SimWorld
             }
 
             _events.Add(new CampaignEvent(Tick, CampaignEventKind.RegionCaptured, r, -1, -1, faction));
+            // Changing ruler can alter contracts or forces at other gates during this same step.
+            IndexOccupiers();
         }
     }
 

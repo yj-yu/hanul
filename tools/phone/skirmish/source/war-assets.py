@@ -21,5 +21,6 @@ with ZipFile(data/'border.zip','w') as z:
     z.writestr(ZipInfo('catalogue-v1.bin'),records,compress_type=ZIP_DEFLATED,compresslevel=9)
 print('Campaign JSON:',len(paths),'files,',(data/'border.zip').stat().st_size,'bytes')
 assets=repo/'client/assets'
-for file in ['maps/border_war.png','maps/border_war.json','manor/manor.json','manor/manor.png','hd2d/journey/dawn_pass.png']:
+for file in ['keyart/hero-creation-observatory.webp','keyart/opening-road.webp','keyart/world-claimants.webp',
+             'keyart/world-strife.webp','keyart/world-heavenspire-raised.webp','keyart/world-silent-towers.webp','maps/world_war.png','maps/world_war.json','maps/border_war.png','maps/border_war.json','manor/manor.json','manor/manor.png','hd2d/journey/dawn_pass.png']:
     shutil.copyfile(assets/file,data/Path(file).name)

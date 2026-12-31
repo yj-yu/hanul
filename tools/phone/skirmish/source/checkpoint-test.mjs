@@ -9,8 +9,8 @@ const step = t => {
   core.Step(65, 0, t%100===0 ? 16 : 1);
 };
 try {
-  for (const [team, terrain, weather, tick] of [[0,0,0,22],[4,3,2,252],[1,5,3,410],[0,0,0,782]]) {
-    const start = () => core.Start(team, (team+1)%6, 42, terrain, weather);
+  for (const [team, terrain, weather, tick] of [[0,0,0,22],[4,3,2,252],[1,5,3,410],[0,0,0,782],[6,6,3,60],[7,4,1,60],[8,7,0,60],[9,8,2,60]]) {
+    const start = () => core.Start(team, (team+1)%(team<6?6:10), 42, terrain, weather);
     start();
     for (let i=0;i<tick;i++) step(i);
     const before=core.Frame();

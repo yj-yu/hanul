@@ -92,7 +92,21 @@ public partial class CampaignScene
             _phoneSpan = width;
             if (!_phoneCentred && _run != null && _regionPixels.Length > 0 && (_armyPixels.Count > 0 || PhoneHero))
             {
+                if (!PhoneHero && _selectedArmy < 0) SelectNextArmy();
                 PhoneCentre();
+                // On a five-continent board the desktop overview fits several hundred
+                // settlements. Begin close enough to see and tap the local garrison.
+                if (!PhoneHero && World.RegionCount > 16 && _fitScale > 0 && _zoom <= MinZoom)
+                {
+                    float z = _zoom;
+                    while (z < MaxZoom && _fitScale * z < LabelZoom * 2f / 3f) z *= ZoomStep;
+                    ZoomAround(MapArea.GetCenter(), z);
+                    if (World.ArmyById(_selectedArmy) is { Node: >= 0 } guard)
+                    {
+                        _camera = _regionPixels[guard.Node];
+                        ClampCamera();
+                    }
+                }
                 _phoneCentred = true;
             }
             ClampCamera();

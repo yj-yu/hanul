@@ -1748,6 +1748,12 @@ public partial class CourtPanel : Panel
         }
 
         text.Append(Loc.F("{0} ({1}, {2}세, {3}) ", person.Shown(), PeopleText.Sex(person.Sex), world.AgeOf(person), _run!.CultureName(person.Culture)));
+        AppendPersonNotes(text, world, f, person, includeOffer: true);
+        _detail!.Text = text.ToString();
+    }
+
+    private void AppendPersonNotes(StringBuilder text, CampaignWorld world, int f, Character person, bool includeOffer)
+    {
         Character? spouse = world.CharacterById(person.Spouse);
         text.Append(spouse is null ? Loc.T("미혼") : Loc.F("배우자 {0}", spouse.Shown())).Append(", ").Append(Loc.F("자녀 {0}명", person.Children));
         if (person.Battles > 0)
@@ -1760,7 +1766,7 @@ public partial class CourtPanel : Panel
             text.Append(", ").Append(Loc.F("출신 {0} (승리로 {1} 성장)", background.Names.Local(), PeopleText.Ability(world.GrowthOf(person))));
         }
 
-        if (person.Post == CharacterPost.Companion && person.Follows == _run.HeroId)
+        if (person.Post == CharacterPost.Companion && person.Follows == _run!.HeroId)
         {
             CompanionRole role = CampaignWorld.RoleOf(person);
             text.Append(Loc.T(", 길벗 ")).Append(PeopleText.Role(role)).Append(": ").Append(PeopleText.RoleRule(role));
@@ -1788,7 +1794,7 @@ public partial class CourtPanel : Panel
         }
 
 
-        if (person.Post == CharacterPost.Drifter && f >= 0 && !RoadView)
+        if (includeOffer && person.Post == CharacterPost.Drifter && f >= 0 && !RoadView)
         {
             text.Append(", ").Append(Loc.F("등용 값 {0} / 가망 {1}%", CampaignWorld.RecruitCost(person), world.RecruitChance(f, person)));
         }
@@ -1815,15 +1821,13 @@ public partial class CourtPanel : Panel
             for (int d = person.Deeds.Count - 1; d >= from; d--)
             {
                 Deed deed = person.Deeds[d];
-                text.Append(_run.DayText(deed.Day)).Append(' ').Append(_run.DescribeDeed(deed));
+                text.Append(_run!.DayText(deed.Day)).Append(' ').Append(_run.DescribeDeed(deed));
                 if (d > from)
                 {
                     text.Append(", ");
                 }
             }
         }
-
-        _detail!.Text = text.ToString();
     }
 
     /// <summary>The ruler's best piece they do not wear and may give: an heirloom only to one of its house, and first one for a slot the receiver has empty.</summary>

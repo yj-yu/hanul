@@ -11,15 +11,15 @@ using System.Runtime.Versioning;
 internal static partial class Program
 {
     public static void Main() {}
-    private static readonly string[] Nations = ["hanmoe","cheonwon","amanagi","barga_clans","garam_thrones","byeotnuri"];
-    private static ContentDatabase? _data;
+    private static readonly string[] Nations = ["hanmoe","cheonwon","amanagi","barga_clans","garam_thrones","byeotnuri","eldmark","jargai","karamsar","mahadipa"];
+    private static ContentDatabase? _data, _classic;
     private static Simulation<BattleWorld> _game = null!;
     private static BattleAi _opponent = null!;
     private static int _sequence;
     private static BattleWorld World => _game.World;
-    private static ContentDatabase Catalogue()
+    private static ContentDatabase Catalogue(string archive = "skirmish.zip")
     {
-        return LoadCatalogue(typeof(Program).Assembly.GetManifestResourceStream("skirmish.zip")!);
+        return LoadCatalogue(typeof(Program).Assembly.GetManifestResourceStream(archive)!);
     }
 
     private static ContentDatabase LoadCatalogue(Stream source)
@@ -42,9 +42,12 @@ internal static partial class Program
     [JSExport]
     public static string Start(int faction, int rival, int seed, int terrain, int weather)
     {
-        _data ??= Catalogue();
+        // Keep the original content fingerprint and unit order for existing six-culture
+        // matches. Even an unrelated addition to the catalogue invalidates a field save.
+        ContentDatabase data = faction < 6 && rival < 6
+            ? _classic ??= Catalogue("classic.zip") : _data ??= Catalogue();
         static ContentId Id(int index) => ContentId.Parse("core:culture/"+Nations[index]);
-        BattleSetup setup = BattleSetup.Skirmish(_data,(ulong)seed,Id(faction),Id(rival),
+        BattleSetup setup = BattleSetup.Skirmish(data,(ulong)seed,Id(faction),Id(rival),
             terrain:(Terrain)terrain, weather:(BattleWeather)weather, wonders:true);
         return Deploy(setup);
     }

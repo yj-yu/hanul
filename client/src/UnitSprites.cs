@@ -228,6 +228,27 @@ public sealed class UnitSprites
         return Hanul.Shared.Presentation.WalkPose.Frame(distance, directional, scale, phaseOffset);
     }
 
+    // Keep the raw paintings intact. Fit the decoded poses once, before choosing the walk seam.
+    internal static void FitDirectional(Image image, string sheet)
+    {
+        if (!FigureProportions.HasPattern(sheet))
+        {
+            return;
+        }
+
+        int width = image.GetWidth(), height = image.GetHeight();
+        if (image.GetFormat() != Image.Format.Rgba8)
+        {
+            image.Convert(Image.Format.Rgba8);
+        }
+
+        byte[] pixels = image.GetData();
+        if (FigureProportions.Fit(sheet, pixels, width, height))
+        {
+            image.SetData(width, height, false, Image.Format.Rgba8, pixels);
+        }
+    }
+
     /// <summary>Pins the upper body across the gameplay walk poses in the loaded atlas.</summary>
     internal static void StabilizeWalk(Image image, int size, bool directional, bool anchorIdle = false,
         bool preserveArmMotion = false, float[]? bootOffsets = null)
@@ -401,6 +422,11 @@ public sealed class UnitSprites
         {
             ApplyCivilianDyes(image, FrameSize, civilianDye);
         }
+        if (directional && FrameSize == 40 && relative.StartsWith("directional40/", StringComparison.Ordinal))
+        {
+            FitDirectional(image, relative);
+        }
+
         StabilizeWalk(image, FrameSize, directional, anchorIdle);
         ImageTexture texture = ImageTexture.CreateFromImage(image);
         if (FrameSize == 40 && relative == "directional40/general_misttower_front.png")

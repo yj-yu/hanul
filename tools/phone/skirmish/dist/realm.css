@@ -9,16 +9,12 @@
     linear-gradient(0deg,#18122a99,transparent),url('art/armies.webp') 42% 58%/cover;
   box-shadow:inset 0 1px #ffe2a318,0 3px 10px #0605195e;text-shadow:0 2px 4px #090715
 }
-#war{border-color:#b5ddc69c;
-  background:linear-gradient(84deg,#0c1926 3%,#0d1f2ed1 42%,#11252d14),
-    linear-gradient(0deg,#1216239c,transparent),url('data/dawn_pass.png') 56% 51%/cover;
-}
+
 .scene b,.scene small{white-space:nowrap}
 .scene b{display:flex;align-items:center;gap:6px;font-size:clamp(16px,4.65cqw,23px);color:#fff0d6}
 .scene svg{width:19px;height:19px;color:var(--sun)}
 .scene small{font-size:clamp(12px,3.34cqw,16px);color:#e2d9cb;letter-spacing:.005em}
-#war svg,#war.has-save small{color:#84e7d5}
-#war.has-save{border-color:#80c6b4}
+
 @media(max-height:710px){
   .entry{gap:10px;bottom:calc(var(--bottom) + 14px)}
   .entry .scene{height:62px}

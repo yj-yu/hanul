@@ -108,28 +108,58 @@ func _process(_delta):
             press(304,32)
         36:
             snap("atlas")
+            press(100,96)
+        44:
+            snap("overview")
+            press(139,226)
+        50: press(246,665)
+        57:
+            snap("forecast")
+            press(25,27)
+        62: press(25,27)
+        68:
+            check(not paused, "back from forecast and overview")
             press(45,680)
-        48:
+        76:
+            snap("forces")
+            press(123,448)
+        84:
+            snap("nearby")
+            press(25,27)
+        90: press(25,27)
+        96:
+            check(not paused, "roster and nearby forecast cancelled")
+            press(109,680)
+        103:
+            snap("officers")
+            press(158,83)
+        109: press(86,217)
+        117:
+            snap("candidate")
+            press(25,27)
+        123: press(25,27)
+        129: press(180,680)
+        136:
             snap("realm")
             press(94,210)
-        56:
+        143:
             snap("county")
             press(27,29)
-        63: press(27,29)
-        74: press(27,29)
-        80:
+        150: press(27,29)
+        160: press(27,29)
+        168:
             check(paused, "pause before save")
             press(180,108)
-        95:
+        183:
             check(FileAccess.file_exists("user://saves/quick.hsav"), "quick save")
             check(not paused, "resume after save")
             snap("saved")
             press(27,29)
-        102: press(177,251)
-        110:
+        190: press(177,251)
+        198:
             snap("records")
             press(150,207)
-        118:
+        206:
             snap("confirm")
             press(150,207)
     return false

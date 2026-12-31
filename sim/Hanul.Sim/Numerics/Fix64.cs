@@ -60,6 +60,7 @@ public readonly struct Fix64 : IEquatable<Fix64>, IComparable<Fix64>
             throw new DivideByZeroException("Fix64.FromFraction denominator is zero.");
         }
 
+        if (OperatingSystem.IsBrowser()) return new(BrowserFixed.Divide(numerator, denominator));
         Int128 scaled = ((Int128)numerator << FractionalBits) / denominator;
         return new(Saturate(scaled));
     }
@@ -129,9 +130,10 @@ public readonly struct Fix64 : IEquatable<Fix64>, IComparable<Fix64>
     public static Fix64 operator -(Fix64 a) => a.Raw == long.MinValue ? MaxValue : new(-a.Raw);
 
     public static Fix64 operator *(Fix64 a, Fix64 b) =>
-        new(Saturate(((Int128)a.Raw * b.Raw) >> FractionalBits));
+        new(OperatingSystem.IsBrowser() ? BrowserFixed.Product(a.Raw, b.Raw) : Saturate(((Int128)a.Raw * b.Raw) >> FractionalBits));
 
-    public static Fix64 operator *(Fix64 a, int b) => new(Saturate((Int128)a.Raw * b));
+    public static Fix64 operator *(Fix64 a, int b) =>
+        new(OperatingSystem.IsBrowser() ? BrowserFixed.TimesInteger(a.Raw, b) : Saturate((Int128)a.Raw * b));
 
     public static Fix64 operator *(int a, Fix64 b) => b * a;
 
@@ -142,6 +144,7 @@ public readonly struct Fix64 : IEquatable<Fix64>, IComparable<Fix64>
             throw new DivideByZeroException("Fix64 division by zero.");
         }
 
+        if (OperatingSystem.IsBrowser()) return new(BrowserFixed.Divide(a.Raw, b.Raw));
         return new(Saturate(((Int128)a.Raw << FractionalBits) / b.Raw));
     }
 
@@ -209,8 +212,9 @@ public readonly struct Fix64 : IEquatable<Fix64>, IComparable<Fix64>
         }
 
         // sqrt(raw / 2^32) * 2^32 == sqrt(raw * 2^32); the operand is below 2^95.
-        UInt128 n = (UInt128)(ulong)value.Raw << FractionalBits;
         int highestBit = BitOperations.Log2((ulong)value.Raw) + FractionalBits;
+        if (OperatingSystem.IsBrowser()) return new(BrowserFixed.Root((ulong)value.Raw, highestBit));
+        UInt128 n = (UInt128)(ulong)value.Raw << FractionalBits;
         UInt128 guess = UInt128.One << ((highestBit + 2) / 2);
         while (true)
         {

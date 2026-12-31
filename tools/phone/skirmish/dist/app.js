@@ -1,3 +1,4 @@
+import {sheetControls} from './sheets.js';
 import {createRealm} from './realm.js';
 import {cultures} from './cultures.js';
 import {icon,drawIcons} from './icons.js';
@@ -14,10 +15,10 @@ const climate=['맑음','비','안개','눈'];
 const formations=['횡대','종대','산개','방원진','학익진','어린진'];
 const waitText=['군기를 세우는 중','두 군대가 진을 치는 중','전장을 그리는 중'];
 const options={left:0,right:1,terrain:0,weather:0};
-for(const [key,n] of Object.entries({left:6,right:6,terrain:9,weather:4})){
+for(const [key,n] of Object.entries({left:cultures.length,right:cultures.length,terrain:9,weather:4})){
   const i=Number(pref(key));if(pref(key)!==null&&Number.isInteger(i)&&i>=0&&i<n)options[key]=i;
 }
-if(options.left===options.right)options.right=(options.left+1)%6;
+if(options.left===options.right)options.right=(options.left+1)%cultures.length;
 let run=false,loading=false,halted=false,orders=false,page=0,mask=63,aim=false,panel='',speed=1,id=0;
 let now,ids,skills,choice,worker,watchdog,progressTimer,raf,toastTimer,prevFocus=null,ended=false;
 let lefty=pref('lefty')==='1',sound=pref('audio')!=='0',context;
@@ -68,7 +69,7 @@ function toggleSound(){
 }
 const slotName='hanul-402:field-v1';
 let slot=null,baseRevision=null,saving=false,saveTimer,saveError='',restoring=false;
-const battleKey=border=>border?'hanul-402:border-field':slotName;
+const battleKey=border=>border?realm.fieldKey():slotName;
 function readSlot(border=false){
   try{
     const value=JSON.parse(localStorage.getItem(battleKey(border)));
@@ -78,7 +79,7 @@ function readSlot(border=false){
        !Array.isArray(value.queued)||value.queued.length>256||
        !value.queued.every(a=>Array.isArray(a)&&a.length===4&&a.every(Number.isFinite))||
        !Number.isSafeInteger(value.tick)||value.tick<0)return null;
-    for(const [key,limit] of Object.entries({left:6,right:6,seed:65536,terrain:9,weather:4})){
+    for(const [key,limit] of Object.entries({left:cultures.length,right:cultures.length,seed:65536,terrain:9,weather:4})){
       if(!Number.isInteger(o[key])||o[key]<0||o[key]>=limit)return null;
     }
     return value;
@@ -140,7 +141,7 @@ function unreadable(){
   goHome();
   if(choice.border){
     modal('badWar','저장한 전투를 열 수 없어요',
-      '<p>이전 전투 기록을 그대로 두었어요. 국경 전쟁에서 이 교전을 다시 시작할 수 있어요.</p>',
+      '<p>이전 전투 기록을 그대로 두었어요. 캠페인 지도에서 이 교전을 다시 시작할 수 있어요.</p>',
       buttonHtml('map-recover','교전 선택으로','flag','gold')+buttonHtml('return','닫기','close','soft'),close);
     return;
   }
@@ -160,26 +161,30 @@ function refreshHome(){
   slot=readSlot();
   const o=slot?.choice||options;
   $('match').innerHTML=team(o.left)+'<span class="duel">'+(slot?'<small>저장됨</small><strong>'+time(slot.tick)+'</strong>':icon('swords'))+'</span>'+team(o.right,true);
-  $('start').firstElementChild.innerHTML=icon(slot?'play':'swords');
-  txt('startLabel',slot?'전투 이어하기':'전투 시작');
+  $('start').querySelector('[data-icon]').innerHTML=icon(slot?'play':'swords');
+  txt('startLabel',slot?'전투 이어하기':'빠른 전투');
+  txt('quickTitle',slot?time(slot.tick)+' · '+cultures[o.left].short:cultures[o.left].short+' 대 '+cultures[o.right].short);
   txt('setupLabel',slot?'새 전투':'전장 설정');
-  $('match').setAttribute('aria-label',cultures[o.left].name+' 대 '+cultures[o.right].name+', 전장 설정');
+  $('choose').setAttribute('aria-label',cultures[o.left].name+' 대 '+cultures[o.right].name+', 전장 설정');
 }
 function buttonHtml(key,label,glyph,style='row'){
   return '<button class="'+style+'" data-do="'+key+'">'+(glyph?icon(glyph):'')+'<span>'+label+'</span>'+
     (style.startsWith('row')?icon('right'):'')+'</button>';
 }
 const help=(key,title,note)=>'<div class="help">'+icon(key)+'<span><b>'+title+'</b><small>'+note+'</small></span></div>';
+const sheet=sheetControls($,close);
 function modal(kind,title,body,foot,back){
+  const old=panel;
+  sheet.remember(old,kind);
   if(!panel)prevFocus=document.activeElement;
-  panel=kind;txt('caption',title);
+  panel=kind;$('modal').dataset.page=kind;txt('caption',title);
   $('paper').innerHTML=body;$('foot').innerHTML=foot;
   $('back').hidden=!back;$('back').onclick=back||null;
   $('home').inert=$('game').inert=$('realm').inert=true;
-  show('modal');$('paper').scrollTop=0;
+  show('modal');sheet.reveal(kind,old);
   $('modal').onkeydown=e=>{
     if(e.key!=='Tab')return;
-    const nodes=[...$('modal').querySelectorAll('button:not([hidden]):not(:disabled)')];
+    const nodes=[...$('modal').querySelectorAll('button:not([hidden]):not(:disabled),input:not(:disabled),select:not(:disabled)')];
     if(!nodes.length)return;
     if(e.shiftKey&&document.activeElement===nodes[0]){e.preventDefault();nodes.at(-1).focus()}
     else if(!e.shiftKey&&document.activeElement===nodes.at(-1)){e.preventDefault();nodes[0].focus()}
@@ -187,7 +192,7 @@ function modal(kind,title,body,foot,back){
   if(document.activeElement?.matches(':focus-visible'))$('modal').querySelector('button:not([hidden])')?.focus({preventScroll:true});
 }
 function close(){
-  show('modal',false);panel='';
+  show('modal',false);panel='';sheet.hide();
   $('home').inert=$('game').inert=$('realm').inert=false;
   if(prevFocus?.isConnected&&prevFocus.matches(':focus-visible'))prevFocus.focus({preventScroll:true});
 }
@@ -197,11 +202,11 @@ function preferences(){
   modal('settings','게임 설정',row('audio','효과음',sound)+row('lefty','오른쪽 이동 스틱',lefty)+
     '<p class="note">이동 스틱과 공격 버튼의 위치를 맞바꿀 수 있어요.</p>'+
     buttonHtml('credits','만든 사람들','book')+
-    '<div class="footnote">천추 0.4.1　/　빠른 전투와 국경 전쟁</div>',buttonHtml('return','확인','check','gold'),goBack);
+    '<div class="footnote">천추 0.5.0　/　대륙의 군주</div>',buttonHtml('return','확인','check','gold'),goBack);
 }
 function credits(){
   modal('credits','만든 사람들',
-    '<h3>천추　Heavenspire</h3><p>기획과 감독　Youngjae</p><p>한울의 전투와 국경 전쟁을 휴대폰에서 즐길 수 있도록 만들었습니다.</p>'+
+    '<h3>천추　Heavenspire</h3><p>기획과 감독　Youngjae</p><p>한울의 국경 전쟁과 대륙 전쟁, 실시간 야전을 휴대폰에서 즐길 수 있습니다.</p>'+
     '<h3>효과음</h3><p>Kenney　CC0 1.0</p><h3>글꼴</h3><p>Song Myung　© 2018 The Song Myung Project Authors</p><p>Pretendard　© 2021 Kil Hyung-jin</p>'+
     '<p><a href="./art/OFL-SongMyung.txt">Song Myung 라이선스</a><br><a href="./art/OFL-Pretendard.txt">Pretendard 라이선스</a></p>'+
     '<h3>실행 환경</h3><p>.NET WebAssembly　Microsoft, MIT</p><p><a href="./art/dotnet-license.txt">라이선스</a>　<a href="./art/dotnet-notices.txt">저작권 고지</a></p>',
@@ -210,6 +215,12 @@ function credits(){
 function instructions(){
   const own=cultures[run?choice.left:slot?.choice.left??options.left];
   modal('guide','조작법',
+    (run?'':'<h3>캠페인</h3>'+
+      help('map','왕국 선택','국경 전쟁은 두 나라와 10개 고을, 대륙 전쟁은 일곱 나라와 60개 고을이 등장해요. 원하는 세력과 장수를 고르세요.')+
+      help('route','행군 계획','부대를 고르고 고을을 누르면 경로가 보여요. 아래쪽 계획을 열어 병력과 군량을 확인한 뒤 출발하세요.')+
+      help('council','조정','안건을 결정하고 연구와 칙령을 선택해요. 왕관 표시를 눌러 승리에 얼마나 가까워졌는지 확인하세요.')+
+      help('save','전쟁 기록','이 기기에 자동으로 저장해요. 전쟁 기록에서 다른 저장 자리를 고를 수 있어요.')+
+      '<h3>실시간 야전</h3>')+
     help('compass','장수 이동','스틱을 끌거나 전장을 한 번 누르면 그곳으로 움직여요.')+
     help('flag','적에게 이동','위쪽의 적에게 이동을 누르면 가까운 적을 향해 달려가요. 스틱을 움직이거나 멈춤을 누르면 추적을 끝내요.')+
     help('sword','공격과 돌진','공격을 누르고 있으면 가까운 적을 계속 공격해요. 돌진은 이동하는 쪽으로 나아가요.')+
@@ -249,7 +260,7 @@ function roster(key){
     buttonHtml('prepare','돌아가기','left','soft'),prepare);
 }
 on('sound',()=>{toggleSound();toast(sound?'효과음을 켰어요.':'효과음을 껐어요.')});
-on('settings',preferences);on('choose',prepare);on('match',prepare);on('how',instructions);on('start',playSaved);
+on('settings',preferences);on('choose',prepare);on('how',instructions);on('start',playSaved);
 document.addEventListener('pointerdown',e=>{
   if(!context&&sound)armAudio();
   if(e.target.closest('button:not(.skill):not(:disabled)'))effect('click');
@@ -410,7 +421,7 @@ function pauseMenu(){
   modal('pause','일시정지','<p id="saveState">'+label+'</p>'+buttonHtml('saveHome','저장하고 첫 화면으로','save')+
     buttonHtml('report','전황 보기','list')+buttonHtml('guide','조작법','book')+
     buttonHtml('preferences','게임 설정','gear')+
-    (choice.border?'<p class="note">국경 전쟁에서 진행 중인 야전이에요. 저장하면 첫 화면의 국경 전쟁에서 이어갈 수 있어요.</p>':
+    (choice.border?'<p class="note">캠페인의 야전이에요. 저장하면 첫 화면에서 이어갈 수 있어요.</p>':
       buttonHtml('reset','다시 전투','restart')+buttonHtml('leave','전투 포기','close','row danger')),
     buttonHtml('resume','계속하기','play','gold'),resume);
 }

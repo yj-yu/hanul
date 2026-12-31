@@ -20,6 +20,11 @@ public partial class TouchDeck
             case Page.Pause: DrawPause(); break;
             case Page.Leave: DrawLeave(); break;
             case Page.Journal: DrawCommands(); break;
+            case Page.Forces when _scene is CampaignScene map: DrawForces(map); break;
+            case Page.Chart when _scene is CampaignScene map: DrawChart(map); break;
+            case Page.MarchPlan when _scene is CampaignScene map: DrawMarchPlan(map); break;
+            case Page.Training when _scene is HeroSetupScene hero: DrawTraining(hero); break;
+            case Page.Candidates when _scene is HeroSetupScene hero: DrawCandidates(hero); break;
         }
     }
 

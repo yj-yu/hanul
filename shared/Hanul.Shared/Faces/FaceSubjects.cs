@@ -7,6 +7,38 @@ namespace Hanul.Shared.Faces;
 /// <summary>Reads what a portrait needs off a campaign person: genome, culture palette, age, post, scars and blood.</summary>
 public static class FaceSubjects
 {
+    /// <summary>A complete gallery selection stores both copies of every feature with
+    /// chosen dominance. This survives save/load and a change in post or army.</summary>
+    public static bool UsesGallery(Looks looks)
+    {
+        ArgumentNullException.ThrowIfNull(looks);
+        for (int i = 0; i < Looks.GeneCount; i++)
+        {
+            byte selected = looks.Allele((LookGene)i, 0);
+            if (Looks.Dominance(selected) != Looks.ChosenDominance || selected != looks.Allele((LookGene)i, 1))
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>Pick a bank frame with the same appearance used in the editor.
+    /// A later birthday, post or illness can affect the living overlay but must not
+    /// change the underlying painting to a different person.</summary>
+    public static FaceChoice PortraitChoice(FaceBook book, FaceSubject subject, int initialAge)
+    {
+        ArgumentNullException.ThrowIfNull(subject);
+        bool handPicked = UsesGallery(subject.Looks);
+        if (handPicked || subject.Age != initialAge)
+        {
+            subject = subject with
+            {
+                Age = initialAge,
+                Blood = handPicked ? Array.Empty<string>() : subject.Blood,
+            };
+        }
+        return FaceComposer.Choose(book, subject);
+    }
+
     public static FaceSubject Of(CampaignWorld world, Character person)
     {
         ArgumentNullException.ThrowIfNull(world);

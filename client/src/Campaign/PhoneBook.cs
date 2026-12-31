@@ -1,4 +1,5 @@
 using Godot;
+using Hanul.Sim.Campaign;
 using Hanul.Client.Ui;
 
 namespace Hanul.Client.Campaign;
@@ -11,10 +12,13 @@ internal sealed partial class PhoneBook(string id, string title)
 {
     internal sealed record Editor(int Field, string Caption, string Initial, Action<string> Submit);
     internal sealed record Entry(string Text, string Note = "", Action? Choose = null, bool Primary = false,
-        bool Selected = false, Texture2D? Face = null, Editor? Input = null)
+        bool Selected = false, Texture2D? Face = null, Editor? Input = null, int[]? Abilities = null, string Badge = "")
     {
         internal bool Interactive => Choose != null || Input != null;
     }
+    internal sealed record Profile(string Position, string Traits, string Badge, string Context, int[] Stats);
+    internal Profile? Officer;
+    internal Entry? Offer;
     internal sealed record Tab(string Label, bool Active, Action Open);
     internal readonly string Id = id;
     internal readonly string Title = title;
@@ -177,6 +181,43 @@ public partial class CourtPanel
         if (_run == null) return b;
         int faction = _run.ViewFaction;
         b.AddTabs(_tabs,(int)_page,i=>TurnTo((Page)i),i=>faction>=0 || (Page)i is Page.Drifters or Page.Missions);
+        bool profiles = !RoadView && _page is Page.Court or Page.Drifters or Page.Prisoners;
+        if (profiles && inspect && Selected is { } officer)
+        {
+            var world = _run.World;
+            var fields = CellsAt(world, faction, _selected);
+            b.Table = true;
+            b.Heading = officer.Shown();
+            b.Face = PortraitArt.ForCharacter(world, officer, _run.HeroId, 112);
+            b.Subtitle = _run.CultureName(officer.Culture) + "   " + PeopleText.Sex(officer.Sex) +
+                "   " + Loc.F("{0}세", world.AgeOf(officer));
+            bool free = _page == Page.Drifters;
+            string position = free ? fields[5] + "   " + Loc.T("유랑객") : _page == Page.Prisoners
+                ? fields[2] + "   " + Loc.C("page", "포로") + " " + fields[6] : fields[2] + "   " + fields[7];
+            string context = free ? Loc.F("등용 비용   은 {0}", fields[6])
+                : _page == Page.Prisoners ? fields[7] : Loc.F("명성 {0}", officer.Fame);
+            string badge = free ? (fields[7].EndsWith('%') ? Loc.F("등용 확률 {0}", fields[7]) : fields[7])
+                : Loc.F("충성 {0}", officer.Loyalty);
+            b.Officer = new(position, PeopleText.Traits(officer), badge, context,
+                [officer.Valour, officer.Wisdom, officer.Command, officer.Governance, officer.Charm]);
+            var notes = new System.Text.StringBuilder();
+            AppendPersonNotes(notes, world, faction, officer, includeOffer: false);
+            b.Contents(_actions);
+            if (free && b.Rows.Count == 1 && b.Rows[0].Interactive)
+            {
+                bool ready = officer.TravelTo < 0 && world.Day - officer.LastApproach >= CampaignWorld.RefusalDays
+                    && world.Factions[faction].Silver >= CampaignWorld.RecruitCost(officer);
+                if (_run.RecruitPending(officer.Id))
+                {
+                    b.Offer = new(Loc.T("등용 제안 중"));
+                    b.Notice = Loc.T("시간을 재개하면 등용 결과를 알 수 있어요.");
+                }
+                else b.Offer = b.Rows[0] with { Primary = ready };
+                b.Rows.RemoveAt(0);
+            }
+            b.Text(notes.ToString());
+            return b;
+        }
         // Keep the current page's column names and the game's filter/sort order.
         b.Records(RowCount,_selected,i=>CellsAt(_run.World,faction,i),_table.Titles,i =>
         {
@@ -187,6 +228,30 @@ public partial class CourtPanel
             var person = _rows[i];
             return PortraitArt.ForCharacter(_run.World,person,_run.HeroId,64);
         });
+        if (!b.Inspect && profiles)
+        {
+            for (int i = 0; i < Math.Min(_rows.Count, b.Rows.Count); i++)
+            {
+                var person = _rows[i];
+                var world = _run.World;
+                string[] fields = CellsAt(world, faction, i);
+                string badge = _page == Page.Court ? Loc.F("충성 {0}", person.Loyalty)
+                    : _page == Page.Drifters && _run.RecruitPending(person.Id) ? Loc.T("제안 중") : fields[7];
+                string role = _page switch
+                {
+                    Page.Court => fields[2],
+                    Page.Drifters => Loc.F("은 {0}", fields[6]) + "   " + fields[5],
+                    _ => fields[2] + "   " + fields[6],
+                };
+                b.Rows[i] = b.Rows[i] with
+                {
+                    Text = person.Shown(),
+                    Note = Loc.F("{0}세", world.AgeOf(person)) + "   " + role,
+                    Badge = badge,
+                    Abilities = [person.Valour, person.Wisdom, person.Command, person.Governance, person.Charm],
+                };
+            }
+        }
         return b;
     }
 }

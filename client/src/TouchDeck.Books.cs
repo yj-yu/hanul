@@ -64,7 +64,8 @@ public partial class TouchDeck
         _paper.Clear();
         float y = 12;
         if (b.Art != null) y += 167;
-        if (b.Face != null) y += 98;
+        if (b.Officer != null) y += 257;
+        else if (b.Face != null) y += 98;
         else
         {
             if (!string.IsNullOrEmpty(b.Heading)) y += 35;
@@ -72,6 +73,12 @@ public partial class TouchDeck
         }
         foreach (var row in b.Rows)
         {
+            if (row.Abilities != null)
+            {
+                _paper.Add((row, [], y, 96));
+                y += 103;
+                continue;
+            }
             var lines = row.Note.Length == 0 ? [] : Lines(row.Note,
                 row.Text=="" ? 323 : row.Face != null ? 228 : 276,row.Text=="" ? 16 : 14);
             float h = row.Text == "" ? lines.Count*23+9 : Math.Max(row.Face==null ? 51 : 69,
@@ -116,6 +123,37 @@ public partial class TouchDeck
         if (IsInstanceValid(_scene)) UpdateBook();
     }
 
+    private void DrawOfficerCard(PhoneBook b, PhoneBook.Profile card, float y)
+    {
+        ImageAt(ClansArt, new(0,y-12,360,151), .55f, .42f);
+        Wash(new(0,y-12,360,151), new("0d142473"), Night);
+        Rect2 art = new(18, y + 2, 83, 104);
+        Box(art.Grow(2), Night, LineGold, 8);
+        if (b.Face != null) ImageAt(b.Face, art);
+        else Icon(Glyph.Person, art.GetCenter(), 44, Gilt);
+        Type(b.Heading, 115, y + 14, 22, Paper, 227, face:PixelFont.Title, shadow:true);
+        Type(b.Subtitle, 115, y + 42, 14, Paper, 227, shadow:true);
+        Type(card.Position, 115, y + 66, 14, Teal, 227, shadow:true);
+        Icon(Glyph.Star, new(124, y + 92), 16, Gilt);
+        Type(card.Traits, 140, y + 92, 15, Gilt, 202);
+        for (int i = 0; i < card.Stats.Length; i++)
+        {
+            int value = card.Stats[i];
+            float x = 16 + i * 67;
+            float top = y + 125;
+            Color color = AbilityInk[i];
+            string label = PeopleText.Ability((Hanul.Sim.Campaign.People.Ability)i);
+            Box(new(x, top, 60, 73), Slate, Edge, 8);
+            Type(label, x + 30, top + 16, Loc.IsEnglish ? 12 : 14, Muted, 56, true);
+            Type(value.ToString(), x + 30, top + 42, 21, color, 55, true);
+            Box(new(x + 7, top + 61, 46, 4), Night, Clear, 2);
+            if (value > 0) Box(new(x + 7, top + 61, Math.Min(value, 100) * .46f, 4), color, Clear, 2);
+        }
+        Type(card.Context, 18, y + 224, 15, Gilt, 177);
+        Type(card.Badge, 342, y + 224, 15, Teal, 144, right:true);
+        DrawLine(new(18, y + 245), new(342, y + 245), Edge);
+    }
+
     private void DrawBook(PhoneBook b)
     {
         Canvas();
@@ -133,7 +171,8 @@ public partial class TouchDeck
             Wash(new(0,y+83,360,81),Clear,Night);
             y+=167;
         }
-        if (b.Face != null)
+        if (b.Officer is { } profile) DrawOfficerCard(b, profile, y);
+        else if (b.Face != null)
         {
             var portrait = new Rect2(17,y,82,82);
             Box(portrait,Slate,LineGold,12);
@@ -170,6 +209,31 @@ public partial class TouchDeck
             Color fill = row.Primary ? new("f8c477") : down ? new("353f5b") : row.Selected ? new("313146") : Slate;
             Color ink = row.Primary ? Umber : row.Selected ? Gilt : row.Interactive ? Paper : Muted;
             Box(rect,fill,row.Primary || row.Selected ? LineGold : Edge,10);
+            if (row.Abilities is { } stats)
+            {
+                var portrait = new Rect2(26, at + 12, 58, 72);
+                Box(portrait.Grow(2), Night, row.Selected ? LineGold : Edge, 6);
+                if (row.Face != null) ImageAt(row.Face, portrait);
+                else Icon(Glyph.Person, portrait.GetCenter(), 24, Muted);
+                Type(row.Text, 95, at + 20, 17, ink, 141);
+                Type(row.Badge, 312, at + 20, 13, Teal, 76, right: true);
+                Type(row.Note, 95, at + 44, 13, Muted, 214, face: PixelFont.Large);
+                for (int k = 0; k < stats.Length; k++)
+                {
+                    float left = 95 + 47 * k;
+                    string key = k switch { 0 => Loc.T("무"), 1 => Loc.T("지"), 2 => Loc.T("통"), 3 => Loc.T("정"), _ => Loc.T("매") };
+                    Type(key, left, at + 67, 13, Muted, 16);
+                    Type(stats[k].ToString(), left + 42, at + 67, 14, AbilityInk[k], 27, right: true);
+                    Box(new(left, at + 80, 42, 3), Night, Clear, 2);
+                    Box(new(left, at + 80, Math.Clamp(stats[k], 0, 100) * .42f, 3), AbilityInk[k], Clear, 2);
+                }
+                if (row.Interactive)
+                {
+                    Icon(Glyph.Next, new(327, at + 31), 15, Gilt);
+                    Hit(rect.Intersection(_well), () => SelectBookRow(row));
+                }
+                continue;
+            }
             float x = 30;
             if (row.Face != null)
             {
@@ -235,7 +299,19 @@ public partial class TouchDeck
             Paragraph(b.Notice,new(22,floor-58,316,46),14,Teal,2,true);
         }
         string back = b.Inspect ? Loc.T("목록으로") : Loc.T("닫기");
-        if (_maxScroll > 0)
+        if (b.Offer is { } offer)
+        {
+            ButtonAt(new(16,floor+11,128,49),back,BookBack,icon:Glyph.Back);
+            if (offer.Interactive)
+                ButtonAt(new(153,floor+11,191,49),offer.Text,() => SelectBookRow(offer),offer.Primary,Glyph.People);
+            else
+            {
+                Box(new(153, floor + 11, 191, 49), Slate, Edge, 10);
+                Icon(Glyph.Check, new(175, floor + 35), 17, Teal);
+                Type(offer.Text, 259, floor + 35, 15, Teal, 141, true);
+            }
+        }
+        else if (_maxScroll > 0)
         {
             ButtonAt(new(16,floor+11,158,49),back,BookBack,icon:Glyph.Back);
             ButtonAt(new(182,floor+11,162,49),_scroll >= _maxScroll-1 ? Loc.T("맨 위로") : Loc.C("phone", "아래로"),

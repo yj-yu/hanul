@@ -1114,6 +1114,61 @@ internal sealed class MarchSearchWorkspace(int regions)
     public int[] Previous { get; } = new int[regions];
     public bool[] Done { get; } = new bool[regions];
     public RegionHeap Open { get; } = new(regions);
+
+    // Only a caller that owns and reuses this workspace can reuse this table. The public API
+    // always gets fresh backing arrays. Sea access also depends on ships and discoveries.
+    public CampaignWorld? Land { get; private set; }
+    public MarchTable? Last { get; private set; }
+    private Fix64 _pace;
+    private bool _retreat;
+    private Season? _season;
+    private List<(int From, int To, int Offset, int Duration, Season? Season, bool Open)>? _checks;
+
+    public bool Reusable(CampaignWorld world, int from, Fix64 pace, bool retreat, Season? season)
+    {
+        if (Last?.From != from || !ReferenceEquals(world, Land) || pace != _pace || retreat != _retreat
+            || !ReferenceEquals(season, _season))
+        {
+            return false;
+        }
+
+        // Recheck both open and rejected crossings, at the projected entry time on this route.
+        // If all decisions agree, the same fixed-order search would settle the same nodes.
+        if (_checks != null)
+        {
+            foreach (var checkedEdge in _checks)
+            {
+                int tick = world.Tick + checkedEdge.Offset;
+                if (!ReferenceEquals(world.SeasonAt(tick).Season, checkedEdge.Season)
+                    || world.CanCompleteSeasonalCrossing(checkedEdge.From, checkedEdge.To, tick, checkedEdge.Duration) != checkedEdge.Open)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    public void Begin(CampaignWorld world, Fix64 pace, bool retreat, Season? season)
+    {
+        Last = null;
+        Land = world.HasSea ? null : world;
+        _pace = pace;
+        _retreat = retreat;
+        _season = season;
+        _checks?.Clear();
+    }
+
+    public void RememberCrossing(int from, int to, int departure, int duration, bool open)
+    {
+        if (Land != null)
+        {
+            (_checks ??= new()).Add((from, to, departure - Land.Tick, duration, Land.SeasonAt(departure).Season, open));
+        }
+    }
+
+    public MarchTable Finish(int from) => Last = new MarchTable(from, Cost, Previous);
 }
 
 /// <summary>A binary heap of regions keyed by march cost, ties to the lower region index, for the march search.</summary>

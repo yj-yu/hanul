@@ -8,6 +8,7 @@ mkdir -p dist/art
 python3 source/art.py
 node source/encode-art.mjs
 python3 source/war-assets.py
+node source/council-art.mjs
 dotnet publish source/Hanul.Phone.csproj -c Release -o "$PWD/source/bin/site"
 python3 - <<'PY'
 import json, pathlib, shutil
@@ -34,4 +35,5 @@ node source/check-dist.mjs
 node source/worker-test.mjs
 node source/checkpoint-test.mjs
 node source/border-test.mjs
+node source/court-test.mjs
 node source/verify.mjs 400

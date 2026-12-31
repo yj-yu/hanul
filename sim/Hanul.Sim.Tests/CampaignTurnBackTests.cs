@@ -26,6 +26,10 @@ public sealed class CampaignTurnBackTests
 
         Assert.True(world.CanTurnMarchBack(army));
         var back = Assert.IsType<ArmyMarchForecast>(world.ForecastMarch(army, [home], newOrder: true));
+        var preview = Assert.IsType<MarchBriefing>(world.PlanMarch(army, home, directReturn: true));
+        Assert.Equal(home, Assert.Single(preview.Path));
+        Assert.Equal(back.ArrivalTick, preview.Arrival);
+        Assert.Equal(new[] { lake, town, home }, world.PlanMarch(army, home)!.Path);
         var remaining = army.Progress;
         world.Advance([order with { Tick = world.Tick, Sequence = 2, FixedPath = [home] }]);
         Assert.Equal((lake, home), (army.EdgeFrom, army.EdgeTo));
