@@ -33,7 +33,7 @@ public partial class TouchDeck
     {
         if (_scene is not CampaignScene map) return;
         if (_region) { DrawRegion(map); return; }
-        Bar(map.PhoneHero ? Say("모든 행동","Actions") : Say("모든 명령","Orders"),BackPage,()=>GoTo(Page.Guide));
+        Bar(map.PhoneHero ? Loc.T("모든 행동") : Loc.T("모든 명령"),BackPage,()=>GoTo(Page.Guide));
         int columns = _groups.Length > 6 ? 4 : 3;
         float w = (Across + 6) / columns;
         float y = _top + 69;
@@ -43,9 +43,9 @@ public partial class TouchDeck
             ResumePlay();
             map.PhoneCommand(id);
         }
-        ButtonAt(new(16,y,canAct ? 160 : Across,48),Say("찾기","Search"),()=>Open("map.command"),icon:Glyph.Target);
+        ButtonAt(new(16,y,canAct ? 160 : Across,48),Loc.T("찾기"),()=>Open("map.command"),icon:Glyph.Target);
         if (canAct)
-            ButtonAt(new(184,y,160,48),Say("대화와 행동","Interact"),()=>Open("map.act"),true,Glyph.People,size:15);
+            ButtonAt(new(184,y,160,48),Loc.T("대화와 행동"),()=>Open("map.act"),true,Glyph.People,size:15);
         y += 58;
         for (int i=0; i<_groups.Length; i++)
         {
@@ -64,7 +64,7 @@ public partial class TouchDeck
             Hit(r,()=>{ _commandGroup=index; _commandPage=0; });
         }
         y += ((_groups.Length+columns-1)/columns)*56+6;
-        if (_groups.Length == 0) { Centre(Say("지금은 할 수 있는 행동이 없어요.","No actions available."),y+53,16,Muted); return; }
+        if (_groups.Length == 0) { Centre(Loc.T("지금은 할 수 있는 행동이 없어요."),y+53,16,Muted); return; }
         var actions = _groups[_commandGroup];
         int per = Math.Max(2,(int)((_bottom-y-74)/53));
         int pages = (actions.Count()+per-1)/per;
@@ -84,7 +84,7 @@ public partial class TouchDeck
 
     private void DrawRegion(CampaignScene map)
     {
-        Bar(Say("지도 정보","Map details"),BackPage);
+        Bar(Loc.T("지도 정보"),BackPage);
         float h = Mathf.Clamp(Available*.22f,114,210);
         float y = _top + 57;
         ImageAt(ClansArt,new(0,y,360,h));
@@ -122,11 +122,11 @@ public partial class TouchDeck
     {
         if (pages <= 1)
         {
-            ButtonAt(new(16,_bottom-64,328,49),Say("지도로 돌아가기","Return"),BackPage,icon:Glyph.Back);
+            ButtonAt(new(16,_bottom-64,328,49),Loc.T("지도로 돌아가기"),BackPage,icon:Glyph.Back);
             return;
         }
-        ButtonAt(new(16,_bottom-64,104,49),Say("이전","Back"),()=>_commandPage=(_commandPage+pages-1)%pages,icon:Glyph.Back);
+        ButtonAt(new(16,_bottom-64,104,49),Loc.T("이전"),()=>_commandPage=(_commandPage+pages-1)%pages,icon:Glyph.Back);
         Centre($"{_commandPage+1} / {pages}",_bottom-39,16,Gilt,110);
-        ButtonAt(new(240,_bottom-64,104,49),Say("다음","Next"),()=>_commandPage=(_commandPage+1)%pages,icon:Glyph.Next);
+        ButtonAt(new(240,_bottom-64,104,49),Loc.T("다음"),()=>_commandPage=(_commandPage+1)%pages,icon:Glyph.Next);
     }
 }

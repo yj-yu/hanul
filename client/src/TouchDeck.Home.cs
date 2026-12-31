@@ -33,14 +33,14 @@ public partial class TouchDeck
             Box(c, Down(c) ? new("d99e5a") : new("ffd68c"), new("ffeac4"));
             Box(c.Grow(-3), Clear, new("95532175"), 8);
             Icon(Glyph.Play, new(44,startY+30),21,Umber);
-            Type(Say("이어하기","Continue"), 67, startY+20, 19, Umber, 164);
+            Type(Loc.T("이어하기"), 67, startY+20, 19, Umber, 164);
             Type(header.Subtitle, 67, startY+42, 13, new("5c341c"), 164);
             Hit(c, () => LoadSlot(title.PhoneSave.Key));
-            ButtonAt(new(256, startY, 88, 60), Say("새 여정","New"), () => OpenGame(title, Entry.NewCampaign));
+            ButtonAt(new(256, startY, 88, 60), Loc.C("phone", "새 여정"), () => OpenGame(title, Entry.NewCampaign));
         }
         else
         {
-            ButtonAt(new(16, startY, 328, 60), Say("새 여정 시작","Begin a journey"),
+            ButtonAt(new(16, startY, 328, 60), Loc.T("새 여정 시작"),
                 () => OpenGame(title, Entry.NewCampaign), true, Glyph.Map, size: 20);
         }
 
@@ -58,14 +58,14 @@ public partial class TouchDeck
             Icon(Glyph.Next,new(x+137,r.End.Y-33),16,Gilt);
             Hit(r, () => OpenGame(title,entry));
         }
-        Mode(16, ArmiesArt, Say("빠른 전투","Skirmish"), Say("직접 전장 선택","Choose a field"),
+        Mode(16, ArmiesArt, Loc.T("빠른 전투"), Loc.T("직접 전장 선택"),
             Entry.Skirmish, Glyph.Cross, .07f);
-        Mode(186, ClansArt, Say("대군 전투","Grand battle"), Say("두 군단의 격돌","Join the fray"),
+        Mode(186, ClansArt, Loc.C("phone", "대군 전투"), Loc.T("두 군단의 격돌"),
             Entry.GreatBattle, Glyph.Flag, .82f);
-        Dock(dock, (Glyph.Scroll, Say("이야기","Stories"), () => GoTo(Page.Library)),
-            (Glyph.Folder, Say("불러오기","Load"), () => GoTo(Page.Load)),
-            (Glyph.Book, Say("세계관","World"), () => LibraryEntry(title, Entry.World)),
-            (Glyph.Hand, Say("조작법","Controls"), () => GoTo(Page.Guide)));
+        Dock(dock, (Glyph.Scroll, Loc.C("phone", "이야기"), () => GoTo(Page.Library)),
+            (Glyph.Folder, Loc.T("불러오기"), () => GoTo(Page.Load)),
+            (Glyph.Book, Loc.C("phone", "세계관"), () => LibraryEntry(title, Entry.World)),
+            (Glyph.Hand, Loc.T("조작법"), () => GoTo(Page.Guide)));
 
         if (title.PhoneNotice)
         {
@@ -73,17 +73,17 @@ public partial class TouchDeck
             _targets.Clear();
             float y = _top + (Available-190)/2;
             Box(new(20,y,320,190), Night, LineGold, 14);
-            Centre(Say("지난 게임이 중단됐어요","The last session ended early"), y+38, 19, Gilt);
-            Centre(title.PhoneSave != null ? Say("저장된 여정에서 이어갈 수 있어요.","You can resume your saved journey.")
-                : Say("아직 저장된 여정이 없어요.","There is no saved journey yet."),y+75,15,Paper,282);
-            ButtonAt(new(38,y+115,284,52),Say("확인","OK"), () => { Tap(Key.Enter); _paintAfter = 0; }, true);
+            Centre(Loc.T("지난 게임이 중단됐어요"), y+38, 19, Gilt);
+            Centre(title.PhoneSave != null ? Loc.T("저장된 여정에서 이어갈 수 있어요.")
+                : Loc.T("아직 저장된 여정이 없어요."),y+75,15,Paper,282);
+            ButtonAt(new(38,y+115,284,52),Loc.T("확인"), () => { Tap(Key.Enter); _paintAfter = 0; }, true);
         }
     }
 
     private void OpenGame(TitleScene title, Entry entry)
     {
         if (entry == Entry.GreatBattle || entry == Entry.Maenaru)
-            Loading(Say("전장으로 가는 중","Entering the field"), () => title.ChoosePhone(entry));
+            Loading(Loc.T("전장으로 가는 중"), () => title.ChoosePhone(entry));
         else title.ChoosePhone(entry);
     }
 
@@ -97,7 +97,7 @@ public partial class TouchDeck
     {
         bool battle = setup.PhoneMode == GameStart.Kind.Skirmish;
         bool hero = setup.PhoneMode == GameStart.Kind.Hero;
-        string caption = battle ? Say("전투 준비","Prepare for battle") : Say("새 여정","New journey");
+        string caption = battle ? Loc.T("전투 준비") : Loc.T("새 여정");
         Bar(caption, PhoneBack, () => GoTo(Page.Guide));
         float start = _bottom - 73;
         int rows = setup.PhoneRows - 1;
@@ -134,12 +134,12 @@ public partial class TouchDeck
         {
             ImageAt(hero ? KeyArt.HeroCreation : KeyArt.Title, banner, .59f, .5f);
             Wash(banner, Clear, Night);
-            Type(hero ? Say("한 사람의 일생","A hero’s life") : Say("한 나라의 운명","A realm’s destiny"),
+            Type(hero ? Loc.T("한 사람의 일생") : Loc.T("한 나라의 운명"),
                 Margin, bannerBottom-24,24,Paper,Across,face:PixelFont.Title,shadow:true);
-            Tabs(bannerBottom+6,[Say("장수로 살기","Hero"),Say("군주로 통치","Ruler")],hero ? 0 : 1,
+            Tabs(bannerBottom+6,[Loc.T("장수로 살기"),Loc.T("군주로 통치")],hero ? 0 : 1,
                 i => setup.PhoneSetMode(i == 0 ? GameStart.Kind.Hero : GameStart.Kind.Court));
-            Type(hero ? Say("인물을 만들고 대륙을 누비세요.","Create a hero and travel the continent.")
-                : Say("나라를 선택하고 내정과 전쟁을 이끄세요.","Choose a realm to govern and defend."),
+            Type(hero ? Loc.T("인물을 만들고 대륙을 누비세요.")
+                : Loc.T("나라를 선택하고 내정과 전쟁을 이끄세요."),
                 18, bannerBottom+80,14,Muted,324);
         }
         for (int i=1; i<setup.PhoneRows; i++)
@@ -152,12 +152,12 @@ public partial class TouchDeck
         if (!battle)
         {
             var customize = new Rect2(222,_top + 68, 124,44);
-            ButtonAt(customize,Say("이야기 설정","Story settings"),
+            ButtonAt(customize,Loc.T("이야기 설정"),
                 () => { setup.OpenWorld(); GoTo(Page.Details); }, icon:Glyph.Book,size:14);
         }
-        ButtonAt(new(16, start, 328, 56), battle ? Say("전투 시작","Start battle")
-                : hero ? Say("인물 선택","Choose a hero") : Say("통치 시작","Begin reign"),
-            () => Loading(battle ? Say("전장으로 가는 중","Preparing battle") : Say("여정을 준비하는 중","Preparing journey"),
+        ButtonAt(new(16, start, 328, 56), battle ? Loc.T("전투 시작")
+                : hero ? Loc.T("인물 선택") : Loc.T("통치 시작"),
+            () => Loading(battle ? Loc.C("phone", "전장으로 가는 중") : Loc.T("여정을 준비하는 중"),
                 setup.Start),true,battle ? Glyph.Sword : Glyph.Next,size:19);
     }
 }

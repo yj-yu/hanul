@@ -34,12 +34,12 @@ public partial class TouchDeck
         Wash(new(0,0,360,y+66),Slate,Night);
         Medal(26, y+30, Glyph.Menu,()=>GoTo(Page.Pause),false);
         Medal(334,y+30,battle.PhonePaused ? Glyph.Play : Glyph.Pause, battle.PauseBattle,false,true);
-        Type(Say("아군","Allies"),56,y+16,12,Teal,75);
-        Type(Say("적군","Enemy"),304,y+16,12,Red,75,right:true);
+        Type(Loc.T("아군"),56,y+16,12,Teal,75);
+        Type(Loc.T("적군"),304,y+16,12,Red,75,right:true);
         Type(ours.ToString(),56,y+38,21,Paper,74);
         Type(theirs.ToString(),304,y+38,21,Paper,74,right:true);
         Centre($"{time/60:00}:{time%60:00}",y+19,17,Paper,90);
-        Centre(battle.PhonePaused ? Say("일시정지","Paused") : battle.PhoneSpeed,y+41,13,Gilt);
+        Centre(battle.PhonePaused ? Loc.C("phone", "일시정지") : battle.PhoneSpeed,y+41,13,Gilt);
         Hit(new Rect2(135,y+2,90,56),battle.FasterBattle);
         DrawRect(new(15,y+56,330,4),Red);
         DrawRect(new(15,y+56,330*share,4),Teal);
@@ -56,13 +56,13 @@ public partial class TouchDeck
             var resume = new Rect2(112,y+82,136,44);
             Box(resume,Shade,LineGold,22);
             Icon(Glyph.Play,new(136,y+104),14,Gilt);
-            Type(Say("전투 재개","Resume"),192,y+104,15,Paper,100,true);
+            Type(Loc.C("phone", "전투 재개"),192,y+104,15,Paper,100,true);
             Hit(resume,battle.PauseBattle);
         }
         if (battle.PhoneMoving)
         {
             Box(new(49,y+139,262,38),Shade,LineGold,15);
-            Centre(Say("이동할 위치를 누르세요","Tap a destination"),y+158,15,Paper,250);
+            Centre(Loc.T("이동할 위치를 누르세요"),y+158,15,Paper,250);
         }
         if (!battle.PhoneOrders)
         {
@@ -91,7 +91,7 @@ public partial class TouchDeck
         battle.PhoneCommand();
         GD.Print("Portrait orders ",battle.PhoneOrders);
         _battalionPage = 0;
-        if (!battle.PhoneOrders && battle.PhoneLeader is { IsAlive:false }) Message(Say("장수가 쓰러졌어요.","Your hero has fallen."));
+        if (!battle.PhoneOrders && battle.PhoneLeader is { IsAlive:false }) Message(Loc.T("장수가 쓰러졌어요."));
     }
 
     private void DrawThumbControls(BattleScene battle,float foot)
@@ -100,9 +100,9 @@ public partial class TouchDeck
         int hp = hero?.Hp ?? 0, max = hero?.Stats.Hp ?? 0;
         int stamina = hero?.Stamina.FloorToInt() ?? 0;
         float Side(float x) => OffHand ? 360-x : x;
-        FieldChip(OffHand ? 256 : 12,foot-54,Glyph.Flag,Say("지휘","Orders"),()=>ToggleOrders(battle));
+        FieldChip(OffHand ? 256 : 12,foot-54,Glyph.Flag,Loc.T("지휘"),()=>ToggleOrders(battle));
         FieldChip(OffHand ? 12 : 256,foot-54,Glyph.Horn,hero is { RallyCooldown: >0 }
-            ? WaitText(hero.RallyCooldown) : Say("집결","Rally"),()=>battle.PhoneStrike(GeneralKey.Rally));
+            ? WaitText(hero.RallyCooldown) : Loc.T("집결"),()=>battle.PhoneStrike(GeneralKey.Rally));
 
         DrawRect(new(0,foot+39,360,1),Edge);
         Icon(Glyph.Heart,new(23,foot+19),16,Red);
@@ -110,15 +110,15 @@ public partial class TouchDeck
         Type($"{hp} / {max}",40,foot+27,12,Paper,128);
         Icon(Glyph.Bolt,new(192,foot+19),16,Gilt);
         Meter(new(207,foot+11,137,6),(float)stamina/Math.Max(1,hero?.Stats.MaxStamina ?? 0),Gilt);
-        Type(Say("기력 ","Stamina ")+stamina,207,foot+27,12,Paper,135);
+        Type(Loc.T("기력 ")+stamina,207,foot+27,12,Paper,135);
         ThumbStick(Side(81),_bottom-83,62);
 
         void Cast(float x,float h, int slot, Glyph glyph,GeneralKey key)
         {
             if (hero == null || slot >= hero.Stats.Skills.Count)
             {
-                if (slot == 1) Power(Side(x),_bottom-h,29,Glyph.Cross,Say("일기토","Duel"),GeneralKey.Duel,hero?.DuelCooldown ?? 0);
-                else Power(Side(x),_bottom-h,29,Glyph.Horn,Say("집결","Rally"),GeneralKey.Rally,hero?.RallyCooldown ?? 0);
+                if (slot == 1) Power(Side(x),_bottom-h,29,Glyph.Cross,Loc.T("일기토"),GeneralKey.Duel,hero?.DuelCooldown ?? 0);
+                else Power(Side(x),_bottom-h,29,Glyph.Horn,Loc.T("집결"),GeneralKey.Rally,hero?.RallyCooldown ?? 0);
                 return;
             }
             var skill = hero.Stats.Skills[slot];
@@ -127,8 +127,8 @@ public partial class TouchDeck
         }
         Cast(202,122,0,Glyph.Fire,GeneralKey.Skill1);
         Cast(268,130,1,Glyph.Bolt,GeneralKey.Skill2);
-        Power(Side(211),_bottom-52,32,Glyph.Wind,Say("돌진","Dash"),GeneralKey.Dash,hero?.DashCooldown??0);
-        Power(Side(299),_bottom-58,45,Glyph.Sword,Say("공격","Attack"),GeneralKey.Attack,0);
+        Power(Side(211),_bottom-52,32,Glyph.Wind,Loc.C("phone", "돌진"),GeneralKey.Dash,hero?.DashCooldown??0);
+        Power(Side(299),_bottom-58,45,Glyph.Sword,Loc.T("공격"),GeneralKey.Attack,0);
     }
 
     private void ThumbStick(float x,float y,float radius)
@@ -151,7 +151,7 @@ public partial class TouchDeck
         _targets.Add(new(Disc(x,y,radius+4),null,Kind:TouchKind.Stick,Round:true));
     }
 
-    private static string WaitText(int ticks) => $"{(ticks+Hz-1)/Hz}" + Say("초","s");
+    private static string WaitText(int ticks) => $"{(ticks+Hz-1)/Hz}" + Loc.C("phone", "초");
 
     private void Power(float x,float y,float radius,Glyph glyph,string label,GeneralKey key,int ticks,bool empty=false)
     {
@@ -180,14 +180,14 @@ public partial class TouchDeck
 
     private void DrawOrders(BattleScene battle,float foot)
     {
-        FieldChip(12,foot-54,Glyph.Person,Say("장수","Hero"),()=>ToggleOrders(battle));
-        FieldChip(256,foot-54,Glyph.Expand,Say("상세","Details"),()=>GoTo(Page.Details));
+        FieldChip(12,foot-54,Glyph.Person,Loc.C("phone", "장수"),()=>ToggleOrders(battle));
+        FieldChip(256,foot-54,Glyph.Expand,Loc.T("상세"),()=>GoTo(Page.Details));
         battle.PhoneUnits(_companies);
         int pages = Math.Max(1,(_companies.Count+2)/3);
         _battalionPage = Math.Clamp(_battalionPage,0,pages-1);
-        Type(Say("부대 지휘","Command"),16,foot+23,17,Paper,100);
-        Type(Say($"선택 {battle.PhoneSelection}",$"{battle.PhoneSelection} selected"),112,foot+23,13,Teal,88);
-        ButtonAt(new(203,foot+3,76,44),Say("전체","All"),battle.PhoneSelectAll,size:14);
+        Type(Loc.T("부대 지휘"),16,foot+23,17,Paper,100);
+        Type(Loc.F("선택 {0}",battle.PhoneSelection),112,foot+23,13,Teal,88);
+        ButtonAt(new(203,foot+3,76,44),Loc.T("전체"),battle.PhoneSelectAll,size:14);
         if (pages>1) ButtonAt(new(285,foot+3,63,44),$"{_battalionPage+1}/{pages} ›",()=>_battalionPage=(_battalionPage+1)%pages,size:14);
         for (int i=0;i<3;i++)
         {
@@ -205,12 +205,12 @@ public partial class TouchDeck
             var r=new Rect2(12+(i%3)*114,foot+112+i/3*49,108,45);
             ButtonAt(r,label,run,primary,size:15);
         }
-        Order(0,battle.PhoneMoving ? Say("이동 취소","Cancel") : Say("이동","Move"),battle.PhoneMarch,true);
-        Order(1,Say("공격","Attack"),()=>battle.PhoneOrder(SquadOrderKind.Attack));
-        Order(2,Say("대기","Hold"),()=>battle.PhoneOrder(SquadOrderKind.Hold));
-        Order(3,Say("따르기","Follow"),battle.PhoneFollow);
-        Order(4,Say("사격","Fire"),battle.PhoneFire);
-        Order(5,Say("후퇴","Retreat"),()=>battle.PhoneOrder(SquadOrderKind.Retreat));
+        Order(0,battle.PhoneMoving ? Loc.C("phone", "이동 취소") : Loc.T("이동"),battle.PhoneMarch,true);
+        Order(1,Loc.T("공격"),()=>battle.PhoneOrder(SquadOrderKind.Attack));
+        Order(2,Loc.C("phone", "대기"),()=>battle.PhoneOrder(SquadOrderKind.Hold));
+        Order(3,Loc.T("따르기"),battle.PhoneFollow);
+        Order(4,Loc.T("사격"),battle.PhoneFire);
+        Order(5,Loc.T("후퇴"),()=>battle.PhoneOrder(SquadOrderKind.Retreat));
     }
 
     private void DrawOutcome(BattleScene battle,BattleWorld world)
@@ -222,19 +222,19 @@ public partial class TouchDeck
         ImageAt(win?ArmiesArt:KeyArt.Eclipse,new(0,0,360,art));
         Wash(new(0,0,360,art),Clear,Night);
         Icon(win?Glyph.Crown:Glyph.Flag,new(180,art-125),54,Gilt);
-        Centre(draw ? Say("무승부","Draw") : win ? Say("승리","Victory") : Say("패배","Defeat"),art-61,44,Paper,Across,PixelFont.Title);
+        Centre(draw ? Loc.T("무승부") : win ? Loc.T("승리") : Loc.T("패배"),art-61,44,Paper,Across,PixelFont.Title);
         int seconds=world.Tick/Hz;
         Centre($"{seconds/60:00}:{seconds%60:00}",art-20,18,Muted);
-        Type(Say("아군 생존","Allies"),94,art+31,15,Teal,120,true);
-        Type(Say("적군 생존","Enemies"),266,art+31,15,Red,120,true);
+        Type(Loc.T("아군 생존"),94,art+31,15,Teal,120,true);
+        Type(Loc.T("적군 생존"),266,art+31,15,Red,120,true);
         for (int i=0;i<2;i++) Type(world.AliveCount(i==0?battle.PhoneSide:1-battle.PhoneSide).ToString(),94+172*i,art+67,27,Paper,120,true);
-        ButtonAt(new(16,_bottom-152,328,50),Say("전투 기록","Battle report"),()=>GoTo(Page.Details),icon:Glyph.Scroll);
+        ButtonAt(new(16,_bottom-152,328,50),Loc.T("전투 기록"),()=>GoTo(Page.Details),icon:Glyph.Scroll);
         if (CampaignHandoff.Active)
-            ButtonAt(new(16,_bottom-88,328,56),Say("여정으로 돌아가기","Return to journey"),()=>Tap(Key.Enter),true);
+            ButtonAt(new(16,_bottom-88,328,56),Loc.T("여정으로 돌아가기"),()=>Tap(Key.Enter),true);
         else
         {
-            ButtonAt(new(16,_bottom-88,152,56),Say("첫 화면","Title"),()=>battle.PhoneMenu?.ToTitle());
-            ButtonAt(new(178,_bottom-88,166,56),Say("다시 전투","Fight again"),()=>Tap(Key.Enter),true);
+            ButtonAt(new(16,_bottom-88,152,56),Loc.T("첫 화면"),()=>battle.PhoneMenu?.ToTitle());
+            ButtonAt(new(178,_bottom-88,166,56),Loc.T("다시 전투"),()=>Tap(Key.Enter),true);
         }
     }
 }

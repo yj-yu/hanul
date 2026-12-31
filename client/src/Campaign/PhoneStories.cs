@@ -16,7 +16,7 @@ public sealed partial class HeroScreen
             foreach (var slot in _choices)
             {
                 string? why = world.AgendaObstacle(hero,slot);
-                string detail = SlotDetail(world,hero,slot) + (why is null or "busy" ? "" : " · " + ObstacleText(why));
+                string detail = SlotDetail(world,hero,slot) + (why is null or "busy" ? "" : "  /  " + ObstacleText(why));
                 b.Rows.Add(new(SlotName(world,slot),detail,() =>
                 {
                     if (_picking < 0 || !_choices.Contains(slot)) return;
@@ -44,7 +44,7 @@ public sealed partial class HeroScreen
                 }));
             }
             b.Rows.Add(new(Loc.T("추천 일과"),"",Recommend));
-            b.Rows.Add(new(Loc.IsEnglish ? "Carry out this plan" : "일과대로 한 달 보내기","",SendMonth,true));
+            b.Rows.Add(new(Loc.T("일과대로 한 달 보내기"),"",SendMonth,true));
             b.Text(_report?.Text);
         }
         else if (tab == 1)
@@ -120,7 +120,7 @@ public partial class CampaignScene
         if (_sagaCard is {Visible:true} && _codex is not {Visible:true}) return _sagaCard.PhonePage();
         if (_retirementDialog is { Visible:true })
         {
-            var b = new PhoneBook("retire", Loc.IsEnglish ? "Succession" : "후계자 선택");
+            var b = new PhoneBook("retire", Loc.T("후계자 선택"));
             b.Contents(_retirementDialog);
             return b;
         }
@@ -140,7 +140,7 @@ public partial class CampaignScene
             var b = hero.PhonePage(heroTab);
             if (!hero.PhoneChoosing)
             {
-                string[] pages = Loc.IsEnglish ? ["Schedule","Character","Ties"] : ["일과","능력","인연"];
+                string[] pages = [Loc.T("일과"), Loc.C("phone", "능력"), Loc.T("인연")];
                 for (int i=0; i<pages.Length; i++)
                 {
                     int index = i;

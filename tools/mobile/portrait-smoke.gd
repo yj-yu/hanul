@@ -44,8 +44,20 @@ func _process(_delta):
             18:
                 snap("guide")
                 press(170,682)
-            24: press(98,587)
-            32:
+            # The reader handles Back itself. Returning through both close
+            # targets must still let this same player start a skirmish.
+            24: press(43,682)
+            30: press(86,679)
+            38:
+                snap("achievements")
+                press(26,27)
+            48: press(240,679)
+            56:
+                snap("credits")
+                press(81,682)
+            66: press(27,29)
+            73: press(98,587)
+            81:
                 snap("setup")
                 press(180,676)
     if stage == "Battle":

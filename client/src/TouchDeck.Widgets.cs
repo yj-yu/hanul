@@ -147,7 +147,7 @@ public partial class TouchDeck
         ImageAt(DawnArt, new(0, 0, PhoneWidth, _height));
         Wash(new(0, _height*.55f, PhoneWidth, _height*.45f), Clear, Night);
         Logo(_top + Available*.15f);
-        Centre(_progress.Length > 0 ? _progress : Say("여정을 준비하고 있어요", "Preparing your journey"), _bottom - 75, 16, Paper);
+        Centre(_progress.Length > 0 ? _progress : Loc.T("여정을 준비하고 있어요"), _bottom - 75, 16, Paper);
         for (int i = -1; i <= 1; i++)
             Icon(Glyph.Star, new(Middle + i * 22, _bottom - 46), 11, ((int)(Now * 4) + 1) % 3 == i+1 ? Gilt : LineGold);
     }

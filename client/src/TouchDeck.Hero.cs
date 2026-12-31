@@ -15,7 +15,7 @@ public partial class TouchDeck
     private void DrawHero(HeroSetupScene hero)
     {
         Canvas();
-        Bar(Say("인물 선택","Choose a hero"), PhoneBack, () => GoTo(Page.Guide));
+        Bar(Loc.T("인물 선택"), PhoneBack, () => GoTo(Page.Guide));
         int page = hero.FindingHero ? 3 : _heroPage;
         float step = Mathf.Clamp((Available - 320)/5, 49, 61);
         float bottom = _bottom-70;
@@ -36,7 +36,7 @@ public partial class TouchDeck
         Type(hero.PhoneName,158,cy-32,25,Gilt,190,face:PixelFont.Title);
         Paragraph(hero.PhoneHome,new(158,cy-8,189,47),14,Paper,2);
         if (page != 1 && h >= 158) Paragraph(hero.PhoneDetails,new(158,cy+39,183,42),12,Muted,2);
-        Tabs(tabs,[Say("인물","Hero"),Say("능력","Stats"),Say("외모·성격","Traits"),Say("기존 인물","Roster")], page, i =>
+        Tabs(tabs,[Loc.C("phoneHero", "인물"),Loc.C("phoneHero", "능력"),Loc.T("외모와 성격"),Loc.T("기존 인물")], page, i =>
         {
             _heroPage = i == 3 ? 0 : i;
             hero.FindHero(i==3);
@@ -45,7 +45,7 @@ public partial class TouchDeck
         if (page == 3)
         {
             int count = hero.PeopleCount;
-            if (count == 0) Centre(Say("인물을 불러오는 중","Loading heroes"),y+step*2,15,Muted);
+            if (count == 0) Centre(Loc.T("인물을 불러오는 중"),y+step*2,15,Muted);
             else
             {
                 _heroStart = Math.Clamp(_heroStart,0,(count-1)/4*4);
@@ -56,7 +56,7 @@ public partial class TouchDeck
                     ButtonAt(new(16,y+i*step,328,step-5),hero.PersonAt(id),()=>hero.PickHero(id),current,
                         current ? Glyph.Check : Glyph.Person);
                 }
-                Stepper(y+4*step,Say("목록","Page"),$"{_heroStart/4+1} / {(count+3)/4}",d =>
+                Stepper(y+4*step,Loc.T("목록"),$"{_heroStart/4+1} / {(count+3)/4}",d =>
                 {
                     int pages = (count+3)/4;
                     _heroStart = 4*((_heroStart/4 + d + pages)%pages);
@@ -95,13 +95,13 @@ public partial class TouchDeck
                 Type(hero.PhoneBudget,245,cy+44,14,Gilt,160,true);
             }
         }
-        ButtonAt(new(16,bottom,105,54),Say("무작위","Roll"),() =>
+        ButtonAt(new(16,bottom,105,54),Loc.T("무작위"),() =>
         {
             hero.RollHero();
             _heroStart = hero.CurrentPerson/4*4;
         },icon:Glyph.Reroll,size:15);
-        ButtonAt(new(131,bottom,213,54),Say("길 떠나기","Set out"),() =>
-            Loading(Say("첫 여정을 준비하는 중","Beginning your journey"),() =>
+        ButtonAt(new(131,bottom,213,54),Loc.T("길 떠나기"),() =>
+            Loading(Loc.T("첫 여정을 준비하는 중"),() =>
             {
                 if (hero.BeginJourney() is { } problem) Message(problem);
             }),true,Glyph.Flag,size:18);
@@ -116,8 +116,8 @@ public partial class TouchDeck
             _targets.Clear();
             Box(new(15,head,330,225),Night,LineGold,12);
             Centre(_editor.Caption,head+34,20,Gilt);
-            ButtonAt(new(35,head+144,131,53),Say("취소","Cancel"),CloseName);
-            ButtonAt(new(178,head+144,147,53),Say("확인","OK"),AcceptName,true);
+            ButtonAt(new(35,head+144,131,53),Loc.T("취소"),CloseName);
+            ButtonAt(new(178,head+144,147,53),Loc.T("확인"),AcceptName,true);
         }
     }
 

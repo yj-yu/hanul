@@ -44,7 +44,7 @@ internal sealed partial class PhoneBook(string id, string title)
     internal static string Clean(string value)
     {
         string label = value.Trim().TrimStart('▸','▶','•',' ').Trim();
-        if (label.Length > 2 && label[0] is >= '1' and <= '9' && label[1] is ' ' or '.' or ')' or '·')
+        if (label.Length > 2 && label[0] is >= '1' and <= '9' && label[1] is ' ' or '.' or ')')
             label = label[2..].TrimStart();
         return label;
     }
@@ -75,8 +75,8 @@ internal sealed partial class PhoneBook(string id, string title)
         if (button == null || !Active(button)) return;
         string label = (caption ?? button.Text).Trim() switch
         {
-            "◀" or "‹" => Loc.IsEnglish ? "Previous" : "이전 항목",
-            "▶" or "›" => Loc.IsEnglish ? "Next" : "다음 항목",
+            "◀" or "‹" => Loc.T("이전 항목"),
+            "▶" or "›" => Loc.T("다음 항목"),
             var value => Clean(value),
         };
         if (label is "" or "×" or "✕" or "X") return;

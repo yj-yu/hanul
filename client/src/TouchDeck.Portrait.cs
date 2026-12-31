@@ -61,7 +61,6 @@ public partial class TouchDeck
     private IReadOnlyList<SaveSlotInfo> _slots = [];
     private double Now => Time.GetTicksMsec() / 1000.0;
     private float Available => _bottom - _top;
-    private static string Say(string ko, string en) => Loc.IsEnglish ? en : ko;
 
     private void EnterPortrait()
     {
@@ -342,6 +341,9 @@ public partial class TouchDeck
     private void Dismiss()
     {
         if (_scene is HeroSetupScene) { PhoneBack(); return; }
+        // The overlay handles Escape itself while reading. Send Back directly
+        // to the panel so it cannot come back here as a second press.
+        if (_scene is TitleScene title) { title.ClosePhonePage(); return; }
         if (_scene is CampaignScene map) { map.PhoneClose(); return; }
         Tap(Key.Escape);
     }

@@ -955,7 +955,7 @@ void fragment() {
         {
             bool credits = _credits is { Visible:true };
             var b = new Campaign.PhoneBook(credits ? "credits" : "deeds", credits
-                ? (Loc.IsEnglish ? "Credits" : "만든 사람들") : (Loc.IsEnglish ? "Achievements" : "업적"));
+                ? (Loc.T("만든 사람들")) : (Loc.C("phone", "업적")));
             b.Contents(credits ? _credits : _achievements);
             return b;
         }
@@ -984,6 +984,11 @@ void fragment() {
     {
         int index = _entries.FindIndex(e => e.Action == entry);
         if (index >= 0) Activate(index);
+    }
+
+    internal void ClosePhonePage()
+    {
+        if (PhoneDetails) _UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Escape });
     }
 
     internal void ClosePhoneSetup() => _newGame?.Close();

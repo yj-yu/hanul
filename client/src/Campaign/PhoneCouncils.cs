@@ -74,7 +74,7 @@ public partial class CampaignScene
         if (_stratagems is { Visible:true }) return _stratagems.PhonePage();
         if (_legendPanel is { Visible:true })
         {
-            var legend = new PhoneBook("legend", Loc.IsEnglish ? "Legend" : "전설");
+            var legend = new PhoneBook("legend", Loc.C("phone", "전설"));
             legend.Contents(_legendPanel);
             return legend;
         }
@@ -191,13 +191,13 @@ public partial class TreasuryScreen
                 _built = "";
                 Refresh();
             }
-            b.Ask(4,Loc.IsEnglish ? "Find a treasure" : "보물 찾기",search.Text,Find,search.Text);
-            if (search.Text.Length > 0) b.Rows.Add(new(Loc.IsEnglish ? "Clear" : "검색 지우기","",()=>Find("")));
+            b.Ask(4,Loc.T("보물 찾기"),search.Text,Find,search.Text);
+            if (search.Text.Length > 0) b.Rows.Add(new(Loc.C("phone", "검색 지우기"),"",()=>Find("")));
         }
         if (_page == 1)
         {
-            b.Rows.Add(new(Loc.IsEnglish ? "Change artisan" : "장인 바꾸기","",()=>HandleKey(new InputEventKey { Keycode=Key.A,Pressed=true })));
-            b.Rows.Add(new(Loc.IsEnglish ? "Change funds" : "자금 바꾸기","",()=>HandleKey(new InputEventKey { Keycode=Key.F,Pressed=true })));
+            b.Rows.Add(new(Loc.T("장인 바꾸기"),"",()=>HandleKey(new InputEventKey { Keycode=Key.A,Pressed=true })));
+            b.Rows.Add(new(Loc.T("자금 바꾸기"),"",()=>HandleKey(new InputEventKey { Keycode=Key.F,Pressed=true })));
         }
         b.Cards(_body,true);
         return b;
@@ -212,8 +212,8 @@ public partial class StratagemScreen
         b.Pages(PageNames,_page,i=>{ _page = i; _built = ""; Refresh(); });
         if (_page == 0)
         {
-            b.Rows.Add(new(Loc.IsEnglish ? "Change target" : "대상 바꾸기","",()=>HandleKey(new InputEventKey { Keycode=Key.A,Pressed=true })));
-            b.Rows.Add(new(Loc.IsEnglish ? "Next choice" : "두 번째 대상 바꾸기","",()=>HandleKey(new InputEventKey { Keycode=Key.S,Pressed=true })));
+            b.Rows.Add(new(Loc.T("대상 바꾸기"),"",()=>HandleKey(new InputEventKey { Keycode=Key.A,Pressed=true })));
+            b.Rows.Add(new(Loc.T("두 번째 대상 바꾸기"),"",()=>HandleKey(new InputEventKey { Keycode=Key.S,Pressed=true })));
         }
         b.Cards(_body,true);
         return b;

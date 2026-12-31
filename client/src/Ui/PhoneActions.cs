@@ -28,9 +28,9 @@ public partial class ActionMenu
         if (_input is { Editable:true } input)
         {
             string hint = _context?.Person == null
-                ? (Loc.IsEnglish ? "Try “Find work” or “Go for a drink”." : "‘돈 좀 벌고 싶어’, ‘술 한잔’처럼 말해 보세요.")
-                : (Loc.IsEnglish ? "Ask about a dream or share some news." : "‘요즘 어떻게 지내시오?’처럼 말을 걸어 보세요.");
-            b.Ask(2, Loc.IsEnglish ? "Ask or give an order" : "직접 말하기", hint, text =>
+                ? (Loc.T("‘돈 좀 벌고 싶어’, ‘술 한잔’처럼 말해 보세요."))
+                : (Loc.T("‘요즘 어떻게 지내시오?’처럼 말을 걸어 보세요."));
+            b.Ask(2, Loc.T("직접 말하기"), hint, text =>
             {
                 if (!IsOpen || !input.Editable || string.IsNullOrWhiteSpace(text)) return;
                 input.Text = text;
@@ -61,8 +61,8 @@ public partial class ActionMenu
         if (_pageLabel is { Visible:true })
         {
             b.Contents(_pageLabel);
-            b.AddButton(_previousPage, Loc.IsEnglish ? "Previous actions" : "이전 행동");
-            b.AddButton(_nextPage, Loc.IsEnglish ? "More actions" : "다음 행동");
+            b.AddButton(_previousPage, Loc.T("이전 행동"));
+            b.AddButton(_nextPage, Loc.T("다음 행동"));
         }
         b.Contents(_chips);
         b.AddButton(_historyButton);
@@ -74,10 +74,10 @@ public partial class CommandBar
 {
     internal PhoneBook PhonePage()
     {
-        var b = new PhoneBook("search", Loc.IsEnglish ? "Search" : "찾기");
+        var b = new PhoneBook("search", Loc.T("찾기"));
         if (_input == null) return b;
-        b.Ask(3, Loc.IsEnglish ? "Search by name" : "이름이나 할 일 검색",
-            _input.Text.Length > 0 ? _input.Text : Loc.IsEnglish ? "Find places, characters and orders" : "고을, 인물, 할 일, 서책을 찾을 수 있어요.",
+        b.Ask(3, Loc.T("이름이나 할 일 검색"),
+            _input.Text.Length > 0 ? _input.Text : Loc.T("고을, 인물, 할 일, 서책을 찾을 수 있어요."),
             words =>
             {
                 if (!IsOpen) return;
@@ -85,7 +85,7 @@ public partial class CommandBar
                 Refresh(words);
             }, _input.Text);
         if (_input.Text.Length > 0)
-            b.Rows.Add(new(Loc.IsEnglish ? "Clear search" : "검색 지우기","",()=>{_input.Text = ""; Refresh("");}));
+            b.Rows.Add(new(Loc.T("검색 지우기"),"",()=>{_input.Text = ""; Refresh("");}));
         b.Text(_emptyMessage);
         foreach (var hit in _hits)
         {

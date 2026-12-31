@@ -45,6 +45,8 @@ public partial class TouchDeck
     private void UpdateBook()
     {
         if (Now < _readAgain || _swipe >= 0 || Math.Abs(_fling) > 8) return;
+        // Both are immutable snapshots until the player leaves the card.
+        if (_book?.Id is "credits" or "deeds" && _scene is TitleScene { PhoneDetails: true }) return;
         _readAgain = Now + .55;
         _book = ReadPage(_inspect);
         if (_book is not { } b) return;
@@ -185,7 +187,7 @@ public partial class TouchDeck
                 Hit(rect.Intersection(_well),()=>SelectBookRow(row));
             }
         }
-        if (b.Rows.Count==0) Centre(Say("아직 기록이 없어요.","No entries yet."),y+45,16,Muted);
+        if (b.Rows.Count==0) Centre(Loc.T("아직 기록이 없어요."),y+45,16,Muted);
         if (_maxScroll>0)
         {
             float track = _well.Size.Y-16;
@@ -232,11 +234,11 @@ public partial class TouchDeck
             Box(new(12,floor-65,336,60),new("16222dfa"),LineGold);
             Paragraph(b.Notice,new(22,floor-58,316,46),14,Teal,2,true);
         }
-        string back = b.Inspect ? Say("목록으로","Back to list") : Say("닫기","Close");
+        string back = b.Inspect ? Loc.T("목록으로") : Loc.T("닫기");
         if (_maxScroll > 0)
         {
             ButtonAt(new(16,floor+11,158,49),back,BookBack,icon:Glyph.Back);
-            ButtonAt(new(182,floor+11,162,49),_scroll >= _maxScroll-1 ? Say("맨 위로","Top") : Say("아래로","Read on"),
+            ButtonAt(new(182,floor+11,162,49),_scroll >= _maxScroll-1 ? Loc.T("맨 위로") : Loc.C("phone", "아래로"),
                 ()=>{_scroll = _scroll>=_maxScroll-1 ? 0 : Math.Min(_scroll+_well.Size.Y*.80f,_maxScroll);},icon:Glyph.Scroll);
         }
         else ButtonAt(new(16,floor+11,328,49),back,BookBack,icon:Glyph.Back);
