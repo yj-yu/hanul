@@ -1,5 +1,5 @@
 import {cultures} from './cultures.js';
-export const Q=44, STRIDE=18;
+import {Q,STRIDE,unitCount,placeBadges,badgeAt} from './tactics.js';
 const A='#80f4df', B='#ff967c', GOLD='#ffe2a0', tau=Math.PI*2, mix=(a,b,t)=>a+(b-a)*t;
 export const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const ground=['plain','forest','hills','road','shallow','water','marsh','battle-slate-v2','road','road','road','battle-slate-v2','battle-slate-v2'];
@@ -98,7 +98,7 @@ export class Field {
     this.active=false;
     this.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.w=360;this.h=480;this.cx=66;this.cy=100;this.scale=12;
-    this.zoom=1;this.focus=true;this.wide=false;this.orders=false;this.mask=63;this.goal=null;
+    this.zoom=1;this.focus=true;this.wide=false;this.badges=[];this.orders=false;this.mask=63;this.goal=null;
     this.resize();
     this.observer=new ResizeObserver(()=>this.resize());
     this.observer.observe(canvas);
@@ -114,9 +114,15 @@ export class Field {
     if(this.active)this.paint(performance.now());
   }
   updateScale(){
-    this.scale=this.wide?Math.min(this.w/204,this.h/(204*depth)):
-      (this.w/360)*clamp(this.zoom,.38,1.95)*(this.orders?7.15:14.5);
-    this.sy=this.scale*depth;
+    if(this.wide){
+      // Top-down tactics. Keep both edges clear of the thumb controls.
+      const height=Math.max(this.h*.58,this.h-120);
+      this.scale=Math.min((this.w-12)/200,height/(200*depth));
+      this.sy=Math.min(this.scale,height/200);
+    }else{
+      this.scale=(this.w/360)*clamp(this.zoom,.38,1.95)*(this.orders?7.15:14.5);
+      this.sy=this.scale*depth;
+    }
   }
   async setup(event,opts,progress,current=()=>true) {
     const {ids,frame,map}=event;
@@ -136,15 +142,15 @@ export class Field {
     this.land=paintTerrain(map,textures,opts.terrain,opts.seed);
     this.weather=opts.weather;
     this.now=frame;this.old=frame;this.t=performance.now();this.last=this.t;
-    this.allyCount=0;
-    while(this.allyCount<frame[4]&&!frame[Q+this.allyCount*STRIDE+3])this.allyCount++;
-    this.first=44+frame[4]*STRIDE;
+    this.allyCount=unitCount(frame);
+    this.first=Q+frame[4]*STRIDE;
+    this.plan=[];
     this.after=this.first+frame[5]*8;
     this.hurt=new Float64Array(frame[5]+2);
     this.attack=new Float64Array(frame[5]+2);
     this.death=new Float64Array(frame[5]+2);
     this.effects=[];this.labels=[];this.wave=0;this.impact=0;
-    this.zoom=1;this.wide=false;this.orders=false;this.focus=true;this.goal=null;
+    this.zoom=1;this.wide=false;this.badges=[];this.orders=false;this.focus=true;this.goal=null;
     this.cx=frame[8]+2;this.cy=frame[9];
     this.active=true;
     this.resize();
@@ -158,9 +164,16 @@ export class Field {
     for(const key of cache.keys())if(key.startsWith('army/'))cache.delete(key);
   }
   project(x,y){return [(x-this.cx)*this.scale+this.w/2,(y-this.cy)*this.sy+this.h/2]}
+  badge(x,y,able){
+    if(!this.wide)return -1;
+    const r=this.canvas.getBoundingClientRect();
+    return badgeAt(this.badges,x-r.left,y-r.top,able);
+  }
   point(x,y){
     const r=this.canvas.getBoundingClientRect();
-    return [clamp((x-r.left-this.w/2)/this.scale+this.cx,1,199),clamp((y-r.top-this.h/2)/this.sy+this.cy,1,199)];
+    const u=(x-r.left-this.w/2)/this.scale+this.cx,v=(y-r.top-this.h/2)/this.sy+this.cy;
+    if(this.wide&&(u<0||v<0||u>200||v>200))return null;
+    return [clamp(u,1,199),clamp(v,1,199)];
   }
   home(){this.focus=true;this.wide=false;this.zoom=1;this.updateScale()}
   overview(){
@@ -248,12 +261,16 @@ Field.prototype.paint=function(t){
     if(!p[j+4]||p[j+9])continue;
     const [x,y]=project(pos(j),pos(j+1));
     const select=!side&&!!(this.mask&(1<<q));
-    if(!side&&this.orders&&p[j+8]===1){
-      const [u,v]=project(p[j+14],p[j+15]);
-      g.strokeStyle=select?'#ffeba8':'#bafdeb';g.lineWidth=1.6;
+    const draft=this.plan[q];
+    if(!side&&this.orders&&(draft?.order??p[j+8])===1&&p[j+7]<2){
+      const [u,v]=draft?.move?project(...draft.move):project(p[j+14],p[j+15]);
+      g.strokeStyle=draft?.move||select?'#ffeba8':'#bafdeb';g.lineWidth=draft?.move?2.2:1.6;
       g.beginPath();g.setLineDash([5,5]);g.lineDashOffset=-t/55;
       g.moveTo(x,y);g.lineTo(u,v);g.stroke();g.setLineDash([]);
       circle(g,u,v,6);g.stroke();
+      if(draft?.move){
+        circle(g,u,v,3);g.fillStyle=GOLD;g.fill();
+      }
     }
     if(x<-36||y<-45||x>w+36||y>h+56)continue;
     if(!side&&select&&this.orders){
@@ -268,6 +285,11 @@ Field.prototype.paint=function(t){
     banners.push({x,y,color,side,q,select,hp:p[j+4]/p[j+5],state:p[j+7]});
   }
   const heroPos=project(pos(8),pos(9));
+  if(this.orders&&p[24]){
+    g.beginPath();g.ellipse(...heroPos,s*8,sy*8,0,0,tau);
+    g.fillStyle='#fce9930d';g.fill();g.strokeStyle='#ffe5a499';
+    g.setLineDash([3,5]);g.lineWidth=1.3;g.stroke();g.setLineDash([]);
+  }
   if(this.goal && p[24]){
     const [x,y]=project(...this.goal);
     g.setLineDash([3,5]);g.strokeStyle='#ffe69fdb';g.lineWidth=1.8;
@@ -367,18 +389,38 @@ Field.prototype.paint=function(t){
     g.fillStyle='#fe7d31aa';g.fillRect(x,y,s,s);g.fillStyle='#ffd665d9';
     g.fillRect(x+2,y-3+Math.sin(t*.02+j)*2,s*.48,s*.9);
   }
-  for(const mark of banners){
-    const {x,y,color,side,q,select,hp,state}=mark;
-    if(mini){
-      circle(g,x,y,5);g.lineWidth=1.3;g.strokeStyle='#131424';g.fillStyle=color;g.fill();g.stroke();continue;
+  if(mini){
+    this.badges=placeBadges(banners,fighters.filter(u=>u.hero),left,top,s*200,sy*200,this.badges);
+    for(const {x,y,mark} of this.badges){
+      if(Math.hypot(mark.x-x,mark.y-y)<9)continue;
+      g.beginPath();g.moveTo(mark.x,mark.y);g.lineTo(x,y);
+      g.strokeStyle='#111727';g.lineWidth=3;g.stroke();
+      g.strokeStyle=mark.select&&this.orders?GOLD:A;g.lineWidth=1.5;g.stroke();
+      circle(g,mark.x,mark.y,2.4);g.fillStyle=g.strokeStyle;g.fill();
     }
+    for(const b of banners)if(b.side){
+      circle(g,b.x,b.y,5.5);
+      g.strokeStyle='#101629';g.lineWidth=1.3;
+      g.fillStyle=b.state===2?'#aea79c':B;g.fill();g.stroke();
+    }
+    for(const {x,y,mark} of this.badges){
+      const selected=mark.select&&this.orders;
+      circle(g,x,y,mark.q>=9?10:9.5);
+      g.strokeStyle=selected?GOLD:'#101629';g.lineWidth=selected?2:1.4;
+      g.fillStyle=mark.state===2?'#aea79c':selected?'#0d3b45':A;
+      g.fill();g.stroke();
+      g.textAlign='center';g.fillStyle=selected?GOLD:'#091625';g.font='bold 12px system-ui';
+      g.fillText(String(mark.q+1),x,y+4);
+    }
+  }else for(const mark of banners){
+    const {x,y,color,side,q,select,hp,state}=mark;
     if(Math.hypot(x-heroPos[0],y-heroPos[1])<36&&!this.orders)continue;
     const size=this.orders?1:.83;
     g.save();g.translate(x,y-soldierSize*.82);g.scale(size,size);
     g.fillStyle='#0c15269a';g.fillRect(-9,-20,2,24);
     g.fillStyle=state===2?'#b3ac9d':side?'#a53430':'#166669';g.strokeStyle=select&&this.orders?GOLD:'#1b1420';g.lineWidth=1;
     g.beginPath();g.moveTo(-8,-21);g.lineTo(12,-21);g.lineTo(9,-15);g.lineTo(12,-8);g.lineTo(-8,-8);g.closePath();g.fill();g.stroke();
-    g.fillStyle=color;g.font='bold 10px sans-serif';g.textAlign='center';g.fillText(''+(side?q-this.allyCount+1:q+1),1,-11);
+    g.fillStyle=select&&this.orders?GOLD:color;g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(''+(side?q-this.allyCount+1:q+1),1,-11);
     g.fillStyle='#0f1924';g.fillRect(-9,-5,20,4);g.fillStyle=color;g.fillRect(-8,-4,18*hp,2);g.restore();
   }
   for(const u of fighters)if(u.hero){

@@ -3,9 +3,9 @@
 export function sheetControls($,close){
   const modal=$('modal'),panel=$('panel'),paper=$('paper'),back=$('back');
   const bar=panel.querySelector('header'),exit=$('closeSheet');
-  const lists=new Set(['mapStaff','mapCabinet','mapDomain','mapRecruit','mapDestinations','mapBuild','mapParley','mapForces','newCampaign','team']);
-  const nested=new Set(['officer','appoint','mapMatter','research','mapLaw','mapOffer','mapEmbassy','embassyConfirm',
-    'mapPlan','mapLevy','mapTown','mapBuild','buildConfirm','construction','mapGuide']);
+  const lists=new Set(['mapBrief','mapStaff','mapCabinet','mapDomain','mapRecruit','mapDestinations','mapBuild','mapParley','mapForces','newCampaign','team']);
+  const nested=new Set(['officer','appoint','mapMatter','research','syllabus','mapLaw','mapOffer','mapEmbassy','embassyConfirm',
+    'mapPlan','mapCompare','mapBrief','mapLevy','mapTown','mapCivic','mapBuild','buildConfirm','construction','reviewHurry','mapGuide']);
   const positions=new Map();
   const key=page=>page+':'+Array.from(paper.querySelectorAll('.pills [aria-pressed="true"]'),e=>e.dataset.do).join('/');
   let drag=null;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {dotnet} from '../dist/_framework/dotnet.js';
 import {cultures} from '../dist/cultures.js';
+import {syllabus} from '../dist/study.js';
 import {fieldAdvice} from '../dist/strategy.js';
 
 const runtime=await dotnet.create();
@@ -41,12 +42,32 @@ for(const continent of [false,true]){
     assert.ok(general.leader.includes('류')&&general.leader.includes('예솔'),general.leader);
     assert.equal(general.portrait.tile,38);
     const c=court(general.id,initial.seat);
+    const sum=c.local.parts.reduce((total,part)=>total+part.value,0);
+    assert.equal(c.local.total,Math.max(0,Math.min(sum,100)));
+    assert.equal(c.local.total,initial.towns[initial.seat].targetOrder);
+    assert.equal(c.local.minimum,20);
+    assert.equal(c.local.protected,true);
+    const away=initial.towns.find(t=>t.owner!==initial.side&&!t.sea);
+    assert.equal(court(general.id,away.id).local,null);
     const person=c.people.find(p=>p.id===general.commander);
     assert.equal(person.age,39);
     assert.equal(person.face.tile,general.portrait.tile);
     assert.equal(person.first,d.first);
     assert.equal(person.second,d.second);
     assert.ok(c.study.length&&c.laws.length);
+    assert.equal(initial.totalStudies,c.study.length);
+    const known=c.study.filter(x=>x.known).map(x=>x.id);
+    assert.deepEqual(known,initial.knownStudies);
+    assert.ok(c.wonder?.science>=0);
+    const path=syllabus(c.study,c.wonder.science,initial.ledger);
+    assert.ok(path&&path.days>=path.ids.length&&Number.isFinite(path.days));
+    assert.equal(path.ids.at(-1),c.wonder.science);
+    const paid=new Set(known);
+    for(const {x} of path.steps){
+      assert.ok(!paid.has(x.id));
+      assert.ok(x.parents.every(id=>paid.has(id)));
+      paid.add(x.id);
+    }
     assert.equal(c.envoys.length,initial.nations.length-1);
     const options=routes(general.id);
     assert.equal(options.length,initial.towns.length-1);

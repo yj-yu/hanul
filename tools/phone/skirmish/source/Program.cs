@@ -160,7 +160,7 @@ internal static partial class Program
     {
         var w = World;
         var shots = w.Projectiles;
-        int count = 8 + w.Generals.Count*18 + w.Squads.Count*18 + w.Soldiers.Length*8
+        int count = 8 + w.Generals.Count*18 + w.Squads.Count*19 + w.Soldiers.Length*8
             + shots.Length*8 + w.Fires.Burning.Count;
         if (_frame.Length!=count) _frame = new double[count];
         var f = _frame;
@@ -183,6 +183,18 @@ internal static partial class Program
             f[i++]=(int)q.State; f[i++]=(int)q.Order; f[i++]=q.Hidden && q.Side!=0 ? 1 : 0;
             f[i++]=q.FirstSoldier; f[i++]=(int)q.Formation; f[i++]=q.FireArrows ? 1 : 0;
             f[i++]=q.SpellCooldown; Point(q.TargetPosition); f[i++]=q.WardTicks; f[i++]=q.BlindTicks;
+
+            // Tactical controls use the same eligibility checks as Order and RallyShout.
+            // Nothing about a hidden enemy should reach the player's tactical overlay.
+            int flags = 0;
+            if (q.Side == 0)
+            {
+                if (w.UnitTypeOf(q).Stats.IsRanged) flags |= 1;
+                if (BattleWorld.CanRally(q)) flags |= 2;
+                if (w.Generals[0].IsAlive && w.IsRallyShoutSquadTarget(w.Generals[0], q)
+                    && w.RallyShoutChangesFormation(q)) flags |= 4;
+            }
+            f[i++]=flags;
         }
         foreach (ref readonly var a in w.Soldiers)
         {

@@ -30,6 +30,38 @@ public sealed class BattlePledgeTests
         return (world, battle, a, b);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ObservingTheBattleDoesNotChangeTheOutcome(bool swap)
+    {
+        var (world, battle, a, _) = Encounter();
+        var pledge = new PledgeChoice(a.Id, BattlePledge.Homecoming);
+        ulong seed = CampaignBattles.SeedFor(world.Seed, battle);
+        BattleSetup MakeSetup() => CampaignBattles.Setup(world, battle, seed, swap, pledge: pledge);
+
+        ulong before = Hash(world);
+        BattleOutcome expected = CampaignBattles.Fight(MakeSetup(), seed, 500, swap);
+        var ticks = new List<int>();
+        BattleOutcome? last = null;
+        BattleSetup observed = MakeSetup();
+        BattleOutcome actual = CampaignBattles.Fight(observed, seed, 500, swap, (tick, field) =>
+        {
+            ticks.Add(tick);
+            last = CampaignBattles.Outcome(field, observed.Armies[0].Squads.Count, swap);
+        });
+
+        Assert.NotEmpty(ticks);
+        Assert.True(ticks.SequenceEqual(ticks.Distinct().OrderBy(tick => tick)));
+        Assert.NotNull(last);
+        Assert.Equal(actual.SurvivorsA, last.SurvivorsA);
+        Assert.Equal(actual.SurvivorsB, last.SurvivorsB);
+        Assert.Equal(expected.Winner, actual.Winner);
+        Assert.Equal(expected.SurvivorsA, actual.SurvivorsA);
+        Assert.Equal(expected.SurvivorsB, actual.SurvivorsB);
+        Assert.Equal(before, Hash(world));
+    }
+
     private static int[] All(Army army) => army.Squads.Select(s => s.Count).ToArray();
 
     private static ulong Hash(CampaignWorld world)

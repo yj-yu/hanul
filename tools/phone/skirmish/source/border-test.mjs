@@ -28,7 +28,29 @@ try{
  if(projects.some(x=>x.available)){
    const p=projects.find(x=>x.available);
    assert(core.OrderBorder('build',city.seat,p.id));
-   assert.equal(board().towns[city.seat].project,p.name);
+   const built=board();
+   const working=built.towns[city.seat];
+   assert.equal(working.project,p.name);
+   assert.deepEqual(working.work,{paid:p.price,refund:Math.floor(p.price/2),hold:0,raided:false});
+   const checkpoint=core.KeepBorder();
+   assert(core.OrderBorder('cancel',city.seat,0));
+   assert.equal(board().silver,built.silver+working.work.refund);
+   assert.equal(board().towns[city.seat].work,null);
+   core.OpenBorder(0,3,checkpoint,false);
+   assert.deepEqual(board(),built);
+   assert.ok(working.hurry>0&&working.hurry<=built.silver);
+   assert(core.OrderBorder('hurry',city.seat,0));
+   const rushed=board();
+   const paid=p.price+working.hurry;
+   assert.equal(rushed.silver,built.silver-working.hurry);
+   assert.equal(rushed.towns[city.seat].days,1);
+   assert.equal(rushed.towns[city.seat].work.paid,paid);
+   assert.equal(rushed.towns[city.seat].work.refund,Math.floor(paid/2));
+   assert.equal(core.OrderBorder('hurry',city.seat,0),false);
+   assert(core.OrderBorder('cancel',city.seat,0));
+   assert.equal(board().silver,rushed.silver+Math.floor(paid/2));
+   core.OpenBorder(0,3,checkpoint,false);
+   console.log('Construction balance and refunds verified',p.price,working.hurry,Math.floor(paid/2));
  }
  assert(core.OrderBorder('go',army.id,enemy.node));
  now=time();
@@ -62,14 +84,15 @@ try{
    core.OpenBorder(0,3,latest,false);
    assert.deepEqual(board(),city);
    if(encounter.playable){
-     const units=core.EnterField().split(',');
+     const promise=encounter.pledges.find(p=>p.kind===1);
+     const units=core.DeployPledged(promise?.kind??0).split(',');
      assert.equal(core.Field().length,40000);
      console.log('field',units.join(' '),Array.from(core.Frame()).slice(0,8).join(','));
      core.Order(63,2,0,0);
      for(let i=0;i<80;i++)core.Step(100,0,1);
      const snap=core.Checkpoint();assert.ok(snap.length);
      const before=core.Frame();
-     core.OpenBorder(0,3,latest,false);core.EnterField();core.Restore(snap);
+     core.OpenBorder(0,3,latest,false);core.DeployPledged(promise?.kind??0);core.Restore(snap);
      assert.deepEqual(core.Frame(),before);
      if(process.argv.includes('--fight')){
        now=time();
@@ -80,6 +103,10 @@ try{
        assert(core.Frame()[1]>=0);
        const report=JSON.parse(core.CloseField(false));
        console.log('player battle',report);
+       if(promise){
+         assert.deepEqual(report.pledge.terms,promise);
+         assert.equal(report.pledge.kept,report.pledge.returned>=promise.required);
+       }else assert.equal(report.pledge,null);
        assert.notEqual(board().encounter?.id,encounter.id);
        core.OpenBorder(0,3,latest,false);
      }
@@ -117,7 +144,7 @@ try{
           assert(actual.every(u=>names.some(n=>n[u])),'Unknown regiment '+actual);
           assert.equal(core.Field().length,40000);
           const frame=core.Frame();
-          assert.equal(frame.length,44+frame[4]*18+frame[5]*8+frame[6]*8+frame[7]);
+          assert.equal(frame.length,44+frame[4]*19+frame[5]*8+frame[6]*8+frame[7]);
        }
        assert(++clashes<160);
        const report=JSON.parse(core.CloseField(true));

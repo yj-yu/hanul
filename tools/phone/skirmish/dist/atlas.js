@@ -1,4 +1,5 @@
 import {cultures} from './cultures.js';
+import {fronts,captureTime,allegianceOf} from './front.js';
 // Rotate the original terrain so that the player's capital is near the
 // bottom of a portrait screen. Keep flags, buildings and type upright.
 const tau=2*Math.PI;
@@ -50,6 +51,8 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
     if(ground)ground.width=ground.height=0;
     ground=null;groundKey=previousView='';
   }
+  let warnings=new Map();
+  const controlsByTown=[];
   let art,wide=false,board,chosen,leader,zoomLevel=1,dx=0,dy=0,W=0,H=0,frame=0;
   let multi=false,ignoreClick=false,mode=0,focusNext=null,loadId=0,scale=1,dots=[],captions=[],overview=false;
   async function preload(continent=false){
@@ -67,12 +70,13 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
     fingers.clear();multi=ignoreClick=false;dx=dy=0;zoomLevel=1;mode=0;layer.innerHTML=icon('layers');
     layer.setAttribute('aria-label',layers[0]+' · 지도 정보 전환');
     layer.setAttribute('data-active','false');
-    cities.replaceChildren();captions=[];dots=[];focusNext='initial';board=null;
+    cities.replaceChildren();controlsByTown.length=0;captions=[];dots=[];focusNext='initial';board=null;
   }
-  function update(data,town,army){
+  function update(data,town,army,pressure){
+    if(board!==data)warnings=new Map((pressure??fronts(data)).map(x=>[x.town.id,x]));
     board=data;chosen=town;leader=army;
     if(cities.childElementCount!==board.towns.length){
-      cities.replaceChildren();
+      cities.replaceChildren();controlsByTown.length=0;
       for(const t of board.towns){
         const b=document.createElement('button');
         b.dataset.town=String(t.id);
@@ -82,6 +86,7 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
           select(t.id);
         };
         cities.append(b);
+        controlsByTown[t.id]={button:b};
       }
     }
     // Decode just the costume sheets for officers currently on the road.
@@ -323,21 +328,37 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
     const stack=towns.filter(t=>visible(spots[t.id])).sort((a,b)=>strong(b)-strong(a));
     const hit=overview?44:clamp(Math.floor(30*scale*zoomLevel),44,Math.round(64*cell));
     for(const t of towns){
-      const [x,y]=spots[t.id],focus=t.id===chosen,btn=cities.children[t.id],group=here[t.id];
-      const box='left:'+Math.round(x-hit/2)+'px;top:'+Math.round(y-hit/2-2)+'px;width:'+hit+'px;height:'+hit+'px';
+      const [x,y]=spots[t.id],focus=t.id===chosen,group=here[t.id];
+      const target=controlsByTown[t.id],btn=target.button;
       const count=group.reduce((sum,a)=>sum+a.strength,0);
-      const label=t.name+(t.capital?' 수도':'')+', '+allegiance(t.owner)+(group.length?', 주둔 '+count+'명':'');
+      const risk=warnings.get(t.id);
+      const label=t.name+(t.capital?' 수도':'')+', '+allegiance(t.owner)+(group.length?', 주둔 '+count+'명':'')+
+        (risk?.danger?', 점령 위기':'')+(risk?.inbound?', 적군 '+risk.inbound+'명 접근':'');
       const inView=x>=0&&x<=W&&y>=0&&y<=H;
-      btn.hidden=!inView;
-      if(btn.dataset.box!==box){btn.style.cssText=box;btn.dataset.box=box}
-      if(btn.getAttribute('aria-pressed')!==String(focus))btn.setAttribute('aria-pressed',String(focus));
-      if(btn.getAttribute('aria-label')!==label)btn.setAttribute('aria-label',label);
+      // Camera changes move hit targets. On most ticks only a few troop
+      // counts change. Avoid rewriting sixty buttons during a selection.
+      if(target.visible!==inView){btn.hidden=!inView;target.visible=inView}
+      if(inView&&(x!==target.x||y!==target.y||hit!==target.hit)){
+        btn.style.cssText='left:'+Math.round(x-hit/2)+'px;top:'+Math.round(y-hit/2-2)+'px;width:'+hit+'px;height:'+hit+'px';
+        target.x=x;target.y=y;target.hit=hit;
+      }
+      if(target.pressed!==focus){btn.setAttribute('aria-pressed',String(focus));target.pressed=focus}
+      if(target.label!==label){btn.setAttribute('aria-label',label);target.label=label}
     }
     g.imageSmoothingEnabled=false;
     for(const t of stack){
       const id=t.id,[x,y]=spots[id],focus=id===chosen,group=here[id],forced=group.some(a=>a.id===leader);
       const [bright,bg,cloth]=badges(t.owner);
       const r=overview?(t.capital?12:8):(t.capital?23:18)*size;
+      const warning=warnings.get(id);
+      if(warning){
+        // A ring also works on the small continent overview, where there may
+        // be no space to fit another label. The inner pin stays selectable.
+        g.beginPath();g.arc(x,y,overview?r+2:r+6,0,tau);
+        g.lineWidth=5;g.strokeStyle='#471a22ca';g.stroke();
+        g.lineWidth=2.6;g.strokeStyle=warning.danger?'#ff5b51':warning.minor?'#efcd7b':'#ff9c70';
+        g.setLineDash([6,3]);g.stroke();g.setLineDash([]);
+      }
       if(overview&&!t.capital&&!focus&&!forced){
         g.beginPath();g.arc(x,y,group.length?6:4.6,0,tau);g.fillStyle=bright;g.fill();
         g.lineWidth=1.8;g.strokeStyle='#241929';g.stroke();
@@ -389,18 +410,22 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
       }
       if(overview)continue;
       let note='',nHue=bright,nBg=bg;
-      if(t.capturing>=0){note='점령';nHue='#ffe9c8';nBg='#b0322a'}
+      if(t.capturing>=0){
+        note=Math.floor(100*t.capture/captureTime(t))+'%';
+        nHue='#ffe9c8';nBg=t.capturing===side?'#165352':'#a8302c';
+      }
+      else if(mode===0&&warning&&!group.length){note='적 '+warning.inbound;nHue='#ffd49a';nBg='#952c29'}
       else if(mode===1)note=cultures[nation(t.owner)?.culture]?.short||'중립';
       else if(mode===2)note='+'+t.income;
       else if(mode===3){note=String(t.order);if(t.order<45){nBg='#7a2934';nHue='#ffb599'}}
       else if(group.length){
-        [nHue,nBg]=badges(group[0].side);
-        note=group.some(a=>sideOf(a.side)===1)&&group.some(a=>a.side===side)?'교전':String(group.reduce((n,a)=>n+a.strength,0));
+        [nHue,nBg]=badges(allegianceOf(group[0]));
+        note=group.some(a=>sideOf(allegianceOf(a))===1)&&group.some(a=>allegianceOf(a)===side)?'교전':String(group.reduce((n,a)=>n+a.strength,0));
       }
       if(note&&x>=0&&x<=W&&y>=0&&y<=H){
         const w=note.replace(/[^0-9+]/g,'aa').length*7+13;
         const ax=clamp(x-Math.round(12*size),w/2+3,W-w/2-3),ay=Math.max(10,y-Math.round((t.capital?32:26)*size));
-        const main=forced&&mode===0;
+        const main=forced&&mode===0&&t.capturing<0;
         const placeBadge=()=>{
           const box=atGate({x:ax,y:ay,w,h:18},x,y,id,true);
           if(!box)return;
@@ -417,7 +442,7 @@ export function createAtlas({$,icon,select,toast=()=>{}}){
       const [ax,ay]=point(army.x,army.y);
       if(!visible([ax,ay]))continue;
       let x=ax,y=ay;
-      const [bright,bg]=badges(army.side);
+      const [bright,bg]=badges(allegianceOf(army));
       const main=army.id===leader;
       if(overview){
         ellipse(x,y,main?6:4,main?'#ffdf91':bright,'#1e1924',1.6);continue;

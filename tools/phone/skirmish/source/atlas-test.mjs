@@ -11,11 +11,13 @@ const data=file=>readFileSync(new URL('../dist/'+file,import.meta.url));
 core.LoadBorderAssets(new Uint8Array(data('data/border.zip')));
 
 const noop=()=>{};
+let mutations=0;
 let selected=-1,size,rect,frame;
 const recorded=[];
 const events={};
 const style=()=>({
   set cssText(text){
+    mutations++;
     for(const part of text.split(';')){
       const [name,value]=part.split(':');this[name]=value;
     }
@@ -23,7 +25,9 @@ const style=()=>({
 });
 const element=()=>({
   style:style(),dataset:{},children:[],attributes:{},
-  setAttribute(key,value){this.attributes[key]=value},
+  set hidden(value){mutations++;this.isHidden=value},
+  get hidden(){return this.isHidden},
+  setAttribute(key,value){mutations++;this.attributes[key]=value},
   getAttribute(key){return this.attributes[key]},
   addEventListener(name,fn){events[name]=fn},
   getBoundingClientRect(){return {...size,left:7,top:11}},
@@ -59,6 +63,17 @@ function draw(board,context,overview=false){
   recorded.length=0;frame();
   const occupied=controls();
   const trace=context+' '+width+'x'+height;
+  const buttons=$('cities').children;
+  assert.equal(buttons.length,board.towns.length);
+  assert.equal(buttons.filter(b=>b.getAttribute('aria-pressed')==='true').length,1);
+  for(const t of board.towns){
+    const button=buttons[t.id];
+    assert.ok(button.getAttribute('aria-label').startsWith(t.name),trace);
+    if(button.hidden)continue;
+    const v=button.style;
+    assert.ok(parseFloat(v.width)>=44&&parseFloat(v.height)>=44,trace+' small hit area');
+    assert.ok(Number.isFinite(parseFloat(v.left))&&Number.isFinite(parseFloat(v.top)),trace+' missing hit target');
+  }
   assert.ok(recorded.length>0,trace+' missing all labels');
   for(const a of recorded){
     assert.ok(a.x-a.w/2>=0&&a.y-a.h/2>=0&&a.x+a.w/2<=width&&a.y+a.h/2<=height,
@@ -122,13 +137,20 @@ for(const [side,wide] of [[0,false],[1,false],[1,true],[0,true],[6,true]]){
   atlas.reset();atlas.update(m,m.seat,army.id);$('mapLayer').onclick();frame();
   atlas.update(m,m.seat,army.id);frame();
   const paints=terrainDraws,hits=bitmapDraws;
+  const earlier=mutations;
   atlas.update(m,m.seat,army.id);frame();
   assert.equal(terrainDraws,paints);
   assert.equal(bitmapDraws,hits+1);
+  assert.equal(mutations,earlier,'stable controls should not change the DOM');
+  atlas.update(m,road.region,army.id);frame();
+  assert.equal(mutations-earlier,2,'only the two selected states change');
+  assert.equal($('cities').children[m.seat].getAttribute('aria-pressed'),'false');
+  assert.equal($('cities').children[road.region].getAttribute('aria-pressed'),'true');
   const changed=structuredClone(m);
   changed.towns[m.seat].owner=-1;
   atlas.update(changed,m.seat,army.id);frame();
   assert.equal(terrainDraws,paints+1);
+  assert.ok($('cities').children[m.seat].getAttribute('aria-label').includes('중립'));
   atlas.release();
   atlas.update(changed,m.seat,army.id);frame();
   assert.equal(terrainDraws,paints+2);

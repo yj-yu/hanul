@@ -11,22 +11,24 @@ using Hanul.Sim.Campaign.People;
 using Hanul.Sim.Content;
 using Hanul.Sim.Core;
 
+internal record ConstructionView(int Paid, int Refund, int Hold, bool Raided);
 internal record TownView(int Id, string Name, int X, int Y, int Terrain, int Owner, bool Capital,
     int Food, int Recruits, int Order, int Walls, int Development, int Income, int Capturing,
     int[] Links, bool CanRaise, int Price, string[] Buildings, string Project, int Days,
-    int Governor, string Official, int TargetOrder, int Recruitment, int Capacity, int Hurry, int Capture, bool Sea, int Muster);
+    int Governor, string Official, int TargetOrder, int Recruitment, int Capacity, int Hurry, int Capture, bool Sea, int Muster, ConstructionView? Work);
 internal record ForceView(int Id, int Side, int Culture, string Leader, int Valour, int Command, int Strength,
     int Maximum, int Node, int Area, int Edge, int Food, int Morale, int Fatigue, bool Militia, bool Acting,
     int State, double X, double Y, int[] Path, int Commander, FaceView? Portrait, int Arrival,
-    int FatigueAtGoal, int? Hungry, int Hp, int Attack, int Defense, int Victories);
+    int FatigueAtGoal, int? Hungry, int Hp, int Attack, int Defense, int Victories, int Allegiance, bool Outlaw);
 internal record ProjectView(int Id, string Name, int Price, int Days, string Detail, bool Available, int Upkeep, string Effects);
-internal record EngagementView(int Id, int Region, int Ally, int Rival, bool Siege, bool Playable, int Weather);
+internal record EngagementView(int Id, int Region, int Ally, int Rival, bool Siege, bool Playable, int Weather, PledgeView[] Pledges);
 internal record RealmView(int Tick, int Seed, int Seat, int Side, string Season, int Day, int Hour, int Victor,
     int Silver, int Tax, int Limit, TownView[] Towns, ForceView[] Armies, EngagementView? Encounter,
     bool Continent, NationView[] Nations, AccountView Ledger, int Date, int Goal, int MinDay, int VictoryType,
-    int[] Affairs, int[] Offers, int Learned, string Study, int TotalStudies, int RaiseMinimum);
+    int[] Affairs, int[] Offers, int Learned, string Study, int TotalStudies, int RaiseMinimum, DecisionView[] Decisions,
+    int StudyId, int[] KnownStudies);
 internal record SkillView(string Name, string Description, int Cost, int Rank);
-internal record ClashResult(int Winner, int SideA, int SideB, int Region, int A, int B, int Left, int Right);
+internal record ClashResult(int Winner, int SideA, int SideB, int Region, int A, int B, int Left, int Right, PledgeResult? Pledge = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(RealmView))]
@@ -104,6 +106,9 @@ internal static partial class Program
     [JSExport]
     public static void OpenRealm(int side, int seed, string save, bool ferry, bool continent, string draft)
     {
+        Decisions.Clear();
+        _fieldPledge=null;
+        _settled=null;
         ArgumentNullException.ThrowIfNull(_full);
         if (save.Length > 0)
         {
@@ -178,7 +183,7 @@ internal static partial class Program
         return Convert.ToBase64String(result.ToArray());
     }
 
-    private static bool AdvanceLand(bool stopForNews = false)
+    private static bool AdvanceLand(bool stopForNews = false, bool answering = false)
     {
         foreach (var court in _rivals)
         foreach (SimCommand command in court.Think(Land))
@@ -194,6 +199,19 @@ internal static partial class Program
             _realm.Submit(command);
         }
         _realm.Advance();
+        if (Land.Events.Count != 0)
+        {
+            // Commands precede automatic expiry on the same simulation tick.
+            foreach (var e in Land.Events)
+            {
+                if (e.Faction != _ruler) continue;
+                if (e.Kind is CampaignEventKind.BattlePledgeKept or CampaignEventKind.BattlePledgeBroken)
+                    _settled=e;
+                if (e.Kind != CampaignEventKind.AffairAnswered) continue;
+                ReportDecision(e,!answering);
+                answering=false;
+            }
+        }
         bool news = stopForNews && Land.Events.Any(e => e.Kind switch
         {
             CampaignEventKind.RegionCaptured => true,
@@ -204,7 +222,7 @@ internal static partial class Program
                 CampaignEventKind.RansomOffered => e.Value == _ruler,
             CampaignEventKind.ArmyDestroyed or CampaignEventKind.ArmyDisbanded or
                 CampaignEventKind.BuildingCompleted or CampaignEventKind.DoctrineLearned or
-                CampaignEventKind.WagesUnpaid or CampaignEventKind.AffairRaised => e.Faction == _ruler,
+                CampaignEventKind.WagesUnpaid or CampaignEventKind.AffairRaised or CampaignEventKind.AffairAnswered => e.Faction == _ruler,
             _ => false,
         });
         Land.ClearEvents();
@@ -217,6 +235,7 @@ internal static partial class Program
     [JSExport]
     public static int AdvanceRealm(int ticks)
     {
+        Decisions.Clear();
         int end = Land.Tick + Math.Clamp(ticks, 0, CampaignWorld.TicksPerDay);
         Army[] marching = Land.Armies.Where(a => a.Faction == _ruler && !a.Delegated &&
             !a.Militia && a.State == ArmyState.Marching).ToArray();
@@ -235,6 +254,7 @@ internal static partial class Program
     [JSExport]
     public static int AdvanceBorder(int ticks)
     {
+        Decisions.Clear();
         int end = Land.Tick + Math.Clamp(ticks, 0, CampaignWorld.TicksPerDay);
         while (Land.Tick < end && Land.Victor < 0 && Land.PendingBattles.Count == 0)
         {
@@ -254,6 +274,12 @@ internal static partial class Program
             RegionState town = w.Regions[i];
             RegionRealm realm = w.RealmOf(i);
             bool ready = w.CanRaiseArmy(_ruler, i);
+            // ProjectPaid includes any rush payment. Use the same integer
+            // refund and work stoppages as CancelBuild and the daily update.
+            ConstructionView? work = town.Owner == _ruler && realm.Project >= 0
+                ? new ConstructionView(realm.ProjectPaid, realm.ProjectPaid / 2, w.ConstructionHoldDays(i),
+                    w.Armies.Any(a => a.IsAlive && a.Node == i && a.Raiding))
+                : null;
             towns[i] = new TownView(i, data.Names.Ko, data.Position.X, data.Position.Y,
                 (int)data.Terrain, town.Owner, w.IsSeat(i), town.Food, town.Recruits, realm.Order, w.WallsOf(i),
                 realm.Development, w.RegionIncome(i), town.CapturingFaction, w.LinksOf(i).ToArray(), ready,
@@ -263,7 +289,7 @@ internal static partial class Program
                 w.RecruitsPerDay(i), w.FoodCap(i), realm.Project >= 0 ? w.HurryPrice(i) : 0,
                 town.CaptureTicks, w.IsSea(i),
                 // Reserve pools can exceed the unit cap. Show the actual size after rounding each squad.
-                ready ? w.RaisedSquads(_ruler, i).Sum(squad => squad.Count) : 0);
+                ready ? w.RaisedSquads(_ruler, i).Sum(squad => squad.Count) : 0, work);
         }
 
         ForceView ArmyView(Army a)
@@ -272,14 +298,18 @@ internal static partial class Program
             var p = w.PositionOf(a);
             ArmyMarchForecast? prediction = a.State == ArmyState.Marching && a.Faction == _ruler
                 ? w.ForecastMarch(a, a.Path) : null;
+            // The player can see an opposing column on its current road. Only
+            // forecast the next gate, without disclosing any later orders.
+            var approach = a.Faction != _ruler && a.State == ArmyState.Marching && a.Node < 0
+                ? w.ForecastMarch(a, Array.Empty<int>())?.ArrivalTick : null;
             var combat = w.GeneralStatsFor(a);
             return new ForceView(a.Id, a.Faction, Array.IndexOf(Nations, a.Culture.Name),
                 leader?.Name ?? (a.Militia ? "수비대" : a.Outlaw ? "도적단" : "별동대"),
                 leader?.Valour ?? 0, leader?.Command ?? 0, a.Strength, a.FullStrength, a.Node, w.RegionOf(a), a.EdgeTo,
                 a.Food.FloorToInt(), a.Morale.FloorToInt(), a.Fatigue.FloorToInt(), a.Militia, a.Delegated, (int)a.State,
-                p.X.ToDouble(), p.Y.ToDouble(), a.Path.ToArray(), a.General, Face(leader),
-                prediction?.ArrivalTick ?? -1, prediction?.ArrivalFatigue.FloorToInt() ?? 0,
-                prediction?.FirstShortfallTick, combat.Hp, combat.Attack, combat.Defense, leader?.Victories ?? 0);
+                p.X.ToDouble(), p.Y.ToDouble(), a.Faction == _ruler ? a.Path.ToArray() : [], a.General, Face(leader),
+                prediction?.ArrivalTick ?? approach ?? -1, prediction?.ArrivalFatigue.FloorToInt() ?? 0,
+                prediction?.FirstShortfallTick, combat.Hp, combat.Attack, combat.Defense, leader?.Victories ?? 0, w.SideOf(a), a.Outlaw);
         }
 
         var view = new RealmView(w.Tick, (int)w.Seed, w.CapitalOf(_ruler), _ruler, w.CurrentSeason?.Names.Ko ?? "",
@@ -289,7 +319,10 @@ internal static partial class Program
             w.Day, (towns.Count(t => !t.Sea) * w.Victory.ConquestPercent + 99) / 100,
             w.Victory.MinDay, (int)w.VictoryKind, w.PendingAffairs.Where(a=>a.Faction==_ruler).Select(a=>a.Id).ToArray(),
             w.Offers.Where(o=>o.To==_ruler).Select(o=>o.Id).ToArray(), w.RealmOfFaction(_ruler).Doctrines.Count,
-            w.RealmOfFaction(_ruler).Researching is int study and >=0 ? w.DoctrineList[study].Names.Ko : "", w.DoctrineList.Count, CampaignWorld.RaiseMinimum);
+            w.RealmOfFaction(_ruler).Researching is int study and >=0 ? w.DoctrineList[study].Names.Ko : "",
+            w.DoctrineList.Count(d=>d.Culture is null || d.Culture==w.Factions[_ruler].Culture),
+            CampaignWorld.RaiseMinimum, Decisions.ToArray(), w.RealmOfFaction(_ruler).Researching,
+            w.RealmOfFaction(_ruler).Doctrines.ToArray());
         return JsonSerializer.Serialize(view, ViewJson.Default.RealmView);
     }
 
@@ -317,6 +350,7 @@ internal static partial class Program
     [JSExport]
     public static bool OrderBorder(string kind, int a, int b)
     {
+        Decisions.Clear();
         if (Land.PendingBattles.Count > 0 || Land.Victor >= 0)
         {
             return false;
@@ -347,7 +381,7 @@ internal static partial class Program
         }
 
         _realm.Submit(cmd);
-        AdvanceLand();
+        AdvanceLand(answering: kind == "answer");
         return true;
     }
 
@@ -366,7 +400,8 @@ internal static partial class Program
             && Array.IndexOf(Nations, x.Culture.Name) >= 0 && Array.IndexOf(Nations, y.Culture.Name) >= 0
             && x.Squads.Count <= 24 && y.Squads.Count <= 24;
         BattleWeather weather = WeatherRules.Draw(CampaignBattles.SeedFor(Land.Seed, clash), Land.CurrentSeason?.Weather);
-        return new EngagementView(clash.Id, clash.Region, flip ? y.Id : x.Id, flip ? x.Id : y.Id, siege, playable, (int)weather);
+        return new EngagementView(clash.Id, clash.Region, flip ? y.Id : x.Id, flip ? x.Id : y.Id, siege, playable, (int)weather,
+            Offers(clash,flip ? y : x));
     }
 
     [JSExport]
@@ -378,7 +413,10 @@ internal static partial class Program
     }
 
     [JSExport]
-    public static string EnterField()
+    public static string EnterField() => DeployPledged(0);
+
+    [JSExport]
+    public static string DeployPledged(int kind)
     {
         if (Encounter() is not { Playable: true } clash)
         {
@@ -387,21 +425,34 @@ internal static partial class Program
         PendingBattle p = Land.PendingBattles[0];
         _fieldId = clash.Id;
         _reverse = p.ArmyB == clash.Ally;
-        return Deploy(CampaignBattles.Setup(Land, p, CampaignBattles.SeedFor(Land.Seed, p), _reverse));
+        _fieldPledge = SelectedPledge(p,kind);
+        return Deploy(CampaignBattles.Setup(Land, p, CampaignBattles.SeedFor(Land.Seed, p), _reverse, pledge:_fieldPledge));
     }
 
     [JSExport]
-    public static string CloseField(bool automatic)
+    public static string CloseField(bool automatic) => FinishPledged(automatic,0);
+
+    [JSExport]
+    public static string FinishPledged(bool automatic, int kind) => FinishBattle(automatic,kind,false);
+
+    [JSExport]
+    public static string ObserveBattle(int kind) => FinishBattle(true,kind,true);
+
+    private static string FinishBattle(bool automatic, int kind, bool observe)
     {
+        Decisions.Clear();
         PendingBattle p = Land.PendingBattles[0];
         Army a = Land.ArmyById(p.ArmyA)!;
         Army b = Land.ArmyById(p.ArmyB)!;
         int initialA = a.Strength;
         int initialB = b.Strength;
+        var pledge=automatic ? SelectedPledge(p,kind) : _fieldPledge;
+        var terms=pledge is { } signed ? Terms(p,signed.Army == a.Id ? a : b,signed.Kind) : null;
         BattleResultCommand result;
         if (automatic)
         {
-            result = CampaignBattles.FightScaledHeadless(Land, p, 5, 6000, -1, _id++);
+            result = observe || pledge != null ? ResolveAutomatic(p,pledge,observe)
+                : CampaignBattles.FightScaledHeadless(Land, p, 5, 6000, -1, _id++);
         }
         else
         {
@@ -410,13 +461,18 @@ internal static partial class Program
                 throw new InvalidOperationException("This engagement is not complete.");
             }
             var outcome = CampaignBattles.Outcome(World, World.Squads.Count(q => q.Side == 0), _reverse);
-            result = CampaignBattles.ResultCommand(Land, p, outcome, -1, _id++);
+            result = CampaignBattles.ResultCommand(Land, p, outcome with { Pledge = pledge }, -1, _id++);
         }
-        var report = new ClashResult(result.Winner, a.Faction, b.Faction, p.Region, initialA, initialB,
+        var report = new ClashResult(result.Winner, Land.SideOf(a), Land.SideOf(b), p.Region, initialA, initialB,
             result.SurvivorsA.Sum(), result.SurvivorsB.Sum());
         _fieldId = -1;
+        _fieldPledge=null;
+        _settled=null;
         _realm.Submit(result);
         AdvanceLand();
+        if (terms != null && _settled is { } evt && evt.ArmyA == pledge?.Army)
+            report=report with { Pledge=new PledgeResult(terms,evt.Kind==CampaignEventKind.BattlePledgeKept,
+                evt.People,evt.Amount,evt.WitnessRegard) };
         return JsonSerializer.Serialize(report, ViewJson.Default.ClashResult);
     }
 }

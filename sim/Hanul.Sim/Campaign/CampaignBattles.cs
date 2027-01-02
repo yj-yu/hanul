@@ -507,7 +507,8 @@ public static partial class CampaignBattles
         return full;
     }
 
-    internal static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks, bool armyBOnLeft = false)
+    internal static BattleOutcome Fight(BattleSetup setup, ulong seed, int maxTicks, bool armyBOnLeft = false,
+        Action<int, BattleWorld>? observe = null)
     {
         var field = BattleWorld.Create(setup);
         var simulation = new Simulation<BattleWorld>(field);
@@ -523,6 +524,11 @@ public static partial class CampaignBattles
             }
 
             simulation.Advance();
+            // Observers sample a completed tick. They never submit commands or advance the battle.
+            if (observe is not null && ((ran + 1) % 100 == 0 || field.IsOver))
+            {
+                observe(ran + 1, field);
+            }
         }
 
         return Outcome(field, setup.Armies[0].Squads.Count, armyBOnLeft);

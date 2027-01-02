@@ -2,24 +2,26 @@ import {sheetControls} from './sheets.js';
 import {createRealm} from './realm.js';
 import {cultures} from './cultures.js';
 import {icon,drawIcons} from './icons.js';
-import {Field,clamp,Q,STRIDE} from './field.js';
+import {Field,clamp} from './field.js';
+import {Q,STRIDE,formations,orders as orderNames,count,readiness,stage,planned,verdict,escort} from './tactics.js';
 
 const $=id=>document.getElementById(id);
 const txt=(id,value)=>{const e=$(id),s=String(value);if(e.textContent!==s)e.textContent=s};
-const show=(id,on=true)=>$(id).hidden=!on;
+const show=(id,on=true)=>{const el=$(id);if(el.hidden===!!on)el.hidden=!on};
 const on=(id,fn)=>$(id).addEventListener('click',fn);
 const pref=k=>{try{return localStorage.getItem('hanul-402:'+k)}catch{return null}};
 function save(k,v){try{localStorage.setItem('hanul-402:'+k,String(v))}catch{}}
 const terrainNames=['평야','강가','해안','숲','구릉','산악','초원','사막','밀림'];
 const climate=['맑음','비','안개','눈'];
-const formations=['횡대','종대','산개','방원진','학익진','어린진'];
+const planNames=['넓은 전선','좁은 길','화살 방어','기병 방어','양익 포위','정면 돌파'];
 const waitText=['군기를 세우는 중','두 군대가 진을 치는 중','전장을 그리는 중'];
 const options={left:0,right:1,terrain:0,weather:0};
 for(const [key,n] of Object.entries({left:cultures.length,right:cultures.length,terrain:9,weather:4})){
   const i=Number(pref(key));if(pref(key)!==null&&Number.isInteger(i)&&i>=0&&i<n)options[key]=i;
 }
 if(options.left===options.right)options.right=(options.left+1)%cultures.length;
-let run=false,loading=false,halted=false,orders=false,page=0,mask=63,aim=false,panel='',speed=1,id=0;
+let run=false,loading=false,halted=false,orders=false,mask=63,aim=false,panel='',speed=1,id=0;
+let plan=null,planHistory=[],troops={},selectAll=true;
 let now,ids,skills,choice,worker,watchdog,progressTimer,raf,toastTimer,prevFocus=null,ended=false;
 let lefty=pref('lefty')==='1',sound=pref('audio')!=='0',context;
 const buffers={},lastAudio={};
@@ -51,10 +53,15 @@ const field=new Field($('field'),effect);
 const send=(type,data={})=>worker?.postMessage({type,generation:id,...data});
 const pad=n=>String(n).padStart(2,'0');
 const time=n=>pad(Math.floor(n/1200))+':'+pad(Math.floor(n/20)%60);
-function toast(message,ms=1550){
+function clearNotice(){
   clearTimeout(toastTimer);
-  txt('flash',message);show('flash');
-  toastTimer=setTimeout(()=>show('flash',false),ms);
+  show('flash',false);show('fieldNotice',false);
+}
+function toast(message,ms=1550){
+  clearNotice();
+  const where=run&&!panel?'fieldNotice':'flash';
+  txt(where,message);show(where);
+  toastTimer=setTimeout(()=>show(where,false),ms);
 }
 function settings(){
   $('app').classList.toggle('lefty',lefty);
@@ -105,7 +112,7 @@ function archive(m){
     saveFailed('다른 탭에서 저장한 전투를 보호하고 있어요.');return;
   }
   const revision=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  const data={value:m.value,queued:m.queued,tick:m.tick,choice,revision,allies:now[2],enemies:now[3]};
+  const data={value:m.value,queued:m.queued,plan:m.plan,tick:m.tick,choice,revision,allies:now[2],enemies:now[3]};
   try{localStorage.setItem(battleKey(choice.border),JSON.stringify(data))}
   catch{saveFailed();return}
   baseRevision=revision;slot=data;saveError='';
@@ -175,6 +182,7 @@ const help=(key,title,note)=>'<div class="help">'+icon(key)+'<span><b>'+title+'<
 const sheet=sheetControls($,close);
 function modal(kind,title,body,foot,back){
   const old=panel;
+  clearNotice();
   sheet.remember(old,kind);
   if(!panel)prevFocus=document.activeElement;
   panel=kind;$('modal').dataset.page=kind;txt('caption',title);
@@ -223,10 +231,12 @@ function instructions(){
       help('save','전쟁 기록','이 기기에 자동으로 저장해요. 전쟁 기록에서 다른 저장 자리를 고를 수 있어요.')+
       '<h3>실시간 야전</h3>')+
     help('compass','장수 이동','스틱을 끌거나 전장을 한 번 누르면 그곳으로 움직여요.')+
-    help('flag','적에게 이동','위쪽의 적에게 이동을 누르면 가까운 적을 향해 달려가요. 스틱을 움직이거나 멈춤을 누르면 추적을 끝내요.')+
+    help('people','전군 진격','모두 대기 중일 때 전군을 공격에 보내고 장수는 가까운 아군과 나란히 가요. 이미 이동 중인 부대에는 동행할 수 있어요.')+
+    help('flag','단독 추적','장수만 가까운 적에게 달려가요. 스틱을 움직이거나 멈춤을 누르면 동행과 추적을 끝내요.')+
     help('sword','공격과 돌진','공격을 누르고 있으면 가까운 적을 계속 공격해요. 돌진은 이동하는 쪽으로 나아가요.')+
-    help('flag','부대 지휘','지휘를 누르고 부대를 선택하세요. 공격을 누르면 가까운 적을 향해 전진해요. 이동은 목적지를 한 번 더 눌러요.')+
-    help('horn','집결','주변 아군의 사기를 북돋아요. 기력 30을 사용해요.')+
+    help('flag','전술 정지','지휘를 누르면 전투가 멈춰요. 번호를 눌러 부대를 고르고 명령을 정한 뒤 실행하세요. 실시간으로도 지휘할 수 있어요.')+
+    help('move','부대별 명령','이동을 누르고 목적지를 짚으세요. 공격은 가까운 적에게 접근하고, 대기는 제자리에서 싸워요. 진형과 불화살은 이동 명령과 함께 쓸 수 있어요.')+
+    help('horn','집결과 승패','숫자는 집결로 사기를 회복할 수 있는 주변 부대 수예요. 기력 30을 써요. 싸우거나 재집결할 수 있는 부대가 없으면 패배해요.')+
     help('locate','전장 둘러보기','손가락으로 드래그하거나 두 손가락으로 확대하세요. 왼쪽 위 조준점을 누르면 장수를 따라가요.')+
     '<h3>'+own.name+'의 기술</h3>'+(run?skills:own.skills).map((s,i)=>help(i?'mist':'spark',s.name+(s.rank?' '+s.rank+'단계':'')+'　기력 '+s.cost,s.description)).join('')+
     help('pause','잠시 멈추기','왼쪽 위에서 멈추거나 저장할 수 있어요. 전투는 약 3초마다 이 브라우저에 저장돼요. 저장 공간을 비우면 기록도 사라져요.'),
@@ -292,7 +302,8 @@ function action(event) {
 $('modal').addEventListener('click',action);
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!$('back').hidden)$('back').click()});
 // Rendering is independent of the deterministic 20 Hz worker.
-let warm=false, ready=false, chasing=false, target=null;
+let warm=false, ready=false, chasing=false, target=null,guard=-1,lowHealth=false;
+let advanceSequence=0,waitingForAdvance=0;
 function getWorker(){
   if(worker)return worker;
   worker=new Worker('./engine.js',{type:'module'});
@@ -307,7 +318,7 @@ function getWorker(){
     if(m.type==='restoreFailure'){unreadable();return}
     if(m.type==='setup'){
       if(!loading)return;
-      ids=m.ids;now=m.frame;skills=m.skills;
+      ids=m.ids;now=m.frame;skills=m.skills;plan=m.plan??null;planHistory=[];
       progress(65);
       const mine=id;
       try{
@@ -320,6 +331,12 @@ function getWorker(){
       updateControls();
       if(now[1]>=0)finish();
     }else if(m.type==='sent'){
+      if(m.advance){
+        if(m.advance!==waitingForAdvance)return;
+        waitingForAdvance=0;
+        if(m.count)return;
+        endChase();updateEnemy();
+      }
       const count=Math.abs(m.count);
       const label=m.action===5?(m.count>0?'불화살 켜기':'불화살 끄기'):m.action>=10?formations[m.action-10]:['대기','이동','공격','후퇴','따르기'][m.action];
       toast(count?count+'개 부대에 '+label+' 명령':m.action===5?'사격할 수 있는 부대를 선택하세요.':'명령을 내릴 수 있는 부대가 없어요.');
@@ -371,15 +388,22 @@ function goHome(){
   clearTimeout(watchdog);clearInterval(progressTimer);cancelAnimationFrame(raf);
   clearTimeout(saveTimer);saving=false;
   clearGestures();send('leave');id++;loading=run=halted=ended=false;
-  show('flash',false);show('game',false);show('loading',false);show('home');close();
+  clearNotice();show('game',false);show('loading',false);show('home');close();
   field.destroy();refreshHome();settings();
+}
+// Troop art and abilities follow the regiment's culture. The scoreboard
+// identifies who it actually fights for, including local outlaws.
+function banner(side,full=false){
+  const key=choice.houses?.[side]??(side?choice.right:choice.left);
+  return key<0?'도적단':cultures[key][full?'name':'short'];
 }
 function initFight(){
   clearTimeout(watchdog);clearInterval(progressTimer);
-  loading=false;run=true;halted=false;ended=false;orders=false;aim=false;speed=1;page=0;
-  mask=(1<<field.allyCount)-1;field.mask=mask;
-  const local=cultures[choice.left];
-  txt('allyLabel',local.short);txt('foeLabel',cultures[choice.right].short);
+  loading=false;run=true;halted=false;ended=false;orders=false;aim=false;speed=1;selectAll=true;
+  guard=-1;waitingForAdvance=0;lowHealth=false;
+  troops=readiness(now);
+  mask=troops.able;field.mask=mask;field.plan=[];
+  txt('allyLabel',banner(0));txt('foeLabel',banner(1));
   txt('speed','1×');
   for(let i=0;i<2;i++){
     const skill=skills[i],b=$('skill'+(i+1)),name=b.querySelector('.name');
@@ -393,26 +417,36 @@ function initFight(){
   show('heroControls');show('hint',false);show('command');
   $('command').firstElementChild.innerHTML=icon('flag');
   txt('commandLabel','지휘');reflectZoom();
-  field.resize();updateControls();renderSquads();
+  if(plan)switchOrderMode(true,false);
+  else {drawMode();field.resize()}
+  updateControls();
   if(document.hidden)pauseMenu();else {
-    send('resume');effect('draw');
-    if(restoring)toast('저장한 전투를 이어가요.　'+time(now[0]));
+    if(!plan)send('resume');
+    effect('draw');
+    if(plan)toast('저장한 명령을 검토하고 실행하세요.');
+    else if(restoring)toast('저장한 전투를 이어가요.　'+time(now[0]));
     else toast(terrainNames[choice.terrain]+'　/　'+climate[choice.weather]+'　　스틱을 끌어 이동하세요',2400);
     raf=requestAnimationFrame(draw);
   }
 }
+let lastPaint=0;
 function draw(t){
   if(!run||halted||ended)return;
-  field.paint(t);steer();
+  // A paused battlefield only needs path and marker animation. Avoid
+  // repainting hundreds of idle characters at the display's peak frequency.
+  if(!plan||t-lastPaint>=50||pointers.size){
+    field.paint(t);lastPaint=t;
+    if(!plan)steer();
+  }
   raf=requestAnimationFrame(draw);
 }
 function freeze(){
   if(!run||halted)return;
-  halted=true;send('pause');cancelAnimationFrame(raf);clearGestures();show('flash',false);
+  halted=true;send('pause');cancelAnimationFrame(raf);clearGestures();clearNotice();
 }
 function resume(){
   if(!run||ended)return;
-  close();halted=false;send('resume');
+  close();halted=false;if(!plan)send('resume');
   cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);
 }
 function pauseMenu(){
@@ -436,22 +470,22 @@ function summary(){
   freeze();
   const lines=(ally)=>{
     const nation=cultures[ally?choice.left:choice.right];
-    let list='<h3>'+nation.name+'　'+now[ally?2:3]+'명</h3><div class="report'+(ally?'':' enemy')+'">';
+    let list='<h3>'+(ally?'아군 · ':'적군 · ')+banner(ally?0:1,true)+'　'+now[ally?2:3]+'명</h3><div class="report'+(ally?'':' enemy')+'">';
     for(let i=0;i<now[4];i++){
       const j=Q+i*STRIDE;
       if(Boolean(now[j+3])===ally)continue;
       const condition=['정상','동요','패주','전멸'][now[j+7]];
-      list+='<div><span>'+nation.units[ids[i]][0]+'</span><b>'+now[j+4]+' / '+now[j+5]+'</b><em>'+condition+'</em></div>';
+      list+='<div><span>'+nation.units[ids[i]][0].replace(nation.short+' ','')+'</span><b>'+now[j+4]+' / '+now[j+5]+'</b><em>'+condition+'</em></div>';
     }
     return list+'</div>';
   };
   modal('report','전황 보기','<p>전투 시간　'+time(now[0])+'　  장수 처치 수　'+now[21]+'</p>'+lines(true)+lines(false),
-    buttonHtml('resume','전투 재개','play','gold'),resume);
+    buttonHtml('resume',plan?'명령으로 돌아가기':'전투 재개',plan?'left':'play','gold'),resume);
 }
 function finish(){
   if(ended)return;
   ended=true;freeze();field.paint(performance.now()+75);
-  if(choice.border){realm.finish();return}
+  if(choice.border){realm.finish(false,verdict(now));return}
   forget();
   const win=now[1]===0,even=now[1]===2;
   const hero=cultures[win||even?choice.left:choice.right];
@@ -459,13 +493,14 @@ function finish(){
   save('fights',n);save('wins',v);
   modal('over',even?'무승부':win?'승리':'패배',
     '<div class="result"><img alt="" src="art/'+hero.id+'.png"><div><h2>'+(even?'두 군대가 물러났습니다':hero.name+' 승리')+
-    '</h2><p>전투 시간　'+time(now[0])+'</p></div></div><div class="report"><div><span>아군 생존</span><b>'+now[2]+'명</b></div><div><span>적군 생존</span><b>'+now[3]+'명</b></div><div><span>내 장수의 처치 수</span><b>'+now[21]+'</b></div><div><span>이 기기 전적</span><b>'+n+'전 '+v+'승</b></div></div>',
+    '</h2><p>전투 시간　'+time(now[0])+'</p></div></div><p class="debrief">'+verdict(now)+'</p><div class="report"><div><span>아군 잔류</span><b>'+now[2]+'명</b></div><div><span>적군 잔류</span><b>'+now[3]+'명</b></div><div><span>내 장수의 처치 수</span><b>'+now[21]+'</b></div><div><span>이 기기 전적</span><b>'+n+'전 '+v+'승</b></div></div>',
     buttonHtml('retry','다시 전투','restart','gold')+buttonHtml('home','첫 화면으로','home','soft'),null);
 }
 on('pause',pauseMenu);on('report',summary);
 on('timeButton',()=>{
   speed=speed===1?2:speed===2?.5:1;
-  txt('speed',speed+'×');send('speed',{value:speed});toast('전투 속도 '+speed+'배');
+  if(!plan)txt('speed',speed+'×');
+  send('speed',{value:speed});toast((plan?'재개 후 ':'전투 속도 ')+speed+'배');
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!halted&&!ended)pauseMenu()});
 window.addEventListener('pagehide',()=>{if(run&&!halted&&!ended)pauseMenu()});
@@ -485,102 +520,198 @@ function updateControls(){
   if(skills[0])cooldown('skill1',now[19],skills[0].cost);
   if(skills[1])cooldown('skill2',now[20],skills[1].cost);
   cooldown('dash',now[17],20);cooldown('rally',now[18],30);
+  const previous=troops;
+  troops=readiness(now);
+  if(now[24]&&now[11]/now[12]<.3&&!lowHealth){
+    lowHealth=true;toast('장수 체력이 낮아요. 스틱으로 물러나세요.',2000);
+  }
   if(!now[24]&&!orders){
-    switchOrderMode(true);
+    switchOrderMode(true,false);
     toast('장수가 쓰러졌어요. 부대를 지휘하세요.',2300);
   }
-  show('command',!!now[24]);show('rally',!!now[24]);
+  if(orders)txt('commandLabel','장수 '+Math.max(0,Math.ceil(now[11]*100/now[12]))+'%');
+  show('command',!!now[24]&&!plan?.length);
+  show('rally',!!now[24]&&!plan);
+  txt('rallyLabel',troops.help?'집결 '+count(troops.help):'집결');
+  if(!!troops.help!==!!previous.help||$('rally').dataset.ready===undefined)
+    $('rally').dataset.ready=!!troops.help;
+  const critical=troops.help&(troops.shaken|troops.recover);
+  if(critical!==(previous.help&(previous.shaken|previous.recover)))$('rally').classList.toggle('rescue',!!critical);
+  if(!halted&&!plan&&now[24]&&critical&&!now[18]&&now[13]>=30&&
+    !(previous.help&(previous.shaken|previous.recover)))toast('가까운 부대가 흔들려요. 지금 집결하세요.',1800);
   updateEnemy();
   if(orders)updateSquads();
 }
-function switchOrderMode(value){
-  clearGestures();
+function drawMode(){
+  $('game').classList.toggle('planning',!!plan);
+  txt('speed',plan?'정지':speed+'×');
+  show('holdClock',orders&&!plan);
+  show('planState',!!plan);
+  show('undoOrder',!!plan?.length);
+  show('execute',!!plan);
+  if(orders)txt('commandLabel','장수 '+Math.max(0,Math.ceil(now[11]*100/now[12]))+'%');
+  show('command',!!now[24]&&!plan?.length);
+  show('rally',!!now[24]&&!plan);
+  txt('planState',plan?.length?'전술 정지 · '+plan.length+'개 명령':'전술 정지 중');
+  txt('executeLabel',plan?.length?'명령 실행':'전투 재개');
+  field.plan=planned(plan);
+}
+function editPlan(rows){
+  plan=rows;
+  send('stage',{plan});
+  setAim(false);drawMode();updateSquads();
+}
+function holdClock(){
+  clearGestures();clearNotice();
+  planHistory=[];
+  editPlan([]);
+}
+function execute(){
+  if(!plan)return;
+  const n=plan.length;
+  plan=null;planHistory=[];send('execute');
+  setAim(false);drawMode();updateSquads();
+  if(!halted)send('resume');
+  if(n)toast(n+'개 명령을 함께 실행했어요.',1000);
+}
+function switchOrderMode(value,byHand=true){
+  clearGestures();clearNotice();
+  if(!value&&plan){
+    if(plan.length){toast('명령을 실행하거나 되돌린 뒤 장수로 돌아가세요.');return}
+    execute();
+  }
   orders=value;field.setOrders(orders);setAim(false);
   show('heroControls',!orders);show('orders',orders);
   txt('commandLabel',orders?'장수':'지휘');
   $('command').querySelector('span').innerHTML=icon(orders?'hero':'flag');
-  if(orders){field.goal=null;renderSquads();toast('부대를 고르고 명령을 누르세요.')}
-  else {field.home();reflectZoom()}
-  updateEnemy();
+  if(orders){
+    field.goal=null;
+    renderSquads();
+    if(byHand)holdClock();
+  }else {field.home();reflectZoom()}
+  drawMode();updateEnemy();
   field.resize();
 }
+function applyText(el,text){if(el.textContent!==text)el.textContent=text}
+function disable(el,state){if(el.disabled!==state)el.disabled=state}
 function updateSquads(){
-  const all=(1<<field.allyCount)-1;
-  for(let i=0;i<field.allyCount;i++)if(now[Q+i*STRIDE+4]<=0)mask&=~(1<<i);
+  const {able,ranged,flaming}=troops;
+  if(selectAll)mask=able;else mask&=able;
+  if(!mask&&aim)setAim(false);
   field.mask=mask;
-  const n=mask.toString(2).split('1').length-1;
-  txt('selected','선택 '+n+' / '+field.allyCount);
-  $('all').setAttribute('aria-pressed',String(all===mask));
-  for(const b of $('platoons').children) {
-    const i=+b.dataset.squad,j=Q+i*STRIDE;
-    const enabled=!!(mask&1<<i);
-    if(enabled!==b.classList.contains('picked')){
-      b.classList.toggle('picked',enabled);b.setAttribute('aria-pressed',String(enabled));
+  const n=count(mask);
+  txt('selected',able?'선택 '+n+' / '+count(able):troops.recover?'재집결 필요':'지휘 불가');
+  const all=$('all'),full=!!mask&&able===mask;
+  if(all.getAttribute('aria-pressed')!==String(full))all.setAttribute('aria-pressed',String(full));
+  disable(all,!able);disable($('formation'),!mask);
+  let shared=-1,fire=flaming;
+  for(const b of $('platoons').children){
+    const q=+b.dataset.squad,j=Q+q*STRIDE,bit=1<<q,change=field.plan[q];
+    const picked=!!(mask&bit),state=now[j+7],alive=now[j+4];
+    const formation=change?.form??now[j+11];
+    if(picked&&shared!==formation)shared=shared===-1?formation:-2;
+    if(change?.fire)fire^=bit;
+    if(picked!==b.classList.contains('picked')){
+      b.classList.toggle('picked',picked);b.setAttribute('aria-pressed',String(picked));
     }
-    b.disabled=!now[j+4];
-    const status=now[j+7]===2?'패주':now[j+4]+' / '+now[j+5];
-    if(b.lastElementChild.textContent!==status)b.lastElementChild.textContent=status;
+    disable(b,!(able&bit));
+    const order=orderNames[change?.order??now[j+8]]||'대기';
+    const text=!alive?'이탈':state===2?(troops.recover&bit?'집결 가능':'패주'):
+      state===1?'동요 · '+order:order+(fire&bit?' · 불':'');
+    applyText(b.children[1],alive+' / '+now[j+5]);
+    applyText(b.children[2],text);
+    if(b.dataset.status!==String(state))b.dataset.status=state;
+    if(!!change!==b.classList.contains('draft'))b.classList.toggle('draft',!!change);
+    const morale=String(Math.round(clamp(now[j+6],0,100)));
+    if(b.dataset.morale!==morale){
+      b.dataset.morale=morale;b.style.setProperty('--morale',morale+'%');
+    }
+    const description=(q+1)+'부대 '+b.dataset.name+' '+alive+'명, 사기 '+morale+', '+text+', '+formations[formation]+(change?' 예약':'');
+    if(b.getAttribute('aria-label')!==description)b.setAttribute('aria-label',description);
+  }
+  txt('lineup',shared>=0?formations[shared]:'진형');
+  for(const b of $('orderPad').children){
+    const action=+b.dataset.order;
+    disable(b,!mask||(action===4&&!now[24])||(action===5&&!(mask&ranged)));
+    if(action===5){
+      const on=!!(mask&ranged)&&!(mask&ranged&~fire);
+      if(b.getAttribute('aria-pressed')!==String(on)){
+        b.setAttribute('aria-pressed',String(on));
+        applyText(b.lastElementChild,on?'불 끄기':'불화살');
+      }
+    }
   }
 }
 function renderSquads(){
-  const local=cultures[choice.left];
-  const total=field.allyCount;
+  const local=cultures[choice.left],total=field.allyCount;
   let html='';
-  for(let q=page*3;q<Math.min(page*3+3,total);q++) {
-    html+='<button data-squad="'+q+'" aria-pressed="false"><span>'+local.units[ids[q]][0]+'</span><b></b></button>';
+  for(let q=0;q<total;q++){
+    const name=local.units[ids[q]][0],short=name.replace(local.short+' ','');
+    html+='<button data-squad="'+q+'" data-name="'+name+'" aria-pressed="false">'+
+      '<span><i>'+(q+1)+'</i>'+short+'</span><b></b><small></small></button>';
   }
-  $('platoons').innerHTML=html;
+  const strip=$('platoons');
+  const overflow=total>6;
+  strip.classList.toggle('scrolling',overflow);
+  strip.style.setProperty('--cols',overflow?3:total>4?Math.ceil(total/2):total);
+  strip.classList.toggle('large',total>4);
+  strip.innerHTML=html;strip.scrollTop=0;
   let pad='';
-  for(const [n,title] of [[1,'이동'],[2,'공격'],[0,'대기'],[4,'따르기'],[5,'불화살'],[3,'후퇴']]){
-    pad+='<button data-order="'+n+'">'+title+'</button>';
+  for(const [n,title,key] of [[1,'이동','move'],[2,'공격','swords'],[0,'대기','shield'],[4,'따르기','flag'],[5,'불화살','fire'],[3,'후퇴','undo']]){
+    pad+='<button data-order="'+n+'">'+icon(key)+'<span>'+title+'</span></button>';
   }
   $('orderPad').innerHTML=pad;
-  updateSquads();
+  drawMode();updateSquads();
 }
 function setAim(on){
   aim=on;
   show('hint',on);
+  show('planState',!on&&!!plan);
+  show('holdClock',!on&&orders&&!plan);
   $('orderPad').querySelector('[data-order="1"]')?.classList.toggle('picked',on);
 }
 function issue(action,x,y){
   if(!mask){toast('먼저 부대를 선택하세요.');return}
+  clearNotice();
   if(action===1&&x===undefined){setAim(!aim);return}
   setAim(false);
-  send('order',{mask,action,x,y});effect('draw');
+  if(plan){
+    planHistory.push(plan);if(planHistory.length>32)planHistory.shift();
+    editPlan(stage(plan,action===5?mask&troops.ranged:mask,action,x,y,troops.flaming));
+  }else send('order',{mask,action,x,y});
+  effect('draw');
 }
+on('holdClock',holdClock);on('execute',execute);
+on('undoOrder',()=>editPlan(planHistory.pop()??plan.slice(0,-1)));
 on('command',()=>switchOrderMode(!orders));
-on('all',()=>{mask=(1<<field.allyCount)-1;updateSquads()});
+on('all',()=>{selectAll=true;setAim(false);updateSquads()});
 on('hint',()=>setAim(false));
-for(const key of ['prevSquad','nextSquad'])on(key,()=>{
-  const n=Math.ceil(field.allyCount/3);
-  page=(page+n+(key==='prevSquad'?-1:1))%n;
-  setAim(false);renderSquads();
-});
 on('formation',()=>{
   if(!mask){toast('먼저 부대를 선택하세요.');return}
   freeze();
-  modal('formation','부대 진형',formations.map((name,i)=>buttonHtml('form-'+i,name+'　'+['넓은 전선','좁은 길','화살 방어','기병 방어','포위','돌파'][i],'flag')).join(''),
+  modal('formation','부대 진형',formations.map((name,i)=>buttonHtml('form-'+i,name+'　'+planNames[i],
+    $('lineup').textContent===name?'check':'flag')).join(''),
     buttonHtml('resume','돌아가기','left','soft'),resume);
 });
 $('platoons').onclick=e=>{
   const b=e.target.closest('[data-squad]');
-  if(!b)return;
+  if(!b||b.disabled)return;
   const q=+b.dataset.squad;
-  const all=(1<<field.allyCount)-1;
-  if(mask===all)mask=1<<q;else mask^=1<<q;
+  if(mask===troops.able)mask=1<<q;else mask^=1<<q;
+  selectAll=mask===troops.able;
   if(mask===1<<q){
     const j=Q+q*STRIDE;
-    field.focus=false;field.wide=false;field.cx=now[j];field.cy=now[j+1];
-    field.updateScale();field.pin(field.cx,field.cy);reflectZoom();
+    if(!field.wide){field.focus=false;field.cx=now[j];field.cy=now[j+1]}
+    field.pin(now[j],now[j+1]);
   }
   setAim(false);updateSquads();
 };
 $('orderPad').onclick=e=>{
   const b=e.target.closest('[data-order]');
-  if(b)issue(+b.dataset.order);
+  if(b&&!b.disabled)issue(+b.dataset.order);
 };
 function reflectZoom(){
-  $('zoom').innerHTML=icon(field.wide?'locate':'expand');
+  $('zoom').innerHTML=icon(field.wide?'shrink':'expand');
   $('zoom').setAttribute('aria-label',field.wide?'가까이 보기':'전장 전체 보기');
 }
 on('zoom',()=>{field.overview();reflectZoom()});
@@ -590,14 +721,15 @@ const heldKeys=new Map(),touchKeys=new Map(),pointers=new Map();
 let stickId=null,steering=[0,0],multi=false;
 // Follow a visible combatant only until the hero is in melee range.
 function endChase(){
-  if(!chasing)return;
-  chasing=false;
+  if(!chasing&&guard<0)return;
+  guard=-1;waitingForAdvance=0;chasing=false;
+  $('advance').setAttribute('aria-pressed','false');
   $('pursuit').setAttribute('aria-pressed','false');
-  txt('pursuitLabel','적에게 이동');
+  txt('pursuitLabel','단독 추적');
   field.goal=null;steerTo(0,0);
 }
 function updateEnemy(){
-  if(orders||!now[24]){target=null;endChase();show('pursuit',false);return}
+  if(orders||!now[24]){target=null;endChase();show('pursuit',false);show('advance',false);return}
   const ux=now[8],uy=now[9];
   let d2=Infinity;
   target=null;
@@ -610,14 +742,44 @@ function updateEnemy(){
     const j=Q+now[i+3]*STRIDE;
     if(now[i+2]===0&&now[j+3]&&!now[j+9])consider(i);
   }
-  if(!target||d2<=1.25*1.25)endChase();
+  if(chasing&&(!target||d2<=1.25*1.25))endChase();
   if(chasing)field.goal=target;
-  const visible=chasing||!!target&&d2>36;
-  if($('pursuit').hidden===visible)show('pursuit',visible);
+  const {unit,idle}=escort(now,troops,guard);
+  // A frame queued before the order can still show a waiting formation.
+  // Only a frame after the worker acknowledges this order can end its escort.
+  if(guard>=0&&!waitingForAdvance){
+    const j=Q+guard*STRIDE;
+    if(!(troops.able&1<<guard)||![1,2].includes(now[j+8])){
+      endChase();toast('동행하던 부대가 멈췄어요.',1200);
+    }else{
+      // Stay near the formation instead of running alone into the enemy line.
+      const x=now[j],y=now[j+1],close=(x-ux)**2+(y-uy)**2<=1.5**2;
+      if(close||d2<=1.25**2){field.goal=null;steerTo(0,0)}
+      else field.goal=[x,y];
+    }
+  }
+  txt('advanceLabel',guard>=0?'동행 멈춤':idle?'전군 진격':'아군 동행');
+  show('advance',guard>=0||!chasing&&unit>=0);
+  show('pursuit',chasing||guard<0&&!!target&&d2>1.6*1.6);
 }
+on('advance',()=>{
+  if(guard>=0){endChase();updateEnemy();return}
+  if(stickId!==null||halted||orders||!now[24])return;
+  const {unit,idle}=escort(now,troops);
+  if(unit<0)return;
+  endChase();field.home();reflectZoom();
+  guard=unit;
+  if(idle){
+    waitingForAdvance=++advanceSequence;
+    send('order',{mask:troops.able,action:2,advance:waitingForAdvance});
+  }
+  $('advance').setAttribute('aria-pressed','true');
+  txt('advanceLabel','동행 멈춤');show('pursuit',false);
+  toast((unit+1)+'부대와 동행해요. 가까워지면 공격을 누르세요.',1950);
+});
 on('pursuit',()=>{
-  if(chasing){endChase();return}
-  if(!target||stickId!==null||halted||orders)return;
+  if(chasing){endChase();updateEnemy();return}
+  if(!target||stickId!==null||halted||orders||guard>=0)return;
   field.home();reflectZoom();
   chasing=true;field.goal=target;
   $('pursuit').setAttribute('aria-pressed','true');txt('pursuitLabel','멈춤');
@@ -660,10 +822,11 @@ joystick.onpointermove=e=>{if(e.pointerId===stickId)drive(e)};
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])joystick.addEventListener(ev,e=>{if(e.pointerId===stickId)centerStick()});
 const actions={attack:1,dash:4,rally:8,skill1:16,skill2:32};
 function press(button,key,token){
-  if(!run||halted||touchKeys.has(token)||!now[24])return;
+  if(!run||halted||plan||touchKeys.has(token)||!now[24])return;
   if(key===4&&!steering[0]&&!steering[1]&&!field.goal){
     toast('스틱으로 이동하면서 돌진을 누르세요.',1250);return;
   }
+  if(key===8&&!troops.help){toast(troops.recover?'패주한 부대 가까이에서 집결하세요.':'주위에 사기를 회복할 부대가 없어요.');return}
   const busy=button.querySelector('b')?.textContent;
   if(busy&&key!==1){
     toast(busy==='기력'?'기력이 부족해요.':busy+'초 후에 다시 쓸 수 있어요.',850);return;
@@ -709,15 +872,17 @@ function endPoint(e){
   pointers.delete(e.pointerId);
   if(!pointers.size)multi=false;
   if(!tap||!run||halted)return;
-  const [x,y]=field.point(e.clientX,e.clientY);
+  const position=field.point(e.clientX,e.clientY);
+  if(!position)return;
+  const [x,y]=position;
   if(orders){
     if(aim){issue(1,x,y);field.pin(x,y);return}
-    let nearest=-1,best=28;
-    for(let q=0;q<field.allyCount;q++){
+    let nearest=field.badge(e.clientX,e.clientY,troops.able),best=28;
+    if(nearest<0)for(let q=0;q<field.allyCount;q++){
       const j=Q+q*STRIDE,d=Math.hypot((x-now[j])*field.scale,(y-now[j+1])*field.sy);
-      if(d<best&&now[j+4]){best=d;nearest=q}
+      if(d<best&&(troops.able&1<<q)){best=d;nearest=q}
     }
-    if(nearest>=0){mask=1<<nearest;page=Math.floor(nearest/3);renderSquads();field.pin(x,y)}
+    if(nearest>=0){mask=1<<nearest;selectAll=false;updateSquads();field.pin(now[Q+nearest*STRIDE],now[Q+nearest*STRIDE+1])}
     else toast('이동을 먼저 누른 뒤 목적지를 선택하세요.');
   }else if(stickId===null){
     endChase();field.goal=[x,y];field.pin(x,y);

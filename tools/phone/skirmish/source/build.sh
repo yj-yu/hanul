@@ -32,6 +32,9 @@ shutil.copytree(built,out,dirs_exist_ok=True)
 PY
 for file in dist/*.js; do node --input-type=module --check < "$file"; done
 node source/check-dist.mjs
+node source/front-test.mjs
+node source/study-test.mjs
+node source/tactics-test.mjs
 node source/worker-test.mjs
 node source/checkpoint-test.mjs
 node source/border-test.mjs

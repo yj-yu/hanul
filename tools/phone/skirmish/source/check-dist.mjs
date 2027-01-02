@@ -11,7 +11,7 @@ const html=read('index.html');
 const ids=Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate HTML IDs');
 const code=['app.js','icons.js','engine.js','field.js','realm.js','atlas.js',
-  'sheets.js','court.js','marshal.js','strategy.js','archives.js'].map(read).join('\n');
+  'sheets.js','court.js','marshal.js','strategy.js','archives.js','front.js','tactics.js','study.js'].map(read).join('\n');
 const rendered=new Set([...ids,...Array.from(code.matchAll(/\bid="([a-zA-Z0-9-]+)"/g),m=>m[1])]);
 for(const ref of code.matchAll(/(?:\$|\bon|\bshow|\btxt)\('([a-zA-Z0-9]+)'\s*[,)]/g)){
   assert(rendered.has(ref[1]),'Missing element '+ref[1]);

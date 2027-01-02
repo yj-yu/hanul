@@ -47,10 +47,13 @@
     <header class="ledger">
       <button id="court" aria-label="캠페인 메뉴" data-icon="list"></button>
       <button id="day" aria-label="날짜와 시간"><b id="date"></b><span id="hour"></span></button>
-      <button id="domain" aria-label="승리까지 필요한 고을"><span data-icon="keep"></span><b id="lands"></b></button>
-      <button id="treasury" aria-label="국고와 세금"><span data-icon="coins"></span><b id="silver"></b></button>
+      <button id="domain" aria-label="승리까지 필요한 고을"><span data-icon="keep"></span><span class="ledgerInfo"><b id="lands"></b><small id="landLabel">영토 목표</small></span></button>
+      <button id="treasury" aria-label="국고와 세금"><span data-icon="coins"></span><span class="ledgerInfo"><b id="silver"></b><small id="balanceDay"></small></span></button>
     </header>
-    <button id="dispatchNews" hidden></button>
+    <div class="dispatchBar">
+      <button id="brief"><span data-icon="compass"></span>작전<i id="frontCount" hidden></i></button>
+      <button id="dispatchNews" hidden></button>
+    </div>
     <div id="atlas">
       <canvas id="terrain" aria-hidden="true"></canvas>
       <div id="cities" role="group" aria-label="고을 선택"></div>
@@ -92,13 +95,19 @@
       <canvas id="field" aria-label="전장. 손가락으로 드래그하고 두 손가락으로 확대할 수 있어요."></canvas>
       <div class="field-tools">
         <button class="orb" id="recenter" aria-label="내 장수 찾기" data-icon="locate"></button>
-        <button id="pursuit" aria-pressed="false" hidden><span data-icon="flag"></span><span id="pursuitLabel">적에게 이동</span></button>
+        <button id="advance" aria-pressed="false" hidden><span data-icon="people"></span><span id="advanceLabel">전군 진격</span></button>
+        <button id="pursuit" aria-pressed="false" hidden><span data-icon="flag"></span><span id="pursuitLabel">단독 추적</span></button>
+        <button id="holdClock" hidden><span data-icon="pause"></span>전술 정지</button>
+        <span id="planState" hidden></span>
         <button class="orb" id="zoom" aria-label="전장 전체 보기" data-icon="expand"></button>
       </div>
-      <button id="hint" hidden>목적지를 눌러 이동 <span data-icon="close"></span></button>
+      <button id="hint" hidden>이동할 곳을 누르세요 <span data-icon="close"></span></button>
+      <div id="fieldNotice" hidden aria-live="polite"></div>
       <div class="unit-tools">
         <button id="command" class="onfield"><span data-icon="flag"></span><span id="commandLabel">지휘</span></button>
-        <button id="rally" class="onfield"><span data-icon="horn"></span><span>집결</span><b></b></button>
+        <button id="undoOrder" class="onfield" hidden><span data-icon="undo"></span>되돌리기</button>
+        <button id="execute" class="onfield" hidden><span data-icon="play"></span><span id="executeLabel">전투 재개</span></button>
+        <button id="rally" class="onfield"><span data-icon="horn"></span><span id="rallyLabel">집결</span><b></b></button>
       </div>
     </div>
     <div id="controls">
@@ -121,11 +130,9 @@
       </div>
       <div id="orders" hidden>
         <div class="orders-top">
-          <button id="prevSquad" data-icon="left" aria-label="이전 부대"></button>
+          <button id="all">전체 선택</button>
           <span id="selected">부대 지휘</span>
-          <button id="all">전체</button>
-          <button id="formation">진형</button>
-          <button id="nextSquad" data-icon="right" aria-label="다음 부대"></button>
+          <button id="formation"><span data-icon="layers"></span><span id="lineup">진형</span></button>
         </div>
         <div id="platoons"></div>
         <div id="orderPad"></div>
